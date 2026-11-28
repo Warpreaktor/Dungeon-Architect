@@ -9,5 +9,4 @@ environment_id = "crypt"
 display_name = "Мрачная крипта"
 background = ExtResource("2_crypt")
 backdrop_color = Color(0.058, 0.059, 0.075, 1)
-background_tint = Color(0.83, 0.83, 0.87, 1)
 ground_line = 0.67

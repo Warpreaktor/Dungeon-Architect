@@ -9,6 +9,7 @@ var _image_rect := Rect2()
 var _stage_is_set := false
 var _planes: Dictionary = {}
 var _contents: Dictionary = {}
+var _layer_slots: Dictionary[String, Control] = {}
 
 
 func _ready() -> void:
@@ -29,6 +30,7 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 		plane.queue_free()
 	_planes.clear()
 	_contents.clear()
+	_layer_slots.clear()
 	profile = next
 	_create_plane(BattleEnvironmentLayer.LayerPlane.BACKGROUND, "Background", DrawOrder.BACKGROUND)
 	_create_plane(BattleEnvironmentLayer.LayerPlane.FLOOR, "FloorEffects", DrawOrder.FLOOR)
@@ -73,6 +75,10 @@ func layer_content(plane: BattleEnvironmentLayer.LayerPlane) -> Control:
 	return _contents.get(plane) as Control
 
 
+func layer_slot(layer_id: String) -> Control:
+	return _layer_slots.get(layer_id) as Control
+
+
 static func cover_rect(area: Rect2, source_size: Vector2, alignment: Vector2) -> Rect2:
 	if area.size.x <= 0.0 or area.size.y <= 0.0 or source_size.x <= 0.0 or source_size.y <= 0.0:
 		return Rect2(area.position, Vector2.ZERO)
@@ -105,6 +111,9 @@ func _add_layer(layer: BattleEnvironmentLayer) -> void:
 	slot.size = bounds.size
 	slot.modulate = layer.tint
 	_contents[layer.plane].add_child(slot)
+	if not layer.layer_id.is_empty() and not _layer_slots.has(layer.layer_id):
+		slot.name = layer.layer_id
+		_layer_slots[layer.layer_id] = slot
 	if layer.texture != null:
 		_add_texture(slot, layer.texture, Rect2(Vector2.ZERO, bounds.size), Color.WHITE)
 	if layer.scene != null:

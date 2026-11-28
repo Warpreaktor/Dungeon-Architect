@@ -8,6 +8,7 @@ extends Resource
 @export var background_tint: Color = Color.WHITE
 @export var crop_alignment: Vector2 = Vector2(0.5, 0.5)
 @export_range(0.0, 1.0, 0.01) var ground_line: float = 0.67
+@export var anchors: Dictionary[String, Vector2] = {}
 @export var layers: Array[BattleEnvironmentLayer] = []
 @export var environment_scene: PackedScene
 

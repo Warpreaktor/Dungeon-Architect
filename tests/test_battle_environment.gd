@@ -20,6 +20,7 @@ func _run() -> void:
 	var anchor := Vector2(0.223, 0.18)
 	assert(environment.local_to_normalized(environment.normalized_to_local(anchor)).is_equal_approx(anchor))
 	var source_size := crypt.background.get_size()
+	_check_crypt_layers(environment, crypt)
 	assert(is_equal_approx(environment.image_rect().size.x / environment.image_rect().size.y, source_size.x / source_size.y))
 	var alternate := BattleEnvironmentProfile.new()
 	alternate.environment_id = "alternate"
@@ -39,6 +40,7 @@ func _run() -> void:
 		alternate.layers.append(layer)
 	var old_background := environment.layer_content(BattleEnvironmentLayer.LayerPlane.BACKGROUND)
 	environment.set_profile(alternate)
+	assert(environment.layer_slot("torch_left") == null)
 	assert(old_background.get_parent().get_parent() == null)
 	await process_frame
 	assert(not is_instance_valid(old_background))
@@ -57,9 +59,36 @@ func _run() -> void:
 			assert((content.get_parent() as Control).clip_contents)
 	environment.set_profile(null)
 	assert(environment.profile == crypt)
+	_check_crypt_layers(environment, crypt)
 	environment.free()
 	await _check_battle()
 	quit()
+
+
+func _check_crypt_layers(environment: BattleEnvironment, crypt: BattleEnvironmentProfile) -> void:
+	var source_size := crypt.background.get_size()
+	var source_bounds := Rect2(Vector2.ZERO, Vector2.ONE)
+	assert(crypt.background.resource_path.ends_with("/crypt_base.png"))
+	assert(source_size == load("res://assets/battle_environments/crypt.png").get_size())
+	assert(crypt.layers.size() == 6)
+	var ids: Array[String] = []
+	for layer in crypt.layers:
+		assert(not ids.has(layer.layer_id))
+		ids.append(layer.layer_id)
+		assert(source_bounds.grow(0.00001).encloses(layer.bounds))
+		assert(layer.texture.get_size().is_equal_approx(layer.bounds.size * source_size))
+		assert(layer.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
+		var slot := environment.layer_slot(layer.layer_id)
+		assert(is_instance_valid(slot))
+		assert(slot.position.is_equal_approx(layer.bounds.position * source_size))
+		assert(slot.size.is_equal_approx(layer.texture.get_size()))
+		assert(slot.global_position.is_equal_approx(environment.normalized_to_local(layer.bounds.position)))
+		assert(slot.get_parent() == environment.layer_content(layer.plane))
+		assert((slot.get_child(0) as TextureRect).texture == layer.texture)
+		var anchor_id := layer.layer_id + ("_flame" if layer.layer_id.begins_with("torch") else "_pin")
+		assert(crypt.anchors.has(anchor_id))
+		assert(layer.bounds.grow(0.00001).has_point(crypt.anchors[anchor_id]))
+		assert(environment.local_to_normalized(environment.normalized_to_local(crypt.anchors[anchor_id])).is_equal_approx(crypt.anchors[anchor_id]))
 
 
 func _check_battle() -> void:
@@ -88,6 +117,7 @@ func _check_battle() -> void:
 		await process_frame
 		var env := view._environment
 		assert(env.profile.environment_id == "crypt")
+		_check_crypt_layers(env, env.profile)
 		assert(env.image_rect().grow(0.01).encloses(env.stage_rect()))
 		var bottom := view.get_node("OuterMargin/Main/BottomPanel") as Control
 		assert(is_equal_approx(env.stage_rect().end.y, bottom.global_position.y - view.global_position.y))

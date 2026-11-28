@@ -404,7 +404,10 @@ func _test_dialogue() -> void:
 	for member in session.party:
 		member.agility = TrapCatalog.get_trap("spikes").avoidance_difficulty
 	dialogue._avoid_button.pressed.emit()
-	await create_timer(0.6).timeout
+	var canvas: DungeonCanvas = editor.get("_canvas")
+	assert(canvas.is_player_moving())
+	await canvas.player_step_finished
+	await process_frame
 	assert(session.steps == 1 and session.player_pos == Vector2i(3, 2))
 	assert(not dialogue.visible)
 	assert(editor.get("_held_dpad_direction") == Vector2i.ZERO)

@@ -1186,8 +1186,11 @@ func _physics_process(delta: float) -> void:
 	if game_session.advance_monsters(delta):
 		_canvas.queue_redraw()
 		_refresh_map_overlays()
-	if game_session.has_pending_encounter() and not _canvas.is_player_moving():
+	if game_session.has_pending_encounter():
 		_clear_held_movement()
+	if _canvas.sync_model_player_step():
+		return
+	if game_session.has_pending_encounter() and not _canvas.is_player_moving():
 		_present_action_result(game_session, GameActionResolver.monster_encounter(game_session))
 
 
@@ -3530,6 +3533,8 @@ func _log_events(events: Array[Dictionary]) -> void:
 func _try_move_player(dx: int, dy: int) -> void:
 	if not _movement_input_allowed() or _ground_loot_view.visible or _canvas.is_player_moving():
 		return
+	if game_session.has_pending_encounter():
+		return
 	var result: GameActionResult = game_session.execute(GameAction.move(Vector2i(dx, dy)))
 	_present_action_result(game_session, result)
 
@@ -3549,7 +3554,13 @@ func _present_action_result(moving_session: GameSession, result: GameActionResul
 		await _canvas.player_step_finished
 		if not is_play_mode or game_session != moving_session:
 			return
-		result = GameActionResolver.complete_arrival(moving_session)
+		var arrival := GameActionResolver.monster_encounter(moving_session) if moving_session.has_pending_encounter() else GameActionResolver.complete_arrival(moving_session)
+		arrival.messages = result.messages + arrival.messages
+		arrival.triggers = result.triggers + arrival.triggers
+		arrival.damage = result.damage + arrival.damage
+		arrival.casualties = result.casualties + arrival.casualties
+		arrival.opened_chest_ids = result.opened_chest_ids + arrival.opened_chest_ids
+		result = arrival
 	if not result.accepted and result.message.is_empty() and result.messages.is_empty():
 		# Повторно показать ещё актуальное взаимодействие после отклонённого ответа.
 		if moving_session.pending_interaction != null and not _game_dialogue.visible:
@@ -3610,6 +3621,9 @@ func _present_action_result(moving_session: GameSession, result: GameActionResul
 ## При встрече камера приближается к противнику, затем открывается
 ## отдельная сцена боя поверх карты. Исследование остаётся в памяти.
 func _start_combat() -> void:
+	if _combat_active or game_session == null or not game_session.has_pending_encounter() or game_session.active_combat == null:
+		return
+	_clear_held_movement()
 	_combat_active = true
 	_game_command_bar.visible = false
 	_dpad.visible = false
@@ -3619,7 +3633,7 @@ func _start_combat() -> void:
 	_pre_combat_zoom = _canvas.zoom
 	var original_offset: Vector2 = _canvas.camera_offset
 	var focus_zoom: float = minf(_pre_combat_zoom * 1.25, DungeonCanvas.PLAY_MAX_ZOOM * 1.4)
-	var target_center: Vector2 = (Vector2(game_session.encounter_target) + Vector2.ONE * 0.5) * DungeonCanvas.TILE_SIZE
+	var target_center: Vector2 = (game_session.encounter_visual_cell + Vector2.ONE * 0.5) * DungeonCanvas.TILE_SIZE
 	var target_offset: Vector2 = _canvas.size * 0.5 - target_center * focus_zoom
 	_combat_camera_tween = create_tween()
 	_combat_camera_tween.tween_method(
@@ -3695,6 +3709,7 @@ func _finish_combat() -> void:
 	_battle_view = null
 	_combat_active = false
 	_canvas.zoom = _pre_combat_zoom
+	_canvas.center_on_cell(game_session.player_pos)
 	_game_command_bar.visible = true
 	_dpad.visible = true
 	_mini_map.visible = _minimap_enabled

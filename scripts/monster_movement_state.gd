@@ -40,13 +40,17 @@ func candidate_cells(map: DungeonMap, radius: int, cell_available: Callable, eth
 		return candidates
 	for direction in DIRECTIONS:
 		var target := current_cell + direction
-		if not map.contains(target.x, target.y):
-			continue
-		if not ethereal and (distance_from_spawn(target) > radius or map.get_terrain(target.x, target.y) != "floor"):
-			continue
-		if bool(cell_available.call(target)):
+		if can_step_to(map, radius, target, ethereal) and bool(cell_available.call(target)):
 			candidates.append(target)
 	return candidates
+
+
+func can_step_to(map: DungeonMap, radius: int, target: Vector2i, ethereal: bool = false) -> bool:
+	if map == null or map.map_id != floor_id or radius <= 0 or not map.contains(target.x, target.y):
+		return false
+	if not DIRECTIONS.has(target - current_cell):
+		return false
+	return ethereal or (distance_from_spawn(target) <= radius and map.get_terrain(target.x, target.y) == "floor")
 
 
 func choose_step(map: DungeonMap, radius: int, cell_available: Callable, rng: RandomNumberGenerator, ethereal: bool = false) -> Vector2i:
@@ -70,6 +74,10 @@ func is_moving() -> bool:
 
 
 func visual_cell() -> Vector2:
+	return visual_cell_after(0.0)
+
+
+func visual_cell_after(delta: float) -> Vector2:
 	if not is_moving():
 		return Vector2(current_cell)
-	return Vector2(current_cell).lerp(Vector2(target_cell), clampf(1.0 - step_remaining / step_duration, 0.0, 1.0))
+	return Vector2(current_cell).lerp(Vector2(target_cell), clampf(1.0 - (step_remaining - delta) / step_duration, 0.0, 1.0))

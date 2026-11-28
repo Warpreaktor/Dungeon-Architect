@@ -78,7 +78,9 @@ var _monster_rng_initialized := false
 var defer_cell_arrival := false
 var _pending_arrival: Dictionary = {}
 var _encounter_arrival: Dictionary = {}
-var _crossing_encounter_id: String = ""
+var encounter_visual_cell := Vector2.ZERO
+var _encounter_monster_origin := Vector2i(-1, -1)
+var _player_step_elapsed: float = 0.0
 var _monster_profiles_by_floor: Dictionary = {}
 var _monster_entities_by_floor: Dictionary = {}
 var _monster_cells_by_floor: Dictionary = {}
@@ -890,8 +892,17 @@ func take_ground_loot(container_id: String, entry_index: int) -> int:
 
 
 func abandon_pending_encounter() -> void:
+	var state := monster_movement_state(encounter_monster_id)
+	if state != null:
+		state.target_cell = state.current_cell
+		state.step_remaining = 0.0
+		state.pause_remaining = -1.0
+		if state.current_cell == player_pos and _encounter_arrival.is_empty() and _encounter_monster_origin != player_pos and contains(_encounter_monster_origin.x, _encounter_monster_origin.y):
+			state.current_cell = _encounter_monster_origin
+			state.target_cell = state.current_cell
 	_encounter_arrival = {}
-	_crossing_encounter_id = ""
+	_pending_arrival = {}
+	_player_step_elapsed = 0.0
 	active_combat = null
 	encounter_monster_id = ""
 	encounter_target = Vector2i(-1, -1)
@@ -1368,6 +1379,10 @@ func enter_map(next_map: DungeonMap) -> bool:
 	shown_messages = saved.get("messages", {}).duplicate(true)
 	encounter_monster_id = ""
 	encounter_target = Vector2i(-1, -1)
+	_pending_arrival = {}
+	_encounter_arrival = {}
+	_player_step_elapsed = 0.0
+	_monster_tick_accumulator = 0.0
 	is_completed = false
 	last_event_message = ""
 	_message_events.clear()
@@ -1589,7 +1604,7 @@ func _monster_cell_available(cell: Vector2i, instance_id: String, ethereal: bool
 
 
 func advance_monsters(delta: float) -> bool:
-	if map_data == null or is_completed or is_party_defeated() or has_pending_encounter() or pending_interaction != null or not _crossing_encounter_id.is_empty():
+	if map_data == null or is_completed or is_party_defeated() or has_pending_encounter() or pending_interaction != null:
 		return false
 	if not _monster_rng_initialized:
 		_monster_rng.seed = trap_random.seed ^ 0x4d4f4e53
@@ -1597,9 +1612,11 @@ func advance_monsters(delta: float) -> bool:
 	_monster_tick_accumulator += maxf(delta, 0.0)
 	var changed := false
 	while _monster_tick_accumulator + 0.0000001 >= MONSTER_TICK_SECONDS:
+		if has_pending_arrival() and player_step_ready():
+			break
 		_monster_tick_accumulator = maxf(0.0, _monster_tick_accumulator - MONSTER_TICK_SECONDS)
 		changed = _tick_monsters(MONSTER_TICK_SECONDS) or changed
-		if has_pending_encounter() or not _crossing_encounter_id.is_empty():
+		if has_pending_encounter() or (has_pending_arrival() and player_step_ready()):
 			_monster_tick_accumulator = 0.0
 			break
 	return changed
@@ -1607,35 +1624,79 @@ func advance_monsters(delta: float) -> bool:
 
 func _tick_monsters(delta: float) -> bool:
 	var changed := false
+	var states: Array[MonsterMovementState] = []
+	var waiting: Array[MonsterMovementState] = []
 	for entity in monster_entities():
 		var state := monster_movement_state(str(entity["id"]))
-		var profile: MonsterGroupMovement = _monster_profiles_by_floor[map_data.map_id][state.entity_id]
-		if profile.radius == 0:
-			continue
-		var available := _monster_cell_available.bind(state.entity_id, profile.ethereal)
+		states.append(state)
 		if state.is_moving():
-			state.step_remaining = maxf(0.0, state.step_remaining - delta)
-			changed = true
-			if state.step_remaining > 0.000001:
-				continue
-			var origin := state.current_cell
-			var destination := state.target_cell
-			if not state.commit_step(map_data, profile.radius, destination, available, profile.ethereal):
+			var profile: MonsterGroupMovement = _monster_profiles_by_floor[map_data.map_id][state.entity_id]
+			if not state.can_step_to(map_data, profile.radius, state.target_cell, profile.ethereal):
 				state.target_cell = state.current_cell
 				state.step_remaining = 0.0
+				state.pause_remaining = profile.sample_pause(_monster_rng)
+				changed = true
+		if not state.is_moving():
+			waiting.append(state)
+		else:
+			changed = true
+	var remaining := delta
+	while remaining > 0.0000001:
+		var interval := remaining
+		if has_pending_arrival():
+			interval = minf(interval, PLAYER_STEP_SECONDS - _player_step_elapsed)
+		for state in states:
+			if state.is_moving():
+				interval = minf(interval, state.step_remaining)
+		if interval <= 0.0000001:
+			break
+		var hero_start := player_step_visual_cell()
+		var hero_end := _player_cell_after(interval)
+		var contact: MonsterMovementState = null
+		var contact_fraction := 1.0
+		var contact_origin := Vector2i(-1, -1)
+		var hero_arrives := has_pending_arrival() and _player_step_elapsed + interval >= PLAYER_STEP_SECONDS - 0.0000001
+		for state in states:
+			var monster_end := state.visual_cell_after(interval)
+			var fraction := _contact_fraction(hero_start, hero_end, state.visual_cell(), monster_end)
+			var monster_arrives := state.is_moving() and state.step_remaining <= interval + 0.0000001
+			if fraction < 0.0 and (hero_arrives or monster_arrives) and Vector2i(hero_end.round()) == Vector2i(monster_end.round()):
+				fraction = 1.0
+			if fraction < 0.0:
+				continue
+			if contact == null or fraction < contact_fraction - 0.000001 or (is_equal_approx(fraction, contact_fraction) and state.entity_id < contact.entity_id):
+				contact = state
+				contact_fraction = fraction
+				contact_origin = state.current_cell
+		var elapsed := interval * contact_fraction
+		if has_pending_arrival():
+			_player_step_elapsed = minf(PLAYER_STEP_SECONDS, _player_step_elapsed + elapsed)
+		for state in states:
+			if not state.is_moving():
+				continue
+			state.step_remaining = maxf(0.0, state.step_remaining - elapsed)
+			if state.step_remaining > 0.0000001:
+				continue
+			var profile: MonsterGroupMovement = _monster_profiles_by_floor[map_data.map_id][state.entity_id]
+			state.current_cell = state.target_cell
+			state.step_remaining = 0.0
 			state.pause_remaining = profile.sample_pause(_monster_rng)
-			if state.current_cell == player_pos and _pending_arrival.is_empty():
-				_begin_monster_encounter(state.entity_id, player_pos)
-				break
-			if not _pending_arrival.is_empty() and state.current_cell == player_pos and origin == _pending_arrival["cell"]:
-				_crossing_encounter_id = state.entity_id
-				break
+		if contact != null:
+			_register_contact(contact.entity_id, hero_start.lerp(hero_end, contact_fraction), contact_origin)
+			return true
+		if has_pending_arrival() and player_step_ready():
+			return changed
+		remaining -= elapsed
+	for state in waiting:
+		var profile: MonsterGroupMovement = _monster_profiles_by_floor[map_data.map_id][state.entity_id]
+		if profile.radius == 0:
 			continue
 		if state.pause_remaining < 0.0:
 			state.pause_remaining = profile.sample_pause(_monster_rng)
 		state.pause_remaining -= delta
 		if state.pause_remaining > 0.000001:
 			continue
+		var available := _monster_cell_available.bind(state.entity_id, profile.ethereal)
 		var target := state.choose_step(map_data, profile.radius, available, _monster_rng, profile.ethereal)
 		if target == state.current_cell:
 			state.pause_remaining = profile.sample_pause(_monster_rng)
@@ -1647,12 +1708,44 @@ func _tick_monsters(delta: float) -> bool:
 	return changed
 
 
-func _begin_monster_encounter(instance_id: String, cell: Vector2i) -> void:
+static func _contact_fraction(hero_start: Vector2, hero_end: Vector2, monster_start: Vector2, monster_end: Vector2) -> float:
+	var separation := hero_start - monster_start
+	if separation.length_squared() <= 0.00000001:
+		return 0.0
+	var relative_motion := hero_end - hero_start - (monster_end - monster_start)
+	if relative_motion.length_squared() <= 0.000000000001:
+		return -1.0
+	var fraction := -separation.dot(relative_motion) / relative_motion.length_squared()
+	if fraction < -0.000001 or fraction > 1.000001:
+		return -1.0
+	if (separation + relative_motion * fraction).length_squared() > 0.00000001:
+		return -1.0
+	return clampf(fraction, 0.0, 1.0)
+
+
+func _register_contact(instance_id: String, visual_cell: Vector2, monster_origin: Vector2i) -> void:
 	if has_pending_encounter():
+		return
+	var origin := player_pos
+	if has_pending_arrival():
+		_encounter_arrival = _pending_arrival
+		_pending_arrival = {}
+		_encounter_arrival["origin"] = origin
+		if player_step_ready():
+			player_pos = _encounter_arrival["cell"]
+			_refresh_visibility()
+	_begin_monster_encounter(instance_id, player_pos, visual_cell, monster_origin)
+
+
+func _begin_monster_encounter(instance_id: String, cell: Vector2i, visual_cell: Vector2, monster_origin: Vector2i) -> void:
+	if has_pending_encounter() or removed_entities.has(instance_id):
 		return
 	encounter_monster_id = instance_id
 	encounter_target = cell
-	_activate_message_at(cell, "monster_encounter", instance_id)
+	encounter_visual_cell = visual_cell
+	_encounter_monster_origin = monster_origin
+	var state := monster_movement_state(instance_id)
+	_activate_message_at(state.spawn_cell if state != null else cell, "monster_encounter", instance_id)
 
 
 func has_pending_arrival() -> bool:
@@ -1663,28 +1756,45 @@ func pending_arrival_cell() -> Vector2i:
 	return _pending_arrival.get("cell", player_pos)
 
 
+func player_step_ready() -> bool:
+	return _player_step_elapsed >= PLAYER_STEP_SECONDS - 0.0000001
+
+
+func _player_cell_after(delta: float) -> Vector2:
+	if not has_pending_arrival():
+		return Vector2(player_pos)
+	return Vector2(player_pos).lerp(Vector2(pending_arrival_cell()), clampf((_player_step_elapsed + delta) / PLAYER_STEP_SECONDS, 0.0, 1.0))
+
+
+func player_step_visual_cell() -> Vector2:
+	if has_pending_encounter() and not _encounter_arrival.is_empty():
+		return encounter_visual_cell
+	return _player_cell_after(0.0)
+
+
+func _contact_at_cell(cell: Vector2i) -> String:
+	var contact := ""
+	for entity in monster_entities():
+		var state := monster_movement_state(str(entity["id"]))
+		if Vector2i(state.visual_cell().round()) == cell and (contact.is_empty() or state.entity_id < contact):
+			contact = state.entity_id
+	return contact
+
+
 func complete_pending_arrival() -> bool:
 	if _pending_arrival.is_empty():
 		return false
 	var entry := _pending_arrival
-	_pending_arrival = {}
 	var origin := player_pos
 	var target: Vector2i = entry["cell"]
-	player_pos = target
-	var contact := _crossing_encounter_id
-	_crossing_encounter_id = ""
-	for entity in monster_entities():
-		var state := monster_movement_state(str(entity["id"]))
-		if state.current_cell == target or (state.is_moving() and state.current_cell == target and state.target_cell == origin):
-			if contact.is_empty():
-				contact = state.entity_id
-			break
+	_player_step_elapsed = PLAYER_STEP_SECONDS
+	var contact := _contact_at_cell(target)
 	if not contact.is_empty():
-		_encounter_arrival = entry
-		_encounter_arrival["origin"] = origin
-		_refresh_visibility()
-		_begin_monster_encounter(contact, target)
+		_register_contact(contact, Vector2(target), monster_movement_state(contact).current_cell)
 		return true
+	_pending_arrival = {}
+	_player_step_elapsed = 0.0
+	player_pos = target
 	return _finish_deferred_entry(entry, origin)
 
 
@@ -1850,20 +1960,32 @@ func win_pending_encounter(battle: BattleState = null) -> bool:
 	encounter_target = Vector2i(-1, -1)
 	if defeated.is_empty() or is_entity_removed(defeated):
 		return false
+	var defeated_spawn := Vector2i(int(defeated["x"]), int(defeated["y"]))
 	removed_entities[defeated_id] = true
 	loot_victories += 1
 	var rewards: Array[Dictionary] = _resolve_source_rewards(defeated)
 	for reward in rewards:
 		_receive_reward(reward, target)
-	_activate_message_at(target, "monster_defeated", defeated_id, rewards)
+	_activate_message_at(defeated_spawn, "monster_defeated", defeated_id, rewards)
+	if not _encounter_arrival.is_empty():
+		var entry := _encounter_arrival
+		_encounter_arrival = {}
+		if not player_step_ready():
+			_pending_arrival = entry
+			return false
+		var contact := _contact_at_cell(player_pos)
+		if not contact.is_empty():
+			_encounter_arrival = entry
+			_begin_monster_encounter(contact, player_pos, Vector2(player_pos), monster_movement_state(contact).current_cell)
+			return false
+		_player_step_elapsed = 0.0
+		return _finish_deferred_entry(entry, entry.get("origin", target))
 	if target == player_pos:
-		if not _encounter_arrival.is_empty():
-			var entry := _encounter_arrival
-			_encounter_arrival = {}
-			return _finish_deferred_entry(entry, entry.get("origin", target))
+		var contact := _contact_at_cell(player_pos)
+		if not contact.is_empty():
+			_begin_monster_encounter(contact, player_pos, Vector2(player_pos), monster_movement_state(contact).current_cell)
 		return false
 	return move_by(target.x - player_pos.x, target.y - player_pos.y)
-
 
 ## Отдаём события ровно один раз; они не являются всплывающими игровыми сообщениями.
 func take_trigger_events() -> Array[Dictionary]:
@@ -2362,9 +2484,7 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 	# Встреча инициирует поединок. Монстр исчезнет только после победы.
 	var monster := _find_active_entity(target, "monster")
 	if not monster.is_empty() and not defer_cell_arrival:
-		encounter_monster_id = str(monster["id"])
-		encounter_target = target
-		_activate_message_at(target, "monster_encounter", encounter_monster_id)
+		_begin_monster_encounter(str(monster["id"]), target, Vector2(target), target)
 		return false
 
 	var door := _find_active_entity(target, "door")
@@ -2416,12 +2536,14 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 			var hidden_definition: TrapDefinition = TrapCatalog.from_entity(hidden_trap)
 			if hidden_definition != null and hidden_definition.hidden_entry_reaction == "directional_escape":
 				if defer_cell_arrival:
+					_player_step_elapsed = 0.0
 					_pending_arrival = {"cell": target, "door": opened_door_id, "reaction": str(hidden_trap["id"])}
 					return true
 				_request_trap_reaction(hidden_trap, hidden_definition, target, opened_door_id)
 				return false
 
 	if defer_cell_arrival:
+		_player_step_elapsed = 0.0
 		_pending_arrival = {"cell": target, "door": opened_door_id}
 		return true
 	player_pos = target

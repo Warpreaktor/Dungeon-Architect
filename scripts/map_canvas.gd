@@ -69,6 +69,7 @@ var _player_rig_scene: PackedScene
 var _player_rig_viewport: SubViewport
 var _player_rig: HeroMapRig
 var _player_step_tween: Tween
+var _model_player_step := false
 var _player_flash_tween: Tween
 var _player_flash_color: Color = Color.WHITE
 var _trap_playback: Tween
@@ -144,7 +145,7 @@ func _ready() -> void:
 
 func _on_canvas_resized() -> void:
 	if mode == "play" and game_session != null:
-		if _trap_playback != null:
+		if _trap_playback != null or _model_player_step or game_session.has_pending_encounter():
 			_update_player_visual_cell(_player_visual_cell)
 		else:
 			center_on_cell(game_session.player_pos)
@@ -245,7 +246,7 @@ func _fit_after_layout() -> void:
 
 ## Во время шага и воспроизведения ловушки новые команды перемещения не принимаются.
 func is_player_moving() -> bool:
-	return (_player_step_tween != null and _player_step_tween.is_running()) or _trap_playback != null
+	return _model_player_step or (_player_step_tween != null and _player_step_tween.is_running()) or _trap_playback != null
 
 
 func set_deferred_chest_visuals(chest_ids: Array[String]) -> void:
@@ -257,6 +258,11 @@ func animate_player_step(from_cell: Vector2i, to_cell: Vector2i) -> void:
 	if mode != "play" or game_session == null or from_cell == to_cell:
 		return
 	_cancel_player_step()
+	if game_session.has_pending_arrival():
+		_model_player_step = true
+		_update_player_visual_cell(game_session.player_step_visual_cell())
+		_start_player_walk(Vector2(to_cell - from_cell))
+		return
 	if absi(to_cell.x - from_cell.x) + absi(to_cell.y - from_cell.y) > 1:
 		_player_visual_cell = Vector2(to_cell)
 		center_on_cell(to_cell)
@@ -270,6 +276,18 @@ func animate_player_step(from_cell: Vector2i, to_cell: Vector2i) -> void:
 	_player_step_tween.set_trans(Tween.TRANS_LINEAR)
 	_player_step_tween.tween_method(_update_player_visual_cell, Vector2(from_cell), Vector2(to_cell), PLAYER_STEP_SECONDS)
 	_player_step_tween.finished.connect(_finish_player_step.bind(Vector2(to_cell)))
+
+
+func sync_model_player_step() -> bool:
+	if not _model_player_step or game_session == null:
+		return false
+	var cell := game_session.player_step_visual_cell()
+	if game_session.has_pending_encounter() or game_session.player_step_ready():
+		_model_player_step = false
+		_finish_player_step(cell)
+		return true
+	_update_player_visual_cell(cell)
+	return false
 
 
 func _update_player_visual_cell(cell: Vector2) -> void:
@@ -287,6 +305,7 @@ func _finish_player_step(cell: Vector2) -> void:
 
 
 func _cancel_player_step() -> void:
+	_model_player_step = false
 	_stop_player_walk()
 	if _player_step_tween != null:
 		_player_step_tween.kill()

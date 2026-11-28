@@ -18,6 +18,7 @@ extends Resource
 @export var fog_layers: Array[BattleEnvironmentFogProfile] = []
 @export var ambient_particles: Array[BattleEnvironmentParticleProfile] = []
 @export var figure_shadows: BattleEnvironmentShadowProfile
+@export var reactions: BattleEnvironmentReactionProfile
 
 @export_range(0.0, 0.25, 0.01) var parallax_overscan: float = 0.0
 @export var parallax_depths: Vector3 = Vector3.ZERO

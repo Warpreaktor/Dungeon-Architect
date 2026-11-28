@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BattleEnvironmentProfile" load_steps=37 format=3]
+[gd_resource type="Resource" script_class="BattleEnvironmentProfile" load_steps=39 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_environment_profile.gd" id="1_profile"]
 [ext_resource type="Texture2D" path="res://assets/battle_environments/crypt_base.png" id="2_crypt"]
@@ -17,6 +17,16 @@
 [ext_resource type="Script" path="res://scripts/battle_environment_particle_profile.gd" id="14_particles"]
 
 [ext_resource type="Script" path="res://scripts/battle_environment_shadow_profile.gd" id="shadow_profile"]
+
+[ext_resource type="Script" path="res://scripts/battle_environment_reaction_profile.gd" id="reaction_profile"]
+
+[sub_resource type="Resource" id="Reactions"]
+script = ExtResource("reaction_profile")
+windup_dim = 0.27
+flash_energy = 2.1
+cloth_gust = 4.5
+flame_gust = 0.8
+fog_multiplier = 2.0
 
 [sub_resource type="Resource" id="Figure_shadows"]
 script = ExtResource("shadow_profile")
@@ -213,3 +223,4 @@ parallax_overscan = 0.08
 parallax_depths = Vector3(0.45, 1.05, 2.1)
 parallax_idle_amplitude = Vector2(0.024, 0.009)
 parallax_idle_speed = 0.48
+reactions = SubResource("Reactions")

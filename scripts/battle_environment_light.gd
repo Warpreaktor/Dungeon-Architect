@@ -16,6 +16,8 @@ var _tween: Tween
 var _radius: float
 var _flame_size: Vector2
 var _flicker: float = 1.0
+var _reaction_dim := 1.0
+var _reaction_gust := 0.0
 
 
 func configure(profile: BattleEnvironmentLightProfile, source_size: Vector2, light_mask: int) -> void:
@@ -98,16 +100,23 @@ func _next_flicker() -> void:
 func _apply_flicker(value: float) -> void:
 	_flicker = value
 	if _light != null:
-		_light.energy = _profile.energy * value
+		_light.energy = _profile.energy * value * _reaction_dim * (1.0 + _reaction_gust * 0.35)
 		_light.texture_scale = 2.0 * _radius / TEXTURE_SIZE * (0.7 + 0.3 * value)
 		var blend := 0.0
 		if _profile.flicker_strength > 0.0:
 			blend = clampf(0.5 + (value - 1.0) / (_profile.flicker_strength * 2.0), 0.0, 1.0)
 		_light.color = _profile.light_color.lerp(_profile.flicker_color, blend)
 	if _flame != null:
-		_flame.size = _flame_size * Vector2(0.8 + 0.2 * value, 0.5 + 0.5 * value)
+		_flame.size = _flame_size * Vector2((0.8 + 0.2 * value) * (1.0 + _reaction_gust * 0.6), (0.5 + 0.5 * value) * (1.0 + _reaction_gust * 0.25))
 		_flame.position = Vector2(-_flame.size.x * 0.5, -_flame.size.y)
-		_flame_material.set_shader_parameter("intensity", clampf(value, 0.0, 1.0))
+		_flame_material.set_shader_parameter("intensity", clampf(value * _reaction_dim * (1.0 + _reaction_gust * 0.35), 0.0, 1.8))
+		_flame_material.set_shader_parameter("sway", clampf(_profile.flame_sway + _reaction_gust, 0.0, 1.0))
+
+
+func set_reaction(dim: float, gust: float) -> void:
+	_reaction_dim = dim
+	_reaction_gust = gust
+	_apply_flicker(_flicker)
 
 
 func _exit_tree() -> void:

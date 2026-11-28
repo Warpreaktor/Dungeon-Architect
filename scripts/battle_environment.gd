@@ -23,6 +23,14 @@ var _planes: Dictionary = {}
 var _contents: Dictionary = {}
 var _layer_slots: Dictionary[String, Control] = {}
 var _fog_layers: Array[BattleEnvironmentFog] = []
+var _light_sources: Array[BattleEnvironmentLight] = []
+var _reaction_tween: Tween
+var _reaction_dim := 1.0
+var _reaction_strength := 0.0
+var _reaction_flash: PointLight2D
+var _reaction_dust: CPUParticles2D
+var _reaction_point := Vector2.ZERO
+var _reaction_ground := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -38,6 +46,8 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 	var next := value if value != null and value.is_valid() else BattleEnvironmentCatalog.DEFAULT_PROFILE
 	if profile == next and not _planes.is_empty():
 		return
+	reset_reactions()
+	_light_sources.clear()
 	for plane in _planes.values():
 		remove_child(plane)
 		plane.queue_free()
@@ -72,6 +82,7 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 			source.position = profile.anchors[light.anchor_id] * profile.background.get_size()
 			background.add_child(source)
 			source.configure(light, profile.background.get_size(), ENVIRONMENT_LIGHT_MASK)
+			_light_sources.append(source)
 	_add_atmosphere()
 	_layout_layers()
 
@@ -117,7 +128,7 @@ func set_camera_motion(offset: Vector2, zoom: float = 1.0) -> void:
 func set_ambient_motion_enabled(enabled: bool) -> void:
 	_ambient_motion_enabled = enabled
 	for i in _wave_materials.size():
-		_wave_materials[i].set_shader_parameter("amplitude", _wave_amplitudes[i] if enabled else Vector2.ZERO)
+		_wave_materials[i].set_shader_parameter("amplitude", _wave_amplitudes[i] * (1.0 + _reaction_strength * (profile.reactions.cloth_gust if profile != null and profile.reactions != null else 0.0)) if enabled else Vector2.ZERO)
 	_update_motion_processing()
 	_apply_camera_motion()
 
@@ -162,6 +173,160 @@ func disperse_fog(global_point: Vector2, intensity: float = 1.0) -> void:
 func reset_fog_dispersion() -> void:
 	for fog in _fog_layers:
 		fog.reset_dispersion()
+
+
+func begin_reaction(event: Dictionary, impact: BattleImpactProfile) -> void:
+	if profile == null or profile.reactions == null:
+		return
+	_stop_reaction_tween()
+	var intensity := impact.intensity_for(event) if impact != null else 1.0
+	var dim := 1.0 - minf(0.65, profile.reactions.windup_dim * intensity)
+	if BattleImpactProfile.is_miss(event):
+		dim = lerpf(1.0, dim, profile.reactions.miss_multiplier)
+	_reaction_tween = create_tween().set_trans(Tween.TRANS_SINE)
+	_reaction_tween.tween_method(_set_reaction_dim, _reaction_dim, dim, profile.reactions.windup_seconds)
+	_reaction_tween.parallel().tween_method(_set_reaction_strength, _reaction_strength, 0.0, profile.reactions.windup_seconds)
+	if is_instance_valid(_reaction_flash) and _reaction_flash.enabled:
+		_reaction_tween.parallel().tween_property(_reaction_flash, "energy", 0.0, profile.reactions.windup_seconds)
+
+
+func contact_reaction(event: Dictionary, impact: BattleImpactProfile, global_point: Vector2, global_ground: Vector2, magical: bool = false) -> void:
+	var intensity := impact.intensity_for(event) if impact != null else 1.0
+	if profile == null or profile.reactions == null:
+		if not BattleImpactProfile.is_miss(event):
+			disperse_fog(global_ground, intensity)
+		return
+	var config := profile.reactions
+	_stop_reaction_tween()
+	var missed := BattleImpactProfile.is_miss(event)
+	if is_instance_valid(_reaction_dust):
+		_reaction_dust.free()
+		_reaction_dust = null
+	var strength := intensity * (config.magic_multiplier if magical else 1.0)
+	if missed:
+		strength *= config.miss_multiplier
+	var stage := stage_rect()
+	if not stage.has_area():
+		reset_reactions()
+		return
+	_reaction_point = (get_global_transform().affine_inverse() * global_point - stage.position) / stage.size
+	_reaction_ground = (get_global_transform().affine_inverse() * global_ground - stage.position) / stage.size
+	if not missed:
+		disperse_fog(global_ground, strength * config.fog_multiplier)
+		if config.flash_energy > 0.0 and config.flash_radius > 0.0:
+			if not is_instance_valid(_reaction_flash):
+				_reaction_flash = PointLight2D.new()
+				_reaction_flash.texture = BattleEnvironmentLight._radial_texture()
+				_reaction_flash.range_item_cull_mask = ENVIRONMENT_LIGHT_MASK
+				_reaction_flash.blend_mode = Light2D.BLEND_MODE_ADD
+				_contents[BattleEnvironmentLayer.LayerPlane.BACKGROUND].add_child(_reaction_flash)
+			_reaction_flash.texture_scale = 2.0 * config.flash_radius * profile.background.get_width() / BattleEnvironmentLight.TEXTURE_SIZE
+			var ink := impact.hit_color if impact != null else Color.WHITE
+			if impact != null and BattleImpactProfile.is_critical(event):
+				ink = impact.critical_color
+			elif impact != null and BattleImpactProfile.is_block(event):
+				ink = impact.block_color
+			_reaction_flash.color = ink
+			_reaction_flash.enabled = true
+			_reaction_flash.energy = config.flash_energy * strength
+		_spawn_reaction_dust(strength)
+	elif is_instance_valid(_reaction_flash):
+		_reaction_flash.enabled = false
+	_position_reaction_nodes()
+	_set_reaction_dim(1.0)
+	_set_reaction_strength(strength)
+	_reaction_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_reaction_tween.tween_method(_set_reaction_strength, strength, 0.0, config.recovery_seconds)
+	if is_instance_valid(_reaction_flash) and _reaction_flash.enabled:
+		_reaction_tween.tween_property(_reaction_flash, "energy", 0.0, minf(config.recovery_seconds, maxf(0.12, impact.effect_seconds * 1.8 if impact != null else 0.4)))
+	_reaction_tween.chain().tween_callback(_finish_reaction)
+
+
+func _spawn_reaction_dust(strength: float) -> void:
+	var config := profile.reactions
+	if config.dust_amount <= 0:
+		return
+	if is_instance_valid(_reaction_dust):
+		_reaction_dust.free()
+	var dust := BattleEnvironmentParticleProfile.new()
+	dust.bounds = Rect2(-0.025, -0.008, 0.05, 0.016)
+	dust.amount = clampi(roundi(config.dust_amount * strength), 1, 64)
+	dust.lifetime = config.recovery_seconds
+	dust.color = config.dust_color
+	dust.direction = Vector2.UP
+	dust.spread = 85.0
+	dust.speed_range = config.dust_speed * strength
+	dust.size_range = config.dust_size
+	var emitter := BattleEnvironmentParticles.new()
+	emitter.configure(dust, profile.background.get_size())
+	emitter.emitting = false
+	emitter.preprocess = 0.0
+	emitter.one_shot = true
+	emitter.explosiveness = 0.9
+	_contents[BattleEnvironmentLayer.LayerPlane.FLOOR].add_child(emitter)
+	_reaction_dust = emitter
+	emitter.restart()
+	emitter.emitting = true
+
+
+func _position_reaction_nodes() -> void:
+	if profile == null:
+		return
+	var source_size := profile.background.get_size()
+	var stage := stage_rect()
+	if is_instance_valid(_reaction_flash):
+		_reaction_flash.position = local_to_normalized(stage.position + _reaction_point * stage.size) * source_size
+	if is_instance_valid(_reaction_dust):
+		_reaction_dust.position = local_to_normalized(stage.position + _reaction_ground * stage.size, BattleEnvironmentLayer.LayerPlane.FLOOR) * source_size
+
+
+func _set_reaction_dim(value: float) -> void:
+	_reaction_dim = value
+	var background := layer_content(BattleEnvironmentLayer.LayerPlane.BACKGROUND)
+	if is_instance_valid(background):
+		background.modulate = Color(value, value, value, 1.0)
+	_update_reaction_lights()
+
+
+func _set_reaction_strength(value: float) -> void:
+	_reaction_strength = value
+	if profile == null or profile.reactions == null:
+		return
+	for i in _wave_materials.size():
+		_wave_materials[i].set_shader_parameter("amplitude", _wave_amplitudes[i] * (1.0 + value * profile.reactions.cloth_gust) if _ambient_motion_enabled else Vector2.ZERO)
+	_update_reaction_lights()
+
+
+func _update_reaction_lights() -> void:
+	if profile == null or profile.reactions == null:
+		return
+	for source in _light_sources:
+		source.set_reaction(_reaction_dim, _reaction_strength * profile.reactions.flame_gust)
+
+
+func _stop_reaction_tween() -> void:
+	if _reaction_tween != null and _reaction_tween.is_valid():
+		_reaction_tween.kill()
+	_reaction_tween = null
+
+
+func _finish_reaction() -> void:
+	_set_reaction_dim(1.0)
+	_set_reaction_strength(0.0)
+	if is_instance_valid(_reaction_flash):
+		_reaction_flash.enabled = false
+	if is_instance_valid(_reaction_dust):
+		_reaction_dust.queue_free()
+		_reaction_dust = null
+
+
+func reset_reactions() -> void:
+	_stop_reaction_tween()
+	_finish_reaction()
+	if is_instance_valid(_reaction_flash):
+		_reaction_flash.free()
+	_reaction_flash = null
+	reset_fog_dispersion()
 
 
 func _add_atmosphere() -> void:
@@ -356,6 +521,7 @@ func _apply_camera_motion() -> void:
 		content.position = origin - stage.position
 		content.scale = drawn_size / profile.background.get_size()
 	_image_rect = image_rect(BattleEnvironmentLayer.LayerPlane.BACKGROUND)
+	_position_reaction_nodes()
 
 
 func _draw() -> void:

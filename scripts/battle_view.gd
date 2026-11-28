@@ -1252,6 +1252,8 @@ func _fit_impact_layer() -> void:
 
 func _clear_impact_layer() -> void:
 	_end_attack_impact()
+	if is_instance_valid(_environment):
+		_environment.reset_reactions()
 	_clear_action_emblem()
 	for animator in _impact_animators.values():
 		(animator as BattleFigureAnimator).reset()
@@ -1285,7 +1287,7 @@ func _restore_impact_originals() -> void:
 
 func _cancel_playback() -> void:
 	if is_instance_valid(_environment):
-		_environment.reset_fog_dispersion()
+		_environment.reset_reactions()
 	if _playback != null and _playback.is_valid():
 		_playback.kill()
 	_playback = null
@@ -1361,9 +1363,10 @@ func _queue_single_attack(event: Dictionary) -> void:
 	var ability: AbilityDefinition = AbilityCatalog.get_ability(str(event.get("ability_id", "")))
 	var config: BattleImpactProfile = ability.impact_profile if ability != null and ability.impact_profile != null else impact_profile
 	var beam: BattleBeamVisual = animator.profile.beam_visual if animator.profile != null else null
+	if beam != null and beam.texture != null and beam.impact_profile != null:
+		config = beam.impact_profile
+	_playback.tween_callback(_begin_environment_windup.bind(event, config))
 	if beam != null and beam.texture != null:
-		if beam.impact_profile != null:
-			config = beam.impact_profile
 		var beam_pause: float = config.contact_pause(event) if config != null else 0.0
 		var beam_dodge: float = config.dodge_recoil_fraction if config != null else 0.0
 		if animator.queue_beam(_playback, target_animator, event, melee_choreography, _begin_attack_impact.bind(event, config, false), beam_pause, _advance_attack_impact, _end_attack_impact, beam_dodge):
@@ -1396,6 +1399,11 @@ func _queue_single_attack(event: Dictionary) -> void:
 	animator.queue_attack(_playback, target_animator, event, contact, windup, clash_windup_seconds,
 		approach, clash_hold_seconds, clash_recover_seconds, clash_hurt_recoil_fraction, clash_strike_scale, impact, clash_impact_seconds, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil)
 	_queue_attack_defeat(event, target_animator)
+
+
+func _begin_environment_windup(event: Dictionary, config: BattleImpactProfile) -> void:
+	if is_instance_valid(_environment):
+		_environment.begin_reaction(event, config)
 
 
 func _queue_attack_defeat(event: Dictionary, target: BattleFigureAnimator) -> void:
@@ -1670,11 +1678,20 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 		_set_extra_enemy_health(target_id, int(event.get("hp_after", int(_extra_enemy_hp.get(target_id, 0)) - hp_damage)), int(event.get("hp_max", _extra_enemy_max.get(target_id, 0))))
 	if target == null:
 		return
+	if is_instance_valid(_environment):
+		var visual_profile := config if config != null else impact_profile
+		var target_animator: BattleFigureAnimator = _impact_animators.get(target_id)
+		var contact := target.get_global_transform() * (target.size * Vector2(0.5, 0.5))
+		var ground := target.get_global_transform() * (target.size * Vector2(0.5, 0.75))
+		if target_animator != null and is_instance_valid(_impact_layer):
+			var pose := target_animator.current_pose
+			contact = _impact_layer.get_global_transform() * target_animator.visible_point(pose.hit_anchor if pose != null else Vector2(0.5, 0.5))
+			ground = _impact_layer.get_global_transform() * target_animator.visible_point(pose.ground_anchor if pose != null else Vector2(0.5, 0.75))
+		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
+		var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
+		var magical := (ability != null and ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC) or (actor != null and actor.profile != null and actor.profile.beam_visual != null)
+		_environment.contact_reaction(event, visual_profile, contact, ground, magical)
 	if not BattleImpactProfile.is_miss(event):
-		if is_instance_valid(_environment):
-			var visual_profile := config if config != null else impact_profile
-			var intensity := visual_profile.intensity_for(event) if visual_profile != null else 1.0
-			_environment.disperse_fog(target.get_global_transform() * (target.size * Vector2(0.5, 0.75)), intensity)
 		if hp_damage > 0:
 			target.modulate = Color("#ff6464")
 		elif shield_damage > 0:

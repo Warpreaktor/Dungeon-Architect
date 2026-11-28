@@ -11,6 +11,8 @@ extends Resource
 @export var anchors: Dictionary[String, Vector2] = {}
 @export var layers: Array[BattleEnvironmentLayer] = []
 @export var environment_scene: PackedScene
+@export var ambient_tint: Color = Color.WHITE
+@export var lights: Array[BattleEnvironmentLightProfile] = []
 
 
 func is_valid() -> bool:

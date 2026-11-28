@@ -3,6 +3,8 @@ extends Control
 
 enum DrawOrder { BACKGROUND = 0, FLOOR = 1, FIGURES = 2, FOREGROUND = 8, HUD = 9 }
 
+const ENVIRONMENT_LIGHT_MASK := 2
+
 var profile: BattleEnvironmentProfile
 var _stage_rect := Rect2()
 var _image_rect := Rect2()
@@ -42,6 +44,12 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 	for layer in profile.layers:
 		if layer != null and _contents.has(layer.plane):
 			_add_layer(layer)
+	for light in profile.lights:
+		if light != null and profile.anchors.has(light.anchor_id):
+			var source := BattleEnvironmentLight.new()
+			source.position = profile.anchors[light.anchor_id] * profile.background.get_size()
+			background.add_child(source)
+			source.configure(light, profile.background.get_size(), ENVIRONMENT_LIGHT_MASK)
 	_layout_layers()
 
 
@@ -125,7 +133,8 @@ func _add_texture(parent: Control, texture: Texture2D, bounds: Rect2, tint: Colo
 	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	image.texture = texture
-	image.modulate = tint
+	image.modulate = tint * profile.ambient_tint
+	image.light_mask = ENVIRONMENT_LIGHT_MASK
 	image.position = bounds.position
 	image.size = bounds.size
 	parent.add_child(image)

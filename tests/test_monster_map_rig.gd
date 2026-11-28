@@ -46,13 +46,13 @@ func _run() -> void:
 	canvas.size = Vector2(640, 480)
 	root.add_child(canvas)
 	canvas.set_game_session(session)
-	assert(canvas._monster_rig_viewports.size() == 1)
-	var viewport: SubViewport = canvas._monster_rig_viewports[definition.map_rig_scene]
+	assert(canvas._monster_rig_viewports.size() == 2)
+	var viewport: SubViewport = canvas._monster_rig_viewports[str(first["id"])]
 	assert(viewport.size == Vector2i(256, 256))
 	assert(canvas._monster_map_texture(first) == viewport.get_texture())
-	assert(canvas._monster_map_texture(second) == viewport.get_texture())
+	assert(canvas._monster_map_texture(second) != viewport.get_texture())
 	assert(canvas._monster_map_texture(hunter) == MonsterCatalog.get_monster("hunter").icon)
-	assert(canvas._monster_map_texture({"properties": {"monster_id": "skeleton_guard"}}) == viewport.get_texture())
+	assert(canvas._monster_map_texture({"id": first["id"], "properties": {"monster_id": "skeleton_guard"}}) == viewport.get_texture())
 	assert(canvas._player_rig != null and canvas._player_rig_viewport != viewport)
 	session.removed_entities[str(first["id"])] = true
 	assert(session.is_entity_removed(first))

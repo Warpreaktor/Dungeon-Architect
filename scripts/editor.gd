@@ -1162,7 +1162,7 @@ func _clear_held_movement() -> void:
 
 
 func _movement_input_allowed() -> bool:
-	return not _trap_playback_active and is_play_mode and game_session != null and not _combat_active and _victory_view == null and not _game_dialogue.visible and not _inventory_view.visible and not _game_system_menu.visible and not _map_screen.visible
+	return not _trap_playback_active and is_play_mode and game_session != null and not _combat_active and _victory_view == null and not _game_dialogue.visible and not _inventory_view.visible and not _arsenal_view.visible and not _ground_loot_view.visible and not _game_system_menu.visible and not _map_screen.visible
 
 
 func _advance_held_move() -> void:
@@ -1171,13 +1171,24 @@ func _advance_held_move() -> void:
 		return
 	var previous_pos: Vector2i = game_session.player_pos
 	_try_move_player(direction.x, direction.y)
-	if _held_move_direction() == direction and (not is_play_mode or game_session == null or game_session.player_pos == previous_pos):
+	if _held_move_direction() == direction and (not is_play_mode or game_session == null or (game_session.player_pos == previous_pos and not game_session.has_pending_arrival())):
 		# Упёрлись в стену/закрытую дверь: не спамим попытками каждый кадр.
 		_blocked_hold_direction = direction
 
 
 func _process(_delta: float) -> void:
 	_advance_held_move()
+
+
+func _physics_process(delta: float) -> void:
+	if not _movement_input_allowed() or _ground_loot_view.visible:
+		return
+	if game_session.advance_monsters(delta):
+		_canvas.queue_redraw()
+		_refresh_map_overlays()
+	if game_session.has_pending_encounter() and not _canvas.is_player_moving():
+		_clear_held_movement()
+		_present_action_result(game_session, GameActionResolver.monster_encounter(game_session))
 
 
 func _panel(bg: Color) -> PanelContainer:
@@ -3094,7 +3105,7 @@ func _emit_menu_requested() -> void:
 
 
 func _open_game_system_menu() -> void:
-	if _trap_playback_active:
+	if _trap_playback_active or _canvas.is_player_moving():
 		return
 	if not is_play_mode or game_session == null or _victory_view != null or _game_dialogue.visible or _inventory_view.visible or _ground_loot_view.visible or _game_system_menu.visible or _map_screen.visible:
 		return
@@ -3142,7 +3153,7 @@ func _leave_from_game_system_menu() -> void:
 
 
 func _toggle_map_screen() -> void:
-	if _trap_playback_active:
+	if _trap_playback_active or _canvas.is_player_moving():
 		return
 	if _map_screen.visible:
 		_map_screen.dismiss_by_player()
@@ -3264,6 +3275,7 @@ func _start_play_mode() -> void:
 	_editor_camera_offset = _canvas.camera_offset
 	_editor_camera_zoom = _canvas.zoom
 	game_session = session
+	session.defer_cell_arrival = true
 	_inventory_view.dismiss()
 	_ground_loot_view.dismiss()
 	_game_system_menu.dismiss()
@@ -3373,7 +3385,7 @@ func _on_arsenal_closed() -> void:
 
 
 func _toggle_inventory() -> void:
-	if _trap_playback_active:
+	if _trap_playback_active or _canvas.is_player_moving():
 		return
 	if not is_play_mode or game_session == null or _combat_active or _victory_view != null or _game_dialogue.visible or _game_system_menu.visible or _map_screen.visible:
 		return
@@ -3386,7 +3398,7 @@ func _toggle_inventory() -> void:
 
 
 func _open_ground_loot(container_id: String) -> void:
-	if _trap_playback_active:
+	if _trap_playback_active or _canvas.is_player_moving():
 		return
 	if not is_play_mode or game_session == null or _combat_active or _victory_view != null or _game_dialogue.visible or _inventory_view.visible or _ground_loot_view.visible or _game_system_menu.visible or _map_screen.visible:
 		return
@@ -3523,6 +3535,21 @@ func _try_move_player(dx: int, dy: int) -> void:
 
 
 func _present_action_result(moving_session: GameSession, result: GameActionResult) -> void:
+	if moving_session.has_pending_arrival():
+		if not result.trap_visuals.is_empty() and _canvas.play_trap_visuals(result.trap_visuals, result.previous_position):
+			_trap_playback_active = true
+			_clear_held_movement()
+			await _canvas.trap_playback_finished
+			if not _trap_playback_active or not is_play_mode or game_session != moving_session:
+				return
+			_trap_playback_active = false
+		if (moving_session.hero == null or not moving_session.hero.has_vision_effect()) and _canvas.zoom < DungeonCanvas.PLAY_MIN_ZOOM:
+			_canvas.zoom = DungeonCanvas.PLAY_MIN_ZOOM
+		_canvas.animate_player_step(result.previous_position, moving_session.pending_arrival_cell())
+		await _canvas.player_step_finished
+		if not is_play_mode or game_session != moving_session:
+			return
+		result = GameActionResolver.complete_arrival(moving_session)
 	if not result.accepted and result.message.is_empty() and result.messages.is_empty():
 		# Повторно показать ещё актуальное взаимодействие после отклонённого ответа.
 		if moving_session.pending_interaction != null and not _game_dialogue.visible:

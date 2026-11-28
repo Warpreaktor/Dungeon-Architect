@@ -257,8 +257,9 @@ func _test_held_movement() -> void:
 	assert(dialogue.has_choices() and session.has_pending_trap_choice())
 	assert(session.player_pos == Vector2i(2, 2))
 	dialogue._avoid_button.pressed.emit()
-	assert(session.player_pos == Vector2i(2, 3) and session.steps == 1)
+	assert(session.player_pos == Vector2i(2, 2) and session.steps == 0)
 	await create_timer(0.6).timeout
+	assert(session.player_pos == Vector2i(2, 3) and session.steps == 1)
 	editor.queue_free()
 	await process_frame
 	print("Trap detection: effective perception, knowledge, doors, saves and held input OK")

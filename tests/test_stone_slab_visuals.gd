@@ -109,6 +109,9 @@ func _test_playback() -> void:
 				var canvas: DungeonCanvas = editor.get("_canvas")
 				var dialogue: GameDialogueView = editor.get("_game_dialogue")
 				editor.call("_on_dpad_down", axis)
+				assert(canvas.is_player_moving() and not dialogue.has_choices())
+				await canvas.player_step_finished
+				await process_frame
 				assert(dialogue.has_choices() and not canvas.is_player_moving())
 				if choice == "back":
 					dialogue._back_button.pressed.emit()

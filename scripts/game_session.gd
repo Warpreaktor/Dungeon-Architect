@@ -4,6 +4,8 @@ extends RefCounted
 ## Состояние конкретного прохождения карты. Не изменяет саму карту.
 
 const VISION_RADIUS := 1
+const PLAYER_STEP_SECONDS := 0.5
+const MONSTER_TICK_SECONDS := 1.0 / 60.0
 ## Число одновременных портретов в походном интерфейсе.
 const MAX_PARTY_SIZE: int = HeroPartyRules.MAX_PARTY_SIZE
 const INVENTORY_SLOT_COUNT: int = 40
@@ -70,6 +72,16 @@ var _ground_loot_counter: int = 0
 var claimed_exit_rewards: Dictionary = {}
 var _floor_states: Dictionary = {} # Состояние посещённых карт только в памяти этого прохождения.
 var _monster_movement_by_floor: Dictionary = {}
+var _monster_tick_accumulator: float = 0.0
+var _monster_rng := RandomNumberGenerator.new()
+var _monster_rng_initialized := false
+var defer_cell_arrival := false
+var _pending_arrival: Dictionary = {}
+var _encounter_arrival: Dictionary = {}
+var _crossing_encounter_id: String = ""
+var _monster_profiles_by_floor: Dictionary = {}
+var _monster_entities_by_floor: Dictionary = {}
+var _monster_cells_by_floor: Dictionary = {}
 var _stairs_history: Array[Dictionary] = []
 var _pending_return_exit: Dictionary = {}
 
@@ -878,6 +890,8 @@ func take_ground_loot(container_id: String, entry_index: int) -> int:
 
 
 func abandon_pending_encounter() -> void:
+	_encounter_arrival = {}
+	_crossing_encounter_id = ""
 	active_combat = null
 	encounter_monster_id = ""
 	encounter_target = Vector2i(-1, -1)
@@ -1502,18 +1516,191 @@ func is_entity_removed(entity: Dictionary) -> bool:
 	return removed_entities.has(str(entity.get("id", "")))
 
 
+func _ensure_monster_states() -> void:
+	if map_data == null or _monster_movement_by_floor.has(map_data.map_id):
+		return
+	var states: Dictionary = {}
+	var profiles: Dictionary = {}
+	var entities: Dictionary = {}
+	var cells: Dictionary = {}
+	for entity in map_data.entities:
+		if entity.get("type") != "monster":
+			continue
+		var instance_id := str(entity["id"])
+		var spawn := Vector2i(int(entity["x"]), int(entity["y"]))
+		var state := MonsterMovementState.new(map_data.map_id, instance_id, spawn)
+		states[instance_id] = state
+		profiles[instance_id] = MonsterGroupMovement.for_entity(entity, map_data)
+		entities[instance_id] = entity
+		if not cells.has(spawn):
+			cells[spawn] = []
+		cells[spawn].append(instance_id)
+		state.cell_changed.connect(_on_monster_cell_changed.bind(map_data.map_id, instance_id))
+	_monster_movement_by_floor[map_data.map_id] = states
+	_monster_profiles_by_floor[map_data.map_id] = profiles
+	_monster_entities_by_floor[map_data.map_id] = entities
+	_monster_cells_by_floor[map_data.map_id] = cells
+
+
+func _on_monster_cell_changed(previous: Vector2i, current: Vector2i, floor_id: String, instance_id: String) -> void:
+	var cells: Dictionary = _monster_cells_by_floor[floor_id]
+	if cells.has(previous):
+		cells[previous].erase(instance_id)
+		if cells[previous].is_empty():
+			cells.erase(previous)
+	if not cells.has(current):
+		cells[current] = []
+	cells[current].append(instance_id)
+
+
 func monster_movement_state(entity_id: String) -> MonsterMovementState:
 	if map_data == null or entity_id.is_empty() or removed_entities.has(entity_id):
 		return null
-	if not _monster_movement_by_floor.has(map_data.map_id):
-		var states: Dictionary = {}
-		for entity in map_data.entities:
-			if entity.get("type") == "monster" and not is_entity_removed(entity):
-				var instance_id := str(entity["id"])
-				var spawn := Vector2i(int(entity["x"]), int(entity["y"]))
-				states[instance_id] = MonsterMovementState.new(map_data.map_id, instance_id, spawn)
-		_monster_movement_by_floor[map_data.map_id] = states
+	_ensure_monster_states()
 	return _monster_movement_by_floor[map_data.map_id].get(entity_id) as MonsterMovementState
+
+
+func monster_entities() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if map_data == null:
+		return result
+	_ensure_monster_states()
+	for entity in _monster_entities_by_floor[map_data.map_id].values():
+		if not is_entity_removed(entity):
+			result.append(entity)
+	return result
+
+
+func _monster_cell_available(cell: Vector2i, instance_id: String, ethereal: bool) -> bool:
+	for entity in entities_at(cell.x, cell.y):
+		if is_entity_removed(entity):
+			continue
+		var kind := str(entity.get("type", ""))
+		if kind == "monster":
+			if str(entity["id"]) != instance_id:
+				return false
+		elif not ethereal and cell != player_pos and kind not in ["player_spawn", "message", "trigger"]:
+			return false
+	for entity in monster_entities():
+		var other := monster_movement_state(str(entity["id"]))
+		if other != null and other.entity_id != instance_id and other.is_moving() and other.target_cell == cell:
+			return false
+	return true
+
+
+func advance_monsters(delta: float) -> bool:
+	if map_data == null or is_completed or is_party_defeated() or has_pending_encounter() or pending_interaction != null or not _crossing_encounter_id.is_empty():
+		return false
+	if not _monster_rng_initialized:
+		_monster_rng.seed = trap_random.seed ^ 0x4d4f4e53
+		_monster_rng_initialized = true
+	_monster_tick_accumulator += maxf(delta, 0.0)
+	var changed := false
+	while _monster_tick_accumulator + 0.0000001 >= MONSTER_TICK_SECONDS:
+		_monster_tick_accumulator = maxf(0.0, _monster_tick_accumulator - MONSTER_TICK_SECONDS)
+		changed = _tick_monsters(MONSTER_TICK_SECONDS) or changed
+		if has_pending_encounter() or not _crossing_encounter_id.is_empty():
+			_monster_tick_accumulator = 0.0
+			break
+	return changed
+
+
+func _tick_monsters(delta: float) -> bool:
+	var changed := false
+	for entity in monster_entities():
+		var state := monster_movement_state(str(entity["id"]))
+		var profile: MonsterGroupMovement = _monster_profiles_by_floor[map_data.map_id][state.entity_id]
+		if profile.radius == 0:
+			continue
+		var available := _monster_cell_available.bind(state.entity_id, profile.ethereal)
+		if state.is_moving():
+			state.step_remaining = maxf(0.0, state.step_remaining - delta)
+			changed = true
+			if state.step_remaining > 0.000001:
+				continue
+			var origin := state.current_cell
+			var destination := state.target_cell
+			if not state.commit_step(map_data, profile.radius, destination, available, profile.ethereal):
+				state.target_cell = state.current_cell
+				state.step_remaining = 0.0
+			state.pause_remaining = profile.sample_pause(_monster_rng)
+			if state.current_cell == player_pos and _pending_arrival.is_empty():
+				_begin_monster_encounter(state.entity_id, player_pos)
+				break
+			if not _pending_arrival.is_empty() and state.current_cell == player_pos and origin == _pending_arrival["cell"]:
+				_crossing_encounter_id = state.entity_id
+				break
+			continue
+		if state.pause_remaining < 0.0:
+			state.pause_remaining = profile.sample_pause(_monster_rng)
+		state.pause_remaining -= delta
+		if state.pause_remaining > 0.000001:
+			continue
+		var target := state.choose_step(map_data, profile.radius, available, _monster_rng, profile.ethereal)
+		if target == state.current_cell:
+			state.pause_remaining = profile.sample_pause(_monster_rng)
+			continue
+		state.target_cell = target
+		state.step_duration = profile.step_seconds
+		state.step_remaining = profile.step_seconds
+		changed = true
+	return changed
+
+
+func _begin_monster_encounter(instance_id: String, cell: Vector2i) -> void:
+	if has_pending_encounter():
+		return
+	encounter_monster_id = instance_id
+	encounter_target = cell
+	_activate_message_at(cell, "monster_encounter", instance_id)
+
+
+func has_pending_arrival() -> bool:
+	return not _pending_arrival.is_empty()
+
+
+func pending_arrival_cell() -> Vector2i:
+	return _pending_arrival.get("cell", player_pos)
+
+
+func complete_pending_arrival() -> bool:
+	if _pending_arrival.is_empty():
+		return false
+	var entry := _pending_arrival
+	_pending_arrival = {}
+	var origin := player_pos
+	var target: Vector2i = entry["cell"]
+	player_pos = target
+	var contact := _crossing_encounter_id
+	_crossing_encounter_id = ""
+	for entity in monster_entities():
+		var state := monster_movement_state(str(entity["id"]))
+		if state.current_cell == target or (state.is_moving() and state.current_cell == target and state.target_cell == origin):
+			if contact.is_empty():
+				contact = state.entity_id
+			break
+	if not contact.is_empty():
+		_encounter_arrival = entry
+		_encounter_arrival["origin"] = origin
+		_refresh_visibility()
+		_begin_monster_encounter(contact, target)
+		return true
+	return _finish_deferred_entry(entry, origin)
+
+
+func _finish_deferred_entry(entry: Dictionary, origin: Vector2i) -> bool:
+	var target: Vector2i = entry["cell"]
+	if entry.has("reaction"):
+		var trap_entity := _find_active_entity(target, "trap")
+		var trap := TrapCatalog.from_entity(trap_entity)
+		if not trap_entity.is_empty() and trap != null and str(trap_entity["id"]) == str(entry["reaction"]) and not is_trap_disarmed(trap_entity):
+			_request_trap_reaction(trap_entity, trap, target, str(entry.get("door", "")), origin)
+			_refresh_visibility()
+			return true
+	var arrived := _finish_cell_arrival(target, str(entry.get("door", "")))
+	if entry.has("door_outcome"):
+		_attach_door_trap_outcome(str(entry["door_outcome"]), str(entry["door_trap_id"]))
+	return arrived
 
 
 func is_chest_open(entity: Dictionary) -> bool:
@@ -1595,7 +1782,18 @@ func _discover_floor_traps(cell: Vector2i) -> bool:
 
 
 func entities_at(x: int, y: int) -> Array:
-	var result: Array = map_data.entities_at(x, y)
+	var result: Array = []
+	for entity in map_data.entities_at(x, y):
+		if entity.get("type") != "monster":
+			result.append(entity)
+	_ensure_monster_states()
+	for instance_id in _monster_cells_by_floor[map_data.map_id].get(Vector2i(x, y), []):
+		if removed_entities.has(instance_id):
+			continue
+		var placed: Dictionary = _monster_entities_by_floor[map_data.map_id][instance_id].duplicate()
+		placed["x"] = x
+		placed["y"] = y
+		result.append(placed)
 	var container: Dictionary = _ground_container_at(Vector2i(x, y))
 	if not container.is_empty():
 		result.append({"type": "ground_loot", "id": container["id"], "x": x, "y": y})
@@ -1658,6 +1856,12 @@ func win_pending_encounter(battle: BattleState = null) -> bool:
 	for reward in rewards:
 		_receive_reward(reward, target)
 	_activate_message_at(target, "monster_defeated", defeated_id, rewards)
+	if target == player_pos:
+		if not _encounter_arrival.is_empty():
+			var entry := _encounter_arrival
+			_encounter_arrival = {}
+			return _finish_deferred_entry(entry, entry.get("origin", target))
+		return false
 	return move_by(target.x - player_pos.x, target.y - player_pos.y)
 
 
@@ -1916,13 +2120,15 @@ func _escape_cell_available(cell: Vector2i) -> bool:
 	return can_enter(cell) and _find_active_entity(cell, "door").is_empty() and _find_active_entity(cell, "monster").is_empty()
 
 
-func _request_trap_reaction(entity: Dictionary, trap: TrapDefinition, cell: Vector2i, opened_door_id: String) -> void:
-	var direction: Vector2i = cell - player_pos
+func _request_trap_reaction(entity: Dictionary, trap: TrapDefinition, cell: Vector2i, opened_door_id: String, entered_from: Vector2i = Vector2i(-1, -1)) -> void:
+	var origin := player_pos if entered_from == Vector2i(-1, -1) else entered_from
+	var direction: Vector2i = cell - origin
 	var forward: Vector2i = cell + direction
 	var forward_available: bool = _escape_cell_available(forward)
 	_begin_interaction(PendingInteraction.Kind.TRAP_REACTION, {
 		"entity_id": str(entity["id"]), "kind": "reaction", "cell": cell,
-		"origin": player_pos, "forward": forward, "forward_available": forward_available,
+		"origin": origin, "forward": forward, "forward_available": forward_available,
+		"entered": player_pos == cell,
 		"opened_door_id": opened_door_id
 	})
 	revealed_traps[str(entity["id"])] = true
@@ -1949,7 +2155,7 @@ func _resolve_trap_reaction(choice: String) -> bool:
 	if entity.is_empty() or entity["id"] != pending["entity_id"] or is_trap_disarmed(entity):
 		return false
 	var trap: TrapDefinition = TrapCatalog.from_entity(entity)
-	if trap == null or player_pos != origin:
+	if trap == null or player_pos != (cell if pending.get("entered", false) else origin):
 		return false
 	_clear_trap_choice()
 	_discard_message_event("trap_reaction", str(entity["id"]))
@@ -1973,7 +2179,10 @@ func _resolve_trap_reaction(choice: String) -> bool:
 		var event_message: String = last_event_message
 		var delta: Vector2i = forward - cell
 		var accepted: Array[String] = []
+		var defer := defer_cell_arrival
+		defer_cell_arrival = false
 		var moved: bool = _move_by(delta.x, delta.y, accepted, null)
+		defer_cell_arrival = defer
 		if not moved:
 			_advance_movement_effects()
 			record_casualties()
@@ -2090,16 +2299,21 @@ func resolve_pending_door_trap() -> bool:
 	_party_damage_events = trap_damage
 	if not trap_message.is_empty():
 		_append_event_message(trap_message)
-	if not outcome.is_empty():
-		var combined: bool = false
-		for event in _message_events:
-			if str(event.get("activation", "")) == "door_open":
-				event["result_text"] = outcome
-				combined = true
-				break
-		if not combined and trap != null:
-			_message_events.append({"activation": "trap_result", "text": outcome, "icon_type": "trap", "icon_id": trap.trap_id})
+	if not outcome.is_empty() and trap != null:
+		if has_pending_arrival():
+			_pending_arrival["door_outcome"] = outcome
+			_pending_arrival["door_trap_id"] = trap.trap_id
+		else:
+			_attach_door_trap_outcome(outcome, trap.trap_id)
 	return moved
+
+
+func _attach_door_trap_outcome(outcome: String, trap_id: String) -> void:
+	for event in _message_events:
+		if str(event.get("activation", "")) == "door_open":
+			event["result_text"] = outcome
+			return
+	_message_events.append({"activation": "trap_result", "text": outcome, "icon_type": "trap", "icon_id": trap_id})
 
 
 func switch_sliding_plates(trigger_id: String) -> Dictionary:
@@ -2108,7 +2322,14 @@ func switch_sliding_plates(trigger_id: String) -> Dictionary:
 	var occupied: Dictionary = {player_pos: true}
 	for entity in map_data.entities:
 		if not is_entity_removed(entity):
-			occupied[Vector2i(int(entity["x"]), int(entity["y"]))] = true
+			var cell := Vector2i(int(entity["x"]), int(entity["y"]))
+			if entity.get("type") == "monster":
+				var state := monster_movement_state(str(entity["id"]))
+				if state != null:
+					cell = state.current_cell
+					if state.is_moving():
+						occupied[state.target_cell] = true
+			occupied[cell] = true
 	for cell in _ground_by_cell:
 		occupied[cell] = true
 	var changes: Dictionary = map_data.switch_sliding_plates(occupied)
@@ -2127,7 +2348,7 @@ func move_by(dx: int, dy: int, opener: HeroState = null) -> bool:
 
 
 func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, resolved_door_id: String = "") -> bool:
-	if is_party_defeated() or has_pending_encounter() or is_completed or pending_interaction != null:
+	if is_party_defeated() or has_pending_encounter() or is_completed or pending_interaction != null or has_pending_arrival():
 		return false
 	last_move_detected_trap = false
 	last_event_message = ""
@@ -2140,7 +2361,7 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 
 	# Встреча инициирует поединок. Монстр исчезнет только после победы.
 	var monster := _find_active_entity(target, "monster")
-	if not monster.is_empty():
+	if not monster.is_empty() and not defer_cell_arrival:
 		encounter_monster_id = str(monster["id"])
 		encounter_target = target
 		_activate_message_at(target, "monster_encounter", encounter_monster_id)
@@ -2194,14 +2415,23 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 		if not hidden_trap.is_empty() and not is_trap_disarmed(hidden_trap) and not accepted.has(str(hidden_trap["id"])) and is_entity_hidden_from_hero(hidden_trap):
 			var hidden_definition: TrapDefinition = TrapCatalog.from_entity(hidden_trap)
 			if hidden_definition != null and hidden_definition.hidden_entry_reaction == "directional_escape":
+				if defer_cell_arrival:
+					_pending_arrival = {"cell": target, "door": opened_door_id, "reaction": str(hidden_trap["id"])}
+					return true
 				_request_trap_reaction(hidden_trap, hidden_definition, target, opened_door_id)
 				return false
 
-	# Проверка сундука после двери: нельзя получить добычу через замок.
+	if defer_cell_arrival:
+		_pending_arrival = {"cell": target, "door": opened_door_id}
+		return true
+	player_pos = target
+	return _finish_cell_arrival(target, opened_door_id)
+
+
+func _finish_cell_arrival(target: Vector2i, opened_door_id: String) -> bool:
 	var chest := _find_active_entity(target, "chest")
 	var opens_chest: bool = not chest.is_empty() and not is_chest_open(chest)
 
-	player_pos = target
 	_advance_movement_effects()
 	if not is_party_defeated():
 		_activate_traps_at(target, accepted)
@@ -2721,7 +2951,7 @@ func _claim_exit_reward(stairs: Dictionary) -> void:
 
 
 func progress_snapshot() -> Dictionary:
-	if is_editor_test or map_data == null or is_party_defeated() or has_pending_encounter() or pending_interaction != null or is_completed:
+	if is_editor_test or map_data == null or is_party_defeated() or has_pending_encounter() or pending_interaction != null or is_completed or has_pending_arrival():
 		return {}
 	var party_data: Dictionary = party_state_snapshot()
 	if party_data.is_empty():

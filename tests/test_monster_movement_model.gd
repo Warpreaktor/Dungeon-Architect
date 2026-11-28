@@ -43,38 +43,27 @@ func _test_excursions() -> void:
 	assert(state.candidate_cells(dungeon, 1, free_cell).size() == 4)
 	assert(not state.commit_step(dungeon, 1, origin + Vector2i.ONE, free_cell))
 	assert(state.commit_step(dungeon, 1, origin + Vector2i.RIGHT, free_cell))
-	assert(state.returning and state.current_cell != state.spawn_cell)
 	assert(state.candidate_cells(dungeon, 1, free_cell) == [origin])
 	blocked[origin] = true
 	assert(state.candidate_cells(dungeon, 1, available).is_empty())
-	assert(not state.commit_step(dungeon, 1, origin, available))
 	blocked.clear()
 	assert(state.commit_step(dungeon, 1, origin, available))
-	assert(not state.returning and state.current_cell == origin)
-	assert(state.commit_step(dungeon, 2, origin + Vector2i.LEFT, available))
-	assert(state.commit_step(dungeon, 2, origin + Vector2i.LEFT + Vector2i.UP, available))
-	assert(state.returning and state.distance_from_spawn(state.current_cell) == 2)
-	assert(not state.commit_step(dungeon, 2, origin + Vector2i.LEFT * 2 + Vector2i.UP, available))
-	assert(state.commit_step(dungeon, 2, origin + Vector2i.LEFT, available))
-	assert(state.returning)
+	# A path around the spawn can continue without returning to it.
+	for offset in [Vector2i.RIGHT, Vector2i(1, -1), Vector2i.UP, Vector2i(-1, -1), Vector2i.LEFT, Vector2i(-1, 1), Vector2i.DOWN, Vector2i(1, 1), Vector2i.RIGHT]:
+		assert(state.commit_step(dungeon, 2, origin + offset, available))
+		assert(state.current_cell != origin)
+	assert(not state.commit_step(dungeon, 2, origin + Vector2i(3, 0), available))
 	assert(state.commit_step(dungeon, 2, origin, available))
-	assert(not state.returning)
 	assert(dungeon.set_terrain(3, 2, "wall"))
 	blocked[origin + Vector2i.RIGHT] = true
 	assert(state.candidate_cells(dungeon, 2, available).size() == 2)
 	assert(not state.commit_step(dungeon, 2, origin + Vector2i.UP, available))
 	assert(not state.commit_step(dungeon, 2, origin + Vector2i.RIGHT, available))
-	assert(state.commit_step(dungeon, 2, origin + Vector2i.LEFT, available))
-	for direction in MonsterMovementState.DIRECTIONS:
-		var cell := state.current_cell + direction
-		if cell != origin:
-			blocked[cell] = true
-	assert(state.candidate_cells(dungeon, 2, available) == [origin])
-	assert(state.commit_step(dungeon, 2, origin, available))
-	assert(not state.returning)
+	assert(state.commit_step(dungeon, 2, origin + Vector2i.UP, available, true))
 	assert(state.candidate_cells(DungeonMap.create_blank(), 2, free_cell).is_empty())
 	var edge := MonsterMovementState.new(dungeon.map_id, "edge", Vector2i(0, 0))
 	assert(edge.candidate_cells(dungeon, 100, free_cell).is_empty())
+	assert(edge.candidate_cells(dungeon, 7, free_cell, true).size() == 2)
 	var rng_a := RandomNumberGenerator.new()
 	var rng_b := RandomNumberGenerator.new()
 	rng_a.seed = 65
@@ -106,6 +95,8 @@ func _test_session_state() -> void:
 	assert(second.current_cell == second.spawn_cell)
 	assert(JSON.stringify(dungeon.to_dict()) == before)
 	assert(session.map_data.entities_at(3, 3)[0]["id"] == first_id)
+	assert(session.entities_at(3, 3).is_empty())
+	assert(session.entities_at(4, 3)[0]["id"] == first_id)
 	assert(session.monster_movement_state("missing") == null)
 	var floor_data := dungeon.to_dict().duplicate(true)
 	floor_data["id"] = dungeon.map_id + "_second"

@@ -2,6 +2,7 @@ class_name MonsterDefinition
 extends Resource
 
 enum Rank { COMMON, ELITE, BOSS }
+enum MapMovement { LOCAL, ETHEREAL }
 
 ## Статические характеристики противника. Состояние здоровья хранится в CombatSession.
 @export var monster_id: String = ""
@@ -44,6 +45,7 @@ enum Rank { COMMON, ELITE, BOSS }
 @export_range(0, 999, 1) var defense: int = 0
 
 @export_group("Map movement")
+@export var map_movement: MapMovement = MapMovement.LOCAL
 @export_range(0, 64, 1, "or_greater") var movement_radius: int = 0
 @export_range(0.05, 10.0, 0.05, "or_greater") var movement_step_seconds: float = 0.8
 @export var movement_pause_seconds: Vector2 = Vector2(2.0, 5.0)

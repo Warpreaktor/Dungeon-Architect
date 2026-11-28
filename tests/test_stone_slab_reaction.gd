@@ -200,6 +200,11 @@ func _test_dialogue() -> void:
 	var dialogue: GameDialogueView = editor.get("_game_dialogue") as GameDialogueView
 	var before: int = session.trap_random.state
 	editor.call("_on_dpad_down", Vector2i.RIGHT)
+	var canvas: DungeonCanvas = editor.get("_canvas")
+	assert(canvas.is_player_moving() and not dialogue.has_choices())
+	await canvas.player_step_finished
+	await process_frame
+	assert(session.player_pos == CENTER)
 	assert(dialogue.has_choices() and dialogue._reaction_actions.visible)
 	assert(dialogue._forward_button.disabled and dialogue._back_button.visible)
 	assert(not dialogue._disarm_button.visible and not dialogue._cancel_button.visible and not dialogue._avoid_button.visible)

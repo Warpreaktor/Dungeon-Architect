@@ -10,7 +10,7 @@ static func execute(session: GameSession, action: GameAction) -> GameActionResul
 		return result
 	if action.kind in [GameAction.Kind.BATTLE_PREPARE, GameAction.Kind.BATTLE_NEXT, GameAction.Kind.BATTLE_TURN, GameAction.Kind.BATTLE_MANUAL_PREPARE, GameAction.Kind.BATTLE_MANUAL_TICK, GameAction.Kind.BATTLE_ITEM]:
 		return _execute_battle(session, action, result)
-	if session.is_party_defeated() or session.has_pending_encounter():
+	if session.is_party_defeated() or session.has_pending_encounter() or session.has_pending_arrival():
 		return result
 	var previous_chests: Dictionary = session.opened_chests.duplicate()
 	var pending: PendingInteraction = session.pending_interaction
@@ -62,10 +62,37 @@ static func execute(session: GameSession, action: GameAction) -> GameActionResul
 		GameAction.Kind.TAKE_LOOT:
 			result.amount = session.take_ground_loot(action.container_id, action.entry_index)
 			result.accepted = result.amount > 0
+	if session.has_pending_arrival():
+		result.trap_visuals = session.take_trap_visual_events()
+		result.position = session.pending_arrival_cell()
+		result.moved = true
+		result.accepted = true
+		result.status = GameActionResult.Status.COMPLETED
+		return result
+	if action.kind in [GameAction.Kind.MOVE, GameAction.Kind.CHOOSE, GameAction.Kind.ENTER_FLOOR]:
 	if action.kind in [GameAction.Kind.MOVE, GameAction.Kind.CHOOSE, GameAction.Kind.ENTER_FLOOR, GameAction.Kind.SWITCH_SLIDING_PLATES]:
 		_collect_exploration_result(session, result, previous_chests if action.kind != GameAction.Kind.ENTER_FLOOR else session.opened_chests)
 	else:
 		_set_status(session, result)
+	return result
+
+
+static func complete_arrival(session: GameSession) -> GameActionResult:
+	var result := GameActionResult.new()
+	var previous_chests: Dictionary = session.opened_chests.duplicate()
+	result.accepted = session.complete_pending_arrival()
+	result.previous_position = session.player_pos
+	result.position = session.player_pos
+	_collect_exploration_result(session, result, previous_chests)
+	return result
+
+
+static func monster_encounter(session: GameSession) -> GameActionResult:
+	var result := GameActionResult.new()
+	result.previous_position = session.player_pos
+	result.position = session.player_pos
+	result.accepted = session.has_pending_encounter()
+	_collect_exploration_result(session, result, session.opened_chests)
 	return result
 
 

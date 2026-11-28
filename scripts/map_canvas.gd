@@ -46,7 +46,7 @@ const PLAY_START_ZOOM := 4.0
 const PLAY_MIN_ZOOM := 3.25
 const PLAY_VISION_MIN_ZOOM := 2.7
 const PLAY_MAX_ZOOM := 4.0
-const PLAYER_STEP_SECONDS := 0.50
+const PLAYER_STEP_SECONDS := GameSession.PLAYER_STEP_SECONDS
 const DAMAGE_FLASH_IN_SECONDS: float = 0.13
 const DAMAGE_FLASH_OUT_SECONDS: float = 0.24
 const DAMAGE_FLASH_COLOR: Color = Color(1.0, 0.26, 0.26, 1.0)
@@ -243,8 +243,7 @@ func _fit_after_layout() -> void:
 		fit_to_view()
 
 
-## Только отображение шага анимируется: игровая позиция уже обновлена в GameSession.
-## Во время Tween новые команды перемещения не принимаются редактором.
+## Во время шага и воспроизведения ловушки новые команды перемещения не принимаются.
 func is_player_moving() -> bool:
 	return (_player_step_tween != null and _player_step_tween.is_running()) or _trap_playback != null
 
@@ -325,7 +324,8 @@ func _sync_monster_rigs() -> void:
 			continue
 		var definition := MonsterCatalog.from_entity(entity)
 		var scene := definition.map_rig_scene
-		if scene == null or _monster_rig_viewports.has(scene):
+		var instance_id := str(entity["id"])
+		if scene == null or _monster_rig_viewports.has(instance_id):
 			continue
 		var instance := scene.instantiate()
 		if not instance is MapCharacterRig:
@@ -335,7 +335,7 @@ func _sync_monster_rigs() -> void:
 		var viewport := MapCharacterRig.create_viewport(rig)
 		add_child(viewport)
 		viewport.add_child(rig)
-		_monster_rig_viewports[scene] = viewport
+		_monster_rig_viewports[instance_id] = viewport
 
 
 func _clear_monster_rigs() -> void:
@@ -348,10 +348,22 @@ func _clear_monster_rigs() -> void:
 func _monster_map_texture(entity: Dictionary) -> Texture2D:
 	var definition := MonsterCatalog.from_entity(entity)
 	if mode == "play" and definition.map_rig_scene != null:
-		var viewport: SubViewport = _monster_rig_viewports.get(definition.map_rig_scene)
+		var viewport: SubViewport = _monster_rig_viewports.get(str(entity.get("id", "")))
 		if is_instance_valid(viewport):
 			return viewport.get_texture()
 	return definition.icon
+
+
+func _draw_live_monsters() -> void:
+	for entity in game_session.monster_entities():
+		var state := game_session.monster_movement_state(str(entity["id"]))
+		if state == null or game_session.is_entity_hidden_from_hero(entity):
+			continue
+		if not game_session.debug_open_map and not game_session.is_visible(state.current_cell.x, state.current_cell.y):
+			continue
+		var icon := _monster_map_texture(entity)
+		if icon != null:
+			draw_texture_rect(icon, Rect2(state.visual_cell() * TILE_SIZE, Vector2.ONE * TILE_SIZE), false)
 
 
 func _clear_player_rig() -> void:
@@ -382,6 +394,21 @@ func _process(delta: float) -> void:
 	if mode != "play" or game_session == null:
 		return
 	var changed := _sync_player_animation()
+	for entity in game_session.monster_entities():
+		var state := game_session.monster_movement_state(str(entity["id"]))
+		var viewport: SubViewport = _monster_rig_viewports.get(str(entity["id"]))
+		if state == null or not is_instance_valid(viewport):
+			continue
+		var rig := viewport.get_child(0) as MapCharacterRig
+		if state.is_moving() and rig.animation_player.has_animation(&"walk"):
+			if rig.animation_player.assigned_animation != &"walk":
+				rig.start_walk(Vector2(state.target_cell - state.current_cell), state.step_duration)
+			# Pause advancement with the model during menus and battles.
+			rig.animation_player.seek((1.0 - state.step_remaining / state.step_duration) * rig.animation_player.get_animation(&"walk").length, true)
+			rig.animation_player.pause()
+		else:
+			if rig.animation_player.current_animation == &"walk" or rig.animation_player.assigned_animation == &"walk":
+				rig.stop_walk()
 	if _player_animation.advance(delta) or changed:
 		queue_redraw()
 
@@ -624,7 +651,8 @@ func _draw() -> void:
 	for y in range(min_y, max_y):
 		for x in range(min_x, max_x):
 			_draw_cell(x, y, stairs_up_cell)
-
+	if mode == "play" and game_session != null:
+		_draw_live_monsters()
 	if _sliding_progress >= 0.0:
 		_draw_sliding_plates_transition()
 	if mode == "edit":
@@ -884,6 +912,8 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 		if kind == "chest" and ((mode == "play" and game_session != null and game_session.is_chest_open(entity) and not _deferred_chest_visuals.has(str(entity["id"]))) or (not DungeonMap.chest_is_random(entity) and DungeonMap.chest_contents(entity).is_empty())):
 			_draw_open_chest(origin, entity)
 		elif kind == "monster":
+			if mode == "play":
+				continue
 			var icon := _monster_map_texture(entity)
 			if icon != null:
 				draw_texture_rect(icon, Rect2(origin, Vector2.ONE * TILE_SIZE), false)

@@ -34,7 +34,12 @@ func _run() -> void:
 	editor.call("_try_move_player", 1, 0)
 	assert(session.hero.health == original_hp)
 	dialogue.dismiss_by_player()
-	await create_timer(0.6).timeout
+	var canvas: DungeonCanvas = editor.get("_canvas")
+	if editor.get("_trap_playback_active"):
+		await canvas.trap_playback_finished
+	assert(session.player_pos == Vector2i(1, 2))
+	await canvas.player_step_finished
+	await process_frame
 	assert(session.hero.health == original_hp - TrapCatalog.get_trap("door_crossbow").direct_damage)
 	assert(session.player_pos == Vector2i(2, 2))
 	assert(session.is_entity_removed(door))

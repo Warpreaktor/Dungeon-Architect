@@ -95,6 +95,8 @@ func _draw() -> void:
 						if not session.is_chest_open(entity):
 							mark = Color("#e49c54")
 					"monster":
+						if not session.is_visible(x, y):
+							continue
 						mark = Color("#b95059")
 					"trap", SlidingPlates.TRIGGER:
 						mark = Color("#c782c8")
@@ -146,6 +148,8 @@ func _draw_minimap_overlay() -> void:
 				var mark := Color.TRANSPARENT
 				match str(entity.get("type", "")):
 					"monster":
+						if not session.is_visible(x, y):
+							continue
 						mark = Color(1.0, 0.38, 0.38, 0.95)
 					"chest":
 						if not session.is_chest_open(entity):

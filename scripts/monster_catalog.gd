@@ -14,7 +14,6 @@ const DEFINITIONS := {
 	"lost_spirit": preload("res://monsters/lost_spirit.tres"),
 	"fallen_hero": preload("res://monsters/fallen_hero.tres"),
 	"rabbit_cadaver": preload("res://monsters/rabbit_cadaver.tres"),
-	"lost_spirit": preload("res://monsters/lost_spirit.tres")
 }
 
 ## Старые карты с прежними видами монстров продолжают загружаться.

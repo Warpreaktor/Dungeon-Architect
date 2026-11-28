@@ -1123,8 +1123,8 @@
 			"id": "ent_24e392bd",
 			"properties": {},
 			"type": "player_spawn",
-			"x": 16,
-			"y": 21
+			"x": 10,
+			"y": 17
 		},
 		{
 			"id": "ent_dc4cb04b",
@@ -1134,7 +1134,7 @@
 				],
 				"hidden": false,
 				"item_quantities": {
-					"key_indigo": 1
+					"key_indigo": 1.0
 				},
 				"loot_mode": "mixed"
 			},
@@ -1184,6 +1184,17 @@
 			"type": "chest",
 			"x": 17,
 			"y": 15
+		},
+		{
+			"id": "ent_e85a7bd9",
+			"properties": {
+				"loot_contents": [],
+				"loot_mode": "random",
+				"monster_id": "fallen_hero"
+			},
+			"type": "monster",
+			"x": 8,
+			"y": 17
 		}
 	],
 	"height": 35,

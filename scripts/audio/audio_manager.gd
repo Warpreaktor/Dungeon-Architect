@@ -6,6 +6,7 @@ signal volume_changed(channel: StringName, value: float)
 const CHANNELS: Array[StringName] = [&"Master", &"Music", &"Ambience", &"SFX", &"UI"]
 const MENU_MUSIC := "res://assets/audio/music/main_menu.mp3"
 const EXPLORATION_MUSIC := "res://assets/audio/music/exploration.ogg"
+const BATTLE_MUSIC := "res://assets/audio/music/battle.ogg"
 const DUNGEON_AMBIENCE := "res://assets/audio/ambience/dungeon.ogg"
 const DUNGEON_AMBIENCE_GAIN := 0.5
 const SETTINGS_PATH := "user://audio_settings.cfg"
@@ -15,6 +16,9 @@ const SILENT_DB := -80.0
 var _players: Array[AudioStreamPlayer] = []
 var _paths: Array[String] = ["", ""]
 var _target_path := ""
+var _battle_owner_id: int = 0
+var _battle_music_path := ""
+var _pre_battle_music_path := ""
 var _fade: Tween
 var _ambience_player: AudioStreamPlayer
 var _ambience_path := ""
@@ -98,6 +102,32 @@ func stop_music(fade_seconds: float = FADE_SECONDS) -> void:
 		return
 	_target_path = ""
 	_transition(-1, fade_seconds if _has_music() else 0.0)
+
+
+func begin_battle_music(owner: Node, preferred_path: String = BATTLE_MUSIC) -> void:
+	var path := _optional_audio_path(preferred_path)
+	if path.is_empty():
+		return
+	var owner_id := owner.get_instance_id()
+	if _battle_owner_id == owner_id and _target_path == path:
+		return
+	if _battle_owner_id == 0 or _target_path != _battle_music_path:
+		_pre_battle_music_path = _target_path
+	_battle_owner_id = owner_id
+	_battle_music_path = path
+	play_music(path, FADE_SECONDS, Tween.TRANS_SINE)
+
+
+func end_battle_music(owner: Node) -> void:
+	if _battle_owner_id != owner.get_instance_id():
+		return
+	var previous_path := _pre_battle_music_path
+	var restore_music := _target_path == _battle_music_path
+	_battle_owner_id = 0
+	_battle_music_path = ""
+	_pre_battle_music_path = ""
+	if restore_music:
+		play_music(previous_path, FADE_SECONDS, Tween.TRANS_SINE)
 
 
 func play_dungeon_audio() -> void:

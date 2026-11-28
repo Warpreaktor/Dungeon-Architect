@@ -724,6 +724,9 @@ func _basic_strike_damage(actor: BattleParticipant) -> int:
 
 
 func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) -> void:
+	var audio := GameAudioManager.instance(get_tree())
+	if audio != null:
+		audio.begin_battle_music(self)
 	_cancel_playback()
 	_action_session = session
 	_completion_result = null
@@ -1728,6 +1731,9 @@ func _spawn_numbers(actor_id: String, numbers: Array[Dictionary], x_offset: floa
 
 
 func _exit_tree() -> void:
+	var audio := GameAudioManager.instance(get_tree())
+	if is_instance_valid(audio):
+		audio.end_battle_music(self)
 	if is_instance_valid(_active_impact_effect):
 		_active_impact_effect.stop_sound()
 	_active_impact_effect = null

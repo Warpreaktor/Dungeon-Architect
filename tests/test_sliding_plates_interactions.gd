@@ -16,6 +16,7 @@ func _run() -> void:
 	_test_hidden_entry()
 	_test_failed_disarm_and_crossing()
 	_test_blocked_activation()
+	_test_deferred_arrival()
 	_test_saved_controlled_state()
 	_test_floor_roundtrips()
 	await _test_held_input()
@@ -243,6 +244,36 @@ func _test_blocked_activation() -> void:
 	_assert_configuration(controlled, false)
 
 
+func _test_deferred_arrival() -> void:
+	var session := _session(_map())
+	session.defer_cell_arrival = true
+	_discover(session)
+	_request_choice(session)
+	session.hero.agility = _definition().avoidance_difficulty + _definition().check_die_sides
+	var start := _choose(session, "avoid")
+	assert(start.accepted and start.moved and session.player_pos == START)
+	assert(start.terrain_changes.is_empty() and not session.map_data.sliding_plates_is_shifted())
+	session.advance_monsters(GameSession.PLAYER_STEP_SECONDS)
+	assert(session.player_step_ready())
+	var arrival := GameActionResolver.complete_arrival(session)
+	assert(arrival.accepted and arrival.moved and session.player_pos == PLATE)
+	assert(arrival.terrain_changes.is_empty() and session.trap_state(_entity(session.map_data)) == "armed")
+	_assert_configuration(session, false)
+
+	var controlled := _session(_map())
+	_disarm(controlled)
+	controlled.defer_cell_arrival = true
+	var loot: Array[Dictionary] = [{"item_id": "gold", "quantity": 1}]
+	controlled._append_ground_loot(DESTINATION, loot)
+	assert(controlled.execute(GameAction.move(Vector2i.RIGHT)).moved)
+	assert(controlled.player_pos == START)
+	controlled.advance_monsters(GameSession.PLAYER_STEP_SECONDS)
+	var blocked := GameActionResolver.complete_arrival(controlled)
+	assert(blocked.moved and blocked.stop_movement and blocked.terrain_changes.is_empty())
+	assert(controlled.player_pos == PLATE and controlled.trap_state(_entity(controlled.map_data)) == "controlled")
+	_assert_configuration(controlled, false)
+
+
 func _test_saved_controlled_state() -> void:
 	var data := _map()
 	var session := _session(data)
@@ -297,9 +328,13 @@ func _test_held_input() -> void:
 	assert(session.trap_state(_entity(session.map_data)) == "controlled")
 	editor.call("_on_dpad_up", Vector2i.RIGHT)
 	editor.call("_on_dpad_down", Vector2i.RIGHT)
+	var canvas: DungeonCanvas = editor.get("_canvas")
+	assert(session.player_pos == START and session.has_pending_arrival())
+	assert(not session.map_data.sliding_plates_is_shifted())
+	await canvas.player_step_finished
+	await process_frame
 	assert(session.player_pos == PLATE and session.map_data.sliding_plates_is_shifted())
 	assert(editor.get("_held_dpad_direction") == Vector2i.ZERO)
-	var canvas: DungeonCanvas = editor.get("_canvas")
 	assert(editor.get("_trap_playback_active"))
 	await create_timer(0.6).timeout
 	editor.call("_advance_held_move")

@@ -16,6 +16,8 @@ signal message_cell_tapped(cell: Vector2i)
 signal ground_loot_tapped(container_id: String)
 
 const TILE_SIZE := 48.0
+const MONSTER_NO_WANDER_TOOL := "monster_no_wander"
+const MONSTER_WANDER_ERASE_TOOL := "monster_wander_erase"
 const FOG_SHADER: Shader = preload("res://shaders/map_fog.gdshader")
 const FOG_COLOR := Color("#05080c")
 const SLIDING_PLATES_SOUND: AudioStream = preload("res://assets/audio/traps/sliding_plates.wav")
@@ -648,6 +650,17 @@ func zoom_at(screen_point: Vector2, factor: float) -> void:
 		queue_redraw()
 
 
+func _draw_monster_wander_marks(bounds: Rect2i) -> void:
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			if not map_data.is_monster_wander_forbidden(Vector2i(x, y)):
+				continue
+			var rect := Rect2(Vector2(x, y) * TILE_SIZE, Vector2.ONE * TILE_SIZE).grow(-2.0)
+			draw_rect(rect, Color(0.73, 0.30, 0.88, 0.22))
+			draw_rect(rect, Color(0.85, 0.52, 0.95, 0.9), false, 2.0 / zoom)
+			draw_line(rect.position, rect.end, Color(0.85, 0.52, 0.95, 0.9), 2.0 / zoom)
+
+
 func _draw() -> void:
 	var fog_enabled: bool = mode == "play" and game_session != null and not game_session.debug_open_map
 	draw_rect(Rect2(Vector2.ZERO, size), FOG_COLOR if fog_enabled else Color("#131a22"))
@@ -676,6 +689,7 @@ func _draw() -> void:
 		_draw_sliding_plates_transition()
 	if mode == "edit":
 		_draw_sliding_plates_marks(Rect2i(min_x, min_y, max_x - min_x, max_y - min_y))
+		_draw_monster_wander_marks(Rect2i(min_x, min_y, max_x - min_x, max_y - min_y))
 
 	if mode == "play" and game_session != null and map_data.contains(game_session.player_pos.x, game_session.player_pos.y):
 		_draw_player(_player_visual_cell * TILE_SIZE)
@@ -1140,7 +1154,7 @@ func _update_hover(point: Vector2) -> void:
 
 ## Краткая история операций: запоминаем только содержимое карты, не камеру.
 func capture_edit_state() -> Dictionary:
-	return {"terrain": map_data.terrain.duplicate(true), "entities": map_data.entities.duplicate(true)}
+	return {"terrain": map_data.terrain.duplicate(true), "entities": map_data.entities.duplicate(true), "monster_no_wander_cells": map_data.monster_no_wander_cells()}
 
 
 func restore_edit_state(state: Dictionary) -> void:
@@ -1150,6 +1164,7 @@ func restore_edit_state(state: Dictionary) -> void:
 	cancel_move_selection()
 	map_data.terrain = state["terrain"].duplicate(true)
 	map_data.entities = state["entities"].duplicate(true)
+	map_data.restore_monster_no_wander_cells(state.get("monster_no_wander_cells", []))
 	queue_redraw()
 
 
@@ -1329,7 +1344,9 @@ func _edit_at(point: Vector2, erase: bool) -> void:
 		return
 	_begin_edit_stroke()
 	var modified := false
-	if erase or selected_tool == "erase":
+	if selected_tool in [MONSTER_NO_WANDER_TOOL, MONSTER_WANDER_ERASE_TOOL]:
+		modified = map_data.set_monster_wander_forbidden(cell, selected_tool == MONSTER_NO_WANDER_TOOL and not erase)
+	elif erase or selected_tool == "erase":
 		if _stroke_erased_plate_marks.has(cell):
 			return
 		if map_data.erase_sliding_plates_mark(cell):

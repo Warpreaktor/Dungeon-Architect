@@ -69,7 +69,6 @@ static func execute(session: GameSession, action: GameAction) -> GameActionResul
 		result.accepted = true
 		result.status = GameActionResult.Status.COMPLETED
 		return result
-	if action.kind in [GameAction.Kind.MOVE, GameAction.Kind.CHOOSE, GameAction.Kind.ENTER_FLOOR]:
 	if action.kind in [GameAction.Kind.MOVE, GameAction.Kind.CHOOSE, GameAction.Kind.ENTER_FLOOR, GameAction.Kind.SWITCH_SLIDING_PLATES]:
 		_collect_exploration_result(session, result, previous_chests if action.kind != GameAction.Kind.ENTER_FLOOR else session.opened_chests)
 	else:
@@ -80,7 +79,9 @@ static func execute(session: GameSession, action: GameAction) -> GameActionResul
 static func complete_arrival(session: GameSession) -> GameActionResult:
 	var result := GameActionResult.new()
 	var previous_chests: Dictionary = session.opened_chests.duplicate()
+	var origin := session.player_pos
 	result.accepted = session.complete_pending_arrival()
+	result.moved = session.player_pos != origin
 	result.previous_position = session.player_pos
 	result.position = session.player_pos
 	_collect_exploration_result(session, result, previous_chests)

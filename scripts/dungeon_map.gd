@@ -54,6 +54,7 @@ var entities: Array:
 		_entities = value.duplicate()
 		_rebuild_entity_index()
 var metadata: Dictionary = {"theme": "stone_dungeon"}
+var _monster_no_wander_cells: Dictionary = {}
 var _sliding_plates_a: Dictionary = {}
 var _sliding_plates_b: Dictionary = {}
 var _sliding_plates_shifted: bool = false
@@ -85,6 +86,49 @@ static func create_blank(w: int = 16, h: int = 16) -> DungeonMap:
 
 func contains(x: int, y: int) -> bool:
 	return x >= 0 and x < width and y >= 0 and y < height
+
+
+func is_monster_wander_forbidden(cell: Vector2i) -> bool:
+	return _monster_no_wander_cells.has(cell)
+
+
+func set_monster_wander_forbidden(cell: Vector2i, forbidden: bool) -> bool:
+	if not contains(cell.x, cell.y) or is_monster_wander_forbidden(cell) == forbidden:
+		return false
+	if forbidden:
+		_monster_no_wander_cells[cell] = true
+	else:
+		_monster_no_wander_cells.erase(cell)
+	return true
+
+
+func monster_no_wander_cells() -> Array:
+	var cells: Array = _monster_no_wander_cells.keys()
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var serialized: Array = []
+	for cell: Vector2i in cells:
+		serialized.append({"x": cell.x, "y": cell.y})
+	return serialized
+
+
+func restore_monster_no_wander_cells(value: Variant) -> bool:
+	if not value is Array:
+		return false
+	var cells: Dictionary = {}
+	for entry in value:
+		if not entry is Dictionary or not entry.has("x") or not entry.has("y"):
+			return false
+		var x: Variant = entry["x"]
+		var y: Variant = entry["y"]
+		if typeof(x) not in [TYPE_INT, TYPE_FLOAT] or typeof(y) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
+		if not is_finite(float(x)) or not is_finite(float(y)) or floorf(float(x)) != float(x) or floorf(float(y)) != float(y):
+			return false
+		if x < 0 or x >= width or y < 0 or y >= height:
+			return false
+		cells[Vector2i(int(x), int(y))] = true
+	_monster_no_wander_cells = cells
+	return true
 
 
 func get_terrain(x: int, y: int) -> String:
@@ -218,6 +262,7 @@ func copy_for_play() -> DungeonMap:
 	copy.terrain = terrain.duplicate(true)
 	copy.entities = entities.duplicate(true)
 	copy.metadata = metadata.duplicate(true)
+	copy._monster_no_wander_cells = _monster_no_wander_cells.duplicate()
 	var configuration: Dictionary = copy.sliding_plates_configuration(copy.sliding_plates_marks())
 	if not str(configuration["error"]).is_empty():
 		return null
@@ -1063,7 +1108,7 @@ func find_entity_position(kind: String) -> Vector2i:
 
 
 func to_dict() -> Dictionary:
-	return {
+	var result := {
 		"schema_version": FORMAT_VERSION,
 		"id": map_id,
 		"name": display_name,
@@ -1074,6 +1119,9 @@ func to_dict() -> Dictionary:
 		"metadata": metadata,
 		"connections": [] # Зарезервировано для объединения карт в подземелье.
 	}
+	if not _monster_no_wander_cells.is_empty():
+		result["monster_no_wander_cells"] = monster_no_wander_cells()
+	return result
 
 
 static func from_dict(value: Variant) -> DungeonMap:
@@ -1090,6 +1138,8 @@ static func from_dict(value: Variant) -> DungeonMap:
 	if typeof(raw_terrain) != TYPE_ARRAY or raw_terrain.size() != h or typeof(raw_entities) != TYPE_ARRAY:
 		return null
 	var result := DungeonMap.create_blank(w, h)
+	if not result.restore_monster_no_wander_cells(value.get("monster_no_wander_cells", [])):
+		return null
 	var raw_id: String = str(value.get("id", "")).strip_edges()
 	if raw_id.is_empty():
 		raw_id = "legacy_" + JSON.stringify({"width": w, "height": h, "terrain": raw_terrain, "entities": raw_entities}).sha256_text().substr(0, 16)

@@ -1807,7 +1807,9 @@ func _finish_deferred_entry(entry: Dictionary, origin: Vector2i) -> bool:
 			_request_trap_reaction(trap_entity, trap, target, str(entry.get("door", "")), origin)
 			_refresh_visibility()
 			return true
-	var arrived := _finish_cell_arrival(target, str(entry.get("door", "")))
+	var accepted: Array[String] = []
+	accepted.assign(entry.get("accepted", []))
+	var arrived := _finish_cell_arrival(target, str(entry.get("door", "")), accepted)
 	if entry.has("door_outcome"):
 		_attach_door_trap_outcome(str(entry["door_outcome"]), str(entry["door_trap_id"]))
 	return arrived
@@ -2537,20 +2539,20 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 			if hidden_definition != null and hidden_definition.hidden_entry_reaction == "directional_escape":
 				if defer_cell_arrival:
 					_player_step_elapsed = 0.0
-					_pending_arrival = {"cell": target, "door": opened_door_id, "reaction": str(hidden_trap["id"])}
+					_pending_arrival = {"cell": target, "door": opened_door_id, "reaction": str(hidden_trap["id"]), "accepted": accepted.duplicate()}
 					return true
 				_request_trap_reaction(hidden_trap, hidden_definition, target, opened_door_id)
 				return false
 
 	if defer_cell_arrival:
 		_player_step_elapsed = 0.0
-		_pending_arrival = {"cell": target, "door": opened_door_id}
+		_pending_arrival = {"cell": target, "door": opened_door_id, "accepted": accepted.duplicate()}
 		return true
 	player_pos = target
-	return _finish_cell_arrival(target, opened_door_id)
+	return _finish_cell_arrival(target, opened_door_id, accepted)
 
 
-func _finish_cell_arrival(target: Vector2i, opened_door_id: String) -> bool:
+func _finish_cell_arrival(target: Vector2i, opened_door_id: String, accepted: Array[String]) -> bool:
 	var chest := _find_active_entity(target, "chest")
 	var opens_chest: bool = not chest.is_empty() and not is_chest_open(chest)
 

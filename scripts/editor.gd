@@ -551,6 +551,9 @@ func _build_interface() -> void:
 	var monsters_section := _palette_section(palette, "Monsters", "МОНСТРЫ")
 	var common_monsters := _palette_tool_group(monsters_section, "CommonMonsters", "ОБЫЧНЫЕ")
 	var elite_monsters := _palette_tool_group(monsters_section, "EliteMonsters", "ЭЛИТА")
+	var movement_tools := _palette_tool_group(monsters_section, "MonsterMovementTools", "ГРАНИЦЫ БЛУЖДАНИЯ")
+	_add_tool_button(movement_tools, {"id": DungeonCanvas.MONSTER_NO_WANDER_TOOL, "label": "Запрет блуждания", "icon": preload("res://assets/icons/commands/monster_no_wander.svg")})
+	_add_tool_button(movement_tools, {"id": DungeonCanvas.MONSTER_WANDER_ERASE_TOOL, "label": "Снять запрет блуждания", "icon": preload("res://assets/icons/commands/monster_wander_erase.svg")})
 	var bosses_section := _palette_section(palette, "Bosses", "БОССЫ")
 	var boss_monsters := _tool_grid()
 	boss_monsters.name = "BossesGrid"
@@ -2021,6 +2024,7 @@ func _sliding_plates_history_error(state: Dictionary) -> String:
 	var raw: Dictionary = map_data.to_dict().duplicate(true)
 	raw["terrain"] = state["terrain"]
 	raw["entities"] = state["entities"]
+	raw["monster_no_wander_cells"] = state.get("monster_no_wander_cells", [])
 	var candidate: DungeonMap = DungeonMap.from_dict(raw)
 	return SlidingPlates.CELL_ERROR if candidate == null else _sliding_plates_candidate_error(candidate, _official_source_path)
 

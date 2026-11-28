@@ -35,6 +35,7 @@ signal item_use_requested(item_id: String)
 @onready var _sequence_scroll: ScrollContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceSides/SequenceScroll
 @onready var _enemy_sequence_slots: HBoxContainer = %EnemySequenceSlots
 @onready var _enemy_sequence_scroll: ScrollContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceSides/EnemySequenceScroll
+@onready var _environment: BattleEnvironment = $BattleEnvironment
 @onready var _battlefield: HBoxContainer = $OuterMargin/Main/Battlefield
 @onready var _hero_party: HBoxContainer = $OuterMargin/Main/Battlefield/HeroSide/HeroParty
 @onready var _enemy_party: HBoxContainer = $OuterMargin/Main/Battlefield/EnemySide/EnemyParty
@@ -66,6 +67,8 @@ var _completion_result: GameActionResult
 var _item_picker: BattleItemPicker
 ## Временные портреты поверх поля: движение не меняет настоящие UI-узлы.
 var _impact_layer: Control
+var _ground_spacers: Array[Control] = []
+var _environment_id: String = BattleEnvironmentCatalog.DEFAULT_ID
 var _active_impact_effect: BattleImpactEffect
 var _impact_shake: Vector2 = Vector2.ZERO
 var _impact_reference_height: float = 0.0
@@ -149,6 +152,11 @@ const SHIELD_FLASH_COLOR: Color = Color(0.40, 0.78, 1.0, 1.0)
 
 
 func _ready() -> void:
+	$OuterMargin.z_index = BattleEnvironment.DrawOrder.HUD
+	_environment.set_profile(BattleEnvironmentCatalog.get_profile(_environment_id))
+	($OuterMargin/Main/BottomPanel as Control).item_rect_changed.connect(_layout_environment)
+	resized.connect(_layout_environment)
+	_layout_environment()
 	_turn_glow_material.shader = TURN_GLOW_SHADER
 	_hero_health_meter.set_heart_visible(false)
 	_enemy_health_meter.set_heart_visible(false)
@@ -195,6 +203,7 @@ func _ready() -> void:
 		_extra_enemy_views["enemy_%d" % index] = view
 	_build_hero_party()
 	_apply_team_styles()
+	_create_ground_spacers()
 	_build_round_controls()
 	_hero_profile = BattleArsenalView.new()
 	_hero_profile.name = "HeroProfile"
@@ -312,14 +321,59 @@ func _equalize_hero_cards() -> void:
 	_fit_party_cards(_hero_party, _hero_portrait, _hero_name, _hero_health_meter, _hero_energy_label)
 
 
+func set_environment_id(id: String) -> void:
+	var profile := BattleEnvironmentCatalog.get_profile(id)
+	_environment_id = profile.environment_id
+	if is_instance_valid(_environment):
+		_environment.set_profile(profile)
+		_layout_environment()
+
+
+func _layout_environment() -> void:
+	var bottom: Control = $OuterMargin/Main/BottomPanel
+	var bottom_y := (get_global_transform().affine_inverse() * bottom.global_position).y if bottom.visible else size.y
+	_environment.set_stage_rect(Rect2(Vector2.ZERO, Vector2(size.x, clampf(bottom_y, 0.0, size.y))))
+	_place_parties_on_ground()
+
+
 func _layout_party_cards() -> void:
 	var figures: bool = _has_combat_figures()
 	for party in [_hero_party, _enemy_party]:
 		(party.get_parent() as VBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN if figures else BoxContainer.ALIGNMENT_CENTER
 	_equalize_hero_cards()
 	_equalize_enemy_cards()
+	_place_parties_on_ground()
 	if is_instance_valid(_impact_layer):
 		_fit_impact_layer()
+
+
+func _create_ground_spacers() -> void:
+	for party in [_hero_party, _enemy_party]:
+		var side: VBoxContainer = party.get_parent()
+		var spacer := Control.new()
+		spacer.name = "GroundOffset"
+		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		spacer.hide()
+		side.add_child(spacer)
+		side.move_child(spacer, party.get_index())
+		_ground_spacers.append(spacer)
+
+
+func _place_parties_on_ground() -> void:
+	if _ground_spacers.is_empty() or _environment.profile == null:
+		return
+	var field_origin: Vector2 = get_global_transform().affine_inverse() * _battlefield.global_position
+	var ground_y: float = _environment.normalized_to_local(Vector2(0.5, _environment.profile.ground_line)).y
+	var portrait_side: float = _hero_portrait.custom_minimum_size.y
+	var top_inset: float = ($OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin as MarginContainer).get_theme_constant("margin_top")
+	var base_y: float = field_origin.y + top_inset + portrait_side * BattleFigureLayout.GROUND_POINT.y
+	var party_height: float = maxf(_hero_party.get_combined_minimum_size().y, _enemy_party.get_combined_minimum_size().y)
+	var free_height: float = maxf(0.0, minf(_battlefield.size.y, _available_figure_height()) - party_height)
+	var shift: float = clampf(ground_y - base_y, 0.0, free_height) if _has_combat_figures() else 0.0
+	for spacer in _ground_spacers:
+		var separation: float = (spacer.get_parent() as VBoxContainer).get_theme_constant("separation")
+		spacer.custom_minimum_size.y = maxf(0.0, floorf(shift - separation))
+		spacer.visible = shift > separation
 
 
 func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: Label, health: HealthMeter, energy: Label) -> void:
@@ -1090,7 +1144,7 @@ func _create_impact_layer() -> void:
 	_impact_layer = Control.new()
 	_impact_layer.name = "CombatImpacts"
 	_impact_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_impact_layer.z_index = 15
+	_impact_layer.z_index = BattleEnvironment.DrawOrder.FIGURES
 	add_child(_impact_layer)
 	_impact_layer.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_impact_layer.size = size
@@ -1869,6 +1923,7 @@ func _highlight_manual_selection() -> void:
 
 
 func _bind_target_portrait(portrait: TextureRect, actor_id: String) -> void:
+	portrait.z_index = BattleEnvironment.DrawOrder.FIGURES - BattleEnvironment.DrawOrder.HUD
 	portrait.mouse_filter = Control.MOUSE_FILTER_STOP
 	portrait.gui_input.connect(_on_target_portrait_input.bind(actor_id))
 	var outline := Panel.new()

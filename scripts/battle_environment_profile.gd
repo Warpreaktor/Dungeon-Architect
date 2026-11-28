@@ -1,0 +1,16 @@
+class_name BattleEnvironmentProfile
+extends Resource
+
+@export var environment_id: String = ""
+@export var display_name: String = ""
+@export var background: Texture2D
+@export var backdrop_color: Color = Color("#12151c")
+@export var background_tint: Color = Color.WHITE
+@export var crop_alignment: Vector2 = Vector2(0.5, 0.5)
+@export_range(0.0, 1.0, 0.01) var ground_line: float = 0.67
+@export var layers: Array[BattleEnvironmentLayer] = []
+@export var environment_scene: PackedScene
+
+
+func is_valid() -> bool:
+	return ResourceCatalog.is_valid_id(environment_id) and background != null and background.get_size().x > 0.0 and background.get_size().y > 0.0

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/battle_view.gd" id="1_battle_script"]
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/stone_wall.png" id="3_wall"]
+[ext_resource type="Script" path="res://scripts/battle_environment.gd" id="3_environment"]
 [ext_resource type="Texture2D" path="res://assets/icons/map_objects/player_spawn.png" id="4_hero"]
 [ext_resource type="Texture2D" path="res://assets/icons/monsters/rabbit_symbiont.png" id="5_enemy"]
 [ext_resource type="PackedScene" path="res://scenes/health_meter.tscn" id="6_health_meter"]
@@ -23,22 +23,13 @@ anchor_bottom = 1.0
 mouse_filter = 0
 script = ExtResource("1_battle_script")
 
-[node name="CryptWall" type="TextureRect" parent="."]
+[node name="BattleEnvironment" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-texture = ExtResource("3_wall")
-stretch_mode = 1
-
-[node name="Darken" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-color = Color(0.035, 0.055, 0.083, 0.91)
+script = ExtResource("3_environment")
 
 [node name="OuterMargin" type="MarginContainer" parent="."]
 layout_mode = 1

@@ -28,8 +28,9 @@ func _run() -> void:
 	play.pressed.emit()
 	assert(menu._home.visible and not menu._play_actions.visible)
 	await menu.transition_finished
-	var menu_track: String = GameAudioManager.MENU_MUSIC if ResourceLoader.exists(GameAudioManager.MENU_MUSIC) else ""
-	assert(audio._target_path == menu_track)
+	var menu_paths := GameAudioManager._music_candidates(GameAudioManager.MENU_MUSIC)
+	var menu_track := audio._target_path
+	assert(menu_track.is_empty() if menu_paths.is_empty() else menu_paths.has(menu_track))
 	assert(not menu._curtain.visible and is_zero_approx(menu._curtain.color.a))
 	play.pressed.emit()
 	assert(menu._transitioning and menu._home.visible and menu._curtain.visible)
@@ -80,6 +81,6 @@ func _run() -> void:
 	assert(audio._target_path == menu_track)
 	audio.stop_music(0.0)
 	menu.queue_free()
-	await process_frame
+	await create_timer(0.25).timeout
 	print("Main menu: intro fade, ash transitions, full-screen fades and input guard OK")
 	quit()

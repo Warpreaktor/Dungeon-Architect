@@ -30,7 +30,8 @@ func _run() -> void:
 	_test_ambience(manager)
 	_test_optional_dungeon_audio(manager)
 	_test_battle_music(manager)
-	_test_battle_playlist(manager)
+	await _test_music_categories(manager)
+	await _test_battle_playlist(manager)
 	var controls := AudioVolumeControls.new()
 	root.add_child(controls)
 	assert(controls._sliders.size() == GameAudioManager.CHANNELS.size())
@@ -47,7 +48,7 @@ func _run() -> void:
 	assert(is_equal_approx(manager.channel_volume(&"Music"), 1.0))
 	manager.set_channel_volume(&"Music", original, false)
 	controls.queue_free()
-	await process_frame
+	await create_timer(0.25).timeout
 	print("Audio: optional music and ambience, fades, bus routing and volume controls OK")
 	quit()
 
@@ -123,10 +124,11 @@ func _test_ambience(manager: GameAudioManager) -> void:
 
 func _test_optional_dungeon_audio(manager: GameAudioManager) -> void:
 	assert(GameAudioManager._optional_audio_path("res://assets/audio/missing_test_track.ogg").is_empty())
-	var music_path: String = GameAudioManager._optional_audio_path(GameAudioManager.EXPLORATION_MUSIC)
+	var paths := GameAudioManager._music_candidates(GameAudioManager.EXPLORATION_MUSIC)
 	var ambience_path: String = GameAudioManager._optional_audio_path(GameAudioManager.DUNGEON_AMBIENCE)
 	manager.play_dungeon_audio()
-	assert(manager._target_path == music_path)
+	var music_path := manager._target_path
+	assert(music_path.is_empty() if paths.is_empty() else paths.has(music_path))
 	assert(manager._ambience_path == ambience_path)
 	if not ambience_path.is_empty():
 		var stream: AudioStream = manager._ambience_player.stream
@@ -181,14 +183,14 @@ func _test_battle_playlist(manager: GameAudioManager) -> void:
 	var empty: Array[String] = []
 	var single: Array[String] = ["one"]
 	var multiple: Array[String] = ["one", "two", "three"]
-	assert(manager._choose_battle_music(empty).is_empty())
-	manager._last_battle_music_path = "one"
-	assert(manager._choose_battle_music(single) == "one")
+	assert(manager._choose_music(GameAudioManager.BATTLE_MUSIC, empty).is_empty())
+	manager._last_music_paths[GameAudioManager.BATTLE_MUSIC] = "one"
+	assert(manager._choose_music(GameAudioManager.BATTLE_MUSIC, single) == "one")
 	for index in range(30):
-		var selected := manager._choose_battle_music(multiple)
-		assert(multiple.has(selected) and selected != manager._last_battle_music_path)
-		manager._last_battle_music_path = selected
-	var paths := GameAudioManager._battle_music_candidates()
+		var selected := manager._choose_music(GameAudioManager.BATTLE_MUSIC, multiple)
+		assert(multiple.has(selected) and selected != manager._last_music_paths[GameAudioManager.BATTLE_MUSIC])
+		manager._last_music_paths[GameAudioManager.BATTLE_MUSIC] = selected
+	var paths := GameAudioManager._music_candidates(GameAudioManager.BATTLE_MUSIC)
 	var exploration := GameAudioManager._optional_audio_path(GameAudioManager.EXPLORATION_MUSIC)
 	var owner := Node.new()
 	manager.play_music(exploration, 0.0)
@@ -201,12 +203,42 @@ func _test_battle_playlist(manager: GameAudioManager) -> void:
 		var fade := manager._fade
 		manager.begin_battle_music(owner)
 		assert(manager._target_path == first and manager._fade == fade)
+		await create_timer(0.06).timeout
 		manager.end_battle_music(owner)
 		assert(manager._target_path == exploration)
 		manager.begin_battle_music(owner)
 		assert(paths.has(manager._target_path))
 		assert(paths.size() == 1 or manager._target_path != first)
+		await create_timer(0.06).timeout
 		manager.end_battle_music(owner)
 		assert(manager._target_path == exploration)
 	manager.stop_music(0.0)
 	owner.free()
+
+
+func _test_music_categories(manager: GameAudioManager) -> void:
+	for category in [GameAudioManager.MENU_MUSIC, GameAudioManager.EXPLORATION_MUSIC, GameAudioManager.BATTLE_MUSIC]:
+		var choices: Array[String] = ["one", "two", "three"]
+		manager._last_music_paths[category] = "one"
+		for index in range(20):
+			var selected := manager._choose_music(category, choices)
+			assert(choices.has(selected) and selected != manager._last_music_paths[category])
+			manager._last_music_paths[category] = selected
+		var paths := GameAudioManager._music_candidates(category)
+		assert(manager.play_music_category(category, 0.0))
+		var first := manager._target_path
+		assert(first.is_empty() if paths.is_empty() else paths.has(first))
+		if not first.is_empty():
+			var stream := manager._players[manager._playing_index(first)].stream
+			assert(stream is AudioStreamMP3 or stream is AudioStreamOggVorbis)
+			assert(stream.loop and is_zero_approx(stream.loop_offset))
+			assert(manager.play_music_category(category, 0.0))
+			assert(manager._target_path == first)
+			assert(manager._players[manager._playing_index(first)].stream == stream)
+		await create_timer(0.06).timeout
+		manager.stop_music(0.0)
+		assert(manager.play_music_category(category, 0.0))
+		if paths.size() > 1:
+			assert(paths.has(manager._target_path) and manager._target_path != first)
+		await create_timer(0.06).timeout
+		manager.stop_music(0.0)

@@ -7,7 +7,6 @@ const CHANNELS: Array[StringName] = [&"Master", &"Music", &"Ambience", &"SFX", &
 const MENU_MUSIC := "res://assets/audio/music/main_menu.mp3"
 const EXPLORATION_MUSIC := "res://assets/audio/music/exploration.ogg"
 const BATTLE_MUSIC := "res://assets/audio/music/battle.ogg"
-const BATTLE_MUSIC_DIRECTORY := "res://assets/audio/music/battle"
 const DUNGEON_AMBIENCE := "res://assets/audio/ambience/dungeon.ogg"
 const DUNGEON_AMBIENCE_GAIN := 0.5
 const SETTINGS_PATH := "user://audio_settings.cfg"
@@ -19,8 +18,8 @@ var _paths: Array[String] = ["", ""]
 var _target_path := ""
 var _battle_owner_id: int = 0
 var _battle_music_path := ""
-var _last_battle_music_path := ""
-var _battle_music_rng := RandomNumberGenerator.new()
+var _last_music_paths: Dictionary[String, String] = {}
+var _music_rng := RandomNumberGenerator.new()
 var _pre_battle_music_path := ""
 var _fade: Tween
 var _ambience_player: AudioStreamPlayer
@@ -111,7 +110,7 @@ func begin_battle_music(owner: Node, preferred_path: String = "") -> void:
 	var owner_id := owner.get_instance_id()
 	if preferred_path.is_empty() and _battle_owner_id == owner_id and _target_path == _battle_music_path:
 		return
-	var path := _choose_battle_music(_battle_music_candidates()) if preferred_path.is_empty() else _optional_audio_path(preferred_path)
+	var path := _choose_music(BATTLE_MUSIC, _music_candidates(BATTLE_MUSIC)) if preferred_path.is_empty() else _optional_audio_path(preferred_path)
 	if path.is_empty():
 		return
 	if _battle_owner_id == owner_id and _target_path == path:
@@ -121,32 +120,45 @@ func begin_battle_music(owner: Node, preferred_path: String = "") -> void:
 	_battle_owner_id = owner_id
 	_battle_music_path = path
 	if play_music(path, FADE_SECONDS, Tween.TRANS_SINE):
-		_last_battle_music_path = path
+		_last_music_paths[BATTLE_MUSIC] = path
 
 
-static func _battle_music_candidates() -> Array[String]:
+static func _music_candidates(preferred: String) -> Array[String]:
 	var paths: Array[String] = []
-	if ResourceLoader.list_directory(BATTLE_MUSIC_DIRECTORY.get_base_dir()).has(BATTLE_MUSIC_DIRECTORY.get_file() + "/"):
-		for file in ResourceLoader.list_directory(BATTLE_MUSIC_DIRECTORY):
+	var directory := preferred.get_basename()
+	if ResourceLoader.list_directory(directory.get_base_dir()).has(directory.get_file() + "/"):
+		for file in ResourceLoader.list_directory(directory):
 			if file.get_extension().to_lower() not in ["ogg", "mp3"]:
 				continue
-			var path := BATTLE_MUSIC_DIRECTORY.path_join(file)
+			var path := directory.path_join(file)
 			if ResourceLoader.exists(path, "AudioStream"):
 				paths.append(path)
 	if paths.is_empty():
-		var fallback := _optional_audio_path(BATTLE_MUSIC)
+		var fallback := _optional_audio_path(preferred)
 		if not fallback.is_empty():
 			paths.append(fallback)
 	return paths
 
 
-func _choose_battle_music(paths: Array[String]) -> String:
+func _choose_music(category: String, paths: Array[String]) -> String:
 	if paths.is_empty():
 		return ""
 	var candidates := paths.duplicate()
 	if candidates.size() > 1:
-		candidates.erase(_last_battle_music_path)
-	return candidates[_battle_music_rng.randi_range(0, candidates.size() - 1)]
+		candidates.erase(_last_music_paths.get(category, ""))
+	return candidates[_music_rng.randi_range(0, candidates.size() - 1)]
+
+
+func play_music_category(preferred: String, fade_seconds: float = FADE_SECONDS, fade_transition: Tween.TransitionType = Tween.TRANS_SINE) -> bool:
+	var paths := _music_candidates(preferred)
+	if paths.has(_target_path) and _playing_index(_target_path) >= 0:
+		return true
+	var path := _choose_music(preferred, paths)
+	if not play_music(path, fade_seconds, fade_transition):
+		return false
+	if not path.is_empty():
+		_last_music_paths[preferred] = path
+	return true
 
 
 func end_battle_music(owner: Node) -> void:
@@ -162,7 +174,7 @@ func end_battle_music(owner: Node) -> void:
 
 
 func play_dungeon_audio() -> void:
-	play_music(_optional_audio_path(EXPLORATION_MUSIC), FADE_SECONDS, Tween.TRANS_SINE)
+	play_music_category(EXPLORATION_MUSIC)
 	play_ambience(_optional_audio_path(DUNGEON_AMBIENCE))
 
 
@@ -226,7 +238,8 @@ func _finish_ambience_fade(stopping: bool) -> void:
 static func _optional_audio_path(preferred: String) -> String:
 	if ResourceLoader.exists(preferred, "AudioStream"):
 		return preferred
-	var alternative: String = preferred.get_basename() + ".mp3"
+	var extension := ".ogg" if preferred.get_extension().to_lower() == "mp3" else ".mp3"
+	var alternative: String = preferred.get_basename() + extension
 	if ResourceLoader.exists(alternative, "AudioStream"):
 		return alternative
 	return ""

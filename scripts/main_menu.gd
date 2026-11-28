@@ -151,7 +151,7 @@ func _intro_fade() -> void:
 	await get_tree().process_frame
 	var audio: GameAudioManager = GameAudioManager.instance(get_tree())
 	if audio != null:
-		audio.play_music(GameAudioManager.MENU_MUSIC, INTRO_MUSIC_FADE_SECONDS, Tween.TRANS_SINE)
+		audio.play_music_category(GameAudioManager.MENU_MUSIC, INTRO_MUSIC_FADE_SECONDS, Tween.TRANS_SINE)
 	await _fade_to(0.0, INTRO_FADE_SECONDS)
 	_end_transition()
 

@@ -5,6 +5,7 @@ extends Resource
 @export var wind_up: CombatVisualPose
 @export var strike: CombatVisualPose
 @export var hurt: CombatVisualPose
+@export var recovery: CombatVisualPose
 
 
 func pose_for(state: StringName) -> CombatVisualPose:
@@ -17,4 +18,6 @@ func pose_for(state: StringName) -> CombatVisualPose:
 			return strike
 		&"hurt":
 			return hurt
+		&"recovery":
+			return recovery
 	return null

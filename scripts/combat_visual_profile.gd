@@ -1,6 +1,7 @@
 class_name CombatVisualProfile
 extends CombatVisualPoseSet
 
+@export var beam_visual: BattleBeamVisual
 @export var faces_right: bool = true
 @export_range(0.1, 4.0, 0.01) var display_scale: float = 1.0
 @export var ability_poses: Dictionary[String, CombatVisualPoseSet] = {}

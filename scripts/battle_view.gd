@@ -1333,6 +1333,15 @@ func _queue_single_attack(event: Dictionary) -> void:
 	var target_animator: BattleFigureAnimator = _impact_animators[target_id]
 	var ability: AbilityDefinition = AbilityCatalog.get_ability(str(event.get("ability_id", "")))
 	var config: BattleImpactProfile = ability.impact_profile if ability != null and ability.impact_profile != null else impact_profile
+	var beam: BattleBeamVisual = animator.profile.beam_visual if animator.profile != null else null
+	if beam != null and beam.texture != null:
+		if beam.impact_profile != null:
+			config = beam.impact_profile
+		var beam_pause: float = config.contact_pause(event) if config != null else 0.0
+		var beam_dodge: float = config.dodge_recoil_fraction if config != null else 0.0
+		if animator.queue_beam(_playback, target_animator, event, melee_choreography, _begin_attack_impact.bind(event, config, false), beam_pause, _advance_attack_impact, _end_attack_impact, beam_dodge):
+			_queue_attack_defeat(event, target_animator)
+			return
 	var is_melee: bool = ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE
 	var impact: Callable = _begin_attack_impact.bind(event, config, is_melee or (ability != null and ability.impact_profile != null))
 	var pause: float = config.contact_pause(event) if config != null else 0.0

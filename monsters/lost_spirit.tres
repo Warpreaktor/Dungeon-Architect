@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/monster_definition.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/icons/monsters/lost_spirit.png" id="2_icon"]
+[ext_resource type="Resource" path="res://combat_visuals/lost_spirit.tres" id="5_visual"]
 [ext_resource type="Texture2D" path="res://assets/monsters/lost_spirit_portrait.png" id="3_portrait"]
 [ext_resource type="PackedScene" path="res://scenes/lost_spirit_map_rig.tscn" id="4_map_rig"]
 
@@ -11,6 +12,7 @@ monster_id = "lost_spirit"
 rank = 1
 display_name = "Заблудший Дух"
 portrait = ExtResource("3_portrait")
+combat_visual_profile = ExtResource("5_visual")
 icon = ExtResource("2_icon")
 map_rig_scene = ExtResource("4_map_rig")
 personal_ability_ids = Array[String](["basic_strike", "guard", "wait"])

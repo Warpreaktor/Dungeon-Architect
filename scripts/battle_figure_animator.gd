@@ -15,6 +15,7 @@ var home: Vector2
 var ground: Vector2
 var reference_height: float
 var _pose_sprite: TextureRect
+var _beam: Sprite2D
 var _idle_self_modulate: Color
 var _idle_modulate: Color
 var _idle_scale: Vector2
@@ -67,6 +68,7 @@ func set_pose(next_state: StringName, ability_id: String = "") -> void:
 
 
 func reset() -> void:
+	_clear_beam()
 	if not is_instance_valid(figure):
 		return
 	set_pose(IDLE)
@@ -136,6 +138,85 @@ func queue_melee(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	queue_attack(tween, target, event, contact, windup, choreography.windup_seconds,
 		approach, choreography.contact_seconds + choreography.hold_seconds, choreography.recover_seconds,
 		choreography.hurt_recoil_fraction, choreography.strike_scale, impact, choreography.contact_seconds, hit_stop, effect_advance, effect_finish, dodge_recoil)
+	return true
+
+
+func _clear_beam() -> void:
+	if is_instance_valid(_beam):
+		_beam.hide()
+		_beam.queue_free()
+	_beam = null
+
+
+func _start_beam(target: BattleFigureAnimator, event: Dictionary, config: BattleBeamVisual) -> void:
+	_clear_beam()
+	set_pose(STRIKE, str(event.get("ability_id", "")))
+	var source: Vector2 = visible_point(current_pose.effect_anchor)
+	var target_pose: CombatVisualPose = target.profile.resolve_pose(HURT if receives_hurt(event) else IDLE) if target.profile != null else null
+	var end: Vector2 = target.pose_point_at_home(target_pose, target_pose.hit_anchor if target_pose != null else Vector2(0.5, 0.5))
+	if BattleImpactProfile.is_miss(event):
+		end.y -= target.figure.size.y * config.miss_offset_fraction
+	var delta: Vector2 = end - source
+	_beam = Sprite2D.new()
+	_beam.name = "CombatBeam"
+	_beam.texture = config.texture
+	_beam.centered = false
+	_beam.offset = Vector2(0.0, -config.texture.get_height() * 0.5)
+	_beam.position = source
+	_beam.rotation = delta.angle()
+	_beam.scale = Vector2(maxf(delta.length(), 1.0) / config.texture.get_width(), reference_height * config.height_fraction / config.texture.get_height())
+	_beam.set_meta(&"full_scale", _beam.scale)
+	_beam.z_index = 3
+	figure.get_parent().add_child(_beam)
+	_advance_beam(0.0)
+
+
+func _advance_beam(progress: float) -> void:
+	if not is_instance_valid(_beam):
+		return
+	var full_scale: Vector2 = _beam.get_meta(&"full_scale")
+	_beam.scale.x = full_scale.x * maxf(progress, 0.001)
+	_beam.modulate.a = minf(1.0, progress * 5.0)
+
+
+func _fade_beam(progress: float) -> void:
+	if is_instance_valid(_beam):
+		_beam.modulate.a = 1.0 - progress
+
+
+func queue_beam(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
+		choreography: BattleMeleeChoreography, impact: Callable, hit_stop: float,
+		effect_advance: Callable, effect_finish: Callable, dodge_recoil: float) -> bool:
+	if profile == null or profile.beam_visual == null or profile.beam_visual.texture == null or choreography == null:
+		return false
+	var config: BattleBeamVisual = profile.beam_visual
+	var ability_id: String = str(event.get("ability_id", ""))
+	var direction: Vector2 = (target.home - home).normalized()
+	tween.tween_callback(prepare_attack.bind(target, ability_id))
+	tween.tween_interval(choreography.windup_seconds)
+	tween.tween_callback(_start_beam.bind(target, event, config))
+	tween.tween_method(_advance_beam, 0.0, 1.0, config.travel_seconds).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(strike.bind(target, event, 1.0))
+	tween.tween_callback(impact)
+	if hit_stop > 0.0:
+		tween.tween_method(effect_advance, 0.0, hit_stop, hit_stop).set_trans(Tween.TRANS_LINEAR)
+	var hold: float = choreography.contact_seconds + choreography.hold_seconds
+	tween.tween_interval(hold)
+	if receives_hurt(event):
+		tween.parallel().tween_property(target.figure, "position", target.home + direction * target.figure.size.x * choreography.hurt_recoil_fraction, choreography.contact_seconds)
+	elif bool(event.get("dodged", false)):
+		tween.parallel().tween_property(target.figure, "position", target.home + direction * target.figure.size.x * dodge_recoil, choreography.contact_seconds)
+	tween.parallel().tween_method(effect_advance, hit_stop, hit_stop + hold, hold).set_trans(Tween.TRANS_LINEAR)
+	tween.tween_method(_fade_beam, 0.0, 1.0, choreography.recover_seconds).set_trans(Tween.TRANS_LINEAR)
+	tween.parallel().tween_property(target.figure, "position", target.home, choreography.recover_seconds)
+	tween.parallel().tween_property(target.figure, "modulate", target._idle_modulate, choreography.recover_seconds)
+	tween.parallel().tween_method(effect_advance, hit_stop + hold, hit_stop + hold + choreography.recover_seconds, choreography.recover_seconds).set_trans(Tween.TRANS_LINEAR)
+	tween.tween_callback(_clear_beam)
+	tween.tween_callback(set_pose.bind(&"recovery", ability_id))
+	tween.tween_interval(choreography.recover_seconds)
+	tween.tween_callback(effect_finish)
+	tween.tween_callback(reset)
+	tween.tween_callback(target.reset)
 	return true
 
 

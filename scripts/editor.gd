@@ -13,11 +13,6 @@ const FILE_NEW := 2
 const FILE_LOAD := 3
 const FILE_IMPORT := 4
 const FILE_EXPORT := 5
-const SETTINGS_MAP_PROPERTIES := 1
-const SETTINGS_TEST_HERO := 2
-const SETTINGS_CONSOLE := 3
-const SETTINGS_CAMPAIGN := 4
-const SETTINGS_DEVELOPER := 5
 const VIEW_REACHABILITY := 1
 const VIEW_GRID := 2
 const HERO_HUD_SCENE: PackedScene = preload("res://scenes/hero_hud.tscn")
@@ -132,11 +127,13 @@ var _save_feedback_timer: Timer
 var _name_autosave_timer: Timer
 var _brand_label: Label
 var _file_menu: MenuButton
-var _settings_menu: MenuButton
+var _settings_menu: Button
 var _layers_menu: MenuButton
 var _issues_toggle: Button
 var _settings_dialog: AcceptDialog
 var _settings_tabs: TabContainer
+var _console_check: CheckBox
+var _developer_check: CheckBox
 var _party_rules_panel: EditorPartyRulesPanel
 var _test_hero_panel: EditorTestHeroPanel
 var _issues_dialog: PopupPanel
@@ -187,7 +184,11 @@ var _unlink_stairs_button: Button
 var _linking_exit_id: String = ""
 var _campaign_creation_dialog: ConfirmationDialog
 var _campaign_name_input: LineEdit
-var _campaign_dialog: AcceptDialog
+var _campaign_tab: ScrollContainer
+var _campaign_manager: VBoxContainer
+var _campaign_empty: VBoxContainer
+var _campaign_status: Label
+var _campaign_assemble: Button
 var _campaign_diagnostics_dialog: AcceptDialog
 var _campaign_diagnostics_text: TextEdit
 var _campaign_list: ItemList
@@ -318,21 +319,13 @@ func _build_interface() -> void:
 	toolbar.add_child(_file_menu)
 	_register_editor_control(_file_menu)
 
-	_settings_menu = MenuButton.new()
+	_settings_menu = Button.new()
 	_settings_menu.name = "SettingsMenu"
 	_settings_menu.text = "Настройки"
 	_settings_menu.icon = COMMAND_ICONS["settings"]
 	_settings_menu.custom_minimum_size.y = 44
 	_settings_menu.tooltip_text = "Настройки редактора и текущей карты"
-	var settings_popup := _settings_menu.get_popup()
-	settings_popup.add_icon_item(COMMAND_ICONS["inspector"], "Свойства карты", SETTINGS_MAP_PROPERTIES)
-	settings_popup.add_item("Тестовый отряд", SETTINGS_TEST_HERO)
-	settings_popup.add_item("Управление кампанией", SETTINGS_CAMPAIGN)
-	settings_popup.add_check_item("Показать консоль", SETTINGS_CONSOLE)
-	if DeveloperMode.is_available():
-		settings_popup.add_check_item("Режим разработчика", SETTINGS_DEVELOPER)
-		settings_popup.set_item_checked(settings_popup.get_item_index(SETTINGS_DEVELOPER), DeveloperMode.is_enabled())
-	settings_popup.id_pressed.connect(_on_settings_option_selected)
+	_settings_menu.pressed.connect(_open_settings)
 	toolbar.add_child(_settings_menu)
 	_register_editor_control(_settings_menu)
 
@@ -734,7 +727,7 @@ func _create_dialogs() -> void:
 	add_child(_settings_dialog)
 	var settings_tabs := TabContainer.new()
 	settings_tabs.name = "SettingsTabs"
-	settings_tabs.custom_minimum_size = Vector2(430, 188)
+	settings_tabs.custom_minimum_size = Vector2(0, 188)
 	_settings_dialog.add_child(settings_tabs)
 	_settings_tabs = settings_tabs
 	var map_tab := MarginContainer.new()
@@ -794,7 +787,6 @@ func _create_dialogs() -> void:
 	_party_rules_panel.name = "Состав отряда"
 	_settings_tabs.add_child(_party_rules_panel)
 	_party_rules_panel.rules_applied.connect(_on_party_rules_applied)
-	_settings_tabs.tab_changed.connect(_on_settings_tab_changed)
 	if DeveloperMode.is_available() and not standalone_game:
 		_developer_inventory = DeveloperInventoryDialog.new()
 		_developer_inventory.name = "DeveloperInventory"
@@ -917,13 +909,27 @@ func _create_dialogs() -> void:
 	_campaign_name_input.custom_minimum_size.y = 44
 	campaign_form.add_child(_campaign_name_input)
 
-	_campaign_dialog = AcceptDialog.new()
-	_campaign_dialog.title = "Управление кампанией"
-	_campaign_dialog.ok_button_text = "Закрыть"
-	add_child(_campaign_dialog)
+	_campaign_tab = ScrollContainer.new()
+	_campaign_tab.name = "Управление кампанией"
+	_campaign_tab.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_campaign_tab.follow_focus = true
+	_settings_tabs.add_child(_campaign_tab)
+	var campaign_content := VBoxContainer.new()
+	campaign_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	campaign_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_campaign_tab.add_child(campaign_content)
+	_campaign_empty = VBoxContainer.new()
+	campaign_content.add_child(_campaign_empty)
+	_campaign_status = _label("", 15, Color("#d5e0e7"))
+	_campaign_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_campaign_empty.add_child(_campaign_status)
+	_campaign_assemble = _button("Создать или присоединить кампанию", "", _assemble_current_campaign)
+	_campaign_empty.add_child(_campaign_assemble)
+	_campaign_empty.add_child(_button("Диагностика связей", "", _show_campaign_diagnostics))
 	var manager := VBoxContainer.new()
-	manager.custom_minimum_size = Vector2(570, 390)
-	_campaign_dialog.add_child(manager)
+	_campaign_manager = manager
+	manager.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	campaign_content.add_child(manager)
 	manager.add_child(_label("Название кампании", 15, Color("#d5e0e7")))
 	var campaign_name_row := HBoxContainer.new()
 	manager.add_child(campaign_name_row)
@@ -935,6 +941,7 @@ func _create_dialogs() -> void:
 	var start_row := HBoxContainer.new()
 	manager.add_child(start_row)
 	_campaign_start_choice = OptionButton.new()
+	_campaign_start_choice.fit_to_longest_item = false
 	_campaign_start_choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	start_row.add_child(_campaign_start_choice)
 	start_row.add_child(_button("Назначить", "", _set_campaign_start))
@@ -943,7 +950,7 @@ func _create_dialogs() -> void:
 	_campaign_list.custom_minimum_size.y = 140
 	_campaign_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	manager.add_child(_campaign_list)
-	var member_actions := HBoxContainer.new()
+	var member_actions := HFlowContainer.new()
 	manager.add_child(member_actions)
 	member_actions.add_child(_button("Открыть карту", "", _open_campaign_selected_map))
 	member_actions.add_child(_button("Исключить", "", _request_campaign_detach))
@@ -951,17 +958,40 @@ func _create_dialogs() -> void:
 	var add_row := HBoxContainer.new()
 	manager.add_child(add_row)
 	_campaign_available_choice = OptionButton.new()
+	_campaign_available_choice.fit_to_longest_item = false
 	_campaign_available_choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_row.add_child(_campaign_available_choice)
 	add_row.add_child(_button("Добавить", "", _attach_campaign_map))
-	var campaign_footer := HBoxContainer.new()
+	var campaign_footer := HFlowContainer.new()
 	manager.add_child(campaign_footer)
 	campaign_footer.add_child(_button("Диагностика связей", "", _show_campaign_diagnostics))
 	campaign_footer.add_child(_button("Удалить кампанию", "", _request_campaign_delete))
+	var cheats := MarginContainer.new()
+	cheats.name = "Читы"
+	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		cheats.add_theme_constant_override(side, 12)
+	_settings_tabs.add_child(cheats)
+	var cheat_options := VBoxContainer.new()
+	cheat_options.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	cheats.add_child(cheat_options)
+	_console_check = CheckBox.new()
+	_console_check.name = "ShowConsole"
+	_console_check.text = "Показать консоль"
+	_console_check.set_pressed_no_signal(_log_open)
+	_console_check.toggled.connect(_set_console_from_game_menu)
+	cheat_options.add_child(_console_check)
+	if DeveloperMode.is_available() and not standalone_game:
+		_developer_check = CheckBox.new()
+		_developer_check.name = "DeveloperMode"
+		_developer_check.text = "Режим разработчика"
+		_developer_check.set_pressed_no_signal(DeveloperMode.is_enabled())
+		_developer_check.toggled.connect(_set_developer_mode)
+		cheat_options.add_child(_developer_check)
+	_settings_tabs.tab_changed.connect(_on_settings_tab_changed)
 	_campaign_diagnostics_dialog = AcceptDialog.new()
 	_campaign_diagnostics_dialog.title = "Диагностика кампаний"
 	_campaign_diagnostics_dialog.ok_button_text = "Закрыть"
-	add_child(_campaign_diagnostics_dialog)
+	_settings_dialog.add_child(_campaign_diagnostics_dialog)
 	_campaign_diagnostics_text = TextEdit.new()
 	_campaign_diagnostics_text.editable = false
 	_campaign_diagnostics_text.custom_minimum_size = Vector2(590, 340)
@@ -972,7 +1002,7 @@ func _create_dialogs() -> void:
 	_legacy_campaign_dialog.dialog_hide_on_ok = false
 	_legacy_campaign_dialog.wrap_controls = false
 	_legacy_campaign_dialog.confirmed.connect(_confirm_legacy_campaign)
-	add_child(_legacy_campaign_dialog)
+	_settings_dialog.add_child(_legacy_campaign_dialog)
 	var legacy_scroll := ScrollContainer.new()
 	legacy_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	legacy_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1004,11 +1034,11 @@ func _create_dialogs() -> void:
 	_campaign_remove_confirm = ConfirmationDialog.new()
 	_campaign_remove_confirm.title = "Исключить карту"
 	_campaign_remove_confirm.confirmed.connect(_confirm_campaign_detach)
-	add_child(_campaign_remove_confirm)
+	_settings_dialog.add_child(_campaign_remove_confirm)
 	_campaign_delete_confirm = ConfirmationDialog.new()
 	_campaign_delete_confirm.title = "Удалить кампанию"
 	_campaign_delete_confirm.confirmed.connect(_confirm_campaign_delete)
-	add_child(_campaign_delete_confirm)
+	_settings_dialog.add_child(_campaign_delete_confirm)
 
 	_rename_dialog = ConfirmationDialog.new()
 	_rename_dialog.title = "Переименование карты"
@@ -1314,59 +1344,53 @@ func _apply_editor_panels() -> void:
 	_update_issues_caption()
 
 
-func _on_settings_option_selected(id: int) -> void:
-	if id == SETTINGS_CONSOLE:
-		_toggle_log_console()
+func _open_settings() -> void:
+	if is_play_mode or standalone_game or map_data == null:
 		return
-	if is_play_mode or standalone_game:
-		return
-	match id:
-		SETTINGS_MAP_PROPERTIES:
-			if map_data == null:
-				return
-			_name_input.text = map_data.display_name
-			_party_rules_panel.show_rules(map_data.metadata)
-			_refresh_stats()
-			_settings_tabs.current_tab = 0
-			_settings_dialog.popup_centered_clamped(Vector2i(490, 260))
-		SETTINGS_CAMPAIGN:
-			_open_campaign_manager()
-		SETTINGS_TEST_HERO:
-			_settings_tabs.current_tab = 1
-			_party_rules_panel.show_rules(map_data.metadata)
-			_test_hero_panel.select_party(_test_party_ids)
-			_open_test_party_settings()
-		SETTINGS_DEVELOPER:
-			if not DeveloperMode.is_available():
-				return
-			var enabled: bool = not DeveloperMode.is_enabled()
-			if not enabled and not _official_source_path.is_empty():
-				_flush_pending_map_edits()
-				if is_dirty:
-					_persist_current_map()
-					if is_dirty:
-						return
-			if not DeveloperMode.set_enabled(enabled):
-				_set_status("Не удалось сохранить режим разработчика")
-				return
-			_settings_menu.get_popup().set_item_checked(_settings_menu.get_popup().get_item_index(SETTINGS_DEVELOPER), enabled)
-			_canvas.developer_interaction_enabled = enabled
-			if not enabled and not _official_source_path.is_empty():
-				_set_map(DungeonMap.create_blank())
-				_remember_last_map("")
-			_developer_preview = null
-			if _developer_inventory != null:
-				_developer_inventory.hide()
+	_name_input.text = map_data.display_name
+	_party_rules_panel.show_rules(map_data.metadata)
+	_test_hero_panel.select_party(_test_party_ids)
+	_console_check.set_pressed_no_signal(_log_open)
+	if _developer_check != null:
+		_developer_check.set_pressed_no_signal(DeveloperMode.is_enabled())
+	_refresh_stats()
+	_settings_tabs.current_tab = 0
+	_show_settings_dialog()
+
+
+func _show_settings_dialog() -> void:
+	var available := get_viewport_rect().size
+	_settings_dialog.popup_centered_clamped(Vector2i(minf(900.0, available.x * 0.92), minf(650.0, available.y * 0.88)), 0.95)
 
 
 func _on_settings_tab_changed(index: int) -> void:
-	if _settings_dialog.visible and _settings_tabs.get_tab_control(index) == _test_hero_panel:
-		_open_test_party_settings()
+	if _settings_tabs.get_tab_control(index) == _campaign_tab and map_data != null:
+		_refresh_campaign_tab()
 
 
-func _open_test_party_settings() -> void:
-	var available: Vector2 = get_viewport_rect().size
-	_settings_dialog.popup_centered_clamped(Vector2i(minf(780.0, available.x * 0.88), minf(580.0, available.y * 0.82)))
+func _set_developer_mode(enabled: bool) -> void:
+	if is_play_mode or standalone_game or not DeveloperMode.is_available():
+		return
+	if not enabled and not _official_source_path.is_empty():
+		_flush_pending_map_edits()
+		if is_dirty:
+			_persist_current_map()
+			if is_dirty:
+				_developer_check.set_pressed_no_signal(DeveloperMode.is_enabled())
+				return
+	if not DeveloperMode.set_enabled(enabled):
+		_developer_check.set_pressed_no_signal(DeveloperMode.is_enabled())
+		_set_status("Не удалось сохранить режим разработчика")
+		return
+	_developer_check.set_pressed_no_signal(enabled)
+	_canvas.developer_interaction_enabled = enabled
+	if not enabled and not _official_source_path.is_empty():
+		_set_map(DungeonMap.create_blank())
+		_party_rules_panel.show_rules(map_data.metadata)
+		_remember_last_map("")
+	_developer_preview = null
+	if _developer_inventory != null:
+		_developer_inventory.hide()
 
 
 func _on_test_party_selected(hero_ids: Array[String]) -> void:
@@ -2228,21 +2252,14 @@ func _append_combat_log(message: String) -> void:
 	_log_console.append_text("[%s] %s\n" % [Time.get_time_string_from_system(), message])
 
 
-func _toggle_log_console() -> void:
-	_floating_console.set_open(not _floating_console.is_open())
-
-
 func _on_console_visibility_changed(opened: bool) -> void:
 	_log_open = opened
 	var config := ConfigFile.new()
 	config.load(EDITOR_SETTINGS_PATH)
 	config.set_value("interface", "show_console", opened)
 	config.save(EDITOR_SETTINGS_PATH)
-	if _settings_menu != null:
-		var popup := _settings_menu.get_popup()
-		var index: int = popup.get_item_index(SETTINGS_CONSOLE)
-		if index >= 0:
-			popup.set_item_checked(index, opened)
+	if _console_check != null:
+		_console_check.set_pressed_no_signal(opened)
 	if _game_system_menu != null:
 		_game_system_menu.sync_console(opened)
 
@@ -2678,25 +2695,33 @@ func _load_from_path_confirmed(path: String) -> void:
 	_set_status("Загружено: " + path)
 
 
-func _open_campaign_manager() -> void:
-	if is_play_mode or map_data == null:
-		return
+func _refresh_campaign_tab() -> void:
+	_campaign_current_id = ""
+	_campaign_manager.hide()
+	_campaign_empty.show()
+	_campaign_assemble.disabled = true
 	if not _official_source_path.is_empty():
-		_set_status("Состав официальной кампании задаётся в index.json.")
+		_campaign_status.text = "Состав официальной кампании задаётся в index.json."
 		return
 	var maps: Dictionary = SavedMapLibrary.load_all(_maps_dir())
 	var campaign: CampaignDefinition = _campaign_library.campaign_for_map(map_data.map_id, maps)
 	if not _campaign_library.last_error.is_empty():
-		_set_status(_campaign_library.last_error)
-		_campaign_current_id = ""
-		_show_campaign_diagnostics()
+		_campaign_status.text = _campaign_library.last_error
 		return
 	if campaign == null:
-		_open_legacy_campaign_dialog(maps)
+		_campaign_status.text = "Карта вне кампании" if maps.has(map_data.map_id) else "Карта не сохранена"
+		_campaign_assemble.disabled = not maps.has(map_data.map_id)
 		return
 	_campaign_current_id = campaign.campaign_id
+	_campaign_empty.hide()
+	_campaign_manager.show()
 	_refresh_campaign_manager()
-	_campaign_dialog.popup_centered_clamped(Vector2i(650, 630), 0.9)
+
+
+func _assemble_current_campaign() -> void:
+	if is_play_mode or map_data == null or not _official_source_path.is_empty():
+		return
+	_open_legacy_campaign_dialog(SavedMapLibrary.load_all(_maps_dir()))
 
 
 func _open_legacy_campaign_dialog(maps: Dictionary) -> void:
@@ -2731,8 +2756,8 @@ func _open_legacy_campaign_dialog(maps: Dictionary) -> void:
 		if owner == null:
 			_legacy_campaign_members.select(_legacy_campaign_members.item_count - 1, false)
 	_on_legacy_destination_changed(0)
-	var available: Vector2i = get_window().size
-	var dialog_size := Vector2i(mini(520, int(available.x * 0.82)), mini(460, int(available.y * 0.72)))
+	var available: Vector2i = _settings_dialog.size
+	var dialog_size := Vector2i(mini(520, int(available.x * 0.82)), mini(460, int(available.y * 0.85)))
 	_legacy_campaign_dialog.popup_centered(dialog_size)
 
 
@@ -2795,6 +2820,7 @@ func _confirm_legacy_campaign() -> void:
 		_set_status(_campaign_library.last_error)
 		return
 	_legacy_campaign_dialog.hide()
+	_refresh_campaign_tab()
 	_set_status("Карты присоединены к кампании «%s»." % created.display_name)
 
 
@@ -2834,7 +2860,10 @@ func _refresh_campaign_manager() -> void:
 	var campaign: CampaignDefinition = _campaign_library.load_campaign(_campaign_current_id, maps)
 	if campaign == null:
 		_set_status(_campaign_library.last_error)
-		_campaign_dialog.hide()
+		_campaign_manager.hide()
+		_campaign_empty.show()
+		_campaign_assemble.disabled = true
+		_campaign_status.text = _campaign_library.last_error
 		return
 	_campaign_title_input.text = campaign.display_name
 	_campaign_list.clear()
@@ -2919,7 +2948,7 @@ func _open_campaign_selected_map() -> void:
 	if path.is_empty():
 		_set_status("Не удалось найти файл карты.")
 		return
-	_campaign_dialog.hide()
+	_settings_dialog.hide()
 	_load_from_path(path)
 
 
@@ -2972,8 +3001,7 @@ func _confirm_campaign_delete() -> void:
 	if not _campaign_library.delete_campaign(_campaign_current_id, maps):
 		_set_status(_campaign_library.last_error)
 		return
-	_campaign_current_id = ""
-	_campaign_dialog.hide()
+	_refresh_campaign_tab()
 	_set_status("Кампания удалена. Карты сохранены в библиотеке.")
 
 

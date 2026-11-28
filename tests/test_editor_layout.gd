@@ -16,13 +16,13 @@ func _run() -> void:
 	var toolbar := editor.get_node("EditorLayout/EditorHeader/EditorToolbar") as HBoxContainer
 	assert(toolbar != null)
 	var file_menu := toolbar.get_node("FileMenu") as MenuButton
-	var settings_menu := toolbar.get_node("SettingsMenu") as MenuButton
+	var settings_menu := toolbar.get_node("SettingsMenu") as Button
 	var layers_menu := toolbar.get_node("LayersMenu") as MenuButton
 	var issues_button := toolbar.get_node("IssuesToggle") as Button
 	assert(file_menu != null and settings_menu != null and layers_menu != null)
 	assert(issues_button != null and not issues_button.visible)
 	assert(settings_menu.get_index() == file_menu.get_index() + 1)
-	assert(settings_menu.get_popup().get_item_index(1) >= 0)
+	assert(not settings_menu is MenuButton)
 	var brand := toolbar.get_node("EditorBrand") as Label
 	assert(brand != null)
 	assert(brand.autowrap_mode == TextServer.AUTOWRAP_OFF)
@@ -83,7 +83,9 @@ func _run() -> void:
 
 	var settings_dialog := editor.get_node("MapSettingsDialog") as AcceptDialog
 	var tabs := settings_dialog.get_node("SettingsTabs") as TabContainer
-	assert(tabs.get_tab_count() == 3)
+	assert(tabs.get_tab_count() == 5)
+	assert(tabs.get_tab_title(3) == "Управление кампанией")
+	assert(tabs.get_tab_title(4) == "Читы")
 	assert(tabs.get_tab_title(2) == "Состав отряда")
 	assert(tabs.get_tab_title(1) == "Тестирование")
 	var test_panel: EditorTestHeroPanel = tabs.get_node("Тестирование") as EditorTestHeroPanel
@@ -105,7 +107,6 @@ func _run() -> void:
 	var test_config := ConfigFile.new()
 	assert(test_config.load(storage.SETTINGS_PATH) == OK)
 	assert(test_config.get_value("editor", "test_party_ids") == [alternate, HeroCatalog.DEFAULT_HERO_ID])
-	assert(settings_menu.get_popup().get_item_index(2) >= 0)
 	assert(tabs.get_tab_title(0) == "Свойства карты")
 	var properties := tabs.get_node("Свойства карты/MapProperties") as VBoxContainer
 	assert(properties != null and properties.get_child_count() == 4)
@@ -128,8 +129,28 @@ func _run() -> void:
 	var current_map := editor.get("map_data") as DungeonMap
 	assert(name_input.text == current_map.display_name)
 	assert(size_label.text.begins_with("%d × %d" % [current_map.width, current_map.height]))
-	editor.call("_on_settings_option_selected", 1)
-	assert(settings_dialog.visible)
+	settings_menu.pressed.emit()
+	assert(settings_dialog.visible and tabs.current_tab == 0)
+	tabs.current_tab = 4
+	var console_check := editor.get("_console_check") as CheckBox
+	var was_open: bool = editor.get("_log_open")
+	console_check.button_pressed = not was_open
+	assert(editor.get("_log_open") == not was_open)
+	editor.call("_set_console_from_game_menu", was_open)
+	assert(console_check.button_pressed == was_open)
+	var developer_check := editor.get("_developer_check") as CheckBox
+	if DeveloperMode.is_available():
+		assert(developer_check != null)
+		var was_enabled := DeveloperMode.is_enabled()
+		developer_check.button_pressed = not was_enabled
+		assert(DeveloperMode.is_enabled() == not was_enabled)
+		developer_check.button_pressed = was_enabled
+		assert(DeveloperMode.is_enabled() == was_enabled)
+	else:
+		assert(developer_check == null)
+	settings_dialog.hide()
+	settings_menu.pressed.emit()
+	assert(settings_dialog.visible and tabs.current_tab == 0)
 	settings_dialog.hide()
 	name_input.text = "Карта из окна настроек"
 	name_input.text_changed.emit(name_input.text)

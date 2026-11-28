@@ -101,7 +101,10 @@ func _run() -> void:
 		settings_file = null
 	else:
 		DirAccess.remove_absolute(settings_path)
-	editor.call("_open_campaign_manager")
+	(editor.get("_settings_menu") as Button).pressed.emit()
+	(editor.get("_settings_tabs") as TabContainer).current_tab = 3
+	assert(not dialog.visible)
+	(editor.get("_campaign_assemble") as Button).pressed.emit()
 	assert(dialog.visible)
 	assert(not dialog.wrap_controls)
 	var form_scroll: ScrollContainer = null
@@ -113,13 +116,14 @@ func _run() -> void:
 	assert(form_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
 	assert(form_scroll.get_child_count() == 1)
 	assert(form_scroll.get_child(0) is VBoxContainer)
-	assert(dialog.size.y <= int(editor.get_window().size.y * 0.72) + 2)
+	assert(dialog.get_parent() == editor.get("_settings_dialog"))
+	assert(dialog.size.y <= (editor.get("_settings_dialog") as AcceptDialog).size.y)
 	assert(dialog.get_ok_button().visible)
 	assert(dialog.get_cancel_button().visible)
 	assert((editor.get("_legacy_campaign_start") as OptionButton).item_count == 1)
 	(editor.get("_legacy_campaign_dialog") as ConfirmationDialog).hide()
 	assert(library.campaign_for_map("ui_free", maps) == null)
-	editor.call("_open_campaign_manager")
+	(editor.get("_campaign_assemble") as Button).pressed.emit()
 	(editor.get("_legacy_campaign_name") as LineEdit).text = "Новая карта"
 	editor.call("_confirm_legacy_campaign")
 	assert(library.campaign_for_map("ui_free", maps) != null)

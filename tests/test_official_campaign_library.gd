@@ -115,7 +115,7 @@ func _test_developer_editing(storage: RefCounted) -> void:
 	assert(editor.call("_current_map_save_path") != path)
 	assert(editor.call("_restore_last_map"))
 	assert(editor.call("_current_map_save_path") == path)
-	editor.call("_on_settings_option_selected", 5)
+	(editor.get("_developer_check") as CheckBox).button_pressed = false
 	assert(not DeveloperMode.is_enabled())
 	assert(editor.get("_official_source_path").is_empty())
 	assert(editor.call("_read_map", path) == null)

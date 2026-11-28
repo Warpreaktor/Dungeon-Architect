@@ -58,8 +58,11 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	editor.call("_set_map", first)
-	editor.call("_open_campaign_manager")
-	assert((editor.get("_campaign_dialog") as AcceptDialog).visible)
+	(editor.get("_settings_menu") as Button).pressed.emit()
+	var tabs := editor.get("_settings_tabs") as TabContainer
+	tabs.current_tab = 3
+	assert((editor.get("_settings_dialog") as AcceptDialog).visible)
+	assert((editor.get("_campaign_manager") as Control).is_visible_in_tree())
 	var name_input: LineEdit = editor.get("_campaign_title_input")
 	name_input.text = "Башня мага"
 	editor.call("_rename_campaign")
@@ -83,11 +86,15 @@ func _run() -> void:
 	member_list.select(2)
 	editor.call("_request_campaign_detach")
 	assert(editor.get("_campaign_pending_remove") == "third")
+	(editor.get("_campaign_remove_confirm") as ConfirmationDialog).hide()
 	editor.call("_confirm_campaign_detach")
 	assert(not library.load_campaign(campaign.campaign_id, maps).map_ids.has("third"))
 	editor.call("_request_campaign_delete")
+	(editor.get("_campaign_delete_confirm") as ConfirmationDialog).hide()
 	editor.call("_confirm_campaign_delete")
 	assert(library.load_campaign(campaign.campaign_id, maps) == null)
+	assert((editor.get("_campaign_empty") as Control).is_visible_in_tree())
+	assert(not (editor.get("_campaign_manager") as Control).visible)
 	assert(library.load_campaign(other.campaign_id, maps) != null)
 	assert(SavedMapLibrary.load_all(_maps_dir).size() == 5)
 	assert(DungeonMap.exit_target_id((SavedMapLibrary.load_all(_maps_dir)["first"] as DungeonMap).entities_at(2, 1)[0]) == "second")

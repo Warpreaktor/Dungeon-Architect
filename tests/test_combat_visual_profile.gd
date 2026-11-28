@@ -7,6 +7,7 @@ func _initialize() -> void:
 	assert(hero.portrait != null and monster.portrait != null)
 	_check_profile(hero.combat_visual_profile, true)
 	_check_profile(monster.combat_visual_profile, false)
+	_check_profile(MonsterCatalog.get_monster("fallen_hero").combat_visual_profile, false)
 	for hero_id in HeroCatalog.list_ids():
 		var other: HeroDefinition = HeroCatalog.get_hero(hero_id)
 		if other.combat_visual_profile == null:

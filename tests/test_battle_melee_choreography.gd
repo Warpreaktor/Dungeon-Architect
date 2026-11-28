@@ -6,47 +6,50 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	for viewport_size in [Vector2(1280, 800), Vector2(720, 480)]:
-		var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
-		var companion := HeroState.new(HeroCatalog.get_hero("petushan"))
-		var monsters: Array[MonsterDefinition] = [MonsterCatalog.get_monster("skeleton"), MonsterCatalog.get_monster("skeleton")]
-		var view: BattleView = load("res://scenes/battle_view.tscn").instantiate()
-		root.add_child(view)
-		view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		view.size = viewport_size
-		view.begin(CombatSession.for_encounter(monsters, hero, 125, [hero, companion]), hero)
-		view._is_playing_back = true
-		await process_frame
-		await process_frame
-		view._create_impact_layer()
-		var varg: BattleFigureAnimator = view._impact_animators["hero"]
-		var skeleton: BattleFigureAnimator = view._impact_animators["enemy"]
-		var other: BattleFigureAnimator = view._impact_animators[BattleState.SUPPORT_ENEMY_ID]
-		var legacy: BattleFigureAnimator = view._impact_animators["hero_2"]
-		var config: BattleMeleeChoreography = view.melee_choreography
-		var state: BattleState = view.current_battle_state()
-		var before: Array = [state.rng.state, state.events.duplicate(true), state.get_hero().health, state.get_enemy().health]
-		var hud: Rect2 = view._sequence_slots.get_global_rect()
-		_check_contact(view, varg, skeleton, config, {"hp_damage": 1}, 0.005)
-		_check_contact(view, skeleton, varg, config, {"hp_damage": 1}, 0.037)
-		_check_contact(view, varg, other, config, {"hp_damage": 1}, 0.01)
-		_check_contact(view, skeleton, legacy, config, {"hp_damage": 1}, 0.01)
-		_check_contact(view, varg, skeleton, config, {"hp_damage": 0, "dodged": true}, 0.025)
-		_check_contact(view, skeleton, varg, config, {"hp_damage": 0, "block_absorbed": 2}, 0.015)
-		var custom: BattleMeleeChoreography = config.duplicate() as BattleMeleeChoreography
-		custom.windup_seconds = 0.06
-		custom.strike_scale = 1.11
-		custom.approach_seconds = 0.05
-		custom.max_approach_seconds = 0.09
-		_check_contact(view, varg, skeleton, custom, {"hp_damage": 1}, 0.001)
-		_check_integration(view, varg, skeleton, custom)
-		assert(state.rng.state == before[0] and state.events == before[1])
-		assert(state.get_hero().health == before[2] and state.get_enemy().health == before[3])
-		assert(view._sequence_slots.get_global_rect() == hud)
-		view._cancel_playback()
-		assert(view._impact_layer == null and view._impact_animators.is_empty())
-		view.queue_free()
-		await process_frame
+	for enemy_id in ["skeleton", "fallen_hero"]:
+		for viewport_size in [Vector2(1280, 800), Vector2(720, 480)]:
+			var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+			var companion := HeroState.new(HeroCatalog.get_hero("petushan"))
+			var monsters: Array[MonsterDefinition] = [MonsterCatalog.get_monster(enemy_id), MonsterCatalog.get_monster(enemy_id)]
+			var view: BattleView = load("res://scenes/battle_view.tscn").instantiate()
+			root.add_child(view)
+			view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+			view.size = viewport_size
+			view.begin(CombatSession.for_encounter(monsters, hero, 125, [hero, companion]), hero)
+			view._is_playing_back = true
+			await process_frame
+			await process_frame
+			view._create_impact_layer()
+			var varg: BattleFigureAnimator = view._impact_animators["hero"]
+			var enemy: BattleFigureAnimator = view._impact_animators["enemy"]
+			var other: BattleFigureAnimator = view._impact_animators[BattleState.SUPPORT_ENEMY_ID]
+			var legacy: BattleFigureAnimator = view._impact_animators["hero_2"]
+			var config: BattleMeleeChoreography = view.melee_choreography
+			var state: BattleState = view.current_battle_state()
+			var before: Array = [state.rng.state, state.events.duplicate(true), state.get_hero().health, state.get_enemy().health]
+			var hud: Rect2 = view._sequence_slots.get_global_rect()
+			_check_contact(view, varg, enemy, config, {"hp_damage": 1}, 0.005)
+			_check_contact(view, enemy, varg, config, {"hp_damage": 1}, 0.037)
+			_check_contact(view, varg, other, config, {"hp_damage": 1}, 0.01)
+			_check_contact(view, enemy, legacy, config, {"hp_damage": 1}, 0.01)
+			_check_contact(view, varg, enemy, config, {"hp_damage": 0, "dodged": true}, 0.025)
+			_check_contact(view, enemy, varg, config, {"hp_damage": 0, "block_absorbed": 2}, 0.015)
+			var custom: BattleMeleeChoreography = config.duplicate() as BattleMeleeChoreography
+			custom.windup_seconds = 0.06
+			custom.strike_scale = 1.11
+			custom.approach_seconds = 0.05
+			custom.max_approach_seconds = 0.09
+			_check_contact(view, varg, enemy, custom, {"hp_damage": 1}, 0.001)
+			_check_integration(view, varg, enemy, custom)
+			if enemy_id == "fallen_hero":
+				_check_fallen_strike(view, enemy, varg)
+			assert(state.rng.state == before[0] and state.events == before[1])
+			assert(state.get_hero().health == before[2] and state.get_enemy().health == before[3])
+			assert(view._sequence_slots.get_global_rect() == hud)
+			view._cancel_playback()
+			assert(view._impact_layer == null and view._impact_animators.is_empty())
+			view.queue_free()
+			await process_frame
 	_check_mirrored()
 	await process_frame
 	print("Melee choreography contact and timing passed")
@@ -149,3 +152,24 @@ func _check_mirrored() -> void:
 	assert(animator.pose_point_at_home(strike, strike.contact_anchor).distance_to(_visible_point(animator, strike, strike.contact_anchor)) < 0.1)
 	assert(animator.pose_point_at_home(strike, strike.contact_anchor).x < animator.home.x + animator.ground.x)
 	figure.queue_free()
+
+
+func _check_fallen_strike(view: BattleView, actor: BattleFigureAnimator, target: BattleFigureAnimator) -> void:
+	for ability_id in ["fallen_hero_dead_strike", "fallen_hero_rotten_bite"]:
+		var event: Dictionary = {"type": "attack", "actor_id": "enemy", "target_id": "hero", "ability_id": ability_id, "damage": 2, "hp_damage": 2}
+		view._playback = view.create_tween()
+		view._playback.pause()
+		view._queue_single_attack(event)
+		for index in range(200):
+			if is_instance_valid(view._active_impact_effect):
+				break
+			view._playback.custom_step(0.005)
+		assert(is_instance_valid(view._active_impact_effect))
+		assert(actor.state == BattleFigureAnimator.STRIKE and target.state == BattleFigureAnimator.HURT)
+		assert(not view._active_impact_effect.show_slash)
+		var contact: Vector2 = _visible_point(actor, actor.current_pose, actor.current_pose.contact_anchor)
+		var hit: Vector2 = _visible_point(target, target.current_pose, target.current_pose.hit_anchor)
+		assert(contact.distance_to(hit) < 0.1)
+		view._playback.custom_step(10.0)
+		assert(actor.state == BattleFigureAnimator.IDLE and target.state == BattleFigureAnimator.IDLE)
+		assert(view._active_impact_effect == null)

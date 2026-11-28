@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/idle.png" id="idle"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/wind_up.png" id="wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/strike.png" id="strike"]
+
+[sub_resource type="Resource" id="Pose_idle"]
+script = ExtResource("2_pose")
+texture = ExtResource("idle")
+ground_anchor = Vector2(0.37570, 0.98028)
+hit_anchor = Vector2(0.34612, 0.36035)
+effect_anchor = Vector2(0.92166, 0.93647)
+height_scale = 1.00000
+embedded_slash = false
+
+[sub_resource type="Resource" id="Pose_wind_up"]
+script = ExtResource("2_pose")
+texture = ExtResource("wind_up")
+ground_anchor = Vector2(0.29209, 0.95976)
+hit_anchor = Vector2(0.35294, 0.40732)
+effect_anchor = Vector2(0.90737, 0.95122)
+height_scale = 0.89814
+embedded_slash = false
+
+[sub_resource type="Resource" id="Pose_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("strike")
+ground_anchor = Vector2(0.61362, 0.96752)
+hit_anchor = Vector2(0.53831, 0.44882)
+effect_anchor = Vector2(0.16830, 0.47441)
+contact_anchor = Vector2(0.16830, 0.47441)
+height_scale = 1.11281
+embedded_slash = true
+
+[sub_resource type="Resource" id="Pose_hurt"]
+script = ExtResource("2_pose")
+texture = ExtResource("wind_up")
+ground_anchor = Vector2(0.29209, 0.95976)
+hit_anchor = Vector2(0.35294, 0.40732)
+effect_anchor = Vector2(0.90737, 0.95122)
+height_scale = 0.89814
+embedded_slash = false
+
+[resource]
+script = ExtResource("1_profile")
+faces_right = false
+idle = SubResource("Pose_idle")
+wind_up = SubResource("Pose_wind_up")
+strike = SubResource("Pose_strike")
+hurt = SubResource("Pose_hurt")

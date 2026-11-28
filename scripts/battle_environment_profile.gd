@@ -15,6 +15,8 @@ extends Resource
 @export var lights: Array[BattleEnvironmentLightProfile] = []
 @export var background_normal: Texture2D
 @export var occluders: Array[BattleEnvironmentOccluderProfile] = []
+@export var fog_layers: Array[BattleEnvironmentFogProfile] = []
+@export var ambient_particles: Array[BattleEnvironmentParticleProfile] = []
 
 
 func is_valid() -> bool:

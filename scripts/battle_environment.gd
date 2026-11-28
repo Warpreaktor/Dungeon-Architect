@@ -12,6 +12,7 @@ var _stage_is_set := false
 var _planes: Dictionary = {}
 var _contents: Dictionary = {}
 var _layer_slots: Dictionary[String, Control] = {}
+var _fog_layers: Array[BattleEnvironmentFog] = []
 
 
 func _ready() -> void:
@@ -33,6 +34,7 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 	_planes.clear()
 	_contents.clear()
 	_layer_slots.clear()
+	_fog_layers.clear()
 	profile = next
 	_create_plane(BattleEnvironmentLayer.LayerPlane.BACKGROUND, "Background", DrawOrder.BACKGROUND)
 	_create_plane(BattleEnvironmentLayer.LayerPlane.FLOOR, "FloorEffects", DrawOrder.FLOOR)
@@ -53,6 +55,7 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 			source.position = profile.anchors[light.anchor_id] * profile.background.get_size()
 			background.add_child(source)
 			source.configure(light, profile.background.get_size(), ENVIRONMENT_LIGHT_MASK)
+	_add_atmosphere()
 	_layout_layers()
 
 
@@ -96,6 +99,41 @@ static func cover_rect(area: Rect2, source_size: Vector2, alignment: Vector2) ->
 	var factor := maxf(area.size.x / source_size.x, area.size.y / source_size.y)
 	var drawn_size := source_size * factor
 	return Rect2(area.position + (area.size - drawn_size) * alignment.clamp(Vector2.ZERO, Vector2.ONE), drawn_size)
+
+
+func disperse_fog(global_point: Vector2, intensity: float = 1.0) -> void:
+	if not _image_rect.has_area():
+		return
+	var point := local_to_normalized(get_global_transform().affine_inverse() * global_point)
+	for fog in _fog_layers:
+		fog.disperse(point, intensity)
+
+
+func reset_fog_dispersion() -> void:
+	for fog in _fog_layers:
+		fog.reset_dispersion()
+
+
+func _add_atmosphere() -> void:
+	var source_size := profile.background.get_size()
+	for fog_profile in profile.fog_layers:
+		if fog_profile == null or fog_profile.density <= 0.0 or not fog_profile.bounds.has_area() or not _contents.has(fog_profile.plane):
+			continue
+		var fog := BattleEnvironmentFog.new()
+		if not fog_profile.layer_id.is_empty():
+			fog.name = fog_profile.layer_id
+		var index := float(_fog_layers.size())
+		fog.configure(fog_profile, source_size, Vector2(index * 0.37, index * 0.61))
+		_contents[fog_profile.plane].add_child(fog)
+		_fog_layers.append(fog)
+	for particle_profile in profile.ambient_particles:
+		if particle_profile == null or particle_profile.amount <= 0 or not particle_profile.bounds.has_area() or not _contents.has(particle_profile.plane):
+			continue
+		var particles := BattleEnvironmentParticles.new()
+		if not particle_profile.layer_id.is_empty():
+			particles.name = particle_profile.layer_id
+		particles.configure(particle_profile, source_size)
+		_contents[particle_profile.plane].add_child(particles)
 
 
 func _create_plane(plane: BattleEnvironmentLayer.LayerPlane, label: String, order: int) -> void:

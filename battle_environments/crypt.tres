@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BattleEnvironmentProfile" load_steps=27 format=3]
+[gd_resource type="Resource" script_class="BattleEnvironmentProfile" load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_environment_profile.gd" id="1_profile"]
 [ext_resource type="Texture2D" path="res://assets/battle_environments/crypt_base.png" id="2_crypt"]
@@ -12,6 +12,9 @@
 [ext_resource type="Script" path="res://scripts/battle_environment_light_profile.gd" id="10_light"]
 [ext_resource type="Texture2D" path="res://assets/battle_environments/crypt_base_normal.png" id="11_crypt_normal"]
 [ext_resource type="Script" path="res://scripts/battle_environment_occluder_profile.gd" id="12_occluder"]
+
+[ext_resource type="Script" path="res://scripts/battle_environment_fog_profile.gd" id="13_fog"]
+[ext_resource type="Script" path="res://scripts/battle_environment_particle_profile.gd" id="14_particles"]
 
 [sub_resource type="Resource" id="Light_left"]
 script = ExtResource("10_light")
@@ -96,6 +99,70 @@ script = ExtResource("12_occluder")
 occluder_id = "right_rubble"
 polygon = PackedVector2Array(0.846000, 0.854000, 1.000000, 0.854000, 1.000000, 1.000000, 0.824000, 1.000000)
 
+[sub_resource type="Resource" id="Fog_far"]
+script = ExtResource("13_fog")
+layer_id = "FarFog"
+plane = 0
+bounds = Rect2(0, 0.29, 1, 0.23)
+color = Color(0.42, 0.49, 0.61, 1)
+density = 0.18
+drift = Vector2(0.018, -0.003)
+noise_scale = Vector2(3.2, 1.3)
+dispersion_strength = 0.28
+
+[sub_resource type="Resource" id="Fog_middle"]
+script = ExtResource("13_fog")
+layer_id = "MiddleFog"
+plane = 1
+bounds = Rect2(0, 0.39, 1, 0.24)
+color = Color(0.54, 0.6, 0.7, 1)
+density = 0.23
+drift = Vector2(-0.036, 0.007)
+noise_scale = Vector2(3.6, 1.1)
+
+[sub_resource type="Resource" id="Fog_floor"]
+script = ExtResource("13_fog")
+layer_id = "FloorFog"
+plane = 1
+bounds = Rect2(0, 0.53, 1, 0.34)
+color = Color(0.58, 0.65, 0.75, 1)
+density = 0.22
+drift = Vector2(0.055, 0.012)
+noise_scale = Vector2(2.7, 1.6)
+
+[sub_resource type="Resource" id="Fog_front"]
+script = ExtResource("13_fog")
+layer_id = "ForegroundFog"
+plane = 2
+bounds = Rect2(0, 0.71, 1, 0.29)
+color = Color(0.57, 0.63, 0.73, 1)
+density = 0.09
+drift = Vector2(-0.073, -0.008)
+noise_scale = Vector2(2.3, 1.2)
+
+[sub_resource type="Resource" id="Particles_dust"]
+script = ExtResource("14_particles")
+layer_id = "Dust"
+plane = 1
+bounds = Rect2(0.04, 0.12, 0.92, 0.65)
+color = Color(0.82, 0.77, 0.64, 0.55)
+amount = 30
+lifetime = 8.0
+speed_range = Vector2(0.002, 0.007)
+size_range = Vector2(0.0012, 0.0023)
+
+[sub_resource type="Resource" id="Particles_ash"]
+script = ExtResource("14_particles")
+layer_id = "Ash"
+plane = 2
+bounds = Rect2(0.1, 0.15, 0.8, 0.6)
+color = Color(0.68, 0.72, 0.79, 0.35)
+amount = 12
+lifetime = 9.0
+direction = Vector2(-0.4, 1)
+speed_range = Vector2(0.002, 0.005)
+size_range = Vector2(0.0015, 0.0028)
+
 [resource]
 script = ExtResource("1_profile")
 environment_id = "crypt"
@@ -116,3 +183,5 @@ ambient_tint = Color(0.83, 0.86, 0.94, 1)
 lights = Array[ExtResource("10_light")]([SubResource("Light_left"), SubResource("Light_right")])
 background_normal = ExtResource("11_crypt_normal")
 occluders = Array[ExtResource("12_occluder")]([SubResource("Occluder_left_niche"), SubResource("Occluder_left_arch_pillar"), SubResource("Occluder_right_arch_pillar"), SubResource("Occluder_right_niche"), SubResource("Occluder_sarcophagus"), SubResource("Occluder_left_rubble"), SubResource("Occluder_right_rubble")])
+fog_layers = Array[ExtResource("13_fog")]([SubResource("Fog_far"), SubResource("Fog_middle"), SubResource("Fog_floor"), SubResource("Fog_front")])
+ambient_particles = Array[ExtResource("14_particles")]([SubResource("Particles_dust"), SubResource("Particles_ash")])

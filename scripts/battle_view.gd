@@ -1262,6 +1262,8 @@ func _restore_impact_originals() -> void:
 
 
 func _cancel_playback() -> void:
+	if is_instance_valid(_environment):
+		_environment.reset_fog_dispersion()
 	if _playback != null and _playback.is_valid():
 		_playback.kill()
 	_playback = null
@@ -1647,6 +1649,10 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 	if target == null:
 		return
 	if not BattleImpactProfile.is_miss(event):
+		if is_instance_valid(_environment):
+			var visual_profile := config if config != null else impact_profile
+			var intensity := visual_profile.intensity_for(event) if visual_profile != null else 1.0
+			_environment.disperse_fog(target.get_global_transform() * (target.size * Vector2(0.5, 0.75)), intensity)
 		if hp_damage > 0:
 			target.modulate = Color("#ff6464")
 		elif shield_damage > 0:

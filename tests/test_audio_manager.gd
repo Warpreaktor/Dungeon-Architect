@@ -30,6 +30,7 @@ func _run() -> void:
 	_test_ambience(manager)
 	_test_optional_dungeon_audio(manager)
 	_test_battle_music(manager)
+	_test_battle_playlist(manager)
 	var controls := AudioVolumeControls.new()
 	root.add_child(controls)
 	assert(controls._sliders.size() == GameAudioManager.CHANNELS.size())
@@ -174,3 +175,38 @@ func _test_battle_music(manager: GameAudioManager) -> void:
 	manager.stop_music(0.0)
 	owner.free()
 	other.free()
+
+
+func _test_battle_playlist(manager: GameAudioManager) -> void:
+	var empty: Array[String] = []
+	var single: Array[String] = ["one"]
+	var multiple: Array[String] = ["one", "two", "three"]
+	assert(manager._choose_battle_music(empty).is_empty())
+	manager._last_battle_music_path = "one"
+	assert(manager._choose_battle_music(single) == "one")
+	for index in range(30):
+		var selected := manager._choose_battle_music(multiple)
+		assert(multiple.has(selected) and selected != manager._last_battle_music_path)
+		manager._last_battle_music_path = selected
+	var paths := GameAudioManager._battle_music_candidates()
+	var exploration := GameAudioManager._optional_audio_path(GameAudioManager.EXPLORATION_MUSIC)
+	var owner := Node.new()
+	manager.play_music(exploration, 0.0)
+	manager.begin_battle_music(owner)
+	if paths.is_empty():
+		assert(manager._target_path == exploration and manager._battle_owner_id == 0)
+	else:
+		var first := manager._target_path
+		assert(paths.has(first))
+		var fade := manager._fade
+		manager.begin_battle_music(owner)
+		assert(manager._target_path == first and manager._fade == fade)
+		manager.end_battle_music(owner)
+		assert(manager._target_path == exploration)
+		manager.begin_battle_music(owner)
+		assert(paths.has(manager._target_path))
+		assert(paths.size() == 1 or manager._target_path != first)
+		manager.end_battle_music(owner)
+		assert(manager._target_path == exploration)
+	manager.stop_music(0.0)
+	owner.free()

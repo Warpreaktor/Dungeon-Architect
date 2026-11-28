@@ -7,6 +7,7 @@ const CHANNELS: Array[StringName] = [&"Master", &"Music", &"Ambience", &"SFX", &
 const MENU_MUSIC := "res://assets/audio/music/main_menu.mp3"
 const EXPLORATION_MUSIC := "res://assets/audio/music/exploration.ogg"
 const BATTLE_MUSIC := "res://assets/audio/music/battle.ogg"
+const BATTLE_MUSIC_DIRECTORY := "res://assets/audio/music/battle"
 const DUNGEON_AMBIENCE := "res://assets/audio/ambience/dungeon.ogg"
 const DUNGEON_AMBIENCE_GAIN := 0.5
 const SETTINGS_PATH := "user://audio_settings.cfg"
@@ -18,6 +19,8 @@ var _paths: Array[String] = ["", ""]
 var _target_path := ""
 var _battle_owner_id: int = 0
 var _battle_music_path := ""
+var _last_battle_music_path := ""
+var _battle_music_rng := RandomNumberGenerator.new()
 var _pre_battle_music_path := ""
 var _fade: Tween
 var _ambience_player: AudioStreamPlayer
@@ -104,18 +107,46 @@ func stop_music(fade_seconds: float = FADE_SECONDS) -> void:
 	_transition(-1, fade_seconds if _has_music() else 0.0)
 
 
-func begin_battle_music(owner: Node, preferred_path: String = BATTLE_MUSIC) -> void:
-	var path := _optional_audio_path(preferred_path)
+func begin_battle_music(owner: Node, preferred_path: String = "") -> void:
+	var owner_id := owner.get_instance_id()
+	if preferred_path.is_empty() and _battle_owner_id == owner_id and _target_path == _battle_music_path:
+		return
+	var path := _choose_battle_music(_battle_music_candidates()) if preferred_path.is_empty() else _optional_audio_path(preferred_path)
 	if path.is_empty():
 		return
-	var owner_id := owner.get_instance_id()
 	if _battle_owner_id == owner_id and _target_path == path:
 		return
 	if _battle_owner_id == 0 or _target_path != _battle_music_path:
 		_pre_battle_music_path = _target_path
 	_battle_owner_id = owner_id
 	_battle_music_path = path
-	play_music(path, FADE_SECONDS, Tween.TRANS_SINE)
+	if play_music(path, FADE_SECONDS, Tween.TRANS_SINE):
+		_last_battle_music_path = path
+
+
+static func _battle_music_candidates() -> Array[String]:
+	var paths: Array[String] = []
+	if ResourceLoader.list_directory(BATTLE_MUSIC_DIRECTORY.get_base_dir()).has(BATTLE_MUSIC_DIRECTORY.get_file() + "/"):
+		for file in ResourceLoader.list_directory(BATTLE_MUSIC_DIRECTORY):
+			if file.get_extension().to_lower() not in ["ogg", "mp3"]:
+				continue
+			var path := BATTLE_MUSIC_DIRECTORY.path_join(file)
+			if ResourceLoader.exists(path, "AudioStream"):
+				paths.append(path)
+	if paths.is_empty():
+		var fallback := _optional_audio_path(BATTLE_MUSIC)
+		if not fallback.is_empty():
+			paths.append(fallback)
+	return paths
+
+
+func _choose_battle_music(paths: Array[String]) -> String:
+	if paths.is_empty():
+		return ""
+	var candidates := paths.duplicate()
+	if candidates.size() > 1:
+		candidates.erase(_last_battle_music_path)
+	return candidates[_battle_music_rng.randi_range(0, candidates.size() - 1)]
 
 
 func end_battle_music(owner: Node) -> void:

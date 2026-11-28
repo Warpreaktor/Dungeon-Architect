@@ -1123,7 +1123,7 @@
 			"id": "ent_24e392bd",
 			"properties": {},
 			"type": "player_spawn",
-			"x": 10,
+			"x": 16,
 			"y": 17
 		},
 		{
@@ -1194,6 +1194,17 @@
 			},
 			"type": "monster",
 			"x": 8,
+			"y": 17
+		},
+		{
+			"id": "ent_b883f156",
+			"properties": {
+				"contents": [],
+				"loot_mode": "random",
+				"variant": "weapon_rack"
+			},
+			"type": "chest",
+			"x": 5,
 			"y": 17
 		}
 	],

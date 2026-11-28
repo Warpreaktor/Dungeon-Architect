@@ -70,7 +70,7 @@ var ground_loot_containers: Array[Dictionary]:
 		return _ground_loot_containers.duplicate(true)
 var _ground_loot_counter: int = 0
 var claimed_exit_rewards: Dictionary = {}
-var _floor_states: Dictionary = {} # Состояние посещённых карт только в памяти этого прохождения.
+var _floor_states: Dictionary = {}
 var _monster_movement_by_floor: Dictionary = {}
 var _monster_tick_accumulator: float = 0.0
 var _monster_rng := RandomNumberGenerator.new()
@@ -979,6 +979,8 @@ func _capture_floor_state() -> Dictionary:
 		"sliding_plates_shifted": map_data.sliding_plates_is_shifted(),
 		"sliding_plates_trigger_id": map_data.sliding_plates_trigger_id(),
 		"position": player_pos,
+		"monster_movement": _capture_monster_states(),
+		"monster_tick": _monster_tick_accumulator,
 		"ground_loot": _ground_loot_containers.duplicate(true),
 		"exit_rewards": claimed_exit_rewards.duplicate(true),
 		"removed": removed_entities.duplicate(true),
@@ -1382,7 +1384,8 @@ func enter_map(next_map: DungeonMap) -> bool:
 	_pending_arrival = {}
 	_encounter_arrival = {}
 	_player_step_elapsed = 0.0
-	_monster_tick_accumulator = 0.0
+	_monster_tick_accumulator = float(saved.get("monster_tick", 0.0))
+	_restore_monster_states(saved.get("monster_movement", {}))
 	is_completed = false
 	last_event_message = ""
 	_message_events.clear()
@@ -1555,6 +1558,23 @@ func _ensure_monster_states() -> void:
 	_monster_profiles_by_floor[map_data.map_id] = profiles
 	_monster_entities_by_floor[map_data.map_id] = entities
 	_monster_cells_by_floor[map_data.map_id] = cells
+
+
+func _capture_monster_states() -> Dictionary:
+	var records: Dictionary = {}
+	_ensure_monster_states()
+	for entity in monster_entities():
+		var id := str(entity["id"])
+		records[id] = monster_movement_state(id).to_snapshot()
+	return records
+
+
+func _restore_monster_states(records: Dictionary) -> void:
+	_ensure_monster_states()
+	for id in records:
+		var state := monster_movement_state(str(id))
+		if state != null:
+			state.restore_snapshot(records[id])
 
 
 func _on_monster_cell_changed(previous: Vector2i, current: Vector2i, floor_id: String, instance_id: String) -> void:
@@ -3081,11 +3101,20 @@ func progress_snapshot() -> Dictionary:
 	if party_data.is_empty():
 		return {}
 	var floors_data: Dictionary = {}
-	for map_id in visited_floor_snapshots():
-		var snapshot: Dictionary = floor_state_snapshot(str(map_id))
+	var floor_snapshots := visited_floor_snapshots()
+	for map_id in floor_snapshots:
+		var snapshot: Dictionary = floor_snapshots[map_id]
 		var source_map: DungeonMap = known_map(str(map_id))
 		if source_map == null:
 			return {}
+		if not snapshot.has("monster_movement"):
+			var legacy_records: Dictionary = {}
+			for entity in source_map.entities:
+				if entity.get("type") == "monster" and not snapshot.get("removed", {}).has(str(entity["id"])):
+					var id := str(entity["id"])
+					var spawn := Vector2i(int(entity["x"]), int(entity["y"]))
+					legacy_records[id] = MonsterMovementState.new(str(map_id), id, spawn).to_snapshot()
+			snapshot["monster_movement"] = legacy_records
 		var encoded: Dictionary = ProgressSnapshotCodec.encode_floor(snapshot)
 		encoded["map_signature"] = ProgressSnapshotCodec.map_signature(source_map)
 		floors_data[str(map_id)] = encoded
@@ -3096,7 +3125,8 @@ func progress_snapshot() -> Dictionary:
 		"party": party_data,
 		"floors": floors_data,
 		"ground_loot_counter": _ground_loot_counter,
-		"stairs_history": _stairs_history.duplicate(true)
+		"stairs_history": _stairs_history.duplicate(true),
+		"monster_random": {"seed": str(_monster_rng.seed), "state": str(_monster_rng.state)} if _monster_rng_initialized else {}
 	}
 	if campaign_id.is_empty() and not _party_start_map_id.is_empty():
 		result["party_start_map_id"] = _party_start_map_id
@@ -3107,13 +3137,16 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	if not (snapshot is Dictionary) or not ProgressSnapshotCodec._is_integer(snapshot.get("version")):
 		return null
 	var version: int = int(snapshot["version"])
-	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
+	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
 		return null
 	if version == ProgressSnapshotCodec.LEGACY_FORMAT_VERSION and snapshot.has("campaign_id"):
 		return null
 	if version != ProgressSnapshotCodec.LEGACY_FORMAT_VERSION and typeof(snapshot.get("campaign_id")) != TYPE_STRING:
 		return null
-	if version == ProgressSnapshotCodec.FORMAT_VERSION and not (snapshot.get("party") is Dictionary and snapshot["party"].has("item_instances")):
+	if version >= ProgressSnapshotCodec.ITEM_FORMAT_VERSION and not (snapshot.get("party") is Dictionary and snapshot["party"].has("item_instances")):
+		return null
+	var monster_random: Variant = snapshot.get("monster_random", null if version == ProgressSnapshotCodec.FORMAT_VERSION else {})
+	if not ProgressSnapshotCodec.valid_monster_random(monster_random):
 		return null
 	var current_id: String = str(snapshot.get("current_map_id", ""))
 	var floors_data: Variant = snapshot.get("floors")
@@ -3192,14 +3225,14 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		if not (raw_floor is Dictionary):
 			return null
 		if raw_floor.has("map_signature"):
-			if typeof(raw_floor["map_signature"]) != TYPE_STRING or str(raw_floor["map_signature"]) != ProgressSnapshotCodec.map_signature(map_ref):
+			if typeof(raw_floor["map_signature"]) != TYPE_STRING or str(raw_floor["map_signature"]) != ProgressSnapshotCodec.map_signature(map_ref, version == ProgressSnapshotCodec.FORMAT_VERSION):
 				return null
 		var runtime_map: DungeonMap = map_ref.copy_for_play()
 		if runtime_map == null or typeof(raw_floor.get("sliding_plates_shifted", false)) != TYPE_BOOL:
 			return null
 		if bool(raw_floor.get("sliding_plates_shifted", false)) and runtime_map.switch_sliding_plates({}).is_empty():
 			return null
-		var floor_data: Dictionary = ProgressSnapshotCodec.decode_floor(raw_floor, runtime_map)
+		var floor_data: Dictionary = ProgressSnapshotCodec.decode_floor(raw_floor, runtime_map, version == ProgressSnapshotCodec.FORMAT_VERSION)
 		if floor_data.is_empty():
 			return null
 		floor_data["map"] = runtime_map
@@ -3297,6 +3330,12 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	session.failed_trap_disarms = current["failed_trap_disarms"].duplicate(true)
 	session.activated_triggers = current["triggers"].duplicate(true)
 	session.shown_messages = current["messages"].duplicate(true)
+	if not monster_random.is_empty():
+		session._monster_rng.seed = int(monster_random["seed"])
+		session._monster_rng.state = int(monster_random["state"])
+		session._monster_rng_initialized = true
+	session._monster_tick_accumulator = float(current.get("monster_tick", 0.0))
+	session._restore_monster_states(current.get("monster_movement", {}))
 	session._init_masks()
 	session.revealed = current["revealed"].duplicate(true)
 	session._refresh_visibility()

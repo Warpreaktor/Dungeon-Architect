@@ -29,7 +29,7 @@ func save_game(session: GameSession, maps_by_id: Dictionary) -> bool:
 	if snapshot.is_empty() or GameSession.from_progress_snapshot(snapshot, maps_by_id, campaigns) == null:
 		last_error = "Текущее прохождение нельзя сохранить."
 		return false
-	var serialized: String = JSON.stringify(snapshot, "\t")
+	var serialized: String = JSON.stringify(snapshot, "\t", true, true)
 	if _decode_session(serialized, maps_by_id) == null:
 		last_error = "Не удалось проверить данные прохождения."
 		return false

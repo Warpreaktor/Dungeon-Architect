@@ -81,3 +81,22 @@ func visual_cell_after(delta: float) -> Vector2:
 	if not is_moving():
 		return Vector2(current_cell)
 	return Vector2(current_cell).lerp(Vector2(target_cell), clampf(1.0 - (step_remaining - delta) / step_duration, 0.0, 1.0))
+
+
+func to_snapshot() -> Dictionary:
+	return {
+		"spawn": [spawn_cell.x, spawn_cell.y],
+		"cell": [current_cell.x, current_cell.y],
+		"target": [target_cell.x, target_cell.y],
+		"pause_remaining": pause_remaining,
+		"step_remaining": step_remaining,
+		"step_duration": step_duration
+	}
+
+
+func restore_snapshot(data: Dictionary) -> void:
+	current_cell = Vector2i(int(data["cell"][0]), int(data["cell"][1]))
+	target_cell = Vector2i(int(data["target"][0]), int(data["target"][1]))
+	pause_remaining = float(data["pause_remaining"])
+	step_remaining = float(data["step_remaining"])
+	step_duration = float(data["step_duration"])

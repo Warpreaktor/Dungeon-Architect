@@ -1,7 +1,8 @@
 class_name ProgressSnapshotCodec
 extends RefCounted
 
-const FORMAT_VERSION: int = 3
+const FORMAT_VERSION: int = 4
+const ITEM_FORMAT_VERSION: int = 3
 const PREVIOUS_FORMAT_VERSION: int = 2
 const LEGACY_FORMAT_VERSION: int = 1
 const FLOOR_FLAGS := [
@@ -9,13 +10,16 @@ const FLOOR_FLAGS := [
 ]
 
 
-static func map_signature(map_ref: DungeonMap) -> String:
-	return JSON.stringify({
+static func map_signature(map_ref: DungeonMap, include_wander: bool = true) -> String:
+	var data := {
 		"width": map_ref.width,
 		"height": map_ref.height,
 		"terrain": map_ref.terrain,
 		"entities": map_ref.entities
-	}).sha256_text()
+	}
+	if include_wander and not map_ref.monster_no_wander_cells().is_empty():
+		data["monster_no_wander_cells"] = map_ref.monster_no_wander_cells()
+	return JSON.stringify(data).sha256_text()
 
 
 static func encode_floor(state: Dictionary) -> Dictionary:
@@ -26,6 +30,9 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 		"ground_loot": state.get("ground_loot", []).duplicate(true),
 		"revealed": state.get("revealed", []).duplicate(true)
 	}
+	if state.has("monster_movement"):
+		result["monster_movement"] = state["monster_movement"].duplicate(true)
+		result["monster_tick"] = state.get("monster_tick", 0.0)
 	for field in FLOOR_FLAGS:
 		result[field] = state.get(field, {}).duplicate(true)
 	var trigger_id: String = str(state.get("sliding_plates_trigger_id", ""))
@@ -36,7 +43,7 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 	return result
 
 
-static func decode_floor(data: Variant, map_ref: DungeonMap) -> Dictionary:
+static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: bool = false) -> Dictionary:
 	if not (data is Dictionary) or map_ref == null or str(data.get("map_id", "")) != map_ref.map_id:
 		return {}
 	var trigger_id: String = map_ref.sliding_plates_trigger_id()
@@ -123,7 +130,99 @@ static func decode_floor(data: Variant, map_ref: DungeonMap) -> Dictionary:
 	for entity_id in restored["discharged_traps"]:
 		if not restored["traps"].has(entity_id):
 			return {}
+	if require_movement or data.has("monster_movement") or data.has("monster_tick"):
+		var movement: Variant = data.get("monster_movement")
+		var tick: Variant = data.get("monster_tick")
+		if not (movement is Dictionary) or not _finite_number(tick) or float(tick) < 0.0 or float(tick) >= GameSession.MONSTER_TICK_SECONDS + 0.0000001:
+			return {}
+		if not _valid_monster_movement(movement, map_ref, restored["removed"]):
+			return {}
+		restored["monster_movement"] = movement.duplicate(true)
+		restored["monster_tick"] = float(tick)
 	return restored
+
+
+static func _finite_number(value: Variant) -> bool:
+	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value))
+
+
+static func _valid_cell(raw: Variant, map_ref: DungeonMap) -> bool:
+	if not raw is Array or raw.size() != 2 or not _finite_number(raw[0]) or not _finite_number(raw[1]):
+		return false
+	if raw[0] < 0 or raw[0] >= map_ref.width or raw[1] < 0 or raw[1] >= map_ref.height:
+		return false
+	return _is_integer(raw[0]) and _is_integer(raw[1])
+
+
+static func _cell(raw: Array) -> Vector2i:
+	return Vector2i(int(raw[0]), int(raw[1]))
+
+
+static func _valid_monster_movement(records: Dictionary, map_ref: DungeonMap, removed: Dictionary) -> bool:
+	var occupied: Dictionary = {}
+	var reserved: Dictionary = {}
+	var expected: int = 0
+	for entity in map_ref.entities:
+		if entity.get("type") != "monster" or removed.has(str(entity["id"])):
+			continue
+		expected += 1
+		var id := str(entity["id"])
+		var data: Variant = records.get(id)
+		if not data is Dictionary:
+			return false
+		for key in ["spawn", "cell", "target"]:
+			if not _valid_cell(data.get(key), map_ref):
+				return false
+		var spawn := Vector2i(int(entity["x"]), int(entity["y"]))
+		var cell := _cell(data["cell"])
+		var target := _cell(data["target"])
+		if _cell(data["spawn"]) != spawn or occupied.has(cell):
+			return false
+		occupied[cell] = id
+		for key in ["pause_remaining", "step_remaining", "step_duration"]:
+			if not _finite_number(data.get(key)):
+				return false
+		var pause := float(data["pause_remaining"])
+		var remaining := float(data["step_remaining"])
+		var duration := float(data["step_duration"])
+		if pause < -1.0 or remaining < 0.0 or duration < 0.0 or remaining > duration:
+			return false
+		var profile := MonsterGroupMovement.for_entity(entity, map_ref)
+		var state := MonsterMovementState.new(map_ref.map_id, id, spawn)
+		state.current_cell = cell
+		if profile.radius == 0 and (cell != spawn or target != cell):
+			return false
+		if not profile.ethereal and (state.distance_from_spawn(cell) > profile.radius or map_ref.get_terrain(cell.x, cell.y) != "floor"):
+			return false
+		if cell != spawn and map_ref.is_monster_wander_forbidden(cell):
+			return false
+		if target == cell:
+			if remaining != 0.0:
+				return false
+		else:
+			if remaining <= 0.0 or not state.can_step_to(map_ref, profile.radius, target, profile.ethereal) or reserved.has(target):
+				return false
+			reserved[target] = id
+	for cell in reserved:
+		if occupied.has(cell):
+			return false
+	return expected == records.size()
+
+
+static func valid_monster_random(data: Variant) -> bool:
+	if not data is Dictionary:
+		return false
+	if data.is_empty():
+		return true
+	for key in ["seed", "state"]:
+		var value: Variant = data.get(key)
+		if not value is String or not value.is_valid_int():
+			return false
+		var digits: String = value.trim_prefix("-")
+		var limit := "9223372036854775808" if value.begins_with("-") else "9223372036854775807"
+		if digits.length() > limit.length() or (digits.length() == limit.length() and digits > limit) or str(int(value)) != value:
+			return false
+	return true
 
 
 static func _is_integer(value: Variant) -> bool:

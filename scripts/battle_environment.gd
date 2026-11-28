@@ -89,6 +89,10 @@ func layer_content(plane: BattleEnvironmentLayer.LayerPlane) -> Control:
 	return _contents.get(plane) as Control
 
 
+func floor_clip() -> Control:
+	return _planes.get(BattleEnvironmentLayer.LayerPlane.FLOOR) as Control
+
+
 func layer_slot(layer_id: String) -> Control:
 	return _layer_slots.get(layer_id) as Control
 

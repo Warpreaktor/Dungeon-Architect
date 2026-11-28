@@ -58,6 +58,8 @@ impact_profile = SubResource("Impact_beam")
 [resource]
 script = ExtResource("1_profile")
 faces_right = true
+shadow_hover_fraction = 0.15
+shadow_opacity = 0.65
 idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")

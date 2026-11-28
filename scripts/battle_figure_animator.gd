@@ -14,6 +14,7 @@ var current_pose: CombatVisualPose
 var home: Vector2
 var ground: Vector2
 var reference_height: float
+var visual_lift: float = 0.0
 var _pose_sprite: TextureRect
 var _beam: Sprite2D
 var _idle_self_modulate: Color
@@ -72,6 +73,7 @@ func reset() -> void:
 	if not is_instance_valid(figure):
 		return
 	set_pose(IDLE)
+	visual_lift = 0.0
 	figure.position = home
 	figure.scale = _idle_scale
 	figure.modulate = _idle_modulate
@@ -137,7 +139,7 @@ func queue_melee(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	var approach: float = choreography.approach_duration(windup.distance_to(contact), reference_height)
 	queue_attack(tween, target, event, contact, windup, choreography.windup_seconds,
 		approach, choreography.contact_seconds + choreography.hold_seconds, choreography.recover_seconds,
-		choreography.hurt_recoil_fraction, choreography.strike_scale, impact, choreography.contact_seconds, hit_stop, effect_advance, effect_finish, dodge_recoil)
+		choreography.hurt_recoil_fraction, choreography.strike_scale, impact, choreography.contact_seconds, hit_stop, effect_advance, effect_finish, dodge_recoil, choreography.approach_lift_fraction)
 	return true
 
 
@@ -224,10 +226,13 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		contact: Vector2, windup: Vector2, windup_seconds: float, approach_seconds: float,
 		hold_seconds: float, recover_seconds: float, recoil_fraction: float, strike_scale: float,
 		impact: Callable, contact_seconds: float = 0.09, hit_stop: float = 0.0,
-		effect_advance: Callable = Callable(), effect_finish: Callable = Callable(), dodge_recoil: float = 0.0) -> void:
+		effect_advance: Callable = Callable(), effect_finish: Callable = Callable(), dodge_recoil: float = 0.0, lift_fraction: float = 0.0) -> void:
 	tween.tween_callback(prepare_attack.bind(target, str(event.get("ability_id", ""))))
 	tween.tween_property(figure, "position", windup, windup_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.tween_property(figure, "position", contact, approach_seconds).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
+	if lift_fraction > 0.0 and reference_height > 0.0:
+		tween.tween_method(_approach_with_lift.bind(windup, contact, reference_height * lift_fraction), 0.0, 1.0, approach_seconds).set_trans(Tween.TRANS_LINEAR)
+	else:
+		tween.tween_property(figure, "position", contact, approach_seconds).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
 	tween.tween_callback(strike.bind(target, event, strike_scale))
 	tween.tween_callback(impact)
 	if hit_stop > 0.0:
@@ -256,6 +261,11 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		tween.tween_callback(effect_finish)
 	tween.tween_callback(reset)
 	tween.tween_callback(target.reset)
+
+
+func _approach_with_lift(progress: float, start: Vector2, destination: Vector2, height: float) -> void:
+	visual_lift = maxf(0.0, sin(progress * PI) * height) if progress < 1.0 else 0.0
+	figure.position = start.lerp(destination, progress) - Vector2(0.0, visual_lift)
 
 
 func visible_point(point: Vector2) -> Vector2:

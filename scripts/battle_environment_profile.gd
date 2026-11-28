@@ -17,6 +17,7 @@ extends Resource
 @export var occluders: Array[BattleEnvironmentOccluderProfile] = []
 @export var fog_layers: Array[BattleEnvironmentFogProfile] = []
 @export var ambient_particles: Array[BattleEnvironmentParticleProfile] = []
+@export var figure_shadows: BattleEnvironmentShadowProfile
 
 
 func is_valid() -> bool:

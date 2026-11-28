@@ -91,6 +91,7 @@ var _mounted_commander_energy: String = ""
 var _visible_energy: Dictionary = {}
 var _impact_originals: Dictionary = {}
 var _figure_profiles: Dictionary = {}
+var _figure_shadows: BattleFigureShadows
 var _figure_slots: Dictionary[TextureRect, BattleFigureSlot] = {}
 var _impact_field_rect: Rect2
 var _touch_info: TouchInfoOverlay
@@ -334,7 +335,20 @@ func _layout_environment() -> void:
 	var bottom: Control = $OuterMargin/Main/BottomPanel
 	var bottom_y := (get_global_transform().affine_inverse() * bottom.global_position).y if bottom.visible else size.y
 	_environment.set_stage_rect(Rect2(Vector2.ZERO, Vector2(size.x, clampf(bottom_y, 0.0, size.y))))
+	_sync_figure_shadows()
 	_place_parties_on_ground()
+
+
+func _sync_figure_shadows() -> void:
+	var floor := _environment.floor_clip()
+	if floor == null or _environment.profile.figure_shadows == null:
+		return
+	if is_instance_valid(_figure_shadows) and _figure_shadows.get_parent() == floor:
+		return
+	_figure_shadows = BattleFigureShadows.new()
+	_figure_shadows.name = "FigureShadows"
+	_figure_shadows.configure(_environment, _figure_profiles, _impact_animators, _impact_originals)
+	floor.add_child(_figure_shadows)
 
 
 func _layout_party_cards() -> void:

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BattleEnvironmentProfile" load_steps=35 format=3]
+[gd_resource type="Resource" script_class="BattleEnvironmentProfile" load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_environment_profile.gd" id="1_profile"]
 [ext_resource type="Texture2D" path="res://assets/battle_environments/crypt_base.png" id="2_crypt"]
@@ -15,6 +15,11 @@
 
 [ext_resource type="Script" path="res://scripts/battle_environment_fog_profile.gd" id="13_fog"]
 [ext_resource type="Script" path="res://scripts/battle_environment_particle_profile.gd" id="14_particles"]
+
+[ext_resource type="Script" path="res://scripts/battle_environment_shadow_profile.gd" id="shadow_profile"]
+
+[sub_resource type="Resource" id="Figure_shadows"]
+script = ExtResource("shadow_profile")
 
 [sub_resource type="Resource" id="Light_left"]
 script = ExtResource("10_light")
@@ -185,3 +190,4 @@ background_normal = ExtResource("11_crypt_normal")
 occluders = Array[ExtResource("12_occluder")]([SubResource("Occluder_left_niche"), SubResource("Occluder_left_arch_pillar"), SubResource("Occluder_right_arch_pillar"), SubResource("Occluder_right_niche"), SubResource("Occluder_sarcophagus"), SubResource("Occluder_left_rubble"), SubResource("Occluder_right_rubble")])
 fog_layers = Array[ExtResource("13_fog")]([SubResource("Fog_far"), SubResource("Fog_middle"), SubResource("Fog_floor"), SubResource("Fog_front")])
 ambient_particles = Array[ExtResource("14_particles")]([SubResource("Particles_dust"), SubResource("Particles_ash")])
+figure_shadows = SubResource("Figure_shadows")

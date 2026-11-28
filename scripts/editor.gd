@@ -3290,6 +3290,9 @@ func _start_play_mode() -> void:
 	_pending_game_messages.clear()
 	_active_game_message.clear()
 	is_play_mode = true
+	var audio := GameAudioManager.instance(get_tree())
+	if audio != null:
+		audio.play_dungeon_audio()
 	_canvas.set_game_session(session)
 	_canvas.zoom = DungeonCanvas.PLAY_START_ZOOM
 	_canvas.center_on_cell(session.player_pos)
@@ -3321,6 +3324,10 @@ func _stop_play_mode(return_to_menu: bool = true) -> void:
 	_pending_next_map = null
 	_remove_victory_view()
 	_abort_combat()
+	var audio := GameAudioManager.instance(get_tree())
+	if audio != null:
+		audio.stop_music()
+		audio.stop_ambience()
 	_game_notice.clear()
 	_game_dialogue.dismiss()
 	_inventory_view.dismiss()

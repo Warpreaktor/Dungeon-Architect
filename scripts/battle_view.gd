@@ -91,6 +91,7 @@ var _mounted_commander_energy: String = ""
 var _visible_energy: Dictionary = {}
 var _impact_originals: Dictionary = {}
 var _figure_profiles: Dictionary = {}
+var _figure_slots: Dictionary[TextureRect, BattleFigureSlot] = {}
 var _impact_field_rect: Rect2
 var _touch_info: TouchInfoOverlay
 var _visible_hero_hp: int = 0
@@ -364,9 +365,10 @@ func _place_parties_on_ground() -> void:
 		return
 	var field_origin: Vector2 = get_global_transform().affine_inverse() * _battlefield.global_position
 	var ground_y: float = _environment.normalized_to_local(Vector2(0.5, _environment.profile.ground_line)).y
-	var portrait_side: float = _hero_portrait.custom_minimum_size.y
+	var portrait_side: float = _hero_portrait.size.y
+	var slot_height: float = _figure_slots[_hero_portrait].custom_minimum_size.y
 	var top_inset: float = ($OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin as MarginContainer).get_theme_constant("margin_top")
-	var base_y: float = field_origin.y + top_inset + portrait_side * BattleFigureLayout.GROUND_POINT.y
+	var base_y: float = field_origin.y + top_inset + slot_height - portrait_side * (1.0 - BattleFigureLayout.GROUND_POINT.y)
 	var party_height: float = maxf(_hero_party.get_combined_minimum_size().y, _enemy_party.get_combined_minimum_size().y)
 	var free_height: float = maxf(0.0, minf(_battlefield.size.y, _available_figure_height()) - party_height)
 	var shift: float = clampf(ground_y - base_y, 0.0, free_height) if _has_combat_figures() else 0.0
@@ -388,18 +390,32 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: L
 	var gap: int = 6 if count > 2 else 12
 	party.add_theme_constant_override("separation", gap)
 	var width: float = clampf(floorf((available - gap * (count - 1)) / count), 1.0, 202.0)
-	var height: float = maxf(_battlefield.size.y, 1.0)
-	var side: float = maxf(1.0, minf(160.0, minf(width - 12.0, height * 0.48)))
+	var field_budget: float = _available_figure_height()
 	var figures: bool = _has_combat_figures()
-	if figures:
-		var largest_team: int = maxi(_visible_card_count(_hero_party), _visible_card_count(_enemy_party))
-		var shared_gap: float = 6.0 if largest_team > 2 else 12.0
-		var field_budget: float = _available_figure_height()
-		side = BattleFigureLayout.slot_side(available, field_budget, largest_team, shared_gap)
-		side = minf(side, maxf(1.0, floorf(field_budget - _figure_hud_height() - 2.0)))
-		if largest_team > 1:
-			side = minf(side, 202.0 - BattleFigureLayout.CARD_INSET)
+	var side: float = BattleFigureLayout.slot_side(available, field_budget) if figures else minf(160.0, BattleFigureLayout.slot_side(available, field_budget))
+	side = minf(side, maxf(1.0, field_budget - BattleFigureLayout.HUD_RESERVE))
+	var depth_span: float = side * BattleFigureLayout.DEPTH_FRACTION
+	var lane_span: float = minf(depth_span, maxf(0.0, field_budget - side - BattleFigureLayout.HUD_RESERVE))
+	if figures and _environment.profile != null:
+		var field_y := (get_global_transform().affine_inverse() * _battlefield.global_position).y
+		var ground_y := _environment.normalized_to_local(Vector2(0.5, _environment.profile.ground_line)).y
+		lane_span = minf(lane_span, maxf(0.0, ground_y - field_y - 4.0 - side * BattleFigureLayout.GROUND_POINT.y))
+	if count == 1 and figures:
 		width = maxf(width, side + BattleFigureLayout.CARD_INSET)
+	else:
+		width = minf(width, side + BattleFigureLayout.CARD_INSET)
+	if count > 1:
+		var extent: float = 0.0
+		for child in party.get_children():
+			if not child.visible:
+				continue
+			var member: TextureRect = child.portrait_node() if child is BattleSupportEnemyView else portrait
+			var member_side := side if member.has_meta(&"combat_figure") else minf(side, 160.0)
+			var rect := BattleFigureLayout.visual_rect(member, Vector2.ONE * member_side)
+			extent = maxf(extent, maxf(member_side * 0.5 - rect.position.x, rect.end.x - member_side * 0.5))
+		var compact_width := (available - 2.0 * extent) / (count - 1) - gap
+		width = minf(width, maxf(60.0, floorf(compact_width)))
+	var index: int = 0
 	var font_size: int = clampi(floori(width / 8.0), 9, 15)
 	for child in party.get_children():
 		var card: PanelContainer = child as PanelContainer
@@ -410,9 +426,16 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: L
 		if margin != null:
 			for edge in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 				margin.add_theme_constant_override(edge, 4)
+		var card_portrait: TextureRect = portrait
 		if card is BattleSupportEnemyView:
-			(card as BattleSupportEnemyView).fit_card(side, font_size)
-	portrait.custom_minimum_size = Vector2.ONE * side
+			(card as BattleSupportEnemyView).fit_card(font_size)
+			card_portrait = (card as BattleSupportEnemyView).portrait_node()
+		var slot: BattleFigureSlot = _figure_slots[card_portrait]
+		var depth := lane_span - depth_span + BattleFigureLayout.lane_offset(mini(index, count - 1), count, depth_span)
+		var member_side := side if card_portrait.has_meta(&"combat_figure") else minf(side, 160.0)
+		slot.fit(member_side, lane_span + side - member_side, depth + side - member_side, count > 1)
+		if card.visible:
+			index += 1
 	actor_name.clip_text = true
 	actor_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	actor_name.add_theme_font_size_override("font_size", font_size)
@@ -433,29 +456,6 @@ func _available_figure_height() -> float:
 		if child != _battlefield and child.visible:
 			height -= child.get_combined_minimum_size().y + main.get_theme_constant("separation")
 	return maxf(height, 1.0)
-
-
-func _figure_hud_height() -> float:
-	var result: float = 0.0
-	for party in [_hero_party, _enemy_party]:
-		for card in party.get_children():
-			if not card.visible:
-				continue
-			var portrait: TextureRect
-			if card is BattleSupportEnemyView:
-				portrait = (card as BattleSupportEnemyView).portrait_node()
-			else:
-				portrait = _hero_portrait if party == _hero_party else _enemy_portrait
-			result = maxf(result, card.get_combined_minimum_size().y - portrait.get_combined_minimum_size().y)
-	return result
-
-
-func _visible_card_count(party: HBoxContainer) -> int:
-	var count: int = 0
-	for card in party.get_children():
-		if card.visible:
-			count += 1
-	return count
 
 
 func _has_combat_figures() -> bool:
@@ -1945,7 +1945,9 @@ func _highlight_manual_selection() -> void:
 
 func _bind_target_portrait(portrait: TextureRect, actor_id: String) -> void:
 	portrait.z_index = BattleEnvironment.DrawOrder.FIGURES - BattleEnvironment.DrawOrder.HUD
-	portrait.mouse_filter = Control.MOUSE_FILTER_STOP
+	var slot := BattleFigureSlot.new()
+	slot.attach(portrait)
+	_figure_slots[portrait] = slot
 	portrait.gui_input.connect(_on_target_portrait_input.bind(actor_id))
 	var outline := Panel.new()
 	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE

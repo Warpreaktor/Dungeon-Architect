@@ -133,10 +133,9 @@ func _add_icon(parent: Container, texture: Texture2D) -> TextureRect:
 	return icon
 
 
-func fit_card(portrait_side: float, font_size: int) -> void:
+func fit_card(font_size: int) -> void:
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		_margin.add_theme_constant_override(side, 4)
-	_portrait.custom_minimum_size = Vector2.ONE * portrait_side
 	for label in [_name, _energy]:
 		label.clip_text = true
 		label.add_theme_font_size_override("font_size", font_size)

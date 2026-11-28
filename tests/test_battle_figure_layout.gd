@@ -45,28 +45,34 @@ func _run() -> void:
 		_check_figures(view)
 		view.queue_free()
 		await process_frame
-	for dimensions in [Vector2(1280, 800), Vector2(800, 600)]:
-		var view: BattleView = _make_view(HERO_IDS, ENEMY_IDS, dimensions)
+	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(720, 480)]:
+		var single := _make_view(["volcha"], ["skeleton"], dimensions)
 		await process_frame
 		await process_frame
-		_check_figures(view)
-		assert(view._portrait_for_id("hero_2").texture == HeroCatalog.get_hero("petushan").portrait)
-		assert(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID).texture == view._enemy_texture(MonsterCatalog.get_monster("hunter")))
-		assert(view._portrait_for_id("enemy_3").has_meta(&"combat_figure"))
-		assert(view._turn_frame_overlays["hero"].anchor_top > 0.9)
-		assert(view._turn_frame_overlays["hero_2"].anchor_top == 0.0)
-		_check_teams(view)
-		view.queue_free()
+		var single_size := single._enemy_portrait.size
+		single.queue_free()
 		await process_frame
-	for hero_count in range(1, 5):
-		for enemy_count in range(1, 5):
-			var view: BattleView = _make_view(HERO_IDS.slice(0, hero_count), ENEMY_IDS.slice(0, enemy_count), Vector2(720, 480))
-			await process_frame
-			await process_frame
-			_check_figures(view)
-			_check_teams(view)
-			view.queue_free()
-			await process_frame
+		for hero_count in range(1, 5):
+			for enemy_count in range(1, 5):
+				var view: BattleView = _make_view(HERO_IDS.slice(0, hero_count), ENEMY_IDS.slice(0, enemy_count), dimensions)
+				await process_frame
+				await process_frame
+				assert(view._enemy_portrait.size.is_equal_approx(single_size))
+				assert(view._hero_portrait.size.is_equal_approx(single_size))
+				_check_figures(view)
+				_check_teams(view)
+				if enemy_count > 1:
+					var front := view._portrait_for_id(view.current_battle_state().enemy_ids()[-1])
+					assert(front.get_parent()._depth > view._enemy_portrait.get_parent()._depth or not front.has_meta(&"combat_figure"))
+				if hero_count == 4 and enemy_count == 4:
+					assert(view._portrait_for_id("hero_2").texture == HeroCatalog.get_hero("petushan").portrait)
+					assert(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID).texture == view._enemy_texture(MonsterCatalog.get_monster("hunter")))
+					assert(view._portrait_for_id("enemy_3").has_meta(&"combat_figure"))
+					assert(view._turn_frame_overlays["hero"].anchor_top > 0.9)
+					assert(view._turn_frame_overlays["hero_2"].anchor_top == 0.0)
+					_check_playback(view, "enemy_3", "hero")
+				view.queue_free()
+				await process_frame
 	var legacy: BattleView = _make_view(["petushan"], ["hunter"], Vector2(1280, 800))
 	await process_frame
 	await process_frame
@@ -91,10 +97,14 @@ func _check_teams(view: BattleView) -> void:
 		var previous := Rect2()
 		for id in ids:
 			var portrait: TextureRect = view._portrait_for_id(id)
-			assert(portrait.size.is_equal_approx(view._hero_portrait.size))
-			assert(view.get_global_rect().grow(1.0).encloses(portrait.get_global_rect()))
-			assert(not previous.intersects(portrait.get_global_rect()))
-			previous = portrait.get_global_rect()
+			var expected := view._hero_portrait.size.x if portrait.has_meta(&"combat_figure") else minf(view._hero_portrait.size.x, 160.0)
+			assert(portrait.size.is_equal_approx(Vector2.ONE * expected))
+			var visual := BattleFigureLayout.visual_rect(portrait)
+			visual.position += portrait.global_position
+			assert(view.get_global_rect().grow(1.0).encloses(visual))
+			var slot: Control = portrait.get_parent()
+			assert(not previous.intersects(slot.get_global_rect()))
+			previous = slot.get_global_rect()
 
 
 func _check_figures(view: BattleView) -> void:
@@ -110,11 +120,11 @@ func _check_figures(view: BattleView) -> void:
 		var rect: Rect2 = BattleFigureLayout.visual_rect(portrait)
 		assert(Rect2(Vector2.ZERO, portrait.size).grow(1.0).encloses(rect))
 		ground.append(portrait.global_position + rect.position + CombatVisualPose.point_offset(profile.idle.ground_anchor, rect.size, portrait.flip_h))
-		assert(view._battlefield.get_global_rect().grow(1.0).encloses(portrait.get_global_rect()))
-		assert(view.get_global_rect().grow(1.0).encloses(portrait.get_global_rect()))
-	assert(absf(ground[0].y - ground[1].y) <= 1.0)
+		rect.position += portrait.global_position
+		assert(view.get_global_rect().grow(1.0).encloses(rect))
+	assert(absf(ground[0].y - ground[1].y) <= view._hero_portrait.size.y * BattleFigureLayout.DEPTH_FRACTION + 1.0)
 	assert(ground[0].x < ground[1].x)
-	assert(not view._hero_portrait.get_global_rect().intersects(view._enemy_portrait.get_global_rect()))
+	assert(not (view._hero_portrait.get_parent() as Control).get_global_rect().intersects((view._enemy_portrait.get_parent() as Control).get_global_rect()))
 
 
 func _check_playback(view: BattleView, actor_id: String, target_id: String) -> void:

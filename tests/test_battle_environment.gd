@@ -137,8 +137,10 @@ func _check_battle() -> void:
 		assert(view.get_node("OuterMargin").z_index == BattleEnvironment.DrawOrder.HUD)
 		var ground := env.normalized_to_local(Vector2(0.5, env.profile.ground_line)).y
 		var portrait := view._hero_portrait
-		var feet := portrait.global_position.y - view.global_position.y + portrait.size.y * BattleFigureLayout.GROUND_POINT.y
+		var front := view._portrait_for_id(state.hero_ids()[-1])
+		var feet := front.global_position.y - view.global_position.y + front.size.y * BattleFigureLayout.GROUND_POINT.y
 		assert(feet <= ground + 1.0 or view._ground_spacers[0].visible == false)
+		assert(portrait.global_position.y < front.global_position.y)
 		if dimensions == Vector2(1280, 800):
 			assert(absf(feet - ground) < 2.0)
 		assert(view.get_global_rect().grow(1.0).encloses(view._enemy_health_meter.get_global_rect()))

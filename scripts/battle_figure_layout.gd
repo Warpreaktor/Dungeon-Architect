@@ -6,6 +6,8 @@ const FIGURE_HEIGHT_FRACTION: float = 0.88
 const SINGLE_SLOT_WIDTH_FRACTION: float = 0.78
 const FIELD_HEIGHT_FRACTION: float = 0.70
 const CARD_INSET: float = 12.0
+const DEPTH_FRACTION: float = 0.12
+const HUD_RESERVE: float = 122.0
 
 
 static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
@@ -30,18 +32,23 @@ static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
 	return texture
 
 
-static func slot_side(half_width: float, field_height: float, max_team_size: int, gap: float) -> float:
-	var width: float = half_width * SINGLE_SLOT_WIDTH_FRACTION if max_team_size == 1 else (half_width - gap * (max_team_size - 1)) / max_team_size
-	return maxf(1.0, floorf(minf(width - CARD_INSET, field_height * FIELD_HEIGHT_FRACTION)))
+static func slot_side(half_width: float, field_height: float) -> float:
+	return maxf(1.0, floorf(minf(half_width * SINGLE_SLOT_WIDTH_FRACTION - CARD_INSET, field_height * FIELD_HEIGHT_FRACTION)))
 
 
-static func visual_rect(portrait: TextureRect) -> Rect2:
+static func lane_offset(index: int, count: int, span: float) -> float:
+	return span if count <= 1 else span * float(index) / float(count - 1)
+
+
+static func visual_rect(portrait: TextureRect, layout_size: Vector2 = Vector2.ZERO) -> Rect2:
+	if layout_size == Vector2.ZERO:
+		layout_size = portrait.size
 	var texture: AtlasTexture = portrait.texture as AtlasTexture
 	if texture == null or not portrait.has_meta(&"combat_figure"):
-		return Rect2(Vector2.ZERO, portrait.size)
+		return Rect2(Vector2.ZERO, layout_size)
 	var canvas_size: Vector2 = texture.get_size()
-	var factor: float = minf(portrait.size.x / canvas_size.x, portrait.size.y / canvas_size.y)
-	var origin: Vector2 = (portrait.size - canvas_size * factor) * 0.5
+	var factor: float = minf(layout_size.x / canvas_size.x, layout_size.y / canvas_size.y)
+	var origin: Vector2 = (layout_size - canvas_size * factor) * 0.5
 	var offset: Vector2 = texture.margin.position
 	if portrait.flip_h:
 		offset.x = canvas_size.x - offset.x - texture.region.size.x

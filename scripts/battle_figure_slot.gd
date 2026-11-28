@@ -1,0 +1,42 @@
+class_name BattleFigureSlot
+extends Control
+
+var portrait: TextureRect
+var _side: float
+var _depth: float
+
+
+func attach(value: TextureRect) -> void:
+	var column := value.get_parent()
+	var index := value.get_index()
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	column.add_child(self)
+	column.move_child(self, index)
+	value.reparent(self, false)
+	portrait = value
+	portrait.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	resized.connect(_place_portrait)
+	gui_input.connect(func(event: InputEvent) -> void: portrait.gui_input.emit(event))
+
+
+func fit(side: float, lane_span: float, depth: float, grouped: bool) -> void:
+	_side = side
+	_depth = depth
+	custom_minimum_size = Vector2(0.0, side + lane_span)
+	portrait.custom_minimum_size = Vector2.ZERO
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE if grouped else Control.MOUSE_FILTER_STOP
+	_place_portrait()
+
+
+func _has_point(point: Vector2) -> bool:
+	if not is_instance_valid(portrait):
+		return false
+	var top := minf(0.0, portrait.position.y)
+	return Rect2(0.0, top, size.x, size.y - top).has_point(point)
+
+
+func _place_portrait() -> void:
+	if not is_instance_valid(portrait):
+		return
+	portrait.size = Vector2.ONE * _side
+	portrait.position = Vector2((size.x - _side) * 0.5, _depth)

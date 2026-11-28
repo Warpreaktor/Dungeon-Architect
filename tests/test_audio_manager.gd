@@ -30,6 +30,7 @@ func _run() -> void:
 	_test_ambience(manager)
 	_test_optional_dungeon_audio(manager)
 	_test_battle_music(manager)
+	_test_battle_ambience(manager)
 	await _test_music_categories(manager)
 	await _test_battle_playlist(manager)
 	var controls := AudioVolumeControls.new()
@@ -175,6 +176,40 @@ func _test_battle_music(manager: GameAudioManager) -> void:
 		manager.end_battle_music(owner)
 		assert(manager._target_path == exploration)
 	manager.stop_music(0.0)
+	owner.free()
+	other.free()
+
+
+func _test_battle_ambience(manager: GameAudioManager) -> void:
+	var path := GameAudioManager._optional_audio_path(GameAudioManager.DUNGEON_AMBIENCE)
+	if path.is_empty():
+		return
+	var owner := Node.new()
+	var other := Node.new()
+	var missing_music := "res://assets/audio/music/missing_test_track.ogg"
+	assert(manager.play_ambience(path, 0.0))
+	manager.begin_battle_audio(owner, missing_music)
+	var fade := manager._ambience_fade
+	assert(manager._ambience_stopping and fade != null)
+	manager.begin_battle_audio(owner, missing_music)
+	assert(manager._ambience_fade == fade)
+	manager.end_battle_audio(other)
+	assert(manager._ambience_stopping)
+	fade.pause()
+	fade.custom_step(GameAudioManager.FADE_SECONDS + 0.01)
+	assert(not manager._ambience_player.playing and manager._ambience_path.is_empty())
+	manager.end_battle_audio(owner)
+	assert(manager._ambience_player.playing and manager._ambience_path == path)
+	manager.begin_battle_audio(owner, missing_music)
+	manager.end_battle_audio(owner)
+	assert(manager._ambience_player.playing and not manager._ambience_stopping)
+	manager.begin_battle_audio(owner, missing_music)
+	manager.stop_ambience(0.0)
+	manager.end_battle_audio(owner)
+	assert(not manager._ambience_player.playing)
+	manager.begin_battle_audio(owner, missing_music)
+	manager.end_battle_audio(owner)
+	assert(not manager._ambience_player.playing)
 	owner.free()
 	other.free()
 

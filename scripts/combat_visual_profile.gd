@@ -4,6 +4,7 @@ extends CombatVisualPoseSet
 @export var beam_visual: BattleBeamVisual
 @export var faces_right: bool = true
 @export_range(0.1, 4.0, 0.01) var display_scale: float = 1.0
+@export var fit_idle_height: bool = false
 @export_range(0.05, 1.5, 0.01) var shadow_width_fraction: float = 0.52
 @export_range(0.0, 1.0, 0.01) var shadow_hover_fraction: float = 0.0
 @export_range(0.0, 1.0, 0.01) var shadow_opacity: float = 1.0

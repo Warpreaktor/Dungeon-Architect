@@ -46,6 +46,7 @@ embedded_slash = false
 [resource]
 script = ExtResource("1_profile")
 faces_right = false
+fit_idle_height = true
 idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")

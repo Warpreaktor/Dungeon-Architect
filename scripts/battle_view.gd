@@ -419,16 +419,22 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: L
 	else:
 		width = minf(width, side + BattleFigureLayout.CARD_INSET)
 	if count > 1:
-		var extent: float = 0.0
+		var max_step := width + gap
+		var member_index := 0
 		for child in party.get_children():
 			if not child.visible:
 				continue
 			var member: TextureRect = child.portrait_node() if child is BattleSupportEnemyView else portrait
 			var member_side := side if member.has_meta(&"combat_figure") else minf(side, 160.0)
-			var rect := BattleFigureLayout.visual_rect(member, Vector2.ONE * member_side)
-			extent = maxf(extent, maxf(member_side * 0.5 - rect.position.x, rect.end.x - member_side * 0.5))
-		var compact_width := (available - 2.0 * extent) / (count - 1) - gap
-		width = minf(width, maxf(60.0, floorf(compact_width)))
+			var member_size := BattleFigureLayout.portrait_size(member, member_side)
+			var rect := BattleFigureLayout.visual_rect(member, member_size)
+			var lane := float(member_index) - float(count - 1) * 0.5
+			if lane < 0.0:
+				max_step = minf(max_step, (available * 0.5 - (member_size.x * 0.5 - rect.position.x)) / -lane)
+			elif lane > 0.0:
+				max_step = minf(max_step, (available * 0.5 - (rect.end.x - member_size.x * 0.5)) / lane)
+			member_index += 1
+		width = minf(width, maxf(60.0, floorf(max_step - gap)))
 	var index: int = 0
 	var font_size: int = clampi(floori(width / 8.0), 9, 15)
 	for child in party.get_children():
@@ -740,7 +746,7 @@ func _basic_strike_damage(actor: BattleParticipant) -> int:
 func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) -> void:
 	var audio := GameAudioManager.instance(get_tree())
 	if audio != null:
-		audio.begin_battle_music(self)
+		audio.begin_battle_audio(self)
 	_cancel_playback()
 	_action_session = session
 	_completion_result = null
@@ -1755,7 +1761,7 @@ func _spawn_numbers(actor_id: String, numbers: Array[Dictionary], x_offset: floa
 func _exit_tree() -> void:
 	var audio := GameAudioManager.instance(get_tree())
 	if is_instance_valid(audio):
-		audio.end_battle_music(self)
+		audio.end_battle_audio(self)
 	if is_instance_valid(_active_impact_effect):
 		_active_impact_effect.stop_sound()
 	_active_impact_effect = null

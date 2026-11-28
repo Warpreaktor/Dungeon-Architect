@@ -38,6 +38,8 @@ func _run() -> void:
 	await create_timer(0.6).timeout
 	var battle := editor.get("_battle_view") as BattleView
 	assert(battle != null)
+	await create_timer(GameAudioManager.FADE_SECONDS + 0.1).timeout
+	assert(not audio._ambience_player.playing and audio._ambience_path.is_empty())
 	var battle_track := GameAudioManager._optional_audio_path(GameAudioManager.MENU_MUSIC)
 	if not battle_track.is_empty():
 		audio.begin_battle_music(battle, battle_track)
@@ -45,6 +47,9 @@ func _run() -> void:
 		audio.end_battle_music(battle)
 		assert(audio._target_path == exploration)
 		audio.begin_battle_music(battle, battle_track)
+	audio.end_battle_audio(battle)
+	assert(ambience.is_empty() or (audio._ambience_player.playing and audio._ambience_path == ambience))
+	audio.begin_battle_audio(battle, battle_track)
 	editor.call("_stop_play_mode", false)
 	assert(audio._target_path.is_empty())
 	await create_timer(GameAudioManager.FADE_SECONDS + 0.2).timeout

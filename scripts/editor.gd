@@ -3735,6 +3735,9 @@ func _lose_combat() -> void:
 	var result: GameActionResult = _battle_view.completion_result()
 	if result == null or not result.accepted:
 		return
+	var audio := GameAudioManager.instance(get_tree())
+	if audio != null:
+		audio.stop_ambience()
 	_battle_view.queue_free()
 	_battle_view = null
 	_combat_active = false

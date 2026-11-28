@@ -73,6 +73,7 @@ func _run() -> void:
 					_check_playback(view, "enemy_3", "hero")
 				view.queue_free()
 				await process_frame
+	await _check_fallen_height()
 	var legacy: BattleView = _make_view(["petushan"], ["hunter"], Vector2(1280, 800))
 	await process_frame
 	await process_frame
@@ -90,6 +91,32 @@ func _run() -> void:
 	legacy.queue_free()
 	await process_frame
 	quit()
+
+
+func _check_fallen_height() -> void:
+	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(1600, 900)]:
+		var single := _make_view(["volcha"], ["fallen_hero"], dimensions)
+		await process_frame
+		await process_frame
+		var expected_height := BattleFigureLayout.visual_rect(single._enemy_portrait).size.y
+		single.queue_free()
+		await process_frame
+		var group := _make_view(["volcha"], ["skeleton", "fallen_hero", "skeleton"], dimensions)
+		await process_frame
+		await process_frame
+		var fallen := group._portrait_for_id(group.current_battle_state().enemy_ids()[1])
+		var skeleton := group._enemy_portrait
+		var rect := BattleFigureLayout.visual_rect(fallen)
+		assert(absf(rect.size.y - expected_height) < 1.0)
+		assert(absf(rect.size.y - BattleFigureLayout.visual_rect(skeleton).size.y) < 1.0)
+		rect.position += fallen.global_position
+		assert(group.get_global_rect().grow(1.0).encloses(rect))
+		group._create_impact_layer()
+		var animator: BattleFigureAnimator = group._impact_animators[group.current_battle_state().enemy_ids()[1]]
+		assert(absf(animator.reference_height - expected_height) < 1.0)
+		group._clear_impact_layer()
+		group.queue_free()
+		await process_frame
 
 
 func _check_teams(view: BattleView) -> void:

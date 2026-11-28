@@ -26,6 +26,8 @@ var _ambience_player: AudioStreamPlayer
 var _ambience_path := ""
 var _ambience_fade: Tween
 var _ambience_stopping := false
+var _ambience_battle_owner_id: int = 0
+var _pre_battle_ambience_path := ""
 var _settings := ConfigFile.new()
 
 
@@ -104,6 +106,27 @@ func stop_music(fade_seconds: float = FADE_SECONDS) -> void:
 		return
 	_target_path = ""
 	_transition(-1, fade_seconds if _has_music() else 0.0)
+
+
+func begin_battle_audio(owner: Node, preferred_path: String = "") -> void:
+	var owner_id := owner.get_instance_id()
+	if _ambience_battle_owner_id != owner_id:
+		if _ambience_battle_owner_id == 0:
+			_pre_battle_ambience_path = _ambience_path if not _ambience_stopping and _ambience_player.playing else ""
+		_ambience_battle_owner_id = owner_id
+		_fade_ambience(true, FADE_SECONDS if _ambience_player.playing else 0.0)
+	begin_battle_music(owner, preferred_path)
+
+
+func end_battle_audio(owner: Node) -> void:
+	end_battle_music(owner)
+	if _ambience_battle_owner_id != owner.get_instance_id():
+		return
+	var path := _pre_battle_ambience_path
+	_ambience_battle_owner_id = 0
+	_pre_battle_ambience_path = ""
+	if not path.is_empty():
+		play_ambience(path)
 
 
 func begin_battle_music(owner: Node, preferred_path: String = "") -> void:
@@ -201,6 +224,8 @@ func play_ambience(path: String, fade_seconds: float = FADE_SECONDS) -> bool:
 
 
 func stop_ambience(fade_seconds: float = FADE_SECONDS) -> void:
+	_ambience_battle_owner_id = 0
+	_pre_battle_ambience_path = ""
 	if _ambience_stopping and fade_seconds > 0.0:
 		return
 	_fade_ambience(true, fade_seconds if _ambience_player.playing else 0.0)

@@ -18,22 +18,31 @@ static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
 		return null
 	var source_size: Vector2 = pose.texture.get_size()
 	var anchor: Vector2 = pose.ground_anchor.clamp(Vector2.ZERO, Vector2.ONE) * source_size
-	var logical_side: float = source_size.y / (FIGURE_HEIGHT_FRACTION * pose.height_scale * profile.display_scale)
-	logical_side = maxf(logical_side, anchor.x / GROUND_POINT.x)
-	logical_side = maxf(logical_side, (source_size.x - anchor.x) / (1.0 - GROUND_POINT.x))
-	logical_side = maxf(logical_side, anchor.y / GROUND_POINT.y)
-	logical_side = maxf(logical_side, (source_size.y - anchor.y) / (1.0 - GROUND_POINT.y))
-	logical_side = ceilf(logical_side)
+	var logical_height: float = source_size.y / (FIGURE_HEIGHT_FRACTION * pose.height_scale * profile.display_scale)
+	logical_height = maxf(logical_height, anchor.y / GROUND_POINT.y)
+	logical_height = maxf(logical_height, (source_size.y - anchor.y) / (1.0 - GROUND_POINT.y))
+	var logical_width: float = maxf(logical_height, maxf(anchor.x / GROUND_POINT.x, (source_size.x - anchor.x) / (1.0 - GROUND_POINT.x)))
+	if not profile.fit_idle_height:
+		logical_height = logical_width
+	var logical_size := Vector2(ceilf(logical_width), ceilf(logical_height))
 	var texture := AtlasTexture.new()
 	texture.atlas = pose.texture
 	texture.region = Rect2(Vector2.ZERO, source_size)
-	texture.margin = Rect2(Vector2.ONE * logical_side * GROUND_POINT - anchor, Vector2.ONE * logical_side - source_size)
+	texture.margin = Rect2(logical_size * GROUND_POINT - anchor, logical_size - source_size)
 	texture.filter_clip = true
 	return texture
 
 
 static func slot_side(half_width: float, field_height: float) -> float:
 	return maxf(1.0, floorf(minf(half_width * SINGLE_SLOT_WIDTH_FRACTION - CARD_INSET, field_height * FIELD_HEIGHT_FRACTION)))
+
+
+static func portrait_size(portrait: TextureRect, side: float) -> Vector2:
+	if portrait.has_meta(&"combat_figure") and portrait.texture != null:
+		var canvas_size := portrait.texture.get_size()
+		if canvas_size.y > 0.0:
+			return Vector2(side * canvas_size.x / canvas_size.y, side)
+	return Vector2.ONE * side
 
 
 static func lane_offset(index: int, count: int, span: float) -> float:

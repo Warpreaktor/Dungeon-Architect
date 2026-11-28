@@ -38,5 +38,5 @@ func _has_point(point: Vector2) -> bool:
 func _place_portrait() -> void:
 	if not is_instance_valid(portrait):
 		return
-	portrait.size = Vector2.ONE * _side
-	portrait.position = Vector2((size.x - _side) * 0.5, _depth)
+	portrait.size = BattleFigureLayout.portrait_size(portrait, _side)
+	portrait.position = Vector2((size.x - portrait.size.x) * 0.5, _depth)

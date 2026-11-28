@@ -23,3 +23,5 @@ agility = 1
 accuracy_bonus = -6
 
 max_energy = 12
+movement_radius = 1
+movement_step_seconds = 1.1

@@ -42,3 +42,14 @@ enum Rank { COMMON, ELITE, BOSS }
 @export_range(-100, 999, 1) var accuracy_bonus: int = 0
 ## Пассивная броня монстра, отдельно от активного блока.
 @export_range(0, 999, 1) var defense: int = 0
+
+@export_group("Map movement")
+@export_range(0, 64, 1, "or_greater") var movement_radius: int = 0
+@export_range(0.05, 10.0, 0.05, "or_greater") var movement_step_seconds: float = 0.8
+@export var movement_pause_seconds: Vector2 = Vector2(2.0, 5.0)
+
+
+func sample_movement_pause(rng: RandomNumberGenerator) -> float:
+	var minimum := maxf(0.0, minf(movement_pause_seconds.x, movement_pause_seconds.y))
+	var maximum := maxf(minimum, maxf(movement_pause_seconds.x, movement_pause_seconds.y))
+	return rng.randf_range(minimum, maximum)

@@ -28,3 +28,4 @@ strength = 5
 agility = 3
 
 max_energy = 8
+movement_radius = 2

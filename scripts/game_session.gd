@@ -69,6 +69,7 @@ var ground_loot_containers: Array[Dictionary]:
 var _ground_loot_counter: int = 0
 var claimed_exit_rewards: Dictionary = {}
 var _floor_states: Dictionary = {} # Состояние посещённых карт только в памяти этого прохождения.
+var _monster_movement_by_floor: Dictionary = {}
 var _stairs_history: Array[Dictionary] = []
 var _pending_return_exit: Dictionary = {}
 
@@ -1499,6 +1500,20 @@ func is_visible(x: int, y: int) -> bool:
 
 func is_entity_removed(entity: Dictionary) -> bool:
 	return removed_entities.has(str(entity.get("id", "")))
+
+
+func monster_movement_state(entity_id: String) -> MonsterMovementState:
+	if map_data == null or entity_id.is_empty() or removed_entities.has(entity_id):
+		return null
+	if not _monster_movement_by_floor.has(map_data.map_id):
+		var states: Dictionary = {}
+		for entity in map_data.entities:
+			if entity.get("type") == "monster" and not is_entity_removed(entity):
+				var instance_id := str(entity["id"])
+				var spawn := Vector2i(int(entity["x"]), int(entity["y"]))
+				states[instance_id] = MonsterMovementState.new(map_data.map_id, instance_id, spawn)
+		_monster_movement_by_floor[map_data.map_id] = states
+	return _monster_movement_by_floor[map_data.map_id].get(entity_id) as MonsterMovementState
 
 
 func is_chest_open(entity: Dictionary) -> bool:

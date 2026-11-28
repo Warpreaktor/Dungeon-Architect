@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BattleEnvironmentProfile" load_steps=19 format=3]
+[gd_resource type="Resource" script_class="BattleEnvironmentProfile" load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_environment_profile.gd" id="1_profile"]
 [ext_resource type="Texture2D" path="res://assets/battle_environments/crypt_base.png" id="2_crypt"]
@@ -9,16 +9,21 @@
 [ext_resource type="Texture2D" path="res://assets/battle_environments/curtain_right.png" id="7_curtain_right"]
 [ext_resource type="Texture2D" path="res://assets/battle_environments/torch_left.png" id="8_torch_left"]
 [ext_resource type="Texture2D" path="res://assets/battle_environments/torch_right.png" id="9_torch_right"]
-
 [ext_resource type="Script" path="res://scripts/battle_environment_light_profile.gd" id="10_light"]
+[ext_resource type="Texture2D" path="res://assets/battle_environments/crypt_base_normal.png" id="11_crypt_normal"]
+[ext_resource type="Script" path="res://scripts/battle_environment_occluder_profile.gd" id="12_occluder"]
 
 [sub_resource type="Resource" id="Light_left"]
 script = ExtResource("10_light")
 anchor_id = "torch_left_flame"
+shadow_color = Color(0, 0, 0, 0.48)
+shadow_smooth = 2.6
 
 [sub_resource type="Resource" id="Light_right"]
 script = ExtResource("10_light")
 anchor_id = "torch_right_flame"
+shadow_color = Color(0, 0, 0, 0.48)
+shadow_smooth = 2.6
 
 [sub_resource type="Resource" id="Layer_banner_left"]
 script = ExtResource("3_layer")
@@ -56,6 +61,41 @@ layer_id = "torch_right"
 bounds = Rect2(0.768540670, 0.201912859, 0.036483254, 0.124335813)
 texture = ExtResource("9_torch_right")
 
+[sub_resource type="Resource" id="Occluder_left_niche"]
+script = ExtResource("12_occluder")
+occluder_id = "left_niche"
+polygon = PackedVector2Array(0.103000, 0.149000, 0.162000, 0.149000, 0.162000, 0.421000, 0.103000, 0.421000)
+
+[sub_resource type="Resource" id="Occluder_left_arch_pillar"]
+script = ExtResource("12_occluder")
+occluder_id = "left_arch_pillar"
+polygon = PackedVector2Array(0.366000, 0.140000, 0.414000, 0.140000, 0.414000, 0.483000, 0.366000, 0.483000)
+
+[sub_resource type="Resource" id="Occluder_right_arch_pillar"]
+script = ExtResource("12_occluder")
+occluder_id = "right_arch_pillar"
+polygon = PackedVector2Array(0.587000, 0.140000, 0.635000, 0.140000, 0.635000, 0.483000, 0.587000, 0.483000)
+
+[sub_resource type="Resource" id="Occluder_right_niche"]
+script = ExtResource("12_occluder")
+occluder_id = "right_niche"
+polygon = PackedVector2Array(0.833000, 0.149000, 0.891000, 0.149000, 0.891000, 0.421000, 0.833000, 0.421000)
+
+[sub_resource type="Resource" id="Occluder_sarcophagus"]
+script = ExtResource("12_occluder")
+occluder_id = "sarcophagus"
+polygon = PackedVector2Array(0.413000, 0.339000, 0.589000, 0.339000, 0.602000, 0.436000, 0.401000, 0.436000)
+
+[sub_resource type="Resource" id="Occluder_left_rubble"]
+script = ExtResource("12_occluder")
+occluder_id = "left_rubble"
+polygon = PackedVector2Array(0.000000, 0.835000, 0.149000, 0.835000, 0.175000, 1.000000, 0.000000, 1.000000)
+
+[sub_resource type="Resource" id="Occluder_right_rubble"]
+script = ExtResource("12_occluder")
+occluder_id = "right_rubble"
+polygon = PackedVector2Array(0.846000, 0.854000, 1.000000, 0.854000, 1.000000, 1.000000, 0.824000, 1.000000)
+
 [resource]
 script = ExtResource("1_profile")
 environment_id = "crypt"
@@ -74,3 +114,5 @@ anchors = Dictionary[String, Vector2]({
 layers = Array[ExtResource("3_layer")]([SubResource("Layer_banner_left"), SubResource("Layer_banner_right"), SubResource("Layer_curtain_left"), SubResource("Layer_curtain_right"), SubResource("Layer_torch_left"), SubResource("Layer_torch_right")])
 ambient_tint = Color(0.83, 0.86, 0.94, 1)
 lights = Array[ExtResource("10_light")]([SubResource("Light_left"), SubResource("Light_right")])
+background_normal = ExtResource("11_crypt_normal")
+occluders = Array[ExtResource("12_occluder")]([SubResource("Occluder_left_niche"), SubResource("Occluder_left_arch_pillar"), SubResource("Occluder_right_arch_pillar"), SubResource("Occluder_right_niche"), SubResource("Occluder_sarcophagus"), SubResource("Occluder_left_rubble"), SubResource("Occluder_right_rubble")])

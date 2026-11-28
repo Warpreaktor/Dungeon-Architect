@@ -69,6 +69,8 @@ func _check_crypt_layers(environment: BattleEnvironment, crypt: BattleEnvironmen
 	var source_size := crypt.background.get_size()
 	var source_bounds := Rect2(Vector2.ZERO, Vector2.ONE)
 	assert(crypt.background.resource_path.ends_with("/crypt_base.png"))
+	assert(crypt.background_normal != null)
+	assert(crypt.occluders.size() >= 5)
 	assert(source_size == load("res://assets/battle_environments/crypt.png").get_size())
 	assert(crypt.layers.size() == 6)
 	var ids: Array[String] = []
@@ -84,11 +86,22 @@ func _check_crypt_layers(environment: BattleEnvironment, crypt: BattleEnvironmen
 		assert(slot.size.is_equal_approx(layer.texture.get_size()))
 		assert(slot.global_position.is_equal_approx(environment.normalized_to_local(layer.bounds.position)))
 		assert(slot.get_parent() == environment.layer_content(layer.plane))
-		assert((slot.get_child(0) as TextureRect).texture == layer.texture)
+		var slot_texture := (slot.get_child(0) as TextureRect).texture
+		if layer.normal_map != null:
+			assert(slot_texture is CanvasTexture)
+			assert((slot_texture as CanvasTexture).diffuse_texture == layer.texture)
+		else:
+			assert(slot_texture == layer.texture)
 		var anchor_id := layer.layer_id + ("_flame" if layer.layer_id.begins_with("torch") else "_pin")
 		assert(crypt.anchors.has(anchor_id))
 		assert(layer.bounds.grow(0.00001).has_point(crypt.anchors[anchor_id]))
 		assert(environment.local_to_normalized(environment.normalized_to_local(crypt.anchors[anchor_id])).is_equal_approx(crypt.anchors[anchor_id]))
+	var background := environment.layer_content(BattleEnvironmentLayer.LayerPlane.BACKGROUND)
+	var occluders := 0
+	for child in background.get_children():
+		if child is LightOccluder2D:
+			occluders += 1
+	assert(occluders == crypt.occluders.size())
 
 
 func _check_battle() -> void:

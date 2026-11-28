@@ -12,10 +12,14 @@ func _run() -> void:
 	assert(crypt.lights.size() == 2)
 	var background := environment.layer_content(BattleEnvironmentLayer.LayerPlane.BACKGROUND)
 	var sources: Array[BattleEnvironmentLight] = []
+	var occluders: Array[LightOccluder2D] = []
 	for child in background.get_children():
 		if child is BattleEnvironmentLight:
 			sources.append(child)
+		elif child is LightOccluder2D:
+			occluders.append(child)
 	assert(sources.size() == crypt.lights.size())
+	assert(occluders.size() == crypt.occluders.size())
 	assert(sources[0]._flame_material != sources[1]._flame_material)
 	assert(sources[0]._rng != sources[1]._rng)
 	assert(sources[0]._light.texture == sources[1]._light.texture)
@@ -25,6 +29,9 @@ func _run() -> void:
 		var light := crypt.lights[i]
 		assert(source._light.range_item_cull_mask == BattleEnvironment.ENVIRONMENT_LIGHT_MASK)
 		assert(source._light.range_item_cull_mask & 1 == 0)
+		assert(source._light.shadow_enabled)
+		assert(source._light.shadow_color.is_equal_approx(light.shadow_color))
+		assert(is_equal_approx(source._light.shadow_filter_smooth, light.shadow_smooth))
 		assert(source._flame.mouse_filter == Control.MOUSE_FILTER_IGNORE)
 		assert(source._sparks.amount == light.spark_count)
 		assert(source._tween.is_valid())
@@ -37,8 +44,15 @@ func _run() -> void:
 	var base_image := background.get_child(0) as TextureRect
 	assert(base_image.light_mask == BattleEnvironment.ENVIRONMENT_LIGHT_MASK)
 	assert(base_image.modulate.is_equal_approx(crypt.background_tint * crypt.ambient_tint))
+	assert(base_image.texture is CanvasTexture)
+	assert((base_image.texture as CanvasTexture).diffuse_texture == crypt.background)
+	assert((base_image.texture as CanvasTexture).normal_texture == crypt.background_normal)
 	var banner := environment.layer_slot("banner_left").get_child(0) as TextureRect
 	assert(banner.light_mask == base_image.light_mask)
+	for occluder in occluders:
+		assert(occluder.occluder_light_mask == BattleEnvironment.ENVIRONMENT_LIGHT_MASK)
+		assert(occluder.occluder != null)
+		assert(occluder.occluder.polygon.size() >= 4)
 	await create_timer(0.6).timeout
 	for i in sources.size():
 		var source := sources[i]

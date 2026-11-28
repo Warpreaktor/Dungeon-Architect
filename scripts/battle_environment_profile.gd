@@ -13,6 +13,8 @@ extends Resource
 @export var environment_scene: PackedScene
 @export var ambient_tint: Color = Color.WHITE
 @export var lights: Array[BattleEnvironmentLightProfile] = []
+@export var background_normal: Texture2D
+@export var occluders: Array[BattleEnvironmentOccluderProfile] = []
 
 
 func is_valid() -> bool:

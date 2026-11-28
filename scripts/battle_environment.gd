@@ -38,12 +38,15 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 	_create_plane(BattleEnvironmentLayer.LayerPlane.FLOOR, "FloorEffects", DrawOrder.FLOOR)
 	_create_plane(BattleEnvironmentLayer.LayerPlane.FOREGROUND, "Foreground", DrawOrder.FOREGROUND)
 	var background: Control = _contents[BattleEnvironmentLayer.LayerPlane.BACKGROUND]
-	_add_texture(background, profile.background, Rect2(Vector2.ZERO, profile.background.get_size()), profile.background_tint)
+	_add_texture(background, profile.background, Rect2(Vector2.ZERO, profile.background.get_size()), profile.background_tint, profile.background_normal)
 	if profile.environment_scene != null:
 		_add_scene(background, profile.environment_scene)
 	for layer in profile.layers:
 		if layer != null and _contents.has(layer.plane):
 			_add_layer(layer)
+	for occluder in profile.occluders:
+		if occluder != null and not occluder.polygon.is_empty():
+			_add_occluder(background, occluder, profile.background.get_size())
 	for light in profile.lights:
 		if light != null and profile.anchors.has(light.anchor_id):
 			var source := BattleEnvironmentLight.new()
@@ -123,21 +126,47 @@ func _add_layer(layer: BattleEnvironmentLayer) -> void:
 		slot.name = layer.layer_id
 		_layer_slots[layer.layer_id] = slot
 	if layer.texture != null:
-		_add_texture(slot, layer.texture, Rect2(Vector2.ZERO, bounds.size), Color.WHITE)
+		_add_texture(slot, layer.texture, Rect2(Vector2.ZERO, bounds.size), Color.WHITE, layer.normal_map)
 	if layer.scene != null:
 		_add_scene(slot, layer.scene)
 
 
-func _add_texture(parent: Control, texture: Texture2D, bounds: Rect2, tint: Color) -> void:
+func _add_texture(parent: Control, texture: Texture2D, bounds: Rect2, tint: Color, normal_map: Texture2D = null) -> void:
 	var image := TextureRect.new()
 	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.texture = texture
+	image.texture = _make_canvas_texture(texture, normal_map)
 	image.modulate = tint * profile.ambient_tint
 	image.light_mask = ENVIRONMENT_LIGHT_MASK
 	image.position = bounds.position
 	image.size = bounds.size
 	parent.add_child(image)
+
+
+func _add_occluder(parent: Node, occluder: BattleEnvironmentOccluderProfile, source_size: Vector2) -> void:
+	var polygon := PackedVector2Array()
+	for point in occluder.polygon:
+		polygon.append(Vector2(point.x * source_size.x, point.y * source_size.y))
+	if polygon.size() < 2:
+		return
+	var shape := OccluderPolygon2D.new()
+	shape.polygon = polygon
+	shape.closed = occluder.closed
+	shape.cull_mode = occluder.cull_mode
+	var light_occluder := LightOccluder2D.new()
+	light_occluder.name = occluder.occluder_id if not occluder.occluder_id.is_empty() else "Occluder"
+	light_occluder.occluder = shape
+	light_occluder.occluder_light_mask = ENVIRONMENT_LIGHT_MASK
+	parent.add_child(light_occluder)
+
+
+func _make_canvas_texture(texture: Texture2D, normal_map: Texture2D = null) -> Texture2D:
+	if texture == null or normal_map == null:
+		return texture
+	var canvas := CanvasTexture.new()
+	canvas.diffuse_texture = texture
+	canvas.normal_texture = normal_map
+	return canvas
 
 
 func _add_scene(parent: Control, scene: PackedScene) -> void:

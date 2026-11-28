@@ -31,6 +31,10 @@ func configure(profile: BattleEnvironmentLightProfile, source_size: Vector2, lig
 		_light.blend_mode = Light2D.BLEND_MODE_ADD
 		_light.color = profile.light_color
 		_light.energy = profile.energy
+		_light.shadow_enabled = profile.shadows_enabled
+		_light.shadow_color = profile.shadow_color
+		_light.shadow_filter = Light2D.SHADOW_FILTER_PCF13
+		_light.shadow_filter_smooth = profile.shadow_smooth
 		_light.texture_scale = 2.0 * _radius / TEXTURE_SIZE
 		add_child(_light)
 	if _flame_size.x > 0.0 and _flame_size.y > 0.0:

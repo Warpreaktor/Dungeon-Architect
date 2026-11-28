@@ -12,3 +12,6 @@ extends Resource
 @export var flame_speed: float = 1.5
 @export var flame_sway: float = 0.28
 @export_range(0, 40) var spark_count: int = 8
+@export var shadows_enabled: bool = true
+@export var shadow_color: Color = Color(0.0, 0.0, 0.0, 0.42)
+@export_range(0.0, 8.0, 0.05) var shadow_smooth: float = 2.2

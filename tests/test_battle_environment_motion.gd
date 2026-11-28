@@ -56,9 +56,28 @@ func _run() -> void:
 	env.set_ambient_motion_enabled(true)
 	for i in env._wave_materials.size():
 		assert(env._wave_materials[i].get_shader_parameter("amplitude") == env._wave_amplitudes[i])
-	var idle_start := env.image_rect()
+	env.set_camera_motion(Vector2.ZERO)
+	var idle_rects: Array[Rect2] = []
+	for plane in [BattleEnvironmentLayer.LayerPlane.BACKGROUND, BattleEnvironmentLayer.LayerPlane.FLOOR, BattleEnvironmentLayer.LayerPlane.FOREGROUND]:
+		idle_rects.append(env.image_rect(plane))
 	await create_timer(0.25).timeout
-	assert(not env.image_rect().is_equal_approx(idle_start))
+	assert(not env.is_processing())
+	for plane in [BattleEnvironmentLayer.LayerPlane.BACKGROUND, BattleEnvironmentLayer.LayerPlane.FLOOR, BattleEnvironmentLayer.LayerPlane.FOREGROUND]:
+		assert(env.image_rect(plane).is_equal_approx(idle_rects[plane]))
+	env.size = Vector2(1600, 900)
+	env.set_stage_rect(Rect2(0, 0, 1600, 630))
+	var before: Array[Rect2] = []
+	for plane in [BattleEnvironmentLayer.LayerPlane.BACKGROUND, BattleEnvironmentLayer.LayerPlane.FLOOR, BattleEnvironmentLayer.LayerPlane.FOREGROUND]:
+		before.append(env.image_rect(plane))
+	var shake := Vector2(10, 4)
+	env.set_camera_motion(shake)
+	for plane in [BattleEnvironmentLayer.LayerPlane.BACKGROUND, BattleEnvironmentLayer.LayerPlane.FLOOR, BattleEnvironmentLayer.LayerPlane.FOREGROUND]:
+		var shift := env.image_rect(plane).position - before[plane].position
+		assert(shift.is_equal_approx(shake * crypt.parallax_depths[plane]))
+		assert(shift.length() <= shake.length() * 0.6)
+	env.set_camera_motion(Vector2.ZERO)
+	for plane in [BattleEnvironmentLayer.LayerPlane.BACKGROUND, BattleEnvironmentLayer.LayerPlane.FLOOR, BattleEnvironmentLayer.LayerPlane.FOREGROUND]:
+		assert(env.image_rect(plane).is_equal_approx(before[plane]))
 	var alternate := BattleEnvironmentProfile.new()
 	alternate.environment_id = "static_arena"
 	alternate.background = crypt.background

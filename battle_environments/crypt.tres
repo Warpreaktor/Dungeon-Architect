@@ -38,24 +38,42 @@ script = ExtResource("3_layer")
 layer_id = "banner_left"
 bounds = Rect2(0.293660287, 0.023379384, 0.064593301, 0.374070138)
 texture = ExtResource("4_banner_left")
+wave_amplitude = Vector2(0.12, 0.018)
+wave_speed = 0.9
+wave_phase = 0.0
+wave_pin_side = 0
 
 [sub_resource type="Resource" id="Layer_banner_right"]
 script = ExtResource("3_layer")
 layer_id = "banner_right"
 bounds = Rect2(0.651913876, 0.023379384, 0.063995215, 0.366631243)
 texture = ExtResource("5_banner_right")
+wave_amplitude = Vector2(0.10, 0.015)
+wave_speed = 0.78
+wave_phase = 2.3
+wave_pin_side = 0
 
 [sub_resource type="Resource" id="Layer_curtain_left"]
 script = ExtResource("3_layer")
 layer_id = "curtain_left"
+plane = 2
 bounds = Rect2(0.000000000, 0.000000000, 0.113038278, 0.413390011)
 texture = ExtResource("6_curtain_left")
+wave_amplitude = Vector2(0.085, 0.018)
+wave_speed = 0.65
+wave_phase = 1.4
+wave_pin_side = -1
 
 [sub_resource type="Resource" id="Layer_curtain_right"]
 script = ExtResource("3_layer")
 layer_id = "curtain_right"
+plane = 2
 bounds = Rect2(0.897129187, 0.000000000, 0.102870813, 0.332624867)
 texture = ExtResource("7_curtain_right")
+wave_amplitude = Vector2(0.09, 0.016)
+wave_speed = 0.72
+wave_phase = 4.1
+wave_pin_side = 1
 
 [sub_resource type="Resource" id="Layer_torch_left"]
 script = ExtResource("3_layer")
@@ -191,3 +209,7 @@ occluders = Array[ExtResource("12_occluder")]([SubResource("Occluder_left_niche"
 fog_layers = Array[ExtResource("13_fog")]([SubResource("Fog_far"), SubResource("Fog_middle"), SubResource("Fog_floor"), SubResource("Fog_front")])
 ambient_particles = Array[ExtResource("14_particles")]([SubResource("Particles_dust"), SubResource("Particles_ash")])
 figure_shadows = SubResource("Figure_shadows")
+parallax_overscan = 0.08
+parallax_depths = Vector3(0.45, 1.05, 2.1)
+parallax_idle_amplitude = Vector2(0.024, 0.009)
+parallax_idle_speed = 0.48

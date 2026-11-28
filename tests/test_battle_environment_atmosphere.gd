@@ -8,6 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var env := BattleEnvironment.new()
 	root.add_child(env)
+	env.set_ambient_motion_enabled(false)
 	var crypt := env.profile
 	assert(crypt.fog_layers.size() == 4)
 	assert(crypt.ambient_particles.size() == 2)
@@ -36,26 +37,26 @@ func _run() -> void:
 		env.size = dimensions
 		env.set_stage_rect(Rect2(Vector2.ZERO, dimensions * Vector2(1, 0.7)))
 		for fog in env._fog_layers:
-			assert(fog.global_position.is_equal_approx(env.normalized_to_local(fog._profile.bounds.position)))
-			assert(fog.get_global_rect().size.is_equal_approx(fog._profile.bounds.size * env.image_rect().size))
+			assert(fog.global_position.is_equal_approx(env.normalized_to_local(fog._profile.bounds.position, fog._profile.plane)))
+			assert(fog.get_global_rect().size.is_equal_approx(fog._profile.bounds.size * env.image_rect(fog._profile.plane).size))
 			assert(fog.get_parent().get_parent().z_index < BattleEnvironment.DrawOrder.HUD)
 	var floor := env._fog_layers[2]
 	var point := Vector2(0.4, crypt.ground_line)
-	env.disperse_fog(env.normalized_to_local(point), 1.0)
+	env.disperse_fog(env.normalized_to_local(point, floor._profile.plane), 1.0)
 	assert(floor._fog_material.get_shader_parameter("dispersion_center").is_equal_approx(point))
 	assert(floor._dispersion_tween.is_valid())
 	floor._dispersion_tween.pause()
 	floor._dispersion_tween.custom_step(floor._profile.dispersion_rise)
 	assert(floor._dispersion > 0.4)
-	env.disperse_fog(env.normalized_to_local(Vector2(0.6, crypt.ground_line)), 1.0)
+	env.disperse_fog(env.normalized_to_local(Vector2(0.6, crypt.ground_line), floor._profile.plane), 1.0)
 	assert(floor._dispersion_tween.is_valid())
 	floor._dispersion_tween.pause()
 	floor._dispersion_tween.custom_step(floor._profile.dispersion_rise + floor._profile.dispersion_recovery + 0.08)
 	assert(is_zero_approx(floor._dispersion))
-	env.disperse_fog(env.normalized_to_local(point), 1.0)
+	env.disperse_fog(env.normalized_to_local(point, floor._profile.plane), 1.0)
 	env.reset_fog_dispersion()
 	assert(floor._dispersion_tween == null and is_zero_approx(floor._dispersion))
-	env.disperse_fog(env.normalized_to_local(point), 1.0)
+	env.disperse_fog(env.normalized_to_local(point, floor._profile.plane), 1.0)
 	var active_tween := floor._dispersion_tween
 	var alternate := BattleEnvironmentProfile.new()
 	alternate.environment_id = "empty_atmosphere"

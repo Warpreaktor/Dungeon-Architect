@@ -4,10 +4,20 @@ extends Control
 enum DrawOrder { BACKGROUND = 0, FLOOR = 1, FIGURES = 2, FOREGROUND = 8, HUD = 9 }
 
 const ENVIRONMENT_LIGHT_MASK := 2
+const WAVE_SHADER := preload("res://shaders/battle_environment_wave.gdshader")
+const WAVE_GRID := Vector2i(8, 24)
 
 var profile: BattleEnvironmentProfile
 var _stage_rect := Rect2()
 var _image_rect := Rect2()
+var _layout_image_rect := Rect2()
+var _plane_rects: Dictionary = {}
+var _camera_offset := Vector2.ZERO
+var _camera_zoom := 1.0
+var _motion_time := 0.0
+var _ambient_motion_enabled := true
+var _wave_materials: Array[ShaderMaterial] = []
+var _wave_amplitudes: Array[Vector2] = []
 var _stage_is_set := false
 var _planes: Dictionary = {}
 var _contents: Dictionary = {}
@@ -35,7 +45,14 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 	_contents.clear()
 	_layer_slots.clear()
 	_fog_layers.clear()
+	_plane_rects.clear()
+	_wave_materials.clear()
+	_wave_amplitudes.clear()
+	_camera_offset = Vector2.ZERO
+	_camera_zoom = 1.0
+	_motion_time = 0.0
 	profile = next
+	_update_motion_processing()
 	_create_plane(BattleEnvironmentLayer.LayerPlane.BACKGROUND, "Background", DrawOrder.BACKGROUND)
 	_create_plane(BattleEnvironmentLayer.LayerPlane.FLOOR, "FloorEffects", DrawOrder.FLOOR)
 	_create_plane(BattleEnvironmentLayer.LayerPlane.FOREGROUND, "Foreground", DrawOrder.FOREGROUND)
@@ -71,18 +88,47 @@ func stage_rect() -> Rect2:
 	return (_stage_rect if _stage_is_set else Rect2(Vector2.ZERO, size)).intersection(Rect2(Vector2.ZERO, size))
 
 
-func image_rect() -> Rect2:
-	return _image_rect
+func image_rect(plane: BattleEnvironmentLayer.LayerPlane = BattleEnvironmentLayer.LayerPlane.BACKGROUND) -> Rect2:
+	return _plane_rects.get(plane, _image_rect)
 
 
-func normalized_to_local(point: Vector2) -> Vector2:
-	return _image_rect.position + point * _image_rect.size
+func layout_image_rect() -> Rect2:
+	return _layout_image_rect
 
 
-func local_to_normalized(point: Vector2) -> Vector2:
-	if _image_rect.size.x <= 0.0 or _image_rect.size.y <= 0.0:
+func normalized_to_local(point: Vector2, plane: BattleEnvironmentLayer.LayerPlane = BattleEnvironmentLayer.LayerPlane.BACKGROUND) -> Vector2:
+	var rect := image_rect(plane)
+	return rect.position + point * rect.size
+
+
+func local_to_normalized(point: Vector2, plane: BattleEnvironmentLayer.LayerPlane = BattleEnvironmentLayer.LayerPlane.BACKGROUND) -> Vector2:
+	var rect := image_rect(plane)
+	if not rect.has_area():
 		return Vector2.ZERO
-	return (point - _image_rect.position) / _image_rect.size
+	return (point - rect.position) / rect.size
+
+
+func set_camera_motion(offset: Vector2, zoom: float = 1.0) -> void:
+	_camera_offset = offset
+	_camera_zoom = maxf(1.0, zoom)
+	_apply_camera_motion()
+
+
+func set_ambient_motion_enabled(enabled: bool) -> void:
+	_ambient_motion_enabled = enabled
+	for i in _wave_materials.size():
+		_wave_materials[i].set_shader_parameter("amplitude", _wave_amplitudes[i] if enabled else Vector2.ZERO)
+	_update_motion_processing()
+	_apply_camera_motion()
+
+
+func _update_motion_processing() -> void:
+	set_process(profile != null and _ambient_motion_enabled and not profile.parallax_idle_amplitude.is_zero_approx() and profile.parallax_idle_speed > 0.0)
+
+
+func _process(delta: float) -> void:
+	_motion_time += delta * profile.parallax_idle_speed
+	_apply_camera_motion()
 
 
 func layer_content(plane: BattleEnvironmentLayer.LayerPlane) -> Control:
@@ -108,9 +154,9 @@ static func cover_rect(area: Rect2, source_size: Vector2, alignment: Vector2) ->
 func disperse_fog(global_point: Vector2, intensity: float = 1.0) -> void:
 	if not _image_rect.has_area():
 		return
-	var point := local_to_normalized(get_global_transform().affine_inverse() * global_point)
+	var point := get_global_transform().affine_inverse() * global_point
 	for fog in _fog_layers:
-		fog.disperse(point, intensity)
+		fog.disperse(local_to_normalized(point, fog._profile.plane), intensity)
 
 
 func reset_fog_dispersion() -> void:
@@ -168,7 +214,10 @@ func _add_layer(layer: BattleEnvironmentLayer) -> void:
 		slot.name = layer.layer_id
 		_layer_slots[layer.layer_id] = slot
 	if layer.texture != null:
-		_add_texture(slot, layer.texture, Rect2(Vector2.ZERO, bounds.size), Color.WHITE, layer.normal_map)
+		if layer.wave_amplitude.is_zero_approx():
+			_add_texture(slot, layer.texture, Rect2(Vector2.ZERO, bounds.size), Color.WHITE, layer.normal_map)
+		else:
+			_add_wave(slot, layer, bounds.size)
 	if layer.scene != null:
 		_add_scene(slot, layer.scene)
 
@@ -183,6 +232,47 @@ func _add_texture(parent: Control, texture: Texture2D, bounds: Rect2, tint: Colo
 	image.position = bounds.position
 	image.size = bounds.size
 	parent.add_child(image)
+
+
+func _add_wave(slot: Control, layer: BattleEnvironmentLayer, extent: Vector2) -> void:
+	var vertices := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for y in range(WAVE_GRID.y + 1):
+		for x in range(WAVE_GRID.x + 1):
+			var uv := Vector2(float(x) / WAVE_GRID.x, float(y) / WAVE_GRID.y)
+			vertices.append(Vector3(uv.x * extent.x, uv.y * extent.y, 0.0))
+			uvs.append(uv)
+	for y in WAVE_GRID.y:
+		for x in WAVE_GRID.x:
+			var i := y * (WAVE_GRID.x + 1) + x
+			var j := i + WAVE_GRID.x + 1
+			indices.append_array(PackedInt32Array([i, i + 1, j, i + 1, j + 1, j]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var image := MeshInstance2D.new()
+	image.mesh = mesh
+	image.texture = _make_canvas_texture(layer.texture, layer.normal_map)
+	image.modulate = profile.ambient_tint
+	image.light_mask = ENVIRONMENT_LIGHT_MASK
+	var shader := ShaderMaterial.new()
+	shader.shader = WAVE_SHADER
+	var amplitude := layer.wave_amplitude * extent
+	shader.set_shader_parameter("amplitude", amplitude if _ambient_motion_enabled else Vector2.ZERO)
+	shader.set_shader_parameter("speed", layer.wave_speed)
+	shader.set_shader_parameter("cycles", layer.wave_cycles)
+	shader.set_shader_parameter("phase", layer.wave_phase)
+	shader.set_shader_parameter("pin_top", layer.wave_pin_top)
+	shader.set_shader_parameter("pin_side", float(layer.wave_pin_side))
+	image.material = shader
+	_wave_materials.append(shader)
+	_wave_amplitudes.append(amplitude)
+	slot.add_child(image)
 
 
 func _add_occluder(parent: Node, occluder: BattleEnvironmentOccluderProfile, source_size: Vector2) -> void:
@@ -232,17 +322,40 @@ func _layout_layers() -> void:
 		return
 	var stage := stage_rect()
 	var source_size := profile.background.get_size()
-	_image_rect = cover_rect(stage, source_size, profile.crop_alignment)
+	_layout_image_rect = cover_rect(stage, source_size, profile.crop_alignment)
 	for plane in _planes:
 		var clip: Control = _planes[plane]
 		var content: Control = _contents[plane]
 		clip.position = stage.position
 		clip.size = stage.size
 		clip.visible = stage.has_area()
-		content.position = _image_rect.position - stage.position
 		content.size = source_size
-		content.scale = _image_rect.size / source_size
+	_apply_camera_motion()
 	queue_redraw()
+
+
+func _apply_camera_motion() -> void:
+	if profile == null:
+		return
+	if not _layout_image_rect.has_area():
+		_plane_rects.clear()
+		_image_rect = _layout_image_rect
+		return
+	var stage := stage_rect()
+	var idle := Vector2.ZERO
+	if _ambient_motion_enabled:
+		idle = Vector2(sin(_motion_time), sin(_motion_time * 0.71)) * profile.parallax_idle_amplitude * stage.size
+	for plane in _planes:
+		var depth: float = profile.parallax_depths[int(plane)]
+		var drawn_size := _layout_image_rect.size * (1.0 + profile.parallax_overscan) * (1.0 + (_camera_zoom - 1.0) * maxf(depth, 0.0))
+		var origin := _layout_image_rect.position - (drawn_size - _layout_image_rect.size) * Vector2(0.5, profile.ground_line) + (idle + _camera_offset) * depth
+		origin = origin.clamp(stage.end - drawn_size, stage.position)
+		var rect := Rect2(origin, drawn_size)
+		_plane_rects[plane] = rect
+		var content: Control = _contents[plane]
+		content.position = origin - stage.position
+		content.scale = drawn_size / profile.background.get_size()
+	_image_rect = image_rect(BattleEnvironmentLayer.LayerPlane.BACKGROUND)
 
 
 func _draw() -> void:

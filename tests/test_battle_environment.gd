@@ -13,6 +13,7 @@ func _run() -> void:
 	assert(BattleEnvironmentCatalog.get_profile("../crypt") == crypt)
 	var environment := BattleEnvironment.new()
 	root.add_child(environment)
+	environment.set_ambient_motion_enabled(false)
 	environment.size = Vector2(1200, 800)
 	var stage := Rect2(10, 20, 1100, 580)
 	environment.set_stage_rect(stage)
@@ -84,9 +85,9 @@ func _check_crypt_layers(environment: BattleEnvironment, crypt: BattleEnvironmen
 		assert(is_instance_valid(slot))
 		assert(slot.position.is_equal_approx(layer.bounds.position * source_size))
 		assert(slot.size.is_equal_approx(layer.texture.get_size()))
-		assert(slot.global_position.is_equal_approx(environment.normalized_to_local(layer.bounds.position)))
+		assert(slot.global_position.is_equal_approx(environment.normalized_to_local(layer.bounds.position, layer.plane)))
 		assert(slot.get_parent() == environment.layer_content(layer.plane))
-		var slot_texture := (slot.get_child(0) as TextureRect).texture
+		var slot_texture := slot.get_child(0).texture as Texture2D
 		if layer.normal_map != null:
 			assert(slot_texture is CanvasTexture)
 			assert((slot_texture as CanvasTexture).diffuse_texture == layer.texture)
@@ -129,13 +130,14 @@ func _check_battle() -> void:
 		await process_frame
 		await process_frame
 		var env := view._environment
+		env.set_ambient_motion_enabled(false)
 		assert(env.profile.environment_id == "crypt")
 		_check_crypt_layers(env, env.profile)
 		assert(env.image_rect().grow(0.01).encloses(env.stage_rect()))
 		var bottom := view.get_node("OuterMargin/Main/BottomPanel") as Control
 		assert(is_equal_approx(env.stage_rect().end.y, bottom.global_position.y - view.global_position.y))
 		assert(view.get_node("OuterMargin").z_index == BattleEnvironment.DrawOrder.HUD)
-		var ground := env.normalized_to_local(Vector2(0.5, env.profile.ground_line)).y
+		var ground := env.layout_image_rect().position.y + env.layout_image_rect().size.y * env.profile.ground_line
 		var portrait := view._hero_portrait
 		var front := view._portrait_for_id(state.hero_ids()[-1])
 		var feet := front.global_position.y - view.global_position.y + front.size.y * BattleFigureLayout.GROUND_POINT.y
@@ -148,7 +150,14 @@ func _check_battle() -> void:
 		view._create_impact_layer()
 		assert(view._impact_layer.z_index == BattleEnvironment.DrawOrder.FIGURES)
 		assert(view._impact_portraits["hero"].global_position.is_equal_approx(portrait.global_position))
+		var before := env.image_rect()
+		var hud_position := bottom.global_position
+		view._impact_shake = Vector2(8.0, 3.0)
+		view._fit_impact_layer()
+		assert(not env.image_rect().is_equal_approx(before))
+		assert(bottom.global_position.is_equal_approx(hud_position))
 		view._clear_impact_layer()
+		assert(env.image_rect().is_equal_approx(before))
 	view.set_environment_id("missing")
 	assert(state.rng.state == rng_state and state.events.size() == event_count and state.get_participant("hero").health == health)
 	view.queue_free()

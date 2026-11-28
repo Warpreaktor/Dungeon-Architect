@@ -47,7 +47,7 @@ func _run() -> void:
 	assert(base_image.texture is CanvasTexture)
 	assert((base_image.texture as CanvasTexture).diffuse_texture == crypt.background)
 	assert((base_image.texture as CanvasTexture).normal_texture == crypt.background_normal)
-	var banner := environment.layer_slot("banner_left").get_child(0) as TextureRect
+	var banner := environment.layer_slot("banner_left").get_child(0) as MeshInstance2D
 	assert(banner.light_mask == base_image.light_mask)
 	for occluder in occluders:
 		assert(occluder.occluder_light_mask == BattleEnvironment.ENVIRONMENT_LIGHT_MASK)

@@ -378,7 +378,7 @@ func _place_parties_on_ground() -> void:
 	if _ground_spacers.is_empty() or _environment.profile == null:
 		return
 	var field_origin: Vector2 = get_global_transform().affine_inverse() * _battlefield.global_position
-	var ground_y: float = _environment.normalized_to_local(Vector2(0.5, _environment.profile.ground_line)).y
+	var ground_y: float = _environment.layout_image_rect().position.y + _environment.layout_image_rect().size.y * _environment.profile.ground_line
 	var portrait_side: float = _hero_portrait.size.y
 	var slot_height: float = _figure_slots[_hero_portrait].custom_minimum_size.y
 	var top_inset: float = ($OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin as MarginContainer).get_theme_constant("margin_top")
@@ -412,7 +412,7 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: L
 	var lane_span: float = minf(depth_span, maxf(0.0, field_budget - side - BattleFigureLayout.HUD_RESERVE))
 	if figures and _environment.profile != null:
 		var field_y := (get_global_transform().affine_inverse() * _battlefield.global_position).y
-		var ground_y := _environment.normalized_to_local(Vector2(0.5, _environment.profile.ground_line)).y
+		var ground_y := _environment.layout_image_rect().position.y + _environment.layout_image_rect().size.y * _environment.profile.ground_line
 		lane_span = minf(lane_span, maxf(0.0, ground_y - field_y - 4.0 - side * BattleFigureLayout.GROUND_POINT.y))
 	if count == 1 and figures:
 		width = maxf(width, side + BattleFigureLayout.CARD_INSET)
@@ -1240,6 +1240,8 @@ func _fit_impact_layer() -> void:
 	var factor: float = minf(field.size.x / _impact_field_rect.size.x, field.size.y / _impact_field_rect.size.y)
 	_impact_layer.scale = Vector2.ONE * factor
 	_impact_layer.position = field.position + Vector2((field.size.x - _impact_field_rect.size.x * factor) * 0.5, 0.0) - _impact_field_rect.position * factor + _impact_shake * factor
+	if is_instance_valid(_environment):
+		_environment.set_camera_motion(_impact_shake * factor)
 
 
 func _clear_impact_layer() -> void:

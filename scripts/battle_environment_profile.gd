@@ -19,6 +19,11 @@ extends Resource
 @export var ambient_particles: Array[BattleEnvironmentParticleProfile] = []
 @export var figure_shadows: BattleEnvironmentShadowProfile
 
+@export_range(0.0, 0.25, 0.01) var parallax_overscan: float = 0.0
+@export var parallax_depths: Vector3 = Vector3.ZERO
+@export var parallax_idle_amplitude: Vector2 = Vector2.ZERO
+@export_range(0.0, 2.0, 0.01) var parallax_idle_speed: float = 0.3
+
 
 func is_valid() -> bool:
 	return ResourceCatalog.is_valid_id(environment_id) and background != null and background.get_size().x > 0.0 and background.get_size().y > 0.0

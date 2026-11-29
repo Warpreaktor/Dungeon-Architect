@@ -64,6 +64,11 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 				parts.append("щит разбит")
 			return "    %s → %s: %s, %s" % [actor, target,
 				ability_name(str(event.get("ability_id", ""))), ", ".join(parts)]
+		"weapon_wear":
+			if int(event.get("amount", 0)) <= 0:
+				return ""
+			var item := ItemCatalog.get_item(str(event.get("item_id", "")))
+			return "    %s: %s, прочность −%d (%d/%d)" % [actor, item.display_name if item != null else str(event.get("item_id", "")), int(event.get("amount", 0)), int(event.get("durability_after", 0)), int(event.get("durability_max", 0))]
 		"block":
 			return "    %s: %s (защита %d, следующий удар +%d%%)" % [actor,
 				ability_name(str(event.get("ability_id", ""))),

@@ -11,6 +11,7 @@ static func draw(definition: MonsterDefinition, participant: BattleParticipant, 
 	var capacity: int = mini(participant.action_slot_capacity, BattleChainPlanner.MAX_ACTIONS)
 	var found_weapon: String = MonsterWeaponStrike.draw_weapon(definition, rng)
 	participant.equipped_weapon_id = found_weapon
+	participant._equipment.set_monster_weapon(participant.participant_id, found_weapon)
 	if not found_weapon.is_empty():
 		var weapon_ability: String = MonsterWeaponStrike.ability_id(found_weapon)
 		if not participant.learned_ability_ids.has(weapon_ability):

@@ -128,7 +128,9 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 						stance_counter_used = true
 					if protector != null and recipient == protector and protector.is_alive() and actor.is_alive() and context.counter_multiplier > 0.0:
 						var counter_damage: int = floori(protector.melee_attack_value() * context.counter_multiplier)
-						event_list.append(apply_damage(protector, actor, counter_damage, context.counter_ability_id, context.rng))
+						var counter_hit := apply_damage(protector, actor, counter_damage, context.counter_ability_id, context.rng)
+						event_list.append(counter_hit)
+						_append_weapon_wear(protector, context.counter_ability_id, AbilityDefinition.DamageDelivery.MELEE, [counter_hit], context.rng, event_list)
 					if not recipient.is_alive() and effect.distinct_targets == 0:
 						break
 			AbilityEffectDefinition.Kind.BLOCK:
@@ -292,6 +294,8 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		"dodge_after": target.dodge_percent(),
 		"effective_dodge_after": target.dodge_chance_against(actor),
 		"accuracy_after": target.accuracy_percent(),
+		"physical_contact": not dodged and delivery != AbilityDefinition.DamageDelivery.MAGIC and target.last_physical_contact,
+		"armor_absorbed": 0 if dodged else target.last_armor_absorbed,
 		"was_blocking": was_blocking, "armor_damaged": not dodged and target.last_shield_blocked > 0,
 		"blocked": 0 if dodged else maxi(raw - taken, 0), "hp_after": target.health,
 		"hp_max": target.max_health, "armor_after": target.effective_defense(),
@@ -337,6 +341,7 @@ static func resolve_stance_reaction(actor: BattleParticipant, recipient: BattleP
 	var counter: Dictionary = apply_damage(recipient, actor, raw, str(selected.get("counter_ability_id", "")), rng)
 	counter["type"] = "counter"
 	events.append(counter)
+	_append_weapon_wear(recipient, str(counter.get("ability_id", "")), AbilityDefinition.DamageDelivery.MELEE, [counter], rng, events)
 	return true
 
 
@@ -364,6 +369,8 @@ static func _attack_targets(context: BattleContext, actor: BattleParticipant, ta
 
 static func _finish_action(context: BattleContext, actor: BattleParticipant, ability: AbilityDefinition,
 		events: Array[Dictionary]) -> void:
+	if actor.team_id != "enemies" or MonsterWeaponStrike.is_weapon_strike(ability.ability_id):
+		_append_weapon_wear(actor, ability.ability_id, ability.damage_delivery, events, context.rng, events)
 	var health_damage: Dictionary = {}
 	var guard_hits: Dictionary = {}
 	var outgoing_hits: int = 0
@@ -420,6 +427,29 @@ static func _finish_action(context: BattleContext, actor: BattleParticipant, abi
 		var healed: int = actor.restore_health(amount)
 		events.append({"type": "heal", "actor_id": actor.participant_id, "target_id": actor.participant_id,
 			"ability_id": ability.ability_id, "healed": healed, "hp_after": actor.health, "hp_max": actor.max_health})
+
+
+static func _append_weapon_wear(actor: BattleParticipant, ability_id: String, delivery: int,
+		hits: Array, rng: RandomNumberGenerator, events: Array[Dictionary]) -> void:
+	if delivery == AbilityDefinition.DamageDelivery.MAGIC:
+		return
+	var contact := false
+	var armored := false
+	for hit in hits:
+		if str(hit.get("type", "")) not in ["attack", "counter"] or str(hit.get("actor_id", "")) != actor.participant_id or str(hit.get("ability_id", "")) != ability_id:
+			continue
+		if not bool(hit.get("physical_contact", false)):
+			continue
+		contact = true
+		armored = armored or int(hit.get("armor_absorbed", 0)) > 0 or int(hit.get("shield_blocked", 0)) > 0
+	if not contact:
+		return
+	var weapon_kind := ItemDefinition.WeaponKind.MELEE if delivery == AbilityDefinition.DamageDelivery.MELEE else ItemDefinition.WeaponKind.RANGED
+	var wear := actor._equipment.wear_weapon(actor.equipped_weapon_id, weapon_kind, armored, rng)
+	if not wear.is_empty():
+		wear["actor_id"] = actor.participant_id
+		wear["ability_id"] = ability_id
+		events.append(wear)
 
 
 static func _failure(reason: String) -> Dictionary:

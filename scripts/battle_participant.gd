@@ -31,6 +31,8 @@ var tactic_changes_remaining: int = 0
 # Броня блока действует только на следующее попадание.
 var block_armor: int = 0
 var block_attack_bonus_percent: int = 0
+var last_physical_contact: bool = false
+var last_armor_absorbed: int = 0
 var last_shield_blocked: int = 0
 ## Фактическая часть удара, остановленная активным блоком (в т.ч. у монстров).
 var last_block_absorbed: int = 0
@@ -212,6 +214,8 @@ func restore_health(amount: int) -> int:
 
 
 func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0) -> int:
+	last_physical_contact = false
+	last_armor_absorbed = 0
 	last_shield_blocked = 0
 	last_block_absorbed = 0
 	last_shield_broken = ""
@@ -221,10 +225,12 @@ func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0) -> int:
 	var absorbed_barrier: int = mini(raw, energy_barrier_hp)
 	energy_barrier_hp -= absorbed_barrier
 	raw -= absorbed_barrier
+	last_physical_contact = raw > 0
 	# Пробитие обходит пассивную броню и активный блок.
 	var pierced: int = ceili(float(raw) * clampf(armor_pierce_fraction, 0.0, 1.0))
 	var armor_after_base: int = raw - pierced
-	armor_after_base -= BattleMath.passive_armor_absorption(armor_after_base, effective_defense())
+	last_armor_absorbed = BattleMath.passive_armor_absorption(armor_after_base, effective_defense())
+	armor_after_base -= last_armor_absorbed
 	var requested_block: int = mini(armor_after_base, block_armor)
 	var absorption: Dictionary = _equipment.absorb(equipped_shield_id, armor_after_base, requested_block)
 	var blocked: int = int(absorption["blocked"])
@@ -429,4 +435,5 @@ func commit_hero_result(destination: HeroState) -> void:
 				persistent.erase(status_id)
 		_hero_snapshot.overworld_statuses = persistent
 		_hero_snapshot.energy = current_energy()
+		_equipment.commit_weapon_wear(destination)
 		destination.apply_battle_result(_hero_snapshot)

@@ -20,7 +20,7 @@ const NAME_SECRETS := [
 	"древнего пророчества", "разбитой звезды", "погасших факелов", "тайного ордена"
 ]
 const PORTAL_COLORS := ["blue", "cyan", "green", "orange", "pink", "purple", "red", "yellow"]
-const ENTITY_TYPES := ["door", "chest", "monster", "trap", "stairs_down", "portal", "portal_local", "key", "potion", "gold", "trigger", "player_spawn", "message", SlidingPlates.TRIGGER]
+const ENTITY_TYPES := ["door", "chest", "monster", "trap", "stairs_down", "portal", "portal_local", "key", "potion", "gold", "trigger", "player_spawn", "message", SlidingPlates.TRIGGER, EnergySourceCatalog.ENTITY_TYPE]
 static var CHEST_REWARDS: Array = ItemCatalog.list_ids() + ItemCatalog.LEGACY_UNLISTED_EQUIPMENT_IDS
 const CHEST_VARIANT_NAMES := {
 	"chest": "Сундук",
@@ -361,6 +361,10 @@ func _has_sliding_plates_trigger_at(cell: Vector2i) -> bool:
 	return false
 
 
+static func _energy_source_conflict(kind: String, other: String) -> bool:
+	return (kind == EnergySourceCatalog.ENTITY_TYPE or other == EnergySourceCatalog.ENTITY_TYPE) and kind != "message" and other != "message"
+
+
 func place_entity(kind: String, x: int, y: int, options: Dictionary = {}) -> bool:
 	if not contains(x, y) or kind not in ENTITY_TYPES:
 		return false
@@ -383,7 +387,7 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}) -> boo
 		if same_color_count >= 2:
 			return false
 	for entity in _entities_by_cell.get(Vector2i(x, y), []):
-		if entity["type"] == kind or (kind in ["portal", "portal_local", "stairs_down"] and entity["type"] in ["portal", "portal_local", "stairs_down"]):
+		if _energy_source_conflict(kind, str(entity["type"])) or entity["type"] == kind or (kind in ["portal", "portal_local", "stairs_down"] and entity["type"] in ["portal", "portal_local", "stairs_down"]):
 			return false
 	# На всей карте допускается единственная стартовая позиция героя.
 	if kind == "player_spawn":
@@ -399,6 +403,10 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}) -> boo
 		properties = {"contents": [], "loot_mode": "random"}
 		if variant != "chest":
 			properties["variant"] = variant
+	elif kind == EnergySourceCatalog.ENTITY_TYPE:
+		properties = EnergySourceCatalog.overrides(options)
+		if properties.is_empty():
+			return false
 	elif kind in ["stairs_down", "portal"]:
 		properties = {"target_map_id": ""}
 	elif kind == "portal_local":
@@ -924,6 +932,19 @@ func set_stairs_target(stairs_id: String, target_map_id: String) -> bool:
 	return set_exit_target(stairs_id, target_map_id)
 
 
+func set_energy_source_configuration(entity_id: String, settings: Dictionary) -> bool:
+	var properties := EnergySourceCatalog.overrides(settings)
+	if properties.is_empty():
+		return false
+	for entity in _entities_by_kind.get(EnergySourceCatalog.ENTITY_TYPE, []):
+		if str(entity["id"]) == entity_id:
+			if entity["properties"] == properties:
+				return false
+			entity["properties"] = properties
+			return true
+	return false
+
+
 ## Идентификатор игрового события хранится на самой карте, не в сессии.
 func set_trigger_event_id(trigger_id: String, event_id: String) -> bool:
 	var normalized := event_id.strip_edges()
@@ -1014,7 +1035,7 @@ func move_existing(kind: String, entity_id: String, source: Vector2i, target: Ve
 	if trap != null and not trap_placement_error(trap, target).is_empty():
 		return false
 	for entry in entities_at(target.x, target.y):
-		if str(entry["type"]) == kind or (kind in ["portal", "portal_local", "stairs_down"] and str(entry["type"]) in ["portal", "portal_local", "stairs_down"]):
+		if _energy_source_conflict(kind, str(entry["type"])) or str(entry["type"]) == kind or (kind in ["portal", "portal_local", "stairs_down"] and str(entry["type"]) in ["portal", "portal_local", "stairs_down"]):
 			return false
 	# Послание, привязанное к двери, монстру или сундуку, перемещается вместе с объектом.
 	var bound_message: Dictionary = {}
@@ -1177,6 +1198,13 @@ static func from_dict(value: Variant) -> DungeonMap:
 			return null
 		seen_ids[entity_id] = true
 		var properties: Dictionary = props.duplicate(true)
+		if kind == EnergySourceCatalog.ENTITY_TYPE:
+			properties = EnergySourceCatalog.overrides(properties)
+			if properties.is_empty() or result.get_terrain(x, y) != "floor":
+				return null
+		for existing in result.entities_at(x, y):
+			if _energy_source_conflict(kind, str(existing["type"])):
+				return null
 		if kind == "trap":
 			if properties.get("trap_id") == SlidingPlates.TRIGGER:
 				return null

@@ -1163,6 +1163,13 @@ func _draw_entity(kind: String, origin: Vector2, entity: Dictionary = {}) -> voi
 		"portal":
 			if _portal_texture != null:
 				draw_texture_rect(_portal_texture, Rect2(origin, Vector2.ONE * TILE_SIZE), false)
+		EnergySourceCatalog.ENTITY_TYPE:
+			var settings := EnergySourceCatalog.settings(entity.get("properties", {}))
+			if not settings.is_empty():
+				var profile := EnergySourceCatalog.definition(settings["profile_id"])
+				var tint := Color(0.55, 0.55, 0.55) if settings["initially_depleted"] else Color.WHITE
+				if profile.icon != null:
+					draw_texture_rect(profile.icon, Rect2(origin, Vector2.ONE * TILE_SIZE), false, tint)
 		"stairs_down":
 			draw_texture_rect(STAIRS_DOWN_TEXTURE, Rect2(origin, Vector2.ONE * TILE_SIZE), false)
 		"key":
@@ -1342,13 +1349,13 @@ func _configurable_at(cell: Vector2i) -> Dictionary:
 			continue
 		if kind == "player_spawn" and developer_interaction_enabled and selected_tool == "hand":
 			return entity
-		if kind in ["chest", "trigger", "message", "monster", "door", "stairs_down", "portal", "trap"] and (selected_tool == "hand" or kind == _settings_tool_kind()):
+		if kind in ["chest", "trigger", "message", "monster", "door", "stairs_down", "portal", "trap", EnergySourceCatalog.ENTITY_TYPE] and (selected_tool == "hand" or kind == _settings_tool_kind()):
 			return entity
 	return message_entity
 
 
 func _selected_tool_has_properties() -> bool:
-	return _settings_tool_kind() in ["chest", "trigger", "door", "stairs_down", "portal", "monster", "trap"]
+	return _settings_tool_kind() in ["chest", "trigger", "door", "stairs_down", "portal", "monster", "trap", EnergySourceCatalog.ENTITY_TYPE]
 
 
 func _settings_tool_kind() -> String:

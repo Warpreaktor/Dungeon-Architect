@@ -167,6 +167,7 @@ var _monster_loot_popup: ChestContentsPopup
 var _door_popup: DoorPropertiesPopup
 var _trap_popup: TrapPropertiesPopup
 var _trigger_popup: TriggerPropertiesPopup
+var _energy_source_popup: EnergySourcePropertiesPopup
 var _message_popup: MessageEditorPopup
 var _game_dialogue: GameDialogueView
 var _pending_game_messages: Array[Dictionary] = []
@@ -525,6 +526,9 @@ func _build_interface() -> void:
 		if str(tool["id"]) not in ["hand", "erase"]:
 			_add_tool_button(map_tools, tool)
 
+	var fountain := EnergySourceCatalog.definition(EnergySourceCatalog.DEFAULT_PROFILE_ID)
+	_add_tool_button(map_tools, {"id": EnergySourceCatalog.ENTITY_TYPE, "label": fountain.display_name, "icon": FramedIcon.compose(fountain.icon)})
+
 	var portals_section := _palette_section(palette, "Portals", "ЦВЕТНЫЕ ПОРТАЛЫ")
 	var portals_grid := _tool_grid()
 	portals_grid.name = "PortalsGrid"
@@ -689,7 +693,9 @@ func _add_tool_button(grid: GridContainer, tool: Dictionary) -> void:
 	button.icon = icon
 	button.expand_icon = true
 	button.custom_minimum_size = Vector2(66, 66)
-	button.tooltip_text = "%s\n%s" % [str(tool["label"]), str(tool.get("hint", ""))]
+	button.tooltip_text = str(tool["label"])
+	if not str(tool.get("hint", "")).is_empty():
+		button.tooltip_text += "\n" + str(tool["hint"])
 	button.pressed.connect(_on_tool_button_pressed.bind(button, key))
 	grid.add_child(button)
 	_touch_info.attach_long_press(button, func() -> String: return button.tooltip_text)
@@ -714,6 +720,10 @@ func _create_dialogs() -> void:
 	_trigger_popup = TRIGGER_PROPERTIES_SCENE.instantiate() as TriggerPropertiesPopup
 	_trigger_popup.event_id_changed.connect(_on_trigger_event_id_changed)
 	add_child(_trigger_popup)
+	_energy_source_popup = EnergySourcePropertiesPopup.new()
+	_energy_source_popup.name = "EnergySourcePropertiesPopup"
+	_energy_source_popup.configuration_changed.connect(_on_energy_source_configuration_changed)
+	add_child(_energy_source_popup)
 	_message_popup = MESSAGE_EDITOR_SCENE.instantiate() as MessageEditorPopup
 	_message_popup.saved.connect(_on_message_saved)
 	_message_popup.removed.connect(_on_message_removed)
@@ -1603,6 +1613,8 @@ func _on_configurable_entity_tapped(kind: String, entity_id: String) -> void:
 			_on_chest_tapped(entity_id)
 		"monster":
 			_on_monster_tapped(entity_id)
+		EnergySourceCatalog.ENTITY_TYPE:
+			_on_energy_source_tapped(entity_id)
 		"trigger":
 			_on_trigger_tapped(entity_id)
 		"message":
@@ -1642,6 +1654,27 @@ func _on_message_saved(cell: Vector2i, text: String) -> void:
 
 func _on_message_removed(cell: Vector2i) -> void:
 	_on_message_saved(cell, "")
+
+
+func _on_energy_source_tapped(entity_id: String) -> void:
+	if is_play_mode:
+		return
+	_canvas.finish_edit_stroke()
+	for entity in map_data.entities:
+		if entity["id"] == entity_id and entity["type"] == EnergySourceCatalog.ENTITY_TYPE:
+			_energy_source_popup.configure(entity)
+			_energy_source_popup.popup_centered_clamped(Vector2i(400, 470), 0.9)
+			return
+
+
+func _on_energy_source_configuration_changed(entity_id: String, settings: Dictionary) -> void:
+	if is_play_mode:
+		return
+	var before := _canvas.capture_edit_state()
+	if map_data.set_energy_source_configuration(entity_id, settings):
+		_on_canvas_edited()
+		_on_edit_action_committed(before, _canvas.capture_edit_state())
+		_canvas.queue_redraw()
 
 
 func _on_trigger_tapped(trigger_id: String) -> void:

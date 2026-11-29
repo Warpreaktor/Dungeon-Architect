@@ -3,6 +3,7 @@ extends RefCounted
 
 var map_data: DungeonMap
 var parameters: DungeonGenerationParameters
+var graph: DungeonGenerationGraph
 
 
 func _init(prepared: DungeonGenerationParameters) -> void:

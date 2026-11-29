@@ -24,6 +24,7 @@ func _test_drafts() -> void:
 			assert(dungeon.width == size.x and dungeon.height == size.y)
 			assert(dungeon.entities.is_empty() and dungeon.metadata["theme"] == profile.theme)
 			assert(draft.parameters.to_dict() == parameters.to_dict())
+			assert(draft.graph != null and draft.graph.validation_error().is_empty())
 			assert(dungeon.terrain.size() == size.y)
 			for row: Array in dungeon.terrain:
 				assert(row.size() == size.x and row.count("wall") == size.x)
@@ -39,6 +40,7 @@ func _test_independence() -> void:
 	var first: DungeonGenerationDraft = first_result["draft"]
 	var second: DungeonGenerationDraft = DungeonGenerationService.generate(parameters)["draft"]
 	assert(first != second and first.map_data != second.map_data)
+	assert(first.graph != second.graph and first.graph.to_dict() == second.graph.to_dict())
 	assert(first.map_data.to_dict() == second.map_data.to_dict())
 	assert(first.parameters.create_rng().randi() == second.parameters.create_rng().randi())
 	assert(first.map_data.set_terrain(2, 2, "floor"))
@@ -52,9 +54,10 @@ func _test_independence() -> void:
 	assert(second.map_data.entities.is_empty())
 	var reference: WeakRef = weakref(first)
 	var map_reference: WeakRef = weakref(first.map_data)
+	var graph_reference: WeakRef = weakref(first.graph)
 	first = null
 	first_result.clear()
-	assert(reference.get_ref() == null and map_reference.get_ref() == null)
+	assert(reference.get_ref() == null and map_reference.get_ref() == null and graph_reference.get_ref() == null)
 	var random_parameters: DungeonGenerationParameters = DungeonGenerationParameters.prepare()["parameters"]
 	var random_result := DungeonGenerationService.generate(random_parameters)
 	assert(random_result["seed"] == random_parameters.to_dict()["seed"])

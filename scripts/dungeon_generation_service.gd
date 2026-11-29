@@ -10,9 +10,12 @@ static func generate(parameters: DungeonGenerationParameters) -> Dictionary:
 		return {"ok": false, "error": graph_result["error"], "seed": parameters.to_dict()["seed"], "validation": graph_result}
 	var draft := DungeonGenerationDraft.new(parameters)
 	draft.graph = graph_result["graph"]
+	var validation := DungeonGenerationGeometryBuilder.build(draft)
+	if not validation["ok"]:
+		return {"ok": false, "error": validation["error"], "seed": parameters.to_dict()["seed"], "validation": validation}
 	return {
 		"ok": true,
 		"draft": draft,
 		"seed": parameters.to_dict()["seed"],
-		"validation": {"ok": false, "error": "geometry_not_built"}
+		"validation": validation
 	}

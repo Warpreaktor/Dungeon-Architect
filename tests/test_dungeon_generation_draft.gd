@@ -17,17 +17,17 @@ func _test_drafts() -> void:
 			var parameters: DungeonGenerationParameters = DungeonGenerationParameters.prepare(size, profile_id, "9007199254740993")["parameters"]
 			var result := DungeonGenerationService.generate(parameters)
 			assert(result["ok"] and result["seed"] == "9007199254740993")
-			assert(not result["validation"]["ok"] and result["validation"]["error"] == "geometry_not_built")
+			assert(result["validation"]["ok"])
 			var draft: DungeonGenerationDraft = result["draft"]
 			var dungeon := draft.map_data
 			assert(dungeon.map_id.is_empty() and dungeon.display_name.is_empty())
 			assert(dungeon.width == size.x and dungeon.height == size.y)
-			assert(dungeon.entities.is_empty() and dungeon.metadata["theme"] == profile.theme)
+			assert(dungeon.entities.size() == 2 and dungeon.metadata["theme"] == profile.theme)
 			assert(draft.parameters.to_dict() == parameters.to_dict())
 			assert(draft.graph != null and draft.graph.validation_error().is_empty())
 			assert(dungeon.terrain.size() == size.y)
 			for row: Array in dungeon.terrain:
-				assert(row.size() == size.x and row.count("wall") == size.x)
+				assert(row.size() == size.x)
 
 
 func _test_independence() -> void:
@@ -43,15 +43,15 @@ func _test_independence() -> void:
 	assert(first.graph != second.graph and first.graph.to_dict() == second.graph.to_dict())
 	assert(first.map_data.to_dict() == second.map_data.to_dict())
 	assert(first.parameters.create_rng().randi() == second.parameters.create_rng().randi())
-	assert(first.map_data.set_terrain(2, 2, "floor"))
-	assert(first.map_data.get_terrain(2, 3) == "wall")
+	var cell := first.area_centers[0]
+	assert(first.map_data.set_terrain(cell.x, cell.y, "wall"))
 	first.map_data.metadata["theme"] = "changed"
-	assert(second.map_data.get_terrain(2, 2) == "wall" and second.map_data.entities.is_empty())
+	assert(second.map_data.get_terrain(cell.x, cell.y) == "floor" and second.map_data.entities.size() == 2)
 	assert(second.map_data.metadata["theme"] == original_metadata["settings"]["theme"])
 	assert(parameters.to_dict() == original_metadata)
 	assert(randi() == expected)
-	assert(first.map_data.place_entity("player_spawn", 2, 2))
-	assert(second.map_data.entities.is_empty())
+	assert(first.map_data.entities.size() == 1)
+	assert(second.map_data.entities.size() == 2)
 	var reference: WeakRef = weakref(first)
 	var map_reference: WeakRef = weakref(first.map_data)
 	var graph_reference: WeakRef = weakref(first.graph)

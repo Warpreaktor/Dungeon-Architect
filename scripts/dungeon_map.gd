@@ -365,7 +365,7 @@ static func _energy_source_conflict(kind: String, other: String) -> bool:
 	return (kind == EnergySourceCatalog.ENTITY_TYPE or other == EnergySourceCatalog.ENTITY_TYPE) and kind != "message" and other != "message"
 
 
-func place_entity(kind: String, x: int, y: int, options: Dictionary = {}) -> bool:
+func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity_id: String = "") -> bool:
 	if not contains(x, y) or kind not in ENTITY_TYPES:
 		return false
 	# Не ставим монстра или сундук внутрь стены.
@@ -389,6 +389,10 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}) -> boo
 	for entity in _entities_by_cell.get(Vector2i(x, y), []):
 		if _energy_source_conflict(kind, str(entity["type"])) or entity["type"] == kind or (kind in ["portal", "portal_local", "stairs_down"] and entity["type"] in ["portal", "portal_local", "stairs_down"]):
 			return false
+	if not entity_id.is_empty():
+		for entity in _entities:
+			if str(entity["id"]) == entity_id:
+				return false
 	# На всей карте допускается единственная стартовая позиция героя.
 	if kind == "player_spawn":
 		var spawns: Array = _entities_by_kind.get("player_spawn", [])
@@ -434,7 +438,7 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}) -> boo
 	elif kind == "message":
 		properties = {"text": "", "activation": "enter", "target_entity_id": ""}
 	_append_entity({
-		"id": "ent_%08x" % randi(),
+		"id": "ent_%08x" % randi() if entity_id.is_empty() else entity_id,
 		"type": kind,
 		"x": x,
 		"y": y,

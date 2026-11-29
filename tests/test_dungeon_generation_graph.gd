@@ -86,7 +86,7 @@ func _test_secrets_and_failure() -> void:
 	var impossible := _prepare(Vector2i(12, 12), "catacombs", 42)
 	profile.secret_area_count = old_count
 	var result := DungeonGenerationService.generate(parameters)
-	assert(result["ok"] and not result["validation"]["ok"])
+	assert(result["ok"] and result["validation"]["ok"])
 	var draft: DungeonGenerationDraft = result["draft"]
 	var graph := draft.graph
 	assert(graph.validation_error().is_empty())

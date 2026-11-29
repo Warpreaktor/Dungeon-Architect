@@ -1,0 +1,90 @@
+class_name DungeonGenerationGeometryBuilder
+extends RefCounted
+
+
+static func build(draft: DungeonGenerationDraft) -> Dictionary:
+	if draft == null or draft.graph == null or not draft.graph.validation_error().is_empty():
+		return {"ok": false, "error": "invalid_graph"}
+	var graph := draft.graph
+	var dungeon := draft.map_data
+	var settings: Dictionary = draft.parameters.to_dict()["settings"]
+	var gap: int = settings["corridor_min_length"]
+	var columns := _slots(dungeon.width, graph.grid_size.x, gap, settings["room_min_size"])
+	var rows := _slots(dungeon.height, graph.grid_size.y, gap, settings["room_min_size"])
+	if columns.is_empty() or rows.is_empty():
+		return {"ok": false, "error": "insufficient_geometry_space"}
+	var rng := draft.parameters.create_rng()
+	var centers: Array[Vector2i] = []
+	var secret_gates: Dictionary = {}
+	for area in graph.areas:
+		var slot: Vector2i = area["slot"]
+		var column := columns[slot.x]
+		var row := rows[slot.y]
+		var bounds := Rect2i(column.x, row.x, column.y, row.y)
+		var center := bounds.get_center()
+		centers.append(center)
+		var size := Vector2i.ONE
+		if area["kind"] != "junction":
+			size = Vector2i(
+				rng.randi_range(settings["room_min_size"], mini(bounds.size.x, settings["room_max_size"])),
+				rng.randi_range(settings["room_min_size"], mini(bounds.size.y, settings["room_max_size"])))
+		@warning_ignore("integer_division")
+		var room := Rect2i(center - size / 2, size)
+		var irregular: bool = settings["room_shape"] == "irregular" or (settings["room_shape"] == "mixed" and rng.randf() < 0.5)
+		for y in range(room.position.y, room.end.y):
+			for x in range(room.position.x, room.end.x):
+				if irregular and size.x >= 3 and size.y >= 3 and (x == room.position.x or x == room.end.x - 1) and (y == room.position.y or y == room.end.y - 1) and rng.randf() < 0.5:
+					continue
+				dungeon.set_terrain(x, y, "floor")
+	for transition in graph.transitions:
+		var a: int = transition["from"]
+		var b: int = transition["to"]
+		var start := centers[a]
+		var end := centers[b]
+		var direction := (end - start).sign()
+		var gate := Vector2i(-1, -1)
+		if transition["kind"] == "secret":
+			var slot_a: Vector2i = graph.areas[a]["slot"]
+			var slot_b: Vector2i = graph.areas[b]["slot"]
+			if direction.x != 0:
+				var left := columns[mini(slot_a.x, slot_b.x)]
+				gate = Vector2i(left.x + left.y, start.y)
+			else:
+				var top := rows[mini(slot_a.y, slot_b.y)]
+				gate = Vector2i(start.x, top.x + top.y)
+			var secret_id := a if graph.areas[a]["kind"] == "secret" else b
+			secret_gates[secret_id] = gate
+		var cell := start
+		while cell != end:
+			if cell != gate:
+				dungeon.set_terrain(cell.x, cell.y, "floor")
+			cell += direction
+	var entrance := centers[graph.entrance_id]
+	var exit := centers[graph.exit_id]
+	if not dungeon.place_entity("player_spawn", entrance.x, entrance.y, {}, "ent_generated_spawn") or not dungeon.place_entity("stairs_down", exit.x, exit.y, {}, "ent_generated_exit"):
+		return {"ok": false, "error": "invalid_generated_endpoints"}
+	var reachable: Dictionary = DungeonReachability.analyze(dungeon)["reachable"]
+	for area in graph.areas:
+		if reachable.has(centers[area["id"]]) == (area["kind"] == "secret"):
+			return {"ok": false, "error": "invalid_geometry_connectivity"}
+	draft.area_centers = centers
+	draft.secret_gates = secret_gates
+	return {"ok": true}
+
+
+static func _slots(length: int, count: int, gap: int, minimum: int) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if count <= 0:
+		return result
+	var available := length - 2 - (count - 1) * gap
+	if available < count * minimum:
+		return result
+	@warning_ignore("integer_division")
+	var base := available / count
+	var extra := available % count
+	var position := 1
+	for i in range(count):
+		var size := base + (1 if i < extra else 0)
+		result.append(Vector2i(position, size))
+		position += size + gap
+	return result

@@ -6,12 +6,13 @@
 script = ExtResource("1")
 display_name = "Катакомбы"
 strategy_id = "catacombs"
-algorithm_version = 1
+algorithm_version = 2
 default_size = Vector2i(32, 32)
 minimum_size = 12
 room_shape = "rectangular"
 room_min_size = 3
 room_max_size = 9
+room_slot_size = 6
 room_density = 0.65
 corridor_min_length = 2
 corridor_max_length = 12

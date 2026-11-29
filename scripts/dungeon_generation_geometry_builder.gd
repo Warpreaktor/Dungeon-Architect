@@ -15,6 +15,7 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 		return {"ok": false, "error": "insufficient_geometry_space"}
 	var rng := draft.parameters.create_rng()
 	var centers: Array[Vector2i] = []
+	var rooms: Array[Rect2i] = []
 	var secret_gates: Dictionary = {}
 	for area in graph.areas:
 		var slot: Vector2i = area["slot"]
@@ -30,6 +31,11 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 				rng.randi_range(settings["room_min_size"], mini(bounds.size.y, settings["room_max_size"])))
 		@warning_ignore("integer_division")
 		var room := Rect2i(center - size / 2, size)
+		if area["kind"] != "junction" and settings["room_slot_size"] > settings["room_min_size"]:
+			room.position = Vector2i(
+				_room_origin(rng, bounds.position.x, bounds.end.x, center.x, size.x),
+				_room_origin(rng, bounds.position.y, bounds.end.y, center.y, size.y))
+		rooms.append(room)
 		var irregular: bool = settings["room_shape"] == "irregular" or (settings["room_shape"] == "mixed" and rng.randf() < 0.5)
 		for y in range(room.position.y, room.end.y):
 			for x in range(room.position.x, room.end.x):
@@ -55,10 +61,15 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 			var secret_id := a if graph.areas[a]["kind"] == "secret" else b
 			secret_gates[secret_id] = gate
 		var cell := start
+		var corridor_length := 0
 		while cell != end:
+			if not rooms[a].has_point(cell) and not rooms[b].has_point(cell):
+				corridor_length += 1
 			if cell != gate:
 				dungeon.set_terrain(cell.x, cell.y, "floor")
 			cell += direction
+		if corridor_length < gap or corridor_length > int(settings["corridor_max_length"]):
+			return {"ok": false, "error": "invalid_corridor_length"}
 	var entrance := centers[graph.entrance_id]
 	var exit := centers[graph.exit_id]
 	if not dungeon.place_entity("player_spawn", entrance.x, entrance.y, {}, "ent_generated_spawn") or not dungeon.place_entity("stairs_down", exit.x, exit.y, {}, "ent_generated_exit"):
@@ -68,8 +79,14 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 		if reachable.has(centers[area["id"]]) == (area["kind"] == "secret"):
 			return {"ok": false, "error": "invalid_geometry_connectivity"}
 	draft.area_centers = centers
+	draft.area_rooms = rooms
 	draft.secret_gates = secret_gates
 	return {"ok": true}
+
+
+static func _room_origin(rng: RandomNumberGenerator, begin: int, end: int, center: int, size: int) -> int:
+	var margin := 1 if size >= 3 else 0
+	return rng.randi_range(maxi(begin, center - size + 1 + margin), mini(end - size, center - margin))
 
 
 static func _slots(length: int, count: int, gap: int, minimum: int) -> Array[Vector2i]:

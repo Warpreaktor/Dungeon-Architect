@@ -25,8 +25,11 @@ func _build(parameters: DungeonGenerationParameters) -> Dictionary:
 	var interior := Vector2i(int(metadata["width"]) - 2, int(metadata["height"]) - 2)
 	var room_min: int = _settings["room_min_size"]
 	var corridor_min: int = _settings["corridor_min_length"]
-	var stride := room_min + corridor_min
-	_graph.grid_size = Vector2i(floori(float(interior.x + corridor_min) / stride), floori(float(interior.y + corridor_min) / stride))
+	var preferred: int = _settings["room_slot_size"]
+	var corridor_max: int = _settings["corridor_max_length"]
+	_graph.grid_size = Vector2i(
+		_slot_count(interior.x, room_min, preferred, corridor_min, corridor_max),
+		_slot_count(interior.y, room_min, preferred, corridor_min, corridor_max))
 	var size := _graph.grid_size
 	var capacity := size.x * size.y
 	var secrets: int = _settings["secret_area_count"]
@@ -42,6 +45,16 @@ func _build(parameters: DungeonGenerationParameters) -> Dictionary:
 	if not error.is_empty():
 		return {"ok": false, "error": error}
 	return {"ok": true, "graph": _graph}
+
+
+static func _slot_count(length: int, minimum: int, preferred: int, gap: int, maximum_corridor: int) -> int:
+	@warning_ignore("integer_division")
+	var capacity := (length + gap) / (minimum + gap)
+	@warning_ignore("integer_division")
+	var target := (length + gap) / (preferred + gap)
+	var maximum_slot := maxi(minimum, maximum_corridor - gap + 1)
+	var length_limited := ceili(float(length + gap) / (maximum_slot + gap))
+	return mini(capacity, maxi(maxi(mini(2, capacity), target), length_limited))
 
 
 func _build_route() -> void:

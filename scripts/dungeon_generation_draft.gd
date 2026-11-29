@@ -5,6 +5,7 @@ var map_data: DungeonMap
 var parameters: DungeonGenerationParameters
 var graph: DungeonGenerationGraph
 var area_centers: Array[Vector2i] = []
+var area_rooms: Array[Rect2i] = []
 var secret_gates: Dictionary = {}
 
 

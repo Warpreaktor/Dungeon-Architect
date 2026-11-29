@@ -9,6 +9,7 @@ extends Resource
 @export var room_shape: String
 @export var room_min_size: int
 @export var room_max_size: int
+@export var room_slot_size: int
 @export_range(0.0, 1.0) var room_density: float
 @export var corridor_min_length: int
 @export var corridor_max_length: int
@@ -28,6 +29,8 @@ func validation_error() -> String:
 		return "invalid_profile_size"
 	if room_shape not in ["rectangular", "irregular", "mixed"] or room_min_size < 1 or room_max_size < room_min_size or room_min_size > minimum_size - 2:
 		return "invalid_room_settings"
+	if room_slot_size != 0 and (room_slot_size < room_min_size or room_slot_size > DungeonMap.MAX_SIZE):
+		return "invalid_room_slot_size"
 	if corridor_min_length < 1 or corridor_max_length < corridor_min_length or corridor_min_length > (minimum_size - 2) * (minimum_size - 2) - 1:
 		return "invalid_corridor_settings"
 	for chance: float in [room_density, corridor_winding, branch_chance, dead_end_chance, bypass_chance, loop_chance]:
@@ -50,6 +53,7 @@ func settings_for(size: Vector2i) -> Dictionary:
 		"room_shape": room_shape,
 		"room_min_size": room_min_size,
 		"room_max_size": mini(room_max_size, mini(interior.x, interior.y)),
+		"room_slot_size": room_slot_size if room_slot_size > 0 else room_min_size,
 		"room_density": room_density,
 		"corridor_min_length": corridor_min_length,
 		"corridor_max_length": mini(corridor_max_length, interior.x * interior.y - 1),

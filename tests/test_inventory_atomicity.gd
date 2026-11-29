@@ -49,10 +49,10 @@ func _test_shield_instances() -> void:
 	assert(session.hero.shield_durabilities["shield"] == [2, 7])
 	assert(session.hero.consume_shield_block(3) > 0)
 	assert(session.resolve_broken_shield() == "shield")
-	assert(session.carried_items["shield"] == 1)
+	assert(session.carried_items["shield"] == 2)
 	assert(session.inventory_shield_durability(38) == 7)
 	assert(session._receive_item("shield", 1, [5]) == 1)
-	assert(session.hero.current_shield_durability("shield") == 5)
+	assert(session.hero.current_shield_durability("shield") == 0)
 	assert(session.inventory_shield_durability(38) == 7)
 
 
@@ -172,13 +172,14 @@ func _test_battle_shield_commit() -> void:
 	session.hero.apply_battle_result(copy)
 	assert(session.resolve_broken_shield() == "shield")
 	assert(session.resolve_broken_shield().is_empty())
-	assert(session.item_instance(shield_id) == null)
+	assert(session.item_instance(shield_id).durability == 0)
 	assert(session.item_instance(bag_id).durability == 11)
-	assert(session.carried_items["shield"] == 1)
+	assert(session.carried_items["shield"] == 2)
 	session.hero.apply_battle_result(copy)
-	assert(session.equipment_instance_id("off_hand").is_empty())
+	assert(session.equipment_instance_id("off_hand") == shield_id)
+	assert(session.item_instance(shield_id).durability == 0)
 	assert(session.resolve_broken_shield().is_empty())
-	assert(session.carried_items["shield"] == 1)
+	assert(session.carried_items["shield"] == 2)
 
 
 func _test_reward_with_selected_member() -> void:

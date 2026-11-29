@@ -29,7 +29,7 @@ func _initialize() -> void:
 	var impact: Dictionary = AbilityExecutor.apply_damage(shield_battle.get_enemy(), protected, 8)
 	assert(impact.block_absorbed == 5 and impact.shield_blocked == 5)
 	assert(impact.damage == 3 and impact.shield_broken == "spiked_shield")
-	assert(protected.equipped_shield_id.is_empty())
+	assert(protected.equipped_shield_id == "spiked_shield" and not protected.has_serviceable_shield())
 	assert(shield_battle.execute_ability("hero", "hero", "guard").success)
 	assert(protected.block_armor == 2 and protected.block_attack_bonus_percent == 50)
 

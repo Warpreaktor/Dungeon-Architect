@@ -24,15 +24,14 @@ func is_met(participant: BattleParticipant) -> bool:
 		return false
 	match kind:
 		Kind.WEAPON:
-			return not participant.equipped_weapon_id.is_empty()
+			return participant.has_serviceable_weapon()
 		Kind.SHIELD:
-			return not participant.equipped_shield_id.is_empty() and (participant._hero_snapshot == null or
-				participant._hero_snapshot.current_shield_durability(participant.equipped_shield_id) > 0)
+			return participant.has_serviceable_shield()
 		Kind.TWO_HANDED_WEAPON:
 			var weapon: ItemDefinition = ItemCatalog.get_item(participant.equipped_weapon_id)
-			return weapon != null and weapon.two_handed
+			return participant.has_serviceable_weapon() and weapon != null and weapon.two_handed
 		Kind.SPECIFIC_WEAPON:
-			return participant.equipped_weapon_id == weapon_item_id
+			return participant.has_serviceable_weapon() and participant.equipped_weapon_id == weapon_item_id
 		Kind.HEALTH_AT_LEAST_PERCENT:
 			return participant.max_health > 0 and participant.health * BattleMath.PERCENT_SCALE >= participant.max_health * min_health_percent
 	return false

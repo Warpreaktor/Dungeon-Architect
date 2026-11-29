@@ -60,7 +60,13 @@ static func replace_default_card(monster: MonsterDefinition, participant: Battle
 	var result: Array[String] = chain.duplicate()
 	if monster == null or participant == null or participant.equipped_weapon_id.is_empty():
 		return result
+	var strike_id := ability_id(participant.equipped_weapon_id)
+	if not participant.has_serviceable_weapon():
+		var broken_index := result.find(strike_id)
+		if broken_index >= 0:
+			result[broken_index] = monster.weapon_replaced_ability_id if AbilityCatalog.can_prepare(participant, monster.weapon_replaced_ability_id) else AbilityCatalog.UNARMED_ABILITY_ID
+		return result
 	var index: int = result.find(monster.weapon_replaced_ability_id)
 	if index >= 0:
-		result[index] = ability_id(participant.equipped_weapon_id)
+		result[index] = strike_id
 	return result

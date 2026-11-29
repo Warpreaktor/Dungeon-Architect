@@ -308,6 +308,14 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		var wear := target._equipment.wear_armor(target.last_armor_absorbed, rng)
 		if not wear.is_empty():
 			result["armor_wear"] = wear
+			if int(wear.amount) > 0 and int(wear.durability_after) == 0:
+				target.refresh_from_hero()
+				result["hp_after"] = target.health
+				result["hp_max"] = target.max_health
+				result["armor_after"] = target.effective_defense()
+				result["dodge_after"] = target.dodge_percent()
+				result["effective_dodge_after"] = target.dodge_chance_against(actor)
+				result["accuracy_after"] = target.accuracy_percent()
 	return result
 
 
@@ -454,6 +462,8 @@ static func _append_weapon_wear(actor: BattleParticipant, ability_id: String, de
 	if not wear.is_empty():
 		wear["actor_id"] = actor.participant_id
 		wear["ability_id"] = ability_id
+		if int(wear.amount) > 0 and int(wear.durability_after) == 0:
+			actor.refresh_from_hero()
 		events.append(wear)
 
 

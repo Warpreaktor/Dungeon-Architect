@@ -237,10 +237,8 @@ func consume_shield_block(incoming: int, maximum_absorption: int = -1) -> int:
 	values[0] = ItemDurabilityService.remaining_after_damage(durability, incoming)
 	if int(values[0]) <= 0:
 		last_shield_broken = equipped_shield_id
-		values.remove_at(0)
 	shield_durabilities[equipped_shield_id] = values
 	if not last_shield_broken.is_empty():
-		equipped_shield_id = ""
 		_recalculate_equipment_stats()
 	return blocked
 
@@ -433,6 +431,8 @@ func copy_for_battle() -> HeroState:
 func apply_battle_result(snapshot: HeroState) -> void:
 	if snapshot == null:
 		return
+	var previous_shield := equipped_shield_id
+	var previous_durability := current_shield_durability(previous_shield)
 	health = snapshot.health
 	energy = snapshot.energy
 	equipped_weapon_id = snapshot.equipped_weapon_id
@@ -442,7 +442,8 @@ func apply_battle_result(snapshot: HeroState) -> void:
 	if equipped_shield_id.is_empty() and not item_instances.has(str(equipped_instance_ids.get("off_hand", ""))):
 		equipped_instance_ids.erase("off_hand")
 	shield_durabilities = snapshot.shield_durabilities.duplicate(true)
-	last_shield_broken = snapshot.last_shield_broken
+	if previous_shield == equipped_shield_id and not equipped_shield_id.is_empty() and previous_durability > 0 and current_shield_durability(equipped_shield_id) == 0:
+		last_shield_broken = equipped_shield_id
 	strength_bonus = snapshot.strength_bonus
 	strength_phases = snapshot.strength_phases
 	vitality_percent = snapshot.vitality_percent
@@ -453,6 +454,7 @@ func apply_battle_result(snapshot: HeroState) -> void:
 	reset_exploration_phase()
 	sync_equipped_shield_instance()
 	_recalculate_equipment_stats()
+	health = mini(health, effective_max_health())
 
 
 func sync_equipped_shield_instance() -> void:

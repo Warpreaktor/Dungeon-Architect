@@ -24,6 +24,7 @@ func _initialize() -> void:
 	hero.max_health = 50
 	hero.health = 50
 	hero.strength = 8
+	hero.accuracy_bonus = 100
 	hero.personal_ability_ids = ["basic_strike"]
 	var enemy := BattleParticipant.new()
 	enemy.participant_id = "enemy"

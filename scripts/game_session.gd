@@ -719,7 +719,7 @@ func record_casualties() -> Array[HeroState]:
 	for member in party:
 		if member == null:
 			continue
-		if member.equipped_shield_id.is_empty() and member.equipped_instance_ids.has("off_hand"):
+		if not member.last_shield_broken.is_empty():
 			resolve_broken_shield(member)
 		if member.health <= 0:
 			casualties.append(member)
@@ -2972,22 +2972,15 @@ func unequip_equipment_slot(slot_id: String) -> bool:
 	return free >= 0 and transfer_inventory_item("equipment", slot_id, "bag", free)
 
 
-## Выполняется после ответной атаки; удаляем только сломанный экземпляр.
 func resolve_broken_shield(member: HeroState = null) -> String:
 	var owner: HeroState = member if member != null else hero
-	if owner == null or not owner.equipped_shield_id.is_empty():
+	if owner == null or owner.last_shield_broken.is_empty():
 		return ""
-	var broken_instance_id: String = str(owner.equipped_instance_ids.get("off_hand", ""))
-	var instance: ItemInstance = item_instance(broken_instance_id)
-	owner.equipped_instance_ids.erase("off_hand")
+	var item_id := owner.last_shield_broken
 	owner.last_shield_broken = ""
-	if instance == null or not _is_shield(instance.item_id):
-		return ""
-	var item_id: String = instance.item_id
-	_item_instances.erase(broken_instance_id)
-	var count: int = int(carried_items.get(item_id, 0))
-	if count > 0:
-		carried_items[item_id] = count - 1
+	owner.sync_equipped_shield_instance()
+	owner._recalculate_equipment_stats()
+	owner.health = mini(owner.health, owner.effective_max_health())
 	return item_id
 
 ## Сообщение используется в самом окне инвентаря, не как всплывающий игровой диалог.
@@ -3782,7 +3775,7 @@ func developer_update_equipment(instance_id: String, options: Dictionary) -> boo
 func damage_item_durability(instance_id: String, amount: int) -> int:
 	var damaged := ItemDurabilityService.damage(_item_instances, instance_id, amount)
 	if damaged > 0:
-		_refresh_shield_durability(instance_id)
+		_refresh_equipped_durability(instance_id)
 	return damaged
 
 
@@ -3805,8 +3798,16 @@ func damage_equipped_armor(member: HeroState, amount: int) -> Dictionary:
 func repair_item_durability(instance_id: String) -> int:
 	var repaired := ItemDurabilityService.repair(_item_instances, instance_id)
 	if repaired > 0:
-		_refresh_shield_durability(instance_id)
+		_refresh_equipped_durability(instance_id)
 	return repaired
+
+
+func _refresh_equipped_durability(instance_id: String) -> void:
+	_refresh_shield_durability(instance_id)
+	for member in party:
+		if instance_id in member.equipped_instance_ids.values():
+			member._recalculate_equipment_stats()
+			member.health = mini(member.health, member.effective_max_health())
 
 
 func developer_refresh_shield(instance_id: String) -> void:

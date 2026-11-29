@@ -131,11 +131,11 @@ func _test_shield(seed: int, params: Vector2i) -> void:
 	var hit := _attack(target, seed, 30)
 	assert(hit.armor_absorbed > 0 and hit.shield_blocked > 0 and hit.armor_wear.instance_id == body.instance_id)
 	assert(hit.armor_wear.amount == params.y and hit.shield_broken == shield.item_id and hit.armor_damaged)
-	assert(hit.shield_durability_after == 0 and target.equipped_shield_id.is_empty() and shield.durability == before)
+	assert(hit.shield_durability_after == 0 and target.equipped_shield_id == shield.item_id and not target.has_serviceable_shield() and shield.durability == before)
 	target.commit_hero_result(session.hero)
 	assert(body.durability == body_before - params.y)
 	assert(session.resolve_broken_shield(session.hero) == shield.item_id)
-	assert(session.item_instance(shield.instance_id) == null and spare.to_dict() == spare_before)
+	assert(session.item_instance(shield.instance_id) == shield and shield.durability == 0 and spare.to_dict() == spare_before)
 	var shield_only := _session(false, true)
 	var other_target := BattleParticipant.from_hero(shield_only.hero)
 	other_target.defense = 0

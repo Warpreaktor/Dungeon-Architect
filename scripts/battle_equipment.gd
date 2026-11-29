@@ -64,6 +64,18 @@ func set_monster_weapon(participant_id: String, item_id: String) -> void:
 		_monster_weapon_instances[instance.instance_id] = instance
 
 
+func has_weapon(equipped_id: String) -> bool:
+	var item := ItemCatalog.get_item(equipped_id)
+	if item == null or item.equipment_slot != ItemDefinition.EquipmentSlot.WEAPON:
+		return false
+	if _hero != null:
+		return CharacterStats.is_slot_serviceable(_hero, "main_hand")
+	for instance in _monster_weapon_instances.values():
+		if instance.item_id == equipped_id:
+			return not ItemDurabilityService.is_broken(instance, item)
+	return true
+
+
 func wear_weapon(equipped_id: String, weapon_kind: int, armored_contact: bool, rng: RandomNumberGenerator) -> Dictionary:
 	if rng == null:
 		return {}

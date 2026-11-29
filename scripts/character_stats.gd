@@ -56,7 +56,19 @@ static func _slot_instance(hero: Variant, slot_id: String, item_id: String) -> I
 	return instance if instance != null and instance.item_id == item_id else null
 
 
+static func is_slot_serviceable(hero: Variant, slot_id: String) -> bool:
+	var item_id := _slot_item_id(hero, slot_id)
+	var item := ItemCatalog.get_item(item_id)
+	if item == null:
+		return false
+	if slot_id == "off_hand" and ItemDurabilityService.tracks(item):
+		return hero.current_shield_durability(item_id) > 0
+	return not ItemDurabilityService.is_broken(_slot_instance(hero, slot_id, item_id), item)
+
+
 static func slot_item_value(hero: Variant, slot_id: String, field: String) -> int:
+	if field != "max_durability" and not is_slot_serviceable(hero, slot_id):
+		return 0
 	var item_id: String = _slot_item_id(hero, slot_id)
 	var definition: ItemDefinition = ItemCatalog.get_item(item_id)
 	return ItemMagicCatalog.effective_value(definition, _slot_instance(hero, slot_id, item_id), field) if definition != null else 0
@@ -75,7 +87,7 @@ static func _equipment_totals(hero: Variant, fields: Array[String], include_hand
 		if item_id.is_empty():
 			continue
 		var definition: ItemDefinition = ItemCatalog.get_item(item_id)
-		if definition == null:
+		if definition == null or not is_slot_serviceable(hero, slot_id):
 			continue
 		var instance: ItemInstance = _slot_instance(hero, slot_id, item_id)
 		for field in fields:
@@ -227,6 +239,10 @@ static func preview_equipment(hero: Variant, slot_id: String, item: ItemDefiniti
 			preview.equipped_accessories[slot_id] = item.item_id
 	if instance != null and instance.item_id == item.item_id:
 		preview.equipped_instance_ids[slot_id] = instance.instance_id
+		preview.item_instances = preview.item_instances.duplicate()
+		preview.item_instances[instance.instance_id] = instance
 	else:
 		preview.equipped_instance_ids.erase(slot_id)
+	if slot_id == "off_hand":
+		preview.shield_durabilities[item.item_id] = [instance.durability if instance != null and instance.item_id == item.item_id else ItemDurabilityService.nominal_maximum(item)]
 	return hero_values(preview)

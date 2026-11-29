@@ -119,7 +119,8 @@ func refresh_from_hero() -> void:
 	var stats: Dictionary = CharacterStats.hero_values(_hero_snapshot, false)
 	_base_max_health = int(stats["max_health"])
 	max_health = BattleStatusRules.health_limit(_base_max_health, statuses)
-	health = _hero_snapshot.health
+	health = mini(_hero_snapshot.health, max_health)
+	_hero_snapshot.health = health
 	strength = int(stats["strength"])
 	agility = int(stats["agility"])
 	base_dodge_percent = int(stats["base_dodge_percent"])
@@ -142,7 +143,7 @@ func refresh_from_hero() -> void:
 func weapon_damage(kind: int) -> int:
 	if _hero_snapshot != null:
 		return _equipment.weapon_damage(kind)
-	var weapon: ItemDefinition = ItemCatalog.get_item(equipped_weapon_id) if not equipped_weapon_id.is_empty() else null
+	var weapon: ItemDefinition = ItemCatalog.get_item(equipped_weapon_id) if has_serviceable_weapon() else null
 	return weapon.weapon_damage if weapon != null and weapon.equipment_slot == ItemDefinition.EquipmentSlot.WEAPON and weapon.weapon_kind == kind else 0
 
 
@@ -193,6 +194,10 @@ func preview_block_armor(base_armor: int = BattleMath.USE_DEFAULT_BLOCK_ARMOR) -
 	if is_fury_unleashed():
 		armor -= fury_rules.block_penalty
 	return maxi(armor, 0)
+
+
+func has_serviceable_weapon() -> bool:
+	return _equipment.has_weapon(equipped_weapon_id)
 
 
 func has_serviceable_shield() -> bool:

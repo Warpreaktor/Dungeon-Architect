@@ -223,7 +223,7 @@ func _refresh() -> void:
 		slot.set_locked(locked)
 		if AbilityCatalog.is_automatic_equipment_ability(ability.ability_id):
 			slot.set_slot_number_visible(false)
-		var selected: bool = active.has(ability.ability_id) or MonsterWeaponStrike.is_weapon_strike(ability.ability_id)
+		var selected: bool = active.has(ability.ability_id) or MonsterWeaponStrike.is_weapon_strike(ability.ability_id) or ability.ability_id == AbilityCatalog.UNARMED_ABILITY_ID
 		slot.set_current(selected)
 		if locked:
 			slot.modulate = Color.WHITE

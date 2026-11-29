@@ -6,6 +6,8 @@ const ABILITY_DIRECTORY: String = "res://abilities"
 
 ## Общий приём выдаётся только при выполнении условия экипировки.
 ## Список расширяется новыми правилами без особых веток для героев.
+const UNARMED_ABILITY_ID: String = "basic_strike"
+
 const COMMON_EQUIPMENT_ABILITIES: Dictionary = {
 	"guard": ItemDefinition.EquipmentSlot.SHIELD
 }
@@ -27,11 +29,15 @@ static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
 		var weapon_id: String = equipped_weapon_ability_id(participant)
 		if not weapon_id.is_empty() and not ids.has(weapon_id):
 			ids.append(weapon_id)
+		elif weapon_id.is_empty() and not ids.has(UNARMED_ABILITY_ID):
+			ids.append(UNARMED_ABILITY_ID)
+	elif not participant.equipped_weapon_id.is_empty() and not participant.has_serviceable_weapon() and not ids.has(UNARMED_ABILITY_ID):
+		ids.append(UNARMED_ABILITY_ID)
 	return ids
 
 
 static func equipped_weapon_ability_id(participant: BattleParticipant) -> String:
-	if participant == null or participant.equipped_weapon_id.is_empty():
+	if participant == null or not participant.has_serviceable_weapon():
 		return ""
 	var weapon: ItemDefinition = ItemCatalog.get_item(participant.equipped_weapon_id)
 	if weapon == null or weapon.equipment_slot != ItemDefinition.EquipmentSlot.WEAPON:
@@ -40,7 +46,7 @@ static func equipped_weapon_ability_id(participant: BattleParticipant) -> String
 
 
 static func is_automatic_equipment_ability(ability_id: String) -> bool:
-	return COMMON_EQUIPMENT_ABILITIES.has(ability_id) or MonsterWeaponStrike.is_weapon_strike(ability_id)
+	return ability_id == UNARMED_ABILITY_ID or COMMON_EQUIPMENT_ABILITIES.has(ability_id) or MonsterWeaponStrike.is_weapon_strike(ability_id)
 
 
 static func is_personal_ability_locked(participant: BattleParticipant, ability_id: String) -> bool:
@@ -68,6 +74,8 @@ static func round_hero_ability_ids(participant: BattleParticipant) -> Array[Stri
 	var weapon_id: String = equipped_weapon_ability_id(participant)
 	if not weapon_id.is_empty() and weapon_id in known:
 		ids.append(weapon_id)
+	elif weapon_id.is_empty() and UNARMED_ABILITY_ID in known:
+		ids.append(UNARMED_ABILITY_ID)
 	for id in COMMON_EQUIPMENT_ABILITIES:
 		if id in known:
 			ids.append(id)
@@ -113,11 +121,7 @@ static func _has_equipment(participant: BattleParticipant, slot: int) -> bool:
 		return false
 	match slot:
 		ItemDefinition.EquipmentSlot.SHIELD:
-			if participant.equipped_shield_id.is_empty():
-				return false
-			if participant._hero_snapshot != null:
-				return participant._hero_snapshot.current_shield_durability(participant.equipped_shield_id) > 0
-			return true
+			return participant.has_serviceable_shield()
 	return false
 
 

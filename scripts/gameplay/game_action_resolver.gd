@@ -165,7 +165,6 @@ static func _execute_battle(session: GameSession, action: GameAction, result: Ga
 			var fighter: BattleParticipant = combat.battle_state.get_participant(actor_id)
 			if fighter != null and fighter._hero_snapshot != null:
 				fighter._hero_snapshot.last_shield_broken = ""
-				fighter._hero_snapshot.equipped_instance_ids.erase("off_hand")
 	if combat.is_victory or combat.is_defeat:
 		var previous_chests: Dictionary = session.opened_chests.duplicate()
 		result.battle_finished = true

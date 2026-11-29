@@ -77,7 +77,7 @@ func _initialize() -> void:
 	protected.refresh_from_hero()
 	protected.prepare_block(2)
 	assert(protected.receive_damage(10) == 10 - shield.defense_bonus)
-	assert(protected.equipped_shield_id.is_empty())
+	assert(protected.equipped_shield_id == "spiked_shield" and not protected.has_serviceable_shield())
 	protected.prepare_block(2)
 	assert(protected.block_armor == 2)
 	assert(protected.block_attack_bonus_percent == 75)

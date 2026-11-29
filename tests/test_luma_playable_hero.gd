@@ -62,24 +62,32 @@ func _test_abilities() -> void:
 	var second: BattleParticipant = BattleParticipant.from_monster(MonsterCatalog.get_monster("giant_crab"))
 	var ally: BattleParticipant = BattleParticipant.from_hero(HeroState.new(UnlockedHeroFixture.definition("volcha")), "hero_2")
 	hero.accuracy_bonus += 100
+	for target in [enemy, second]:
+		target.health = 1000
+		target.max_health = 1000
+		target._base_max_health = 1000
+		target.base_dodge_percent = 0
+		target.agility = 0
 	var enemies: Array[BattleParticipant] = [enemy, second]
 	var ctx: BattleContext = _context(hero, enemies, ally)
 	assert(hero.current_energy() == 24)
 	assert(_cast(ctx, "enemy", "luma_wandering_spark").get("success", false))
-	assert(hero.current_energy() == 24)
+	assert(hero.current_energy() == 23)
 	var before: int = hero.current_energy()
 	var spear: Dictionary = _cast(ctx, "enemy", "luma_star_spear")
 	assert(hero.current_energy() == before - 6)
 	assert((spear["events"] as Array).any(func(e: Dictionary) -> bool: return str(e.get("type", "")) == "attack"))
 	_cast(ctx, "enemy", "luma_sun_shards")
-	assert(hero.current_energy() == 9)
+	assert(hero.current_energy() == 8)
 	assert(enemy.statuses.has("luma_burning") and second.statuses.has("luma_burning"))
 	assert(enemy.owner_phase_status_damage_events("enemy").size() > 0)
 	var old_energy: int = enemy.current_energy()
 	var drain: Dictionary = _cast(ctx, "enemy", "luma_star_devourer")
 	assert(enemy.current_energy() == old_energy - 3)
-	assert(hero.current_energy() == 12)
+	assert(hero.current_energy() == 11)
 	assert((drain["events"] as Array).size() > 0)
+	assert(not AbilityCatalog.get_ability("luma_star_devourer").unavailable_reason(hero).is_empty())
+	EnergyAbilityResolver.at_turn_end(hero)
 	assert(not AbilityCatalog.get_ability("luma_star_devourer").unavailable_reason(hero).is_empty())
 	EnergyAbilityResolver.at_turn_end(hero)
 	assert(AbilityCatalog.get_ability("luma_star_devourer").unavailable_reason(hero).is_empty())
@@ -87,7 +95,7 @@ func _test_abilities() -> void:
 	var ally_before: int = ally.current_energy()
 	_cast(ctx, "hero_2", "luma_life_thread")
 	assert(ally.current_energy() == ally_before + 4)
-	assert(hero.current_energy() == 8)
+	assert(hero.current_energy() == 7)
 	assert(ctx.target_error("hero", "hero", AbilityCatalog.get_ability("luma_light_cocoon")).is_empty())
 	_cast(ctx, "hero_2", "luma_light_cocoon")
 	assert(ally.energy_barrier_hp == 7)
@@ -122,8 +130,10 @@ func _test_abilities() -> void:
 	assert(hero.health == hp_before - 7)
 	var saved_energy: int = hero.current_energy()
 	hero.change_energy(-4)
-	assert(hero.current_energy() == saved_energy - 4)
-	assert(EnergyAbilityResolver.at_turn_end(hero).size() > 0)
+	assert(hero.current_energy() == maxi(saved_energy - 4, 0))
+	var health_after: int = hero.health
+	assert(EnergyAbilityResolver.at_turn_end(hero).is_empty())
+	assert(hero.health == health_after and hero.current_energy() == 0)
 
 
 func _test_party_and_saves() -> void:

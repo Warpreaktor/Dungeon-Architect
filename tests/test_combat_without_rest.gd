@@ -3,6 +3,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	assert(AbilityCatalog.get_ability("rest") == null)
+	assert(AbilityCatalog.get_ability("wait") == null)
 	assert(not ResourceLoader.exists("res://assets/abilities/rest.png"))
 	var battle := BattleState.new()
 	var hero := BattleParticipant.new()
@@ -28,13 +29,11 @@ func _initialize() -> void:
 	assert(battle.start_round_combat().success)
 	assert(battle.prepare_next_round() == "hero")
 	assert(not battle.run_round_turn("", "rest").success)
-	var skipped: Dictionary = battle.run_round_turn()
-	assert(skipped.success)
-	var found_skip: bool = false
-	for event in skipped.events:
-		if event.type == "turn_skipped":
-			found_skip = true
-	assert(found_skip and hero.current_energy() == 0)
+	assert(not battle.run_round_turn().success)
+	var attacked: Dictionary = battle.run_round_turn("enemy", "basic_strike")
+	assert(attacked.success)
+	assert(attacked.events.any(func(event: Dictionary) -> bool: return event.type == "action_start" and event.ability_id == "basic_strike"))
+	assert(hero.current_energy() == 0)
 	var enemy_turn: Dictionary = battle.run_round_turn()
 	assert(enemy_turn.success)
 	var found_attack: bool = false

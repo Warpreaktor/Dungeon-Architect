@@ -8,7 +8,7 @@
 script = ExtResource("2_effect")
 kind = 6
 amount = 3
-energy_floor = -4
+energy_floor = 0
 
 [resource]
 script = ExtResource("1_script")

@@ -66,7 +66,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 ## Совместимость ресурсов стартовых способностей.
 @export_range(0.0, 100.0, 0.01) var energy_damage_factor: float = 0.0
 @export_range(0, 999, 1) var energy_damage_cap: int = 0
-@export_range(-999, 0, 1) var energy_floor: int = 0
+@export_range(0, 999, 1) var energy_floor: int = 0
 @export var modifier_kind: Stat = Stat.NONE
 @export var stack_mode: Stack = Stack.REFRESH
 @export var expires_on_incoming_attack: bool = false
@@ -119,6 +119,8 @@ func stack_description() -> String:
 func validation_error() -> String:
 	if amount < 0 or duration_ticks < 0 or hit_count <= 0 or damage_multiplier < 0.0 or tick_damage < 0:
 		return "Отрицательные параметры эффекта"
+	if kind == Kind.DRAIN_ENERGY and energy_floor < 0:
+		return "Некорректная нижняя граница Энергии"
 	if kind < Kind.DAMAGE or kind > Kind.HP_COST:
 		return "Неизвестный тип эффекта"
 	if recipient < Recipient.SELF or recipient > Recipient.TARGET:

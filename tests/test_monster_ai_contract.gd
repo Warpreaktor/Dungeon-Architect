@@ -68,7 +68,7 @@ func _initialize() -> void:
 		assert(MonsterAiPlanner.choose_profile(weighted, enemy, "", rng_a).profile_id
 			== MonsterAiPlanner.choose_profile(weighted, enemy, "", rng_b).profile_id)
 	var intermission := MonsterIntermissionAction.new()
-	intermission.ability_id = "wait"
+	intermission.ability_id = "guard"
 	enemy.learned_ability_ids.append(intermission.ability_id)
 	assert(intermission.accepts(enemy, 0))
 	assert(not intermission.accepts(enemy, intermission.max_uses_per_battle))

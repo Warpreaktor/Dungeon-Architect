@@ -70,7 +70,7 @@ static func from_hero(source: HeroState, id: String = "hero") -> BattleParticipa
 	participant.definition_id = source.definition.hero_id if source.definition != null else ""
 	participant._hero_snapshot = source.copy_for_battle()
 	participant.max_energy = source.definition.max_energy
-	participant.resource_amounts["energy"] = source.energy
+	participant.resource_amounts["energy"] = clampi(source.energy, 0, participant.max_energy)
 	participant.statuses = participant._hero_snapshot.overworld_statuses.duplicate(true)
 	participant._equipment.set_snapshot(participant._hero_snapshot)
 	participant.personal_ability_ids = source.definition.personal_ability_ids.duplicate() if source.definition != null else []
@@ -291,18 +291,14 @@ func energy_display_text() -> String:
 
 
 func current_energy() -> int:
-	return int(resource_amounts.get("energy", 0))
+	return clampi(int(resource_amounts.get("energy", 0)), 0, max_energy)
 
 
 func change_energy(delta: int) -> int:
 	var previous: int = current_energy()
-	var next: int = mini(previous + delta, max_energy)
+	var next: int = clampi(previous + delta, 0, max_energy)
 	resource_amounts["energy"] = next
 	return next - previous
-
-
-func energy_factor() -> float:
-	return CharacterStats.energy_factor(current_energy(), max_energy)
 
 
 func effective_strength() -> int:
@@ -311,18 +307,6 @@ func effective_strength() -> int:
 
 func effective_defense() -> int:
 	return int(CharacterStats.participant_values(self)["defense"])
-
-
-func energy_debt_damage() -> int:
-	if current_energy() >= 0:
-		return 0
-	var damage: int = ceili(float(-current_energy()) * BattleMath.RULES.energy_debt_hp_factor)
-	if _hero_snapshot != null:
-		_hero_snapshot.health = maxi(_hero_snapshot.health - damage, 0)
-		refresh_from_hero()
-	else:
-		health = maxi(health - damage, 0)
-	return damage
 
 
 ## Все значения в процентных пунктах. Фактическое уклонение зависит от противника.

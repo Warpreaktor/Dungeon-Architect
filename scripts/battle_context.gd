@@ -66,7 +66,7 @@ func target_error(source_id: String, target_id: String, ability: AbilityDefiniti
 		_:
 			return "Неизвестное правило выбора цели"
 	for effect in ability.effects:
-		if effect.kind == AbilityEffectDefinition.Kind.DRAIN_ENERGY and target.current_energy() <= effect.energy_floor:
+		if effect.kind == AbilityEffectDefinition.Kind.DRAIN_ENERGY and target.current_energy() <= maxi(effect.energy_floor, 0):
 			return "У цели нет доступной Энергии"
 		if effect.kind == AbilityEffectDefinition.Kind.TRANSFER_ENERGY and target.current_energy() >= target.max_energy:
 			return "Энергия союзника уже полная"

@@ -46,4 +46,10 @@ static func draw(definition: MonsterDefinition, participant: BattleParticipant, 
 	var count: int = mini(definition.random_card_count, mini(capacity - result.size(), candidates.size()))
 	for i in range(count):
 		result.append(candidates[i])
+	if result.is_empty():
+		var fallback_id := AbilityCatalog.equipped_weapon_ability_id(participant)
+		if fallback_id.is_empty():
+			fallback_id = AbilityCatalog.UNARMED_ABILITY_ID
+		if AbilityCatalog.can_prepare(participant, fallback_id):
+			result.append(fallback_id)
 	return result

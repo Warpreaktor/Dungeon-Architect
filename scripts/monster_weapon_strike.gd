@@ -24,6 +24,7 @@ static func make_ability(value: String) -> AbilityDefinition:
 	ability.description = "Обычный удар экипированным оружием."
 	ability.icon = weapon.monster_attack_icon if weapon.monster_attack_icon != null else weapon.icon
 	ability.category = AbilityDefinition.Category.ATTACK
+	ability.resource_costs = AbilityCatalog.get_ability(AbilityCatalog.UNARMED_ABILITY_ID).resource_costs.duplicate()
 	ability.target = AbilityDefinition.Target.ENEMY
 	ability.damage_delivery = AbilityDefinition.DamageDelivery.RANGED if weapon.weapon_kind == ItemDefinition.WeaponKind.RANGED else AbilityDefinition.DamageDelivery.MELEE
 	var requirement := AbilityRequirementDefinition.new()

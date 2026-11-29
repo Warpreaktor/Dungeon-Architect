@@ -7,7 +7,9 @@ extends RefCounted
 var definition: HeroDefinition
 var max_health: int = 0
 var health: int = 0
-var energy: int = 0
+var energy: int = 0:
+	set(value):
+		energy = clampi(value, 0, definition.max_energy) if definition != null else maxi(value, 0)
 var strength: int = 0
 var agility: int = 0
 var perception: int = 0
@@ -541,7 +543,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 	if data.has("energy"):
 		if typeof(data["energy"]) not in [TYPE_INT, TYPE_FLOAT] or float(data["energy"]) != float(int(data["energy"])):
 			return null
-		result.energy = mini(int(data["energy"]), result.definition.max_energy)
+		result.energy = int(data["energy"])
 	result.strength = int(data["strength"])
 	result.agility = int(data["agility"])
 	result.perception = int(data.get("perception", result.definition.perception))
@@ -550,7 +552,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 	result.bonus_action_slots = int(data["bonus_action_slots"])
 	var learned: Array[String] = []
 	for learned_id_raw in data["learned_ability_ids"]:
-		if learned_id_raw == "rest":
+		if learned_id_raw in ["rest", "wait"]:
 			continue
 		if typeof(learned_id_raw) != TYPE_STRING or str(learned_id_raw).is_empty() or AbilityCatalog.get_ability(str(learned_id_raw)) == null or learned.has(str(learned_id_raw)):
 			return null

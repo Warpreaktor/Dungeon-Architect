@@ -59,8 +59,8 @@ func validation_error() -> String:
 		var cost: Variant = resource_costs[resource_id]
 		if typeof(resource_id) != TYPE_STRING or str(resource_id).strip_edges().is_empty():
 			return "Некорректный ID ресурса"
-		if typeof(cost) != TYPE_INT or int(cost) <= 0:
-			return "Стоимость ресурса должна быть положительным целым числом"
+		if typeof(cost) != TYPE_INT or int(cost) < 0:
+			return "Стоимость ресурса должна быть неотрицательным целым числом"
 	for requirement in requirements:
 		if requirement == null:
 			return "Пустое требование"
@@ -85,14 +85,21 @@ func requirements_met(participant: BattleParticipant) -> bool:
 	return true
 
 
+func resource_cost(resource_id: String) -> int:
+	return int(resource_costs.get(resource_id, 0))
+
+
 ## Проверка выполняется перед каждой попыткой применения, до списания.
 func resource_failure(participant: BattleParticipant) -> String:
 	if participant == null:
 		return "Нет участника боя"
 	for resource_id in resource_costs:
-		var needed: int = int(resource_costs[resource_id])
-		if int(participant.resource_amounts.get(resource_id, 0)) < needed:
-			return "Недостаточно ресурса «%s» (нужно %d)" % [resource_id, needed]
+		var needed: int = resource_cost(str(resource_id))
+		if needed < 0:
+			return "Некорректная стоимость ресурса"
+		var available: int = participant.current_energy() if resource_id == "energy" else int(participant.resource_amounts.get(resource_id, 0))
+		if needed > 0 and available < needed:
+			return "Недостаточно Энергии (нужно %d)" % needed if resource_id == "energy" else "Недостаточно ресурса «%s» (нужно %d)" % [resource_id, needed]
 	return ""
 
 
@@ -131,6 +138,7 @@ func passive_damage_bonus(participant: BattleParticipant) -> float:
 func get_description() -> String:
 	var values: Dictionary = DescriptionTemplate.numeric_values(self)
 	values["damage_heal_percent"] = damage_heal_ratio * BattleMath.PERCENT_SCALE
+	values["cost_energy"] = resource_cost("energy")
 	for resource_id in resource_costs:
 		values["cost_" + str(resource_id)] = int(resource_costs[resource_id])
 	values.merge(DescriptionTemplate.numeric_values(description_data, "data_"))

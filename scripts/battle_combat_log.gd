@@ -86,7 +86,7 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 				int(event.get("hp_after", 0)), int(event.get("hp_max", 0))]
 		"status_tick":
 			var source: String = str(event.get("status_id", ""))
-			var label: String = "Кровотечение" if source == "bleeding" else ("Истощение" if source == "energy_exhaustion" else ("Горение" if source == "luma_burning" else source))
+			var label: String = "Кровотечение" if source == "bleeding" else ("Горение" if source == "luma_burning" else source)
 			return "    %s: %s −%d HP (%d/%d)" % [actor, label,
 				int(event.get("damage", 0)), int(event.get("hp_after", 0)), int(event.get("hp_max", 0))]
 		"failed":

@@ -124,19 +124,6 @@ static func equipment_bonus(hero: Variant, field: String) -> int:
 	return int(_equipment_totals(hero, fields)[field])
 
 
-static func energy_factor(amount: int, maximum: int) -> float:
-	if maximum <= 0:
-		return 1.0
-	var rules: BattleRules = BattleMath.RULES
-	if amount < 0:
-		return rules.energy_negative_factor
-	if amount == 0:
-		return rules.energy_zero_factor
-	if float(amount) <= float(maximum) * rules.energy_fatigue_threshold:
-		return rules.energy_fatigue_factor
-	return 1.0
-
-
 static func hero_values(hero: Variant, include_temporary: bool = true) -> Dictionary:
 	if hero == null:
 		return {}
@@ -156,8 +143,7 @@ static func hero_values(hero: Variant, include_temporary: bool = true) -> Dictio
 		"block_rating": equipment["block_rating"]
 	}
 	var statuses: Dictionary = hero.overworld_statuses if include_temporary else {}
-	var factor: float = energy_factor(hero.energy, definition.max_energy) if include_temporary and definition != null else 1.0
-	return resolve(base, equipment, statuses, factor)
+	return resolve(base, equipment, statuses)
 
 
 static func participant_values(participant: Variant) -> Dictionary:
@@ -173,15 +159,15 @@ static func participant_values(participant: Variant) -> Dictionary:
 		"ranged_weapon_damage": participant.weapon_damage(ItemDefinition.WeaponKind.RANGED),
 		"block_rating": participant.block_armor
 	}
-	return resolve(base, {}, participant.statuses, energy_factor(participant.current_energy(), participant.max_energy))
+	return resolve(base, {}, participant.statuses)
 
 
-static func _defense_value(base_defense: int, armor_bonus: int, factor: float) -> int:
-	return maxi(floori(float(maxi(base_defense + armor_bonus, 0)) * factor), 0)
+static func _defense_value(base_defense: int, armor_bonus: int) -> int:
+	return maxi(base_defense + armor_bonus, 0)
 
 
 static func hero_base_defense(hero: Variant) -> int:
-	return _defense_value(hero.base_defense, equipment_bonus(hero, "armor_bonus"), 1.0)
+	return _defense_value(hero.base_defense, equipment_bonus(hero, "armor_bonus"))
 
 
 static func _health_limit(base_health: int, bonus: int, statuses: Dictionary) -> int:
@@ -192,11 +178,11 @@ static func hero_max_health(hero: Variant) -> int:
 	return _health_limit(hero.max_health, equipment_bonus(hero, "health_bonus"), hero.overworld_statuses)
 
 
-static func resolve(base: Dictionary, equipment: Dictionary, statuses: Dictionary = {}, factor: float = 1.0) -> Dictionary:
-	var strength: int = maxi(floori(float(maxi(int(base.get("strength", 0)) + int(equipment.get("strength_bonus", 0)), 0)) * factor), 0)
+static func resolve(base: Dictionary, equipment: Dictionary, statuses: Dictionary = {}) -> Dictionary:
+	var strength: int = maxi(int(base.get("strength", 0)) + int(equipment.get("strength_bonus", 0)), 0)
 	var agility_raw: int = int(base.get("agility", 0)) + int(equipment.get("agility_bonus", 0)) + BattleStatusRules.modifier(statuses, AbilityEffectDefinition.Stat.AGILITY)
-	var agility: int = maxi(floori(float(maxi(agility_raw, 0)) * factor), 0)
-	var defense: int = _defense_value(int(base.get("defense", 0)), int(equipment.get("armor_bonus", 0)) + BattleStatusRules.modifier(statuses, AbilityEffectDefinition.Stat.ARMOR), factor)
+	var agility: int = maxi(agility_raw, 0)
+	var defense: int = _defense_value(int(base.get("defense", 0)), int(equipment.get("armor_bonus", 0)) + BattleStatusRules.modifier(statuses, AbilityEffectDefinition.Stat.ARMOR))
 	var maximum: int = _health_limit(int(base.get("max_health", 0)), int(equipment.get("health_bonus", 0)), statuses)
 	var dodge_base: int = int(base.get("base_dodge_percent", 0)) + int(equipment.get("dodge_bonus_percent", 0))
 	var accuracy_bonus: int = int(base.get("accuracy_bonus", 0)) + int(equipment.get("accuracy_bonus_percent", 0))

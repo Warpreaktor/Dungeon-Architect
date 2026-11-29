@@ -37,13 +37,20 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 			return _failure("Нет цели эффекта")
 	# Атомарное списание: одна стоимость на всё действие, а не на каждый эффект.
 	var event_list: Array[Dictionary] = []
+	var energy_before_cast: int = actor.current_energy()
 	for resource_id in ability.resource_costs:
-		var cost: int = int(ability.resource_costs[resource_id])
-		var remaining: int = int(actor.resource_amounts.get(resource_id, 0)) - cost
-		actor.resource_amounts[resource_id] = remaining
+		var cost: int = ability.resource_cost(str(resource_id))
+		if cost == 0:
+			continue
+		var remaining: int
+		if resource_id == "energy":
+			actor.change_energy(-cost)
+			remaining = actor.current_energy()
+		else:
+			remaining = int(actor.resource_amounts.get(resource_id, 0)) - cost
+			actor.resource_amounts[resource_id] = remaining
 		event_list.append({"type": "resource_spent", "actor_id": actor_id,
 			"ability_id": ability_id, "resource_id": resource_id, "amount": cost, "remaining": remaining})
-	var energy_before_cast: int = actor.current_energy() + int(ability.resource_costs.get("energy", 0))
 	if ability.cooldown_turns > 0:
 		actor.energy_cooldowns[ability_id] = ability.cooldown_turns + 1
 	if ability.affects_all_enemies:
@@ -247,8 +254,6 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 	if actor.is_fury_unleashed() and effect.fury_hit_multiplier > 0.0:
 		multiplier = effect.fury_hit_multiplier
 	var total: float = maxf(base * (multiplier + float(actor.block_attack_bonus_percent) / float(BattleMath.PERCENT_SCALE)), 0.0)
-	if ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC:
-		total *= actor.energy_factor()
 	if target != null and effect.bonus_vs_damaged_armor_percent > 0 and target.has_damaged_armor():
 		total *= 1.0 + float(effect.bonus_vs_damaged_armor_percent) / float(BattleMath.PERCENT_SCALE)
 	total += actor.status_modifier(AbilityEffectDefinition.Stat.ATTACK_POWER)

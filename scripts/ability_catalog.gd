@@ -31,7 +31,7 @@ static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
 			ids.append(weapon_id)
 		elif weapon_id.is_empty() and not ids.has(UNARMED_ABILITY_ID):
 			ids.append(UNARMED_ABILITY_ID)
-	elif not participant.equipped_weapon_id.is_empty() and not participant.has_serviceable_weapon() and not ids.has(UNARMED_ABILITY_ID):
+	elif not ids.has(UNARMED_ABILITY_ID):
 		ids.append(UNARMED_ABILITY_ID)
 	return ids
 

@@ -89,6 +89,8 @@ static func describe(ability: AbilityDefinition, participant: BattleParticipant 
 		var unavailable: String = ability.unavailable_reason(participant)
 		if not unavailable.is_empty():
 			lines.append("Недоступно: " + unavailable)
+	lines.append("Стоимость: %d Энергии" % ability.resource_cost("energy"))
 	for resource_id in ability.resource_costs:
-		lines.append("Стоимость: %d × %s" % [int(ability.resource_costs[resource_id]), resource_id])
+		if resource_id != "energy":
+			lines.append("Стоимость: %d × %s" % [ability.resource_cost(str(resource_id)), resource_id])
 	return "\n".join(lines)

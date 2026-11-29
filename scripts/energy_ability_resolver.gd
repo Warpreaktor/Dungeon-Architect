@@ -11,14 +11,14 @@ static func resolve(context: BattleContext, actor: BattleParticipant, target: Ba
 				events.append({"type": "miss", "actor_id": actor.participant_id,
 					"target_id": target.participant_id, "ability_id": ability.ability_id})
 			else:
-				var amount: int = mini(effect.amount, maxi(target.current_energy() - effect.energy_floor, 0))
+				var amount: int = mini(effect.amount, maxi(target.current_energy() - maxi(effect.energy_floor, 0), 0))
 				target.change_energy(-amount)
 				var drained_received: int = actor.change_energy(amount)
 				events.append({"type": "energy_drained", "actor_id": actor.participant_id,
 					"target_id": target.participant_id, "ability_id": ability.ability_id,
 					"amount": amount, "restored": drained_received})
 		AbilityEffectDefinition.Kind.TRANSFER_ENERGY:
-			var given: int = int(ability.resource_costs.get("energy", 0))
+			var given: int = ability.resource_cost("energy")
 			var transferred_received: int = target.change_energy(given)
 			events.append({"type": "energy_restored", "actor_id": actor.participant_id,
 				"target_id": target.participant_id, "ability_id": ability.ability_id,
@@ -30,7 +30,7 @@ static func resolve(context: BattleContext, actor: BattleParticipant, target: Ba
 				"amount": effect.amount})
 		AbilityEffectDefinition.Kind.DELAYED_DAMAGE:
 			actor.energy_delayed_attacks[target.participant_id] = {
-				"turns": effect.duration_ticks, "damage": floori(float(effect.amount) * actor.energy_factor()),
+				"turns": effect.duration_ticks, "damage": effect.amount,
 				"ability_id": ability.ability_id
 			}
 			events.append({"type": "delayed_attack_prepared", "actor_id": actor.participant_id,
@@ -175,9 +175,4 @@ static func at_turn_end(actor: BattleParticipant) -> Array[Dictionary]:
 		if actor.energy_resonance_turns == 0:
 			actor.energy_resonance_charges = 0
 			actor.energy_resonance_restore = 0
-	if actor.current_energy() < 0:
-		var lost: int = actor.energy_debt_damage()
-		result.append({"type": "status_tick", "actor_id": actor.participant_id,
-			"target_id": actor.participant_id, "status_id": "energy_exhaustion",
-			"damage": lost, "hp_after": actor.health, "hp_max": actor.max_health})
 	return result

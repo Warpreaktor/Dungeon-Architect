@@ -61,7 +61,8 @@ var _spirit_material: ShaderMaterial
 
 var map_data: DungeonMap
 var game_session: GameSession
-var mode: String = "edit" # edit | play
+var mode: String = "edit" # edit | play | preview
+var _preview_overview: ImageTexture
 var reachability_result: Dictionary = {}
 var selected_tool: String = "wall"
 var sliding_plates_scope_error: Callable
@@ -161,7 +162,9 @@ func _ready() -> void:
 
 
 func _on_canvas_resized() -> void:
-	if mode == "play" and game_session != null:
+	if mode == "preview":
+		fit_to_view()
+	elif mode == "play" and game_session != null:
 		if _trap_playback != null or _model_player_step or game_session.has_pending_encounter():
 			_update_player_visual_cell(_player_visual_cell)
 		else:
@@ -180,6 +183,7 @@ func set_map(value: DungeonMap) -> void:
 	reachability_result.clear()
 	_stroke_before.clear()
 	map_data = value
+	_preview_overview = null
 	game_session = null
 	mode = "edit"
 	if _fog_layer != null:
@@ -193,6 +197,16 @@ func set_map(value: DungeonMap) -> void:
 	queue_redraw()
 	if interrupted:
 		trap_playback_finished.emit()
+
+
+func set_preview_map(value: DungeonMap) -> void:
+	set_map(value)
+	mode = "preview"
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if value != null:
+		_preview_overview = MapPreview.make_overview(value)
+	show_grid = false
+	fit_to_view()
 
 
 func set_selected_tool(kind: String) -> void:
@@ -261,7 +275,7 @@ func set_game_session(value: GameSession) -> void:
 func _fit_after_layout() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if mode == "edit":
+	if mode in ["edit", "preview"]:
 		fit_to_view()
 
 
@@ -643,9 +657,17 @@ func fit_to_view() -> void:
 	if map_data == null or size.x <= 0 or size.y <= 0:
 		return
 	var map_size := Vector2(map_data.width, map_data.height) * TILE_SIZE
-	zoom = clampf(minf((size.x - 72.0) / map_size.x, (size.y - 72.0) / map_size.y), 0.2, 2.5)
+	var padding := 16.0 if mode == "preview" else 72.0
+	zoom = clampf(minf((size.x - padding) / map_size.x, (size.y - padding) / map_size.y), _minimum_edit_zoom(), 2.5)
 	camera_offset = (size - map_size * zoom) / 2.0
 	queue_redraw()
+
+
+func _minimum_edit_zoom() -> float:
+	if mode != "preview" or map_data == null:
+		return 0.2
+	var extent := Vector2(map_data.width, map_data.height) * TILE_SIZE
+	return clampf(minf((size.x - 16.0) / extent.x, (size.y - 16.0) / extent.y), 0.001, 0.2)
 
 
 func center_on_cell(cell: Vector2i) -> void:
@@ -660,7 +682,7 @@ func zoom_at(screen_point: Vector2, factor: float) -> void:
 	var min_play_zoom := PLAY_MIN_ZOOM
 	if game_session != null and game_session.hero != null and game_session.hero.has_vision_effect():
 		min_play_zoom = PLAY_VISION_MIN_ZOOM
-	var new_zoom := clampf(zoom * factor, min_play_zoom if mode == "play" else 0.2, PLAY_MAX_ZOOM if mode == "play" else 3.5)
+	var new_zoom := clampf(zoom * factor, min_play_zoom if mode == "play" else _minimum_edit_zoom(), PLAY_MAX_ZOOM if mode == "play" else 3.5)
 	if mode == "play" and game_session != null:
 		zoom = new_zoom
 		center_on_cell(game_session.player_pos)
@@ -686,6 +708,9 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), FOG_COLOR if fog_enabled else Color("#131a22"))
 	if map_data == null:
 		_fog_layer.hide()
+		return
+	if mode == "preview" and _preview_overview != null and TILE_SIZE * zoom < 10.0:
+		_draw_preview_overview()
 		return
 	var min_x := clampi(floori(-camera_offset.x / (TILE_SIZE * zoom)) - 1, 0, map_data.width)
 	var min_y := clampi(floori(-camera_offset.y / (TILE_SIZE * zoom)) - 1, 0, map_data.height)
@@ -745,6 +770,18 @@ func _draw() -> void:
 	if not fog_enabled:
 		draw_rect(Rect2(0, 0, map_data.width * TILE_SIZE, map_data.height * TILE_SIZE), Color("#9da5ab"), false, 2.0 / zoom)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_preview_overview() -> void:
+	var extent := Vector2(map_data.width, map_data.height) * TILE_SIZE * zoom
+	draw_texture_rect(_preview_overview, Rect2(camera_offset, extent), false)
+	for entity in map_data.entities:
+		var kind := str(entity["type"])
+		if kind not in ["player_spawn", "stairs_down"]:
+			continue
+		var center := camera_offset + (Vector2(entity["x"], entity["y"]) + Vector2.ONE * 0.5) * TILE_SIZE * zoom
+		draw_circle(center, 4, Color("#131a22"))
+		draw_circle(center, 3, MapPreview.PREVIEW_COLORS[kind])
 
 
 func _lost_spirit_presence() -> Dictionary:
@@ -1042,7 +1079,7 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 					_draw_door_lock(origin, LockCatalog.required_key(entity))
 				if mode == "edit" or (game_session != null and game_session.is_door_trap_visible(entity)):
 					_draw_door_trap_marker(origin, entity)
-		if mode == "edit" and DungeonMap.is_entity_hidden(entity):
+		if mode in ["edit", "preview"] and DungeonMap.is_entity_hidden(entity):
 			has_hidden_entity = true
 	if drawable_entities > 1 and not visible_floor_trap.is_empty():
 		_draw_triggered_trap_marker(rect.position, visible_floor_trap)
@@ -1524,10 +1561,13 @@ func _gui_input(event: InputEvent) -> void:
 			zoom_at(event.position, 1.0 / 1.12)
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_MIDDLE:
-			_panning = event.pressed if mode == "edit" else false
+			_panning = event.pressed if mode in ["edit", "preview"] else false
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_LEFT:
-			if mode == "edit" and selected_tool == "message":
+			if mode == "preview":
+				_panning = event.pressed
+				accept_event()
+			elif mode == "edit" and selected_tool == "message":
 				if event.pressed:
 					_mouse_down = event.position
 				elif event.position.distance_to(_mouse_down) < TAP_MOVE_LIMIT:
@@ -1646,7 +1686,7 @@ func _gui_input(event: InputEvent) -> void:
 					var old_distance := old_a.distance_to(old_b)
 					if old_distance > 20.0:
 						zoom_at(size * 0.5, new_a.distance_to(new_b) / old_distance)
-			elif mode == "edit" and selected_tool == "hand":
+			elif mode == "preview" or (mode == "edit" and selected_tool == "hand"):
 				if _touch_positions.size() == 1:
 					var touch_origin: Vector2 = _touch_starts.get(event.index, event.position)
 					if event.position.distance_to(touch_origin) > TAP_MOVE_LIMIT:

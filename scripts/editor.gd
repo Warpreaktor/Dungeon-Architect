@@ -13,6 +13,7 @@ const FILE_NEW := 2
 const FILE_LOAD := 3
 const FILE_IMPORT := 4
 const FILE_EXPORT := 5
+const FILE_GENERATE := 6
 const VIEW_REACHABILITY := 1
 const VIEW_GRID := 2
 const HERO_HUD_SCENE: PackedScene = preload("res://scenes/hero_hud.tscn")
@@ -224,6 +225,7 @@ var _log_open: bool = false
 const PREVIEW_WIDTH := 176
 const PREVIEW_HEIGHT := 116
 var _new_dialog: ConfirmationDialog
+var _generation_popup: DungeonGenerationPopup
 var _size_preset: OptionButton
 var _width_input: SpinBox
 var _height_input: SpinBox
@@ -310,6 +312,7 @@ func _build_interface() -> void:
 	_file_menu.tooltip_text = "Карты и главное меню"
 	var file_popup := _file_menu.get_popup()
 	file_popup.add_icon_item(COMMAND_ICONS["new"], "Новая карта", FILE_NEW)
+	file_popup.add_icon_item(COMMAND_ICONS["dice"], "Создать случайный лабиринт", FILE_GENERATE)
 	file_popup.add_icon_item(COMMAND_ICONS["load"], "Загрузить из библиотеки", FILE_LOAD)
 	file_popup.add_separator()
 	file_popup.add_icon_item(COMMAND_ICONS["import"], "Импорт JSON", FILE_IMPORT)
@@ -1286,6 +1289,8 @@ func _on_file_action_selected(id: int) -> void:
 			_request_return_to_menu()
 		FILE_NEW:
 			_request_new()
+		FILE_GENERATE:
+			_request_generation()
 		FILE_LOAD:
 			_show_load()
 		FILE_IMPORT:
@@ -2304,6 +2309,15 @@ func _on_console_visibility_changed(opened: bool) -> void:
 
 func _set_console_from_game_menu(enabled: bool) -> void:
 	_floating_console.set_open(enabled)
+
+
+func _request_generation() -> void:
+	if is_play_mode or standalone_game:
+		return
+	if _generation_popup == null:
+		_generation_popup = DungeonGenerationPopup.new()
+		add_child(_generation_popup)
+	_generation_popup.open()
 
 
 func _request_new() -> void:
@@ -3999,6 +4013,8 @@ func _abort_combat() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_generation_popup) and _generation_popup.visible:
+		return
 	if _trap_playback_active:
 		var skip: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 		skip = skip or (event is InputEventScreenTouch and event.pressed)

@@ -62,3 +62,15 @@ static func make_preview(data: DungeonMap) -> ImageTexture:
 		var dot := Rect2i(center_x - dot_radius, center_y - dot_radius, dot_radius * 2 + 1, dot_radius * 2 + 1)
 		img.fill_rect(dot.intersection(Rect2i(0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT)), PREVIEW_COLORS[kind])
 	return ImageTexture.create_from_image(img)
+
+
+static func make_overview(data: DungeonMap) -> ImageTexture:
+	var image := Image.create(data.width, data.height, false, Image.FORMAT_RGBA8)
+	for y in range(data.height):
+		for x in range(data.width):
+			image.set_pixel(x, y, MapOverview.WALL_COLOR if data.get_terrain(x, y) == "wall" else MapOverview.FLOOR_COLOR)
+	for entity in data.entities:
+		var kind := str(entity["type"])
+		if PREVIEW_COLORS.has(kind):
+			image.set_pixel(int(entity["x"]), int(entity["y"]), PREVIEW_COLORS[kind])
+	return ImageTexture.create_from_image(image)

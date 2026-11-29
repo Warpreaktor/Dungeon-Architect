@@ -1,0 +1,227 @@
+extends SceneTree
+
+var _requested: DungeonGenerationDraft
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	root.content_scale_size = Vector2i(800, 520)
+	root.size = Vector2i(800, 520)
+	var storage = preload("res://tests/editor_test_storage.gd").new()
+	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	storage.configure(editor)
+	root.add_child(editor)
+	await process_frame
+	var source := DungeonMap.create_blank(16, 16)
+	assert(source.place_entity("player_spawn", 1, 1))
+	editor.call("_set_map", source)
+	editor.call("_on_message_saved", Vector2i(2, 2), "Авторская карта")
+	editor.call("_on_message_saved", Vector2i(3, 3), "Правка")
+	editor.call("_undo_edit")
+	var path: String = editor.call("_current_map_save_path")
+	var saved := FileAccess.get_file_as_string(path)
+	var source_state := source.to_dict().duplicate(true)
+	var undo: Array = editor.get("_undo_stack").duplicate(true)
+	var redo: Array = editor.get("_redo_stack").duplicate(true)
+	var files := DirAccess.get_files_at(storage.directory)
+	var menu: MenuButton = editor.get("_file_menu")
+	var commands := menu.get_popup()
+	var command := -1
+	for index in range(commands.item_count):
+		if commands.get_item_text(index) == "Создать случайный лабиринт":
+			command = commands.get_item_id(index)
+	assert(command >= 0)
+	commands.id_pressed.emit(command)
+	var popup: DungeonGenerationPopup = editor.get("_generation_popup")
+	assert(popup.visible)
+	popup.creation_requested.connect(_on_creation_requested)
+	await process_frame
+	await process_frame
+	print("Root: ", root.size, " viewport: ", root.get_visible_rect().size, " embedded: ", root.gui_embed_subwindows, " Popup position: ", popup.position, " Popup size: ", popup.size, " preview: ", popup._preview.size)
+	assert(Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1).encloses(Rect2(Vector2(popup.position), Vector2(popup.size))))
+	assert(popup._preview.size.y >= 200)
+	assert(popup._create.get_global_rect().end.y <= popup.size.y + 1)
+	assert(popup._profile.item_count == DungeonGenerationCatalog.list_ids().size())
+	assert(popup._create.disabled)
+	popup._seed.text = "not_a_seed"
+	popup._generate.pressed.emit()
+	assert(popup._thread == null and popup._draft == null and not popup._status.text.is_empty())
+	popup._seed.text = "9223372036854775807"
+	popup._generate.pressed.emit()
+	assert(popup._thread != null and popup._create.disabled)
+	await _wait_for_result(popup)
+	assert(popup._draft != null and popup._actual_seed.text == "9223372036854775807")
+	var first := popup._draft.map_data.to_dict().duplicate(true)
+	assert(popup._preview.map_data == popup._draft.map_data and popup._preview.mode == "preview")
+	assert(not popup._create.disabled)
+	popup._create.pressed.emit()
+	assert(_requested == popup._draft and _requested.map_data.map_id.is_empty())
+	_requested = null
+	_test_preview_input(popup._preview)
+	assert(popup._draft.map_data.to_dict() == first)
+	root.content_scale_size = Vector2i(520, 800)
+	root.size = Vector2i(520, 800)
+	await process_frame
+	await process_frame
+	assert(popup.visible and popup._main.vertical and popup._actions.vertical)
+	assert(Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1).encloses(Rect2(Vector2(popup.position), Vector2(popup.size))))
+	assert(popup._create.get_global_rect().end.y <= popup.size.y + 1)
+	print("Portrait preview: ", popup._preview.size)
+	root.content_scale_size = Vector2i(800, 520)
+	root.size = Vector2i(800, 520)
+	await process_frame
+	await process_frame
+	popup._generate.pressed.emit()
+	await _wait_for_result(popup)
+	assert(popup._draft.map_data.to_dict() == first)
+	for index in range(popup._profile.item_count):
+		popup._profile.select(index)
+		popup._profile.item_selected.emit(index)
+		assert(popup._draft == null and popup._create.disabled)
+		popup._generate.pressed.emit()
+		await _wait_for_result(popup)
+		assert(popup._draft != null and popup._draft.parameters.to_dict()["profile_id"] == popup._profile.get_item_metadata(index))
+	for index in range(popup._profile.item_count):
+		if popup._profile.get_item_metadata(index) == "catacombs":
+			popup._profile.select(index)
+			popup._profile.item_selected.emit(index)
+			break
+	var profile := DungeonGenerationCatalog.definition("catacombs")
+	var old_count := profile.secret_area_count
+	profile.secret_area_count = 2
+	popup._width.value = 12
+	popup._height.value = 12
+	await process_frame
+	popup._generate.pressed.emit()
+	profile.secret_area_count = old_count
+	await _wait_for_result(popup)
+	assert(popup._draft == null and popup._create.disabled and not popup._status.text.is_empty())
+	assert(popup._actual_seed.text == "9223372036854775807")
+	popup._width.value = 32
+	popup._height.value = 32
+	await process_frame
+	popup._seed.text = ""
+	popup._seed.text_changed.emit("")
+	assert(popup._draft == null and popup._create.disabled)
+	popup._generate.pressed.emit()
+	await _wait_for_result(popup)
+	var seed_a := popup._actual_seed.text
+	popup._generate.pressed.emit()
+	await _wait_for_result(popup)
+	assert(popup._actual_seed.text != seed_a)
+	popup._width.value = 256
+	popup._height.value = 256
+	await process_frame
+	popup._seed.text = "42"
+	popup._generate.pressed.emit()
+	assert(popup._thread != null)
+	popup._width.value = 32
+	popup._height.value = 24
+	await process_frame
+	popup._seed.text = "43"
+	popup._generate.pressed.emit()
+	popup._seed.text = "44"
+	popup._generate.pressed.emit()
+	await _wait_for_result(popup)
+	assert(popup._draft != null and popup._actual_seed.text == "44")
+	assert(popup._draft.map_data.width == 32 and popup._draft.map_data.height == 24, str(popup._draft.parameters.to_dict()))
+	popup._width.value = 256
+	popup._height.value = 256
+	await process_frame
+	popup._seed.text = "42"
+	var start := Time.get_ticks_msec()
+	popup._generate.pressed.emit()
+	await _wait_for_result(popup)
+	assert(popup._draft != null and popup._draft.map_data.width == 256 and popup._draft.map_data.height == 256)
+	var extent := Vector2(popup._draft.map_data.width, popup._draft.map_data.height) * DungeonCanvas.TILE_SIZE * popup._preview.zoom
+	assert(extent.x <= popup._preview.size.x and extent.y <= popup._preview.size.y)
+	print("Large preview: ", Time.get_ticks_msec() - start, " ms")
+	popup._generate.pressed.emit()
+	(popup._actions.get_child(0) as Button).pressed.emit()
+	await _wait_for_result(popup)
+	assert(not popup.visible and popup._draft == null and popup._preview.map_data == null and popup._create.disabled)
+	assert(editor.get("map_data") == source and source.to_dict() == source_state)
+	assert(editor.get("_undo_stack") == undo and editor.get("_redo_stack") == redo)
+	assert(editor.call("_current_map_save_path") == path and FileAccess.get_file_as_string(path) == saved)
+	assert(DirAccess.get_files_at(storage.directory) == files)
+	editor.call("_on_name_changed", "Новое авторское имя")
+	var timer: Timer = editor.get("_name_autosave_timer")
+	assert(not timer.is_stopped())
+	commands.id_pressed.emit(command)
+	popup._generate.pressed.emit()
+	popup.hide()
+	await timer.timeout
+	await _wait_for_result(popup)
+	assert(JSON.parse_string(FileAccess.get_file_as_string(path))["name"] == "Новое авторское имя")
+	assert(editor.get("_undo_stack") == undo and editor.get("_redo_stack") == redo)
+	assert(DirAccess.get_files_at(storage.directory) == files)
+	editor.queue_free()
+	await process_frame
+	storage.cleanup()
+	print("Dungeon generation popup: OK")
+	quit()
+
+
+func _wait_for_result(popup: DungeonGenerationPopup) -> void:
+	var deadline := Time.get_ticks_msec() + 20000
+	while popup._thread != null or popup._pending != null:
+		assert(Time.get_ticks_msec() < deadline, "Generation timed out")
+		await create_timer(0.01).timeout
+	await process_frame
+	await process_frame
+
+
+func _on_creation_requested(draft: DungeonGenerationDraft) -> void:
+	_requested = draft
+
+
+func _test_preview_input(canvas: DungeonCanvas) -> void:
+	var before := canvas.camera_offset
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.pressed = true
+	mouse.position = canvas.size / 2
+	canvas._gui_input(mouse)
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(30, 20)
+	motion.position = mouse.position + motion.relative
+	canvas._gui_input(motion)
+	mouse.pressed = false
+	canvas._gui_input(mouse)
+	assert(canvas.camera_offset == before + motion.relative)
+	var zoom_before := canvas.zoom
+	mouse.button_index = MOUSE_BUTTON_WHEEL_UP
+	mouse.pressed = true
+	canvas._gui_input(mouse)
+	assert(canvas.zoom > zoom_before)
+	var touch := InputEventScreenTouch.new()
+	touch.index = 0
+	touch.position = Vector2(60, 60)
+	touch.pressed = true
+	canvas._gui_input(touch)
+	before = canvas.camera_offset
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = touch.position + Vector2(20, 30)
+	canvas._gui_input(drag)
+	assert(canvas.camera_offset == before + Vector2(20, 30))
+	var second := InputEventScreenTouch.new()
+	second.index = 1
+	second.position = Vector2(180, 90)
+	second.pressed = true
+	canvas._gui_input(second)
+	zoom_before = canvas.zoom
+	drag.index = 1
+	drag.position = second.position + Vector2(60, 0)
+	canvas._gui_input(drag)
+	assert(canvas.zoom > zoom_before)
+	second.pressed = false
+	canvas._gui_input(second)
+	touch.pressed = false
+	canvas._gui_input(touch)
+	canvas.fit_to_view()
+	var extent := Vector2(canvas.map_data.width, canvas.map_data.height) * DungeonCanvas.TILE_SIZE * canvas.zoom
+	assert(extent.x <= canvas.size.x and extent.y <= canvas.size.y)

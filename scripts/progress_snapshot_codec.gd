@@ -11,6 +11,19 @@ const FLOOR_FLAGS := [
 
 
 static func map_signature(map_ref: DungeonMap, include_wander: bool = true) -> String:
+	return JSON.stringify(_normalize_signature_numbers(_signature_data(map_ref, include_wander))).sha256_text()
+
+
+static func matches_map_signature(map_ref: DungeonMap, signature: String, include_wander: bool = true) -> bool:
+	if signature == map_signature(map_ref, include_wander):
+		return true
+	if signature == JSON.stringify(_signature_data(map_ref, include_wander)).sha256_text():
+		return true
+	var reloaded := DungeonMap.from_dict(JSON.parse_string(JSON.stringify(map_ref.to_dict())))
+	return reloaded != null and signature == JSON.stringify(_signature_data(reloaded, include_wander)).sha256_text()
+
+
+static func _signature_data(map_ref: DungeonMap, include_wander: bool) -> Dictionary:
 	var data := {
 		"width": map_ref.width,
 		"height": map_ref.height,
@@ -19,7 +32,23 @@ static func map_signature(map_ref: DungeonMap, include_wander: bool = true) -> S
 	}
 	if include_wander and not map_ref.monster_no_wander_cells().is_empty():
 		data["monster_no_wander_cells"] = map_ref.monster_no_wander_cells()
-	return JSON.stringify(data).sha256_text()
+	return data
+
+
+static func _normalize_signature_numbers(value: Variant) -> Variant:
+	if value is Dictionary:
+		var normalized := {}
+		for key in value:
+			normalized[key] = _normalize_signature_numbers(value[key])
+		return normalized
+	if value is Array:
+		var normalized: Array = []
+		for element in value:
+			normalized.append(_normalize_signature_numbers(element))
+		return normalized
+	if value is float and absf(value) <= 9007199254740991.0 and value == floorf(value):
+		return int(value)
+	return value
 
 
 static func encode_floor(state: Dictionary) -> Dictionary:

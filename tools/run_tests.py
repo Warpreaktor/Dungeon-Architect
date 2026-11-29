@@ -8,10 +8,15 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 def group_regression_tests(root: Path) -> set[str]:
-    manifest = root / "tests" / "group_suite.txt"
+    return regression_tests(root, "group")
+
+
+def regression_tests(root: Path, suite: str) -> set[str]:
+    manifest = root / "tests" / f"{suite}_suite.txt"
     return {line.strip() for line in manifest.read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.lstrip().startswith("#")}
 
@@ -26,11 +31,14 @@ def discover(root: Path, pattern: str) -> list[Path]:
 
 def run_test(godot: str, root: Path, path: Path, timeout: float) -> tuple[str, float, str]:
     relative = path.relative_to(root).as_posix()
-    command = [godot, "--headless", "--path", str(root), "--script", f"res://{relative}"]
+    command = [godot, "--headless", "--audio-driver", "Dummy", "--path", str(root), "--script", f"res://{relative}"]
     start = time.monotonic()
     try:
-        process = subprocess.run(command, cwd=root, capture_output=True, text=True,
-                                 errors="replace", timeout=timeout, check=False)
+        with tempfile.TemporaryDirectory(prefix="da-test-") as directory:
+            environment = dict(os.environ, XDG_DATA_HOME=directory, XDG_CONFIG_HOME=directory,
+                               APPDATA=directory, LOCALAPPDATA=directory, HOME=directory)
+            process = subprocess.run(command, cwd=root, env=environment, capture_output=True, text=True,
+                                     errors="replace", timeout=timeout, check=False)
         output = process.stdout + process.stderr
         failed = process.returncode != 0 or bool(ERROR_PATTERN.search(output))
         status = "FAIL" if failed else "PASS"
@@ -52,8 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=60.0, help="Timeout per test in seconds")
     parser.add_argument("--filter", default="", help="Part of test filename")
     parser.add_argument("--list", action="store_true", help="List selected tests without running them")
-    parser.add_argument("--suite", choices=("all", "group"), default="all",
-                        help="Select all tests or the group-combat regression suite")
+    parser.add_argument("--suite", choices=("all", "group", "durability"), default="all",
+                        help="Select all tests or a regression suite")
     parser.add_argument("--check-order", action="store_true", help="Run again in reverse order")
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1],
                         help="Godot project root")
@@ -65,12 +73,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Missing project.godot: {root}", file=sys.stderr)
         return 2
     tests = discover(root, args.filter)
-    if args.suite == "group":
-        selected = group_regression_tests(root)
+    if args.suite != "all":
+        selected = regression_tests(root, args.suite)
         available = {test.name for test in discover(root, "")}
         missing = sorted(selected - available)
         if missing:
-            print("Missing group regression tests: " + ", ".join(missing), file=sys.stderr)
+            print("Missing regression tests: " + ", ".join(missing), file=sys.stderr)
             return 2
         tests = [test for test in tests if test.name in selected]
     if not tests:

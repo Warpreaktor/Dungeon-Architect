@@ -3355,7 +3355,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		if not (raw_floor is Dictionary):
 			return null
 		if raw_floor.has("map_signature"):
-			if typeof(raw_floor["map_signature"]) != TYPE_STRING or str(raw_floor["map_signature"]) != ProgressSnapshotCodec.map_signature(map_ref, version == ProgressSnapshotCodec.FORMAT_VERSION):
+			if typeof(raw_floor["map_signature"]) != TYPE_STRING or not ProgressSnapshotCodec.matches_map_signature(map_ref, str(raw_floor["map_signature"]), version == ProgressSnapshotCodec.FORMAT_VERSION):
 				return null
 		var runtime_map: DungeonMap = map_ref.copy_for_play()
 		if runtime_map == null or typeof(raw_floor.get("sliding_plates_shifted", false)) != TYPE_BOOL:

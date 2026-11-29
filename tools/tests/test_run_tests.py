@@ -40,6 +40,30 @@ class RunnerTests(unittest.TestCase):
         self.assertTrue(configured)
         self.assertTrue(configured <= discovered, sorted(configured - discovered))
 
+    def test_durability_manifest_matches_existing_tests(self):
+        root = Path(__file__).resolve().parents[2]
+        configured = run_tests.regression_tests(root, "durability")
+        discovered = {item.name for item in run_tests.discover(root, "")}
+        self.assertTrue({"test_durability_energy_adventure.gd",
+                         "test_durability_energy_playback.gd"} <= configured)
+        self.assertTrue(configured <= discovered, sorted(configured - discovered))
+
+    def test_user_data_is_isolated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "test_a.gd"
+            with patch("run_tests.subprocess.run") as execute:
+                execute.return_value.returncode = 0
+                execute.return_value.stdout = ""
+                execute.return_value.stderr = ""
+                run_tests.run_test("godot", root, path, 1)
+                first = execute.call_args.kwargs["env"]["XDG_DATA_HOME"]
+                run_tests.run_test("godot", root, path, 1)
+                second = execute.call_args.kwargs["env"]["XDG_DATA_HOME"]
+                self.assertNotEqual(first, second)
+                self.assertFalse(Path(first).exists())
+                self.assertFalse(Path(second).exists())
+
     def test_timeout_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

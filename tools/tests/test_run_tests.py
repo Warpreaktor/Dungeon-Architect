@@ -48,6 +48,13 @@ class RunnerTests(unittest.TestCase):
                          "test_durability_energy_playback.gd"} <= configured)
         self.assertTrue(configured <= discovered, sorted(configured - discovered))
 
+    def test_generation_manifest_includes_all_generation_tests(self):
+        root = Path(__file__).resolve().parents[2]
+        configured = run_tests.regression_tests(root, "generation")
+        discovered = {item.name for item in run_tests.discover(root, "dungeon_generation_")}
+        self.assertTrue(discovered <= configured, sorted(discovered - configured))
+        self.assertTrue(configured <= {item.name for item in run_tests.discover(root, "")})
+
     def test_user_data_is_isolated(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -32,6 +32,14 @@ func _run() -> void:
 	var draft := popup._draft
 	var draft_state := draft.map_data.to_dict().duplicate(true)
 	assert(not popup._create.disabled)
+	draft.map_data.terrain[0][0] = "floor"
+	popup._create.pressed.emit()
+	assert(popup.visible and popup._draft == draft and editor.map_data == source)
+	assert(DirAccess.get_files_at(storage.directory) == files)
+	assert(FileAccess.get_file_as_bytes(source_path) == source_bytes)
+	assert(editor._undo_stack == undo and editor._redo_stack == redo)
+	draft.map_data.terrain[0][0] = "wall"
+	assert(draft.map_data.to_dict() == draft_state)
 	var blocked_directory: String = storage.directory + "_blocked"
 	var blocking_file := FileAccess.open(blocked_directory, FileAccess.WRITE)
 	assert(blocking_file != null)

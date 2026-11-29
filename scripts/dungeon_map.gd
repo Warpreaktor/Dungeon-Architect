@@ -7,6 +7,7 @@ extends RefCounted
 const FORMAT_VERSION := 1
 const MAX_MONSTERS_PER_ENCOUNTER: int = MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS
 const MAX_SIZE := 256
+const DEFAULT_THEME := "stone_dungeon"
 # Пары слов образуют названия без грамматических несоответствий.
 const NAME_PLACES := [
 	"Катакомбы", "Чертоги", "Лабиринт", "Руины", "Крипта", "Склеп",
@@ -53,7 +54,7 @@ var entities: Array:
 	set(value):
 		_entities = value.duplicate()
 		_rebuild_entity_index()
-var metadata: Dictionary = {"theme": "stone_dungeon"}
+var metadata: Dictionary = {"theme": DEFAULT_THEME}
 var _monster_no_wander_cells: Dictionary = {}
 var _sliding_plates_a: Dictionary = {}
 var _sliding_plates_b: Dictionary = {}
@@ -400,7 +401,7 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity
 			_remove_entity(entity)
 	var properties: Dictionary = {}
 	if kind == "door":
-		properties = {"lock_id": "key"}
+		properties = {"lock_id": LockCatalog.normalize(str(options.get("lock_id", "key")))}
 	elif kind == "chest":
 		# Обычные сундуки и стилизованные контейнеры используют общую механику добычи.
 		var variant: String = chest_variant({"type": "chest", "properties": {"variant": str(options.get("variant", "chest"))}})
@@ -1244,7 +1245,7 @@ static func from_dict(value: Variant) -> DungeonMap:
 		if not str(result.sliding_plates_configuration(marks)["error"]).is_empty():
 			return null
 		trigger["properties"]["walls"] = marks
-	var raw_metadata: Variant = value.get("metadata", {"theme": "stone_dungeon"})
+	var raw_metadata: Variant = value.get("metadata", {"theme": DEFAULT_THEME})
 	if typeof(raw_metadata) == TYPE_DICTIONARY:
 		result.metadata = raw_metadata
 	if HeroPartyRules.from_metadata(result.metadata) == null:

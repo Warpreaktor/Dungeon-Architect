@@ -22,7 +22,7 @@ func _test_drafts() -> void:
 			var dungeon := draft.map_data
 			assert(dungeon.map_id.is_empty() and dungeon.display_name.is_empty())
 			assert(dungeon.width == size.x and dungeon.height == size.y)
-			assert(dungeon.entities.size() == 2 and dungeon.metadata["theme"] == profile.theme)
+			assert(dungeon.entities.size() >= 2 and dungeon.metadata["theme"] == profile.theme)
 			assert(draft.parameters.to_dict() == parameters.to_dict())
 			assert(draft.graph != null and draft.graph.validation_error().is_empty())
 			assert(dungeon.terrain.size() == size.y)
@@ -43,15 +43,16 @@ func _test_independence() -> void:
 	assert(first.graph != second.graph and first.graph.to_dict() == second.graph.to_dict())
 	assert(first.map_data.to_dict() == second.map_data.to_dict())
 	assert(first.parameters.create_rng().randi() == second.parameters.create_rng().randi())
+	var entity_count := first.map_data.entities.size()
 	var cell := first.area_centers[0]
 	assert(first.map_data.set_terrain(cell.x, cell.y, "wall"))
 	first.map_data.metadata["theme"] = "changed"
-	assert(second.map_data.get_terrain(cell.x, cell.y) == "floor" and second.map_data.entities.size() == 2)
+	assert(second.map_data.get_terrain(cell.x, cell.y) == "floor" and second.map_data.entities.size() == entity_count)
 	assert(second.map_data.metadata["theme"] == original_metadata["settings"]["theme"])
 	assert(parameters.to_dict() == original_metadata)
 	assert(randi() == expected)
-	assert(first.map_data.entities.size() == 1)
-	assert(second.map_data.entities.size() == 2)
+	assert(first.map_data.entities.size() == entity_count - 1)
+	assert(second.map_data.entities.size() == entity_count)
 	var reference: WeakRef = weakref(first)
 	var map_reference: WeakRef = weakref(first.map_data)
 	var graph_reference: WeakRef = weakref(first.graph)

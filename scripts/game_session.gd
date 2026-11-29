@@ -2411,7 +2411,7 @@ func resolve_pending_trap_choice(choice: String, actor_index: int = -1) -> bool:
 	if entity.is_empty() or entity.get("id") != pending["entity_id"] or is_trap_disarmed(entity) or not can_enter(cell):
 		return false
 	var door: Dictionary = _find_active_entity(cell, "door")
-	if not door.is_empty() and int(carried_items.get(LockCatalog.required_key(door), 0)) <= 0:
+	if not door.is_empty() and not LockCatalog.can_open(door, carried_items):
 		return false
 	var trap: TrapDefinition = TrapCatalog.from_door(entity) if kind == "door" else TrapCatalog.from_entity(entity)
 	if trap == null:
@@ -2460,7 +2460,7 @@ func resolve_pending_door_trap() -> bool:
 	pending_interaction = null
 	_discard_message_event("door_trap", door_id)
 	var door: Dictionary = _find_active_entity(cell, "door")
-	if door.is_empty() or str(door.get("id", "")) != door_id or not can_enter(cell) or int(carried_items.get(LockCatalog.required_key(door), 0)) <= 0:
+	if door.is_empty() or str(door.get("id", "")) != door_id or not can_enter(cell) or not LockCatalog.can_open(door, carried_items):
 		return false
 	var trap: TrapDefinition = TrapCatalog.from_door(door)
 	if trap != null and not is_trap_disarmed(door):
@@ -2551,7 +2551,7 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 	var door_trap: TrapDefinition = null
 	if not door.is_empty():
 		required_key = LockCatalog.required_key(door)
-		if int(carried_items.get(required_key, 0)) <= 0:
+		if not LockCatalog.can_open(door, carried_items):
 			last_event_message = "Дверь заперта. Нужен %s ключ." % LockCatalog.label(required_key).to_lower()
 			return false
 		door_trap = TrapCatalog.from_door(door)
@@ -2583,10 +2583,11 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 				"icon_type": "trap", "icon_id": door_trap.trap_id
 			})
 			return false
-		_remove_carried_item(required_key, 1)
+		if required_key != LockCatalog.UNLOCKED:
+			_remove_carried_item(required_key, 1)
 		opened_door_id = str(door["id"])
 		removed_entities[opened_door_id] = true
-		last_event_message = "Ключ использован. Дверь открыта!"
+		last_event_message = "Дверь открыта!" if required_key == LockCatalog.UNLOCKED else "Ключ использован. Дверь открыта!"
 
 	if absi(dx) + absi(dy) == 1:
 		var hidden_trap: Dictionary = _floor_trap_at(target)

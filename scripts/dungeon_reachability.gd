@@ -112,7 +112,7 @@ static func _flood(map_data: DungeonMap, start: Vector2i, opened: Dictionary, en
 			var blocked := false
 			for entity in entities_by_cell.get(target, []):
 				var kind: String = str(entity["type"])
-				if kind == "door" and not opened.has(str(entity["id"])):
+				if kind == "door" and LockCatalog.required_key(entity) != LockCatalog.UNLOCKED and not opened.has(str(entity["id"])):
 					doors[str(entity["id"])] = entity
 					blocked = true
 				if kind == "monster" and not with_conditions:

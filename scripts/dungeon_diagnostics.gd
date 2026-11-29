@@ -61,7 +61,7 @@ static func analyze(map_data: DungeonMap, result: Dictionary) -> Array[Dictionar
 	var reported_locks: Dictionary = {}
 	for door in doors:
 		var needed: String = LockCatalog.required_key(door)
-		if reported_locks.has(needed):
+		if needed == LockCatalog.UNLOCKED or reported_locks.has(needed):
 			continue
 		reported_locks[needed] = true
 		var sources: Array = keys.get(needed, [])

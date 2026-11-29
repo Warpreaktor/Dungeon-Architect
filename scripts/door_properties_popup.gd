@@ -48,6 +48,8 @@ func _ready() -> void:
 		var item: ItemDefinition = ItemCatalog.get_item(lock_id)
 		_selector.add_icon_item(item.icon, LockCatalog.label(lock_id))
 		_selector.set_item_metadata(_selector.item_count - 1, lock_id)
+	_selector.add_item(LockCatalog.label(LockCatalog.UNLOCKED))
+	_selector.set_item_metadata(_selector.item_count - 1, LockCatalog.UNLOCKED)
 	fields.add_child(_selector)
 
 	fields.add_child(HSeparator.new())

@@ -20,6 +20,7 @@ extends Resource
 @export_range(0.0, 1.0) var bypass_chance: float
 @export_range(0.0, 1.0) var loop_chance: float
 @export var route_detours: bool
+@export_range(0.0, 1.0) var door_chance: float
 @export var secret_area_count: int
 @export var theme: String
 
@@ -37,12 +38,12 @@ func validation_error() -> String:
 		return "invalid_corridor_settings"
 	if corridor_bend_depth < 0 or corridor_bend_depth > DungeonMap.MAX_SIZE or (corridor_bend_depth > 0 and corridor_min_length < 3):
 		return "invalid_corridor_bend_depth"
-	for chance: float in [room_density, corridor_winding, branch_chance, dead_end_chance, bypass_chance, loop_chance]:
+	for chance: float in [room_density, corridor_winding, branch_chance, dead_end_chance, bypass_chance, loop_chance, door_chance]:
 		if not is_finite(chance) or chance < 0.0 or chance > 1.0:
 			return "invalid_probability"
 	if secret_area_count < 0 or secret_area_count > (minimum_size - 2) * (minimum_size - 2) - 2:
 		return "invalid_secret_count"
-	if not ResourceCatalog.is_valid_id(theme):
+	if theme != DungeonMap.DEFAULT_THEME:
 		return "invalid_theme"
 	return ""
 
@@ -68,6 +69,7 @@ func settings_for(size: Vector2i) -> Dictionary:
 		"bypass_chance": bypass_chance,
 		"loop_chance": loop_chance,
 		"route_detours": route_detours,
+		"door_chance": door_chance,
 		"secret_area_count": secret_area_count,
 		"theme": theme
 	}

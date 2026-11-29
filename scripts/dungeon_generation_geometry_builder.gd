@@ -101,6 +101,8 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 	var exit := centers[graph.exit_id]
 	if not dungeon.place_entity("player_spawn", entrance.x, entrance.y, {}, "ent_generated_spawn") or not dungeon.place_entity("stairs_down", exit.x, exit.y, {}, "ent_generated_exit"):
 		return {"ok": false, "error": "invalid_generated_endpoints"}
+	if not _place_doors(dungeon, graph, paths, rooms, draft.parameters.create_rng(), settings["door_chance"]):
+		return {"ok": false, "error": "invalid_generated_door"}
 	var reachable: Dictionary = DungeonReachability.analyze(dungeon)["reachable"]
 	for area in graph.areas:
 		if reachable.has(centers[area["id"]]) == (area["kind"] == "secret"):
@@ -110,6 +112,28 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 	draft.secret_gates = secret_gates
 	draft.corridor_paths = paths
 	return {"ok": true}
+
+
+static func _place_doors(dungeon: DungeonMap, graph: DungeonGenerationGraph, paths: Array[PackedVector2Array], rooms: Array[Rect2i], rng: RandomNumberGenerator, chance: float) -> bool:
+	if chance <= 0.0:
+		return true
+	for index in range(paths.size()):
+		var edge := graph.transitions[index]
+		if edge["kind"] == "secret" or rng.randf() >= chance:
+			continue
+		var candidates: Array[Vector2i] = []
+		for point in paths[index]:
+			var cell := Vector2i(point)
+			if rooms[edge["from"]].has_point(cell) or rooms[edge["to"]].has_point(cell):
+				continue
+			if dungeon.narrow_passage_axis(cell) != Vector2i.ZERO and dungeon.entities_at(cell.x, cell.y).is_empty():
+				candidates.append(cell)
+		if candidates.is_empty():
+			continue
+		var cell := candidates[rng.randi_range(0, candidates.size() - 1)]
+		if not dungeon.place_entity("door", cell.x, cell.y, {"lock_id": LockCatalog.UNLOCKED}, "ent_generated_door_%d" % index):
+			return false
+	return true
 
 
 static func _validate_cycle_paths(graph: DungeonGenerationGraph, paths: Array[PackedVector2Array], columns: Array[Vector2i], rows: Array[Vector2i], gap: int) -> bool:

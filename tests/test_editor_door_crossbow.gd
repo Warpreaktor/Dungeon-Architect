@@ -126,6 +126,23 @@ func _run() -> void:
 	var restored: DungeonMap = DungeonMap.from_dict(JSON.parse_string(configured_json))
 	assert(restored != null)
 	assert(JSON.stringify(restored.to_dict()) == configured_json)
+	editor.call("_on_door_tapped", first_id)
+	var selector: OptionButton = popup.get("_selector")
+	for index in range(selector.item_count):
+		if selector.get_item_metadata(index) == LockCatalog.UNLOCKED:
+			selector.select(index)
+			break
+	assert(selector.get_selected_metadata() == LockCatalog.UNLOCKED)
+	popup.call("_save")
+	assert(LockCatalog.required_key(_door_at(map, 2, 2)) == LockCatalog.UNLOCKED)
+	assert(DungeonMap.door_trap_id(_door_at(map, 2, 2)) == "door_crossbow")
+	editor.call("_undo_edit")
+	assert(LockCatalog.required_key(_door_at(map, 2, 2)) == "key")
+	editor.call("_redo_edit")
+	assert(LockCatalog.required_key(_door_at(map, 2, 2)) == LockCatalog.UNLOCKED)
+	editor.call("_on_door_tapped", first_id)
+	assert(selector.get_selected_metadata() == LockCatalog.UNLOCKED)
+	popup.hide()
 	editor.queue_free()
 	await process_frame
 	storage.cleanup()

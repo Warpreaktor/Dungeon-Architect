@@ -60,6 +60,7 @@ func _check_alternatives(draft: DungeonGenerationDraft) -> Vector2i:
 		for other in range(draft.corridor_paths.size()):
 			if other != index:
 				assert(not draft.corridor_paths[other].has(Vector2(cut)))
+		var had_entity := not dungeon.entities_at(cut.x, cut.y).is_empty()
 		assert(dungeon.set_terrain(cut.x, cut.y, "wall"))
 		var reachable: Dictionary = DungeonReachability.analyze(dungeon)["reachable"]
 		var can_exit := reachable.has(draft.area_centers[draft.graph.exit_id])
@@ -73,6 +74,8 @@ func _check_alternatives(draft: DungeonGenerationDraft) -> Vector2i:
 					assert(reachable.has(draft.area_centers[area["id"]]))
 			cycles += 1
 		assert(dungeon.set_terrain(cut.x, cut.y, "floor"))
+		if had_entity:
+			dungeon.entities = original["entities"].duplicate(true)
 	assert(cycles == _cycle_count(draft) and dungeon.to_dict() == original)
 	return Vector2i(cycles, bypassed)
 

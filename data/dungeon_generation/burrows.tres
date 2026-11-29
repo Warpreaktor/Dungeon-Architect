@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Норы"
 strategy_id = "burrows"
-algorithm_version = 2
+algorithm_version = 3
 default_size = Vector2i(32, 32)
 minimum_size = 12
 room_shape = "irregular"
@@ -21,5 +21,6 @@ branch_chance = 0.8
 dead_end_chance = 0.65
 bypass_chance = 0.08
 loop_chance = 0.06
+door_chance = 0.1
 secret_area_count = 0
 theme = "stone_dungeon"

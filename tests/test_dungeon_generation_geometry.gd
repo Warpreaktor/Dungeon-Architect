@@ -33,11 +33,14 @@ func _check_geometry(draft: DungeonGenerationDraft) -> void:
 	var dungeon := draft.map_data
 	var graph := draft.graph
 	assert(dungeon.map_id.is_empty() and dungeon.display_name.is_empty())
-	assert(dungeon.entities.size() == 2)
+	assert(dungeon.entities.size() >= 2)
 	assert(dungeon.find_entity_position("player_spawn") == draft.area_centers[graph.entrance_id])
 	assert(dungeon.find_entity_position("stairs_down") == draft.area_centers[graph.exit_id])
 	for entity in dungeon.entities:
 		assert(dungeon.get_terrain(entity["x"], entity["y"]) == "floor")
+		if entity["type"] == "door":
+			assert(LockCatalog.required_key(entity) == LockCatalog.UNLOCKED)
+			assert(dungeon.narrow_passage_axis(Vector2i(entity["x"], entity["y"])) != Vector2i.ZERO)
 		if entity["type"] == "stairs_down":
 			assert(DungeonMap.exit_target_id(entity).is_empty())
 	for x in range(dungeon.width):

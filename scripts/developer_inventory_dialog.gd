@@ -23,6 +23,13 @@ var _bag_slots: Array[InventoryGridSlot] = []
 var _workspace: BoxContainer
 var _right: BoxContainer
 var _constructor: VBoxContainer
+var _mode_label: Label
+var _new_template_button: Button
+var _create_equip_button: Button
+var _roll_button: Button
+var _affix_count: Label
+var _editing_instance_id: String = ""
+var _draft_rng := RandomNumberGenerator.new()
 var _item_icon: TextureRect
 var _item_title: Label
 var _item_description: Label
@@ -42,6 +49,16 @@ var _item_id: String = ""
 var _bag_cell_size: float = 42.0
 var _updating: bool = false
 var _layout_pending: bool = false
+var _drag_highlight_data: Dictionary = {}
+var _touch_source: Dictionary = {}
+var _touch_index: int = -1
+var _touch_origin: Vector2
+var _touch_started_at: int = 0
+var _last_tap: Dictionary = {}
+var _last_tap_at: int = 0
+var _touch_dragging: bool = false
+var _touch_consumes_mouse: bool = false
+var _touch_preview: TextureRect
 
 
 func _ready() -> void:
@@ -71,6 +88,8 @@ func _ready() -> void:
 	left.add_child(_mannequin)
 	_mannequin.slot_selected.connect(_select_equipment)
 	_mannequin.item_transferred.connect(_transfer_item)
+	for slot in _mannequin.slots.values():
+		slot.drop_validator = _can_transfer_item
 	left.add_child(_caption("Общий рюкзак"))
 	_bag_grid = GridContainer.new()
 	_bag_grid.columns = 6
@@ -104,9 +123,14 @@ func _ready() -> void:
 	_catalog.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_catalog.item_selected.connect(_on_item_selected)
 	_catalog.item_clicked.connect(_on_catalog_clicked)
+	_catalog.item_activated.connect(_double_click_catalog)
+	_catalog.set_drag_forwarding(_catalog_drag_data, Callable(), Callable())
 	catalog_panel.add_child(_catalog)
 	_constructor = _column(_right)
-	_constructor.add_child(_caption("Предмет"))
+	_mode_label = _caption("Новый предмет")
+	_constructor.add_child(_mode_label)
+	_new_template_button = _action("Создать новый экземпляр", _new_template)
+	_constructor.add_child(_new_template_button)
 	var heading := HBoxContainer.new()
 	_constructor.add_child(heading)
 	_item_icon = TextureRect.new()
@@ -128,25 +152,34 @@ func _ready() -> void:
 	_quantity.min_value = 1
 	_quantity.max_value = 999
 	_quantity.value = 1
+	_quantity.value_changed.connect(func(_value: float): _refresh_draft_preview())
 	_quantity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	number_row.add_child(_quantity)
 	_constructor.add_child(_caption("Качество"))
 	_quality_selector = OptionButton.new()
+	_quality_selector.item_selected.connect(func(_index: int): _refresh_draft_preview())
 	_constructor.add_child(_quality_selector)
 	_constructor.add_child(_caption("Редкость"))
 	_rarity_selector = OptionButton.new()
 	_rarity_selector.item_selected.connect(_on_rarity_selected)
 	_constructor.add_child(_rarity_selector)
 	_constructor.add_child(_caption("Магические свойства"))
+	_affix_count = _caption("")
+	_constructor.add_child(_affix_count)
+	_roll_button = _action("Случайные свойства", _roll_properties)
+	_constructor.add_child(_roll_button)
 	_affix_list = VBoxContainer.new()
 	_constructor.add_child(_affix_list)
 	_add_button = _action("Добавить в рюкзак", _add_item)
-	_apply_button = _action("Изменить выбранное", _apply_properties)
+	_apply_button = _action("Применить изменения", _apply_properties)
+	_create_equip_button = _action("Создать и экипировать", _create_and_equip)
 	_constructor.add_child(_add_button)
+	_constructor.add_child(_create_equip_button)
 	_constructor.add_child(_apply_button)
 	_feedback = _caption("")
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_constructor.add_child(_feedback)
+	_draft_rng.randomize()
 	_fill_quality_choices()
 	_fill_rarity_choices()
 	_fill_item_choices()
@@ -154,6 +187,8 @@ func _ready() -> void:
 	_update_selection_visuals()
 	size_changed.connect(_queue_layout)
 	visibility_changed.connect(_on_visibility_changed)
+	set_process(false)
+	set_process_input(false)
 
 
 func _column(parent: Control) -> VBoxContainer:
@@ -194,16 +229,23 @@ func open_for(session: GameSession) -> void:
 	_previous_member = session.inventory_member
 	_session.inventory_member = session.party[0]
 	_selection.clear()
+	_editing_instance_id = ""
 	_rebuild_heroes()
 	_feedback.text = ""
+	_new_template()
 	_refresh_locations()
 	var bounds := get_parent().get_viewport().get_visible_rect().size
 	popup_centered_clamped(Vector2i(bounds * 0.94), 0.96)
 	_queue_layout()
+	set_process(true)
+	set_process_input(true)
 
 
 func _on_visibility_changed() -> void:
 	if not visible and _session != null:
+		_cancel_workshop_drag()
+		set_process(false)
+		set_process_input(false)
 		_session.inventory_member = _previous_member
 		_mannequin.clear_session()
 		for slot in _bag_slots:
@@ -357,6 +399,8 @@ func _on_catalog_query_changed(_query: String) -> void:
 
 
 func _refresh_catalog() -> void:
+	_cancel_touch_drag()
+	_last_tap.clear()
 	_catalog_filter_pending = false
 	var items := _catalog_model.matching(_catalog_category, _catalog_weapon_kind, _catalog_search.text)
 	WorkshopItemCatalog.sort_items(items, _catalog_sort_field)
@@ -424,9 +468,10 @@ func _selected_location() -> Dictionary:
 	return {"kind": kind, "slot": slot, "item_id": item_id, "instance_id": instance_id}
 
 
-func _refresh_locations(preferred_id: String = "") -> void:
+func _refresh_locations(preferred_id: String = "", preferred_bag_index: int = -1) -> void:
 	if _session == null:
 		return
+	var was_editing := not _selection.is_empty() or not _editing_instance_id.is_empty()
 	_selection.clear()
 	var bag := _session.inventory_slot_ids()
 	while _bag_slots.size() > bag.size():
@@ -439,13 +484,14 @@ func _refresh_locations(preferred_id: String = "") -> void:
 		slot.activated.connect(_select_bag)
 		slot.double_activated.connect(_double_click_bag)
 		slot.transferred.connect(_transfer_item)
+		slot.drop_validator = _can_transfer_item
 		_bag_slots.append(slot)
 	for index in bag.size():
 		var item := ItemCatalog.get_item(bag[index])
 		var instance_id := _session.inventory_instance_id(index)
 		_bag_slots[index].configure(index, item, _session.inventory_slot_quantity(index), false, _bag_cell_size, _session)
 		_bag_slots[index].tooltip_text = item.display_name + "\n" + item.get_description(_session.item_instance(instance_id)) if item != null else ""
-		if not preferred_id.is_empty() and instance_id == preferred_id:
+		if (not preferred_id.is_empty() and instance_id == preferred_id) or (preferred_bag_index == index and not bag[index].is_empty()):
 			_selection = {"kind": "bag", "slot": index}
 	_mannequin.show_hero(_session)
 	for id in EquipmentSlotRules.SLOT_IDS:
@@ -455,13 +501,17 @@ func _refresh_locations(preferred_id: String = "") -> void:
 		slot.tooltip_text = item.display_name + "\n" + item.get_description(_session.item_instance(instance_id)) if item != null else str(EquipmentSlotRules.LABELS[id])
 		if not preferred_id.is_empty() and instance_id == preferred_id:
 			_selection = {"kind": "equipment", "slot": id}
-	_show_selected_item()
+	if was_editing and _selection.is_empty():
+		_new_template()
+	else:
+		_show_selected_item()
 	_queue_layout()
 
 
 func _on_hero_selected(index: int) -> void:
 	if _session == null or index < 0 or index >= _session.party.size():
 		return
+	_cancel_workshop_drag()
 	_session.inventory_member = _session.party[index]
 	_rebuild_heroes()
 	_refresh_locations()
@@ -482,14 +532,229 @@ func _double_click_bag(index: int) -> void:
 	_equip_selected()
 
 
-func _transfer_item(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> void:
+func _catalog_payload(index: int) -> Dictionary:
+	if _session == null or index < 0 or index >= _catalog.item_count:
+		return {}
+	_on_item_selected(index)
+	var item := _selected_item()
+	if item == null:
+		return {}
+	var options := _magic_options(item)
+	if _is_equipment(item) and options.is_empty():
+		return {}
+	return {"item_id": item.item_id, "quantity": int(_quantity.value) if item.stackable else 1, "options": options}
+
+
+func _catalog_drag_data(at: Vector2) -> Variant:
+	var payload := _catalog_payload(_catalog.get_item_at_position(at, true))
+	if payload.is_empty():
+		return null
+	var preview := _make_drag_preview(str(payload["item_id"]))
+	_catalog.set_drag_preview(preview)
+	return {"kind": "catalog", "slot": payload}
+
+
+func _make_drag_preview(item_id: String) -> TextureRect:
+	var preview := TextureRect.new()
+	var item := ItemCatalog.get_item(item_id)
+	preview.texture = item.icon if item != null else null
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	preview.custom_minimum_size = Vector2(56, 56)
+	preview.size = preview.custom_minimum_size
+	return preview
+
+
+func _double_click_catalog(index: int) -> void:
+	var payload := _catalog_payload(index)
+	if payload.is_empty():
+		return
+	var item := ItemCatalog.get_item(str(payload["item_id"]))
+	if _is_equipment(item):
+		var destination := _session.developer_equipment_destination(item)
+		if not destination.is_empty():
+			_transfer_item("catalog", payload, "equipment", destination)
+	elif not _add_button.disabled:
+		var result := _session.developer_add_item(item.item_id, int(payload["quantity"]))
+		if int(result.get("received", 0)) > 0:
+			loadout_changed.emit()
+			_refresh_locations()
+
+
+func _can_transfer_item(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> bool:
 	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test:
+		return false
+	if from_kind == "catalog":
+		if not from_slot is Dictionary:
+			return false
+		return _session.developer_can_create_at(str(from_slot.get("item_id", "")), from_slot.get("options", {}), int(from_slot.get("quantity", 0)), to_kind, to_slot)
+	return _session.can_transfer_inventory_item(from_kind, from_slot, to_kind, to_slot)
+
+
+func _transfer_item(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> void:
+	if not _can_transfer_item(from_kind, from_slot, to_kind, to_slot):
+		return
+	if from_kind == "catalog":
+		var result := _session.developer_create_at(str(from_slot["item_id"]), from_slot["options"], int(from_slot["quantity"]), to_kind, to_slot)
+		if result.is_empty():
+			return
+		loadout_changed.emit()
+		_refresh_locations()
 		return
 	var instance_id := _session.inventory_instance_id(int(from_slot)) if from_kind == "bag" else _session.equipment_instance_id(str(from_slot))
 	if not _session.transfer_inventory_item(from_kind, from_slot, to_kind, to_slot):
 		return
 	loadout_changed.emit()
-	_refresh_locations(instance_id)
+	_refresh_locations(instance_id, int(to_slot) if to_kind == "bag" else -1)
+
+
+func _process(_delta: float) -> void:
+	var data: Variant = get_viewport().gui_get_drag_data() if get_viewport().gui_is_dragging() else null
+	if _touch_dragging:
+		data = _touch_source
+	var next: Dictionary = data if data is Dictionary and data.has("kind") and data.has("slot") else {}
+	if next != _drag_highlight_data:
+		_drag_highlight_data = next.duplicate(true)
+		_update_drag_highlights(next)
+
+
+func _update_drag_highlights(data: Dictionary) -> void:
+	for slot in _bag_slots:
+		slot.set_drag_drop_state(1 if not data.is_empty() and _can_transfer_item(str(data["kind"]), data["slot"], "bag", slot.slot_index) else 0, "workshop")
+	for id in _mannequin.slots:
+		var slot: EquipmentSlotControl = _mannequin.slots[id]
+		slot.set_drag_drop_state(1 if not data.is_empty() and _can_transfer_item(str(data["kind"]), data["slot"], "equipment", id) else 0, "workshop")
+
+
+func _visible_at(control: Control, point: Vector2) -> bool:
+	if not control.is_visible_in_tree() or not control.get_global_rect().has_point(point):
+		return false
+	var ancestor := control.get_parent()
+	while ancestor is Control:
+		if ancestor.clip_contents and not ancestor.get_global_rect().has_point(point):
+			return false
+		ancestor = ancestor.get_parent()
+	return true
+
+
+func _slot_at(point: Vector2) -> Dictionary:
+	for slot in _bag_slots:
+		if _visible_at(slot, point):
+			return {"kind": "bag", "slot": slot.slot_index}
+	for id in _mannequin.slots:
+		if _visible_at(_mannequin.slots[id], point):
+			return {"kind": "equipment", "slot": id}
+	return {}
+
+
+func _touch_source_at(point: Vector2) -> Dictionary:
+	var location := _slot_at(point)
+	if not location.is_empty():
+		var id := _session.inventory_slot_ids()[int(location["slot"])] if location["kind"] == "bag" else _session.equipment_item_id(str(location["slot"]))
+		return location if not id.is_empty() else {}
+	if _visible_at(_catalog, point):
+		var index := _catalog.get_item_at_position(point - _catalog.global_position, true)
+		if index >= 0:
+			return {"kind": "catalog", "slot": index}
+	return {}
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or _session == null:
+		return
+	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		if event.pressed:
+			_touch_consumes_mouse = not _touch_source_at(event.position).is_empty()
+		if _touch_consumes_mouse:
+			if not event.pressed:
+				_touch_consumes_mouse = false
+			set_input_as_handled()
+			return
+	if event is InputEventScreenTouch:
+		if event.pressed and _touch_index < 0:
+			_touch_source = _touch_source_at(event.position)
+			if not _touch_source.is_empty():
+				_touch_index = event.index
+				_touch_origin = event.position
+				_touch_started_at = Time.get_ticks_msec()
+		elif not event.pressed and event.index == _touch_index:
+			if _touch_dragging and not event.canceled:
+				var dest := _slot_at(event.position)
+				if not dest.is_empty():
+					_transfer_item(str(_touch_source["kind"]), _touch_source["slot"], str(dest["kind"]), dest["slot"])
+				set_input_as_handled()
+			elif not event.canceled and event.position.distance_to(_touch_origin) < 16.0:
+				var tap := _touch_source_at(event.position)
+				if tap == _touch_source:
+					var now := Time.get_ticks_msec()
+					if tap == _last_tap and now - _last_tap_at <= 350:
+						if tap["kind"] == "catalog":
+							_double_click_catalog(int(tap["slot"]))
+						elif tap["kind"] == "bag":
+							_double_click_bag(int(tap["slot"]))
+						_last_tap.clear()
+					else:
+						match tap["kind"]:
+							"catalog": _on_item_selected(int(tap["slot"]))
+							"bag": _select_bag(int(tap["slot"]))
+							"equipment": _select_equipment(str(tap["slot"]))
+						_last_tap = tap
+						_last_tap_at = now
+			_cancel_touch_drag()
+	elif event is InputEventScreenDrag and event.index == _touch_index:
+		if not _touch_dragging and event.position.distance_to(_touch_origin) > 16.0:
+			if Time.get_ticks_msec() - _touch_started_at < 180:
+				_cancel_touch_drag()
+				return
+			var item_id := ""
+			match _touch_source["kind"]:
+				"catalog":
+					var payload := _catalog_payload(int(_touch_source["slot"]))
+					if payload.is_empty():
+						_cancel_touch_drag()
+						return
+					_touch_source["slot"] = payload
+					item_id = str(payload["item_id"])
+				"bag":
+					item_id = _session.inventory_slot_ids()[int(_touch_source["slot"])]
+				"equipment":
+					item_id = _session.equipment_item_id(str(_touch_source["slot"]))
+			if gui_is_dragging():
+				gui_cancel_drag()
+			for slot in _bag_slots:
+				slot.cancel_gesture()
+			_touch_dragging = true
+			_last_tap.clear()
+			_touch_preview = _make_drag_preview(item_id)
+			add_child(_touch_preview)
+		if _touch_dragging:
+			_touch_preview.position = event.position + Vector2(20, -70)
+			set_input_as_handled()
+
+
+func _cancel_touch_drag() -> void:
+	_touch_index = -1
+	_touch_source.clear()
+	_touch_dragging = false
+	if not _drag_highlight_data.is_empty():
+		_drag_highlight_data.clear()
+		_update_drag_highlights({})
+	if _touch_preview != null:
+		_touch_preview.queue_free()
+		_touch_preview = null
+
+
+func _cancel_workshop_drag() -> void:
+	_cancel_touch_drag()
+	_last_tap.clear()
+	_touch_consumes_mouse = false
+	if gui_is_dragging():
+		gui_cancel_drag()
+	_drag_highlight_data.clear()
+	_update_drag_highlights({})
+	for slot in _bag_slots:
+		slot.cancel_gesture()
 
 
 func _update_selection_visuals() -> void:
@@ -499,33 +764,29 @@ func _update_selection_visuals() -> void:
 		slot.set_selected(kind == "bag" and slot.slot_index == int(location.get("slot", -1)))
 	_mannequin.set_selected_slot(str(location["slot"]) if kind == "equipment" else "")
 	_equip_button.disabled = kind != "bag" or _session.preferred_equipment_slot(int(location["slot"])).is_empty()
-	_unequip_button.disabled = kind != "equipment"
+	_unequip_button.disabled = kind != "equipment" or _session.inventory_slot_ids().find("") < 0
 	_remove_button.disabled = kind != "bag"
-	_apply_button.disabled = str(location.get("instance_id", "")).is_empty()
-	_add_button.disabled = not location.is_empty() or _selected_item() == null
+	_refresh_draft_preview()
 
 
 func _show_selected_item() -> void:
 	var location := _selected_location()
 	if location.is_empty():
+		var was_editing := not _selection.is_empty() or not _editing_instance_id.is_empty()
 		_selection.clear()
-		for i in _catalog.item_count:
-			if str(_catalog.get_item_metadata(i)) == _item_id:
-				_on_item_selected(i)
-				return
-		_update_selection_visuals()
-		_update_affixes()
+		if was_editing:
+			_new_template()
+		else:
+			_update_selection_visuals()
 		return
 	_updating = true
 	_item_id = str(location["item_id"])
+	_editing_instance_id = str(location["instance_id"])
+	_quantity.value = _session.inventory_slot_quantity(int(location["slot"])) if location["kind"] == "bag" else 1
 	_catalog.deselect_all()
-	var instance: ItemInstance = _session.item_instance(str(location["instance_id"]))
-	if instance != null:
-		_select_metadata(_quality_selector, instance.quality_id)
-		_select_metadata(_rarity_selector, instance.rarity)
-	else:
-		_select_metadata(_quality_selector, ItemMagicCatalog.RULES.default_quality_id)
-		_select_metadata(_rarity_selector, ItemInstance.Rarity.COMMON)
+	var instance := _session.item_instance(_editing_instance_id)
+	_select_metadata(_quality_selector, instance.quality_id if instance != null else ItemMagicCatalog.RULES.default_quality_id)
+	_select_metadata(_rarity_selector, instance.rarity if instance != null else ItemInstance.Rarity.COMMON)
 	_updating = false
 	_update_affixes(instance)
 	_update_selection_visuals()
@@ -541,133 +802,234 @@ func _select_metadata(control: OptionButton, value: Variant) -> void:
 func _on_item_selected(index: int) -> void:
 	if _updating or index < 0 or index >= _catalog.item_count:
 		return
+	var id := str(_catalog.get_item_metadata(index))
+	if id == _item_id and _selection.is_empty() and _editing_instance_id.is_empty():
+		return
+	_item_id = id
+	_new_template()
+
+
+func _new_template() -> void:
+	_updating = true
 	_selection.clear()
-	_catalog.select(index)
-	_catalog.ensure_current_is_visible.call_deferred()
-	_item_id = str(_catalog.get_item_metadata(index))
+	_editing_instance_id = ""
+	_catalog.deselect_all()
+	for index in _catalog.item_count:
+		if str(_catalog.get_item_metadata(index)) == _item_id:
+			_catalog.select(index)
+			_catalog.ensure_current_is_visible.call_deferred()
+			break
 	_quantity.value = 1
-	_update_selection_visuals()
 	_select_metadata(_quality_selector, ItemMagicCatalog.RULES.default_quality_id)
 	_select_metadata(_rarity_selector, ItemInstance.Rarity.COMMON)
+	_updating = false
 	_update_affixes()
+	_update_selection_visuals()
 
 
 func _on_rarity_selected(_index: int) -> void:
 	if not _updating:
-		_update_affixes()
+		var draft := _draft_instance()
+		_update_affixes(draft)
+
+
+func _is_equipment(item: ItemDefinition) -> bool:
+	return item != null and item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable
 
 
 func _update_affixes(instance: ItemInstance = null) -> void:
+	_updating = true
 	for child in _affix_list.get_children():
 		_affix_list.remove_child(child)
 		child.queue_free()
 	_affix_controls.clear()
-	_queue_layout()
-	var item: ItemDefinition = _selected_item()
-	_item_icon.texture = item.icon if item != null else null
-	_item_title.text = ItemMagicCatalog.display_name(item, instance)
-	_item_title.modulate = ItemMagicCatalog.display_color(instance) if instance != null else Color.WHITE
-	_item_description.text = item.get_description(instance) if item != null else ""
-	var equipment: bool = item != null and item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable
+	var item := _selected_item()
+	var equipment := _is_equipment(item)
 	_quality_selector.disabled = not equipment
 	_rarity_selector.disabled = not equipment
 	_quantity.editable = item != null and item.stackable and _selection.is_empty()
-	if not equipment:
-		return
-	var rarity: ItemRarityDefinition = ItemMagicCatalog.rarity(int(_rarity_selector.get_selected_metadata()))
-	if rarity == null or rarity.maximum_affixes == 0:
-		return
-	for entry in ItemMagicCatalog.RULES.affixes:
-		if entry == null or not entry.accepts(item) or not ItemMagicCatalog.modifier_is_valid(item, entry.stat_id):
+	for index in _quality_selector.item_count:
+		var quality := ItemMagicCatalog.quality(str(_quality_selector.get_item_metadata(index)))
+		_quality_selector.set_item_disabled(index, not equipment or quality == null or not quality.accepts(item))
+	for index in _rarity_selector.item_count:
+		var rarity_choice := ItemMagicCatalog.rarity(int(_rarity_selector.get_item_metadata(index)))
+		_rarity_selector.set_item_disabled(index, not equipment or rarity_choice == null or not rarity_choice.accepts(item) or ItemMagicCatalog.compatible_affixes(item).size() < rarity_choice.minimum_affixes)
+	for control in [_quality_selector, _rarity_selector]:
+		if equipment and control.is_item_disabled(control.selected):
+			for index in control.item_count:
+				if not control.is_item_disabled(index):
+					control.select(index)
+					break
+	var rarity := ItemMagicCatalog.rarity(int(_rarity_selector.get_selected_metadata()))
+	if equipment and rarity != null and rarity.maximum_affixes > 0:
+		var values := _affix_values(instance)
+		for entry: ItemAffixDefinition in ItemMagicCatalog.compatible_affixes(item):
+			var line := HBoxContainer.new()
+			_affix_list.add_child(line)
+			var toggle := CheckBox.new()
+			toggle.text = entry.display_name
+			toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.add_child(toggle)
+			var value := SpinBox.new()
+			value.min_value = mini(entry.minimum_value, entry.maximum_value)
+			value.max_value = maxi(entry.minimum_value, entry.maximum_value)
+			value.value = int(values.get(entry.affix_id, value.min_value))
+			value.custom_minimum_size.x = 95
+			line.add_child(value)
+			var enabled := values.has(entry.affix_id)
+			toggle.set_pressed_no_signal(enabled)
+			value.editable = enabled
+			_affix_controls[entry.affix_id] = {"check": toggle, "value": value, "definition": entry}
+			toggle.toggled.connect(func(pressed: bool):
+				value.editable = pressed
+				_refresh_draft_preview())
+			value.value_changed.connect(func(_number: float): _refresh_draft_preview())
+	_updating = false
+	_refresh_draft_preview()
+	_queue_layout()
+
+
+func _affix_values(instance: ItemInstance) -> Dictionary:
+	var values: Dictionary = {}
+	if instance == null:
+		return values
+	var remaining := instance.modifiers.duplicate()
+	for id in instance.affix_ids:
+		var entry := ItemMagicCatalog.affix(id)
+		if entry == null:
 			continue
-		var line := HBoxContainer.new()
-		_affix_list.add_child(line)
-		var toggle := CheckBox.new()
-		toggle.text = entry.display_name
-		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(toggle)
-		var value := SpinBox.new()
-		value.min_value = mini(entry.minimum_value, entry.maximum_value)
-		value.max_value = maxi(entry.minimum_value, entry.maximum_value)
-		value.value = value.min_value
-		value.custom_minimum_size.x = 95
-		line.add_child(value)
-		_affix_controls[entry.affix_id] = {"check": toggle, "value": value, "definition": entry}
-		if instance != null and instance.affix_ids.has(entry.affix_id):
-			toggle.button_pressed = true
-			value.value = int(instance.modifiers.get(entry.stat_id, value.value))
+		var minimum := mini(entry.minimum_value, entry.maximum_value)
+		values[id] = minimum
+		remaining[entry.stat_id] = int(remaining.get(entry.stat_id, 0)) - minimum
+	for id in instance.affix_ids:
+		var entry := ItemMagicCatalog.affix(id)
+		if entry == null:
+			continue
+		var extra := clampi(int(remaining.get(entry.stat_id, 0)), 0, absi(entry.maximum_value - entry.minimum_value))
+		values[id] += extra
+		remaining[entry.stat_id] -= extra
+	return values
 
 
-func _magic_options(item: ItemDefinition) -> Dictionary:
-	if item == null or item.category != ItemDefinition.Category.EQUIPMENT or item.stackable:
-		return {}
-	var quality_id: String = str(_quality_selector.get_selected_metadata())
-	var quality: ItemQualityDefinition = ItemMagicCatalog.quality(quality_id)
-	var rarity: ItemRarityDefinition = ItemMagicCatalog.rarity(int(_rarity_selector.get_selected_metadata()))
-	if quality == null or not quality.accepts(item) or rarity == null or not rarity.accepts(item):
-		return {}
-	var affixes: Array[String] = []
-	var modifiers: Dictionary = {}
+func _draft_instance() -> ItemInstance:
+	var item := _selected_item()
+	if not _is_equipment(item):
+		return null
+	var existing := _session.item_instance(_editing_instance_id) if _session != null else null
+	var draft := ItemInstance.create("draft", item) if existing == null else ItemInstance.from_dict(existing.to_dict())
+	if draft == null:
+		return null
+	draft.quality_id = str(_quality_selector.get_selected_metadata())
+	draft.rarity = int(_rarity_selector.get_selected_metadata())
+	draft.affix_ids.clear()
+	draft.modifiers.clear()
+	var ordered_ids: Array[String] = []
+	if existing != null:
+		for affix_id in existing.affix_ids:
+			if _affix_controls.has(affix_id):
+				ordered_ids.append(affix_id)
 	for affix_id in _affix_controls:
+		if not ordered_ids.has(str(affix_id)):
+			ordered_ids.append(str(affix_id))
+	for affix_id in ordered_ids:
 		var control: Dictionary = _affix_controls[affix_id]
 		if not (control["check"] as CheckBox).button_pressed:
 			continue
 		var definition: ItemAffixDefinition = control["definition"]
-		var number: int = roundi((control["value"] as SpinBox).value)
-		affixes.append(str(affix_id))
-		modifiers[definition.stat_id] = int(modifiers.get(definition.stat_id, 0)) + number
-	if affixes.size() < rarity.minimum_affixes or affixes.size() > rarity.maximum_affixes:
-		_feedback.text = "Для этой редкости нужно свойств: %d–%d" % [rarity.minimum_affixes, rarity.maximum_affixes]
+		draft.affix_ids.append(str(affix_id))
+		draft.modifiers[definition.stat_id] = int(draft.modifiers.get(definition.stat_id, 0)) + roundi((control["value"] as SpinBox).value)
+	return draft
+
+
+func _magic_options(item: ItemDefinition) -> Dictionary:
+	var draft := _draft_instance()
+	if draft == null or item == null or draft.item_id != item.item_id:
 		return {}
-	return {"quality_id": quality_id, "rarity": rarity.tier, "affix_ids": affixes, "modifiers": modifiers}
+	var options := _draft_options(draft)
+	return options if draft.configured_copy(options) != null else {}
 
 
-func _apply_magic(instance: ItemInstance, item: ItemDefinition, options: Dictionary) -> bool:
-	if instance == null or options.is_empty():
-		return false
-	var saved: Dictionary = instance.to_dict()
-	saved["quality_id"] = options["quality_id"]
-	saved["rarity"] = options["rarity"]
-	saved["affix_ids"] = options["affix_ids"]
-	saved["modifiers"] = options["modifiers"]
-	if ItemInstance.from_dict(saved) == null:
-		_feedback.text = "Недопустимые свойства для выбранного предмета"
-		return false
-	instance.quality_id = str(options["quality_id"])
-	instance.rarity = int(options["rarity"])
-	instance.affix_ids.assign(options["affix_ids"])
-	instance.modifiers = options["modifiers"].duplicate(true)
-	if item.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD:
-		instance.durability = maxi(instance.stat("max_durability"), instance.stat("defense_bonus"))
-		_session.developer_refresh_shield(instance.instance_id)
-	return true
+func _draft_options(draft: ItemInstance) -> Dictionary:
+	return {"quality_id": draft.quality_id, "rarity": draft.rarity, "affix_ids": draft.affix_ids, "modifiers": draft.modifiers}
+
+
+func _refresh_draft_preview() -> void:
+	if _updating or _affix_count == null or _feedback == null:
+		return
+	var item := _selected_item()
+	var draft := _draft_instance()
+	var location := _selected_location()
+	var editing := not location.is_empty()
+	var candidate := draft.configured_copy(_draft_options(draft), not editing) if draft != null else null
+	var valid := not _is_equipment(item) or candidate != null
+	if candidate != null:
+		draft = candidate
+	var rarity := ItemMagicCatalog.rarity(draft.rarity) if draft != null else null
+	_mode_label.text = "Новый предмет"
+	if editing:
+		_mode_label.text = "Редактирование экземпляра" if not _editing_instance_id.is_empty() else "Выбранный предмет"
+	_new_template_button.visible = editing
+	_item_icon.texture = item.icon if item != null else null
+	_item_title.text = ItemMagicCatalog.display_name(item, draft)
+	_item_title.modulate = ItemMagicCatalog.display_color(draft) if draft != null else Color.WHITE
+	_item_description.text = item.get_description(draft) if item != null else ""
+	_affix_count.visible = rarity != null
+	_affix_count.text = "%d / %d–%d" % [draft.affix_ids.size(), rarity.minimum_affixes, rarity.maximum_affixes] if rarity != null else ""
+	_affix_count.modulate = Color.WHITE if valid else Color(1, 0.55, 0.45)
+	_roll_button.visible = rarity != null and rarity.maximum_affixes > 0
+	_roll_button.disabled = rarity == null or ItemMagicCatalog.rollable_affixes(item).size() < rarity.minimum_affixes
+	_add_button.visible = not editing
+	_create_equip_button.visible = not editing and _is_equipment(item)
+	_apply_button.visible = editing and not _editing_instance_id.is_empty()
+	_apply_button.disabled = not valid or not editing or _editing_instance_id.is_empty() or location.get("instance_id", "") != _editing_instance_id
+	_add_button.disabled = editing or item == null or _session == null or not valid
+	_create_equip_button.disabled = editing or _session == null or not valid or not _is_equipment(item)
+	if not _create_equip_button.disabled:
+		_create_equip_button.disabled = _session.developer_equipment_destination(item).is_empty()
+	if not _add_button.disabled and item.category != ItemDefinition.Category.CURRENCY:
+		var bag := _session.inventory_slot_ids()
+		var quantities: Array[int] = []
+		for index in bag.size():
+			quantities.append(_session.inventory_slot_quantity(index))
+		_add_button.disabled = GameSession._stack_capacity(bag, quantities, item) < (int(_quantity.value) if item.stackable else 1)
+
+
+func _roll_properties() -> void:
+	var draft := _draft_instance()
+	if draft != null and ItemMagicCatalog.roll_affixes(draft, _selected_item(), _draft_rng):
+		_update_affixes(draft)
+
+
+func _create_and_equip() -> void:
+	_create_item(true)
 
 
 func _add_item() -> void:
-	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test:
+	_create_item(false)
+
+
+func _create_item(equip: bool) -> void:
+	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test or not _selection.is_empty():
 		return
-	var item: ItemDefinition = _selected_item()
-	if item == null or not _selected_location().is_empty():
+	var item := _selected_item()
+	if item == null:
 		return
-	var options: Dictionary = _magic_options(item) if item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable else {}
-	if item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable and options.is_empty():
-		return
-	var count: int = 1 if not item.stackable else int(_quantity.value)
-	var result: Dictionary = _session.developer_add_item(item.item_id, count)
-	if int(result.get("received", 0)) <= 0:
-		_feedback.text = "Нет свободного места в рюкзаке"
-		return
-	var instance_id: String = ""
-	if item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable:
-		var ids: Array = result.get("instances", [])
-		if ids.is_empty():
+	var instance_id := ""
+	var count := 1
+	if _is_equipment(item):
+		instance_id = _session.developer_create_equipment(item.item_id, _magic_options(item), equip)
+		if instance_id.is_empty():
+			_feedback.text = "Не удалось создать предмет"
 			return
-		instance_id = str(ids[0])
-		if not _apply_magic(_session.item_instance(instance_id), item, options):
+	else:
+		if equip or _add_button.disabled:
 			return
-		for member in _session.party:
-			member._recalculate_equipment_stats()
-	_feedback.text = "Добавлено: %s ×%d" % [item.display_name, int(result["received"])]
+		count = int(_quantity.value) if item.stackable else 1
+		var result := _session.developer_add_item(item.item_id, count)
+		if int(result.get("received", 0)) <= 0:
+			return
+		count = int(result["received"])
+	_feedback.text = "Добавлено: %s ×%d" % [item.display_name, count]
 	loadout_changed.emit()
 	_refresh_locations(instance_id)
 
@@ -675,20 +1037,15 @@ func _add_item() -> void:
 func _apply_properties() -> void:
 	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test:
 		return
-	var location: Dictionary = _selected_location()
-	var instance: ItemInstance = _session.item_instance(str(location.get("instance_id", "")))
-	if instance == null or instance.item_id != _item_id:
-		_feedback.text = "Выберите снаряжение"
+	var location := _selected_location()
+	if _editing_instance_id.is_empty() or location.get("instance_id", "") != _editing_instance_id:
 		return
-	var item: ItemDefinition = ItemCatalog.get_item(instance.item_id)
-	var options: Dictionary = _magic_options(item)
-	if options.is_empty() or not _apply_magic(instance, item, options):
+	if not _session.developer_update_equipment(_editing_instance_id, _magic_options(_selected_item())):
+		_feedback.text = "Недопустимые свойства для выбранного предмета"
 		return
-	for member in _session.party:
-		member._recalculate_equipment_stats()
 	_feedback.text = "Свойства изменены"
 	loadout_changed.emit()
-	_refresh_locations(instance.instance_id)
+	_refresh_locations(_editing_instance_id)
 
 
 func _equip_selected() -> void:

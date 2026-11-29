@@ -105,5 +105,26 @@ static func from_dict(data: Variant) -> ItemInstance:
 	return result
 
 
+func configured_copy(options: Dictionary, fresh: bool = false) -> ItemInstance:
+	var item := ItemCatalog.get_item(item_id)
+	if item == null or not (options.get("affix_ids") is Array) or not (options.get("modifiers") is Dictionary) or not _is_integer(options.get("rarity")):
+		return null
+	var quality_definition := ItemMagicCatalog.quality(str(options.get("quality_id", "")))
+	var rarity_definition := ItemMagicCatalog.rarity(int(options["rarity"]))
+	if quality_definition == null or not quality_definition.accepts(item) or rarity_definition == null or not rarity_definition.accepts(item):
+		return null
+	var count: int = options["affix_ids"].size()
+	if count < rarity_definition.minimum_affixes or count > rarity_definition.maximum_affixes or (count == 0 and not options["modifiers"].is_empty()):
+		return null
+	var saved := to_dict()
+	for field in ["quality_id", "rarity", "affix_ids", "modifiers"]:
+		saved[field] = options[field]
+	var candidate := from_dict(saved)
+	if candidate != null and item.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD:
+		var maximum := maxi(candidate.stat("max_durability"), candidate.stat("defense_bonus"))
+		candidate.durability = maximum if fresh else mini(durability, maximum)
+	return candidate
+
+
 static func _is_integer(value: Variant) -> bool:
 	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and float(value) == float(int(value))

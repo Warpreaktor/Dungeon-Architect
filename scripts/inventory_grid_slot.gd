@@ -9,6 +9,7 @@ signal transferred(from_kind: String, from_slot: Variant, to_kind: String, to_sl
 var slot_index: int = -1
 var item_id: String = ""
 var session: GameSession
+var drop_validator: Callable
 var _icon: TextureRect
 var _count: Label
 var _selected: bool = false
@@ -142,6 +143,8 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	if not data is Dictionary or not data.has("kind") or not data.has("slot") or session == null:
 		return false
+	if drop_validator.is_valid():
+		return bool(drop_validator.call(str(data["kind"]), data["slot"], "bag", slot_index))
 	if _drag_state_source == "mouse" and _mouse_drop_data == data:
 		return _drag_drop_state == 1
 	var valid: bool = session.can_transfer_inventory_item(str(data["kind"]), data["slot"], "bag", slot_index)

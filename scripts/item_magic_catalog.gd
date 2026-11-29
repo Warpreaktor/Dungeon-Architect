@@ -1,7 +1,12 @@
 class_name ItemMagicCatalog
 extends RefCounted
 
-const RULES: ItemMagicRules = preload("res://data/item_magic_rules.tres")
+static var _rules: ItemMagicRules
+static var RULES: ItemMagicRules:
+	get:
+		if _rules == null:
+			_rules = load("res://data/item_magic_rules.tres") as ItemMagicRules
+		return _rules
 const SCALED_FIELDS: Array[String] = ["weapon_damage", "defense_bonus", "armor_bonus", "max_durability"]
 const MODIFIER_FIELDS: Array[String] = [
 	"weapon_damage", "defense_bonus", "armor_bonus", "health_bonus", "strength_bonus",
@@ -126,20 +131,41 @@ static func roll(instance: ItemInstance, item: ItemDefinition, rng: RandomNumber
 			qualities.append(entry)
 	var selected_quality: ItemQualityDefinition = _draw(qualities, rng) as ItemQualityDefinition
 	instance.quality_id = selected_quality.quality_id if selected_quality != null else RULES.default_quality_id
-	var pool: Array = []
-	for entry in RULES.affixes:
-		if entry != null and entry.roll_weight > 0 and modifier_is_valid(item, entry.stat_id) and entry.accepts(item):
-			pool.append(entry)
+	var pool := rollable_affixes(item)
 	var rarities: Array = []
 	for entry in RULES.rarities:
 		if entry != null and entry.roll_weight > 0 and entry.accepts(item) and (loot_stage < 0 or loot_stage >= entry.minimum_loot_stage) and (entry.minimum_affixes == 0 or pool.size() >= entry.minimum_affixes):
 			rarities.append(entry)
 	var selected_rarity: ItemRarityDefinition = _draw(rarities, rng, rarity_weights) as ItemRarityDefinition
 	instance.rarity = selected_rarity.tier if selected_rarity != null else ItemInstance.Rarity.COMMON
+	if selected_rarity == null:
+		instance.modifiers.clear()
+		instance.affix_ids.clear()
+		return
+	roll_affixes(instance, item, rng)
+
+
+static func compatible_affixes(item: ItemDefinition) -> Array:
+	var pool: Array = []
+	for entry in RULES.affixes:
+		if entry != null and modifier_is_valid(item, entry.stat_id) and entry.accepts(item):
+			pool.append(entry)
+	return pool
+
+
+static func rollable_affixes(item: ItemDefinition) -> Array:
+	return compatible_affixes(item).filter(func(entry: ItemAffixDefinition): return entry.roll_weight > 0)
+
+
+static func roll_affixes(instance: ItemInstance, item: ItemDefinition, rng: RandomNumberGenerator) -> bool:
+	if instance == null or item == null or rng == null:
+		return false
+	var selected_rarity := rarity(instance.rarity)
+	var pool := rollable_affixes(item)
+	if selected_rarity == null or not selected_rarity.accepts(item) or pool.size() < selected_rarity.minimum_affixes:
+		return false
 	instance.modifiers.clear()
 	instance.affix_ids.clear()
-	if selected_rarity == null:
-		return
 	var count: int = mini(rng.randi_range(selected_rarity.minimum_affixes, maxi(selected_rarity.maximum_affixes, selected_rarity.minimum_affixes)), pool.size())
 	for index in range(count):
 		var selected: ItemAffixDefinition = _draw(pool, rng) as ItemAffixDefinition
@@ -149,3 +175,4 @@ static func roll(instance: ItemInstance, item: ItemDefinition, rng: RandomNumber
 		var modifier: int = rng.randi_range(mini(selected.minimum_value, selected.maximum_value), maxi(selected.minimum_value, selected.maximum_value))
 		instance.modifiers[selected.stat_id] = int(instance.modifiers.get(selected.stat_id, 0)) + modifier
 		pool.erase(selected)
+	return true

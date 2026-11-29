@@ -479,14 +479,10 @@ func transfer_inventory_item(from_kind: String, from_slot: Variant, to_kind: Str
 	var target_instance: String = _instance_at(to_kind, to_slot, member)
 	_set_instance_at(from_kind, from_slot, member, target_instance)
 	_set_instance_at(to_kind, to_slot, member, source_instance)
-	if str(plan["equipment"]["off_hand"]).is_empty() and not str(_equipment_snapshot(member)["off_hand"]).is_empty():
+	if plan.has("displaced_off_hand"):
 		var misplaced: String = str(member.equipped_instance_ids.get("off_hand", ""))
-		if not misplaced.is_empty():
-			for index in range(INVENTORY_SLOT_COUNT):
-				if _bag_instance_ids[index].is_empty() and str(plan["bag"][index]) == item_instance(misplaced).item_id:
-					_bag_instance_ids[index] = misplaced
-					member.equipped_instance_ids.erase("off_hand")
-					break
+		_bag_instance_ids[int(plan["displaced_off_hand"])] = misplaced
+		member.equipped_instance_ids.erase("off_hand")
 	_inventory_order = plan["bag"]
 	_bag_quantities = plan["quantities"]
 	var equipped: Dictionary = plan["equipment"]
@@ -574,6 +570,7 @@ func _planned_inventory_transfer(from_kind: String, from_slot: Variant, to_kind:
 		shield_layout[target_location] = source_durability
 	if target_durability != null:
 		shield_layout[source_location] = target_durability
+	var displaced_off_hand := -1
 	var current_weapon: ItemDefinition = ItemCatalog.get_item(str(equipped["main_hand"]))
 	if current_weapon != null and current_weapon.two_handed and not str(equipped["off_hand"]).is_empty():
 		if to_kind == "equipment" and target_slot == "off_hand":
@@ -582,6 +579,7 @@ func _planned_inventory_transfer(from_kind: String, from_slot: Variant, to_kind:
 		var free_index: int = bag.find("")
 		if free_index < 0:
 			return {}
+		displaced_off_hand = free_index
 		bag[free_index] = off_hand
 		quantities[free_index] = 1
 		equipped["off_hand"] = ""
@@ -590,7 +588,10 @@ func _planned_inventory_transfer(from_kind: String, from_slot: Variant, to_kind:
 			shield_layout.erase("equipment:off_hand")
 	if not _can_equip_layout(equipped):
 		return {}
-	return {"bag": bag, "quantities": quantities, "equipment": equipped, "shield_layout": shield_layout}
+	var plan := {"bag": bag, "quantities": quantities, "equipment": equipped, "shield_layout": shield_layout}
+	if displaced_off_hand >= 0:
+		plan["displaced_off_hand"] = displaced_off_hand
+	return plan
 
 
 func party_members() -> Array[HeroState]:
@@ -3442,6 +3443,167 @@ func developer_add_item(item_id: String, quantity: int = 1) -> Dictionary:
 		keys = int(carried_items.get("key", 0))
 		potions = int(carried_items.get("potion", 0))
 	return {"received": added, "instances": created_ids}
+
+
+func developer_equipment_destination(item: ItemDefinition) -> String:
+	if item == null:
+		return ""
+	var slots := EquipmentSlotRules.matching_slots(item)
+	for slot_id in slots:
+		if equipment_item_id(slot_id).is_empty() and not _planned_developer_creation(item, 1, "equipment", slot_id).is_empty():
+			return slot_id
+	for slot_id in slots:
+		if not _planned_developer_creation(item, 1, "equipment", slot_id).is_empty():
+			return slot_id
+	return ""
+
+
+func _planned_developer_creation(item: ItemDefinition, quantity: int, kind: String, slot: Variant) -> Dictionary:
+	if not DeveloperMode.is_enabled() or not is_editor_test or hero == null or item == null or quantity < 1 or quantity > 9999:
+		return {}
+	var bag := inventory_slot_ids()
+	var quantities := _bag_quantities.duplicate()
+	var equipped := _equipment_snapshot()
+	var displaced: Dictionary = {}
+	var displaced_bag := -1
+	if kind == "bag":
+		if typeof(slot) != TYPE_INT or int(slot) < 0 or int(slot) >= bag.size():
+			return {}
+		if item.category == ItemDefinition.Category.CURRENCY:
+			return {"currency": true}
+		var index := int(slot)
+		if not bag[index].is_empty() and (not item.stackable or bag[index] != item.item_id):
+			displaced_bag = bag.find("")
+			if displaced_bag < 0:
+				return {}
+			bag[displaced_bag] = bag[index]
+			quantities[displaced_bag] = quantities[index]
+			bag[index] = ""
+			quantities[index] = 0
+		var first := mini(quantity, item.stack_limit() - quantities[index])
+		if first <= 0 or (not item.stackable and first != quantity):
+			return {}
+		bag[index] = item.item_id
+		quantities[index] += first
+		var remaining := quantity - first
+		if remaining > 0 and _fill_stack_slots(bag, quantities, item, remaining) != remaining:
+			return {}
+	elif kind == "equipment":
+		if quantity != 1 or item.stackable or not EquipmentSlotRules.accepts(str(slot), item):
+			return {}
+		var destination := str(slot)
+		var replaced := str(equipped[destination])
+		equipped[destination] = item.item_id
+		if not replaced.is_empty():
+			var index := bag.find("")
+			if index < 0:
+				return {}
+			bag[index] = replaced
+			quantities[index] = 1
+			displaced[destination] = index
+		if destination == "main_hand" and item.two_handed and not str(equipped["off_hand"]).is_empty():
+			var index := bag.find("")
+			if index < 0:
+				return {}
+			bag[index] = str(equipped["off_hand"])
+			quantities[index] = 1
+			displaced["off_hand"] = index
+			equipped["off_hand"] = ""
+		if not _can_equip_layout(equipped):
+			return {}
+	else:
+		return {}
+	return {"bag": bag, "quantities": quantities, "equipment": equipped, "displaced": displaced, "displaced_bag": displaced_bag}
+
+
+func developer_can_create_at(item_id: String, options: Dictionary, quantity: int, kind: String, slot: Variant) -> bool:
+	var item := ItemCatalog.get_item(item_id)
+	if _planned_developer_creation(item, quantity, kind, slot).is_empty():
+		return false
+	if item.category != ItemDefinition.Category.EQUIPMENT:
+		return true
+	var draft := ItemInstance.create("draft", item)
+	return draft != null and draft.configured_copy(options, true) != null
+
+
+func developer_create_at(item_id: String, options: Dictionary, quantity: int, kind: String, slot: Variant) -> Dictionary:
+	var item := ItemCatalog.get_item(item_id)
+	var plan := _planned_developer_creation(item, quantity, kind, slot)
+	if plan.is_empty():
+		return {}
+	if bool(plan.get("currency", false)):
+		return developer_add_item(item_id, quantity)
+	var instance: ItemInstance = null
+	if item.category == ItemDefinition.Category.EQUIPMENT:
+		var draft := ItemInstance.create("item_%d" % (_next_item_instance_number + 1), item)
+		if draft == null:
+			return {}
+		instance = draft.configured_copy(options, true)
+		if instance == null:
+			return {}
+	var member := _inventory_equipment_member()
+	var displaced_bag: int = plan["displaced_bag"]
+	if displaced_bag >= 0:
+		_bag_instance_ids[displaced_bag] = _bag_instance_ids[int(slot)]
+		_bag_instance_ids[int(slot)] = ""
+	var displaced: Dictionary = plan["displaced"]
+	for displaced_slot in displaced:
+		_bag_instance_ids[int(displaced[displaced_slot])] = equipment_instance_id(str(displaced_slot), member)
+		member.equipped_instance_ids.erase(displaced_slot)
+	if instance != null:
+		_next_item_instance_number += 1
+		_item_instances[instance.instance_id] = instance
+		_set_instance_at(kind, slot, member, instance.instance_id)
+	_inventory_order = plan["bag"]
+	_bag_quantities = plan["quantities"]
+	var equipped: Dictionary = plan["equipment"]
+	_apply_equipment_snapshot(member, equipped)
+	_update_carried_count(item_id, quantity)
+	var shield_layout: Dictionary = {}
+	for index in _bag_instance_ids.size():
+		var bag_instance := item_instance(_bag_instance_ids[index])
+		if bag_instance != null and _is_shield(bag_instance.item_id):
+			shield_layout["bag:%d" % index] = bag_instance.durability
+	for slot_id in member.equipped_instance_ids:
+		var equipped_instance := item_instance(equipment_instance_id(slot_id, member))
+		if equipped_instance != null and _is_shield(equipped_instance.item_id):
+			shield_layout["equipment:%s" % slot_id] = equipped_instance.durability
+	_apply_shield_layout(_inventory_order, equipped, shield_layout, member)
+	member._recalculate_equipment_stats()
+	member.health = mini(member.health, member.effective_max_health())
+	return {"received": quantity, "instance_id": instance.instance_id if instance != null else ""}
+
+
+func developer_create_equipment(item_id: String, options: Dictionary, equip: bool = false) -> String:
+	var item := ItemCatalog.get_item(item_id)
+	if item == null or item.category != ItemDefinition.Category.EQUIPMENT or item.stackable:
+		return ""
+	var destination: Variant = developer_equipment_destination(item) if equip else _inventory_order.find("")
+	var result := developer_create_at(item_id, options, 1, "equipment" if equip else "bag", destination)
+	return str(result.get("instance_id", ""))
+
+
+func developer_update_equipment(instance_id: String, options: Dictionary) -> bool:
+	if not DeveloperMode.is_enabled() or not is_editor_test or hero == null:
+		return false
+	var member := _inventory_equipment_member()
+	if not _bag_instance_ids.has(instance_id) and not member.equipped_instance_ids.values().has(instance_id):
+		return false
+	var instance := item_instance(instance_id)
+	if instance == null:
+		return false
+	var candidate := instance.configured_copy(options)
+	if candidate == null:
+		return false
+	instance.quality_id = candidate.quality_id
+	instance.rarity = candidate.rarity
+	instance.affix_ids = candidate.affix_ids
+	instance.modifiers = candidate.modifiers
+	instance.durability = candidate.durability
+	developer_refresh_shield(instance_id)
+	member._recalculate_equipment_stats()
+	member.health = mini(member.health, member.effective_max_health())
+	return true
 
 
 func developer_refresh_shield(instance_id: String) -> void:

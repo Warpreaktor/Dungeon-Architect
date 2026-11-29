@@ -22,6 +22,7 @@ const EMPTY_ICON_SHADER: Shader = preload("res://shaders/empty_equipment_icon.gd
 var slot_id: String = ""
 var item_id: String = ""
 var session: GameSession
+var drop_validator: Callable
 var _icon: TextureRect
 var _glyph: Label
 var _empty_icon_material: ShaderMaterial
@@ -155,6 +156,8 @@ func _get_drag_data(_pos: Vector2) -> Variant:
 func _can_drop_data(_pos: Vector2, data: Variant) -> bool:
 	if not data is Dictionary or not data.has("kind") or not data.has("slot") or session == null:
 		return false
+	if drop_validator.is_valid():
+		return bool(drop_validator.call(str(data["kind"]), data["slot"], "equipment", slot_id))
 	if _drag_state_source == "mouse" and _mouse_drop_data == data:
 		return _drag_drop_state == 1
 	var accepted: bool = session.can_transfer_inventory_item(str(data["kind"]), data["slot"], "equipment", slot_id)

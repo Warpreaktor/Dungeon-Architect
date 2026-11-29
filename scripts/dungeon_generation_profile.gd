@@ -11,6 +11,7 @@ extends Resource
 @export var room_max_size: int
 @export var room_slot_size: int
 @export_range(0.0, 1.0) var room_density: float
+@export var corridor_bend_depth: int
 @export var corridor_min_length: int
 @export var corridor_max_length: int
 @export_range(0.0, 1.0) var corridor_winding: float
@@ -33,6 +34,8 @@ func validation_error() -> String:
 		return "invalid_room_slot_size"
 	if corridor_min_length < 1 or corridor_max_length < corridor_min_length or corridor_min_length > (minimum_size - 2) * (minimum_size - 2) - 1:
 		return "invalid_corridor_settings"
+	if corridor_bend_depth < 0 or corridor_bend_depth > DungeonMap.MAX_SIZE or (corridor_bend_depth > 0 and corridor_min_length < 3):
+		return "invalid_corridor_bend_depth"
 	for chance: float in [room_density, corridor_winding, branch_chance, dead_end_chance, bypass_chance, loop_chance]:
 		if not is_finite(chance) or chance < 0.0 or chance > 1.0:
 			return "invalid_probability"
@@ -58,6 +61,7 @@ func settings_for(size: Vector2i) -> Dictionary:
 		"corridor_min_length": corridor_min_length,
 		"corridor_max_length": mini(corridor_max_length, interior.x * interior.y - 1),
 		"corridor_winding": corridor_winding,
+		"corridor_bend_depth": corridor_bend_depth,
 		"branch_chance": branch_chance,
 		"dead_end_chance": dead_end_chance,
 		"bypass_chance": bypass_chance,

@@ -17,6 +17,7 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 	var centers: Array[Vector2i] = []
 	var rooms: Array[Rect2i] = []
 	var secret_gates: Dictionary = {}
+	var paths: Array[PackedVector2Array] = []
 	for area in graph.areas:
 		var slot: Vector2i = area["slot"]
 		var column := columns[slot.x]
@@ -60,16 +61,40 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 				gate = Vector2i(start.x, top.x + top.y)
 			var secret_id := a if graph.areas[a]["kind"] == "secret" else b
 			secret_gates[secret_id] = gate
-		var cell := start
-		var corridor_length := 0
-		while cell != end:
-			if not rooms[a].has_point(cell) and not rooms[b].has_point(cell):
-				corridor_length += 1
-			if cell != gate:
-				dungeon.set_terrain(cell.x, cell.y, "floor")
-			cell += direction
+		var path := _straight_path(start, end)
+		var corridor_length := _corridor_length(path, rooms[a], rooms[b])
+		if gate == Vector2i(-1, -1) and int(settings["corridor_bend_depth"]) > 0 and rng.randf() < float(settings["corridor_winding"]):
+			var slot_a: Vector2i = graph.areas[a]["slot"]
+			var slot_b: Vector2i = graph.areas[b]["slot"]
+			var longitudinal := columns if direction.x != 0 else rows
+			var transverse := rows if direction.x != 0 else columns
+			var axis := 0 if direction.x != 0 else 1
+			var near_slot := longitudinal[mini(slot_a[axis], slot_b[axis])]
+			var cross_slot := transverse[slot_a[1 - axis]]
+			var first := near_slot.x + near_slot.y
+			var last := first + gap - 1
+			if direction[axis] < 0:
+				var swap := first
+				first = last
+				last = swap
+			@warning_ignore("integer_division")
+			var depth := mini(int(settings["corridor_bend_depth"]), (int(settings["corridor_max_length"]) - corridor_length) / 2)
+			var cross := start[1 - axis]
+			var offsets: Array[int] = []
+			for offset in range(-depth, depth + 1):
+				if offset != 0 and cross + offset >= cross_slot.x and cross + offset < cross_slot.x + cross_slot.y:
+					offsets.append(offset)
+			if not offsets.is_empty():
+				var offset := offsets[rng.randi_range(0, offsets.size() - 1)]
+				path = _bent_path(start, end, axis, first, last, offset)
+				corridor_length = _corridor_length(path, rooms[a], rooms[b])
 		if corridor_length < gap or corridor_length > int(settings["corridor_max_length"]):
 			return {"ok": false, "error": "invalid_corridor_length"}
+		for point in path:
+			var cell := Vector2i(point)
+			if cell != gate:
+				dungeon.set_terrain(cell.x, cell.y, "floor")
+		paths.append(path)
 	var entrance := centers[graph.entrance_id]
 	var exit := centers[graph.exit_id]
 	if not dungeon.place_entity("player_spawn", entrance.x, entrance.y, {}, "ent_generated_spawn") or not dungeon.place_entity("stairs_down", exit.x, exit.y, {}, "ent_generated_exit"):
@@ -81,7 +106,46 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 	draft.area_centers = centers
 	draft.area_rooms = rooms
 	draft.secret_gates = secret_gates
+	draft.corridor_paths = paths
 	return {"ok": true}
+
+
+static func _straight_path(start: Vector2i, end: Vector2i) -> PackedVector2Array:
+	var path := PackedVector2Array([Vector2(start)])
+	_append_segment(path, end)
+	return path
+
+
+static func _bent_path(start: Vector2i, end: Vector2i, axis: int, first: int, last: int, offset: int) -> PackedVector2Array:
+	var path := PackedVector2Array([Vector2(start)])
+	var corner := start
+	corner[axis] = first
+	_append_segment(path, corner)
+	corner[1 - axis] += offset
+	_append_segment(path, corner)
+	corner[axis] = last
+	_append_segment(path, corner)
+	corner[1 - axis] -= offset
+	_append_segment(path, corner)
+	_append_segment(path, end)
+	return path
+
+
+static func _append_segment(path: PackedVector2Array, end: Vector2i) -> void:
+	var cell := Vector2i(path[-1])
+	var direction := (end - cell).sign()
+	while cell != end:
+		cell += direction
+		path.append(Vector2(cell))
+
+
+static func _corridor_length(path: PackedVector2Array, a: Rect2i, b: Rect2i) -> int:
+	var length := 0
+	for point in path:
+		var cell := Vector2i(point)
+		if not a.has_point(cell) and not b.has_point(cell):
+			length += 1
+	return length
 
 
 static func _room_origin(rng: RandomNumberGenerator, begin: int, end: int, center: int, size: int) -> int:

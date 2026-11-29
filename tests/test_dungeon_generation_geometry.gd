@@ -73,15 +73,20 @@ func _check_crossings(draft: DungeonGenerationDraft) -> void:
 			@warning_ignore("integer_division")
 			boundary += available / count + (1 if index < available % count else 0)
 			var expected := {}
-			for edge in graph.transitions:
+			for edge_index in range(graph.transitions.size()):
+				var edge := graph.transitions[edge_index]
 				var a: Vector2i = graph.areas[edge["from"]]["slot"]
 				var b: Vector2i = graph.areas[edge["to"]]["slot"]
-				if a[axis] == b[axis] or mini(a[axis], b[axis]) != index or edge["kind"] == "secret":
+				if a[axis] == b[axis] or mini(a[axis], b[axis]) != index:
 					continue
-				expected[draft.area_centers[int(edge["from"])][1 - axis]] = true
-			for cross in range(cross_length):
-				var cell := Vector2i(boundary, cross) if axis == 0 else Vector2i(cross, boundary)
-				assert((dungeon.get_terrain(cell.x, cell.y) == "floor") == expected.has(cross))
+				for point in draft.corridor_paths[edge_index]:
+					var cell := Vector2i(point)
+					if cell[axis] >= boundary and cell[axis] < boundary + gap and not draft.secret_gates.values().has(cell):
+						expected[cell] = true
+			for longitudinal in range(boundary, boundary + gap):
+				for cross in range(cross_length):
+					var cell := Vector2i(longitudinal, cross) if axis == 0 else Vector2i(cross, longitudinal)
+					assert((dungeon.get_terrain(cell.x, cell.y) == "floor") == expected.has(cell))
 			boundary += gap
 
 
@@ -94,9 +99,13 @@ func _check_game(draft: DungeonGenerationDraft) -> void:
 	var session := GameSession.start_for(dungeon)
 	var route := draft.graph.main_route
 	for index in range(1, route.size()):
-		var target := draft.area_centers[route[index]]
-		while session.player_pos != target:
-			var direction := (target - session.player_pos).sign()
+		var edge_index := index - 1
+		assert(draft.graph.transitions[edge_index]["from"] == route[index - 1])
+		assert(draft.graph.transitions[edge_index]["to"] == route[index])
+		var path := draft.corridor_paths[edge_index]
+		assert(session.player_pos == Vector2i(path[0]))
+		for point_index in range(1, path.size()):
+			var direction := Vector2i(path[point_index]) - session.player_pos
 			assert(session.move_by(direction.x, direction.y))
 	assert(session.is_completed)
 	assert(session.current_exit()["type"] == "stairs_down")

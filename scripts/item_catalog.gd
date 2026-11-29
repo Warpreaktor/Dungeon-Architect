@@ -54,8 +54,12 @@ static func _prepared_loot_weights(stage: int) -> Dictionary:
 	return _default_loot_weights[unlocked_stage]
 
 
+static func all_ids() -> Array[String]:
+	return ResourceCatalog.list_ids(ITEM_DIRECTORY)
+
+
 static func list_ids() -> Array[String]:
-	var ids: Array[String] = ResourceCatalog.list_ids(ITEM_DIRECTORY)
+	var ids: Array[String] = all_ids()
 	for item_id in LEGACY_UNLISTED_EQUIPMENT_IDS + STARTER_ONLY_EQUIPMENT_IDS:
 		ids.erase(item_id)
 	return ids

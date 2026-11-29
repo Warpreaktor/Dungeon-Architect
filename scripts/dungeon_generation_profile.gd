@@ -19,6 +19,7 @@ extends Resource
 @export_range(0.0, 1.0) var dead_end_chance: float
 @export_range(0.0, 1.0) var bypass_chance: float
 @export_range(0.0, 1.0) var loop_chance: float
+@export var route_detours: bool
 @export var secret_area_count: int
 @export var theme: String
 
@@ -66,6 +67,7 @@ func settings_for(size: Vector2i) -> Dictionary:
 		"dead_end_chance": dead_end_chance,
 		"bypass_chance": bypass_chance,
 		"loop_chance": loop_chance,
+		"route_detours": route_detours,
 		"secret_area_count": secret_area_count,
 		"theme": theme
 	}

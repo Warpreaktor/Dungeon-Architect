@@ -95,6 +95,8 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 			if cell != gate:
 				dungeon.set_terrain(cell.x, cell.y, "floor")
 		paths.append(path)
+	if not _validate_cycle_paths(graph, paths, columns, rows, gap):
+		return {"ok": false, "error": "invalid_cycle_geometry"}
 	var entrance := centers[graph.entrance_id]
 	var exit := centers[graph.exit_id]
 	if not dungeon.place_entity("player_spawn", entrance.x, entrance.y, {}, "ent_generated_spawn") or not dungeon.place_entity("stairs_down", exit.x, exit.y, {}, "ent_generated_exit"):
@@ -108,6 +110,37 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 	draft.secret_gates = secret_gates
 	draft.corridor_paths = paths
 	return {"ok": true}
+
+
+static func _validate_cycle_paths(graph: DungeonGenerationGraph, paths: Array[PackedVector2Array], columns: Array[Vector2i], rows: Array[Vector2i], gap: int) -> bool:
+	var cycles: Array[int] = []
+	for index in range(graph.transitions.size()):
+		if graph.transitions[index]["kind"] in ["loop", "bypass"]:
+			cycles.append(index)
+	if cycles.is_empty():
+		return true
+	var usage := {}
+	for path in paths:
+		for point in path:
+			var cell := Vector2i(point)
+			usage[cell] = int(usage.get(cell, 0)) + 1
+	for index in cycles:
+		var edge := graph.transitions[index]
+		var a: Vector2i = graph.areas[edge["from"]]["slot"]
+		var b: Vector2i = graph.areas[edge["to"]]["slot"]
+		var axis := 0 if a.x != b.x else 1
+		var slots := columns if axis == 0 else rows
+		var slot := slots[mini(a[axis], b[axis])]
+		var boundary := slot.x + slot.y
+		var has_crossing := false
+		for point in paths[index]:
+			var cell := Vector2i(point)
+			if cell[axis] >= boundary and cell[axis] < boundary + gap and usage[cell] == 1:
+				has_crossing = true
+				break
+		if not has_crossing:
+			return false
+	return true
 
 
 static func _straight_path(start: Vector2i, end: Vector2i) -> PackedVector2Array:

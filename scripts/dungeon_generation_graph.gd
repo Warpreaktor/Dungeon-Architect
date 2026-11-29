@@ -63,8 +63,9 @@ func validation_error() -> String:
 		if kind not in ["route", "branch", "bypass", "loop", "secret"] or (a_secret and b_secret) or ((a_secret or b_secret) != (kind == "secret")):
 			return "invalid_transition_kind"
 		links[key] = kind
-		adjacency[a].append(b)
-		adjacency[b].append(a)
+		if kind not in ["loop", "bypass"]:
+			adjacency[a].append(b)
+			adjacency[b].append(a)
 	var route_ids := {}
 	for i in range(main_route.size()):
 		var id := main_route[i]

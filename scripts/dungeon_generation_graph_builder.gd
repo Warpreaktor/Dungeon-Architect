@@ -37,6 +37,8 @@ func _build(parameters: DungeonGenerationParameters) -> Dictionary:
 	if size.x < 1 or size.y < 1 or public_capacity < 2 or size.x + size.y - 1 > public_capacity:
 		return {"ok": false, "error": "insufficient_graph_capacity"}
 	_build_route()
+	if _settings["route_detours"]:
+		_build_route_detours(public_capacity)
 	_build_branches(public_capacity)
 	_build_cycles()
 	if not _build_secrets(secrets):
@@ -85,6 +87,33 @@ func _build_route() -> void:
 	_graph.exit_id = _graph.main_route.back()
 
 
+func _build_route_detours(capacity: int) -> void:
+	var chance: float = float(_settings["bypass_chance"]) * float(_settings["loop_chance"])
+	if chance <= 0.0:
+		return
+	for index in range(1, _graph.main_route.size()):
+		if _graph.areas.size() + 2 > capacity:
+			break
+		var a := _graph.main_route[index - 1]
+		var b := _graph.main_route[index]
+		var start: Vector2i = _graph.areas[a]["slot"]
+		var end: Vector2i = _graph.areas[b]["slot"]
+		var step := end - start
+		var perpendicular := Vector2i(-step.y, step.x)
+		var offsets: Array[Vector2i] = []
+		for offset: Vector2i in [perpendicular, -perpendicular]:
+			if _is_free(start + offset) and _is_free(end + offset):
+				offsets.append(offset)
+		if offsets.is_empty() or _rng.randf() >= chance:
+			continue
+		var offset := offsets[_rng.randi_range(0, offsets.size() - 1)]
+		var first := _add_area(start + offset, false)
+		var second := _add_area(end + offset, false)
+		_connect(a, first, "branch")
+		_connect(first, second, "branch")
+		_connect(second, b, "bypass")
+
+
 func _build_branches(capacity: int) -> void:
 	var cursor := 0
 	while cursor < _graph.areas.size() and _graph.areas.size() < capacity:
@@ -116,6 +145,8 @@ func _build_cycles() -> void:
 				continue
 			var bypass: bool = _graph.areas[a]["required"] or _graph.areas[b]["required"]
 			var chance: float = _settings["bypass_chance"] if bypass else _settings["loop_chance"]
+			if bypass and _settings["route_detours"]:
+				chance *= float(_settings["loop_chance"])
 			if _rng.randf() < chance:
 				_connect(a, b, "bypass" if bypass else "loop")
 

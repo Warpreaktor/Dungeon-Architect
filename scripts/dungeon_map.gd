@@ -8,6 +8,7 @@ const FORMAT_VERSION := 1
 const MAX_MONSTERS_PER_ENCOUNTER: int = MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS
 const MAX_SIZE := 256
 const DEFAULT_THEME := "stone_dungeon"
+const DEFAULT_SECRET_DIFFICULTY := 7
 # Пары слов образуют названия без грамматических несоответствий.
 const NAME_PLACES := [
 	"Катакомбы", "Чертоги", "Лабиринт", "Руины", "Крипта", "Склеп",
@@ -388,6 +389,8 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity
 		if same_color_count >= 2:
 			return false
 	for entity in _entities_by_cell.get(Vector2i(x, y), []):
+		if is_secret_door(entity) and kind != "message":
+			return false
 		if _energy_source_conflict(kind, str(entity["type"])) or entity["type"] == kind or (kind in ["portal", "portal_local", "stairs_down"] and entity["type"] in ["portal", "portal_local", "stairs_down"]):
 			return false
 	if not entity_id.is_empty():
@@ -402,6 +405,12 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity
 	var properties: Dictionary = {}
 	if kind == "door":
 		properties = {"lock_id": LockCatalog.normalize(str(options.get("lock_id", "key")))}
+		if bool(options.get("secret", false)):
+			if not can_place_secret_door(Vector2i(x, y)):
+				return false
+			properties["secret"] = true
+			properties["secret_difficulty"] = maxi(0, int(options.get("secret_difficulty", DEFAULT_SECRET_DIFFICULTY)))
+			properties["lock_id"] = LockCatalog.UNLOCKED
 	elif kind == "chest":
 		# Обычные сундуки и стилизованные контейнеры используют общую механику добычи.
 		var variant: String = chest_variant({"type": "chest", "properties": {"variant": str(options.get("variant", "chest"))}})
@@ -450,11 +459,59 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity
 
 static func is_entity_hidden(entity: Dictionary) -> bool:
 	var kind := str(entity.get("type", ""))
+	if kind == "door":
+		return is_secret_door(entity)
 	if kind not in ["monster", "chest"] and not TrapCatalog.is_floor_entity(entity):
 		return false
 	if TrapCatalog.is_floor_entity(entity):
 		return bool(TrapCatalog.settings(entity).get("hidden", true))
 	return bool(entity.get("properties", {}).get("hidden", false))
+
+
+func can_place_secret_door(cell: Vector2i, existing_id: String = "") -> bool:
+	if narrow_passage_axis(cell) == Vector2i.ZERO:
+		return false
+	for entity in entities_at(cell.x, cell.y):
+		if entity["id"] != existing_id and entity["type"] != "message":
+			return false
+	return true
+
+
+func secret_doors() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for entity in _entities_by_kind.get("door", []):
+		if is_secret_door(entity):
+			result.append(entity)
+	return result
+
+
+static func is_secret_door(entity: Dictionary) -> bool:
+	return entity.get("type") == "door" and bool(entity.get("properties", {}).get("secret", false))
+
+
+static func secret_difficulty(entity: Dictionary) -> int:
+	return maxi(0, int(entity.get("properties", {}).get("secret_difficulty", DEFAULT_SECRET_DIFFICULTY)))
+
+
+func set_door_secret(door_id: String, enabled: bool, difficulty: int = DEFAULT_SECRET_DIFFICULTY) -> bool:
+	for entity in _entities_by_kind.get("door", []):
+		if entity["id"] != door_id:
+			continue
+		if enabled and not can_place_secret_door(Vector2i(entity["x"], entity["y"]), door_id):
+			return false
+		var properties: Dictionary = entity["properties"].duplicate(true)
+		if enabled:
+			properties["secret"] = true
+			properties["secret_difficulty"] = maxi(0, difficulty)
+			properties["lock_id"] = LockCatalog.UNLOCKED
+		else:
+			properties.erase("secret")
+			properties.erase("secret_difficulty")
+		if properties == entity["properties"]:
+			return false
+		entity["properties"] = properties
+		return true
+	return false
 
 
 static func trap_id(entity: Dictionary) -> String:
@@ -859,6 +916,8 @@ func set_door_lock(door_id: String, lock_id: String) -> bool:
 	for entity in _entities:
 		if str(entity.get("id", "")) != door_id or str(entity.get("type", "")) != "door":
 			continue
+		if is_secret_door(entity) and normalized != LockCatalog.UNLOCKED:
+			return false
 		if LockCatalog.required_key(entity) == normalized:
 			return false
 		var properties: Dictionary = entity.get("properties", {}).duplicate(true)
@@ -1034,12 +1093,16 @@ func move_existing(kind: String, entity_id: String, source: Vector2i, target: Ve
 			break
 	if moving.is_empty():
 		return false
+	if is_secret_door(moving) and not can_place_secret_door(target):
+		return false
 	if _has_sliding_plates_trigger_at(target) or (kind == SlidingPlates.TRIGGER and not entities_at(target.x, target.y).is_empty()):
 		return false
 	var trap: TrapDefinition = TrapCatalog.from_entity(moving)
 	if trap != null and not trap_placement_error(trap, target).is_empty():
 		return false
 	for entry in entities_at(target.x, target.y):
+		if is_secret_door(entry) and kind != "message":
+			return false
 		if _energy_source_conflict(kind, str(entry["type"])) or str(entry["type"]) == kind or (kind in ["portal", "portal_local", "stairs_down"] and str(entry["type"]) in ["portal", "portal_local", "stairs_down"]):
 			return false
 	# Послание, привязанное к двери, монстру или сундуку, перемещается вместе с объектом.
@@ -1203,12 +1266,20 @@ static func from_dict(value: Variant) -> DungeonMap:
 			return null
 		seen_ids[entity_id] = true
 		var properties: Dictionary = props.duplicate(true)
+		if kind == "door" and properties.has("secret") and not properties["secret"] is bool:
+			return null
+		if kind == "door" and bool(properties.get("secret", false)):
+			var difficulty: Variant = properties.get("secret_difficulty", DEFAULT_SECRET_DIFFICULTY)
+			if not (difficulty is int or difficulty is float) or not is_finite(float(difficulty)) or float(difficulty) < 0 or float(difficulty) != float(int(difficulty)) or result.get_terrain(x, y) != "floor":
+				return null
+			properties["secret_difficulty"] = int(difficulty)
+			properties["lock_id"] = LockCatalog.UNLOCKED
 		if kind == EnergySourceCatalog.ENTITY_TYPE:
 			properties = EnergySourceCatalog.overrides(properties)
 			if properties.is_empty() or result.get_terrain(x, y) != "floor":
 				return null
 		for existing in result.entities_at(x, y):
-			if _energy_source_conflict(kind, str(existing["type"])):
+			if _energy_source_conflict(kind, str(existing["type"])) or (is_secret_door(existing) and kind != "message") or (kind == "door" and bool(properties.get("secret", false)) and existing["type"] != "message"):
 				return null
 		if kind == "trap":
 			if properties.get("trap_id") == SlidingPlates.TRIGGER:

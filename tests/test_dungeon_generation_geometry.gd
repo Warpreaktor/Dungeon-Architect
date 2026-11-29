@@ -84,7 +84,7 @@ func _check_crossings(draft: DungeonGenerationDraft) -> void:
 					continue
 				for point in draft.corridor_paths[edge_index]:
 					var cell := Vector2i(point)
-					if cell[axis] >= boundary and cell[axis] < boundary + gap and not draft.secret_gates.values().has(cell):
+					if cell[axis] >= boundary and cell[axis] < boundary + gap:
 						expected[cell] = true
 			for longitudinal in range(boundary, boundary + gap):
 				for cross in range(cross_length):
@@ -128,9 +128,12 @@ func _check_secrets() -> void:
 	assert(draft.secret_gates.size() == 2)
 	for area_id in draft.secret_gates:
 		var gate: Vector2i = draft.secret_gates[area_id]
-		assert(draft.map_data.get_terrain(gate.x, gate.y) == "wall")
-		assert(draft.map_data.set_terrain(gate.x, gate.y, "floor"))
-		assert(DungeonReachability.analyze(draft.map_data)["reachable"].has(draft.area_centers[area_id]))
+		assert(draft.map_data.get_terrain(gate.x, gate.y) == "floor")
+		var door: Dictionary = draft.map_data.entities_at(gate.x, gate.y)[0]
+		assert(DungeonMap.is_secret_door(door))
+		var reach := DungeonReachability.analyze(draft.map_data)
+		assert(not reach["reachable"].has(draft.area_centers[area_id]))
+		assert(reach["possible"].has(draft.area_centers[area_id]))
 
 
 func _check_entity_ids() -> void:

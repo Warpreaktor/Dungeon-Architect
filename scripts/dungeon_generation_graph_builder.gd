@@ -119,7 +119,7 @@ func _build_branches(capacity: int) -> void:
 	while cursor < _graph.areas.size() and _graph.areas.size() < capacity:
 		var parent := cursor
 		cursor += 1
-		if _terminal.has(parent):
+		if _terminal.has(parent) or (int(_settings["secret_area_count"]) > 0 and parent == _graph.exit_id):
 			continue
 		var slot: Vector2i = _graph.areas[parent]["slot"]
 		var directions := DIRECTIONS.duplicate()
@@ -156,6 +156,8 @@ func _build_secrets(count: int) -> bool:
 		return true
 	var candidates := {}
 	for parent in range(_graph.areas.size()):
+		if parent == _graph.exit_id:
+			continue
 		var slot: Vector2i = _graph.areas[parent]["slot"]
 		for direction in DIRECTIONS:
 			var neighbor := slot + direction

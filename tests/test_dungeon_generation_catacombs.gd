@@ -33,7 +33,7 @@ func _initialize() -> void:
 			assert(room.size.x <= settings["room_max_size"] and room.size.y <= settings["room_max_size"])
 			for y in range(room.position.y, room.end.y):
 				for x in range(room.position.x, room.end.x):
-					assert(reachable.has(Vector2i(x, y)))
+					assert(reachable.has(Vector2i(x, y)) != (area["kind"] == "secret"))
 		for transition in draft.graph.transitions:
 			var length := _corridor_length(draft, transition)
 			assert(length >= settings["corridor_min_length"] and length <= settings["corridor_max_length"])
@@ -97,7 +97,7 @@ func _test_profile_effects(profile: DungeonGenerationProfile) -> void:
 		sparse_rooms += _room_count(sparse)
 		dense_rooms += _room_count(dense)
 		var no_branches := _generate(seed_value, {"branch_chance": 0.0})
-		assert(no_branches.graph.areas.size() == no_branches.graph.main_route.size())
+		assert(no_branches.graph.areas.size() == no_branches.graph.main_route.size() + no_branches.secret_gates.size())
 		var all_branches := _generate(seed_value, {"branch_chance": 1.0})
 		branched += all_branches.graph.areas.size() - all_branches.graph.main_route.size()
 		var small_rooms := _generate(seed_value, {"room_max_size": profile.room_min_size})

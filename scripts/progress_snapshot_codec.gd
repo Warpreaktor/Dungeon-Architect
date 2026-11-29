@@ -6,7 +6,7 @@ const ITEM_FORMAT_VERSION: int = 3
 const PREVIOUS_FORMAT_VERSION: int = 2
 const LEGACY_FORMAT_VERSION: int = 1
 const FLOOR_FLAGS := [
-	"exit_rewards", "removed", "chests", "traps", "revealed_traps", "discharged_traps", "failed_trap_disarms", "triggers", "messages"
+	"exit_rewards", "removed", "chests", "traps", "revealed_traps", "discharged_traps", "failed_trap_disarms", "discovered_secret_doors", "triggers", "messages"
 ]
 
 
@@ -150,13 +150,19 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 		"revealed": raw_revealed.duplicate(true)
 	}
 	for field in FLOOR_FLAGS:
-		var flags: Variant = data.get(field, {} if field in ["revealed_traps", "discharged_traps", "failed_trap_disarms"] else null)
+		var flags: Variant = data.get(field, {} if field in ["revealed_traps", "discharged_traps", "failed_trap_disarms", "discovered_secret_doors"] else null)
 		if not (flags is Dictionary):
 			return {}
 		for entity_id in flags:
 			if typeof(entity_id) != TYPE_STRING or str(entity_id).is_empty() or typeof(flags[entity_id]) != TYPE_BOOL:
 				return {}
 		restored[field] = flags.duplicate(true)
+	var secret_ids: Dictionary = {}
+	for door in map_ref.secret_doors():
+		secret_ids[str(door["id"])] = true
+	for door_id in restored["discovered_secret_doors"]:
+		if not secret_ids.has(door_id) or not restored["discovered_secret_doors"][door_id]:
+			return {}
 	var sources: Variant = data.get("energy_sources", {})
 	if not sources is Dictionary or not _valid_energy_sources(sources, map_ref):
 		return {}

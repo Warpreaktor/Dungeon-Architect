@@ -979,11 +979,17 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 	if not has_seen:
 		draw_rect(rect, FOG_COLOR)
 		return
-	var is_wall := map_data.get_terrain(x, y) == "wall"
+	var is_wall := (game_session.visible_terrain(Vector2i(x, y)) if mode == "play" and game_session != null else map_data.get_terrain(x, y)) == "wall"
 	var floor_region: Rect2i = FloorTiles.texture_region(map_data, Vector2i(x, y))
 	draw_texture_rect_region(FloorTiles.atlas().texture, rect, Rect2(floor_region))
 	if is_wall and not _sliding_changes.has(Vector2i(x, y)):
-		var source: Rect2i = WallTiles.texture_region(map_data, Vector2i(x, y))
+		var overrides: Dictionary = {}
+		if mode == "play" and game_session != null:
+			for direction in WallTiles.SIDES:
+				var neighbor: Vector2i = Vector2i(x, y) + direction
+				if game_session.is_concealed_wall(neighbor):
+					overrides[neighbor] = "wall"
+		var source: Rect2i = WallTiles.texture_region(map_data, Vector2i(x, y), overrides)
 		draw_texture_rect_region(WallTiles.atlas().texture, rect, Rect2(source))
 	# Полупрозрачный слой анализа виден только автору, не игроку.
 	if mode == "edit" and not reachability_result.is_empty() and not is_wall:
@@ -996,6 +1002,8 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 			draw_rect(rect, Color(0.24, 0.65, 0.95, 0.30))
 		else:
 			draw_rect(rect, Color(0.85, 0.25, 0.35, 0.24))
+	if mode == "play" and game_session != null and game_session.is_concealed_wall(Vector2i(x, y)):
+		return
 	var entities_here: Array = game_session.entities_at(x, y) if mode == "play" and game_session != null else map_data.entities_at(x, y)
 	var has_hidden_entity := false
 	var visible_floor_trap: Dictionary = {}

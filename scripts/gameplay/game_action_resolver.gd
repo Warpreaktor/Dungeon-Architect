@@ -25,6 +25,7 @@ static func execute(session: GameSession, action: GameAction) -> GameActionResul
 		GameAction.Kind.MOVE:
 			if absi(action.direction.x) + absi(action.direction.y) != 1:
 				return result
+			session.take_secret_discovery()
 			result.moved = session.move_by(action.direction.x, action.direction.y)
 			result.discovered_trap = session.last_move_detected_trap
 			result.accepted = result.moved or result.discovered_trap or session.pending_interaction != null or session.has_pending_encounter()
@@ -109,7 +110,9 @@ static func _collect_exploration_result(session: GameSession, result: GameAction
 			result.opened_chest_ids.append(str(chest_id))
 	result.position = session.player_pos
 	result.terrain_changes = session.take_terrain_changes()
-	result.stop_movement = not result.terrain_changes.is_empty() or (result.moved and session.is_on_controlled_sliding_plates())
+	var secret_discovered := session.take_secret_discovery()
+	result.accepted = result.accepted or secret_discovered
+	result.stop_movement = secret_discovered or not result.terrain_changes.is_empty() or (result.moved and session.is_on_controlled_sliding_plates())
 	result.messages = session.take_message_events()
 	result.triggers = session.take_trigger_events()
 	result.trap_visuals = session.take_trap_visual_events()

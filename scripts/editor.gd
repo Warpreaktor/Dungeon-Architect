@@ -1921,7 +1921,7 @@ func _on_door_tapped(door_id: String) -> void:
 			var attachment: Variant = entity.get("properties", {}).get("trap", {})
 			if not attachment is Dictionary:
 				attachment = {}
-			_door_popup.configure(door_id, LockCatalog.required_key(entity), DungeonMap.door_trap_id(entity), str(attachment.get("message", "")), TrapCatalog.settings(entity))
+			_door_popup.configure(door_id, LockCatalog.required_key(entity), DungeonMap.door_trap_id(entity), str(attachment.get("message", "")), TrapCatalog.settings(entity), DungeonMap.is_secret_door(entity), DungeonMap.secret_difficulty(entity), map_data.can_place_secret_door(Vector2i(entity["x"], entity["y"]), door_id))
 			_door_popup.popup_centered_clamped(Vector2i(510, 460), 0.9)
 			return
 
@@ -1930,7 +1930,10 @@ func _on_door_configuration_changed(door_id: String, lock_id: String, trap_messa
 	if is_play_mode:
 		return
 	var before := _canvas.capture_edit_state()
-	var changed: bool = map_data.set_door_lock(door_id, lock_id)
+	var changed: bool = false
+	if settings.has("secret"):
+		changed = map_data.set_door_secret(door_id, bool(settings["secret"]), int(settings.get("secret_difficulty", DungeonMap.DEFAULT_SECRET_DIFFICULTY)))
+	changed = map_data.set_door_lock(door_id, lock_id) or changed
 	if remove_trap:
 		changed = map_data.remove_door_trap(door_id) or changed
 	else:

@@ -99,11 +99,13 @@ func _dead_end_count(draft: DungeonGenerationDraft) -> int:
 	var degrees := PackedInt32Array()
 	degrees.resize(draft.graph.areas.size())
 	for edge in draft.graph.transitions:
+		if edge["kind"] == "secret":
+			continue
 		degrees[edge["from"]] += 1
 		degrees[edge["to"]] += 1
 	var count := 0
 	for area in draft.graph.areas:
-		if not area["required"] and degrees[area["id"]] == 1:
+		if area["kind"] != "secret" and not area["required"] and degrees[area["id"]] == 1:
 			count += 1
 	return count
 
@@ -121,11 +123,11 @@ func _test_profile_effects() -> void:
 		var disabled := _generate(seed_value, {"corridor_bend_depth": 0, "corridor_winding": 1.0})
 		assert(_check_paths(disabled) == 0 and disabled.graph.to_dict() == winding.graph.to_dict())
 		var no_branches := _generate(seed_value, {"branch_chance": 0.0})
-		assert(no_branches.graph.areas.size() == no_branches.graph.main_route.size())
+		assert(no_branches.graph.areas.size() == no_branches.graph.main_route.size() + no_branches.secret_gates.size())
 		var branches := _generate(seed_value, {"branch_chance": 1.0})
-		many_branches += branches.graph.areas.size() - branches.graph.main_route.size()
+		many_branches += branches.graph.areas.size() - branches.graph.main_route.size() - branches.secret_gates.size()
 		var all_terminal := _generate(seed_value, {"branch_chance": 1.0, "dead_end_chance": 1.0})
-		assert(_dead_end_count(all_terminal) == all_terminal.graph.areas.size() - all_terminal.graph.main_route.size())
+		assert(_dead_end_count(all_terminal) == all_terminal.graph.areas.size() - all_terminal.graph.main_route.size() - all_terminal.secret_gates.size())
 		terminal += _dead_end_count(all_terminal)
 		nonterminal += _dead_end_count(_generate(seed_value, {"branch_chance": 1.0, "dead_end_chance": 0.0}))
 		_check_paths(_generate(seed_value, {"corridor_max_length": 6}))

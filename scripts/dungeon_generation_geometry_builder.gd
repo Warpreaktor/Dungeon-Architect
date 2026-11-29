@@ -92,8 +92,7 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 			return {"ok": false, "error": "invalid_corridor_length"}
 		for point in path:
 			var cell := Vector2i(point)
-			if cell != gate:
-				dungeon.set_terrain(cell.x, cell.y, "floor")
+			dungeon.set_terrain(cell.x, cell.y, "floor")
 		paths.append(path)
 	if not _validate_cycle_paths(graph, paths, columns, rows, gap):
 		return {"ok": false, "error": "invalid_cycle_geometry"}
@@ -101,11 +100,16 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 	var exit := centers[graph.exit_id]
 	if not dungeon.place_entity("player_spawn", entrance.x, entrance.y, {}, "ent_generated_spawn") or not dungeon.place_entity("stairs_down", exit.x, exit.y, {}, "ent_generated_exit"):
 		return {"ok": false, "error": "invalid_generated_endpoints"}
+	for area_id in secret_gates:
+		var gate: Vector2i = secret_gates[area_id]
+		if not dungeon.place_entity("door", gate.x, gate.y, {"secret": true}, "ent_generated_secret_%d" % area_id):
+			return {"ok": false, "error": "invalid_secret_gate"}
 	if not _place_doors(dungeon, graph, paths, rooms, draft.parameters.create_rng(), settings["door_chance"]):
 		return {"ok": false, "error": "invalid_generated_door"}
-	var reachable: Dictionary = DungeonReachability.analyze(dungeon)["reachable"]
+	var reach := DungeonReachability.analyze(dungeon)
+	var reachable: Dictionary = reach["reachable"]
 	for area in graph.areas:
-		if reachable.has(centers[area["id"]]) == (area["kind"] == "secret"):
+		if reachable.has(centers[area["id"]]) == (area["kind"] == "secret") or not reach["possible"].has(centers[area["id"]]):
 			return {"ok": false, "error": "invalid_geometry_connectivity"}
 	draft.area_centers = centers
 	draft.area_rooms = rooms

@@ -77,7 +77,7 @@ func _draw() -> void:
 				continue
 			var location := Vector2(x, y) * CELL_SIZE
 			var rect := Rect2(location, Vector2.ONE * CELL_SIZE)
-			var is_wall := data.get_terrain(x, y) == "wall"
+			var is_wall := session.visible_terrain(Vector2i(x, y)) == "wall"
 			draw_rect(rect, WALL_COLOR if is_wall else FLOOR_COLOR)
 			if is_wall:
 				continue
@@ -129,7 +129,7 @@ func _draw_minimap_overlay() -> void:
 	var line_width := 1.65
 	for y in range(start_y, end_y):
 		for x in range(start_x, end_x):
-			if not session.is_revealed(x, y) or data.get_terrain(x, y) == "wall":
+			if not session.is_revealed(x, y) or session.visible_terrain(Vector2i(x, y)) == "wall":
 				continue
 			var top_left := origin + Vector2(x, y) * cell_pixels
 			var top_right := top_left + Vector2(cell_pixels, 0.0)
@@ -175,7 +175,7 @@ func _draw_minimap_overlay() -> void:
 
 
 func _is_open_neighbor(data: DungeonMap, x: int, y: int) -> bool:
-	return data.contains(x, y) and session.is_revealed(x, y) and data.get_terrain(x, y) != "wall"
+	return data.contains(x, y) and session.is_revealed(x, y) and session.visible_terrain(Vector2i(x, y)) != "wall"
 
 
 func _zoom_at(point: Vector2, factor: float) -> void:

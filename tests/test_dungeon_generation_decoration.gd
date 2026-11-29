@@ -22,13 +22,13 @@ func _test_profiles() -> void:
 			var decorated: DungeonGenerationDraft = DungeonGenerationService.generate(DungeonGenerationParameters.prepare(Vector2i(32, 32), id, seed_value)["parameters"])["draft"]
 			assert(plain.map_data.terrain == decorated.map_data.terrain)
 			assert(plain.graph.to_dict() == decorated.graph.to_dict())
-			assert(plain.map_data.entities.size() == 2)
+			assert(plain.map_data.entities.size() == 2 + plain.secret_gates.size())
 			assert(decorated.map_data.metadata["theme"] == DungeonMap.DEFAULT_THEME)
 			var reach := DungeonReachability.analyze(decorated.map_data)
 			assert(DungeonDiagnostics.analyze(decorated.map_data, reach).is_empty())
 			assert(reach["reachable"] == DungeonReachability.analyze(plain.map_data)["reachable"])
 			for entity in decorated.map_data.entities:
-				if entity["type"] == "door":
+				if entity["type"] == "door" and not DungeonMap.is_secret_door(entity):
 					assert(LockCatalog.required_key(entity) == LockCatalog.UNLOCKED)
 					assert(decorated.map_data.narrow_passage_axis(Vector2i(entity["x"], entity["y"])) != Vector2i.ZERO)
 					totals[1] += 1
@@ -37,7 +37,7 @@ func _test_profiles() -> void:
 			var first: DungeonGenerationDraft = DungeonGenerationService.generate(parameters)["draft"]
 			var second: DungeonGenerationDraft = DungeonGenerationService.generate(parameters)["draft"]
 			assert(first.map_data.to_dict() == second.map_data.to_dict())
-			totals[0] += first.map_data.entities.size() - 2
+			totals[0] += first.map_data.entities.size() - 2 - first.secret_gates.size()
 		assert(totals[0] > 0 and totals[1] > totals[0])
 		print(id, ": doors default/full ", totals)
 		var invalid := profile.duplicate() as DungeonGenerationProfile
@@ -63,9 +63,10 @@ func _test_secret_isolation() -> void:
 	assert(reach["reachable"].has(draft.area_centers[draft.graph.exit_id]))
 	for area in draft.secret_gates:
 		var gate: Vector2i = draft.secret_gates[area]
-		assert(draft.map_data.get_terrain(gate.x, gate.y) == "wall")
-		assert(draft.map_data.entities_at(gate.x, gate.y).is_empty())
-		assert(not reach["possible"].has(draft.area_centers[area]))
+		assert(draft.map_data.get_terrain(gate.x, gate.y) == "floor")
+		assert(DungeonMap.is_secret_door(draft.map_data.entities_at(gate.x, gate.y)[0]))
+		assert(not reach["reachable"].has(draft.area_centers[area]))
+		assert(reach["possible"].has(draft.area_centers[area]))
 
 
 func _test_door_roundtrip() -> void:

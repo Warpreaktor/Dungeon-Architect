@@ -42,6 +42,10 @@ var _energy_sources: Dictionary = {}
 var opened_chests: Dictionary = {} # ID открытых сундуков только в этом прохождении.
 var disarmed_traps: Dictionary = {} # Неактивные механизмы текущего этажа.
 var revealed_traps: Dictionary = {}
+var discovered_secret_doors: Dictionary = {}
+var _secret_discovered_this_action: bool = false
+var _secret_region_key: Array = []
+var _secret_regions: Dictionary = {}
 var discharged_traps: Dictionary = {}
 var failed_trap_disarms: Dictionary = {}
 var last_move_detected_trap: bool = false
@@ -1022,6 +1026,7 @@ func _capture_floor_state() -> Dictionary:
 		"energy_sources": _energy_sources.duplicate(true),
 		"traps": disarmed_traps.duplicate(true),
 		"revealed_traps": revealed_traps.duplicate(true),
+		"discovered_secret_doors": discovered_secret_doors.duplicate(true),
 		"discharged_traps": discharged_traps.duplicate(true),
 		"failed_trap_disarms": failed_trap_disarms.duplicate(true),
 		"triggers": activated_triggers.duplicate(true),
@@ -1407,6 +1412,7 @@ func enter_map(next_map: DungeonMap) -> bool:
 	_energy_sources = saved.get("energy_sources", {}).duplicate(true)
 	disarmed_traps = saved.get("traps", {}).duplicate(true)
 	revealed_traps = saved.get("revealed_traps", {}).duplicate(true)
+	discovered_secret_doors = saved.get("discovered_secret_doors", {}).duplicate(true)
 	discharged_traps = saved.get("discharged_traps", {}).duplicate(true)
 	failed_trap_disarms = saved.get("failed_trap_disarms", {}).duplicate(true)
 	last_move_detected_trap = false
@@ -1539,6 +1545,9 @@ func cancel_exit_transition() -> void:
 
 
 func _init_masks() -> void:
+	_secret_region_key.clear()
+	_secret_regions.clear()
+	_secret_discovered_this_action = false
 	_visible_bounds = Rect2i()
 	_debug_visibility_applied = false
 	_revealed_before_debug_open_map.clear()
@@ -1876,6 +1885,8 @@ func is_chest_open(entity: Dictionary) -> bool:
 
 
 func is_entity_hidden_from_hero(entity: Dictionary) -> bool:
+	if DungeonMap.is_secret_door(entity):
+		return not discovered_secret_doors.has(str(entity["id"])) and not is_entity_removed(entity)
 	if TrapCatalog.is_floor_entity(entity) and is_trap_revealed(entity):
 		return false
 	return DungeonMap.is_entity_hidden(entity) and (hero == null or not hero.has_vision_effect())
@@ -2518,8 +2529,72 @@ func switch_sliding_plates(trigger_id: String) -> Dictionary:
 	return changes
 
 
+func is_concealed_wall(cell: Vector2i) -> bool:
+	for entity in map_data.entities_at(cell.x, cell.y):
+		if DungeonMap.is_secret_door(entity) and is_entity_hidden_from_hero(entity):
+			return true
+	return false
+
+
+func visible_terrain(cell: Vector2i) -> String:
+	return "wall" if is_concealed_wall(cell) else map_data.get_terrain(cell.x, cell.y)
+
+
+func take_secret_discovery() -> bool:
+	var discovered := _secret_discovered_this_action
+	_secret_discovered_this_action = false
+	return discovered
+
+
+func _discover_adjacent_secret_doors() -> void:
+	for direction in DungeonReachability.DIRECTIONS:
+		var cell: Vector2i = player_pos + direction
+		for entity in map_data.entities_at(cell.x, cell.y):
+			if not DungeonMap.is_secret_door(entity) or not is_entity_hidden_from_hero(entity):
+				continue
+			for member in party:
+				if member.health > 0 and member.effective_perception() >= DungeonMap.secret_difficulty(entity):
+					discovered_secret_doors[str(entity["id"])] = true
+					_secret_discovered_this_action = true
+					break
+
+
+func _refresh_secret_regions() -> void:
+	var gates: Dictionary = {}
+	for entity in map_data.secret_doors():
+		if not is_entity_removed(entity):
+			gates[Vector2i(entity["x"], entity["y"])] = true
+	var key: Array = [map_data.get_instance_id(), map_data.sliding_plates_is_shifted(), gates]
+	if key == _secret_region_key:
+		return
+	_secret_region_key = key
+	_secret_regions.clear()
+	var region := 0
+	for gate in gates:
+		for direction in DungeonReachability.DIRECTIONS:
+			var start: Vector2i = gate + direction
+			if gates.has(start) or _secret_regions.has(start) or map_data.get_terrain(start.x, start.y) != "floor":
+				continue
+			region += 1
+			_secret_regions[start] = region
+			var queue: Array[Vector2i] = [start]
+			var head := 0
+			while head < queue.size():
+				var cell := queue[head]
+				head += 1
+				for step in DungeonReachability.DIRECTIONS:
+					var next: Vector2i = cell + step
+					if not gates.has(next) and not _secret_regions.has(next) and map_data.get_terrain(next.x, next.y) == "floor":
+						_secret_regions[next] = region
+						queue.append(next)
+
+
+func _is_secret_region_hidden(cell: Vector2i) -> bool:
+	return _secret_regions.has(cell) and _secret_regions[cell] != _secret_regions.get(player_pos, 0)
+
+
 func can_enter(cell: Vector2i) -> bool:
-	return contains(cell.x, cell.y) and map_data.get_terrain(cell.x, cell.y) != "wall"
+	return contains(cell.x, cell.y) and visible_terrain(cell) != "wall"
 
 
 func move_by(dx: int, dy: int, opener: HeroState = null) -> bool:
@@ -2536,6 +2611,9 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 	_trigger_events.clear()
 	_party_damage_events.clear()
 	var target := player_pos + Vector2i(dx, dy)
+	if is_concealed_wall(target):
+		_discover_adjacent_secret_doors()
+		return false
 	if not can_enter(target):
 		return false
 
@@ -3184,6 +3262,8 @@ func set_debug_open_map(enabled: bool) -> void:
 
 
 func _refresh_visibility() -> void:
+	_discover_adjacent_secret_doors()
+	_refresh_secret_regions()
 	var radius: int = VISION_RADIUS + (hero.vision_bonus if hero != null and hero.has_vision_effect() else 0)
 	var bounds := Rect2i(player_pos - Vector2i(radius, radius), Vector2i.ONE * (2 * radius + 1))
 	bounds = bounds.intersection(Rect2i(0, 0, map_data.width, map_data.height))
@@ -3196,7 +3276,8 @@ func _refresh_visibility() -> void:
 			_debug_visibility_applied = true
 		for y in range(bounds.position.y, bounds.end.y):
 			for x in range(bounds.position.x, bounds.end.x):
-				_revealed_before_debug_open_map[y][x] = true
+				if not _is_secret_region_hidden(Vector2i(x, y)):
+					_revealed_before_debug_open_map[y][x] = true
 		return
 	if _debug_visibility_applied:
 		for y in range(map_data.height):
@@ -3209,8 +3290,9 @@ func _refresh_visibility() -> void:
 	_visible_bounds = bounds
 	for y in range(bounds.position.y, bounds.end.y):
 		for x in range(bounds.position.x, bounds.end.x):
-			visible[y][x] = true
-			revealed[y][x] = true
+			if not _is_secret_region_hidden(Vector2i(x, y)):
+				visible[y][x] = true
+				revealed[y][x] = true
 
 
 func _claim_exit_reward(stairs: Dictionary) -> void:
@@ -3458,6 +3540,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	session._energy_sources = current["energy_sources"].duplicate(true)
 	session.disarmed_traps = current["traps"].duplicate(true)
 	session.revealed_traps = current["revealed_traps"].duplicate(true)
+	session.discovered_secret_doors = current.get("discovered_secret_doors", {}).duplicate(true)
 	session.discharged_traps = current["discharged_traps"].duplicate(true)
 	session.failed_trap_disarms = current["failed_trap_disarms"].duplicate(true)
 	session.activated_triggers = current["triggers"].duplicate(true)

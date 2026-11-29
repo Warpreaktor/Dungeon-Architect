@@ -7,6 +7,8 @@ var _door_id: String = ""
 var _trap_id: String = ""
 var _remove_trap: bool = false
 var _selector: OptionButton
+var _secret: CheckBox
+var _difficulty: SpinBox
 var _trap_title: Label
 var _trap_message: TextEdit
 var _remove_button: Button
@@ -51,6 +53,27 @@ func _ready() -> void:
 	_selector.add_item(LockCatalog.label(LockCatalog.UNLOCKED))
 	_selector.set_item_metadata(_selector.item_count - 1, LockCatalog.UNLOCKED)
 	fields.add_child(_selector)
+	_secret = CheckBox.new()
+	_secret.text = "Потайной проход"
+	_secret.custom_minimum_size.y = 44
+	fields.add_child(_secret)
+	var difficulty_label := Label.new()
+	difficulty_label.text = "Порог Чутья"
+	fields.add_child(difficulty_label)
+	_difficulty = SpinBox.new()
+	_difficulty.min_value = 0
+	_difficulty.max_value = 100
+	_difficulty.allow_greater = true
+	_difficulty.step = 1
+	_difficulty.custom_minimum_size.y = 44
+	fields.add_child(_difficulty)
+	_secret.toggled.connect(func(enabled: bool) -> void:
+		_selector.disabled = enabled
+		if enabled:
+			_selector.select(_selector.item_count - 1)
+		_difficulty.editable = enabled
+		difficulty_label.visible = enabled
+		_difficulty.visible = enabled)
 
 	fields.add_child(HSeparator.new())
 	_trap_title = Label.new()
@@ -85,7 +108,7 @@ func _ready() -> void:
 	actions.add_child(save)
 
 
-func configure(door_id: String, lock_id: String, trap_id: String = "", trap_message: String = "", settings: Dictionary = {}) -> void:
+func configure(door_id: String, lock_id: String, trap_id: String = "", trap_message: String = "", settings: Dictionary = {}, secret: bool = false, difficulty: int = DungeonMap.DEFAULT_SECRET_DIFFICULTY, secret_allowed: bool = true) -> void:
 	_door_id = door_id
 	_trap_id = trap_id
 	_remove_trap = false
@@ -93,6 +116,10 @@ func configure(door_id: String, lock_id: String, trap_id: String = "", trap_mess
 		if str(_selector.get_item_metadata(index)) == LockCatalog.normalize(lock_id):
 			_selector.select(index)
 			break
+	_secret.disabled = not secret_allowed and not secret
+	_secret.button_pressed = secret
+	_secret.toggled.emit(secret)
+	_difficulty.value = difficulty
 	_trap_message.text = trap_message
 	_trap_message.placeholder_text = TrapCatalog.get_trap(trap_id).trigger_message if not trap_id.is_empty() else ""
 	_trap_fields.configure(TrapCatalog.get_trap(trap_id) if not trap_id.is_empty() else null, settings)
@@ -117,5 +144,8 @@ func _refresh_trap_fields() -> void:
 
 
 func _save() -> void:
-	configuration_changed.emit(_door_id, str(_selector.get_selected_metadata()), _trap_message.text, _remove_trap, _trap_fields.values())
+	var settings := _trap_fields.values()
+	settings["secret"] = _secret.button_pressed
+	settings["secret_difficulty"] = int(_difficulty.value)
+	configuration_changed.emit(_door_id, str(_selector.get_selected_metadata()), _trap_message.text, _remove_trap, settings)
 	hide()

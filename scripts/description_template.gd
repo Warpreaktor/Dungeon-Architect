@@ -74,7 +74,7 @@ static func equipment_properties(item: ItemDefinition, instance: ItemInstance = 
 	if block > 0:
 		lines.append("Блок: %s" % equipment_value(item, instance, "defense_bonus", "+" + number(block), rich))
 	var maximum: int = ItemMagicCatalog.effective_value(item, instance, "max_durability")
-	if maximum > 0:
+	if ItemDurabilityService.tracks(item):
 		var current: int = instance.durability if instance != null else maximum
 		lines.append("Прочность: %d / %s" % [current, equipment_value(item, instance, "max_durability", number(maximum), rich)])
 	return lines

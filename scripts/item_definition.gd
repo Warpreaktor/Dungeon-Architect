@@ -32,10 +32,17 @@ enum ConsumableEffect { NONE, HEAL, ATTACK, RESIST, VISION }
 @export var accuracy_bonus_percent: int = 0
 @export var poison_resistance_percent: int = 0
 @export_range(0, 999, 1) var max_durability: int = 0
+@export var durability_profile: ItemDurabilityProfile
 @export_range(0, 9999, 1) var healing_amount: int = 0
 @export var consumable_effect: ConsumableEffect = ConsumableEffect.NONE
 @export_range(0, 9999, 1) var effect_value: int = 0
 @export_range(0, 9999, 1) var effect_duration_phases: int = 0
+
+
+func base_durability() -> int:
+	if max_durability > 0 or durability_profile == null:
+		return max_durability
+	return durability_profile.default_maximum
 
 
 func stack_limit() -> int:
@@ -45,8 +52,9 @@ func stack_limit() -> int:
 func get_description(instance: ItemInstance = null, rich: bool = false) -> String:
 	var values: Dictionary = DescriptionTemplate.numeric_values(self)
 	if instance != null:
-		for field in ItemMagicCatalog.MODIFIER_FIELDS + ["max_durability"]:
+		for field in ItemMagicCatalog.MODIFIER_FIELDS:
 			values[field] = ItemMagicCatalog.effective_value(self, instance, field)
+	values["max_durability"] = ItemMagicCatalog.effective_value(self, instance, "max_durability")
 	values["duration_phases"] = DescriptionTemplate.phases(effect_duration_phases)
 	values["vision_cells"] = DescriptionTemplate.quantity(effect_value, "клетку", "клетки", "клеток")
 	if item_id in LockCatalog.LOCK_IDS:

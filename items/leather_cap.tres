@@ -1,7 +1,9 @@
-[gd_resource type="Resource" script_class="ItemDefinition" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/item_definition.gd" id="1_definition"]
 [ext_resource type="Texture2D" path="res://assets/icons/equipment_slots/helmet.png" id="2_icon"]
+
+[ext_resource type="Resource" path="res://data/durability/armor.tres" id="durability_profile"]
 
 [resource]
 script = ExtResource("1_definition")
@@ -12,3 +14,4 @@ icon = ExtResource("2_icon")
 category = 3
 stackable = false
 equipment_slot = 3
+durability_profile = ExtResource("durability_profile")

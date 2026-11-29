@@ -994,6 +994,7 @@ func _draft_instance() -> ItemInstance:
 		var definition: ItemAffixDefinition = control["definition"]
 		draft.affix_ids.append(str(affix_id))
 		draft.modifiers[definition.stat_id] = int(draft.modifiers.get(definition.stat_id, 0)) + roundi((control["value"] as SpinBox).value)
+	ItemDurabilityService.reconfigure(draft, item, draft.durability, existing == null)
 	return draft
 
 

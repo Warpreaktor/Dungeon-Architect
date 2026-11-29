@@ -1,7 +1,9 @@
-[gd_resource type="Resource" script_class="ItemDefinition" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/item_definition.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/icons/shields/tower_shield.png" id="2_icon"]
+
+[ext_resource type="Resource" path="res://data/durability/shield.tres" id="durability_profile"]
 
 [resource]
 script = ExtResource("1_script")
@@ -13,3 +15,4 @@ stackable = false
 equipment_slot = 2
 defense_bonus = 4
 max_durability = 13
+durability_profile = ExtResource("durability_profile")

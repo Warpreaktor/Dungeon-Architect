@@ -51,7 +51,7 @@ static func modifier_is_valid(item: ItemDefinition, key: String) -> bool:
 static func quality_value(item: ItemDefinition, instance: ItemInstance, field: String) -> int:
 	if item == null or not (field in MODIFIER_FIELDS or field == "max_durability"):
 		return 0
-	var base: int = int(item.get(field))
+	var base: int = item.base_durability() if field == "max_durability" else int(item.get(field))
 	if instance != null and field in SCALED_FIELDS:
 		var definition: ItemQualityDefinition = quality(instance.quality_id)
 		if definition != null and definition.accepts(item):
@@ -60,6 +60,8 @@ static func quality_value(item: ItemDefinition, instance: ItemInstance, field: S
 
 
 static func effective_value(item: ItemDefinition, instance: ItemInstance, field: String) -> int:
+	if field == "max_durability":
+		return ItemDurabilityService.maximum(item, instance)
 	if item == null or not (field in MODIFIER_FIELDS or field == "max_durability"):
 		return 0
 	var base: int = quality_value(item, instance, field)

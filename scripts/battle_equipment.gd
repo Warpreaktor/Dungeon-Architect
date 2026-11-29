@@ -51,5 +51,5 @@ func has_damaged_shield(shield_id: String) -> bool:
 	var shield: ItemDefinition = ItemCatalog.get_item(shield_id)
 	if shield == null:
 		return false
-	var full: int = maxi(CharacterStats.slot_item_value(_hero, "off_hand", "max_durability"), CharacterStats.slot_item_value(_hero, "off_hand", "defense_bonus"))
+	var full: int = CharacterStats.slot_item_value(_hero, "off_hand", "max_durability")
 	return shield_durability(shield_id) < full

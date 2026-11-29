@@ -6,6 +6,7 @@ enum Rarity { COMMON, MAGIC, RARE, UNIQUE }
 var instance_id: String = ""
 var item_id: String = ""
 var durability: int = 0
+var durability_limit: int = -1
 var rarity: int = Rarity.COMMON
 var quality_id: String = ""
 var affix_ids: Array[String] = []
@@ -20,9 +21,7 @@ static func create(id: String, definition: ItemDefinition, current_durability: i
 	result.instance_id = id
 	result.item_id = definition.item_id
 	result.quality_id = ItemMagicCatalog.RULES.default_quality_id
-	if definition.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD:
-		var maximum: int = maxi(definition.max_durability, definition.defense_bonus)
-		result.durability = maximum if current_durability < 0 else current_durability
+	ItemDurabilityService.initialize(result, definition, current_durability)
 	return result
 
 
@@ -35,7 +34,7 @@ func display_name() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"instance_id": instance_id, "item_id": item_id, "durability": durability,
+	return {"instance_id": instance_id, "item_id": item_id, "durability": durability, "durability_limit": durability_limit,
 		"rarity": int(rarity), "quality_id": quality_id, "affix_ids": affix_ids.duplicate(),
 		"modifiers": modifiers.duplicate(true), "unique_id": unique_id}
 
@@ -102,6 +101,16 @@ static func from_dict(data: Variant) -> ItemInstance:
 			var bounds: Vector2i = allowed[key]
 			if value < bounds.x or value > bounds.y:
 				return null
+	if data.has("durability_limit"):
+		if not _is_integer(data["durability_limit"]) or int(data["durability_limit"]) < -1 or int(data["durability_limit"]) > 100000000:
+			return null
+		result.durability_limit = int(data["durability_limit"])
+		if not ItemDurabilityService.tracks(item):
+			result.durability_limit = -1
+		ItemDurabilityService.set_current(result, item, durability_value)
+	else:
+		var legacy_current := durability_value if item.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD else -1
+		ItemDurabilityService.initialize(result, item, legacy_current)
 	return result
 
 
@@ -120,9 +129,8 @@ func configured_copy(options: Dictionary, fresh: bool = false) -> ItemInstance:
 	for field in ["quality_id", "rarity", "affix_ids", "modifiers"]:
 		saved[field] = options[field]
 	var candidate := from_dict(saved)
-	if candidate != null and item.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD:
-		var maximum := maxi(candidate.stat("max_durability"), candidate.stat("defense_bonus"))
-		candidate.durability = maximum if fresh else mini(durability, maximum)
+	if candidate != null:
+		ItemDurabilityService.reconfigure(candidate, item, durability, fresh)
 	return candidate
 
 

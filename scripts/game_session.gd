@@ -307,12 +307,12 @@ func _update_instance_shield_values(layout: Dictionary, member: HeroState) -> vo
 	for index in range(_bag_instance_ids.size()):
 		var bag_shield_instance: ItemInstance = item_instance(_bag_instance_ids[index])
 		if bag_shield_instance != null and _is_shield(bag_shield_instance.item_id) and layout.has("bag:%d" % index):
-			bag_shield_instance.durability = int(layout["bag:%d" % index])
+			ItemDurabilityService.sync_shield(bag_shield_instance, int(layout["bag:%d" % index]))
 	if member != null:
 		for slot_id in member.equipped_instance_ids:
 			var equipped_shield_instance: ItemInstance = item_instance(str(member.equipped_instance_ids[slot_id]))
 			if equipped_shield_instance != null and _is_shield(equipped_shield_instance.item_id) and layout.has("equipment:%s" % slot_id):
-				equipped_shield_instance.durability = int(layout["equipment:%s" % slot_id])
+				ItemDurabilityService.sync_shield(equipped_shield_instance, int(layout["equipment:%s" % slot_id]))
 
 
 func swap_inventory_slots(source: int, destination: int) -> bool:
@@ -415,7 +415,7 @@ func _shield_layout(bag: Array[String], equipped: Dictionary, member: HeroState 
 
 func _new_shield_durability(item_id: String) -> int:
 	var item: ItemDefinition = ItemCatalog.get_item(item_id)
-	return maxi(item.max_durability, item.defense_bonus) if item != null else 0
+	return ItemDurabilityService.nominal_maximum(item)
 
 
 func _apply_shield_layout(bag: Array[String], equipped: Dictionary, values_at: Dictionary, member: HeroState = null) -> void:
@@ -702,7 +702,7 @@ func _shield_durability_for_drop(member: HeroState, item_id: String) -> int:
 	var values: Array = member.shield_durabilities.get(item_id, [])
 	if values.is_empty():
 		var shield: ItemDefinition = ItemCatalog.get_item(item_id)
-		return maxi(shield.max_durability, shield.defense_bonus) if shield != null else 0
+		return ItemDurabilityService.nominal_maximum(shield)
 	var durability: int = int(values.pop_front())
 	member.shield_durabilities[item_id] = values
 	return durability
@@ -755,7 +755,7 @@ func record_casualties() -> Array[HeroState]:
 				var dead_instance: ItemInstance = item_instance(str(member.equipped_instance_ids.get(slot_id, "")))
 				if dead_instance != null:
 					if _is_shield(dead_item_id):
-						dead_instance.durability = member.current_shield_durability(dead_item_id)
+						ItemDurabilityService.sync_shield(dead_instance, member.current_shield_durability(dead_item_id))
 					if not death_instances.has(dead_item_id):
 						death_instances[dead_item_id] = []
 					death_instances[dead_item_id].append(dead_instance.to_dict())
@@ -769,7 +769,7 @@ func record_casualties() -> Array[HeroState]:
 				var durability: int = _shield_durability_for_drop(member, item_id) if _is_shield(item_id) else 0
 				var instance: ItemInstance = item_instance(instance_id)
 				if instance != null and _is_shield(item_id):
-					instance.durability = durability
+					ItemDurabilityService.sync_shield(instance, durability)
 				var free: int = bag.find("")
 				if free >= 0:
 					bag[free] = item_id
@@ -2777,8 +2777,7 @@ func _materialize_reward(reward: Dictionary, rng: RandomNumberGenerator) -> Dict
 		var instance: ItemInstance = _allocate_item_instance(item, durability)
 		if bool(reward.get("roll_magic", false)):
 			ItemMagicCatalog.roll(instance, item, rng, stage, reward.get("rarity_weights", {}))
-			if _is_shield(item_id) and durability < 0:
-				instance.durability = maxi(instance.stat("max_durability"), instance.stat("defense_bonus"))
+			ItemDurabilityService.initialize(instance, item, durability)
 		instances.append(instance.to_dict())
 	resolved["instances"] = instances
 	return resolved
@@ -3773,17 +3772,36 @@ func developer_update_equipment(instance_id: String, options: Dictionary) -> boo
 	instance.affix_ids = candidate.affix_ids
 	instance.modifiers = candidate.modifiers
 	instance.durability = candidate.durability
+	instance.durability_limit = candidate.durability_limit
 	developer_refresh_shield(instance_id)
 	member._recalculate_equipment_stats()
 	member.health = mini(member.health, member.effective_max_health())
 	return true
 
 
+func damage_item_durability(instance_id: String, amount: int) -> int:
+	var damaged := ItemDurabilityService.damage(_item_instances, instance_id, amount)
+	if damaged > 0:
+		_refresh_shield_durability(instance_id)
+	return damaged
+
+
+func repair_item_durability(instance_id: String) -> int:
+	var repaired := ItemDurabilityService.repair(_item_instances, instance_id)
+	if repaired > 0:
+		_refresh_shield_durability(instance_id)
+	return repaired
+
+
 func developer_refresh_shield(instance_id: String) -> void:
 	if not DeveloperMode.is_enabled() or not is_editor_test:
 		return
+	_refresh_shield_durability(instance_id)
+
+
+func _refresh_shield_durability(instance_id: String) -> void:
 	var instance: ItemInstance = item_instance(instance_id)
-	if instance == null or not _is_shield(instance.item_id):
+	if instance == null or hero == null or not _is_shield(instance.item_id):
 		return
 	var bag: Array[String] = inventory_slot_ids()
 	var index: int = _bag_instance_ids.find(instance_id)

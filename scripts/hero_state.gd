@@ -209,7 +209,7 @@ func register_shield(item: ItemDefinition) -> void:
 	if item == null or item.equipment_slot != ItemDefinition.EquipmentSlot.SHIELD:
 		return
 	var values: Array = shield_durabilities.get(item.item_id, [])
-	values.append(maxi(item.max_durability, item.defense_bonus))
+	values.append(ItemDurabilityService.nominal_maximum(item))
 	shield_durabilities[item.item_id] = values
 
 
@@ -234,7 +234,7 @@ func consume_shield_block(incoming: int, maximum_absorption: int = -1) -> int:
 	if maximum_absorption >= 0:
 		blocked = mini(blocked, maximum_absorption)
 	var values: Array = shield_durabilities.get(equipped_shield_id, [])
-	values[0] = durability - incoming
+	values[0] = ItemDurabilityService.remaining_after_damage(durability, incoming)
 	if int(values[0]) <= 0:
 		last_shield_broken = equipped_shield_id
 		values.remove_at(0)
@@ -460,7 +460,7 @@ func sync_equipped_shield_instance() -> void:
 		return
 	var instance: ItemInstance = item_instances.get(str(equipped_instance_ids.get("off_hand", ""))) as ItemInstance
 	if instance != null and instance.item_id == equipped_shield_id:
-		instance.durability = current_shield_durability(equipped_shield_id)
+		ItemDurabilityService.sync_shield(instance, current_shield_durability(equipped_shield_id))
 
 
 func to_snapshot() -> Dictionary:
@@ -597,7 +597,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 		if not (durabilities[durability_id] is Array):
 			return null
 		for durability in durabilities[durability_id]:
-			if typeof(durability) not in [TYPE_INT, TYPE_FLOAT] or int(durability) <= 0 or float(durability) != float(int(durability)):
+			if typeof(durability) not in [TYPE_INT, TYPE_FLOAT] or int(durability) < 0 or float(durability) != float(int(durability)):
 				return null
 	result.shield_durabilities = durabilities.duplicate(true)
 	result.last_shield_broken = str(data.get("last_shield_broken", ""))

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDurabilityProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_durability_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+default_maximum = 0
+wear_chance_percent = 0
+wear_damage = 0
+armor_contact_chance_bonus_percent = 0
+armor_contact_damage_bonus = 0
+repairable = true
+repair_maximum_loss = 1

@@ -70,7 +70,7 @@ func _test_threshold_and_equipment() -> void:
 	equipped.hero.perception = trap.detection_difficulty - helmet.perception_bonus
 	assert(equipped.hero.effective_perception() < trap.detection_difficulty)
 	assert(equipped._receive_item(helmet.item_id, 1) == 1)
-	assert(equipped.equip_item(helmet.item_id))
+	assert(equipped.equipment_item_id("head") == helmet.item_id)
 	assert(equipped.hero.effective_perception() == trap.detection_difficulty)
 	_assert_stopped(equipped, entity)
 	assert(equipped.unequip_item(helmet.item_id))

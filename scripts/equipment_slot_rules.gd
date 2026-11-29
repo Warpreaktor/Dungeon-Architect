@@ -37,3 +37,11 @@ static func accepts(slot_id: String, item: ItemDefinition) -> bool:
 		"boots":
 			return item.equipment_slot == ItemDefinition.EquipmentSlot.BOOTS
 	return false
+
+
+static func matching_slots(item: ItemDefinition) -> Array[String]:
+	var result: Array[String] = []
+	for slot_id in SLOT_IDS:
+		if accepts(slot_id, item):
+			result.append(slot_id)
+	return result

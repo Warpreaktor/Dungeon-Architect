@@ -41,9 +41,7 @@ func _test_data_driven_stats_and_slots() -> void:
 		var item: ItemDefinition = ItemCatalog.get_item(item_id)
 		assert(item != null and EquipmentSlotRules.accepts(slot_id, item))
 		assert(session._receive_item(item_id, 1) == 1)
-		var index: int = session.inventory_slot_ids().find(item_id)
-		assert(index >= 0)
-		assert(session.transfer_inventory_item("bag", index, "equipment", slot_id))
+		assert(session.equipment_item_id(slot_id) == item_id)
 		total_armor += item.armor_bonus
 		total_health += item.health_bonus
 		total_strength += item.strength_bonus
@@ -79,9 +77,7 @@ func _test_data_driven_stats_and_slots() -> void:
 	assert(second.defense == second.base_defense)
 
 	assert(session._receive_item("helmet_plague_alchemist", 1) == 1)
-	var helmet_slot: int = session.inventory_slot_ids().find("helmet_plague_alchemist")
-	assert(helmet_slot >= 0)
-	assert(session.transfer_inventory_item("bag", helmet_slot, "equipment", "head"))
+	assert(session.equipment_item_id("head") == "helmet_plague_alchemist")
 	assert(first.effective_poison_resistance_percent() == ItemCatalog.get_item("helmet_plague_alchemist").poison_resistance_percent)
 	assert(first.effective_perception() == maxi(total_perception + ItemCatalog.get_item("helmet_plague_alchemist").perception_bonus, 0))
 

@@ -107,9 +107,8 @@ func _test_party_ownership_and_restore() -> void:
 	var first: HeroState = session.party[0]
 	var second: HeroState = session.party[1]
 	assert(session._receive_item("leather_cap", 2) == 2)
-	var first_slot: int = session.inventory_slot_ids().find("leather_cap")
-	var first_id: String = session.inventory_instance_id(first_slot)
-	assert(session.transfer_inventory_item("bag", first_slot, "equipment", "head"))
+	var first_id: String = session.equipment_instance_id("head", first)
+	assert(not first_id.is_empty())
 	session.inventory_member = second
 	var second_slot: int = session.inventory_slot_ids().find("leather_cap")
 	var second_id: String = session.inventory_instance_id(second_slot)
@@ -119,6 +118,11 @@ func _test_party_ownership_and_restore() -> void:
 	assert(session.equipment_instance_id("head", second) == second_id)
 	assert(session.inventory_slot_ids().count("leather_cap") == 0)
 	assert(session._receive_item("cloth_belt", 1) == 1)
+	assert(session.equipment_item_id("belt").is_empty())
+	assert(session._member_equipment_id(first, "belt") == "cloth_belt")
+	session.inventory_member = first
+	assert(session.unequip_equipment_slot("belt"))
+	session.inventory_member = second
 	var belt_slot: int = session.inventory_slot_ids().find("cloth_belt")
 	assert(session.transfer_inventory_item("bag", belt_slot, "equipment", "belt"))
 	assert(session._member_equipment_id(first, "belt").is_empty())
@@ -153,7 +157,7 @@ func _test_two_handed_and_full_bag() -> void:
 	assert(full._receive_item("sword", 40) == 40)
 	assert(full._receive_item("warhammer", 1) == 1)
 	assert(full.inventory_slot_ids().find("") == -1)
-	var before: Dictionary = JSON.parse_string(JSON.stringify(full.party_state_snapshot()))
+	var before: Dictionary = full.party_state_snapshot()
 	var index: int = full.inventory_slot_ids().find("warhammer")
 	assert(not full.transfer_inventory_item("bag", index, "equipment", "main_hand"))
 	assert(full.party_state_snapshot() == before)

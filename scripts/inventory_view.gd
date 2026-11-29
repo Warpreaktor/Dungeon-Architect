@@ -207,6 +207,7 @@ func _ensure_bag_slots(count: int) -> void:
 		var slot := InventoryGridSlot.new()
 		_bag_grid.add_child(slot)
 		slot.activated.connect(_on_bag_slot_activated)
+		slot.double_activated.connect(_on_bag_slot_double_activated)
 		slot.transferred.connect(_transfer_item)
 		_bag_slots.append(slot)
 
@@ -334,6 +335,17 @@ func _on_bag_slot_activated(index: int) -> void:
 	_show_item_tooltip()
 
 
+func _on_bag_slot_double_activated(index: int) -> void:
+	if _session == null:
+		return
+	var slot_id: String = _session.preferred_equipment_slot(index)
+	if slot_id.is_empty():
+		_on_bag_slot_activated(index)
+		return
+	_hide_item_tooltip()
+	_transfer_item("bag", index, "equipment", slot_id)
+
+
 func _use_selected() -> void:
 	if _session == null or _selected_index < 0 or _selected_index >= _entries.size():
 		return
@@ -385,16 +397,12 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 func _comparison_slot(item: ItemDefinition) -> String:
 	if not _comparison_target.is_empty() and EquipmentSlotRules.accepts(_comparison_target, item):
 		return _comparison_target
-	if item.equipment_slot == ItemDefinition.EquipmentSlot.RING:
-		if str(_selected_member.equipped_accessories.get("ring_left", "")).is_empty():
-			return "ring_left"
-		if str(_selected_member.equipped_accessories.get("ring_right", "")).is_empty():
-			return "ring_right"
-		return "ring_left"
-	for slot_id in EquipmentSlotRules.SLOT_IDS:
-		if EquipmentSlotRules.accepts(slot_id, item):
-			return slot_id
-	return ""
+	if _session != null and _selected_index >= 0:
+		var preferred: String = _session.preferred_equipment_slot(_selected_index)
+		if not preferred.is_empty():
+			return preferred
+	var slots: Array[String] = EquipmentSlotRules.matching_slots(item)
+	return slots[0] if not slots.is_empty() else ""
 
 
 func _update_equipment_actions(item: ItemDefinition, instance: ItemInstance, bag_index: int, equipped_slot: String) -> void:

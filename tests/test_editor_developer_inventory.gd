@@ -29,6 +29,7 @@ func _test_instance_properties_and_snapshot() -> void:
 	assert(dungeon.place_entity("player_spawn", 2, 2))
 	var session: GameSession = GameSession.start_for_party(dungeon, ["volcha", "burolom"])
 	assert(session._receive_item("armor_chain_shirt", 1) == 1)
+	assert(session.unequip_equipment_slot("body"))
 	var slot: int = session.inventory_slot_ids().find("armor_chain_shirt")
 	assert(slot >= 0)
 	var instance: ItemInstance = session.item_instance(session.inventory_instance_id(slot))

@@ -390,6 +390,8 @@ func _test_reward_overflow_revisit() -> void:
 	var full: GameSession = _seeded_session(dungeon, 611)
 	first.loot_victories = 3
 	full.loot_victories = 3
+	assert(first._receive_item("copper_ring", 2) == 2)
+	assert(full._receive_item("copper_ring", 2) == 2)
 	var potion_id: String = "potion_health_small"
 	var capacity: int = ItemCatalog.get_item(potion_id).stack_limit() * GameSession.INVENTORY_SLOT_COUNT
 	assert(full._receive_item(potion_id, capacity) == capacity)

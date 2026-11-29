@@ -303,6 +303,8 @@ func _test_random_chest_overflow() -> void:
 	var session := _session()
 	assert(session._receive_item("sword", 41) == 41)
 	assert(session._receive_item("shield", 1) == 1)
+	for item_id in ["leather_cap", "armor_chain_shirt", "plain_amulet", "copper_ring", "copper_ring", "cloth_belt", "leather_gloves", "leather_boots"]:
+		assert(session._receive_item(item_id, 1) == 1)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 891
 	session.trap_random.seed = 891

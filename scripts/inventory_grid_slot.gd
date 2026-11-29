@@ -2,6 +2,7 @@ class_name InventoryGridSlot
 extends PanelContainer
 
 signal activated(index: int)
+signal double_activated(index: int)
 signal moved(from_index: int, to_index: int)
 signal transferred(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant)
 
@@ -17,6 +18,7 @@ var _drag_drop_state: int = 0
 var _drag_state_source: String = ""
 var _mouse_press_started: bool = false
 var _mouse_dragged: bool = false
+var _double_press: bool = false
 var _panel_style := StyleBoxFlat.new()
 var _mouse_drop_data: Dictionary = {}
 
@@ -112,10 +114,15 @@ func _gui_input(event: InputEvent) -> void:
 		if event.pressed:
 			_mouse_press_started = true
 			_mouse_dragged = false
+			_double_press = event.double_click
 		elif _mouse_press_started:
 			_mouse_press_started = false
 			if not _mouse_dragged and Rect2(Vector2.ZERO, size).has_point(event.position):
-				activated.emit(slot_index)
+				if _double_press:
+					double_activated.emit(slot_index)
+				else:
+					activated.emit(slot_index)
+			_double_press = false
 		accept_event()
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
@@ -158,6 +165,7 @@ func _process(_delta: float) -> void:
 func cancel_gesture() -> void:
 	_mouse_press_started = false
 	_mouse_dragged = false
+	_double_press = false
 	set_drag_drop_state(0)
 
 

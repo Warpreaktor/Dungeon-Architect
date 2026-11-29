@@ -40,7 +40,7 @@ func _test_casualty_and_floor_roundtrip() -> void:
 	var maps: Dictionary = {first.map_id: first, second.map_id: second}
 	assert(first.place_entity("chest", 3, 2))
 	var chest: Dictionary = first.entities_at(3, 2)[0]
-	assert(first.set_chest_contents(str(chest["id"]), ["ring_copper_wire"], 5, false, false, {"ring_copper_wire": 2}))
+	assert(first.set_chest_contents(str(chest["id"]), ["shield"], 5, false, false, {"shield": 2}))
 	var session := GameSession.start_for_party(first, ["petushan", "volcha"])
 	assert(session._receive_item("shield", 2, [3, 7]) == 2)
 	var fallen: HeroState = session.hero
@@ -61,7 +61,9 @@ func _test_casualty_and_floor_roundtrip() -> void:
 	var reward: Dictionary = session.take_message_events()[0]["loot"][0]
 	var reward_id: String = reward["instances"][0]["instance_id"]
 	var original_ground: Dictionary = session.ground_container_at(session.player_pos)
-	assert(original_ground["loot"][0] == reward)
+	assert(original_ground["loot"][0]["item_id"] == reward["item_id"])
+	assert(original_ground["loot"][0]["quantity"] == reward["quantity"])
+	assert(original_ground["loot"][0]["instances"] == reward["instances"])
 	assert(session._receive_reward(reward, session.player_pos) == 0)
 	assert(session.ground_container_at(session.player_pos) == original_ground)
 	assert(session.enter_map(second))

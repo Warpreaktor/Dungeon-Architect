@@ -327,6 +327,18 @@ func _equipment_snapshot(member: HeroState = null) -> Dictionary:
 	return current
 
 
+func _apply_equipment_snapshot(member: HeroState, equipped: Dictionary) -> void:
+	member.equipped_weapon_id = str(equipped["main_hand"])
+	member.equipped_shield_id = str(equipped["off_hand"])
+	for slot_id in EquipmentSlotRules.SLOT_IDS:
+		if slot_id != "main_hand" and slot_id != "off_hand":
+			var item_id: String = str(equipped[slot_id])
+			if item_id.is_empty():
+				member.equipped_accessories.erase(slot_id)
+			else:
+				member.equipped_accessories[slot_id] = item_id
+
+
 func _can_equip_layout(equipped: Dictionary) -> bool:
 	var weapon_id: String = str(equipped.get("main_hand", ""))
 	var weapon: ItemDefinition = ItemCatalog.get_item(weapon_id)
@@ -340,6 +352,33 @@ func _can_equip_layout(equipped: Dictionary) -> bool:
 		if definition == null or definition.stackable or not EquipmentSlotRules.accepts(slot_id, definition):
 			return false
 	return true
+
+
+func _free_equipment_slot(item: ItemDefinition, equipped: Dictionary) -> String:
+	for slot_id in EquipmentSlotRules.matching_slots(item):
+		if not str(equipped.get(slot_id, "")).is_empty():
+			continue
+		var candidate: Dictionary = equipped.duplicate()
+		candidate[slot_id] = item.item_id
+		if _can_equip_layout(candidate):
+			return slot_id
+	return ""
+
+
+func preferred_equipment_slot(bag_index: int, preferred: String = "") -> String:
+	if bag_index < 0 or bag_index >= _inventory_order.size():
+		return ""
+	var item: ItemDefinition = ItemCatalog.get_item(_inventory_order[bag_index])
+	var slots: Array[String] = EquipmentSlotRules.matching_slots(item)
+	if slots.has(preferred) and can_transfer_inventory_item("bag", bag_index, "equipment", preferred):
+		return preferred
+	for slot_id in slots:
+		if equipment_item_id(slot_id).is_empty() and can_transfer_inventory_item("bag", bag_index, "equipment", slot_id):
+			return slot_id
+	for slot_id in slots:
+		if can_transfer_inventory_item("bag", bag_index, "equipment", slot_id):
+			return slot_id
+	return ""
 
 
 func _is_shield(item_id: String) -> bool:
@@ -451,15 +490,7 @@ func transfer_inventory_item(from_kind: String, from_slot: Variant, to_kind: Str
 	_inventory_order = plan["bag"]
 	_bag_quantities = plan["quantities"]
 	var equipped: Dictionary = plan["equipment"]
-	member.equipped_weapon_id = str(equipped["main_hand"])
-	member.equipped_shield_id = str(equipped["off_hand"])
-	for slot_id in EquipmentSlotRules.SLOT_IDS:
-		if slot_id != "main_hand" and slot_id != "off_hand":
-			var item_id: String = str(equipped[slot_id])
-			if item_id.is_empty():
-				member.equipped_accessories.erase(slot_id)
-			else:
-				member.equipped_accessories[slot_id] = item_id
+	_apply_equipment_snapshot(member, equipped)
 	_apply_shield_layout(_inventory_order, equipped, plan["shield_layout"])
 	_update_instance_shield_values(plan["shield_layout"], member)
 	member._recalculate_equipment_stats()
@@ -545,6 +576,8 @@ func _planned_inventory_transfer(from_kind: String, from_slot: Variant, to_kind:
 		shield_layout[source_location] = target_durability
 	var current_weapon: ItemDefinition = ItemCatalog.get_item(str(equipped["main_hand"]))
 	if current_weapon != null and current_weapon.two_handed and not str(equipped["off_hand"]).is_empty():
+		if to_kind == "equipment" and target_slot == "off_hand":
+			return {}
 		var off_hand: String = str(equipped["off_hand"])
 		var free_index: int = bag.find("")
 		if free_index < 0:
@@ -821,7 +854,7 @@ func _ground_loot_take_count(entry: Dictionary) -> int:
 		return quantity
 	if item.stackable:
 		return mini(quantity, _stack_capacity(_inventory_order, _bag_quantities, item))
-	return 1 if _inventory_order.has("") else 0
+	return 1 if _inventory_order.has("") or not _free_equipment_slot(item, _equipment_snapshot(hero)).is_empty() else 0
 
 
 func can_take_ground_loot(container_id: String, entry_index: int) -> bool:
@@ -853,34 +886,31 @@ func take_ground_loot(container_id: String, entry_index: int) -> int:
 		var bag: Array[String] = inventory_slot_ids()
 		var equipped: Dictionary = _equipment_snapshot(hero)
 		var shield_layout: Dictionary = _shield_layout(bag, equipped, hero) if _is_shield(item_id) else {}
-		var free: int = bag.find("")
-		if free < 0:
-			return 0
 		var restored: ItemInstance = null
+		var saved_instances: Array = entry.get("instances", [])
 		if item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable:
-			var saved_instances: Array = entry.get("instances", [])
 			if saved_instances.is_empty():
 				return 0
 			restored = ItemInstance.from_dict(saved_instances.front())
 			if restored == null or restored.item_id != item_id or _item_instances.has(restored.instance_id):
 				return 0
+		var location: String = _store_received_unit(item, restored, bag, equipped, shield_layout)
+		if location.is_empty():
+			return 0
+		if restored != null:
 			saved_instances.pop_front()
-			_item_instances[restored.instance_id] = restored
-			_bag_instance_ids[free] = restored.instance_id
-		bag[free] = item_id
-		_bag_quantities[free] = 1
 		if _is_shield(item_id):
 			var durabilities: Array = entry.get("durabilities", [])
-			var shield_instance: ItemInstance = item_instance(_bag_instance_ids[free])
-			var durability: int = shield_instance.durability if shield_instance != null else _new_shield_durability(item_id)
-			shield_layout["bag:%d" % free] = durability
 			if not durabilities.is_empty():
 				durabilities.pop_front()
 		_inventory_order = bag
 		carried_items[item_id] = int(carried_items.get(item_id, 0)) + amount
+		_apply_equipment_snapshot(hero, equipped)
 		if _is_shield(item_id):
 			_apply_shield_layout(bag, equipped, shield_layout, hero)
 			_update_instance_shield_values(shield_layout, hero)
+		if location.begins_with("equipment:"):
+			hero._recalculate_equipment_stats()
 		keys = int(carried_items.get("key", 0))
 		potions = int(carried_items.get("potion", 0))
 	entry["quantity"] = int(entry["quantity"]) - amount
@@ -2773,6 +2803,30 @@ func _receive_item(item_id: String, quantity: int, durabilities: Array = [], rol
 	return _receive_reward(reward, drop_cell)
 
 
+func _store_received_unit(item: ItemDefinition, instance: ItemInstance, bag: Array[String], equipped: Dictionary, shield_layout: Dictionary) -> String:
+	var slot_id: String = _free_equipment_slot(item, equipped)
+	var location: String
+	if not slot_id.is_empty():
+		location = "equipment:" + slot_id
+		equipped[slot_id] = item.item_id
+		if instance != null:
+			hero.equipped_instance_ids[slot_id] = instance.instance_id
+	else:
+		var free: int = bag.find("")
+		if free < 0:
+			return ""
+		location = "bag:%d" % free
+		bag[free] = item.item_id
+		_bag_quantities[free] = 1
+		if instance != null:
+			_bag_instance_ids[free] = instance.instance_id
+	if instance != null:
+		_item_instances[instance.instance_id] = instance
+	if _is_shield(item.item_id):
+		shield_layout[location] = instance.durability if instance != null else _new_shield_durability(item.item_id)
+	return location
+
+
 func _receive_reward(reward: Dictionary, drop_cell: Vector2i) -> int:
 	if drop_cell.x < 0:
 		drop_cell = player_pos
@@ -2814,22 +2868,8 @@ func _receive_reward(reward: Dictionary, drop_cell: Vector2i) -> int:
 	var overflow_durabilities: Array = []
 	var overflow_instances: Array[Dictionary] = []
 	for index in range(quantity):
-		var location: String = ""
-		if item.category == ItemDefinition.Category.EQUIPMENT:
-			if item.equipment_slot == ItemDefinition.EquipmentSlot.WEAPON and str(equipped["main_hand"]).is_empty():
-				if not (item.two_handed and not str(equipped["off_hand"]).is_empty()):
-					location = "equipment:main_hand"
-			elif item.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD and str(equipped["off_hand"]).is_empty():
-				var weapon: ItemDefinition = ItemCatalog.get_item(str(equipped["main_hand"]))
-				if weapon == null or not weapon.two_handed:
-					location = "equipment:off_hand"
-		if location.is_empty():
-			var free: int = bag.find("")
-			if free >= 0:
-				location = "bag:%d" % free
-				bag[free] = item_id
-				_bag_quantities[free] = 1
 		var instance: ItemInstance = instances[index] if not instances.is_empty() else null
+		var location: String = _store_received_unit(item, instance, bag, equipped, shield_layout)
 		if location.is_empty():
 			if instance != null:
 				overflow_instances.append(instance.to_dict())
@@ -2837,22 +2877,12 @@ func _receive_reward(reward: Dictionary, drop_cell: Vector2i) -> int:
 				overflow_durabilities.append(instance.durability if instance != null else _new_shield_durability(item_id))
 			continue
 		if location.begins_with("equipment:"):
-			equipped[location.trim_prefix("equipment:")] = item_id
 			equipment_changed = true
-		if instance != null:
-			_item_instances[instance.instance_id] = instance
-			if location.begins_with("bag:"):
-				_bag_instance_ids[int(location.trim_prefix("bag:"))] = instance.instance_id
-			elif location.begins_with("equipment:"):
-				hero.equipped_instance_ids[location.trim_prefix("equipment:")] = instance.instance_id
-		if is_shield:
-			shield_layout[location] = instance.durability if instance != null else _new_shield_durability(item_id)
 		received += 1
 	if received > 0:
 		carried_items[item_id] = int(carried_items.get(item_id, 0)) + received
 		_inventory_order = bag
-		hero.equipped_weapon_id = str(equipped["main_hand"])
-		hero.equipped_shield_id = str(equipped["off_hand"])
+		_apply_equipment_snapshot(hero, equipped)
 		if is_shield:
 			_apply_shield_layout(bag, equipped, shield_layout, hero)
 			_update_instance_shield_values(shield_layout, hero)
@@ -2922,15 +2952,8 @@ func equip_item(item_id: String) -> bool:
 	var source: int = bag.find(item_id)
 	if source < 0:
 		return false
-	for slot_id in EquipmentSlotRules.SLOT_IDS:
-		if EquipmentSlotRules.accepts(slot_id, item) and equipment_item_id(slot_id).is_empty():
-			if transfer_inventory_item("bag", source, "equipment", slot_id):
-				return true
-	for slot_id in EquipmentSlotRules.SLOT_IDS:
-		if EquipmentSlotRules.accepts(slot_id, item):
-			if transfer_inventory_item("bag", source, "equipment", slot_id):
-				return true
-	return false
+	var slot_id: String = preferred_equipment_slot(source)
+	return not slot_id.is_empty() and transfer_inventory_item("bag", source, "equipment", slot_id)
 
 
 func unequip_item(item_id: String) -> bool:

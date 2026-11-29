@@ -68,6 +68,7 @@ func _test_comparison_and_inventory() -> void:
 	var hero: HeroState = session.party[0]
 	var item: ItemDefinition = ItemCatalog.get_item("armor_chain_shirt")
 	assert(session._receive_item(item.item_id, 1) == 1)
+	assert(session.unequip_equipment_slot("body"))
 	var before: Dictionary = CharacterStats.hero_values(hero)
 	var after: Dictionary = CharacterStats.preview_equipment(hero, "body", item)
 	assert(int(after["defense"]) == int(before["defense"]) + item.armor_bonus)

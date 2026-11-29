@@ -96,10 +96,6 @@ func _test_equipment_actions_and_magic_instances() -> void:
 func _test_ring_choice_and_party_members() -> void:
 	var session: GameSession = _session()
 	assert(session._receive_item("ring_copper_wire", 3) == 3)
-	for ring_slot in ["ring_left", "ring_right"]:
-		var equip_index: int = session.inventory_slot_ids().find("ring_copper_wire")
-		assert(equip_index >= 0)
-		assert(session.transfer_inventory_item("bag", equip_index, "equipment", ring_slot))
 	var left_id: String = session.equipment_instance_id("ring_left")
 	var right_id: String = session.equipment_instance_id("ring_right")
 	var bag_index: int = session.inventory_slot_ids().find("ring_copper_wire")

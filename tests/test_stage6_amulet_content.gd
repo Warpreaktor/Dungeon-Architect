@@ -65,10 +65,9 @@ func _test_equipment_and_save() -> void:
 	var light: ItemDefinition = ItemCatalog.get_item("amulet_braided_cord")
 	var heavy: ItemDefinition = ItemCatalog.get_item("amulet_flint_shard")
 	assert(session._receive_item(light.item_id, 1) == 1)
-	var light_slot: int = session.inventory_slot_ids().find(light.item_id)
-	assert(light_slot >= 0)
-	var light_id: String = session.inventory_instance_id(light_slot)
-	assert(session.transfer_inventory_item("bag", light_slot, "equipment", "neck"))
+	var light_id: String = session.equipment_instance_id("neck", first)
+	assert(not light_id.is_empty())
+	assert(session.inventory_slot_ids().find(light.item_id) == -1)
 	assert(session.equipment_instance_id("neck", first) == light_id)
 	assert(first.effective_agility() == first.agility + light.agility_bonus)
 	assert(not session.transfer_inventory_item("equipment", "neck", "equipment", "head"))
@@ -122,9 +121,7 @@ func _test_accuracy_bonus() -> void:
 	var hero: HeroState = session.party[0]
 	var item: ItemDefinition = ItemCatalog.get_item("amulet_brass_plate")
 	assert(session._receive_item(item.item_id, 1) == 1)
-	var slot: int = session.inventory_slot_ids().find(item.item_id)
-	assert(slot >= 0)
-	assert(session.transfer_inventory_item("bag", slot, "equipment", "neck"))
+	assert(session.equipment_item_id("neck") == item.item_id)
 	assert(BattleParticipant.from_hero(hero).accuracy_bonus == hero.definition.accuracy_bonus + item.accuracy_bonus_percent)
 
 

@@ -110,6 +110,7 @@ func _test_equipment_battle_and_preview() -> void:
 	var session: GameSession = _session()
 	var armor: ItemDefinition = ItemCatalog.get_item("armor_chain_shirt")
 	assert(session._receive_item(armor.item_id, 2) == 2)
+	assert(session.unequip_equipment_slot("body"))
 	var bag: Array[String] = session.inventory_slot_ids()
 	var first: int = bag.find(armor.item_id)
 	var second: int = bag.find(armor.item_id, first + 1)
@@ -172,6 +173,7 @@ func _test_save_restore_and_legacy() -> void:
 func _test_magic_health_roundtrip() -> void:
 	var session: GameSession = _session()
 	assert(session._receive_item("ring_copper_wire", 1) == 1)
+	assert(session.unequip_equipment_slot("ring_left"))
 	var index: int = session.inventory_slot_ids().find("ring_copper_wire")
 	var instance: ItemInstance = session.item_instance(session.inventory_instance_id(index))
 	instance.rarity = ItemInstance.Rarity.MAGIC

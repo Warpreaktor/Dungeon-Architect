@@ -62,15 +62,10 @@ func _test_two_ring_slots_and_save() -> void:
 	var first: HeroState = session.party[0]
 	var second: HeroState = session.party[1]
 	assert(session._receive_item("ring_copper_wire", 2) == 2)
-	var first_index: int = session.inventory_slot_ids().find("ring_copper_wire")
-	assert(first_index >= 0)
-	var left_instance: String = session.inventory_instance_id(first_index)
-	assert(session.transfer_inventory_item("bag", first_index, "equipment", "ring_left"))
-	var second_index: int = session.inventory_slot_ids().find("ring_copper_wire")
-	assert(second_index >= 0)
-	var right_instance: String = session.inventory_instance_id(second_index)
+	var left_instance: String = session.equipment_instance_id("ring_left", first)
+	var right_instance: String = session.equipment_instance_id("ring_right", first)
+	assert(not left_instance.is_empty() and not right_instance.is_empty())
 	assert(right_instance != left_instance)
-	assert(session.transfer_inventory_item("bag", second_index, "equipment", "ring_right"))
 	assert(session.equipment_instance_id("ring_left", first) == left_instance)
 	assert(session.equipment_instance_id("ring_right", first) == right_instance)
 	assert(first.effective_max_health() == first.max_health + 2 * ItemCatalog.get_item("ring_copper_wire").health_bonus)

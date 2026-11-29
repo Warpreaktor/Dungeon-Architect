@@ -1388,9 +1388,8 @@ func _set_developer_mode(enabled: bool) -> void:
 		_set_map(DungeonMap.create_blank())
 		_party_rules_panel.show_rules(map_data.metadata)
 		_remember_last_map("")
+	_close_developer_inventory()
 	_developer_preview = null
-	if _developer_inventory != null:
-		_developer_inventory.hide()
 
 
 func _on_test_party_selected(hero_ids: Array[String]) -> void:
@@ -1404,6 +1403,7 @@ func _on_test_party_selected(hero_ids: Array[String]) -> void:
 		if unique_ids.has(hero_id):
 			return
 		unique_ids[hero_id] = true
+	_close_developer_inventory()
 	_test_party_ids = hero_ids.duplicate()
 	_developer_preview = null
 	var config := ConfigFile.new()
@@ -1548,6 +1548,7 @@ func _set_map(new_map: DungeonMap, source_path: String = "") -> void:
 	_name_autosave_timer.stop()
 	_clear_save_feedback()
 	_clear_reachability()
+	_close_developer_inventory()
 	_developer_preview = null
 	map_data = new_map
 	game_session = null
@@ -3262,8 +3263,15 @@ func _open_developer_inventory() -> void:
 		_developer_inventory.open_for(session)
 
 
-func _on_developer_loadout_changed() -> void:
-	if _developer_preview == null or map_data == null or not DeveloperMode.is_enabled():
+func _close_developer_inventory() -> void:
+	if _developer_inventory != null:
+		_developer_inventory.hide()
+
+
+func _on_developer_loadout_changed(session: GameSession) -> void:
+	if standalone_game or is_play_mode or _developer_preview == null or map_data == null or not DeveloperMode.is_enabled():
+		return
+	if session != _developer_preview:
 		return
 	if not DeveloperMode.save_loadout(map_data.map_id, _test_party_ids, _developer_preview.party_state_snapshot()):
 		_set_status("Не удалось сохранить инвентарь разработчика")
@@ -3284,6 +3292,7 @@ func _start_play_mode() -> void:
 			_on_placement_rejected(error)
 			_open_issues_dialog()
 			return
+	_close_developer_inventory()
 	_clear_held_movement()
 	_settings_dialog.hide()
 	_clear_reachability()
@@ -3299,7 +3308,7 @@ func _start_play_mode() -> void:
 		return
 	if not standalone_game and DeveloperMode.is_enabled():
 		var preview: GameSession = _developer_session()
-		if preview != null and not session.restore_party_state(preview.party_state_snapshot()):
+		if preview != null and not session.restore_party_state(DeveloperMode.loadout_snapshot(preview.party_state_snapshot(), _test_party_ids)):
 			_set_status("Не удалось восстановить инвентарь разработчика")
 			return
 	if standalone_game and _startup_campaign != null and not session.set_campaign(_startup_campaign):

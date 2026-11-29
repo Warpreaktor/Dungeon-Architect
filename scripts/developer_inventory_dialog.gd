@@ -1,7 +1,7 @@
 class_name DeveloperInventoryDialog
 extends AcceptDialog
 
-signal loadout_changed
+signal loadout_changed(session: GameSession)
 
 var _session: GameSession
 var _previous_member: HeroState
@@ -619,7 +619,7 @@ func _double_click_catalog(index: int) -> void:
 	elif not _add_button.disabled:
 		var result := _session.developer_add_item(item.item_id, int(payload["quantity"]))
 		if int(result.get("received", 0)) > 0:
-			loadout_changed.emit()
+			loadout_changed.emit(_session)
 			_refresh_locations()
 
 
@@ -646,13 +646,13 @@ func _transfer_item(from_kind: String, from_slot: Variant, to_kind: String, to_s
 		var result := _session.developer_create_at(str(from_slot["item_id"]), from_slot["options"], int(from_slot["quantity"]), to_kind, to_slot)
 		if result.is_empty():
 			return
-		loadout_changed.emit()
+		loadout_changed.emit(_session)
 		_refresh_locations()
 		return
 	var instance_id := _session.inventory_instance_id(int(from_slot)) if from_kind == "bag" else _session.equipment_instance_id(str(from_slot))
 	if not _session.transfer_inventory_item(from_kind, from_slot, to_kind, to_slot):
 		return
-	loadout_changed.emit()
+	loadout_changed.emit(_session)
 	_refresh_locations(instance_id, int(to_slot) if to_kind == "bag" else -1)
 
 
@@ -1086,7 +1086,7 @@ func _create_item(equip: bool) -> void:
 			return
 		count = int(result["received"])
 	_feedback.text = "Добавлено: %s ×%d" % [item.display_name, count]
-	loadout_changed.emit()
+	loadout_changed.emit(_session)
 	_refresh_locations(instance_id)
 
 
@@ -1100,7 +1100,7 @@ func _apply_properties() -> void:
 		_feedback.text = "Недопустимые свойства для выбранного предмета"
 		return
 	_feedback.text = "Свойства изменены"
-	loadout_changed.emit()
+	loadout_changed.emit(_session)
 	_refresh_locations(_editing_instance_id)
 
 
@@ -1126,7 +1126,7 @@ func _unequip_selected() -> void:
 	if index < 0 or not _session.transfer_inventory_item("equipment", str(location["slot"]), "bag", index):
 		_feedback.text = "В рюкзаке нет свободного места"
 		return
-	loadout_changed.emit()
+	loadout_changed.emit(_session)
 	_refresh_locations(str(location["instance_id"]))
 
 
@@ -1146,7 +1146,7 @@ func _drop_trash(at: Vector2, data: Variant) -> void:
 
 
 func _loadout_updated() -> void:
-	loadout_changed.emit()
+	loadout_changed.emit(_session)
 	_refresh_locations()
 
 

@@ -2353,6 +2353,7 @@ func _create_generated_map(draft: DungeonGenerationDraft) -> void:
 	var raw := draft.map_data.to_dict().duplicate(true)
 	raw["id"] = map_id
 	raw["name"] = DungeonMap.random_display_name()
+	raw["metadata"][DungeonGenerationParameters.METADATA_KEY] = draft.parameters.to_dict()
 	var candidate := DungeonMap.from_dict(raw)
 	if candidate == null:
 		_generation_popup.show_creation_error("Не удалось подготовить новую карту.")
@@ -2501,7 +2502,7 @@ func _write_map_file(saved: DungeonMap, path: String, temp_path: String, create_
 	if file == null:
 		_set_status("Ошибка записи: " + str(FileAccess.get_open_error()))
 		return false
-	file.store_string(JSON.stringify(saved.to_dict(), "\t"))
+	file.store_string(JSON.stringify(saved.to_dict(), "\t", true, saved.metadata.has(DungeonGenerationParameters.METADATA_KEY)))
 	file.flush()
 	var write_error: Error = file.get_error()
 	file.close()

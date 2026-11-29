@@ -1,6 +1,8 @@
 class_name DungeonGenerationParameters
 extends RefCounted
 
+const METADATA_KEY := "generation"
+
 var _metadata: Dictionary
 
 
@@ -31,6 +33,65 @@ static func prepare(size: Vector2i = Vector2i.ZERO, profile_id: String = Dungeon
 		"settings": profile.settings_for(resolved_size)
 	}
 	return {"ok": true, "parameters": parameters}
+
+
+static func restore(value: Variant) -> Dictionary:
+	if not value is Dictionary:
+		return {"ok": false, "error": "invalid_generation_metadata"}
+	var profile_id: Variant = value.get("profile_id")
+	var strategy_id: Variant = value.get("strategy_id")
+	var version: Variant = value.get("algorithm_version")
+	if not profile_id is String or not strategy_id is String or not _is_integer(version):
+		return {"ok": false, "error": "invalid_generation_metadata"}
+	var profile := DungeonGenerationCatalog.definition(profile_id)
+	if profile == null or profile.strategy_id != strategy_id or profile.algorithm_version != version:
+		return {"ok": false, "error": "unsupported_generation_version"}
+	var width: Variant = value.get("width")
+	var height: Variant = value.get("height")
+	if not _is_integer(width) or not _is_integer(height) or width < 3 or height < 3 or width > DungeonMap.MAX_SIZE or height > DungeonMap.MAX_SIZE:
+		return {"ok": false, "error": "invalid_size"}
+	var seed_value: Variant = value.get("seed")
+	if not seed_value is String or not seed_value.is_valid_int() or str(int(seed_value)) != seed_value:
+		return {"ok": false, "error": "invalid_seed"}
+	var size := Vector2i(int(width), int(height))
+	var settings: Variant = value.get("settings")
+	var expected := profile.settings_for(size)
+	if not settings is Dictionary or settings.size() != expected.size():
+		return {"ok": false, "error": "invalid_generation_settings"}
+	var snapshot := profile.duplicate() as DungeonGenerationProfile
+	snapshot.default_size = size
+	snapshot.minimum_size = mini(size.x, size.y)
+	var typed_settings := {}
+	for key in expected:
+		var setting: Variant = settings.get(key)
+		match typeof(expected[key]):
+			TYPE_INT:
+				if not _is_integer(setting):
+					return {"ok": false, "error": "invalid_generation_settings"}
+				setting = int(setting)
+			TYPE_FLOAT:
+				if typeof(setting) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(setting)):
+					return {"ok": false, "error": "invalid_generation_settings"}
+				setting = float(setting)
+			_:
+				if typeof(setting) != typeof(expected[key]):
+					return {"ok": false, "error": "invalid_generation_settings"}
+		snapshot.set(key, setting)
+		typed_settings[key] = setting
+	var normalized := snapshot.settings_for(size)
+	if not snapshot.validation_error().is_empty() or normalized != typed_settings:
+		return {"ok": false, "error": "invalid_generation_settings"}
+	var parameters := DungeonGenerationParameters.new()
+	parameters._metadata = {
+		"profile_id": profile_id, "strategy_id": strategy_id,
+		"algorithm_version": int(version), "width": size.x, "height": size.y,
+		"seed": seed_value, "settings": normalized
+	}
+	return {"ok": true, "parameters": parameters}
+
+
+static func _is_integer(value: Variant) -> bool:
+	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value)) and value == floorf(float(value)) and value >= -2147483648 and value <= 2147483647
 
 
 func to_dict() -> Dictionary:

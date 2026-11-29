@@ -1205,7 +1205,7 @@ func to_dict() -> Dictionary:
 		"height": height,
 		"terrain": terrain,
 		"entities": entities,
-		"metadata": metadata,
+		"metadata": metadata.duplicate(true),
 		"connections": [] # Зарезервировано для объединения карт в подземелье.
 	}
 	if not _monster_no_wander_cells.is_empty():
@@ -1318,7 +1318,12 @@ static func from_dict(value: Variant) -> DungeonMap:
 		trigger["properties"]["walls"] = marks
 	var raw_metadata: Variant = value.get("metadata", {"theme": DEFAULT_THEME})
 	if typeof(raw_metadata) == TYPE_DICTIONARY:
-		result.metadata = raw_metadata
+		result.metadata = raw_metadata.duplicate(true)
+		if result.metadata.has(DungeonGenerationParameters.METADATA_KEY):
+			var generation: Variant = result.metadata[DungeonGenerationParameters.METADATA_KEY]
+			var restored := DungeonGenerationParameters.restore(generation)
+			if restored["ok"]:
+				generation.merge(restored["parameters"].to_dict(), true)
 	if HeroPartyRules.from_metadata(result.metadata) == null:
 		return null
 	return result

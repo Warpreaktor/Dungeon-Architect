@@ -13,7 +13,7 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 	var rows := _slots(dungeon.height, graph.grid_size.y, gap, settings["room_min_size"])
 	if columns.is_empty() or rows.is_empty():
 		return {"ok": false, "error": "insufficient_geometry_space"}
-	var rng := draft.parameters.create_rng()
+	var rng := draft.create_rng()
 	var centers: Array[Vector2i] = []
 	var rooms: Array[Rect2i] = []
 	var secret_gates: Dictionary = {}
@@ -104,13 +104,8 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 		var gate: Vector2i = secret_gates[area_id]
 		if not dungeon.place_entity("door", gate.x, gate.y, {"secret": true}, "ent_generated_secret_%d" % area_id):
 			return {"ok": false, "error": "invalid_secret_gate"}
-	if not _place_doors(dungeon, graph, paths, rooms, draft.parameters.create_rng(), settings["door_chance"]):
+	if not _place_doors(dungeon, graph, paths, rooms, draft.create_rng(), settings["door_chance"]):
 		return {"ok": false, "error": "invalid_generated_door"}
-	var reach := DungeonReachability.analyze(dungeon)
-	var reachable: Dictionary = reach["reachable"]
-	for area in graph.areas:
-		if reachable.has(centers[area["id"]]) == (area["kind"] == "secret") or not reach["possible"].has(centers[area["id"]]):
-			return {"ok": false, "error": "invalid_geometry_connectivity"}
 	draft.area_centers = centers
 	draft.area_rooms = rooms
 	draft.secret_gates = secret_gates

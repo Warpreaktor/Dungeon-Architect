@@ -4,14 +4,16 @@ extends RefCounted
 var map_data: DungeonMap
 var parameters: DungeonGenerationParameters
 var graph: DungeonGenerationGraph
+var attempt_index: int
 var area_centers: Array[Vector2i] = []
 var area_rooms: Array[Rect2i] = []
 var corridor_paths: Array[PackedVector2Array] = []
 var secret_gates: Dictionary = {}
 
 
-func _init(prepared: DungeonGenerationParameters) -> void:
+func _init(prepared: DungeonGenerationParameters, attempt: int = 0) -> void:
 	parameters = prepared
+	attempt_index = attempt
 	var settings := prepared.to_dict()
 	map_data = DungeonMap.new()
 	map_data.display_name = ""
@@ -23,3 +25,7 @@ func _init(prepared: DungeonGenerationParameters) -> void:
 		row.resize(map_data.width)
 		row.fill("wall")
 		map_data.terrain.append(row)
+
+
+func create_rng() -> RandomNumberGenerator:
+	return parameters.create_rng(attempt_index)

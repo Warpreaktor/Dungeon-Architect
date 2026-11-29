@@ -4,6 +4,7 @@ extends Resource
 @export var display_name: String
 @export var strategy_id: String
 @export var algorithm_version: int = 1
+@export_range(1, 32) var max_attempts: int = 8
 @export var default_size: Vector2i
 @export var minimum_size: int
 @export var room_shape: String
@@ -28,6 +29,8 @@ extends Resource
 func validation_error() -> String:
 	if display_name.strip_edges().is_empty() or not ResourceCatalog.is_valid_id(strategy_id) or algorithm_version < 1:
 		return "invalid_profile_identity"
+	if max_attempts < 1 or max_attempts > 32:
+		return "invalid_attempt_limit"
 	if minimum_size < 3 or minimum_size > DungeonMap.MAX_SIZE or not accepts_size(default_size):
 		return "invalid_profile_size"
 	if room_shape not in ["rectangular", "irregular", "mixed"] or room_min_size < 1 or room_max_size < room_min_size or room_min_size > minimum_size - 2:
@@ -55,6 +58,7 @@ func accepts_size(size: Vector2i) -> bool:
 func settings_for(size: Vector2i) -> Dictionary:
 	var interior := size - Vector2i(2, 2)
 	return {
+		"max_attempts": max_attempts,
 		"room_shape": room_shape,
 		"room_min_size": room_min_size,
 		"room_max_size": mini(room_max_size, mini(interior.x, interior.y)),

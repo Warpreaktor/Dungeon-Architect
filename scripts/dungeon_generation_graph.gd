@@ -31,13 +31,15 @@ func to_dict() -> Dictionary:
 
 
 func validation_error() -> String:
-	if main_route.size() < 2 or entrance_id != main_route.front() or exit_id != main_route.back():
+	if grid_size.x < 1 or grid_size.y < 1 or main_route.size() < 2 or entrance_id != main_route.front() or exit_id != main_route.back():
 		return "invalid_main_route"
 	var slots := {}
 	var required := {}
 	var adjacency: Array[Array] = []
 	for id in range(areas.size()):
 		var area := areas[id]
+		if not area.has_all(["id", "slot", "kind", "required"]) or not area["id"] is int or not area["slot"] is Vector2i or not area["required"] is bool:
+			return "invalid_area"
 		var slot: Vector2i = area["slot"]
 		if area["id"] != id or slots.has(slot) or not Rect2i(Vector2i.ZERO, grid_size).has_point(slot):
 			return "invalid_area"
@@ -49,6 +51,8 @@ func validation_error() -> String:
 		adjacency.append([])
 	var links := {}
 	for transition in transitions:
+		if not transition.has_all(["from", "to", "kind"]) or not transition["from"] is int or not transition["to"] is int or not transition["kind"] is String:
+			return "invalid_transition"
 		var a: int = transition["from"]
 		var b: int = transition["to"]
 		if a < 0 or b < 0 or a >= areas.size() or b >= areas.size() or a == b:

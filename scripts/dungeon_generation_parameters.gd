@@ -37,7 +37,12 @@ func to_dict() -> Dictionary:
 	return _metadata.duplicate(true)
 
 
-func create_rng() -> RandomNumberGenerator:
+func create_rng(attempt_index: int = 0) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(_metadata["seed"])
+	if attempt_index > 0:
+		var attempt_seed: int
+		for index in range(attempt_index):
+			attempt_seed = (int(rng.randi()) << 32) | int(rng.randi())
+		rng.seed = attempt_seed
 	return rng

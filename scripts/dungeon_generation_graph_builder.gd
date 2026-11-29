@@ -11,16 +11,16 @@ var _links: Dictionary = {}
 var _terminal: Dictionary = {}
 
 
-static func build(parameters: DungeonGenerationParameters) -> Dictionary:
+static func build(parameters: DungeonGenerationParameters, attempt_index: int = 0) -> Dictionary:
 	if parameters == null or parameters.to_dict().is_empty():
 		return {"ok": false, "error": "invalid_parameters"}
-	return DungeonGenerationGraphBuilder.new()._build(parameters)
+	return DungeonGenerationGraphBuilder.new()._build(parameters, attempt_index)
 
 
-func _build(parameters: DungeonGenerationParameters) -> Dictionary:
+func _build(parameters: DungeonGenerationParameters, attempt_index: int) -> Dictionary:
 	var metadata := parameters.to_dict()
 	_settings = metadata["settings"]
-	_rng = parameters.create_rng()
+	_rng = parameters.create_rng(attempt_index)
 	_graph = DungeonGenerationGraph.new()
 	var interior := Vector2i(int(metadata["width"]) - 2, int(metadata["height"]) - 2)
 	var room_min: int = _settings["room_min_size"]

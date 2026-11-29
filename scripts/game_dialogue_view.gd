@@ -38,6 +38,7 @@ var _available_choices: Dictionary = {}
 var _selected_actor_index: int = 0
 var _actor_entries: Array[Dictionary] = []
 var _actor_buttons: Array[Button] = []
+var _actor_selection_enabled: bool = true
 
 
 func _ready() -> void:
@@ -87,7 +88,7 @@ func show_event(event: Dictionary) -> void:
 		_disarm_button.text = _label_for_choice("disarm", choices)
 		_cancel_button.text = _label_for_choice("cancel", choices)
 		_avoid_button.text = str(choices.get("avoid", ""))
-		_rebuild_actor_choices(event.get("actors", []), bool(event.get("select_actor", true)))
+		_rebuild_actor_choices(event.get("actors", []), bool(event.get("select_actor", true)), bool(event.get("show_actors", false)))
 	else:
 		_clear_actor_choices()
 	_text.text = story
@@ -179,9 +180,9 @@ func _resize_card() -> void:
 		var ideal_height := minf(186.0, float(_loot_rows.get_child_count()) * 40.0)
 		_loot_scroll.custom_minimum_size.y = minf(ideal_height, maxf(60.0, viewport_size.y * 0.22))
 	if _choice_prompt != null:
-		_choice_prompt.visible = _actor_entries.size() > 0 and (_actor_buttons.size() > 1 or _disarm_button.visible)
+		_choice_prompt.visible = _actor_selection_enabled and _actor_entries.size() > 0 and (_actor_buttons.size() > 1 or _disarm_button.visible)
 	if _actor_caption != null:
-		_actor_caption.visible = _actor_entries.size() > 0
+		_actor_caption.visible = _actor_selection_enabled and _actor_entries.size() > 0
 	var size: Vector2 = COMPACT_ACTOR_CARD_SIZE if compact or narrow else ACTOR_CARD_SIZE
 	var portrait_size: Vector2 = COMPACT_ACTOR_PORTRAIT_SIZE if compact or narrow else ACTOR_PORTRAIT_SIZE
 	_refresh_actor_choice_sizes(size, portrait_size)
@@ -213,9 +214,10 @@ func _label_for_choice(choice: String, choices: Dictionary) -> String:
 	return text
 
 
-func _rebuild_actor_choices(raw_actors: Array, allow_selection: bool) -> void:
+func _rebuild_actor_choices(raw_actors: Array, allow_selection: bool, show_read_only: bool = false) -> void:
 	_clear_actor_choices()
-	if not allow_selection:
+	_actor_selection_enabled = allow_selection
+	if not allow_selection and not show_read_only:
 		return
 	for raw_actor in raw_actors:
 		_actor_entries.append(_normalize_actor_entry(raw_actor))
@@ -263,6 +265,19 @@ func _rebuild_actor_choices(raw_actors: Array, allow_selection: bool) -> void:
 		hp.name = "HP"
 		hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hp.text = str(actor.get("summary", ""))
+		if actor.has("energy_preview"):
+			var preview := Label.new()
+			preview.name = "EnergyPreview"
+			preview.text = "+%d" % int(actor.energy_preview)
+			preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			preview.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			preview.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			preview.add_theme_font_size_override("font_size", 13)
+			preview.add_theme_color_override("font_color", Color("#66c9e8"))
+			preview.add_theme_color_override("font_outline_color", Color.BLACK)
+			preview.add_theme_constant_override("outline_size", 5)
+			portrait.add_child(preview)
+			preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		hp.add_theme_font_size_override("font_size", 13)
 		hp.add_theme_color_override("font_color", Color(0.82, 0.87, 0.92, 0.9))
 		hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -294,11 +309,13 @@ func _normalize_actor_entry(raw_actor: Variant) -> Dictionary:
 func _actor_tooltip(actor: Dictionary) -> String:
 	var name: String = str(actor.get("name", "Герой"))
 	var summary: String = str(actor.get("summary", ""))
+	if actor.has("energy_preview"):
+		summary += " · +%d Энергии" % int(actor.energy_preview)
 	return name if summary.is_empty() else "%s\n%s" % [name, summary]
 
 
 func _select_actor(index: int) -> void:
-	if index < 0 or index >= _actor_entries.size():
+	if not _actor_selection_enabled or index < 0 or index >= _actor_entries.size():
 		return
 	_selected_actor_index = index
 	_update_actor_selection()
@@ -306,9 +323,11 @@ func _select_actor(index: int) -> void:
 
 func _update_actor_selection() -> void:
 	for index in _actor_buttons.size():
-		_apply_actor_button_style(_actor_buttons[index], index == _selected_actor_index)
-	if _selected_actor_index >= 0 and _selected_actor_index < _actor_entries.size():
+		_apply_actor_button_style(_actor_buttons[index], _actor_selection_enabled and index == _selected_actor_index)
+	if _actor_selection_enabled and _selected_actor_index >= 0 and _selected_actor_index < _actor_entries.size():
 		_actor_caption.text = str(_actor_entries[_selected_actor_index].get("name", ""))
+		if _actor_entries[_selected_actor_index].has("energy_preview"):
+			_actor_caption.text += " · +%d Энергии" % int(_actor_entries[_selected_actor_index].energy_preview)
 		if _available_choices.has("restore_energy"):
 			_enter_portal_button.disabled = not bool(_actor_entries[_selected_actor_index].get("can_restore", false))
 

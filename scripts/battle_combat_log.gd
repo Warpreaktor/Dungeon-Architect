@@ -60,9 +60,11 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 			var wear: Dictionary = event.get("armor_wear", {})
 			if int(wear.get("amount", 0)) > 0:
 				var item := ItemCatalog.get_item(str(wear.get("item_id", "")))
-				parts.append("%s, прочность −%d (%d/%d)" % [item.display_name if item != null else str(wear.get("item_id", "")), int(wear.amount), int(wear.durability_after), int(wear.durability_max)])
+				parts.append("%s, прочность −%d (%s)" % [item.display_name if item != null else str(wear.get("item_id", "")), int(wear.amount), DescriptionTemplate.durability_amount(int(wear.durability_after), int(wear.durability_max))])
 			var durability: int = int(event.get("shield_durability_after", -1))
-			if durability >= 0:
+			if event.has("shield_durability_max"):
+				parts.append("прочность щита %s" % DescriptionTemplate.resource_amount(durability, int(event.shield_durability_max)))
+			elif durability >= 0 and (not event.has("shield_blocked") or int(event.shield_blocked) > 0):
 				parts.append("прочность щита %d" % durability)
 			if not str(event.get("shield_broken", "")).is_empty():
 				parts.append("щит разбит")
@@ -72,7 +74,7 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 			if int(event.get("amount", 0)) <= 0:
 				return ""
 			var item := ItemCatalog.get_item(str(event.get("item_id", "")))
-			return "    %s: %s, прочность −%d (%d/%d)" % [actor, item.display_name if item != null else str(event.get("item_id", "")), int(event.get("amount", 0)), int(event.get("durability_after", 0)), int(event.get("durability_max", 0))]
+			return "    %s: %s, прочность −%d (%s)" % [actor, item.display_name if item != null else str(event.get("item_id", "")), int(event.get("amount", 0)), DescriptionTemplate.durability_amount(int(event.get("durability_after", 0)), int(event.get("durability_max", 0)))]
 		"block":
 			return "    %s: %s (защита %d, следующий удар +%d%%)" % [actor,
 				ability_name(str(event.get("ability_id", ""))),

@@ -38,6 +38,7 @@ const BADGE_BORDER_WIDTH: int = 1
 var _portrait: TextureRect
 var _badges: HBoxContainer
 var _health: Label
+var _energy: Label
 var _health_bar: ProgressBar
 var _hit_tween: Tween
 var _member: HeroState
@@ -86,6 +87,15 @@ func _ready() -> void:
 	health_box.add_child(_health)
 	_health.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+	_energy = Label.new()
+	_energy.name = "Energy"
+	_energy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_energy.clip_text = true
+	_energy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_energy.add_theme_font_size_override("font_size", HEALTH_FONT_SIZE)
+	_energy.add_theme_color_override("font_color", Color("#66c9e8"))
+	add_child(_energy)
+
 	_badges = HBoxContainer.new()
 	_badges.custom_minimum_size = Vector2(PORTRAIT_SIDE, BADGE_SIDE)
 	_badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -127,7 +137,9 @@ func display_member(member: HeroState) -> void:
 	_portrait.texture = member.definition.portrait if member.definition != null else null
 	var name_text: String = member.definition.display_name if member.definition != null else "Герой"
 	var max_health: int = member.effective_max_health()
-	_portrait.tooltip_text = "%s: %d/%d HP · %d/%d Энергия" % [name_text, member.health, max_health, member.energy, member.definition.max_energy]
+	var energy := DescriptionTemplate.resource_amount(member.energy, member.definition.max_energy)
+	_energy.text = "Эн. " + energy
+	_portrait.tooltip_text = "%s: %d/%d HP · %s Энергия" % [name_text, member.health, max_health, energy]
 	_health_bar.max_value = float(max_health)
 	_health_bar.value = float(clampi(member.health, 0, max_health))
 	_health.text = "%d / %d" % [member.health, max_health]

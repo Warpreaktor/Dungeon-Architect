@@ -281,8 +281,37 @@ func spend_fury(amount: int) -> void:
 		resource_amounts["fury"] = maxi(fury() - amount, 0)
 
 
+func durability_details() -> PackedStringArray:
+	var lines := PackedStringArray()
+	for instance in _equipment.durability_instances():
+		var item := ItemCatalog.get_item(instance.item_id)
+		lines.append("%s: %s" % [item.display_name, DescriptionTemplate.durability_amount(instance.durability, ItemDurabilityService.maximum(item, instance))])
+	return lines
+
+
+func compact_durability_text() -> String:
+	var instances := _equipment.durability_instances()
+	if instances.is_empty():
+		return ""
+	var selected: ItemInstance = instances[0]
+	for instance in instances:
+		if ItemDurabilityService.is_broken(instance, ItemCatalog.get_item(instance.item_id)):
+			selected = instance
+			break
+	var item := ItemCatalog.get_item(selected.item_id)
+	var prefix := "× " if ItemDurabilityService.is_broken(selected, item) else "Пр. "
+	return prefix + DescriptionTemplate.resource_amount(selected.durability, ItemDurabilityService.maximum(item, selected)) + (" …" if instances.size() > 1 else "")
+
+
+func has_broken_equipment() -> bool:
+	for instance in _equipment.durability_instances():
+		if ItemDurabilityService.is_broken(instance, ItemCatalog.get_item(instance.item_id)):
+			return true
+	return false
+
+
 func energy_display_text() -> String:
-	var text: String = "Энергия %d/%d" % [current_energy(), max_energy]
+	var text: String = "Энергия %s" % DescriptionTemplate.resource_amount(current_energy(), max_energy)
 	if fury_rules != null:
 		text += "\nБезумие %d/%d" % [fury(), fury_rules.maximum]
 		if is_fury_unleashed():

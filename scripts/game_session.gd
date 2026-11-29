@@ -1,6 +1,8 @@
 class_name GameSession
 extends RefCounted
 
+signal item_durability_changed(instance_id: String)
+
 ## Состояние конкретного прохождения карты. Не изменяет саму карту.
 
 const VISION_RADIUS := 1
@@ -2665,6 +2667,10 @@ func _reachable_energy_source(id: String) -> Dictionary:
 	return {}
 
 
+func _energy_source_restore_amount(member: HeroState, amount: int) -> int:
+	return maxi(0, mini(amount, member.definition.max_energy - member.energy))
+
+
 func request_energy_source(id: String) -> bool:
 	if is_party_defeated() or is_completed or pending_interaction != null or has_pending_encounter() or has_pending_arrival():
 		return false
@@ -2683,20 +2689,22 @@ func request_energy_source(id: String) -> bool:
 	var selected := 0
 	var has_need := false
 	for member in actors:
-		if member.energy < member.definition.max_energy and not has_need:
+		var preview := _energy_source_restore_amount(member, int(settings["energy_amount"])) if remaining > 0 else 0
+		if preview > 0 and not has_need:
 			selected = cards.size()
 			has_need = true
 		cards.append({"name": member.definition.display_name, "portrait": member.definition.portrait,
-			"summary": "%d/%d" % [member.energy, member.definition.max_energy],
-			"can_restore": member.energy < member.definition.max_energy})
+			"summary": DescriptionTemplate.resource_amount(member.energy, member.definition.max_energy),
+			"can_restore": preview > 0, "energy_preview": preview})
 	if remaining > 0 and has_need:
 		choices["restore_energy"] = "Восстановить Энергию"
+	var status := "\nИсчерпан" if remaining == 0 else ("\nЭнергия полная" if not has_need else "")
 	_begin_interaction(PendingInteraction.Kind.ENERGY_SOURCE, {"entity_id": id})
 	if select_hero:
 		pending_interaction.actors = actors
 	_publish_interaction({"activation": "energy_source_choice", "entity_id": id, "title": profile.display_name,
-		"icon": profile.icon, "text": "%s · +%d Энергии\nОсталось использований: %d" % [EnergySourceCatalog.RECIPIENTS[settings["recipient"]], settings["energy_amount"], remaining],
-		"choices": choices, "actors": cards, "selected_actor": selected, "select_actor": select_hero and remaining > 0 and has_need})
+		"icon": profile.icon, "text": "%s · +%d Энергии\nОсталось использований: %d%s" % [EnergySourceCatalog.RECIPIENTS[settings["recipient"]], settings["energy_amount"], remaining, status],
+		"choices": choices, "actors": cards, "selected_actor": selected, "select_actor": select_hero and remaining > 0 and has_need, "show_actors": not select_hero and remaining > 0 and has_need})
 	last_event_message = ""
 	return true
 
@@ -2725,12 +2733,12 @@ func resolve_pending_energy_source(choice: String, actor_index: int) -> bool:
 	var restored: Array[Dictionary] = []
 	var lines: PackedStringArray = []
 	for member in targets:
-		var amount := mini(int(settings["energy_amount"]), member.definition.max_energy - member.energy)
+		var amount := _energy_source_restore_amount(member, int(settings["energy_amount"]))
 		if amount <= 0:
 			continue
 		member.energy += amount
 		restored.append({"hero_id": member.definition.hero_id, "amount": amount})
-		lines.append("%s: +%d Энергии (%d/%d)" % [member.definition.display_name, amount, member.energy, member.definition.max_energy])
+		lines.append("%s: +%d Энергии (%s)" % [member.definition.display_name, amount, DescriptionTemplate.resource_amount(member.energy, member.definition.max_energy)])
 	if restored.is_empty():
 		return false
 	var record: Dictionary = _energy_sources.get(id, {"capacity": remaining, "remaining": remaining, "applications": []})
@@ -3883,6 +3891,7 @@ func damage_item_durability(instance_id: String, amount: int) -> int:
 	var damaged := ItemDurabilityService.damage(_item_instances, instance_id, amount)
 	if damaged > 0:
 		_refresh_equipped_durability(instance_id)
+		item_durability_changed.emit(instance_id)
 	return damaged
 
 
@@ -3910,6 +3919,7 @@ func repair_item_durability(instance_id: String) -> int:
 	var repaired := ItemDurabilityService.repair(_item_instances, instance_id)
 	if repaired > 0:
 		_refresh_equipped_durability(instance_id)
+		item_durability_changed.emit(instance_id)
 	return repaired
 
 

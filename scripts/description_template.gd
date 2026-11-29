@@ -56,9 +56,31 @@ static func equipment_value(item: ItemDefinition, instance: ItemInstance, field:
 	return value
 
 
+static func resource_amount(current: int, maximum: int) -> String:
+	return "%d/%d" % [current, maximum]
+
+
+static func durability_amount(current: int, maximum: int) -> String:
+	return "%s%s" % [resource_amount(current, maximum), " · Сломано" if current <= 0 else ""]
+
+
+static func durability_text(item: ItemDefinition, instance: ItemInstance = null, rich: bool = false) -> String:
+	if not ItemDurabilityService.tracks(item):
+		return ""
+	var maximum := ItemDurabilityService.maximum(item, instance)
+	var current := instance.durability if instance != null else maximum
+	var result := "Прочность: %d / %s" % [current, equipment_value(item, instance, "max_durability", number(maximum), rich)]
+	if ItemDurabilityService.is_broken(instance, item):
+		result += " · " + (colored("Сломано", Color("#ef8a81")) if rich else "Сломано")
+	return result
+
+
 static func equipment_properties(item: ItemDefinition, instance: ItemInstance = null, rich: bool = false) -> PackedStringArray:
 	var lines := PackedStringArray()
 	if item == null:
+		return lines
+	if ItemDurabilityService.is_broken(instance, item):
+		lines.append(durability_text(item, instance, rich))
 		return lines
 	for key in CharacterStats.EQUIPMENT_FIELDS:
 		var value: int = ItemMagicCatalog.effective_value(item, instance, key)
@@ -73,10 +95,9 @@ static func equipment_properties(item: ItemDefinition, instance: ItemInstance = 
 	var block: int = ItemMagicCatalog.effective_value(item, instance, "defense_bonus")
 	if block > 0:
 		lines.append("Блок: %s" % equipment_value(item, instance, "defense_bonus", "+" + number(block), rich))
-	var maximum: int = ItemMagicCatalog.effective_value(item, instance, "max_durability")
-	if ItemDurabilityService.tracks(item):
-		var current: int = instance.durability if instance != null else maximum
-		lines.append("Прочность: %d / %s" % [current, equipment_value(item, instance, "max_durability", number(maximum), rich)])
+	var condition := durability_text(item, instance, rich)
+	if not condition.is_empty():
+		lines.append(condition)
 	return lines
 
 
@@ -121,3 +142,29 @@ static func quantity(value: int, singular: String, few: String, many: String) ->
 
 static func phases(value: int) -> String:
 	return quantity(value, "фазу", "фазы", "фаз")
+
+
+static func configure_durability_badge(badge: Label, icon: TextureRect, item: ItemDefinition, instance: ItemInstance, side: float) -> void:
+	var tracked := instance != null and ItemDurabilityService.tracks(item)
+	var broken := ItemDurabilityService.is_broken(instance, item)
+	badge.visible = tracked
+	badge.text = resource_amount(instance.durability, ItemDurabilityService.maximum(item, instance)) if tracked else ""
+	badge.add_theme_font_size_override("font_size", clampi(roundi(side * 0.22), 8, 13))
+	badge.add_theme_color_override("font_color", Color("#ff8c85") if broken else Color("#e4e9ef"))
+	if broken:
+		icon.modulate = Color(0.48, 0.48, 0.48)
+
+
+static func make_durability_badge(parent: Control) -> Label:
+	var badge := Label.new()
+	badge.name = "Durability"
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.clip_text = true
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	badge.add_theme_color_override("font_outline_color", Color.BLACK)
+	badge.add_theme_constant_override("outline_size", 5)
+	parent.add_child(badge)
+	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	badge.hide()
+	return badge

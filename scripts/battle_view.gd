@@ -110,6 +110,8 @@ var _turn_frame_overlays: Dictionary = {}
 var _extra_hero_hp: Dictionary = {}
 var _extra_hero_max: Dictionary = {}
 var _hero_energy_label: Label
+var _hero_durability_label: Label
+var _enemy_durability_label: Label
 var _hero_profile: BattleArsenalView
 var _inspection_timer: Timer
 var _inspection_touch_index: int = -1
@@ -204,6 +206,8 @@ func _ready() -> void:
 		view.hide()
 		_extra_enemy_views["enemy_%d" % index] = view
 	_build_hero_party()
+	for card in _extra_hero_views.values() + _extra_enemy_views.values():
+		(card as BattleSupportEnemyView).attach_durability_info(_touch_info)
 	_apply_team_styles()
 	_create_ground_spacers()
 	_build_round_controls()
@@ -242,6 +246,24 @@ func _ready() -> void:
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.24)
 
 
+func _refresh_equipment_status(label: Label, actor: BattleParticipant) -> void:
+	label.text = actor.compact_durability_text()
+	label.visible = not label.text.is_empty()
+	label.tooltip_text = "\n".join(actor.durability_details())
+	label.add_theme_color_override("font_color", Color("#ef8a81") if actor.has_broken_equipment() else Color("#d9bc86"))
+
+
+func _make_durability_label(parent: Node) -> Label:
+	var label := Label.new()
+	label.name = "Durability"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.clip_text = true
+	parent.add_child(label)
+	label.hide()
+	_touch_info.attach_tap(label, func() -> String: return "Прочность\n" + label.tooltip_text if label.visible else "", true)
+	return label
+
+
 func _refresh_energy_labels() -> void:
 	if _combat == null:
 		return
@@ -257,7 +279,7 @@ func _set_display_energy(actor_id: String, amount: int) -> void:
 		return
 	_visible_energy[actor_id] = amount
 	var lines: PackedStringArray = actor.energy_display_text().split("\n")
-	lines[0] = "Эн. %d/%d" % [amount, actor.max_energy]
+	lines[0] = "Эн. %s" % DescriptionTemplate.resource_amount(amount, actor.max_energy)
 	var caption: String = "\n".join(lines)
 	if actor_id == "hero":
 		_hero_energy_label.text = caption
@@ -300,10 +322,12 @@ func _build_hero_party() -> void:
 	_hero_energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hero_energy_label.add_theme_color_override("font_color", Color("#66c9e8"))
 	_hero_health_meter.get_parent().add_child(_hero_energy_label)
+	_hero_durability_label = _make_durability_label(_hero_health_meter.get_parent())
 	_enemy_energy_label = Label.new()
 	_enemy_energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_enemy_energy_label.add_theme_color_override("font_color", Color("#66c9e8"))
 	_enemy_health_meter.get_parent().add_child(_enemy_energy_label)
+	_enemy_durability_label = _make_durability_label(_enemy_health_meter.get_parent())
 	_mounted_details = Label.new()
 	_mounted_details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_mounted_details.add_theme_color_override("font_color", Color("#d9bc86"))
@@ -462,6 +486,8 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: L
 	_fit_meter(health, font_size)
 	energy.clip_text = true
 	energy.add_theme_font_size_override("font_size", font_size)
+	var durability := _hero_durability_label if party == _hero_party else _enemy_durability_label
+	durability.add_theme_font_size_override("font_size", font_size)
 	if party == _enemy_party and _mounted_details != null:
 		_mounted_details.clip_text = true
 		_mounted_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1803,6 +1829,7 @@ func _after_phase_playback() -> void:
 		_after_round_playback()
 		return
 	_refresh_accuracy_and_dodge()
+	_refresh_energy_labels()
 	_status_presenter.sync(_combat.battle_state.participants)
 	_set_block_display("hero", _combat.battle_state.get_hero().block_armor)
 	_set_block_display("enemy", _combat.battle_state.get_enemy().block_armor)
@@ -1944,6 +1971,12 @@ func _refresh_accuracy_and_dodge() -> void:
 	var enemy: BattleParticipant = _combat.battle_state.get_enemy()
 	if hero == null or enemy == null:
 		return
+	_hero_attack_value.text = str(_basic_strike_damage(hero))
+	_enemy_attack_value.text = str(_basic_strike_damage(enemy))
+	_refresh_equipment_status(_hero_durability_label, hero)
+	_refresh_equipment_status(_enemy_durability_label, enemy)
+	if _hero_profile != null:
+		_hero_profile.refresh_live_profile()
 	_hero_strength_value.text = "%d" % hero.effective_strength()
 	_enemy_strength_value.text = "%d" % enemy.effective_strength()
 	_hero_agility_value.text = "%d" % hero.effective_agility()
@@ -1960,6 +1993,7 @@ func _refresh_accuracy_and_dodge() -> void:
 			view.refresh_stats(_combat.battle_state.get_participant(hero_id))
 	for actor_id in _extra_enemy_views:
 		(_extra_enemy_views[actor_id] as BattleSupportEnemyView).refresh_stats(_combat.battle_state.get_participant(actor_id))
+	_touch_info.refresh_live_text()
 	_hero_dodge_value.tooltip_text = "Собственное уклонение, без учёта меткости противника"
 	_enemy_dodge_value.tooltip_text = "Собственное уклонение, без учёта меткости противника"
 

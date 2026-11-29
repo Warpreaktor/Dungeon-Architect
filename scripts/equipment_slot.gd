@@ -25,6 +25,7 @@ var session: GameSession
 var drop_validator: Callable
 var _icon: TextureRect
 var _glyph: Label
+var _durability: Label
 var _empty_icon_material: ShaderMaterial
 var _last_visual_state: int = -1
 var _drag_drop_state: int = 0
@@ -60,6 +61,7 @@ func _ready() -> void:
 	_glyph.add_theme_font_size_override("font_size", 23)
 	add_child(_glyph)
 	_glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_durability = DescriptionTemplate.make_durability_badge(self)
 	_panel_style.set_corner_radius_all(7)
 	add_theme_stylebox_override("panel", _panel_style)
 	_style(false)
@@ -72,6 +74,8 @@ func set_slot_size(side: float) -> void:
 		_glyph.add_theme_font_size_override("font_size", maxi(1, roundi(23.0 * side / 58.0)))
 		custom_minimum_size = minimum
 	size = minimum
+	if _durability != null:
+		_durability.add_theme_font_size_override("font_size", clampi(roundi(side * 0.22), 8, 13))
 
 
 func configure(next_slot_id: String, next_session: GameSession, virtual_texture: Texture2D = null) -> void:
@@ -97,6 +101,7 @@ func configure(next_slot_id: String, next_session: GameSession, virtual_texture:
 		_icon.material = material
 	if _icon.modulate != tint:
 		_icon.modulate = tint
+	DescriptionTemplate.configure_durability_badge(_durability, _icon, item, instance, custom_minimum_size.x)
 	if _glyph.text != glyph:
 		_glyph.text = glyph
 	set_drag_drop_state(0)

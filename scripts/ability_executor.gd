@@ -309,6 +309,10 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		"shield_blocked": 0 if dodged else target.last_shield_blocked,
 		"block_absorbed": 0 if dodged else target.last_block_absorbed,
 		"shield_broken": "" if dodged else target.last_shield_broken}
+	if int(result.shield_blocked) > 0 and target._hero_snapshot != null:
+		var shield_instance := CharacterStats._slot_instance(target._hero_snapshot, "off_hand", shield_before)
+		if shield_instance != null:
+			result["shield_durability_max"] = ItemDurabilityService.maximum(ItemCatalog.get_item(shield_before), shield_instance)
 	if not dodged:
 		var wear := target._equipment.wear_armor(target.last_armor_absorbed, rng)
 		if not wear.is_empty():

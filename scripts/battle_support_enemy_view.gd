@@ -29,6 +29,7 @@ var _margin: MarginContainer
 var _portrait: TextureRect
 var _name: Label
 var _energy: Label
+var _durability: Label
 var _health: HealthMeter
 var _attack: Label
 var _strength: Label
@@ -82,6 +83,13 @@ func _ready() -> void:
 	_energy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_energy.add_theme_color_override("font_color", Color("#66c9e8"))
 	column.add_child(_energy)
+	_durability = Label.new()
+	_durability.name = "Durability"
+	_durability.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_durability.clip_text = true
+	_durability.mouse_filter = Control.MOUSE_FILTER_STOP
+	column.add_child(_durability)
+	_durability.hide()
 	_health.get_node("HealthColumn/HealthBar").custom_minimum_size.x = 0.0
 	var stats := HBoxContainer.new()
 	stats.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -136,7 +144,7 @@ func _add_icon(parent: Container, texture: Texture2D) -> TextureRect:
 func fit_card(font_size: int) -> void:
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		_margin.add_theme_constant_override(side, 4)
-	for label in [_name, _energy]:
+	for label in [_name, _energy, _durability]:
 		label.clip_text = true
 		label.add_theme_font_size_override("font_size", font_size)
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -188,12 +196,20 @@ func refresh_stats(participant: BattleParticipant) -> void:
 	if participant == null:
 		return
 	_energy.text = participant.energy_display_text()
+	_durability.text = participant.compact_durability_text()
+	_durability.visible = not _durability.text.is_empty()
+	_durability.tooltip_text = "\n".join(participant.durability_details())
+	_durability.add_theme_color_override("font_color", Color("#ef8a81") if participant.has_broken_equipment() else Color("#d9bc86"))
 	_attack.text = str(participant.melee_attack())
 	_strength.text = "%d" % participant.effective_strength()
 	_agility.text = "%d" % participant.effective_agility()
 	set_block(participant.block_armor)
 	_dodge.text = "%d%%" % participant.dodge_percent()
 	_accuracy.text = "%d%%" % (BattleParticipant.PERCENT_SCALE + participant.accuracy_percent())
+
+
+func attach_durability_info(overlay: TouchInfoOverlay) -> void:
+	overlay.attach_tap(_durability, func() -> String: return "Прочность\n" + _durability.tooltip_text if _durability.visible and is_visible_in_tree() else "", true)
 
 
 func set_block(amount: int) -> void:

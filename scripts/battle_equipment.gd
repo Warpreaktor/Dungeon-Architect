@@ -14,6 +14,24 @@ func set_snapshot(hero_snapshot: HeroState) -> void:
 	_hero = hero_snapshot
 
 
+func durability_instances() -> Array[ItemInstance]:
+	var result: Array[ItemInstance] = []
+	var instances: Dictionary = _hero.item_instances if _hero != null else _monster_weapon_instances
+	var ids: Array = instances.keys() if _hero == null else []
+	if _hero != null:
+		for slot in ["main_hand", "off_hand"] + EquipmentSlotRules.ARMOR_WEAR_SLOT_IDS:
+			ids.append(_hero.equipped_instance_ids.get(slot, ""))
+		for slot in EquipmentSlotRules.SLOT_IDS:
+			var id: String = str(_hero.equipped_instance_ids.get(slot, ""))
+			if not ids.has(id):
+				ids.append(id)
+	for id in ids:
+		var instance := instances.get(id) as ItemInstance
+		if instance != null and ItemDurabilityService.tracks(ItemCatalog.get_item(instance.item_id)) and not result.has(instance):
+			result.append(instance)
+	return result
+
+
 func weapon_damage(weapon_kind: int) -> int:
 	return _hero.weapon_damage(weapon_kind) if _hero != null else 0
 
@@ -44,6 +62,13 @@ func absorb(shield_id: String, incoming: int, blocked: int) -> Dictionary:
 	if _hero == null or not has_shield(shield_id) or blocked <= 0:
 		return {"blocked": blocked, "shield_blocked": 0, "broken": ""}
 	var actual: int = _hero.consume_shield_block(incoming, blocked)
+	var instance := CharacterStats._slot_instance(_hero, "off_hand", shield_id)
+	if instance != null and instance.durability != _hero.current_shield_durability(shield_id):
+		var snapshot := ItemInstance.from_dict(instance.to_dict())
+		if snapshot != null:
+			_hero.item_instances = _hero.item_instances.duplicate()
+			_hero.item_instances[snapshot.instance_id] = snapshot
+			ItemDurabilityService.sync_shield(snapshot, _hero.current_shield_durability(shield_id))
 	return {"blocked": actual, "shield_blocked": actual, "broken": _hero.last_shield_broken}
 
 

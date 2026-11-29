@@ -18,6 +18,7 @@ var _description: Label
 var _scroll: ScrollContainer
 var _root: Control
 var _touch_holds: Dictionary = {}
+var _live_provider: Callable
 
 
 func _ready() -> void:
@@ -83,6 +84,7 @@ func show_text(content: String) -> void:
 
 
 func show_info(title: String, description: String) -> void:
+	_live_provider = Callable()
 	_heading.text = title
 	_description.text = description
 	_root.show()
@@ -90,7 +92,31 @@ func show_info(title: String, description: String) -> void:
 	call_deferred("_position_panel")
 
 
+func show_live_text(provider: Callable) -> void:
+	if not provider.is_valid():
+		return
+	var content := str(provider.call())
+	if content.strip_edges().is_empty():
+		return
+	show_text(content)
+	_live_provider = provider
+
+
+func refresh_live_text() -> void:
+	if not is_open() or not _live_provider.is_valid():
+		return
+	var provider := _live_provider
+	var content := str(provider.call())
+	if content.strip_edges().is_empty():
+		hide_info()
+		return
+	var lines := content.split("\n", false, 1)
+	if lines[0] != _heading.text or (lines[1] if lines.size() > 1 else "") != _description.text:
+		show_live_text(provider)
+
+
 func hide_info() -> void:
+	_live_provider = Callable()
 	_root.hide()
 
 
@@ -189,13 +215,14 @@ func consume_long_press(button: BaseButton) -> bool:
 	return true
 
 
-func attach_tap(control: Control, provider: Callable) -> void:
+func attach_tap(control: Control, provider: Callable, live: bool = false) -> void:
 	control.mouse_filter = Control.MOUSE_FILTER_STOP
-	control.gui_input.connect(_on_tap.bind(provider))
+	control.gui_input.connect(_on_tap.bind(provider, live))
 
 
-func _on_tap(event: InputEvent, provider: Callable) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		show_text(str(provider.call()))
-	elif event is InputEventScreenTouch and event.pressed and event.index == 0:
-		show_text(str(provider.call()))
+func _on_tap(event: InputEvent, provider: Callable, live: bool) -> void:
+	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed and event.index == 0):
+		if live:
+			show_live_text(provider)
+		else:
+			show_text(str(provider.call()))

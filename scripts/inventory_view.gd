@@ -87,7 +87,9 @@ func open_for(session: GameSession) -> void:
 	_cancel_drag()
 	if _session != null:
 		_session.inventory_member = null
+		_session.item_durability_changed.disconnect(_on_durability_changed)
 	_session = session
+	_session.item_durability_changed.connect(_on_durability_changed)
 	_selected_member = session.hero
 	_session.inventory_member = _selected_member
 	_rebuild_hero_selector()
@@ -210,6 +212,11 @@ func _ensure_bag_slots(count: int) -> void:
 		slot.double_activated.connect(_on_bag_slot_double_activated)
 		slot.transferred.connect(_transfer_item)
 		_bag_slots.append(slot)
+
+
+func _on_durability_changed(_instance_id: String) -> void:
+	if visible and _session != null:
+		_refresh_contents()
 
 
 func _refresh_contents() -> void:
@@ -774,6 +781,7 @@ func dismiss() -> void:
 	set_process_input(false)
 	if _session != null:
 		_session.inventory_member = null
+		_session.item_durability_changed.disconnect(_on_durability_changed)
 	_session = null
 	_selected_member = null
 	_selector_members.clear()

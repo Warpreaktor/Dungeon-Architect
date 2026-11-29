@@ -2317,7 +2317,74 @@ func _request_generation() -> void:
 	if _generation_popup == null:
 		_generation_popup = DungeonGenerationPopup.new()
 		add_child(_generation_popup)
+		_generation_popup.creation_requested.connect(_on_generated_map_requested)
+		_generation_popup.discard_confirmed.connect(_create_generated_map)
 	_generation_popup.open()
+
+
+func _on_generated_map_requested(draft: DungeonGenerationDraft) -> void:
+	if not _can_create_generated_map(draft):
+		return
+	_flush_pending_map_edits()
+	if is_dirty:
+		_generation_popup.confirm_discard(_unsaved_dialog)
+	else:
+		_create_generated_map(draft)
+
+
+func _can_create_generated_map(draft: DungeonGenerationDraft) -> bool:
+	return not is_play_mode and not standalone_game and map_data != null and is_instance_valid(_generation_popup) and _generation_popup.has_draft(draft)
+
+
+func _create_generated_map(draft: DungeonGenerationDraft) -> void:
+	if not _can_create_generated_map(draft):
+		return
+	var validation := DungeonGenerationValidator.validate(draft)
+	if not validation["ok"]:
+		_generation_popup.show_creation_error(validation["message"])
+		return
+	if OfficialCampaignLibrary.is_packaged_path(_maps_dir()) or not _ensure_maps_dir():
+		_generation_popup.show_creation_error("Не удалось создать папку карт.")
+		return
+	var map_id := _allocate_generated_map_id()
+	if map_id.is_empty():
+		_generation_popup.show_creation_error("Не удалось выделить уникальный идентификатор карты.")
+		return
+	var raw := draft.map_data.to_dict().duplicate(true)
+	raw["id"] = map_id
+	raw["name"] = DungeonMap.random_display_name()
+	var candidate := DungeonMap.from_dict(raw)
+	if candidate == null:
+		_generation_popup.show_creation_error("Не удалось подготовить новую карту.")
+		return
+	var path := _maps_dir().path_join(map_id + ".json")
+	if not _write_map_data(candidate, path, true):
+		_generation_popup.show_creation_error("Не удалось записать новую карту.")
+		return
+	_generation_popup.hide()
+	_set_map(candidate)
+	_remember_last_map(candidate.map_id)
+	_set_status("Создан случайный лабиринт: " + candidate.display_name)
+
+
+func _allocate_generated_map_id() -> String:
+	var existing := SavedMapLibrary.load_all(_maps_dir())
+	var crypto := Crypto.new()
+	for attempt in range(8):
+		var bytes := crypto.generate_random_bytes(16)
+		if bytes.size() != 16:
+			return ""
+		var map_id := "map_" + bytes.hex_encode()
+		if map_id != map_data.map_id and not existing.has(map_id) and OfficialCampaignLibrary.source_campaign(map_id) == null:
+			var path := _maps_dir().path_join(map_id + ".json")
+			if not _map_path_occupied(path) and not _map_path_occupied(path + ".tmp") and not _map_path_occupied(path + ".creating"):
+				return map_id
+	return ""
+
+
+func _map_path_occupied(path: String) -> bool:
+	var folder := DirAccess.open(path.get_base_dir())
+	return FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path) or (folder != null and folder.is_link(path.get_file()))
 
 
 func _request_new() -> void:
@@ -2396,7 +2463,7 @@ func _write_map(path: String) -> bool:
 	return _write_map_data(map_data, path)
 
 
-func _write_map_data(saved: DungeonMap, path: String) -> bool:
+func _write_map_data(saved: DungeonMap, path: String, create_only: bool = false) -> bool:
 	if OfficialCampaignLibrary.is_official_id(saved.map_id) or (OfficialCampaignLibrary.is_packaged_path(path) and (saved.map_id.is_empty() or OfficialCampaignLibrary.editable_source_id(path) != saved.map_id)):
 		_set_status("Официальные карты доступны только для прохождения.")
 		return false
@@ -2408,7 +2475,25 @@ func _write_map_data(saved: DungeonMap, path: String) -> bool:
 	if not duplicate.is_empty():
 		_on_placement_rejected(duplicate)
 		return false
+	var reservation := path + ".creating"
+	if _map_path_occupied(reservation):
+		_set_status("Ошибка записи: карта уже создаётся")
+		return false
 	var temp_path: String = path + ".tmp"
+	if not create_only:
+		return _write_map_file(saved, path, temp_path, false)
+	if _map_path_occupied(path) or _map_path_occupied(temp_path) or SavedMapLibrary.load_all(path.get_base_dir()).has(saved.map_id):
+		_set_status("Ошибка записи: карта с таким именем файла или ID уже существует")
+		return false
+	if DirAccess.make_dir_absolute(reservation) != OK:
+		_set_status("Ошибка записи: не удалось зарезервировать новый файл")
+		return false
+	var success := _write_map_file(saved, path, reservation.path_join("map.tmp"), true)
+	DirAccess.remove_absolute(reservation)
+	return success
+
+
+func _write_map_file(saved: DungeonMap, path: String, temp_path: String, create_only: bool) -> bool:
 	if DirAccess.dir_exists_absolute(temp_path):
 		_set_status("Ошибка записи: временный путь занят папкой")
 		return false
@@ -2421,7 +2506,12 @@ func _write_map_data(saved: DungeonMap, path: String) -> bool:
 	var write_error: Error = file.get_error()
 	file.close()
 	if write_error == OK:
-		write_error = DirAccess.rename_absolute(temp_path, path)
+		if create_only and (_map_path_occupied(path + ".tmp") or _map_path_occupied(path)):
+			write_error = ERR_ALREADY_EXISTS
+		elif not create_only and _map_path_occupied(path + ".creating"):
+			write_error = ERR_BUSY
+		else:
+			write_error = DirAccess.rename_absolute(temp_path, path)
 	if write_error != OK:
 		DirAccess.remove_absolute(temp_path)
 		_set_status("Ошибка записи: " + error_string(write_error))

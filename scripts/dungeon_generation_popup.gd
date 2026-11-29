@@ -2,6 +2,7 @@ class_name DungeonGenerationPopup
 extends MobileKeyboardPopup
 
 signal creation_requested(draft: DungeonGenerationDraft)
+signal discard_confirmed(draft: DungeonGenerationDraft)
 
 var _profile: OptionButton
 var _width: SpinBox
@@ -24,6 +25,8 @@ var _fields_scroll: ScrollContainer
 var _fields: VBoxContainer
 var _actions: BoxContainer
 var _title: Label
+var _discard_confirmation: ConfirmationDialog
+var _discard_confirmation_draft: DungeonGenerationDraft
 
 
 func _ready() -> void:
@@ -115,6 +118,10 @@ func _ready() -> void:
 	_generate = _button(_actions, "Сгенерировать", _request_generation)
 	_create = _button(_actions, "Создать как новую карту", _request_creation)
 	_create.name = "CreateMap"
+	_discard_confirmation = ConfirmationDialog.new()
+	_discard_confirmation.confirmed.connect(_confirm_discard)
+	_discard_confirmation.canceled.connect(_cancel_discard)
+	add_child(_discard_confirmation)
 	popup_hide.connect(_discard)
 	get_tree().root.size_changed.connect(_on_root_resized)
 	_update_actions()
@@ -232,6 +239,8 @@ func _parameters_changed() -> void:
 
 
 func _discard() -> void:
+	_cancel_discard()
+	_discard_confirmation.hide()
 	_request_id += 1
 	_pending = null
 	_draft = null
@@ -303,8 +312,35 @@ func _update_actions() -> void:
 func _request_creation() -> void:
 	_width.apply()
 	_height.apply()
-	if visible and _draft != null and not _create.disabled:
+	if visible and _draft != null and not _create.disabled and not _discard_confirmation.visible:
 		creation_requested.emit(_draft)
+
+
+func has_draft(draft: DungeonGenerationDraft) -> bool:
+	return visible and draft != null and _draft == draft
+
+
+func show_creation_error(message: String) -> void:
+	_status.text = message
+
+
+func confirm_discard(template: ConfirmationDialog) -> void:
+	_discard_confirmation_draft = _draft
+	_discard_confirmation.title = template.title
+	_discard_confirmation.dialog_text = template.dialog_text
+	_discard_confirmation.ok_button_text = template.ok_button_text
+	_discard_confirmation.popup_centered()
+
+
+func _confirm_discard() -> void:
+	var draft := _discard_confirmation_draft
+	_cancel_discard()
+	if has_draft(draft):
+		discard_confirmed.emit(draft)
+
+
+func _cancel_discard() -> void:
+	_discard_confirmation_draft = null
 
 
 func _exit_tree() -> void:

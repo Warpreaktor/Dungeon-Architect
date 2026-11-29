@@ -37,6 +37,7 @@ func _run() -> void:
 	commands.id_pressed.emit(command)
 	var popup: DungeonGenerationPopup = editor.get("_generation_popup")
 	assert(popup.visible)
+	popup.creation_requested.disconnect(editor._on_generated_map_requested)
 	popup.creation_requested.connect(_on_creation_requested)
 	await process_frame
 	await process_frame

@@ -73,6 +73,23 @@ static func wear_parameters(item: ItemDefinition, armored_contact: bool = false)
 	return Vector2i(chance, damage)
 
 
+static func equipped_armor_slot(hero: Variant, require_armor_bonus: bool = false) -> String:
+	if hero == null:
+		return ""
+	for slot_id in EquipmentSlotRules.ARMOR_WEAR_SLOT_IDS:
+		var instance_id: String = str(hero.equipped_instance_ids.get(slot_id, ""))
+		var instance := hero.item_instances.get(instance_id) as ItemInstance
+		if instance == null or instance.instance_id != instance_id or instance.item_id != str(hero.equipped_accessories.get(slot_id, "")):
+			continue
+		var item := ItemCatalog.get_item(instance.item_id)
+		if not EquipmentSlotRules.accepts(slot_id, item) or not tracks(item) or is_broken(instance, item):
+			continue
+		if require_armor_bonus and ItemMagicCatalog.effective_value(item, instance, "armor_bonus") <= 0:
+			continue
+		return slot_id
+	return ""
+
+
 static func remaining_after_damage(current: int, amount: int) -> int:
 	return maxi(0, maxi(current, 0) - maxi(amount, 0))
 

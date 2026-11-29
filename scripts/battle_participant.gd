@@ -435,5 +435,5 @@ func commit_hero_result(destination: HeroState) -> void:
 				persistent.erase(status_id)
 		_hero_snapshot.overworld_statuses = persistent
 		_hero_snapshot.energy = current_energy()
-		_equipment.commit_weapon_wear(destination)
+		_equipment.commit_durability_wear(destination)
 		destination.apply_battle_result(_hero_snapshot)

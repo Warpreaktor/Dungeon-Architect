@@ -261,7 +261,7 @@ static func attack_pierce(actor: BattleParticipant, effect: AbilityEffectDefinit
 	return clampf(effect.armor_pierce_fraction + float(actor.status_modifier(AbilityEffectDefinition.Stat.ARMOR_PIERCE_PERCENT)) / float(BattleMath.PERCENT_SCALE), 0.0, 1.0)
 
 
-static func apply_damage(actor: BattleParticipant, target: BattleParticipant, amount: int, ability_id: String = "", rng: RandomNumberGenerator = null, armor_pierce_fraction: float = 0.0, accuracy_offset_percent: int = 0, delivery: int = AbilityDefinition.DamageDelivery.MELEE) -> Dictionary:
+static func apply_damage(actor: BattleParticipant, target: BattleParticipant, amount: int, ability_id: String = "", rng: RandomNumberGenerator = null, armor_pierce_fraction: float = 0.0, accuracy_offset_percent: int = 0, delivery: int = AbilityDefinition.DamageDelivery.MELEE, allow_dodge: bool = true) -> Dictionary:
 	var raw: int = maxi(amount, 0)
 	# Снимок делаем непосредственно в момент удара. В конце фазы HP и
 	# прочность уже могут быть другими после следующих действий.
@@ -269,7 +269,7 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 	var was_blocking: bool = target.block_armor > 0
 	var melee_dodge: int = target.status_modifier(AbilityEffectDefinition.Stat.MELEE_DODGE_PERCENT) if delivery == AbilityDefinition.DamageDelivery.MELEE else 0
 	var dodge_percent: int = clampi(target.dodge_chance_against(actor) + melee_dodge - accuracy_offset_percent, 0, BattleMath.PERCENT_SCALE)
-	var dodged: bool = rng != null and dodge_percent > 0 and rng.randf() < float(dodge_percent) / float(BattleMath.PERCENT_SCALE)
+	var dodged: bool = allow_dodge and rng != null and dodge_percent > 0 and rng.randf() < float(dodge_percent) / float(BattleMath.PERCENT_SCALE)
 	var reduction: int = 0
 	for status in target.statuses.values():
 		var clock: int = int(status.get("clock", -1))
@@ -285,8 +285,8 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 	var guard_triggered: bool = not dodged and target.fury_guard_armed
 	if guard_triggered:
 		target.fury_guard_armed = false
-	var shield_durability_after: int = target.shield_durability(shield_before)
-	return {"type": "attack", "actor_id": actor.participant_id, "target_id": target.participant_id,
+	var shield_durability_after: int = 0 if not dodged and not target.last_shield_broken.is_empty() else target.shield_durability(shield_before)
+	var result := {"type": "attack", "actor_id": actor.participant_id, "target_id": target.participant_id,
 		"ability_id": ability_id, "raw_damage": raw, "damage": taken,
 		"hp_damage": maxi(hp_before - target.health, 0), "fury_guard_triggered": guard_triggered,
 		"dodged": dodged, "dodge_chance": dodge_percent,
@@ -304,6 +304,11 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		"shield_blocked": 0 if dodged else target.last_shield_blocked,
 		"block_absorbed": 0 if dodged else target.last_block_absorbed,
 		"shield_broken": "" if dodged else target.last_shield_broken}
+	if not dodged:
+		var wear := target._equipment.wear_armor(target.last_armor_absorbed, rng)
+		if not wear.is_empty():
+			result["armor_wear"] = wear
+	return result
 
 
 static func resolve_stance_reaction(actor: BattleParticipant, recipient: BattleParticipant,

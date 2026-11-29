@@ -2,7 +2,7 @@ class_name BattleEquipment
 extends RefCounted
 
 var _hero: HeroState
-var _pending_weapon_wear: Dictionary = {}
+var _pending_durability_wear: Dictionary = {}
 var _monster_weapon_instances: Dictionary = {}
 
 
@@ -77,9 +77,37 @@ func wear_weapon(equipped_id: String, weapon_kind: int, armored_contact: bool, r
 		return {}
 	if not ItemDurabilityService.tracks(item) or ItemDurabilityService.is_broken(instance, item):
 		return {}
-	var parameters := ItemDurabilityService.wear_parameters(item, armored_contact)
+	var result := _roll_wear(instances, instance, item, ItemDurabilityService.wear_parameters(item, armored_contact), rng)
+	if not result.is_empty():
+		result["type"] = "weapon_wear"
+		result["armored_contact"] = armored_contact
+	return result
+
+
+func wear_armor(absorbed: int, rng: RandomNumberGenerator) -> Dictionary:
+	if absorbed <= 0 or rng == null or _hero == null:
+		return {}
+	var slot_id := ItemDurabilityService.equipped_armor_slot(_hero, true)
+	if slot_id.is_empty():
+		return {}
+	var instance_id: String = str(_hero.equipped_instance_ids[slot_id])
+	var instance := _hero.item_instances.get(instance_id) as ItemInstance
+	var item := ItemCatalog.get_item(instance.item_id)
+	if item.durability_profile == null or absorbed < maxi(1, item.durability_profile.minimum_absorbed_damage):
+		return {}
+	var result := _roll_wear(_hero.item_instances, instance, item, ItemDurabilityService.wear_parameters(item), rng)
+	if not result.is_empty():
+		result["type"] = "armor_wear"
+		result["slot"] = slot_id
+		result["absorbed"] = absorbed
+	return result
+
+
+func _roll_wear(instances: Dictionary, instance: ItemInstance, item: ItemDefinition,
+		parameters: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 	if parameters.x <= 0 or parameters.y <= 0:
 		return {}
+	var instance_id := instance.instance_id
 	var roll := rng.randi_range(1, 100)
 	var lost := 0
 	if roll <= parameters.x:
@@ -92,15 +120,15 @@ func wear_weapon(equipped_id: String, weapon_kind: int, armored_contact: bool, r
 			instances[instance_id] = snapshot
 			instance = snapshot
 		lost = ItemDurabilityService.damage(instances, instance_id, parameters.y)
-		if _hero != null:
-			_pending_weapon_wear[instance_id] = int(_pending_weapon_wear.get(instance_id, 0)) + lost
-	return {"type": "weapon_wear", "instance_id": instance_id, "item_id": item.item_id,
-		"armored_contact": armored_contact, "chance": parameters.x, "roll": roll,
-		"amount": lost, "durability_after": instance.durability,
+		if _hero != null and lost > 0:
+			_pending_durability_wear[instance_id] = int(_pending_durability_wear.get(instance_id, 0)) + lost
+	return {"instance_id": instance_id, "item_id": item.item_id,
+		"chance": parameters.x, "roll": roll, "amount": lost,
+		"durability_after": instance.durability,
 		"durability_max": ItemDurabilityService.maximum(item, instance)}
 
 
-func commit_weapon_wear(destination: HeroState) -> void:
-	for instance_id in _pending_weapon_wear:
-		ItemDurabilityService.damage(destination.item_instances, str(instance_id), int(_pending_weapon_wear[instance_id]))
-	_pending_weapon_wear.clear()
+func commit_durability_wear(destination: HeroState) -> void:
+	for instance_id in _pending_durability_wear:
+		ItemDurabilityService.damage(destination.item_instances, str(instance_id), int(_pending_durability_wear[instance_id]))
+	_pending_durability_wear.clear()

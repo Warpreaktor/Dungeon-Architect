@@ -955,7 +955,7 @@ func _counterattack() -> void:
 		return
 	var amount: int = AbilityExecutor.preview_damage(enemy, ability, ability.effects[0])
 	enemy.block_attack_bonus_percent = 0
-	var hit: Dictionary = AbilityExecutor.apply_damage(enemy, hero, amount, "basic_strike")
+	var hit: Dictionary = AbilityExecutor.apply_damage(enemy, hero, amount, "basic_strike", rng, 0.0, 0, AbilityDefinition.DamageDelivery.MELEE, false)
 	hit["type"] = "counter"
 	hit["turn"] = turn_index
 	last_counter_damage = int(hit["damage"])

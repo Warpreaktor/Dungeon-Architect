@@ -3786,6 +3786,22 @@ func damage_item_durability(instance_id: String, amount: int) -> int:
 	return damaged
 
 
+func damage_equipped_armor(member: HeroState, amount: int) -> Dictionary:
+	if member == null or not party.has(member) or amount <= 0:
+		return {}
+	var slot_id := ItemDurabilityService.equipped_armor_slot(member)
+	if slot_id.is_empty():
+		return {}
+	var instance_id := equipment_instance_id(slot_id, member)
+	var damaged := damage_item_durability(instance_id, amount)
+	if damaged <= 0:
+		return {}
+	var instance := item_instance(instance_id)
+	return {"slot": slot_id, "instance_id": instance_id, "item_id": instance.item_id,
+		"amount": damaged, "durability_after": instance.durability,
+		"durability_max": ItemDurabilityService.maximum(ItemCatalog.get_item(instance.item_id), instance)}
+
+
 func repair_item_durability(instance_id: String) -> int:
 	var repaired := ItemDurabilityService.repair(_item_instances, instance_id)
 	if repaired > 0:

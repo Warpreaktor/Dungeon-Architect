@@ -57,6 +57,10 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 			var armor: int = int(event.get("armor_after", 0))
 			if armor > 0:
 				parts.append("броня %d" % armor)
+			var wear: Dictionary = event.get("armor_wear", {})
+			if int(wear.get("amount", 0)) > 0:
+				var item := ItemCatalog.get_item(str(wear.get("item_id", "")))
+				parts.append("%s, прочность −%d (%d/%d)" % [item.display_name if item != null else str(wear.get("item_id", "")), int(wear.amount), int(wear.durability_after), int(wear.durability_max)])
 			var durability: int = int(event.get("shield_durability_after", -1))
 			if durability >= 0:
 				parts.append("прочность щита %d" % durability)

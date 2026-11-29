@@ -445,6 +445,7 @@ func _build_interface() -> void:
 	_canvas.developer_interaction_enabled = DeveloperMode.is_enabled() and not standalone_game
 	_canvas.message_cell_tapped.connect(_on_message_cell_tapped)
 	_canvas.ground_loot_tapped.connect(_open_ground_loot)
+	_canvas.energy_source_tapped.connect(_open_energy_source)
 	canvas_host.add_child(_canvas)
 	# Накладная кнопка не участвует в расчёте ширины панели редактора.
 	var viewport_actions := Control.new()
@@ -3481,6 +3482,14 @@ func _toggle_inventory() -> void:
 		_dpad.visible = false
 
 
+func _open_energy_source(id: String) -> void:
+	if not _movement_input_allowed() or _canvas.is_player_moving():
+		return
+	var result := game_session.execute(GameAction.interact_energy_source(id))
+	if result.accepted:
+		_present_action_result(game_session, result)
+
+
 func _open_ground_loot(container_id: String) -> void:
 	if _trap_playback_active or _canvas.is_player_moving():
 		return
@@ -3554,7 +3563,7 @@ func _show_next_game_message() -> void:
 		return
 	var event: Dictionary = _pending_game_messages.pop_front()
 	_active_game_message = event
-	if str(event.get("activation", "")) in ["trap_choice", "trap_reaction", "door_trap", "trap_result", "portal_choice"]:
+	if str(event.get("activation", "")) in ["trap_choice", "trap_reaction", "door_trap", "trap_result", "portal_choice", "energy_source_choice"]:
 		_clear_held_movement()
 	_game_dialogue.show_event(event)
 

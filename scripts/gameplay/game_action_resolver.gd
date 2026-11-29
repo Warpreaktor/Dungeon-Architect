@@ -36,7 +36,13 @@ static func execute(session: GameSession, action: GameAction) -> GameActionResul
 					result.moved = session.resolve_pending_door_trap()
 				PendingInteraction.Kind.PORTAL:
 					result.moved = session.resolve_pending_portal_choice(action.choice)
+				PendingInteraction.Kind.ENERGY_SOURCE:
+					session.resolve_pending_energy_source(action.choice, action.actor_index)
 			result.accepted = session.pending_interaction != pending
+			if not result.accepted:
+				return result
+		GameAction.Kind.INTERACT_ENERGY_SOURCE:
+			result.accepted = session.request_energy_source(action.target_id)
 			if not result.accepted:
 				return result
 		GameAction.Kind.ENTER_FLOOR:
@@ -69,7 +75,7 @@ static func execute(session: GameSession, action: GameAction) -> GameActionResul
 		result.accepted = true
 		result.status = GameActionResult.Status.COMPLETED
 		return result
-	if action.kind in [GameAction.Kind.MOVE, GameAction.Kind.CHOOSE, GameAction.Kind.ENTER_FLOOR, GameAction.Kind.SWITCH_SLIDING_PLATES]:
+	if action.kind in [GameAction.Kind.MOVE, GameAction.Kind.CHOOSE, GameAction.Kind.ENTER_FLOOR, GameAction.Kind.SWITCH_SLIDING_PLATES, GameAction.Kind.INTERACT_ENERGY_SOURCE]:
 		_collect_exploration_result(session, result, previous_chests if action.kind != GameAction.Kind.ENTER_FLOOR else session.opened_chests)
 	else:
 		_set_status(session, result)

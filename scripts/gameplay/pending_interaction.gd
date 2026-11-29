@@ -1,7 +1,7 @@
 class_name PendingInteraction
 extends RefCounted
 
-enum Kind { TRAP_CHOICE, TRAP_REACTION, DOOR_TRAP, PORTAL }
+enum Kind { TRAP_CHOICE, TRAP_REACTION, DOOR_TRAP, PORTAL, ENERGY_SOURCE }
 
 var id: int
 var kind: Kind

@@ -35,6 +35,7 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 		result["monster_tick"] = state.get("monster_tick", 0.0)
 	for field in FLOOR_FLAGS:
 		result[field] = state.get(field, {}).duplicate(true)
+	result["energy_sources"] = state.get("energy_sources", {}).duplicate(true)
 	var trigger_id: String = str(state.get("sliding_plates_trigger_id", ""))
 	if not trigger_id.is_empty():
 		result["sliding_plates_trigger_id"] = trigger_id
@@ -127,6 +128,10 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 			if typeof(entity_id) != TYPE_STRING or str(entity_id).is_empty() or typeof(flags[entity_id]) != TYPE_BOOL:
 				return {}
 		restored[field] = flags.duplicate(true)
+	var sources: Variant = data.get("energy_sources", {})
+	if not sources is Dictionary or not _valid_energy_sources(sources, map_ref):
+		return {}
+	restored["energy_sources"] = sources.duplicate(true)
 	for entity_id in restored["discharged_traps"]:
 		if not restored["traps"].has(entity_id):
 			return {}
@@ -140,6 +145,34 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 		restored["monster_movement"] = movement.duplicate(true)
 		restored["monster_tick"] = float(tick)
 	return restored
+
+
+static func _valid_energy_sources(records: Dictionary, map_ref: DungeonMap) -> bool:
+	var sources: Dictionary = {}
+	for entity in map_ref.entities:
+		if entity.get("type") == EnergySourceCatalog.ENTITY_TYPE:
+			sources[entity["id"]] = true
+	for id in records:
+		var record: Variant = records[id]
+		if not sources.has(id) or not record is Dictionary:
+			return false
+		var remaining: Variant = record.get("remaining")
+		var applications: Variant = record.get("applications")
+		var capacity: Variant = record.get("capacity")
+		if not _is_integer(remaining) or remaining < 0 or remaining > EnergySourceCatalog.MAX_VALUE or not _is_integer(capacity) or capacity > EnergySourceCatalog.MAX_VALUE or not applications is Array or applications.is_empty() or remaining + applications.size() != capacity:
+			return false
+		for application in applications:
+			if not application is Array or application.is_empty() or application.size() > GameSession.MAX_PARTY_SIZE:
+				return false
+			var seen := {}
+			for entry in application:
+				if not entry is Dictionary or not entry.get("hero_id") is String or not HeroCatalog.has(entry["hero_id"]) or seen.has(entry["hero_id"]):
+					return false
+				var amount: Variant = entry.get("amount")
+				if not _is_integer(amount) or amount <= 0 or amount > EnergySourceCatalog.MAX_VALUE:
+					return false
+				seen[entry["hero_id"]] = true
+	return true
 
 
 static func _finite_number(value: Variant) -> bool:

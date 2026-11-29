@@ -36,6 +36,7 @@ var _bag_instance_ids: Array[String] = []
 var _next_item_instance_number: int = 0
 var is_completed: bool = false # Выход достигнут в текущем прохождении.
 var removed_entities: Dictionary = {} # ID объектов, исчезнувших только в этом прохождении.
+var _energy_sources: Dictionary = {}
 var opened_chests: Dictionary = {} # ID открытых сундуков только в этом прохождении.
 var disarmed_traps: Dictionary = {} # Неактивные механизмы текущего этажа.
 var revealed_traps: Dictionary = {}
@@ -1016,6 +1017,7 @@ func _capture_floor_state() -> Dictionary:
 		"exit_rewards": claimed_exit_rewards.duplicate(true),
 		"removed": removed_entities.duplicate(true),
 		"chests": opened_chests.duplicate(true),
+		"energy_sources": _energy_sources.duplicate(true),
 		"traps": disarmed_traps.duplicate(true),
 		"revealed_traps": revealed_traps.duplicate(true),
 		"discharged_traps": discharged_traps.duplicate(true),
@@ -1400,6 +1402,7 @@ func enter_map(next_map: DungeonMap) -> bool:
 	player_pos = arrival
 	removed_entities = saved.get("removed", {}).duplicate(true)
 	opened_chests = saved.get("chests", {}).duplicate(true)
+	_energy_sources = saved.get("energy_sources", {}).duplicate(true)
 	disarmed_traps = saved.get("traps", {}).duplicate(true)
 	revealed_traps = saved.get("revealed_traps", {}).duplicate(true)
 	discharged_traps = saved.get("discharged_traps", {}).duplicate(true)
@@ -2633,8 +2636,111 @@ func _finish_cell_arrival(target: Vector2i, opened_door_id: String, accepted: Ar
 		is_completed = true
 	else:
 		_request_portal_choice(target)
+		if pending_interaction == null:
+			var source := _find_active_entity(target, EnergySourceCatalog.ENTITY_TYPE)
+			if not source.is_empty():
+				request_energy_source(str(source["id"]))
 	if opens_chest:
 		_open_chest(chest)
+	return true
+
+
+func energy_source_remaining(entity: Dictionary) -> int:
+	var settings := EnergySourceCatalog.settings(entity.get("properties", {}))
+	if settings.is_empty():
+		return 0
+	var record: Dictionary = _energy_sources.get(str(entity.get("id", "")), {})
+	return int(record.get("remaining", 0 if settings["initially_depleted"] else settings["uses"]))
+
+
+func _reachable_energy_source(id: String) -> Dictionary:
+	if map_data == null:
+		return {}
+	for entity in map_data.entities:
+		if entity.get("type") != EnergySourceCatalog.ENTITY_TYPE or entity.get("id") != id or is_entity_removed(entity):
+			continue
+		var cell := Vector2i(int(entity["x"]), int(entity["y"]))
+		if absi(cell.x - player_pos.x) + absi(cell.y - player_pos.y) <= 1 and is_visible(cell.x, cell.y):
+			return entity
+	return {}
+
+
+func request_energy_source(id: String) -> bool:
+	if is_party_defeated() or is_completed or pending_interaction != null or has_pending_encounter() or has_pending_arrival():
+		return false
+	var entity := _reachable_energy_source(id)
+	if entity.is_empty():
+		return false
+	var settings := EnergySourceCatalog.settings(entity["properties"])
+	if settings.is_empty():
+		return false
+	var profile := EnergySourceCatalog.definition(settings["profile_id"])
+	var remaining := energy_source_remaining(entity)
+	var actors := _living_party_members()
+	var select_hero: bool = settings["recipient"] == "hero"
+	var choices := {"cancel": "Закрыть"}
+	var cards: Array[Dictionary] = []
+	var selected := 0
+	var has_need := false
+	for member in actors:
+		if member.energy < member.definition.max_energy and not has_need:
+			selected = cards.size()
+			has_need = true
+		cards.append({"name": member.definition.display_name, "portrait": member.definition.portrait,
+			"summary": "%d/%d" % [member.energy, member.definition.max_energy],
+			"can_restore": member.energy < member.definition.max_energy})
+	if remaining > 0 and has_need:
+		choices["restore_energy"] = "Восстановить Энергию"
+	_begin_interaction(PendingInteraction.Kind.ENERGY_SOURCE, {"entity_id": id})
+	if select_hero:
+		pending_interaction.actors = actors
+	_publish_interaction({"activation": "energy_source_choice", "entity_id": id, "title": profile.display_name,
+		"icon": profile.icon, "text": "%s · +%d Энергии\nОсталось использований: %d" % [EnergySourceCatalog.RECIPIENTS[settings["recipient"]], settings["energy_amount"], remaining],
+		"choices": choices, "actors": cards, "selected_actor": selected, "select_actor": select_hero and remaining > 0 and has_need})
+	last_event_message = ""
+	return true
+
+
+func resolve_pending_energy_source(choice: String, actor_index: int) -> bool:
+	if pending_interaction == null or pending_interaction.kind != PendingInteraction.Kind.ENERGY_SOURCE or not pending_interaction.allows(choice, actor_index):
+		return false
+	var interaction := pending_interaction
+	var id: String = interaction.context["entity_id"]
+	pending_interaction = null
+	_discard_message_event("energy_source_choice", id)
+	if choice == "cancel":
+		return true
+	var entity := _reachable_energy_source(id)
+	if entity.is_empty() or is_party_defeated() or is_completed or has_pending_encounter() or has_pending_arrival():
+		return false
+	var settings := EnergySourceCatalog.settings(entity["properties"])
+	var remaining := energy_source_remaining(entity)
+	if settings.is_empty() or remaining <= 0:
+		return false
+	var targets := _living_party_members()
+	if settings["recipient"] == "hero":
+		if actor_index < 0 or actor_index >= interaction.actors.size() or not targets.has(interaction.actors[actor_index]):
+			return false
+		targets.assign([interaction.actors[actor_index]])
+	var restored: Array[Dictionary] = []
+	var lines: PackedStringArray = []
+	for member in targets:
+		var amount := mini(int(settings["energy_amount"]), member.definition.max_energy - member.energy)
+		if amount <= 0:
+			continue
+		member.energy += amount
+		restored.append({"hero_id": member.definition.hero_id, "amount": amount})
+		lines.append("%s: +%d Энергии (%d/%d)" % [member.definition.display_name, amount, member.energy, member.definition.max_energy])
+	if restored.is_empty():
+		return false
+	var record: Dictionary = _energy_sources.get(id, {"capacity": remaining, "remaining": remaining, "applications": []})
+	record["remaining"] = remaining - 1
+	record["applications"].append(restored)
+	_energy_sources[id] = record
+	var profile := EnergySourceCatalog.definition(settings["profile_id"])
+	lines.append("Осталось использований: %d" % record["remaining"])
+	_message_events.append({"activation": "energy_source_result", "entity_id": id, "title": profile.display_name,
+		"icon": profile.icon, "text": "\n".join(lines)})
 	return true
 
 
@@ -3340,6 +3446,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	session.claimed_exit_rewards = current["exit_rewards"].duplicate(true)
 	session.removed_entities = current["removed"].duplicate(true)
 	session.opened_chests = current["chests"].duplicate(true)
+	session._energy_sources = current["energy_sources"].duplicate(true)
 	session.disarmed_traps = current["traps"].duplicate(true)
 	session.revealed_traps = current["revealed_traps"].duplicate(true)
 	session.discharged_traps = current["discharged_traps"].duplicate(true)

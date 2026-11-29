@@ -14,6 +14,7 @@ signal edit_action_committed(before: Dictionary, after: Dictionary)
 signal configurable_entity_tapped(kind: String, entity_id: String)
 signal message_cell_tapped(cell: Vector2i)
 signal ground_loot_tapped(container_id: String)
+signal energy_source_tapped(entity_id: String)
 
 const TILE_SIZE := 48.0
 const MONSTER_NO_WANDER_TOOL := "monster_no_wander"
@@ -1167,7 +1168,8 @@ func _draw_entity(kind: String, origin: Vector2, entity: Dictionary = {}) -> voi
 			var settings := EnergySourceCatalog.settings(entity.get("properties", {}))
 			if not settings.is_empty():
 				var profile := EnergySourceCatalog.definition(settings["profile_id"])
-				var tint := Color(0.55, 0.55, 0.55) if settings["initially_depleted"] else Color.WHITE
+				var depleted: bool = game_session.energy_source_remaining(entity) == 0 if mode == "play" and game_session != null else settings["initially_depleted"]
+				var tint := Color(0.55, 0.55, 0.55) if depleted else Color.WHITE
 				if profile.icon != null:
 					draw_texture_rect(profile.icon, Rect2(origin, Vector2.ONE * TILE_SIZE), false, tint)
 		"stairs_down":
@@ -1481,7 +1483,7 @@ func _edit_at(point: Vector2, erase: bool) -> void:
 		map_edited.emit()
 
 
-func _request_ground_loot_at(point: Vector2) -> void:
+func _request_play_object_at(point: Vector2) -> void:
 	if mode != "play" or game_session == null:
 		return
 	var cell: Vector2i = _screen_to_cell(point)
@@ -1490,6 +1492,11 @@ func _request_ground_loot_at(point: Vector2) -> void:
 	var container: Dictionary = game_session.ground_container_at(cell)
 	if not container.is_empty():
 		ground_loot_tapped.emit(str(container["id"]))
+		return
+	for entity in game_session.entities_at(cell.x, cell.y):
+		if entity.get("type") == EnergySourceCatalog.ENTITY_TYPE:
+			energy_source_tapped.emit(str(entity["id"]))
+			return
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -1549,7 +1556,7 @@ func _gui_input(event: InputEvent) -> void:
 					_mouse_down = event.position
 					grab_focus()
 				elif event.position.distance_to(_mouse_down) < TAP_MOVE_LIMIT:
-					_request_ground_loot_at(event.position)
+					_request_play_object_at(event.position)
 				accept_event()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			if mode == "play":
@@ -1598,7 +1605,7 @@ func _gui_input(event: InputEvent) -> void:
 			_touch_positions.erase(event.index)
 			_touch_starts.erase(event.index)
 			if mode == "play" and tap_valid and _touch_positions.is_empty():
-				_request_ground_loot_at(event.position)
+				_request_play_object_at(event.position)
 			if mode == "edit" and selected_tool == "hand" and tap_valid:
 				_remember_touch_tap(event.position)
 			if mode == "edit" and selected_tool == "message" and tap_valid and _touch_positions.is_empty():

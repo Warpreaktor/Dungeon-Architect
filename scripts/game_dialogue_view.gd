@@ -44,7 +44,7 @@ func _ready() -> void:
 	_continue_button.pressed.connect(dismiss_by_player)
 	_disarm_button.pressed.connect(_choose.bind("disarm"))
 	_cancel_button.pressed.connect(_choose.bind("cancel"))
-	_enter_portal_button.pressed.connect(_choose.bind("enter_portal"))
+	_enter_portal_button.pressed.connect(_choose_primary)
 	_avoid_button.pressed.connect(_choose.bind("avoid"))
 	_back_button.pressed.connect(_choose.bind("back"))
 	_forward_button.pressed.connect(_choose.bind("forward"))
@@ -78,8 +78,9 @@ func show_event(event: Dictionary) -> void:
 	(_continue_button.get_parent() as Control).visible = choices.is_empty()
 	if _choices.visible:
 		_selected_actor_index = maxi(int(event.get("selected_actor", 0)), 0)
-		_enter_portal_button.visible = choices.has("enter_portal")
-		_enter_portal_button.text = str(choices.get("enter_portal", ""))
+		_enter_portal_button.disabled = false
+		_enter_portal_button.visible = choices.has("enter_portal") or choices.has("restore_energy")
+		_enter_portal_button.text = str(choices.get("restore_energy", choices.get("enter_portal", "")))
 		_disarm_button.visible = choices.has("disarm")
 		_cancel_button.visible = choices.has("cancel")
 		_avoid_button.visible = choices.has("avoid")
@@ -161,7 +162,7 @@ func _resize_card() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	var compact: bool = _choices.visible and viewport_size.y < 450.0
 	var narrow: bool = viewport_size.x < 560.0
-	_decision_row.vertical = _available_choices.has("enter_portal") and narrow
+	_decision_row.vertical = (_available_choices.has("enter_portal") or _available_choices.has("restore_energy")) and narrow
 	var content: VBoxContainer = _choices.get_parent() as VBoxContainer
 	var margins: MarginContainer = content.get_parent() as MarginContainer
 	content.add_theme_constant_override("separation", 8 if compact else 16)
@@ -188,6 +189,12 @@ func _resize_card() -> void:
 
 func has_choices() -> bool:
 	return visible and _choices.visible
+
+
+func _choose_primary() -> void:
+	if _enter_portal_button.disabled:
+		return
+	_choose("restore_energy" if _available_choices.has("restore_energy") else "enter_portal")
 
 
 func _choose(choice: String) -> void:
@@ -218,7 +225,7 @@ func _rebuild_actor_choices(raw_actors: Array, allow_selection: bool) -> void:
 		_actor_caption.visible = false
 		return
 	_selected_actor_index = clampi(_selected_actor_index, 0, _actor_entries.size() - 1)
-	_choice_prompt.text = "Кто обезвреживает ловушку?" if _disarm_button.visible else "Кто идёт первым?"
+	_choice_prompt.text = "Кто восстанавливает Энергию?" if _available_choices.has("restore_energy") else ("Кто обезвреживает ловушку?" if _disarm_button.visible else "Кто идёт первым?")
 	_choice_prompt.visible = true
 	_actor_portraits.visible = true
 	_actor_caption.visible = true
@@ -302,6 +309,8 @@ func _update_actor_selection() -> void:
 		_apply_actor_button_style(_actor_buttons[index], index == _selected_actor_index)
 	if _selected_actor_index >= 0 and _selected_actor_index < _actor_entries.size():
 		_actor_caption.text = str(_actor_entries[_selected_actor_index].get("name", ""))
+		if _available_choices.has("restore_energy"):
+			_enter_portal_button.disabled = not bool(_actor_entries[_selected_actor_index].get("can_restore", false))
 
 
 func _apply_actor_button_style(button: Button, selected: bool) -> void:

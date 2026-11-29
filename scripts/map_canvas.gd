@@ -54,8 +54,9 @@ const DAMAGE_FLASH_OUT_SECONDS: float = 0.24
 const DAMAGE_FLASH_COLOR: Color = Color(1.0, 0.26, 0.26, 1.0)
 const LOST_SPIRIT_ID := "lost_spirit"
 const LOST_SPIRIT_PRESENCE_DISTANCE := 10
-const LOST_SPIRIT_PRESENCE_TINT := Color(0.32, 0.86, 0.96, 1.0)
-const LOST_SPIRIT_GLOOM_TINT := Color(0.47, 0.31, 0.82, 1.0)
+const LOST_SPIRIT_SHADER: Shader = preload("res://shaders/lost_spirit_presence.gdshader")
+var _spirit_layer: ColorRect
+var _spirit_material: ShaderMaterial
 
 var map_data: DungeonMap
 var game_session: GameSession
@@ -141,6 +142,15 @@ func _ready() -> void:
 	_fog_layer.material = _fog_material
 	_fog_layer.hide()
 	add_child(_fog_layer)
+	_spirit_material = ShaderMaterial.new()
+	_spirit_material.shader = LOST_SPIRIT_SHADER
+	_spirit_layer = ColorRect.new()
+	_spirit_layer.name = "LostSpiritPresence"
+	_spirit_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spirit_layer.material = _spirit_material
+	_spirit_layer.hide()
+	add_child(_spirit_layer)
+	_spirit_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	resized.connect(_on_canvas_resized)
 	_settings_tap_timer = Timer.new()
 	_settings_tap_timer.one_shot = true
@@ -173,6 +183,8 @@ func set_map(value: DungeonMap) -> void:
 	mode = "edit"
 	if _fog_layer != null:
 		_fog_layer.hide()
+	if _spirit_layer != null:
+		_spirit_layer.hide()
 	_hovered = Vector2i(-1, -1)
 	cancel_move_selection()
 	_reset_pointer_state()
@@ -229,6 +241,8 @@ func set_game_session(value: GameSession) -> void:
 	_sync_player_animation()
 	if _fog_layer != null:
 		_fog_layer.hide()
+	if _spirit_layer != null:
+		_spirit_layer.hide()
 	if value != null:
 		map_data = value.map_data
 		_player_visual_cell = Vector2(value.player_pos)
@@ -434,8 +448,7 @@ func _process(delta: float) -> void:
 		else:
 			if rig.animation_player.current_animation == &"walk" or rig.animation_player.assigned_animation == &"walk":
 				rig.stop_walk()
-	if not _lost_spirit_presence().is_empty():
-		queue_redraw()
+	_update_lost_spirit_presence()
 	if _player_animation.advance(delta) or changed:
 		queue_redraw()
 
@@ -731,7 +744,6 @@ func _draw() -> void:
 	if not fog_enabled:
 		draw_rect(Rect2(0, 0, map_data.width * TILE_SIZE, map_data.height * TILE_SIZE), Color("#9da5ab"), false, 2.0 / zoom)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_draw_lost_spirit_presence()
 
 
 func _lost_spirit_presence() -> Dictionary:
@@ -742,13 +754,11 @@ func _lost_spirit_presence() -> Dictionary:
 		return {}
 	var best_distance: int = LOST_SPIRIT_PRESENCE_DISTANCE + 1
 	var best_screen := Vector2.ZERO
-	var best_visible := false
 	var found := false
 	for entity in game_session.monster_entities():
 		if DungeonMap.is_entity_hidden(entity):
 			continue
-		var definition := MonsterCatalog.from_entity(entity)
-		if definition == null or definition.monster_id != LOST_SPIRIT_ID:
+		if not DungeonMap.monster_party_ids(entity).has(LOST_SPIRIT_ID):
 			continue
 		var state := game_session.monster_movement_state(str(entity["id"]))
 		if state == null:
@@ -757,7 +767,6 @@ func _lost_spirit_presence() -> Dictionary:
 		if distance > LOST_SPIRIT_PRESENCE_DISTANCE or distance >= best_distance:
 			continue
 		best_distance = distance
-		best_visible = game_session.is_visible(state.current_cell.x, state.current_cell.y)
 		best_screen = camera_offset + (state.visual_cell() + Vector2.ONE * 0.5) * TILE_SIZE * zoom
 		found = true
 	if not found:
@@ -766,44 +775,23 @@ func _lost_spirit_presence() -> Dictionary:
 	return {
 		"distance": best_distance,
 		"intensity": intensity,
-		"visible": best_visible,
 		"screen": best_screen
 	}
 
 
-func _draw_lost_spirit_presence() -> void:
-	var presence: Dictionary = _lost_spirit_presence()
-	if presence.is_empty():
+func _update_lost_spirit_presence() -> void:
+	if _spirit_layer == null:
 		return
-	var intensity: float = float(presence.get("intensity", 0.0))
-	if intensity <= 0.0:
+	var presence := _lost_spirit_presence()
+	var intensity := float(presence.get("intensity", 0.0))
+	_spirit_layer.visible = intensity > 0.0
+	if not _spirit_layer.visible:
 		return
-	var time_s: float = float(Time.get_ticks_msec()) * 0.001
-	var pulse: float = 0.62 + 0.38 * (0.5 + 0.5 * sin(time_s * 2.35))
-	var screen_center := size * 0.5
 	var hero_screen := camera_offset + (_player_visual_cell + Vector2.ONE * 0.5) * TILE_SIZE * zoom
-	var spirit_screen: Vector2 = presence.get("screen", screen_center)
-	var direction: Vector2 = spirit_screen - screen_center
-	if direction.length_squared() < 0.001:
-		direction = Vector2(0.0, -1.0)
-	else:
-		direction = direction.normalized()
-	var edge_point: Vector2 = screen_center + direction * (mini(size.x, size.y) * 0.34)
-	var veil_alpha: float = (0.028 + 0.082 * intensity) * pulse
-	draw_rect(Rect2(Vector2.ZERO, size), LOST_SPIRIT_GLOOM_TINT * Color(1.0, 1.0, 1.0, veil_alpha))
-	var edge_radius: float = lerpf(34.0, 112.0, intensity)
-	draw_circle(edge_point, edge_radius, LOST_SPIRIT_PRESENCE_TINT * Color(1.0, 1.0, 1.0, 0.075 + 0.12 * intensity * pulse))
-	draw_circle(edge_point - direction * 18.0, edge_radius * 0.66, LOST_SPIRIT_GLOOM_TINT * Color(1.0, 1.0, 1.0, 0.05 + 0.08 * intensity))
-	for index in range(3):
-		var angle: float = time_s * (0.75 + float(index) * 0.14) + float(index) * TAU / 3.0
-		var radius: float = 16.0 + 9.0 * float(index) + 10.0 * intensity
-		var mote_center := hero_screen + Vector2.from_angle(angle) * radius
-		var mote_radius: float = 2.8 + 1.3 * intensity + float(index) * 0.55
-		draw_circle(mote_center, mote_radius, LOST_SPIRIT_PRESENCE_TINT * Color(1.0, 1.0, 1.0, 0.22 + 0.11 * pulse))
-		if index == 0:
-			draw_circle(mote_center, mote_radius * 2.1, LOST_SPIRIT_GLOOM_TINT * Color(1.0, 1.0, 1.0, 0.05 + 0.06 * intensity))
-	if bool(presence.get("visible", false)):
-		draw_circle(spirit_screen, 18.0 * zoom, LOST_SPIRIT_PRESENCE_TINT * Color(1.0, 1.0, 1.0, 0.10 + 0.10 * intensity * pulse))
+	var direction: Vector2 = presence["screen"] - hero_screen
+	_spirit_material.set_shader_parameter("direction", direction.normalized() if not direction.is_zero_approx() else Vector2.UP)
+	_spirit_material.set_shader_parameter("viewport_size", size)
+	_spirit_material.set_shader_parameter("intensity", intensity)
 
 
 func _draw_sliding_plates_transition() -> void:

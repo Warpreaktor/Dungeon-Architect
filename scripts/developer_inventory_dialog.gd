@@ -44,6 +44,14 @@ var _apply_button: Button
 var _equip_button: Button
 var _unequip_button: Button
 var _remove_button: Button
+var _trash: PanelContainer
+var _unequip_all_button: Button
+var _clear_bag_button: Button
+var _reset_equipment_button: Button
+var _confirmation: ConfirmationDialog
+var _pending_operation: Callable
+var _pending_session: GameSession
+var _pending_member: HeroState
 var _selection: Dictionary = {}
 var _item_id: String = ""
 var _bag_cell_size: float = 42.0
@@ -102,6 +110,37 @@ func _ready() -> void:
 	_remove_button = _action("Удалить", _remove_selected)
 	for button in [_equip_button, _unequip_button, _remove_button]:
 		actions.add_child(button)
+	_trash = PanelContainer.new()
+	_trash.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var trash_style := StyleBoxFlat.new()
+	trash_style.bg_color = Color(0.26, 0.12, 0.14, 0.85)
+	trash_style.border_color = Color(0.68, 0.35, 0.35)
+	trash_style.set_border_width_all(1)
+	trash_style.set_corner_radius_all(5)
+	trash_style.content_margin_left = 12
+	trash_style.content_margin_right = 12
+	trash_style.content_margin_top = 5
+	trash_style.content_margin_bottom = 5
+	_trash.add_theme_stylebox_override("panel", trash_style)
+	_trash.set_drag_forwarding(Callable(), _can_drop_trash, _drop_trash)
+	var trash_label := _caption("Корзина")
+	trash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	trash_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_trash.add_child(trash_label)
+	actions.add_child(_trash)
+	var quick_actions := HFlowContainer.new()
+	left.add_child(quick_actions)
+	_unequip_all_button = _action("Снять всё", _unequip_all)
+	_clear_bag_button = _action("Очистить рюкзак", _confirm_clear_bag)
+	_reset_equipment_button = _action("Сбросить экипировку", _confirm_reset_equipment)
+	for button in [_unequip_all_button, _clear_bag_button, _reset_equipment_button]:
+		quick_actions.add_child(button)
+	_confirmation = ConfirmationDialog.new()
+	_confirmation.ok_button_text = "Подтвердить"
+	_confirmation.cancel_button_text = "Отмена"
+	_confirmation.confirmed.connect(_confirm_operation)
+	_confirmation.canceled.connect(_cancel_operation)
+	add_child(_confirmation)
 	_right = BoxContainer.new()
 	_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_right.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -244,6 +283,8 @@ func open_for(session: GameSession) -> void:
 func _on_visibility_changed() -> void:
 	if not visible and _session != null:
 		_cancel_workshop_drag()
+		_cancel_operation()
+		_confirmation.hide()
 		set_process(false)
 		set_process_input(false)
 		_session.inventory_member = _previous_member
@@ -585,6 +626,8 @@ func _double_click_catalog(index: int) -> void:
 func _can_transfer_item(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> bool:
 	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test:
 		return false
+	if to_kind == "trash":
+		return _session.developer_can_remove_item(from_kind, from_slot)
 	if from_kind == "catalog":
 		if not from_slot is Dictionary:
 			return false
@@ -594,6 +637,10 @@ func _can_transfer_item(from_kind: String, from_slot: Variant, to_kind: String, 
 
 func _transfer_item(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> void:
 	if not _can_transfer_item(from_kind, from_slot, to_kind, to_slot):
+		return
+	if to_kind == "trash":
+		if _session.developer_remove_item(from_kind, from_slot):
+			_loadout_updated()
 		return
 	if from_kind == "catalog":
 		var result := _session.developer_create_at(str(from_slot["item_id"]), from_slot["options"], int(from_slot["quantity"]), to_kind, to_slot)
@@ -620,6 +667,8 @@ func _process(_delta: float) -> void:
 
 
 func _update_drag_highlights(data: Dictionary) -> void:
+	var valid := not data.is_empty() and _can_transfer_item(str(data["kind"]), data["slot"], "trash", "")
+	_trash.self_modulate = Color(1.0, 0.48, 0.48) if valid else Color.WHITE
 	for slot in _bag_slots:
 		slot.set_drag_drop_state(1 if not data.is_empty() and _can_transfer_item(str(data["kind"]), data["slot"], "bag", slot.slot_index) else 0, "workshop")
 	for id in _mannequin.slots:
@@ -639,6 +688,8 @@ func _visible_at(control: Control, point: Vector2) -> bool:
 
 
 func _slot_at(point: Vector2) -> Dictionary:
+	if _visible_at(_trash, point):
+		return {"kind": "trash", "slot": ""}
 	for slot in _bag_slots:
 		if _visible_at(slot, point):
 			return {"kind": "bag", "slot": slot.slot_index}
@@ -650,6 +701,8 @@ func _slot_at(point: Vector2) -> Dictionary:
 
 func _touch_source_at(point: Vector2) -> Dictionary:
 	var location := _slot_at(point)
+	if location.get("kind", "") == "trash":
+		return {}
 	if not location.is_empty():
 		var id := _session.inventory_slot_ids()[int(location["slot"])] if location["kind"] == "bag" else _session.equipment_item_id(str(location["slot"]))
 		return location if not id.is_empty() else {}
@@ -765,7 +818,10 @@ func _update_selection_visuals() -> void:
 	_mannequin.set_selected_slot(str(location["slot"]) if kind == "equipment" else "")
 	_equip_button.disabled = kind != "bag" or _session.preferred_equipment_slot(int(location["slot"])).is_empty()
 	_unequip_button.disabled = kind != "equipment" or _session.inventory_slot_ids().find("") < 0
-	_remove_button.disabled = kind != "bag"
+	_remove_button.disabled = _session == null or not _session.developer_can_remove_item(kind, location.get("slot"))
+	_unequip_all_button.disabled = _session == null or not _session.developer_can_unequip_all()
+	_clear_bag_button.disabled = _session == null or not _session.developer_can_clear_bag()
+	_reset_equipment_button.disabled = _session == null or not _session.developer_can_reset_equipment()
 	_refresh_draft_preview()
 
 
@@ -1075,14 +1131,60 @@ func _unequip_selected() -> void:
 
 
 func _remove_selected() -> void:
-	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test:
-		return
-	var location: Dictionary = _selected_location()
-	if str(location.get("kind", "")) != "bag":
-		_feedback.text = "Сначала снимите предмет"
-		return
-	if not _session.developer_remove_bag_slot(int(location["slot"])):
-		_feedback.text = "Не удалось удалить предмет"
-		return
+	var location := _selected_location()
+	if not location.is_empty():
+		_transfer_item(str(location["kind"]), location["slot"], "trash", "")
+
+
+func _can_drop_trash(_at: Vector2, data: Variant) -> bool:
+	return data is Dictionary and data.has("kind") and data.has("slot") and _can_transfer_item(str(data["kind"]), data["slot"], "trash", "")
+
+
+func _drop_trash(at: Vector2, data: Variant) -> void:
+	if _can_drop_trash(at, data):
+		_transfer_item(str(data["kind"]), data["slot"], "trash", "")
+
+
+func _loadout_updated() -> void:
 	loadout_changed.emit()
 	_refresh_locations()
+
+
+func _unequip_all() -> void:
+	if _session != null and _session.developer_unequip_all():
+		_loadout_updated()
+
+
+func _confirm_clear_bag() -> void:
+	if _session != null and _session.developer_can_clear_bag():
+		_request_confirmation("Очистить рюкзак", "Удалить все предметы из общего рюкзака, кроме защищённых?", _session.developer_clear_bag)
+
+
+func _confirm_reset_equipment() -> void:
+	if _session != null and _session.developer_can_reset_equipment():
+		var member := _session._inventory_equipment_member()
+		_request_confirmation("Сбросить экипировку", "Удалить обычные надетые предметы героя «%s» и восстановить его стартовое снаряжение? Защищённые предметы сохранятся." % member.definition.display_name, _session.developer_reset_equipment)
+
+
+func _request_confirmation(caption: String, message: String, operation: Callable) -> void:
+	_cancel_workshop_drag()
+	_pending_operation = operation
+	_pending_session = _session
+	_pending_member = _session._inventory_equipment_member()
+	_confirmation.title = caption
+	_confirmation.dialog_text = message
+	_confirmation.popup_centered()
+
+
+func _cancel_operation() -> void:
+	_pending_operation = Callable()
+	_pending_session = null
+	_pending_member = null
+
+
+func _confirm_operation() -> void:
+	var operation := _pending_operation
+	var valid := visible and _session != null and _session == _pending_session and _session._inventory_equipment_member() == _pending_member
+	_cancel_operation()
+	if valid and operation.is_valid() and bool(operation.call()):
+		_loadout_updated()

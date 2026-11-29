@@ -113,8 +113,33 @@ func _run() -> void:
 	cancel.canceled = true
 	dialog.push_input(cancel, true)
 	assert(not dialog._touch_dragging and session.party_state_snapshot() == snapshot)
+	var trash := dialog._trash.get_global_rect().get_center()
+	var bag_origin := slot.get_global_rect().get_center()
+	var removed_id := session.inventory_instance_id(slot.slot_index)
+	assert(not removed_id.is_empty())
+	assert(dialog._visible_at(dialog._trash, trash))
+	_mouse_button(dialog, bag_origin, true)
+	_mouse_move(dialog, bag_origin + Vector2(30, 0), bag_origin)
+	await process_frame
+	assert(dialog.gui_is_dragging())
+	assert(dialog._trash.self_modulate != Color.WHITE)
+	_mouse_move(dialog, trash, bag_origin + Vector2(30, 0))
+	_mouse_button(dialog, trash, false)
+	await process_frame
+	assert(session.item_instance(removed_id) == null)
+	var second_origin := next_slot.get_global_rect().get_center()
+	var second_removed := session.inventory_instance_id(next_slot.slot_index)
+	assert(not second_removed.is_empty())
+	_touch(dialog, second_origin, true)
+	dialog._touch_started_at -= 200
+	_touch_move(dialog, trash, second_origin)
+	await process_frame
+	assert(dialog._touch_dragging)
+	_touch(dialog, trash, false)
+	await process_frame
+	assert(session.item_instance(second_removed) == null)
 	dialog.hide()
 	dialog.queue_free()
 	DeveloperMode.set_enabled(was_enabled)
-	print("Workshop input: mouse drag, touch drag, double click, double tap and cancel OK")
+	print("Workshop input: mouse drag, touch drag, double click, double tap, cancel and trash OK")
 	quit()

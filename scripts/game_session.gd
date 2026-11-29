@@ -3370,33 +3370,206 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	return session
 
 
+func _developer_loadout_allowed() -> bool:
+	return DeveloperMode.is_enabled() and is_editor_test and hero != null
+
+
+func developer_can_remove_item(kind: String, slot: Variant) -> bool:
+	if not _developer_loadout_allowed():
+		return false
+	var item_id := ""
+	if kind == "bag" and typeof(slot) == TYPE_INT and int(slot) >= 0 and int(slot) < _inventory_order.size():
+		item_id = _inventory_order[int(slot)]
+	elif kind == "equipment" and EquipmentSlotRules.SLOT_IDS.has(str(slot)):
+		item_id = equipment_item_id(str(slot))
+	var item := ItemCatalog.get_item(item_id)
+	return item != null and item.category != ItemDefinition.Category.QUEST and not ItemCatalog.STARTER_ONLY_EQUIPMENT_IDS.has(item.item_id)
+
+
 func developer_remove_bag_slot(index: int) -> bool:
-	if not DeveloperMode.is_enabled() or not is_editor_test:
+	return developer_remove_item("bag", index)
+
+
+func developer_remove_item(kind: String, slot: Variant) -> bool:
+	if not developer_can_remove_item(kind, slot):
 		return false
-	var bag: Array[String] = inventory_slot_ids()
-	if index < 0 or index >= bag.size() or bag[index].is_empty():
+	var member := _inventory_equipment_member()
+	if kind == "bag":
+		return _remove_carried_item(_inventory_order[int(slot)], _bag_quantities[int(slot)], int(slot))
+	var equipped := _equipment_snapshot(member)
+	var item_id := str(equipped[str(slot)])
+	_item_instances.erase(equipment_instance_id(str(slot), member))
+	member.equipped_instance_ids.erase(str(slot))
+	equipped[str(slot)] = ""
+	_apply_equipment_snapshot(member, equipped)
+	_update_carried_count(item_id, -1)
+	_developer_refresh_loadout(member)
+	return true
+
+
+func _developer_refresh_loadout(member: HeroState) -> void:
+	var layout: Dictionary = {}
+	for index in _bag_instance_ids.size():
+		var instance := item_instance(_bag_instance_ids[index])
+		if instance != null and _is_shield(instance.item_id):
+			layout["bag:%d" % index] = instance.durability
+	for slot_id in member.equipped_instance_ids:
+		var instance := item_instance(equipment_instance_id(slot_id, member))
+		if instance != null and _is_shield(instance.item_id):
+			layout["equipment:%s" % slot_id] = instance.durability
+	_apply_shield_layout(_inventory_order, _equipment_snapshot(member), layout, member)
+	member._recalculate_equipment_stats()
+	member.health = mini(member.health, member.effective_max_health())
+
+
+func _developer_unequip_plan() -> Dictionary:
+	if not _developer_loadout_allowed():
+		return {}
+	var member := _inventory_equipment_member()
+	var bag := inventory_slot_ids()
+	var quantities := _bag_quantities.duplicate()
+	var ids := _bag_instance_ids.duplicate()
+	var equipped := _equipment_snapshot(member)
+	var moved := false
+	for slot_id in EquipmentSlotRules.SLOT_IDS:
+		var item_id := str(equipped[slot_id])
+		if item_id.is_empty():
+			continue
+		var index := bag.find("")
+		var instance := item_instance(equipment_instance_id(slot_id, member))
+		if index < 0 or instance == null or instance.item_id != item_id:
+			return {}
+		bag[index] = item_id
+		quantities[index] = 1
+		ids[index] = instance.instance_id
+		equipped[slot_id] = ""
+		moved = true
+	return {"bag": bag, "quantities": quantities, "ids": ids, "equipment": equipped} if moved else {}
+
+
+func developer_can_unequip_all() -> bool:
+	return not _developer_unequip_plan().is_empty()
+
+
+func developer_unequip_all() -> bool:
+	var plan := _developer_unequip_plan()
+	if plan.is_empty():
 		return false
-	var item_id: String = bag[index]
-	var definition: ItemDefinition = ItemCatalog.get_item(item_id)
-	if definition == null:
+	var member := _inventory_equipment_member()
+	_inventory_order = plan["bag"]
+	_bag_quantities = plan["quantities"]
+	_bag_instance_ids = plan["ids"]
+	member.equipped_instance_ids.clear()
+	_apply_equipment_snapshot(member, plan["equipment"])
+	_developer_refresh_loadout(member)
+	return true
+
+
+func _developer_clear_bag_slots() -> Array[int]:
+	var indices: Array[int] = []
+	if not _developer_loadout_allowed():
+		return indices
+	for index in _inventory_order.size():
+		if developer_can_remove_item("bag", index):
+			indices.append(index)
+	return indices
+
+
+func developer_can_clear_bag() -> bool:
+	return not _developer_clear_bag_slots().is_empty()
+
+
+func developer_clear_bag() -> bool:
+	var indices := _developer_clear_bag_slots()
+	if indices.is_empty():
 		return false
-	if definition.stackable:
-		return _remove_carried_item(item_id, _bag_quantities[index], index)
-	var member: HeroState = _inventory_equipment_member()
-	var equipped: Dictionary = _equipment_snapshot(member)
-	var shield_layout: Dictionary = _shield_layout(bag, equipped, member) if _is_shield(item_id) else {}
-	_item_instances.erase(_bag_instance_ids[index])
-	_bag_instance_ids[index] = ""
-	bag[index] = ""
-	_bag_quantities[index] = 0
-	_inventory_order = bag
-	carried_items[item_id] = maxi(0, int(carried_items.get(item_id, 0)) - 1)
-	if _is_shield(item_id):
-		shield_layout.erase("bag:%d" % index)
-		_apply_shield_layout(bag, equipped, shield_layout, member)
-		_update_instance_shield_values(shield_layout, member)
-	keys = int(carried_items.get("key", 0))
-	potions = int(carried_items.get("potion", 0))
+	for index in indices:
+		_update_carried_count(_inventory_order[index], -_bag_quantities[index])
+		_item_instances.erase(_bag_instance_ids[index])
+		_bag_instance_ids[index] = ""
+		_inventory_order[index] = ""
+		_bag_quantities[index] = 0
+	_developer_refresh_loadout(_inventory_equipment_member())
+	return true
+
+
+func _developer_reset_equipment_plan() -> Dictionary:
+	if not _developer_loadout_allowed():
+		return {}
+	var member := _inventory_equipment_member()
+	var starting := _equipment_snapshot(HeroState.new(member.definition))
+	if not _can_equip_layout(starting):
+		return {}
+	var previous := _equipment_snapshot(member)
+	var bag := inventory_slot_ids()
+	var quantities := _bag_quantities.duplicate()
+	var bag_ids := _bag_instance_ids.duplicate()
+	var remaining := member.equipped_instance_ids.duplicate()
+	var equipped_ids: Dictionary = {}
+	var created: Array[ItemInstance] = []
+	var removed: Array[ItemInstance] = []
+	for slot_id in EquipmentSlotRules.SLOT_IDS:
+		var item_id := str(starting[slot_id])
+		if item_id.is_empty():
+			continue
+		if ItemCatalog.STARTER_ONLY_EQUIPMENT_IDS.has(item_id):
+			if str(previous[slot_id]) == item_id and remaining.has(slot_id):
+				equipped_ids[slot_id] = remaining[slot_id]
+				remaining.erase(slot_id)
+				continue
+			var index := bag.find(item_id)
+			if index >= 0:
+				var instance := item_instance(bag_ids[index])
+				if instance == null or instance.item_id != item_id:
+					return {}
+				equipped_ids[slot_id] = instance.instance_id
+				bag[index] = ""
+				bag_ids[index] = ""
+				quantities[index] = 0
+				continue
+		var instance := ItemInstance.create("item_%d" % (_next_item_instance_number + created.size() + 1), ItemCatalog.get_item(item_id))
+		if instance == null:
+			return {}
+		created.append(instance)
+		equipped_ids[slot_id] = instance.instance_id
+	for slot_id in remaining:
+		var instance := item_instance(str(remaining[slot_id]))
+		if instance == null or instance.item_id != str(previous[slot_id]):
+			return {}
+		if developer_can_remove_item("equipment", slot_id):
+			removed.append(instance)
+		else:
+			var index := bag.find("")
+			if index < 0:
+				return {}
+			bag[index] = instance.item_id
+			bag_ids[index] = instance.instance_id
+			quantities[index] = 1
+	return {"starting": starting, "bag": bag, "quantities": quantities, "bag_ids": bag_ids, "equipped_ids": equipped_ids, "created": created, "removed": removed}
+
+
+func developer_can_reset_equipment() -> bool:
+	return not _developer_reset_equipment_plan().is_empty()
+
+
+func developer_reset_equipment() -> bool:
+	var plan := _developer_reset_equipment_plan()
+	if plan.is_empty():
+		return false
+	var member := _inventory_equipment_member()
+	for instance: ItemInstance in plan["removed"]:
+		_item_instances.erase(instance.instance_id)
+		_update_carried_count(instance.item_id, -1)
+	for instance: ItemInstance in plan["created"]:
+		_item_instances[instance.instance_id] = instance
+		_update_carried_count(instance.item_id, 1)
+		_next_item_instance_number += 1
+	_inventory_order = plan["bag"]
+	_bag_quantities = plan["quantities"]
+	_bag_instance_ids = plan["bag_ids"]
+	member.equipped_instance_ids = plan["equipped_ids"]
+	_apply_equipment_snapshot(member, plan["starting"])
+	_developer_refresh_loadout(member)
 	return true
 
 

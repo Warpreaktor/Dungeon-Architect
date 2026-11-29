@@ -3902,6 +3902,10 @@ func damage_equipped_armor(member: HeroState, amount: int) -> Dictionary:
 		"durability_max": ItemDurabilityService.maximum(ItemCatalog.get_item(instance.item_id), instance)}
 
 
+func preview_item_repair(instance_id: String) -> Dictionary:
+	return ItemDurabilityService.repair_preview(_item_instances, instance_id)
+
+
 func repair_item_durability(instance_id: String) -> int:
 	var repaired := ItemDurabilityService.repair(_item_instances, instance_id)
 	if repaired > 0:

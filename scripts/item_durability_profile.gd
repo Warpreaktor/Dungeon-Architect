@@ -9,4 +9,4 @@ extends Resource
 @export_range(0, 100, 1) var armor_contact_chance_bonus_percent: int = 0
 @export_range(0, 1000000, 1) var armor_contact_damage_bonus: int = 0
 @export var repairable: bool = false
-@export_range(0, 1000000, 1) var repair_maximum_loss: int = 0
+@export_range(1, 1000000, 1) var repair_maximum_loss: int = 1

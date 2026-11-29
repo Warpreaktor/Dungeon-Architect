@@ -1,6 +1,8 @@
 class_name ItemDurabilityService
 extends RefCounted
 
+enum RepairStatus { AVAILABLE, NOT_FOUND, NOT_TRACKED, NOT_REPAIRABLE, INVALID_POLICY, EXHAUSTED, FULL, NO_GAIN }
+
 
 static func tracks(item: ItemDefinition) -> bool:
 	if item == null or item.category != ItemDefinition.Category.EQUIPMENT or item.stackable:
@@ -106,25 +108,60 @@ static func damage(instances: Dictionary, instance_id: String, amount: int) -> i
 	return before - instance.durability
 
 
+static func repair_info(instance: ItemInstance, item: ItemDefinition) -> Dictionary:
+	var limit := maximum(item, instance)
+	var current := clampi(instance.durability, 0, limit) if instance != null else 0
+	var info := {"instance_id": instance.instance_id if instance != null else "",
+		"status": RepairStatus.NOT_FOUND, "current": current, "maximum": limit,
+		"target_maximum": 0, "restored": 0}
+	if instance == null or item == null or instance.item_id != item.item_id:
+		return info
+	if not tracks(item):
+		info.status = RepairStatus.NOT_TRACKED
+		return info
+	var profile := item.durability_profile
+	if profile == null or not profile.repairable:
+		info.status = RepairStatus.NOT_REPAIRABLE
+		return info
+	if profile.repair_maximum_loss <= 0:
+		info.status = RepairStatus.INVALID_POLICY
+		return info
+	var target := maxi(0, mini(limit, nominal_maximum(item, instance)) - profile.repair_maximum_loss)
+	info.target_maximum = target
+	if target == 0:
+		info.status = RepairStatus.EXHAUSTED
+	elif current == limit:
+		info.status = RepairStatus.FULL
+	elif target <= current:
+		info.status = RepairStatus.NO_GAIN
+	else:
+		info.status = RepairStatus.AVAILABLE
+		info.restored = target - current
+	return info
+
+
+static func repair_preview(instances: Dictionary, instance_id: String) -> Dictionary:
+	var instance := instances.get(instance_id) as ItemInstance
+	if instance == null or instance.instance_id != instance_id or instance_id.is_empty():
+		var info := repair_info(null, null)
+		info.instance_id = instance_id
+		return info
+	return repair_info(instance, ItemCatalog.get_item(instance.item_id))
+
+
 static func repair_target(instance: ItemInstance, item: ItemDefinition) -> int:
-	if instance == null or not tracks(item) or item.durability_profile == null or not item.durability_profile.repairable:
-		return 0
-	return maxi(0, mini(maximum(item, instance), nominal_maximum(item, instance)) - maxi(item.durability_profile.repair_maximum_loss, 0))
+	return int(repair_info(instance, item).target_maximum)
 
 
 static func can_repair(instance: ItemInstance, item: ItemDefinition) -> bool:
-	return instance != null and repair_target(instance, item) > maxi(instance.durability, 0)
+	return repair_info(instance, item).status == RepairStatus.AVAILABLE
 
 
 static func repair(instances: Dictionary, instance_id: String) -> int:
-	var instance := instances.get(instance_id) as ItemInstance
-	if instance == null or instance.instance_id != instance_id:
+	var info := repair_preview(instances, instance_id)
+	if info.status != RepairStatus.AVAILABLE:
 		return 0
-	var item := ItemCatalog.get_item(instance.item_id)
-	if not can_repair(instance, item):
-		return 0
-	var before := instance.durability
-	var target := repair_target(instance, item)
-	instance.durability_limit = target
-	set_current(instance, item, target)
-	return instance.durability - before
+	var instance := instances[instance_id] as ItemInstance
+	instance.durability_limit = int(info.target_maximum)
+	set_current(instance, ItemCatalog.get_item(instance.item_id), instance.durability_limit)
+	return int(info.restored)

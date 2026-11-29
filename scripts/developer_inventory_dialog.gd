@@ -32,29 +32,39 @@ var _affix_list: VBoxContainer
 var _affix_controls: Dictionary = {}
 var _quantity: SpinBox
 var _feedback: Label
-var _location_entries: Array[Dictionary] = []
+var _add_button: Button
+var _apply_button: Button
+var _equip_button: Button
+var _unequip_button: Button
+var _remove_button: Button
+var _selection: Dictionary = {}
+var _item_id: String = ""
+var _bag_cell_size: float = 42.0
 var _updating: bool = false
+var _layout_pending: bool = false
 
 
 func _ready() -> void:
-	title = "Инвентарь разработчика"
+	title = "Мастерская экипировки разработчика"
 	ok_button_text = "Закрыть"
+	var workshop_theme := Theme.new()
+	workshop_theme.set_stylebox("panel", "AcceptDialog", preload("res://themes/inventory_card.tres"))
+	theme = workshop_theme
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_bottom", 12)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 12)
 	add_child(margin)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	margin.add_child(row)
-	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 300
-	left.add_theme_constant_override("separation", 7)
-	row.add_child(left)
-	left.add_child(_caption("Герой"))
-	_hero_selector = OptionButton.new()
-	_hero_selector.item_selected.connect(_on_hero_selected)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	margin.add_child(scroll)
+	_workspace = BoxContainer.new()
+	_workspace.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_workspace.add_theme_constant_override("separation", 12)
+	scroll.add_child(_workspace)
+	var left := _column(_workspace)
+	left.add_child(_caption("Герои"))
+	_hero_selector = HFlowContainer.new()
 	left.add_child(_hero_selector)
 	_mannequin = EquipmentMannequin.new()
 	_mannequin.custom_minimum_size = Vector2(240, 265)
@@ -112,55 +122,133 @@ func _ready() -> void:
 	_item_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_constructor.add_child(_item_description)
 	var number_row := HBoxContainer.new()
-	right.add_child(number_row)
+	_constructor.add_child(number_row)
 	number_row.add_child(_caption("Количество"))
 	_quantity = SpinBox.new()
 	_quantity.min_value = 1
 	_quantity.max_value = 999
 	_quantity.value = 1
-	_quantity.custom_minimum_size.x = 90
+	_quantity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	number_row.add_child(_quantity)
-	right.add_child(_caption("Качество"))
+	_constructor.add_child(_caption("Качество"))
 	_quality_selector = OptionButton.new()
-	right.add_child(_quality_selector)
-	right.add_child(_caption("Редкость"))
+	_constructor.add_child(_quality_selector)
+	_constructor.add_child(_caption("Редкость"))
 	_rarity_selector = OptionButton.new()
 	_rarity_selector.item_selected.connect(_on_rarity_selected)
-	right.add_child(_rarity_selector)
-	right.add_child(_caption("Магические свойства"))
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 240
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(scroll)
+	_constructor.add_child(_rarity_selector)
+	_constructor.add_child(_caption("Магические свойства"))
 	_affix_list = VBoxContainer.new()
-	_affix_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_affix_list)
-	var create_actions := HBoxContainer.new()
-	right.add_child(create_actions)
-	create_actions.add_child(_action("Добавить", _add_item))
-	create_actions.add_child(_action("Изменить выбранное", _apply_properties))
+	_constructor.add_child(_affix_list)
+	_add_button = _action("Добавить в рюкзак", _add_item)
+	_apply_button = _action("Изменить выбранное", _apply_properties)
+	_constructor.add_child(_add_button)
+	_constructor.add_child(_apply_button)
 	_feedback = _caption("")
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	right.add_child(_feedback)
-	_fill_item_choices()
+	_constructor.add_child(_feedback)
 	_fill_quality_choices()
 	_fill_rarity_choices()
+	_fill_item_choices()
 	_update_affixes()
+	_update_selection_visuals()
+	size_changed.connect(_queue_layout)
+	visibility_changed.connect(_on_visibility_changed)
+
+
+func _column(parent: Control) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 7)
+	parent.add_child(column)
+	return column
+
+
+func _queue_layout() -> void:
+	if not _layout_pending:
+		_layout_pending = true
+		_layout_workshop.call_deferred()
+
+
+func _layout_workshop() -> void:
+	_layout_pending = false
+	var available := maxf(1.0, size.x - 44.0)
+	var column_width := maxf(280.0, _constructor.get_combined_minimum_size().x)
+	_workspace.vertical = available < column_width * 2.0 + 12.0
+	_right.vertical = _workspace.vertical or available < column_width * 3.0 + 24.0
+	_right.size_flags_stretch_ratio = 2.0 if not _right.vertical else 1.0
+	var hero_width := available if _workspace.vertical else (available - 12.0) / (2.0 if _right.vertical else 3.0)
+	_bag_grid.columns = clampi(floori((hero_width + 4.0) / 46.0), 4, 10)
+	_bag_cell_size = clampf(floorf((hero_width - 4.0 * (_bag_grid.columns - 1)) / _bag_grid.columns), 24.0, 40.0)
+	for slot in _bag_slots:
+		slot.set_cell_size(_bag_cell_size)
 
 
 func open_for(session: GameSession) -> void:
-	if not DeveloperMode.is_enabled() or session == null or not session.is_editor_test:
+	if not DeveloperMode.is_enabled() or session == null or not session.is_editor_test or session.party.is_empty():
 		return
+	if visible:
+		hide()
 	_session = session
-	_hero_selector.clear()
-	for member in session.party:
-		_hero_selector.add_item(member.definition.display_name)
-	_hero_selector.select(0)
+	_previous_member = session.inventory_member
 	_session.inventory_member = session.party[0]
+	_selection.clear()
+	_rebuild_heroes()
 	_feedback.text = ""
 	_refresh_locations()
-	_update_affixes()
-	popup_centered_clamped(Vector2i(750, 600))
+	var bounds := get_parent().get_viewport().get_visible_rect().size
+	popup_centered_clamped(Vector2i(bounds * 0.94), 0.96)
+	_queue_layout()
+
+
+func _on_visibility_changed() -> void:
+	if not visible and _session != null:
+		_session.inventory_member = _previous_member
+		_mannequin.clear_session()
+		for slot in _bag_slots:
+			slot.session = null
+		_session = null
+		_previous_member = null
+
+
+func _rebuild_heroes() -> void:
+	for child in _hero_selector.get_children():
+		_hero_selector.remove_child(child)
+		child.queue_free()
+	for index in _session.party.size():
+		var member: HeroState = _session.party[index]
+		var tile := VBoxContainer.new()
+		tile.add_theme_constant_override("separation", 2)
+		_hero_selector.add_child(tile)
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(58, 58)
+		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		button.tooltip_text = member.definition.display_name
+		button.toggle_mode = true
+		button.set_pressed_no_signal(member == _session.inventory_member)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.09, 0.13, 0.18)
+		style.border_color = Color(0.27, 0.42, 0.56)
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(6)
+		var pressed := style.duplicate() as StyleBoxFlat
+		pressed.border_color = Color(0.86, 0.7, 0.4)
+		button.add_theme_stylebox_override("normal", style)
+		button.add_theme_stylebox_override("pressed", pressed)
+		button.add_theme_stylebox_override("hover_pressed", pressed)
+		button.pressed.connect(_on_hero_selected.bind(index))
+		tile.add_child(button)
+		var portrait := TextureRect.new()
+		portrait.texture = member.definition.portrait
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(portrait)
+		portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+		var label := _caption(member.definition.display_name)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tile.add_child(label)
 
 
 func _caption(value: String) -> Label:
@@ -312,73 +400,125 @@ func _fill_rarity_choices() -> void:
 
 
 func _selected_item() -> ItemDefinition:
-	return ItemCatalog.get_item(str(_item_selector.get_selected_metadata()))
+	return ItemCatalog.get_item(_item_id)
 
 
 func _selected_location() -> Dictionary:
-	var indices: PackedInt32Array = _items.get_selected_items()
-	return _location_entries[indices[0]] if not indices.is_empty() and indices[0] < _location_entries.size() else {}
+	if _session == null or _selection.is_empty():
+		return {}
+	var kind: String = _selection["kind"]
+	var slot: Variant = _selection["slot"]
+	var item_id: String
+	var instance_id: String
+	if kind == "bag":
+		var bag := _session.inventory_slot_ids()
+		if int(slot) < 0 or int(slot) >= bag.size():
+			return {}
+		item_id = bag[int(slot)]
+		instance_id = _session.inventory_instance_id(int(slot))
+	else:
+		item_id = _session.equipment_item_id(str(slot))
+		instance_id = _session.equipment_instance_id(str(slot))
+	if item_id.is_empty():
+		return {}
+	return {"kind": kind, "slot": slot, "item_id": item_id, "instance_id": instance_id}
 
 
 func _refresh_locations(preferred_id: String = "") -> void:
-	_items.clear()
-	_location_entries.clear()
 	if _session == null:
 		return
-	for slot_id in EquipmentSlotRules.SLOT_IDS:
-		var item_id: String = _session.equipment_item_id(slot_id)
-		if item_id.is_empty():
-			continue
-		var instance_id: String = _session.equipment_instance_id(slot_id)
-		_add_location({"kind": "equipment", "slot": slot_id, "instance_id": instance_id, "item_id": item_id}, "%s: %s" % [str(EquipmentSlotRules.LABELS[slot_id]), _item_name(item_id, instance_id)])
-	var bag: Array[String] = _session.inventory_slot_ids()
-	for index in range(bag.size()):
-		var item_id: String = bag[index]
-		if item_id.is_empty():
-			continue
-		var instance_id: String = _session.inventory_instance_id(index)
-		var count: int = _session.inventory_slot_quantity(index)
-		_add_location({"kind": "bag", "slot": index, "instance_id": instance_id, "item_id": item_id}, "Рюкзак %d: %s%s" % [index + 1, _item_name(item_id, instance_id), " × %d" % count if count > 1 else ""])
-	if _items.item_count > 0:
-		var index: int = 0
-		for i in range(_location_entries.size()):
-			if _location_entries[i]["instance_id"] == preferred_id and not preferred_id.is_empty():
-				index = i
-				break
-		_items.select(index)
-		_show_selected_item()
-
-
-func _item_name(item_id: String, instance_id: String) -> String:
-	return ItemMagicCatalog.display_name(ItemCatalog.get_item(item_id), _session.item_instance(instance_id))
-
-
-func _add_location(entry: Dictionary, label: String) -> void:
-	_location_entries.append(entry)
-	_items.add_item(label)
+	_selection.clear()
+	var bag := _session.inventory_slot_ids()
+	while _bag_slots.size() > bag.size():
+		var removed: InventoryGridSlot = _bag_slots.pop_back()
+		_bag_grid.remove_child(removed)
+		removed.queue_free()
+	while _bag_slots.size() < bag.size():
+		var slot := InventoryGridSlot.new()
+		_bag_grid.add_child(slot)
+		slot.activated.connect(_select_bag)
+		slot.double_activated.connect(_double_click_bag)
+		slot.transferred.connect(_transfer_item)
+		_bag_slots.append(slot)
+	for index in bag.size():
+		var item := ItemCatalog.get_item(bag[index])
+		var instance_id := _session.inventory_instance_id(index)
+		_bag_slots[index].configure(index, item, _session.inventory_slot_quantity(index), false, _bag_cell_size, _session)
+		_bag_slots[index].tooltip_text = item.display_name + "\n" + item.get_description(_session.item_instance(instance_id)) if item != null else ""
+		if not preferred_id.is_empty() and instance_id == preferred_id:
+			_selection = {"kind": "bag", "slot": index}
+	_mannequin.show_hero(_session)
+	for id in EquipmentSlotRules.SLOT_IDS:
+		var item := ItemCatalog.get_item(_session.equipment_item_id(id))
+		var instance_id := _session.equipment_instance_id(id)
+		var slot: EquipmentSlotControl = _mannequin.slots[id]
+		slot.tooltip_text = item.display_name + "\n" + item.get_description(_session.item_instance(instance_id)) if item != null else str(EquipmentSlotRules.LABELS[id])
+		if not preferred_id.is_empty() and instance_id == preferred_id:
+			_selection = {"kind": "equipment", "slot": id}
+	_show_selected_item()
+	_queue_layout()
 
 
 func _on_hero_selected(index: int) -> void:
 	if _session == null or index < 0 or index >= _session.party.size():
 		return
 	_session.inventory_member = _session.party[index]
+	_rebuild_heroes()
 	_refresh_locations()
 
 
-func _on_location_selected(_index: int) -> void:
+func _select_bag(index: int) -> void:
+	_selection = {"kind": "bag", "slot": index}
 	_show_selected_item()
 
 
+func _select_equipment(slot_id: String) -> void:
+	_selection = {"kind": "equipment", "slot": slot_id}
+	_show_selected_item()
+
+
+func _double_click_bag(index: int) -> void:
+	_select_bag(index)
+	_equip_selected()
+
+
+func _transfer_item(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> void:
+	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test:
+		return
+	var instance_id := _session.inventory_instance_id(int(from_slot)) if from_kind == "bag" else _session.equipment_instance_id(str(from_slot))
+	if not _session.transfer_inventory_item(from_kind, from_slot, to_kind, to_slot):
+		return
+	loadout_changed.emit()
+	_refresh_locations(instance_id)
+
+
+func _update_selection_visuals() -> void:
+	var location := _selected_location()
+	var kind := str(location.get("kind", ""))
+	for slot in _bag_slots:
+		slot.set_selected(kind == "bag" and slot.slot_index == int(location.get("slot", -1)))
+	_mannequin.set_selected_slot(str(location["slot"]) if kind == "equipment" else "")
+	_equip_button.disabled = kind != "bag" or _session.preferred_equipment_slot(int(location["slot"])).is_empty()
+	_unequip_button.disabled = kind != "equipment"
+	_remove_button.disabled = kind != "bag"
+	_apply_button.disabled = str(location.get("instance_id", "")).is_empty()
+	_add_button.disabled = not location.is_empty() or _selected_item() == null
+
+
 func _show_selected_item() -> void:
-	var location: Dictionary = _selected_location()
+	var location := _selected_location()
 	if location.is_empty():
+		_selection.clear()
+		for i in _catalog.item_count:
+			if str(_catalog.get_item_metadata(i)) == _item_id:
+				_on_item_selected(i)
+				return
+		_update_selection_visuals()
+		_update_affixes()
 		return
 	_updating = true
-	var item_id: String = str(location["item_id"])
-	for i in range(_item_selector.item_count):
-		if str(_item_selector.get_item_metadata(i)) == item_id:
-			_item_selector.select(i)
-			break
+	_item_id = str(location["item_id"])
+	_catalog.deselect_all()
 	var instance: ItemInstance = _session.item_instance(str(location["instance_id"]))
 	if instance != null:
 		_select_metadata(_quality_selector, instance.quality_id)
@@ -388,6 +528,7 @@ func _show_selected_item() -> void:
 		_select_metadata(_rarity_selector, ItemInstance.Rarity.COMMON)
 	_updating = false
 	_update_affixes(instance)
+	_update_selection_visuals()
 
 
 func _select_metadata(control: OptionButton, value: Variant) -> void:
@@ -397,9 +538,15 @@ func _select_metadata(control: OptionButton, value: Variant) -> void:
 			return
 
 
-func _on_item_selected(_index: int) -> void:
-	if _updating:
+func _on_item_selected(index: int) -> void:
+	if _updating or index < 0 or index >= _catalog.item_count:
 		return
+	_selection.clear()
+	_catalog.select(index)
+	_catalog.ensure_current_is_visible.call_deferred()
+	_item_id = str(_catalog.get_item_metadata(index))
+	_quantity.value = 1
+	_update_selection_visuals()
 	_select_metadata(_quality_selector, ItemMagicCatalog.RULES.default_quality_id)
 	_select_metadata(_rarity_selector, ItemInstance.Rarity.COMMON)
 	_update_affixes()
@@ -415,11 +562,16 @@ func _update_affixes(instance: ItemInstance = null) -> void:
 		_affix_list.remove_child(child)
 		child.queue_free()
 	_affix_controls.clear()
+	_queue_layout()
 	var item: ItemDefinition = _selected_item()
+	_item_icon.texture = item.icon if item != null else null
+	_item_title.text = ItemMagicCatalog.display_name(item, instance)
+	_item_title.modulate = ItemMagicCatalog.display_color(instance) if instance != null else Color.WHITE
+	_item_description.text = item.get_description(instance) if item != null else ""
 	var equipment: bool = item != null and item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable
 	_quality_selector.disabled = not equipment
 	_rarity_selector.disabled = not equipment
-	_quantity.editable = not equipment
+	_quantity.editable = item != null and item.stackable and _selection.is_empty()
 	if not equipment:
 		return
 	var rarity: ItemRarityDefinition = ItemMagicCatalog.rarity(int(_rarity_selector.get_selected_metadata()))
@@ -492,10 +644,10 @@ func _apply_magic(instance: ItemInstance, item: ItemDefinition, options: Diction
 
 
 func _add_item() -> void:
-	if not DeveloperMode.is_enabled() or _session == null:
+	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test:
 		return
 	var item: ItemDefinition = _selected_item()
-	if item == null:
+	if item == null or not _selected_location().is_empty():
 		return
 	var options: Dictionary = _magic_options(item) if item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable else {}
 	if item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable and options.is_empty():
@@ -521,12 +673,12 @@ func _add_item() -> void:
 
 
 func _apply_properties() -> void:
-	if not DeveloperMode.is_enabled() or _session == null:
+	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test:
 		return
 	var location: Dictionary = _selected_location()
 	var instance: ItemInstance = _session.item_instance(str(location.get("instance_id", "")))
-	if instance == null:
-		_feedback.text = "Выберите снаряжение в списке"
+	if instance == null or instance.item_id != _item_id:
+		_feedback.text = "Выберите снаряжение"
 		return
 	var item: ItemDefinition = ItemCatalog.get_item(instance.item_id)
 	var options: Dictionary = _magic_options(item)
@@ -540,26 +692,19 @@ func _apply_properties() -> void:
 
 
 func _equip_selected() -> void:
-	if not DeveloperMode.is_enabled() or _session == null:
+	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test:
 		return
 	var location: Dictionary = _selected_location()
 	if str(location.get("kind", "")) != "bag":
 		return
-	var item: ItemDefinition = ItemCatalog.get_item(str(location["item_id"]))
-	if item == null or item.category != ItemDefinition.Category.EQUIPMENT:
-		return
-	var slots: Array[String] = EquipmentSlotRules.SLOT_IDS
-	for slot_id in slots:
-		if EquipmentSlotRules.accepts(slot_id, item) and _session.equipment_item_id(slot_id).is_empty():
-			if _session.transfer_inventory_item("bag", int(location["slot"]), "equipment", slot_id):
-				loadout_changed.emit()
-				_refresh_locations(str(location["instance_id"]))
-				return
-	_feedback.text = "Подходящий слот занят или экипировка несовместима"
-
+	var slot_id := _session.preferred_equipment_slot(int(location["slot"]))
+	if not slot_id.is_empty():
+		_transfer_item("bag", int(location["slot"]), "equipment", slot_id)
+	else:
+		_feedback.text = "Экипировка несовместима"
 
 func _unequip_selected() -> void:
-	if not DeveloperMode.is_enabled() or _session == null:
+	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test:
 		return
 	var location: Dictionary = _selected_location()
 	if str(location.get("kind", "")) != "equipment":
@@ -573,7 +718,7 @@ func _unequip_selected() -> void:
 
 
 func _remove_selected() -> void:
-	if not DeveloperMode.is_enabled() or _session == null:
+	if not DeveloperMode.is_enabled() or _session == null or not _session.is_editor_test:
 		return
 	var location: Dictionary = _selected_location()
 	if str(location.get("kind", "")) != "bag":

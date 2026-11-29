@@ -5,23 +5,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/gold.png" id="stat_gold"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
-bg_color = Color(0.082, 0.119, 0.167, 0.99)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.76, 0.58, 0.32, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-content_margin_left = 0.0
-content_margin_top = 0.0
-content_margin_right = 0.0
-content_margin_bottom = 0.0
-shadow_color = Color(0, 0, 0, 0.7)
-shadow_size = 12
+[ext_resource type="StyleBox" path="res://themes/inventory_card.tres" id="3_card"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_section"]
 bg_color = Color(0.12, 0.17, 0.22, 1)
@@ -85,7 +69,7 @@ mouse_filter = 0
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 0
-theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+theme_override_styles/panel = ExtResource("3_card")
 
 [node name="Margins" type="MarginContainer" parent="Center/Card"]
 layout_mode = 2

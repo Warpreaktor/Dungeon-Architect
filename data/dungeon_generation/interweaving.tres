@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DungeonGenerationProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeon_generation_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Переплетение"
+strategy_id = "interweaving"
+algorithm_version = 1
+default_size = Vector2i(32, 32)
+minimum_size = 12
+room_shape = "mixed"
+room_min_size = 3
+room_max_size = 7
+room_density = 0.4
+corridor_min_length = 2
+corridor_max_length = 14
+corridor_winding = 0.4
+branch_chance = 0.55
+dead_end_chance = 0.15
+bypass_chance = 0.65
+loop_chance = 0.6
+secret_area_count = 0
+theme = "stone_dungeon"

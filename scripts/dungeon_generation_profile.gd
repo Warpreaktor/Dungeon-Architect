@@ -1,0 +1,63 @@
+class_name DungeonGenerationProfile
+extends Resource
+
+@export var display_name: String
+@export var strategy_id: String
+@export var algorithm_version: int = 1
+@export var default_size: Vector2i
+@export var minimum_size: int
+@export var room_shape: String
+@export var room_min_size: int
+@export var room_max_size: int
+@export_range(0.0, 1.0) var room_density: float
+@export var corridor_min_length: int
+@export var corridor_max_length: int
+@export_range(0.0, 1.0) var corridor_winding: float
+@export_range(0.0, 1.0) var branch_chance: float
+@export_range(0.0, 1.0) var dead_end_chance: float
+@export_range(0.0, 1.0) var bypass_chance: float
+@export_range(0.0, 1.0) var loop_chance: float
+@export var secret_area_count: int
+@export var theme: String
+
+
+func validation_error() -> String:
+	if display_name.strip_edges().is_empty() or not ResourceCatalog.is_valid_id(strategy_id) or algorithm_version < 1:
+		return "invalid_profile_identity"
+	if minimum_size < 3 or minimum_size > DungeonMap.MAX_SIZE or not accepts_size(default_size):
+		return "invalid_profile_size"
+	if room_shape not in ["rectangular", "irregular", "mixed"] or room_min_size < 1 or room_max_size < room_min_size or room_min_size > minimum_size - 2:
+		return "invalid_room_settings"
+	if corridor_min_length < 1 or corridor_max_length < corridor_min_length or corridor_min_length > (minimum_size - 2) * (minimum_size - 2) - 1:
+		return "invalid_corridor_settings"
+	for chance: float in [room_density, corridor_winding, branch_chance, dead_end_chance, bypass_chance, loop_chance]:
+		if not is_finite(chance) or chance < 0.0 or chance > 1.0:
+			return "invalid_probability"
+	if secret_area_count < 0 or secret_area_count > (minimum_size - 2) * (minimum_size - 2) - 2:
+		return "invalid_secret_count"
+	if not ResourceCatalog.is_valid_id(theme):
+		return "invalid_theme"
+	return ""
+
+
+func accepts_size(size: Vector2i) -> bool:
+	return size.x >= minimum_size and size.y >= minimum_size and size.x <= DungeonMap.MAX_SIZE and size.y <= DungeonMap.MAX_SIZE
+
+
+func settings_for(size: Vector2i) -> Dictionary:
+	var interior := size - Vector2i(2, 2)
+	return {
+		"room_shape": room_shape,
+		"room_min_size": room_min_size,
+		"room_max_size": mini(room_max_size, mini(interior.x, interior.y)),
+		"room_density": room_density,
+		"corridor_min_length": corridor_min_length,
+		"corridor_max_length": mini(corridor_max_length, interior.x * interior.y - 1),
+		"corridor_winding": corridor_winding,
+		"branch_chance": branch_chance,
+		"dead_end_chance": dead_end_chance,
+		"bypass_chance": bypass_chance,
+		"loop_chance": loop_chance,
+		"secret_area_count": secret_area_count,
+		"theme": theme
+	}

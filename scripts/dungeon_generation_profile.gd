@@ -6,6 +6,8 @@ extends Resource
 @export var algorithm_version: int = 1
 @export_range(1, 32) var max_attempts: int = 8
 @export var default_size: Vector2i
+@export var small_size: Vector2i = Vector2i(16, 16)
+@export var large_size: Vector2i = Vector2i(64, 64)
 @export var minimum_size: int
 @export var room_shape: String
 @export var room_min_size: int
@@ -57,6 +59,16 @@ func validation_error() -> String:
 
 func accepts_size(size: Vector2i) -> bool:
 	return size.x >= minimum_size and size.y >= minimum_size and size.x <= DungeonMap.MAX_SIZE and size.y <= DungeonMap.MAX_SIZE
+
+
+func size_presets() -> Dictionary:
+	var minimum := Vector2i(minimum_size, minimum_size)
+	var maximum := Vector2i(DungeonMap.MAX_SIZE, DungeonMap.MAX_SIZE)
+	return {
+		"small": small_size.clamp(minimum, default_size),
+		"medium": default_size,
+		"large": large_size.clamp(default_size, maximum)
+	}
 
 
 func settings_for(size: Vector2i) -> Dictionary:

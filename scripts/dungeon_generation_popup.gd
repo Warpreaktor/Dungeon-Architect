@@ -6,10 +6,16 @@ signal discard_confirmed(draft: DungeonGenerationDraft)
 
 const PROFILE_SAMPLE_SEED := 42
 const PROFILE_SAMPLE_SIZE := 32
+const SIZE_PRESET_LABELS := {"small": "Маленький", "medium": "Средний", "large": "Большой"}
+const FIELDS_WIDTH := 280
 
 var _profile_id: String
 var _profile_cards: Dictionary = {}
 var _profile_list: GridContainer
+var _size_cards: Dictionary = {}
+var _size_list: GridContainer
+var _exact_toggle: Button
+var _exact_dimensions: HBoxContainer
 var _width: SpinBox
 var _height: SpinBox
 var _seed: LineEdit
@@ -66,17 +72,17 @@ func _ready() -> void:
 	body.add_child(_main)
 	_fields_scroll = ScrollContainer.new()
 	_fields_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_fields_scroll.custom_minimum_size.x = 210
+	_fields_scroll.custom_minimum_size.x = FIELDS_WIDTH
 	_main.add_child(_fields_scroll)
 	_fields = VBoxContainer.new()
 	_fields.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_fields.add_theme_constant_override("separation", 8)
+	_fields.add_theme_constant_override("separation", 4)
 	_fields_scroll.add_child(_fields)
 	_profile_list = GridContainer.new()
 	_profile_list.name = "Profiles"
 	_profile_list.columns = 1
 	_profile_list.add_theme_constant_override("h_separation", 6)
-	_profile_list.add_theme_constant_override("v_separation", 6)
+	_profile_list.add_theme_constant_override("v_separation", 4)
 	_add_field(_fields, "Характер", _profile_list)
 	for id in DungeonGenerationCatalog.list_ids():
 		var definition := DungeonGenerationCatalog.definition(id)
@@ -100,10 +106,39 @@ func _ready() -> void:
 		_profile_list.add_child(card)
 		_profile_cards[id] = card
 	_layout_profile_cards(1)
-	var dimensions := HBoxContainer.new()
-	_fields.add_child(dimensions)
-	_width = _dimension(dimensions, "Width", "Ширина")
-	_height = _dimension(dimensions, "Height", "Высота")
+	_size_list = GridContainer.new()
+	_size_list.name = "SizePresets"
+	_size_list.columns = SIZE_PRESET_LABELS.size()
+	_size_list.add_theme_constant_override("h_separation", 4)
+	_add_field(_fields, "Размер", _size_list)
+	for id in SIZE_PRESET_LABELS:
+		var card := Button.new()
+		card.name = id
+		card.text = SIZE_PRESET_LABELS[id]
+		card.toggle_mode = true
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size.y = 54
+		card.add_theme_font_size_override("font_size", 14)
+		card.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		card.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var selected_style := style.duplicate() as StyleBoxFlat
+		selected_style.bg_color = Color("#29465b")
+		selected_style.border_color = Color("#83c9f0")
+		selected_style.set_border_width_all(2)
+		card.add_theme_stylebox_override("pressed", selected_style)
+		card.add_theme_stylebox_override("hover_pressed", selected_style)
+		card.pressed.connect(_on_size_selected.bind(id))
+		_size_list.add_child(card)
+		_size_cards[id] = card
+	_exact_toggle = _button(_fields, "Точный размер", _toggle_exact_dimensions)
+	_exact_toggle.name = "ExactSize"
+	_exact_toggle.toggle_mode = true
+	_exact_dimensions = HBoxContainer.new()
+	_fields.add_child(_exact_dimensions)
+	_width = _dimension(_exact_dimensions, "Width", "Ширина")
+	_height = _dimension(_exact_dimensions, "Height", "Высота")
+	_exact_dimensions.hide()
 	_dense = CheckBox.new()
 	_dense.name = "Dense"
 	_dense.text = "Плотная застройка"
@@ -158,14 +193,11 @@ func _ready() -> void:
 	status_panel.add_child(_status)
 	_preview_area.resized.connect(_resize_status)
 	_set_status("")
-	var result_row := HBoxContainer.new()
-	result_row.alignment = BoxContainer.ALIGNMENT_END
-	body.add_child(result_row)
-	_fit = _button(result_row, "Вписать", _preview.fit_to_view)
 	_actions = BoxContainer.new()
 	_actions.alignment = BoxContainer.ALIGNMENT_END
 	body.add_child(_actions)
-	_button(_actions, "Отмена", hide)
+	_fit = _button(_actions, "Вписать", _preview.fit_to_view)
+	_button(_actions, "Отмена", hide).name = "CancelGeneration"
 	_generate = _button(_actions, "Сгенерировать", _request_generation)
 	_create = _button(_actions, "Создать как новую карту", _request_creation)
 	_create.name = "CreateMap"
@@ -217,10 +249,10 @@ func open() -> void:
 	var profile := _selected_profile()
 	if profile != null:
 		_update_dimension_limits(profile)
-		_width.set_value_no_signal(profile.default_size.x)
-		_height.set_value_no_signal(profile.default_size.y)
-		_width.get_line_edit().text = str(profile.default_size.x)
-		_height.get_line_edit().text = str(profile.default_size.y)
+		_set_dimensions(profile.default_size)
+		_refresh_size_cards(profile)
+	_exact_toggle.set_pressed_no_signal(false)
+	_exact_dimensions.hide()
 	_seed.clear()
 	_dense.set_pressed_no_signal(false)
 	_updating_fields = false
@@ -237,7 +269,10 @@ func _update_layout(target: Vector2i) -> void:
 	_main.vertical = target.x < 620 and target.y >= 520
 	_layout_profile_cards(maxi(1, int((target.x - 40) / 140.0)) if _main.vertical else 1)
 	_fields_scroll.custom_minimum_size.y = mini(290, int(target.y * 0.43)) if _main.vertical else 0
-	_actions.vertical = target.x < 510
+	var action_width := 24 + _actions.get_theme_constant("separation") * (_actions.get_child_count() - 1)
+	for button: Button in _actions.get_children():
+		action_width += int(ceil(button.get_combined_minimum_size().x))
+	_actions.vertical = target.x < action_width
 	_title.add_theme_font_size_override("font_size", 18 if target.x < 510 else 22)
 
 
@@ -259,7 +294,7 @@ func _keyboard_layout_changed(opened: bool) -> void:
 		_fields_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_fields_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	else:
-		_fields_scroll.custom_minimum_size.x = 210
+		_fields_scroll.custom_minimum_size.x = FIELDS_WIDTH
 		_fields_scroll.size_flags_horizontal = Control.SIZE_FILL
 		_fields_scroll.size_flags_vertical = Control.SIZE_FILL
 		_update_layout(_saved_size)
@@ -290,7 +325,7 @@ func _layout_profile_cards(columns: int) -> void:
 	_profile_list.columns = columns
 	var horizontal := columns > 1
 	for card: Button in _profile_cards.values():
-		card.custom_minimum_size = Vector2(0, 88 if horizontal else 70)
+		card.custom_minimum_size = Vector2(0, 88 if horizontal else 64)
 		card.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if horizontal else HORIZONTAL_ALIGNMENT_LEFT
 		card.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if horizontal else VERTICAL_ALIGNMENT_CENTER
 		card.alignment = HORIZONTAL_ALIGNMENT_CENTER if horizontal else HORIZONTAL_ALIGNMENT_LEFT
@@ -322,18 +357,91 @@ func _on_profile_selected(id: String) -> void:
 	var profile := _selected_profile()
 	if profile != null:
 		_updating_fields = true
-		_width.apply()
-		_height.apply()
+		_apply_dimensions()
 		_update_dimension_limits(profile)
-		_width.get_line_edit().text = str(int(_width.value))
-		_height.get_line_edit().text = str(int(_height.value))
+		_set_dimensions(Vector2i(int(_width.value), int(_height.value)))
+		_refresh_size_cards(profile)
 		_updating_fields = false
 	_request_generation()
+
+
+func _apply_dimensions() -> void:
+	if _exact_dimensions.visible:
+		_width.apply()
+		_height.apply()
+	_set_dimensions(Vector2i(int(_width.value), int(_height.value)))
+
+
+func _set_dimensions(dimensions: Vector2i) -> void:
+	_width.set_value_no_signal(dimensions.x)
+	_height.set_value_no_signal(dimensions.y)
+	_width.get_line_edit().text = str(int(_width.value))
+	_height.get_line_edit().text = str(int(_height.value))
+
+
+func _refresh_size_cards(profile: DungeonGenerationProfile) -> void:
+	var presets := profile.size_presets()
+	var largest: Vector2i = presets["large"]
+	for id in _size_cards:
+		var card: Button = _size_cards[id]
+		card.icon = _size_icon(presets[id], largest)
+	_sync_size_cards()
+
+
+func _size_icon(dimensions: Vector2i, largest: Vector2i) -> Texture2D:
+	var image := Image.create(28, 26, false, Image.FORMAT_RGBA8)
+	var extent := Vector2i(Vector2(dimensions) / float(maxi(largest.x, largest.y)) * 24.0).clamp(Vector2i(10, 10), Vector2i(24, 24))
+	var origin := (Vector2i(image.get_width(), image.get_height()) - extent) / 2
+	image.fill_rect(Rect2i(origin, extent), Color("#d0bf9e"))
+	image.fill_rect(Rect2i(origin + Vector2i.ONE, extent - Vector2i(2, 2)), Color("#405363"))
+	return ImageTexture.create_from_image(image)
+
+
+func _sync_size_cards() -> void:
+	var profile := _selected_profile()
+	if profile == null:
+		return
+	var dimensions := Vector2i(int(_width.value), int(_height.value))
+	var presets := profile.size_presets()
+	var selected := ""
+	for id in ["medium", "small", "large"]:
+		if presets[id] == dimensions:
+			selected = id
+			break
+	for id in _size_cards:
+		_size_cards[id].set_pressed_no_signal(id == selected)
+
+
+func _on_size_selected(id: String) -> void:
+	if not visible or not _size_cards.has(id):
+		return
+	var profile := _selected_profile()
+	if profile == null:
+		return
+	var dimensions: Vector2i = profile.size_presets()[id]
+	_updating_fields = true
+	_apply_dimensions()
+	var changed := dimensions != Vector2i(int(_width.value), int(_height.value))
+	_set_dimensions(dimensions)
+	_sync_size_cards()
+	_updating_fields = false
+	if changed or (_draft == null and _pending == null and (_thread == null or _running_id != _request_id)):
+		_request_generation()
+
+
+func _toggle_exact_dimensions() -> void:
+	if _exact_toggle.button_pressed:
+		_set_dimensions(Vector2i(int(_width.value), int(_height.value)))
+	else:
+		_apply_dimensions()
+	_exact_dimensions.visible = _exact_toggle.button_pressed
+	_sync_size_cards()
 
 
 func _parameters_changed() -> void:
 	if _updating_fields:
 		return
+	_sync_size_cards()
 	_discard()
 	_generate.text = "Сгенерировать"
 
@@ -367,8 +475,8 @@ func _request_generation() -> void:
 	if _profile_id.is_empty():
 		_set_status("Нет доступных профилей.")
 		return
-	_width.apply()
-	_height.apply()
+	_apply_dimensions()
+	_sync_size_cards()
 	if OS.has_feature("mobile"):
 		close_soft_keyboard(_width.get_line_edit())
 		close_soft_keyboard(_height.get_line_edit())
@@ -429,8 +537,7 @@ func _update_actions() -> void:
 
 
 func _request_creation() -> void:
-	_width.apply()
-	_height.apply()
+	_apply_dimensions()
 	if visible and _draft != null and not _create.disabled and not _discard_confirmation.visible:
 		creation_requested.emit(_draft)
 

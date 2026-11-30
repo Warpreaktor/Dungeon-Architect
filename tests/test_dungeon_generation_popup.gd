@@ -80,6 +80,67 @@ func _run() -> void:
 	assert(editor.get("_undo_stack") == undo and editor.get("_redo_stack") == redo)
 	assert(editor.call("_current_map_save_path") == path and FileAccess.get_file_as_string(path) == saved)
 	assert(DirAccess.get_files_at(storage.directory) == files)
+	assert(not popup._exact_dimensions.visible and popup._size_cards["medium"].button_pressed)
+	var presets := default_profile.size_presets()
+	for id in popup._size_cards:
+		var card: Button = popup._size_cards[id]
+		assert(card.icon != null and card.size.y >= 44)
+		assert(popup._fields_scroll.get_global_rect().grow(1).encloses(card.get_global_rect()))
+	var small_card: Button = popup._size_cards["small"]
+	var large_card: Button = popup._size_cards["large"]
+	var size_click := InputEventMouseButton.new()
+	size_click.button_index = MOUSE_BUTTON_LEFT
+	size_click.position = Vector2(popup.position) + small_card.get_global_rect().get_center()
+	var size_motion := InputEventMouseMotion.new()
+	size_motion.position = size_click.position
+	Input.parse_input_event(size_motion)
+	await process_frame
+	size_click.pressed = true
+	Input.parse_input_event(size_click)
+	await process_frame
+	size_click.pressed = false
+	Input.parse_input_event(size_click)
+	await process_frame
+	await _wait_for_result(popup)
+	assert(small_card.button_pressed and Vector2i(popup._draft.map_data.width, popup._draft.map_data.height) == presets["small"])
+	var size_touch := InputEventScreenTouch.new()
+	size_touch.position = Vector2(popup.position) + large_card.get_global_rect().get_center()
+	size_touch.pressed = true
+	Input.parse_input_event(size_touch)
+	await process_frame
+	size_touch.pressed = false
+	Input.parse_input_event(size_touch)
+	await process_frame
+	await _wait_for_result(popup)
+	assert(large_card.button_pressed and Vector2i(popup._draft.map_data.width, popup._draft.map_data.height) == presets["large"])
+	popup._seed.text = "42"
+	popup._dense.button_pressed = true
+	for id in ["small", "large", "medium"]:
+		popup._size_cards[id].pressed.emit()
+	await _wait_for_result(popup)
+	assert(popup._size_cards["medium"].button_pressed)
+	assert(popup._draft.parameters.to_dict().has("density") and popup._actual_seed.text == "42")
+	assert(Vector2i(popup._draft.map_data.width, popup._draft.map_data.height) == presets["medium"])
+	popup._exact_toggle.button_pressed = true
+	popup._exact_toggle.pressed.emit()
+	assert(popup._exact_dimensions.visible)
+	popup._width.value = 28
+	popup._height.value = 36
+	await process_frame
+	popup._generate.pressed.emit()
+	await _wait_for_result(popup)
+	assert(Vector2i(popup._draft.map_data.width, popup._draft.map_data.height) == Vector2i(28, 36))
+	for card: Button in popup._size_cards.values():
+		assert(not card.button_pressed)
+	popup._exact_toggle.button_pressed = false
+	popup._exact_toggle.pressed.emit()
+	assert(not popup._exact_dimensions.visible)
+	popup._dense.button_pressed = false
+	popup._seed.text = ""
+	popup._size_cards["medium"].pressed.emit()
+	await _wait_for_result(popup)
+	popup._fields_scroll.scroll_vertical = 0
+	await process_frame
 	var first_other_id: String = ""
 	for id in popup._profile_cards:
 		if id != popup._profile_id:
@@ -138,6 +199,8 @@ func _run() -> void:
 	assert(popup.visible and popup._main.vertical and popup._actions.vertical)
 	assert(Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1).encloses(Rect2(Vector2(popup.position), Vector2(popup.size))))
 	assert(popup._create.get_global_rect().end.y <= popup.size.y + 1)
+	for card: Button in popup._size_cards.values():
+		assert(popup._fields_scroll.get_global_rect().grow(1).encloses(card.get_global_rect()))
 	print("Portrait preview: ", popup._preview.size)
 	root.content_scale_size = Vector2i(800, 520)
 	root.size = Vector2i(800, 520)
@@ -227,7 +290,7 @@ func _run() -> void:
 	assert(extent.x <= popup._preview.size.x and extent.y <= popup._preview.size.y)
 	print("Large preview: ", Time.get_ticks_msec() - start, " ms")
 	popup._generate.pressed.emit()
-	(popup._actions.get_child(0) as Button).pressed.emit()
+	(popup._actions.get_node("CancelGeneration") as Button).pressed.emit()
 	await _wait_for_result(popup)
 	assert(not popup.visible and popup._draft == null and popup._preview.map_data == null and popup._create.disabled)
 	var editor_canvas: DungeonCanvas = editor.get("_canvas")

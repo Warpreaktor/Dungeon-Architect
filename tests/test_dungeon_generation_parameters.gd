@@ -3,6 +3,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	_test_profiles()
+	_test_size_presets()
 	_test_validation()
 	_test_reproducibility()
 	_test_independence()
@@ -27,6 +28,27 @@ func _test_profiles() -> void:
 		assert(not DungeonGenerationParameters.prepare(Vector2i(profile.minimum_size - 1, profile.minimum_size), profile_id, 0)["ok"])
 	assert(DungeonGenerationCatalog.definition("burrows").corridor_winding > DungeonGenerationCatalog.definition("catacombs").corridor_winding)
 	assert(DungeonGenerationCatalog.definition("interweaving").loop_chance > DungeonGenerationCatalog.definition("catacombs").loop_chance)
+
+
+func _test_size_presets() -> void:
+	for profile_id in DungeonGenerationCatalog.list_ids():
+		var profile := DungeonGenerationCatalog.definition(profile_id)
+		var presets := profile.size_presets()
+		assert(presets["medium"] == profile.default_size)
+		assert(presets["small"].x < presets["medium"].x and presets["small"].y < presets["medium"].y)
+		assert(presets["large"].x > presets["medium"].x and presets["large"].y > presets["medium"].y)
+		for dimensions: Vector2i in presets.values():
+			assert(profile.accepts_size(dimensions))
+			var result := DungeonGenerationParameters.prepare(dimensions, profile_id, 42)
+			assert(result["ok"])
+			assert(DungeonGenerationService.generate(result["parameters"])["ok"])
+	var profile := DungeonGenerationCatalog.definition("catacombs").duplicate() as DungeonGenerationProfile
+	profile.small_size = Vector2i.ZERO
+	profile.large_size = Vector2i(DungeonMap.MAX_SIZE + 1, DungeonMap.MAX_SIZE + 2)
+	assert(profile.size_presets()["small"] == Vector2i(profile.minimum_size, profile.minimum_size))
+	assert(profile.size_presets()["large"] == Vector2i(DungeonMap.MAX_SIZE, DungeonMap.MAX_SIZE))
+	profile.default_size = Vector2i(40, 28)
+	assert(profile.size_presets()["medium"] == profile.default_size)
 
 
 func _test_validation() -> void:

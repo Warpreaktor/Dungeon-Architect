@@ -3158,43 +3158,10 @@ func loot_depth() -> int:
 
 
 func _resolve_source_rewards(source: Dictionary) -> Array[Dictionary]:
-	match str(source.get("type", "")):
-		"monster":
-			return _resolve_rewards(DungeonMap.monster_loot_contents(source), DungeonMap.monster_loot_is_random(source),
-				DungeonMap.monster_gold_amount(source), DungeonMap.monster_item_quantities(source), source)
-		"chest", "stairs_down":
-			return _resolve_rewards(DungeonMap.chest_contents(source), DungeonMap.chest_is_random(source),
-				DungeonMap.chest_gold_amount(source), DungeonMap.chest_item_quantities(source), source)
-	return []
-
-
-func _resolve_rewards(contents: Array[String], random_mode: bool, gold_amount: int, quantities: Dictionary = {}, source: Dictionary = {}) -> Array[Dictionary]:
-	var rewards: Array[Dictionary] = []
-	var level: int = DungeonMap.loot_level(source)
-	var rules: LootRewardLevel = LootProfile.level_rules(level)
-	if random_mode:
-		var profile: LootProfile = LootProfileCatalog.for_source(source)
-		if profile != null:
-			rewards = profile.roll(trap_random, loot_victories, loot_depth(), level)
-		else:
-			var stage: int = rules.stage_for(ItemCatalog.LOOT_TABLE, loot_victories, loot_depth())
-			var reward: Dictionary = ItemCatalog.roll_loot(trap_random, ItemCatalog.LOOT_TABLE, stage)
-			if not reward.is_empty():
-				if bool(reward.get("roll_magic", false)):
-					reward["loot_stage"] = stage
-				rules.apply_quantity(reward)
-				rewards.append(reward)
-	for item_id in contents:
-		var item: ItemDefinition = ItemCatalog.get_item(item_id)
-		if item == null:
-			continue
-		var fallback: int = gold_amount if item_id == "gold" else item.default_quantity
-		var quantity: int = clampi(int(quantities.get(item_id, fallback)), 1, 999999 if item_id == "gold" else 9999)
-		var reward: Dictionary = {"item_id": item_id, "quantity": quantity}
-		if item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable:
-			reward["roll_magic"] = true
-			reward["loot_stage"] = maxi(ItemCatalog.LOOT_TABLE.stage_for_victories(loot_victories), rules.minimum_stage)
-		rewards.append(reward)
+	var payload := DungeonRewardPayload.from_entity(source)
+	if payload == null:
+		return []
+	var rewards := payload.roll(trap_random, loot_victories, loot_depth())
 	for index in range(rewards.size()):
 		rewards[index] = _materialize_reward(rewards[index], trap_random)
 	return rewards

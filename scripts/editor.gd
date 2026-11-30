@@ -61,12 +61,7 @@ const TOOLS := [
 	{"id": "floor", "label": "Пол", "hint": "Убирает стену; поверхность становится проходимой"},
 	{"id": "wall", "label": "Стена", "hint": "Непроходимая клетка"},
 	{"id": "door", "label": "Дверь", "hint": "Дверь на клетке пола"},
-	{"id": "chest", "label": "Сундук", "hint": "Обычный контейнер со стандартным профилем добычи"},
-	{"id": "chest:chest_gold", "label": "Сундук с золотом", "hint": "Контейнер с профилем золотой добычи; уровень награды настраивается"},
-	{"id": "chest:jewelry_table", "label": "Стол с украшениями", "hint": "Контейнер с профилем колец и амулетов; уровень награды настраивается"},
-	{"id": "chest:weapon_rack", "label": "Стойка с оружием", "hint": "Контейнер с профилем оружия; уровень награды настраивается"},
-	{"id": "chest:armor_rack", "label": "Стойка с доспехами", "hint": "Контейнер с профилем брони и защитного снаряжения; уровень награды настраивается"},
-	{"id": "chest:alchemy_table", "label": "Алхимический стол", "hint": "Контейнер с профилем зелий; уровень награды настраивается"},
+	{"id": "chest"},
 	{"id": "stairs_down", "label": "Спуск", "hint": "Выход из подземелья или переход на следующую карту"},
 	{"id": "portal", "label": "Магический портал", "hint": "Переход на связанную карту"},
 	{"id": "trigger", "label": "Триггер", "hint": "Невидимое в игре событие"},
@@ -80,11 +75,6 @@ const TOOL_ICONS := {
 	"wall": preload("res://assets/icons/map_objects/wall.png"),
 	"door": preload("res://assets/icons/map_objects/door.png"),
 	"chest": DungeonCanvas.CHEST_TEXTURE,
-	"chest:chest_gold": DungeonCanvas.CHEST_GOLD_TEXTURE,
-	"chest:jewelry_table": DungeonCanvas.JEWELRY_TABLE_TEXTURE,
-	"chest:weapon_rack": DungeonCanvas.WEAPON_RACK_TEXTURE,
-	"chest:armor_rack": DungeonCanvas.ARMOR_RACK_TEXTURE,
-	"chest:alchemy_table": DungeonCanvas.ALCHEMY_TABLE_TEXTURE,
 	"stairs_down": preload("res://assets/icons/map_objects/stairs_down.png"),
 	"trigger": preload("res://assets/icons/map_objects/trigger.png"),
 	"message": preload("res://assets/icons/map_objects/message.png"),
@@ -552,7 +542,12 @@ func _build_interface() -> void:
 	map_tools.name = "MapObjectsGrid"
 	map_section.add_child(map_tools)
 	for tool in TOOLS:
-		if str(tool["id"]) not in ["hand", "erase"]:
+		var tool_id := str(tool["id"])
+		if tool_id == "chest":
+			for source in DungeonRewardSourceCatalog.container_sources():
+				var source_tool_id := source.entity_type if source.source_id == source.entity_type else source.entity_type + ":" + source.source_id
+				_add_tool_button(map_tools, {"id": source_tool_id, "label": source.display_name, "icon": source.icon})
+		elif tool_id not in ["hand", "erase"]:
 			_add_tool_button(map_tools, tool)
 
 	var fountain := EnergySourceCatalog.definition(EnergySourceCatalog.DEFAULT_PROFILE_ID)

@@ -58,6 +58,10 @@ static func all_ids() -> Array[String]:
 	return ResourceCatalog.list_ids(ITEM_DIRECTORY)
 
 
+static func is_listed(item_id: String) -> bool:
+	return not LEGACY_IDS.has(item_id) and item_id not in LEGACY_UNLISTED_EQUIPMENT_IDS and item_id not in STARTER_ONLY_EQUIPMENT_IDS and has(item_id)
+
+
 static func list_ids() -> Array[String]:
 	var ids: Array[String] = all_ids()
 	for item_id in LEGACY_UNLISTED_EQUIPMENT_IDS + STARTER_ONLY_EQUIPMENT_IDS:

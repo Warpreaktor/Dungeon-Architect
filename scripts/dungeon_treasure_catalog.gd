@@ -55,10 +55,14 @@ static func equipment_slot_ids() -> Array[String]:
 	return ids
 
 
+static func is_eligible_item(item: ItemDefinition) -> bool:
+	return item != null and ItemCatalog.is_listed(item.item_id) and not category_id(item.category).is_empty()
+
+
 static func eligible_items() -> Dictionary:
 	var items := {}
 	for item_id in ItemCatalog.list_ids():
 		var item := ItemCatalog.get_item(item_id)
-		if item != null and item.item_id == item_id and not category_id(item.category).is_empty():
+		if is_eligible_item(item) and item.item_id == item_id:
 			items[item_id] = item
 	return items

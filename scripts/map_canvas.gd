@@ -37,11 +37,6 @@ var _fog_mask: PackedByteArray = PackedByteArray()
 var _fog_mask_size := Vector2i.ZERO
 
 const CHEST_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/chest.png")
-const CHEST_GOLD_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/chest_gold.png")
-const JEWELRY_TABLE_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/jewelry_table.png")
-const WEAPON_RACK_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/weapon_rack.png")
-const ARMOR_RACK_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/armor_rack.png")
-const ALCHEMY_TABLE_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/alchemy_table.png")
 const STAIRS_DOWN_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/stairs_down.png")
 const DOUBLE_TAP_MS := 400
 const TAP_MOVE_LIMIT := 16.0
@@ -1109,19 +1104,8 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 
 
 func _chest_texture(entity: Dictionary = {}) -> Texture2D:
-	var variant: String = DungeonMap.chest_variant(entity)
-	match variant:
-		"chest_gold":
-			return CHEST_GOLD_TEXTURE
-		"jewelry_table":
-			return JEWELRY_TABLE_TEXTURE
-		"weapon_rack":
-			return WEAPON_RACK_TEXTURE
-		"armor_rack":
-			return ARMOR_RACK_TEXTURE
-		"alchemy_table":
-			return ALCHEMY_TABLE_TEXTURE
-	return CHEST_TEXTURE
+	var source := DungeonRewardSourceCatalog.definition(DungeonMap.chest_variant(entity))
+	return source.icon if source != null and source.icon != null else CHEST_TEXTURE
 
 
 func _draw_hidden_marker(origin: Vector2) -> void:

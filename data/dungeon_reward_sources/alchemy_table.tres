@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DungeonRewardSourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeon_reward_source_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/icons/map_objects/alchemy_table.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+source_id = "alchemy_table"
+entity_type = "chest"
+display_name = "Алхимический стол"
+loot_profile_id = "alchemy_table"
+icon = ExtResource("2")
+sort_order = 5
+placement_weight = 1.0

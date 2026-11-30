@@ -46,3 +46,5 @@ test_dungeon_reward_value.gd
 test_dungeon_hero_forecast.gd
 
 test_dungeon_treasure_parameters.gd
+
+test_dungeon_reward_sources.gd

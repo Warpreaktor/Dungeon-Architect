@@ -24,22 +24,6 @@ const NAME_SECRETS := [
 const PORTAL_COLORS := ["blue", "cyan", "green", "orange", "pink", "purple", "red", "yellow"]
 const ENTITY_TYPES := ["door", "chest", "monster", "trap", "stairs_down", "portal", "portal_local", "key", "potion", "gold", "trigger", "player_spawn", "message", SlidingPlates.TRIGGER, EnergySourceCatalog.ENTITY_TYPE]
 static var CHEST_REWARDS: Array = ItemCatalog.list_ids() + ItemCatalog.LEGACY_UNLISTED_EQUIPMENT_IDS
-const CHEST_VARIANT_NAMES := {
-	"chest": "Сундук",
-	"chest_gold": "Сундук с золотом",
-	"jewelry_table": "Стол с украшениями",
-	"weapon_rack": "Стойка с оружием",
-	"armor_rack": "Стойка с доспехами",
-	"alchemy_table": "Алхимический стол"
-}
-const CHEST_VARIANT_PROFILE_IDS := {
-	"chest": "chest",
-	"chest_gold": "coin_purse",
-	"jewelry_table": "jewelry_box",
-	"weapon_rack": "weapon_rack",
-	"armor_rack": "armor_rack",
-	"alchemy_table": "alchemy_table"
-}
 
 var map_id: String = ""
 var display_name: String = "Безымянное подземелье"
@@ -767,14 +751,12 @@ static func chest_is_random(chest: Dictionary) -> bool:
 
 
 static func chest_variant(entity: Dictionary) -> String:
-	if str(entity.get("type", "")) != "chest":
-		return "chest"
-	var variant: String = str(entity.get("properties", {}).get("variant", "chest"))
-	return variant if CHEST_VARIANT_PROFILE_IDS.has(variant) else "chest"
+	var source := DungeonRewardSourceCatalog.for_entity(entity)
+	return source.source_id if source != null and source.entity_type == "chest" else DungeonRewardSourceCatalog.DEFAULT_CONTAINER_ID
 
 
 static func chest_variant_name(variant: String) -> String:
-	return str(CHEST_VARIANT_NAMES.get(variant, CHEST_VARIANT_NAMES["chest"]))
+	return _container_definition(variant).display_name
 
 
 static func chest_profile_id(entity: Dictionary) -> String:
@@ -782,7 +764,14 @@ static func chest_profile_id(entity: Dictionary) -> String:
 
 
 static func chest_variant_profile_id(variant: String) -> String:
-	return str(CHEST_VARIANT_PROFILE_IDS.get(variant, CHEST_VARIANT_PROFILE_IDS["chest"]))
+	return _container_definition(variant).loot_profile_id
+
+
+static func _container_definition(variant: String) -> DungeonRewardSourceDefinition:
+	var source := DungeonRewardSourceCatalog.definition(variant)
+	if source != null and source.entity_type == "chest":
+		return source
+	return DungeonRewardSourceCatalog.definition(DungeonRewardSourceCatalog.DEFAULT_CONTAINER_ID)
 
 
 static func loot_level(entity: Dictionary) -> int:

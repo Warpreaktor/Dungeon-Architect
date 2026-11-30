@@ -11,6 +11,12 @@ var _stages: Array[int] = []
 var _weights_by_stage: Dictionary = {}
 
 
+func accepts_item(item: ItemDefinition) -> bool:
+	return item != null and item.category != ItemDefinition.Category.QUEST \
+		and (allowed_categories.is_empty() or allowed_categories.has(item.category)) \
+		and (allowed_slots.is_empty() or allowed_slots.has(item.equipment_slot))
+
+
 func prepare() -> void:
 	if not _stages.is_empty() or table == null:
 		return
@@ -24,11 +30,7 @@ func prepare() -> void:
 	for raw_id in table.weights:
 		var item_id: String = str(raw_id)
 		var item: ItemDefinition = ItemCatalog.get_item(item_id)
-		if item == null or item.category == ItemDefinition.Category.QUEST or int(table.weights[raw_id]) <= 0:
-			continue
-		if not allowed_categories.is_empty() and not allowed_categories.has(item.category):
-			continue
-		if not allowed_slots.is_empty() and not allowed_slots.has(item.equipment_slot):
+		if not accepts_item(item) or int(table.weights[raw_id]) <= 0:
 			continue
 		eligible[item_id] = table.weights[raw_id]
 	for stage in _stages:

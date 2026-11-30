@@ -49,7 +49,24 @@ func _run() -> void:
 	assert(Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1).encloses(Rect2(Vector2(popup.position), Vector2(popup.size))))
 	assert(popup._preview.size.y >= 200)
 	assert(popup._create.get_global_rect().end.y <= popup.size.y + 1)
-	assert(popup._profile.item_count == DungeonGenerationCatalog.list_ids().size())
+	assert(popup._profile_cards.keys() == DungeonGenerationCatalog.list_ids())
+	assert(popup._profile_cards[DungeonGenerationCatalog.DEFAULT_PROFILE_ID].button_pressed)
+	var thumbnails := {}
+	for id in popup._profile_cards:
+		var card: Button = popup._profile_cards[id]
+		var definition := DungeonGenerationCatalog.definition(id)
+		assert(card.text == definition.display_name and card.icon != null)
+		assert(card.size.y >= 64)
+		var image := card.icon.get_image()
+		var prepared := DungeonGenerationParameters.prepare(Vector2i(image.get_width(), image.get_height()), id, DungeonGenerationPopup.PROFILE_SAMPLE_SEED)
+		var result := DungeonGenerationService.generate(prepared["parameters"])
+		assert(result["ok"])
+		var map: DungeonMap = result["draft"].map_data
+		for y in range(map.height):
+			for x in range(map.width):
+				assert((image.get_pixel(x, y).r > 0.5) == (map.get_terrain(x, y) == "floor"))
+		thumbnails[image.get_data().hex_encode()] = true
+	assert(thumbnails.size() == popup._profile_cards.size())
 	await _wait_for_result(popup)
 	var default_profile := DungeonGenerationCatalog.definition(DungeonGenerationCatalog.DEFAULT_PROFILE_ID)
 	assert(popup._draft != null and not popup._create.disabled)
@@ -63,6 +80,39 @@ func _run() -> void:
 	assert(editor.get("_undo_stack") == undo and editor.get("_redo_stack") == redo)
 	assert(editor.call("_current_map_save_path") == path and FileAccess.get_file_as_string(path) == saved)
 	assert(DirAccess.get_files_at(storage.directory) == files)
+	var first_other_id: String = ""
+	for id in popup._profile_cards:
+		if id != popup._profile_id:
+			first_other_id = id
+			break
+	assert(not first_other_id.is_empty())
+	var selected_card: Button = popup._profile_cards[first_other_id]
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = Vector2(popup.position) + selected_card.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = click.position
+	Input.parse_input_event(motion)
+	await process_frame
+	click.pressed = true
+	Input.parse_input_event(click)
+	await process_frame
+	click.pressed = false
+	Input.parse_input_event(click)
+	await process_frame
+	await _wait_for_result(popup)
+	assert(popup._draft.parameters.to_dict()["profile_id"] == first_other_id)
+	var default_card: Button = popup._profile_cards[DungeonGenerationCatalog.DEFAULT_PROFILE_ID]
+	var touch := InputEventScreenTouch.new()
+	touch.position = Vector2(popup.position) + default_card.get_global_rect().get_center()
+	touch.pressed = true
+	Input.parse_input_event(touch)
+	await process_frame
+	touch.pressed = false
+	Input.parse_input_event(touch)
+	await process_frame
+	await _wait_for_result(popup)
+	assert(popup._draft.parameters.to_dict()["profile_id"] == DungeonGenerationCatalog.DEFAULT_PROFILE_ID)
 	popup._seed.text = "not_a_seed"
 	popup._generate.pressed.emit()
 	assert(popup._thread == null and popup._draft == null and not popup._status.text.is_empty())
@@ -107,18 +157,24 @@ func _run() -> void:
 	popup._generate.pressed.emit()
 	await _wait_for_result(popup)
 	assert(popup._draft.map_data.to_dict() == first)
-	for index in range(popup._profile.item_count):
-		popup._profile.select(index)
-		popup._profile.item_selected.emit(index)
-		assert(popup._draft == null and popup._create.disabled)
-		popup._generate.pressed.emit()
+	for id in popup._profile_cards:
+		var card: Button = popup._profile_cards[id]
+		var changed: bool = id != popup._profile_id
+		card.pressed.emit()
+		if changed:
+			assert(popup._draft == null and popup._create.disabled)
 		await _wait_for_result(popup)
-		assert(popup._draft != null and popup._draft.parameters.to_dict()["profile_id"] == popup._profile.get_item_metadata(index))
-	for index in range(popup._profile.item_count):
-		if popup._profile.get_item_metadata(index) == "catacombs":
-			popup._profile.select(index)
-			popup._profile.item_selected.emit(index)
-			break
+		assert(popup._draft != null and popup._draft.parameters.to_dict()["profile_id"] == id)
+		for other_id in popup._profile_cards:
+			assert(popup._profile_cards[other_id].button_pressed == (id == other_id))
+	var request_before := popup._request_id
+	popup._profile_cards[popup._profile_id].pressed.emit()
+	assert(popup._request_id == request_before)
+	for id in popup._profile_cards:
+		popup._profile_cards[id].pressed.emit()
+	popup._profile_cards[DungeonGenerationCatalog.DEFAULT_PROFILE_ID].pressed.emit()
+	await _wait_for_result(popup)
+	assert(popup._draft.parameters.to_dict()["profile_id"] == DungeonGenerationCatalog.DEFAULT_PROFILE_ID)
 	var profile := DungeonGenerationCatalog.definition("catacombs")
 	var old_count := profile.secret_area_count
 	profile.secret_area_count = 2

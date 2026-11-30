@@ -4,7 +4,12 @@ extends MobileKeyboardPopup
 signal creation_requested(draft: DungeonGenerationDraft)
 signal discard_confirmed(draft: DungeonGenerationDraft)
 
-var _profile: OptionButton
+const PROFILE_SAMPLE_SEED := 42
+const PROFILE_SAMPLE_SIZE := 32
+
+var _profile_id: String
+var _profile_cards: Dictionary = {}
+var _profile_list: GridContainer
 var _width: SpinBox
 var _height: SpinBox
 var _seed: LineEdit
@@ -67,15 +72,34 @@ func _ready() -> void:
 	_fields.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_fields.add_theme_constant_override("separation", 8)
 	_fields_scroll.add_child(_fields)
-	_profile = OptionButton.new()
-	_profile.name = "Profile"
-	_profile.fit_to_longest_item = false
-	_profile.custom_minimum_size = Vector2(150, 40)
+	_profile_list = GridContainer.new()
+	_profile_list.name = "Profiles"
+	_profile_list.columns = 1
+	_profile_list.add_theme_constant_override("h_separation", 6)
+	_profile_list.add_theme_constant_override("v_separation", 6)
+	_add_field(_fields, "Характер", _profile_list)
 	for id in DungeonGenerationCatalog.list_ids():
 		var definition := DungeonGenerationCatalog.definition(id)
-		_profile.add_item(definition.display_name)
-		_profile.set_item_metadata(_profile.item_count - 1, id)
-	_add_field(_fields, "Характер", _profile)
+		var card := Button.new()
+		card.name = id
+		card.text = definition.display_name
+		card.toggle_mode = true
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.expand_icon = true
+		card.add_theme_constant_override("icon_max_width", 60)
+		card.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		card.icon = _profile_thumbnail(id, definition)
+		var selected_style := style.duplicate() as StyleBoxFlat
+		selected_style.bg_color = Color("#29465b")
+		selected_style.border_color = Color("#83c9f0")
+		selected_style.set_border_width_all(2)
+		card.add_theme_stylebox_override("pressed", selected_style)
+		card.add_theme_stylebox_override("hover_pressed", selected_style)
+		card.pressed.connect(_on_profile_selected.bind(id))
+		_profile_list.add_child(card)
+		_profile_cards[id] = card
+	_layout_profile_cards(1)
 	var dimensions := HBoxContainer.new()
 	_fields.add_child(dimensions)
 	_width = _dimension(dimensions, "Width", "Ширина")
@@ -96,7 +120,6 @@ func _ready() -> void:
 	_actual_seed.editable = false
 	_actual_seed.custom_minimum_size = Vector2(190, 40)
 	_add_field(_fields, "Seed карты", _actual_seed)
-	_profile.item_selected.connect(_on_profile_selected)
 	_width.value_changed.connect(_parameters_changed.unbind(1))
 	_width.get_line_edit().text_changed.connect(_parameters_changed.unbind(1))
 	_height.value_changed.connect(_parameters_changed.unbind(1))
@@ -187,10 +210,10 @@ func _button(parent: Container, caption: String, action: Callable) -> Button:
 func open() -> void:
 	_discard()
 	_updating_fields = true
-	for index in range(_profile.item_count):
-		if _profile.get_item_metadata(index) == DungeonGenerationCatalog.DEFAULT_PROFILE_ID:
-			_profile.select(index)
-			break
+	var default_id := DungeonGenerationCatalog.DEFAULT_PROFILE_ID
+	if not _profile_cards.has(default_id):
+		default_id = str(_profile_cards.keys()[0]) if not _profile_cards.is_empty() else ""
+	_select_profile(default_id)
 	var profile := _selected_profile()
 	if profile != null:
 		_update_dimension_limits(profile)
@@ -212,6 +235,7 @@ func open() -> void:
 
 func _update_layout(target: Vector2i) -> void:
 	_main.vertical = target.x < 620 and target.y >= 520
+	_layout_profile_cards(maxi(1, int((target.x - 40) / 140.0)) if _main.vertical else 1)
 	_fields_scroll.custom_minimum_size.y = mini(290, int(target.y * 0.43)) if _main.vertical else 0
 	_actions.vertical = target.x < 510
 	_title.add_theme_font_size_override("font_size", 18 if target.x < 510 else 22)
@@ -242,10 +266,45 @@ func _keyboard_layout_changed(opened: bool) -> void:
 		_preview.fit_to_view.call_deferred()
 
 
-func _selected_profile() -> DungeonGenerationProfile:
-	if _profile.selected < 0:
+func _profile_thumbnail(id: String, profile: DungeonGenerationProfile) -> Texture2D:
+	var sample_size := Vector2i(
+		clampi(profile.default_size.x, profile.minimum_size, maxi(profile.minimum_size, PROFILE_SAMPLE_SIZE)),
+		clampi(profile.default_size.y, profile.minimum_size, maxi(profile.minimum_size, PROFILE_SAMPLE_SIZE)))
+	var prepared := DungeonGenerationParameters.prepare(sample_size, id, PROFILE_SAMPLE_SEED)
+	if not prepared["ok"]:
 		return null
-	return DungeonGenerationCatalog.definition(str(_profile.get_selected_metadata()))
+	var result := DungeonGenerationService.generate(prepared["parameters"])
+	if not result["ok"]:
+		return null
+	var map: DungeonMap = result["draft"].map_data
+	var image := Image.create(map.width, map.height, false, Image.FORMAT_RGB8)
+	image.fill(Color("#17212a"))
+	for y in range(map.height):
+		for x in range(map.width):
+			if map.get_terrain(x, y) == "floor":
+				image.set_pixel(x, y, Color("#d0bf9e"))
+	return ImageTexture.create_from_image(image)
+
+
+func _layout_profile_cards(columns: int) -> void:
+	_profile_list.columns = columns
+	var horizontal := columns > 1
+	for card: Button in _profile_cards.values():
+		card.custom_minimum_size = Vector2(0, 88 if horizontal else 70)
+		card.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if horizontal else HORIZONTAL_ALIGNMENT_LEFT
+		card.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if horizontal else VERTICAL_ALIGNMENT_CENTER
+		card.alignment = HORIZONTAL_ALIGNMENT_CENTER if horizontal else HORIZONTAL_ALIGNMENT_LEFT
+
+
+func _select_profile(id: String) -> void:
+	_profile_id = id
+	for card_id in _profile_cards:
+		var card: Button = _profile_cards[card_id]
+		card.set_pressed_no_signal(card_id == id)
+
+
+func _selected_profile() -> DungeonGenerationProfile:
+	return DungeonGenerationCatalog.definition(_profile_id) if not _profile_id.is_empty() else null
 
 
 func _update_dimension_limits(profile: DungeonGenerationProfile) -> void:
@@ -253,13 +312,23 @@ func _update_dimension_limits(profile: DungeonGenerationProfile) -> void:
 	_height.min_value = profile.minimum_size
 
 
-func _on_profile_selected(_index: int) -> void:
+func _on_profile_selected(id: String) -> void:
+	if not visible or not _profile_cards.has(id):
+		return
+	var changed := id != _profile_id
+	_select_profile(id)
+	if not changed:
+		return
 	var profile := _selected_profile()
 	if profile != null:
 		_updating_fields = true
+		_width.apply()
+		_height.apply()
 		_update_dimension_limits(profile)
+		_width.get_line_edit().text = str(int(_width.value))
+		_height.get_line_edit().text = str(int(_height.value))
 		_updating_fields = false
-	_parameters_changed()
+	_request_generation()
 
 
 func _parameters_changed() -> void:
@@ -295,7 +364,7 @@ func _set_status(message: String) -> void:
 func _request_generation() -> void:
 	if not visible:
 		return
-	if _profile.selected < 0:
+	if _profile_id.is_empty():
 		_set_status("Нет доступных профилей.")
 		return
 	_width.apply()
@@ -307,7 +376,7 @@ func _request_generation() -> void:
 	_discard()
 	var seed_text := _seed.text.strip_edges()
 	var seed_value: Variant = null if seed_text.is_empty() else seed_text
-	var prepared := DungeonGenerationParameters.prepare(Vector2i(int(_width.value), int(_height.value)), str(_profile.get_selected_metadata()), seed_value, _dense.button_pressed)
+	var prepared := DungeonGenerationParameters.prepare(Vector2i(int(_width.value), int(_height.value)), _profile_id, seed_value, _dense.button_pressed)
 	if not prepared["ok"]:
 		_set_generation_error("Недопустимый seed." if prepared["error"] == "invalid_seed" else "Недопустимые параметры генерации.")
 		return
@@ -354,7 +423,7 @@ func _set_generation_error(message: String) -> void:
 
 
 func _update_actions() -> void:
-	_generate.disabled = _profile.item_count == 0
+	_generate.disabled = _profile_cards.is_empty()
 	_create.disabled = _draft == null or not creation_requested.has_connections()
 	_fit.disabled = _draft == null
 

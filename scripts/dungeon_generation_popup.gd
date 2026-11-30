@@ -26,6 +26,9 @@ var _status_overlay: CenterContainer
 var _status: Label
 var _actual_seed: LineEdit
 var _generate: Button
+var _repeat_seed: Button
+var _last_requested_seed: String = ""
+var _creation_in_progress: bool = false
 var _create: Button
 var _fit: Button
 var _draft: DungeonGenerationDraft
@@ -155,6 +158,8 @@ func _ready() -> void:
 	_actual_seed.editable = false
 	_actual_seed.custom_minimum_size = Vector2(190, 40)
 	_add_field(_fields, "Seed карты", _actual_seed)
+	_repeat_seed = _button(_fields, "Применить параметры", _request_generation)
+	_repeat_seed.name = "ApplyGenerationParameters"
 	_width.value_changed.connect(_parameters_changed.unbind(1))
 	_width.get_line_edit().text_changed.connect(_parameters_changed.unbind(1))
 	_height.value_changed.connect(_parameters_changed.unbind(1))
@@ -198,8 +203,9 @@ func _ready() -> void:
 	body.add_child(_actions)
 	_fit = _button(_actions, "Вписать", _preview.fit_to_view)
 	_button(_actions, "Отмена", hide).name = "CancelGeneration"
-	_generate = _button(_actions, "Сгенерировать", _request_generation)
-	_create = _button(_actions, "Создать как новую карту", _request_creation)
+	_generate = _button(_actions, "Другой вариант", _request_another_variant)
+	_generate.name = "AnotherVariant"
+	_create = _button(_actions, "Создать карту", _request_creation)
 	_create.name = "CreateMap"
 	_discard_confirmation = ConfirmationDialog.new()
 	_discard_confirmation.confirmed.connect(_confirm_discard)
@@ -256,7 +262,6 @@ func open() -> void:
 	_seed.clear()
 	_dense.set_pressed_no_signal(false)
 	_updating_fields = false
-	_generate.text = "Сгенерировать"
 	var available := get_tree().root.get_visible_rect().size
 	var target := Vector2i(available * 0.92)
 	_update_layout(target)
@@ -443,7 +448,6 @@ func _parameters_changed() -> void:
 		return
 	_sync_size_cards()
 	_discard()
-	_generate.text = "Сгенерировать"
 
 
 func _discard() -> void:
@@ -469,8 +473,16 @@ func _set_status(message: String) -> void:
 		_resize_status()
 
 
-func _request_generation() -> void:
-	if not visible:
+func _request_another_variant() -> void:
+	if not visible or _creation_in_progress or _discard_confirmation_draft != null:
+		return
+	var previous_input := _seed.text.strip_edges()
+	_seed.clear()
+	_request_generation(true, previous_input)
+
+
+func _request_generation(fresh_seed: bool = false, previous_input: String = "") -> void:
+	if not visible or _creation_in_progress or _discard_confirmation_draft != null:
 		return
 	if _profile_id.is_empty():
 		_set_status("Нет доступных профилей.")
@@ -488,9 +500,19 @@ func _request_generation() -> void:
 	if not prepared["ok"]:
 		_set_generation_error("Недопустимый seed." if prepared["error"] == "invalid_seed" else "Недопустимые параметры генерации.")
 		return
-	_pending = prepared["parameters"]
+	var parameters: DungeonGenerationParameters = prepared["parameters"]
+	var requested_seed: String = parameters.to_dict()["seed"]
+	if fresh_seed:
+		var random_seed := int(requested_seed)
+		for offset in range(3):
+			requested_seed = str(random_seed ^ offset)
+			if requested_seed != _last_requested_seed and requested_seed != previous_input:
+				break
+		if requested_seed != str(random_seed):
+			parameters = DungeonGenerationParameters.prepare(Vector2i(int(_width.value), int(_height.value)), _profile_id, requested_seed, _dense.button_pressed)["parameters"]
+	_last_requested_seed = requested_seed
+	_pending = parameters
 	_set_status("Генерация…")
-	_generate.text = "Сгенерировать ещё"
 	_start_pending()
 
 
@@ -527,19 +549,26 @@ func _process(delta: float) -> void:
 
 func _set_generation_error(message: String) -> void:
 	_set_status(message)
-	_generate.text = "Повторить"
 
 
 func _update_actions() -> void:
-	_generate.disabled = _profile_cards.is_empty()
-	_create.disabled = _draft == null or not creation_requested.has_connections()
+	var creation_pending := _creation_in_progress or _discard_confirmation_draft != null
+	_generate.disabled = _profile_cards.is_empty() or creation_pending
+	_repeat_seed.disabled = _generate.disabled
+	_create.disabled = creation_pending or _draft == null or not creation_requested.has_connections()
 	_fit.disabled = _draft == null
 
 
 func _request_creation() -> void:
+	if not visible or _creation_in_progress or _create.disabled or _discard_confirmation_draft != null:
+		return
 	_apply_dimensions()
-	if visible and _draft != null and not _create.disabled and not _discard_confirmation.visible:
+	if _draft != null and not _create.disabled:
+		_creation_in_progress = true
+		_update_actions()
 		creation_requested.emit(_draft)
+		_creation_in_progress = false
+		_update_actions()
 
 
 func has_draft(draft: DungeonGenerationDraft) -> bool:
@@ -556,17 +585,25 @@ func confirm_discard(template: ConfirmationDialog) -> void:
 	_discard_confirmation.dialog_text = template.dialog_text
 	_discard_confirmation.ok_button_text = template.ok_button_text
 	_discard_confirmation.popup_centered()
+	_update_actions()
 
 
 func _confirm_discard() -> void:
+	if _creation_in_progress:
+		return
 	var draft := _discard_confirmation_draft
-	_cancel_discard()
+	_discard_confirmation_draft = null
 	if has_draft(draft):
+		_creation_in_progress = true
+		_update_actions()
 		discard_confirmed.emit(draft)
+		_creation_in_progress = false
+	_update_actions()
 
 
 func _cancel_discard() -> void:
 	_discard_confirmation_draft = null
+	_update_actions()
 
 
 func _exit_tree() -> void:

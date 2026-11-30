@@ -65,6 +65,7 @@ func _run() -> void:
 	popup._preview.zoom_at(popup._preview.size / 2, 2.0)
 	popup._preview.camera_offset += Vector2(30, 40)
 	popup._create.pressed.emit()
+	popup._create.pressed.emit()
 	await process_frame
 	var first: DungeonMap = editor.map_data
 	assert(first != source and first != draft.map_data and not popup.visible)
@@ -149,10 +150,15 @@ func _run() -> void:
 	popup._create.pressed.emit()
 	await process_frame
 	assert(popup.visible and popup._discard_confirmation.visible and popup._draft == pending)
+	assert(popup._create.disabled and popup._generate.disabled)
+	popup._create.pressed.emit()
+	popup._generate.pressed.emit()
+	assert(popup._draft == pending and popup._discard_confirmation.visible)
 	assert(editor.map_data == second and editor.is_dirty)
 	popup._discard_confirmation.get_cancel_button().pressed.emit()
 	await process_frame
 	assert(popup.visible and not popup._discard_confirmation.visible and popup._draft == pending)
+	assert(not popup._create.disabled and not popup._generate.disabled)
 	assert(editor.map_data == second and editor.is_dirty)
 	blocking_file = FileAccess.open(blocked_directory, FileAccess.WRITE)
 	assert(blocking_file != null)
@@ -199,7 +205,7 @@ func _run() -> void:
 
 func _generate(popup: DungeonGenerationPopup) -> void:
 	popup._seed.text = "42"
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	var deadline := Time.get_ticks_msec() + 20000
 	while popup._thread != null or popup._pending != null:
 		assert(Time.get_ticks_msec() < deadline, "Generation timed out")

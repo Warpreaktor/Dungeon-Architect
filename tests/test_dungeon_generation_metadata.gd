@@ -92,7 +92,7 @@ func _test_editor() -> void:
 	var popup: DungeonGenerationPopup = editor._generation_popup
 	popup._dense.button_pressed = true
 	popup._seed.text = "9007199254740993"
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	var deadline := Time.get_ticks_msec() + 20000
 	while popup._thread != null or popup._pending != null:
 		assert(Time.get_ticks_msec() < deadline)

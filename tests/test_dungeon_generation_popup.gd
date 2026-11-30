@@ -1,6 +1,7 @@
 extends SceneTree
 
 var _requested: DungeonGenerationDraft
+var _popup: DungeonGenerationPopup
 
 
 func _initialize() -> void:
@@ -36,6 +37,7 @@ func _run() -> void:
 	assert(command >= 0)
 	commands.id_pressed.emit(command)
 	var popup: DungeonGenerationPopup = editor.get("_generation_popup")
+	_popup = popup
 	assert(popup.visible)
 	assert(popup._draft == null and popup._create.disabled)
 	assert(popup._status.text == "Генерация…" and popup._status_overlay.visible)
@@ -127,7 +129,7 @@ func _run() -> void:
 	popup._width.value = 28
 	popup._height.value = 36
 	await process_frame
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	await _wait_for_result(popup)
 	assert(Vector2i(popup._draft.map_data.width, popup._draft.map_data.height) == Vector2i(28, 36))
 	for card: Button in popup._size_cards.values():
@@ -175,11 +177,11 @@ func _run() -> void:
 	await _wait_for_result(popup)
 	assert(popup._draft.parameters.to_dict()["profile_id"] == DungeonGenerationCatalog.DEFAULT_PROFILE_ID)
 	popup._seed.text = "not_a_seed"
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	assert(popup._thread == null and popup._draft == null and not popup._status.text.is_empty())
-	assert(popup._status_overlay.visible and not popup._generate.disabled and popup._generate.text == "Повторить")
+	assert(popup._status_overlay.visible and not popup._generate.disabled and popup._generate.text == "Другой вариант")
 	popup._seed.text = "9223372036854775807"
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	assert(popup._thread != null and popup._create.disabled)
 	await _wait_for_result(popup)
 	assert(popup._draft != null and popup._actual_seed.text == "9223372036854775807")
@@ -196,7 +198,7 @@ func _run() -> void:
 	root.size = Vector2i(520, 800)
 	await process_frame
 	await process_frame
-	assert(popup.visible and popup._main.vertical and popup._actions.vertical)
+	assert(popup.visible and popup._main.vertical)
 	assert(Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1).encloses(Rect2(Vector2(popup.position), Vector2(popup.size))))
 	assert(popup._create.get_global_rect().end.y <= popup.size.y + 1)
 	for card: Button in popup._size_cards.values():
@@ -206,19 +208,54 @@ func _run() -> void:
 	root.size = Vector2i(800, 520)
 	await process_frame
 	await process_frame
+	popup._repeat_seed.pressed.emit()
+	await _wait_for_result(popup)
+	assert(popup._draft.map_data.to_dict() == first)
+	assert(popup._generate.text == "Другой вариант" and popup._create.text == "Создать карту")
+	var previous_draft := popup._draft
+	var previous_parameters := previous_draft.parameters.to_dict()
+	var variant_touch := InputEventScreenTouch.new()
+	variant_touch.position = Vector2(popup.position) + popup._generate.get_global_rect().get_center()
+	variant_touch.pressed = true
+	Input.parse_input_event(variant_touch)
+	await process_frame
+	variant_touch.pressed = false
+	Input.parse_input_event(variant_touch)
+	await process_frame
+	assert(popup._seed.text.is_empty() and popup._last_requested_seed != previous_parameters["seed"])
+	var requested_seed := popup._last_requested_seed
+	assert(requested_seed != previous_parameters["seed"])
 	popup._generate.pressed.emit()
+	assert(popup._last_requested_seed != requested_seed)
+	await _wait_for_result(popup)
+	assert(popup._draft != previous_draft and popup._actual_seed.text == popup._last_requested_seed)
+	var new_parameters := popup._draft.parameters.to_dict()
+	new_parameters.erase("seed")
+	previous_parameters.erase("seed")
+	assert(new_parameters == previous_parameters)
+	popup._seed.text = "9223372036854775807"
+	popup._seed.text_submitted.emit(popup._seed.text)
 	await _wait_for_result(popup)
 	assert(popup._draft.map_data.to_dict() == first)
 	assert(not popup._dense.button_pressed)
 	popup._dense.button_pressed = true
 	assert(popup._draft == null and popup._create.disabled)
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	await _wait_for_result(popup)
 	assert(popup._draft != null and popup._draft.parameters.to_dict().has("density"))
 	assert(popup._draft.map_data.to_dict() != first)
+	var dense_parameters := popup._draft.parameters.to_dict()
+	popup._generate.pressed.emit()
+	await _wait_for_result(popup)
+	assert(popup._draft.parameters.to_dict()["seed"] != dense_parameters["seed"])
+	var dense_variant := popup._draft.parameters.to_dict()
+	dense_parameters.erase("seed")
+	dense_variant.erase("seed")
+	assert(dense_variant == dense_parameters and popup._dense.button_pressed)
+	popup._seed.text = "9223372036854775807"
 	popup._dense.button_pressed = false
 	assert(popup._draft == null and popup._create.disabled)
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	await _wait_for_result(popup)
 	assert(popup._draft.map_data.to_dict() == first)
 	for id in popup._profile_cards:
@@ -245,7 +282,7 @@ func _run() -> void:
 	popup._width.value = 12
 	popup._height.value = 12
 	await process_frame
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	profile.secret_area_count = old_count
 	await _wait_for_result(popup)
 	assert(popup._draft == null and popup._create.disabled and not popup._status.text.is_empty())
@@ -266,15 +303,15 @@ func _run() -> void:
 	popup._height.value = 256
 	await process_frame
 	popup._seed.text = "42"
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	assert(popup._thread != null)
 	popup._width.value = 32
 	popup._height.value = 24
 	await process_frame
 	popup._seed.text = "43"
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	popup._seed.text = "44"
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	await _wait_for_result(popup)
 	assert(popup._draft != null and popup._actual_seed.text == "44")
 	assert(popup._draft.map_data.width == 32 and popup._draft.map_data.height == 24, str(popup._draft.parameters.to_dict()))
@@ -283,7 +320,7 @@ func _run() -> void:
 	await process_frame
 	popup._seed.text = "42"
 	var start := Time.get_ticks_msec()
-	popup._generate.pressed.emit()
+	popup._repeat_seed.pressed.emit()
 	await _wait_for_result(popup)
 	assert(popup._draft != null and popup._draft.map_data.width == 256 and popup._draft.map_data.height == 256)
 	var extent := Vector2(popup._draft.map_data.width, popup._draft.map_data.height) * DungeonCanvas.TILE_SIZE * popup._preview.zoom
@@ -320,7 +357,7 @@ func _run() -> void:
 	await _wait_for_result(popup)
 	assert(popup.visible and popup._draft == null and popup._create.disabled)
 	assert(popup._status_overlay.visible and not popup._status.text.is_empty())
-	assert(not popup._generate.disabled and popup._generate.text == "Повторить")
+	assert(not popup._generate.disabled and popup._generate.text == "Другой вариант")
 	popup._generate.pressed.emit()
 	await _wait_for_result(popup)
 	assert(popup._draft != null and not popup._create.disabled and not popup._status_overlay.visible)
@@ -357,7 +394,10 @@ func _wait_for_result(popup: DungeonGenerationPopup) -> void:
 
 
 func _on_creation_requested(draft: DungeonGenerationDraft) -> void:
+	assert(_requested == null)
 	_requested = draft
+	assert(_popup._create.disabled)
+	_popup._create.pressed.emit()
 
 
 

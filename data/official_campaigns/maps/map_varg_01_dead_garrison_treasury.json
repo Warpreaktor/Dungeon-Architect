@@ -1124,7 +1124,7 @@
 			"properties": {},
 			"type": "player_spawn",
 			"x": 16,
-			"y": 17
+			"y": 20
 		},
 		{
 			"id": "ent_dc4cb04b",
@@ -1206,6 +1206,17 @@
 			"type": "chest",
 			"x": 5,
 			"y": 17
+		},
+		{
+			"id": "ent_bba06bcc",
+			"properties": {
+				"lock_id": "unlocked",
+				"secret": true,
+				"secret_difficulty": 7
+			},
+			"type": "door",
+			"x": 14,
+			"y": 19
 		}
 	],
 	"height": 35,

@@ -51,6 +51,11 @@ enum MapMovement { LOCAL, ETHEREAL }
 @export var movement_pause_seconds: Vector2 = Vector2(2.0, 5.0)
 
 
+@export_group("Population")
+@export var population_requires_permission: bool = false
+@export_range(0.0, 100.0, 0.01, "or_greater") var population_weight: float = 1.0
+
+
 func sample_movement_pause(rng: RandomNumberGenerator) -> float:
 	var minimum := maxf(0.0, minf(movement_pause_seconds.x, movement_pause_seconds.y))
 	var maximum := maxf(minimum, maxf(movement_pause_seconds.x, movement_pause_seconds.y))

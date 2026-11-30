@@ -1,0 +1,93 @@
+class_name DungeonPopulationParameters
+extends RefCounted
+
+var _profile_id: String
+var _settings: Dictionary
+
+
+static func prepare(profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFILE_ID, overrides: Dictionary = {}) -> Dictionary:
+	var profile := DungeonPopulationCatalog.definition(profile_id)
+	if profile == null:
+		return {"ok": false, "error": "invalid_profile"}
+	var settings := profile.settings()
+	for key in overrides:
+		if not settings.has(key):
+			return {"ok": false, "error": "unknown_setting"}
+		settings[key] = overrides[key]
+	var error := validate_settings(settings)
+	if not error.is_empty():
+		return {"ok": false, "error": error}
+	var parameters := DungeonPopulationParameters.new()
+	parameters._profile_id = profile_id
+	parameters._settings = _normalize(settings)
+	return {"ok": true, "parameters": parameters}
+
+
+static func validate_settings(settings: Dictionary) -> String:
+	for key in ["density", "group_probability"]:
+		var value: Variant = settings.get(key)
+		if not _number(value) or value < 0.0 or value > 1.0:
+			return "invalid_probability"
+	for key in ["entrance_protection_distance", "encounter_min_distance"]:
+		if not _integer_in_range(settings.get(key), 0, DungeonMap.MAX_SIZE * DungeonMap.MAX_SIZE):
+			return "invalid_distance"
+	if not _integer_in_range(settings.get("max_group_size"), 1, MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS):
+		return "invalid_group_size"
+	var capacity := DungeonMap.MAX_SIZE * DungeonMap.MAX_SIZE
+	if not _integer_in_range(settings.get("max_monsters"), -1, capacity):
+		return "invalid_monster_limit"
+	var weights: Variant = settings.get("monster_weights")
+	if not weights is Dictionary or not _valid_weights(weights):
+		return "invalid_monster_weights"
+	var limits: Variant = settings.get("monster_limits")
+	if not limits is Dictionary:
+		return "invalid_monster_limits"
+	for id in limits:
+		if not id is String or not DungeonPopulationCatalog.is_eligible(id) or not _integer_in_range(limits[id], 0, capacity):
+			return "invalid_monster_limits"
+	return ""
+
+
+static func _valid_weights(weights: Dictionary) -> bool:
+	var total := 0.0
+	for id in weights:
+		if not id is String or not DungeonPopulationCatalog.is_eligible(id):
+			return false
+		if not _number(weights[id]) or weights[id] < 0.0:
+			return false
+		total += float(weights[id])
+	return is_finite(total)
+
+
+static func _number(value: Variant) -> bool:
+	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value))
+
+
+static func _integer_in_range(value: Variant, minimum: int, maximum: int) -> bool:
+	return _number(value) and value >= minimum and value <= maximum and value == floorf(float(value))
+
+
+static func _normalize(settings: Dictionary) -> Dictionary:
+	var normalized := settings.duplicate(true)
+	for key in ["density", "group_probability"]:
+		normalized[key] = float(settings[key])
+	for key in ["entrance_protection_distance", "encounter_min_distance", "max_group_size", "max_monsters"]:
+		normalized[key] = int(settings[key])
+	var weights := {}
+	var ids: Array = settings["monster_weights"].keys()
+	ids.sort()
+	for id in ids:
+		if settings["monster_weights"][id] > 0.0:
+			weights[id] = float(settings["monster_weights"][id])
+	normalized["monster_weights"] = weights
+	var limits := {}
+	ids = settings["monster_limits"].keys()
+	ids.sort()
+	for id in ids:
+		limits[id] = int(settings["monster_limits"][id])
+	normalized["monster_limits"] = limits
+	return normalized
+
+
+func to_dict() -> Dictionary:
+	return {"profile_id": _profile_id, "settings": _settings.duplicate(true)}

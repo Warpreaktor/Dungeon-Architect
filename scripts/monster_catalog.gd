@@ -4,17 +4,7 @@ extends RefCounted
 ## Ресурсы монстров определяют характеристики и иконки, сущности карты хранят ID.
 const MAX_ENCOUNTER_PARTICIPANTS: int = 4
 const DEFAULT_MONSTER_ID := "rabbit_symbiont"
-const DEFINITIONS := {
-	"rabbit_symbiont": preload("res://monsters/rabbit_symbiont.tres"),
-	"hunter": preload("res://monsters/hunter.tres"),
-	"giant_crab": preload("res://monsters/giant_crab.tres"),
-	"lobar": preload("res://monsters/lobar.tres"),
-	"kadavr": preload("res://monsters/kadavr.tres"),
-	"skeleton": preload("res://monsters/skeleton.tres"),
-	"lost_spirit": preload("res://monsters/lost_spirit.tres"),
-	"fallen_hero": preload("res://monsters/fallen_hero.tres"),
-	"rabbit_cadaver": preload("res://monsters/rabbit_cadaver.tres"),
-}
+const DIRECTORY := "res://monsters"
 
 ## Старые карты с прежними видами монстров продолжают загружаться.
 const LEGACY_IDS := {
@@ -25,9 +15,9 @@ const LEGACY_IDS := {
 
 static func list_ids() -> Array[String]:
 	var ids: Array[String] = []
-	for monster_id in DEFINITIONS:
-		ids.append(str(monster_id))
-	ids.sort()
+	for monster_id in ResourceCatalog.list_ids(DIRECTORY):
+		if definition(monster_id) != null:
+			ids.append(monster_id)
 	return ids
 
 
@@ -39,17 +29,22 @@ static func list_placeable_ids() -> Array[String]:
 	return ids
 
 
+static func definition(monster_id: String) -> MonsterDefinition:
+	var monster := ResourceCatalog.load_by_id(DIRECTORY, monster_id) as MonsterDefinition
+	return monster if monster != null and monster.monster_id == monster_id else null
+
+
 static func has(monster_id: String) -> bool:
-	return DEFINITIONS.has(monster_id)
+	return definition(monster_id) != null
 
 
 static func resolve_id(monster_id: String) -> String:
 	var resolved: String = str(LEGACY_IDS.get(monster_id, monster_id))
-	return resolved if DEFINITIONS.has(resolved) else DEFAULT_MONSTER_ID
+	return resolved if has(resolved) else DEFAULT_MONSTER_ID
 
 
 static func get_monster(monster_id: String) -> MonsterDefinition:
-	return DEFINITIONS[resolve_id(monster_id)] as MonsterDefinition
+	return definition(resolve_id(monster_id))
 
 
 static func from_entity(entity: Dictionary) -> MonsterDefinition:
@@ -78,8 +73,8 @@ static func is_bond_companion(monster_id: String) -> bool:
 
 
 static func bond_owner(monster_id: String) -> MonsterDefinition:
-	for definition in DEFINITIONS.values():
-		var monster: MonsterDefinition = definition as MonsterDefinition
+	for id in list_ids():
+		var monster := definition(id)
 		if monster != null and monster.battle_bond != null and monster.battle_bond.companion_monster_id == monster_id:
 			return monster
 	return null

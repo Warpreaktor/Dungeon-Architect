@@ -598,8 +598,8 @@ func _initialize() -> void:
 	assert(decorated_chest_map.message_at(4, 2)["properties"]["target_entity_id"] == decorated_chest_id)
 
 	assert(HeroState.START_HEALTH == 40)
-	assert(MonsterCatalog.DEFINITIONS.size() == MonsterCatalog.list_ids().size())
-	for monster_kind in MonsterCatalog.DEFINITIONS:
+	assert(not MonsterCatalog.list_ids().is_empty())
+	for monster_kind in MonsterCatalog.list_ids():
 		var definition: MonsterDefinition = MonsterCatalog.get_monster(str(monster_kind))
 		assert(definition.monster_id == str(monster_kind))
 		assert(definition.max_health > 0 and definition.strength >= 0 and definition.agility >= 0)

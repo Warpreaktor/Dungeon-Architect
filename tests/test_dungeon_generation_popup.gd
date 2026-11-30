@@ -403,6 +403,8 @@ func _run() -> void:
 	default_profile.default_size = Vector2i(12, 12)
 	default_profile.secret_area_count = 2
 	commands.id_pressed.emit(command)
+	while popup._reopen_pending:
+		await process_frame
 	assert(popup._status_overlay.visible and popup._create.disabled)
 	assert(not popup._advanced.visible and not popup._advanced_toggle.button_pressed)
 	default_profile.default_size = original_default
@@ -423,6 +425,8 @@ func _run() -> void:
 	var timer: Timer = editor.get("_name_autosave_timer")
 	assert(not timer.is_stopped())
 	commands.id_pressed.emit(command)
+	while popup._reopen_pending:
+		await process_frame
 	assert(popup._thread != null and popup._create.disabled)
 	popup.hide()
 	await timer.timeout

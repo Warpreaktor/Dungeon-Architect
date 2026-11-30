@@ -1,4 +1,5 @@
 test_dungeon_generation_acceptance.gd
+test_dungeon_generation_async.gd
 test_dungeon_generation_burrows.gd
 test_dungeon_generation_catacombs.gd
 test_dungeon_generation_creation.gd

@@ -39,6 +39,9 @@ var _create: Button
 var _fit: Button
 var _draft: DungeonGenerationDraft
 var _thread: Thread
+var _cancellation: DungeonGenerationService.Cancellation
+var _last_hidden_frame: int = -1
+var _reopen_pending: bool = false
 var _request_id: int = 0
 var _running_id: int = -1
 var _pending: DungeonGenerationParameters
@@ -243,7 +246,7 @@ func _ready() -> void:
 	_discard_confirmation.confirmed.connect(_confirm_discard)
 	_discard_confirmation.canceled.connect(_cancel_discard)
 	add_child(_discard_confirmation)
-	popup_hide.connect(_discard)
+	popup_hide.connect(_on_popup_hidden)
 	get_tree().root.size_changed.connect(_on_root_resized)
 	size_changed.connect(_on_popup_resized)
 	_update_actions()
@@ -279,7 +282,25 @@ func _button(parent: Container, caption: String, action: Callable) -> Button:
 	return button
 
 
+func _on_popup_hidden() -> void:
+	_last_hidden_frame = Engine.get_process_frames()
+	_discard()
+
+
+func _reopen_after_hide() -> void:
+	await get_tree().process_frame
+	_reopen_pending = false
+	if is_inside_tree() and not visible:
+		open()
+
+
 func open() -> void:
+	if _creation_in_progress or _discard_confirmation_draft != null or visible or _reopen_pending:
+		return
+	if _last_hidden_frame == Engine.get_process_frames():
+		_reopen_pending = true
+		_reopen_after_hide()
+		return
 	_discard()
 	_updating_fields = true
 	var default_id := DungeonGenerationCatalog.DEFAULT_PROFILE_ID
@@ -448,7 +469,7 @@ func _update_dimension_limits(profile: DungeonGenerationProfile) -> void:
 
 
 func _on_profile_selected(id: String) -> void:
-	if not visible or not _profile_cards.has(id):
+	if not visible or _creation_in_progress or _discard_confirmation_draft != null or not _profile_cards.has(id):
 		return
 	var changed := id != _profile_id
 	_select_profile(id)
@@ -513,7 +534,7 @@ func _sync_size_cards() -> void:
 
 
 func _on_size_selected(id: String) -> void:
-	if not visible or not _size_cards.has(id):
+	if not visible or _creation_in_progress or _discard_confirmation_draft != null or not _size_cards.has(id):
 		return
 	var profile := _selected_profile()
 	if profile == null:
@@ -567,6 +588,8 @@ func _discard() -> void:
 	_cancel_discard()
 	_discard_confirmation.hide()
 	_request_id += 1
+	if _cancellation != null:
+		_cancellation.cancel()
 	_pending = null
 	_draft = null
 	_preview.set_preview_map(null)
@@ -637,10 +660,12 @@ func _start_pending() -> void:
 	var parameters := _pending
 	_pending = null
 	_running_id = _request_id
+	_cancellation = DungeonGenerationService.Cancellation.new()
 	_thread = Thread.new()
-	var error := _thread.start(DungeonGenerationService.generate.bind(parameters))
+	var error := _thread.start(DungeonGenerationService.generate.bind(parameters, _cancellation))
 	if error != OK:
 		_thread = null
+		_cancellation = null
 		_set_generation_error("Не удалось запустить генерацию.")
 
 
@@ -650,6 +675,7 @@ func _process(delta: float) -> void:
 		return
 	var result: Dictionary = _thread.wait_to_finish()
 	_thread = null
+	_cancellation = null
 	if visible and _running_id == _request_id:
 		_actual_seed.text = str(result.get("seed", ""))
 		if result["ok"]:
@@ -673,6 +699,14 @@ func _update_actions() -> void:
 	_repeat_seed.disabled = _generate.disabled
 	_copy_seed.disabled = _draft == null or _actual_seed.text.is_empty()
 	_advanced_toggle.disabled = creation_pending
+	for card: Button in _profile_cards.values():
+		card.disabled = creation_pending
+	for card: Button in _size_cards.values():
+		card.disabled = creation_pending
+	_dense.disabled = creation_pending
+	_width.editable = not creation_pending
+	_height.editable = not creation_pending
+	_seed.editable = not creation_pending
 	_create.disabled = creation_pending or _draft == null or not creation_requested.has_connections()
 	_fit.disabled = _draft == null
 
@@ -726,6 +760,9 @@ func _cancel_discard() -> void:
 
 func _exit_tree() -> void:
 	_pending = null
+	if _cancellation != null:
+		_cancellation.cancel()
 	if _thread != null:
 		_thread.wait_to_finish()
 		_thread = null
+	_cancellation = null

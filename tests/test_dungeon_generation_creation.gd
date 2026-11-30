@@ -151,6 +151,13 @@ func _run() -> void:
 	await process_frame
 	assert(popup.visible and popup._discard_confirmation.visible and popup._draft == pending)
 	assert(popup._create.disabled and popup._generate.disabled)
+	for card: Button in popup._profile_cards.values():
+		assert(card.disabled)
+	for card: Button in popup._size_cards.values():
+		assert(card.disabled)
+	assert(not popup._width.editable and not popup._height.editable and not popup._seed.editable and popup._dense.disabled)
+	popup._profile_cards["burrows"].pressed.emit()
+	popup._size_cards["large"].pressed.emit()
 	popup._create.pressed.emit()
 	popup._generate.pressed.emit()
 	assert(popup._draft == pending and popup._discard_confirmation.visible)
@@ -204,6 +211,8 @@ func _run() -> void:
 
 
 func _generate(popup: DungeonGenerationPopup) -> void:
+	while popup._reopen_pending:
+		await process_frame
 	popup._seed.text = "42"
 	popup._repeat_seed.pressed.emit()
 	var deadline := Time.get_ticks_msec() + 20000

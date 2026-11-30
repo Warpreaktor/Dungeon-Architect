@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://buqvt2v64563r"]
 
-[ext_resource type="Texture2D" uid="uid://bnc0a52k4nv23" path="res://assets/characters/rooster/Спрайт-лист воина-петуха_ атака и падение.png" id="1_uta80"]
+[ext_resource type="Texture2D" uid="uid://bnc0a52k4nv23" path="res://assets/characters/rooster/rooster_attack_fall.png" id="1_uta80"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_leldb"]
 atlas = ExtResource("1_uta80")

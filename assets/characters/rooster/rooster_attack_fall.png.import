@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnc0a52k4nv23"
-path="res://.godot/imported/Спрайт-лист воина-петуха_ атака и падение.png-296e3b2271453335fc74d9536f5246d1.ctex"
+path="res://.godot/imported/rooster_attack_fall.png-69b04d7a482bf1cec89b0224810b17f0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/rooster/Спрайт-лист воина-петуха_ атака и падение.png"
-dest_files=["res://.godot/imported/Спрайт-лист воина-петуха_ атака и падение.png-296e3b2271453335fc74d9536f5246d1.ctex"]
+source_file="res://assets/characters/rooster/rooster_attack_fall.png"
+dest_files=["res://.godot/imported/rooster_attack_fall.png-69b04d7a482bf1cec89b0224810b17f0.ctex"]
 
 [params]
 

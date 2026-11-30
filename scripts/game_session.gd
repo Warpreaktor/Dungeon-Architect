@@ -127,8 +127,10 @@ static func start_for(map_ref: DungeonMap, hero_id: String = HeroCatalog.DEFAULT
 	return start_for_party(map_ref, [hero_id], open_map, rng, false, cancellation)
 
 
-static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_map: bool = false, rng: RandomNumberGenerator = null, editor_test: bool = false, cancellation: GenerationCancellation = null) -> GameSession:
+static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_map: bool = false, rng: RandomNumberGenerator = null, editor_test: bool = false, cancellation: GenerationCancellation = null, test_population_seed: Variant = null) -> GameSession:
 	if GenerationCancellation.requested(cancellation):
+		return null
+	if test_population_seed != null and (not editor_test or not test_population_seed is int):
 		return null
 	if hero_ids.is_empty() or hero_ids.size() > MAX_PARTY_SIZE:
 		return null
@@ -165,8 +167,8 @@ static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_m
 		session.trap_random.randomize()
 	else:
 		session.trap_random = rng
-	session._population_run_seed = session.trap_random.seed
-	var population := session._prepare_floor_population(session.map_data, spawn, cancellation)
+	session._population_run_seed = session.trap_random.seed if test_population_seed == null else int(test_population_seed)
+	var population := session._prepare_floor_population(session.map_data, spawn, cancellation, test_population_seed)
 	if population.is_empty() or GenerationCancellation.requested(cancellation):
 		return null
 	session._population_instances_by_floor[session.map_data.map_id] = population
@@ -1606,14 +1608,14 @@ static func _empty_population(floor_map: DungeonMap) -> Dictionary:
 	return {"initialized": true, "instances": {}, "health": {}, "defeated_cells": {}, "cells": {}, "reserved_ids": reserved_ids, "next_serial": 0}
 
 
-func _prepare_floor_population(floor_map: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation) -> Dictionary:
+func _prepare_floor_population(floor_map: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation, seed_override: Variant = null) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return {}
 	var population := _empty_population(floor_map)
 	var configuration := floor_map.random_population_configuration()
 	if not configuration.enabled:
 		return population
-	var floor_seed := ("%d:%s" % [_population_run_seed, floor_map.map_id]).sha256_text().left(15).hex_to_int()
+	var floor_seed := ("%d:%s" % [_population_run_seed, floor_map.map_id]).sha256_text().left(15).hex_to_int() if seed_override == null else int(seed_override)
 	var initial_keys := {}
 	for key_id in LockCatalog.LOCK_IDS:
 		if carried_items.has(key_id):

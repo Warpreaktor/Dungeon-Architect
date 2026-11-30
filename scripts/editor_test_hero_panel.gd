@@ -23,6 +23,7 @@ var _next: Button
 var _page_label: Label
 var _count: Label
 var _party_row: HBoxContainer
+var _population_seed: LineEdit
 var _page := 0
 var _page_capacity := 1
 
@@ -33,7 +34,26 @@ func _ready() -> void:
 	var content := VBoxContainer.new()
 	content.name = "TestProperties"
 	content.add_theme_constant_override("separation", 8)
-	add_child(content)
+	var scroll := ScrollContainer.new()
+	scroll.name = "TestPropertiesScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	add_child(scroll)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(content)
+	var seed_label := Label.new()
+	seed_label.text = "Seed заселения"
+	content.add_child(seed_label)
+	_population_seed = LineEdit.new()
+	_population_seed.name = "PopulationSeed"
+	_population_seed.placeholder_text = "Случайный"
+	_population_seed.clear_button_enabled = true
+	_population_seed.custom_minimum_size.y = 44
+	_population_seed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_population_seed.text_changed.connect(_refresh_seed_validity.unbind(1))
+	content.add_child(_population_seed)
+	content.add_child(HSeparator.new())
 	var toolbar := HBoxContainer.new()
 	content.add_child(toolbar)
 	_catalog_toggle = Button.new()
@@ -104,6 +124,28 @@ func _ready() -> void:
 	_refresh_page()
 	_layout_catalog.call_deferred()
 	_layout_party.call_deferred()
+
+
+func population_seed_text() -> String:
+	return _population_seed.text.strip_edges()
+
+
+func population_seed_valid() -> bool:
+	var value := population_seed_text()
+	return value.is_empty() or ProgressSnapshotCodec.valid_random_integer(value)
+
+
+func focus_population_seed() -> void:
+	_population_seed.grab_focus()
+	_population_seed.select_all()
+	_refresh_seed_validity()
+
+
+func _refresh_seed_validity() -> void:
+	if population_seed_valid():
+		_population_seed.remove_theme_color_override("font_color")
+	else:
+		_population_seed.add_theme_color_override("font_color", Color("#ef7777"))
 
 
 func _make_party_slot(index: int) -> void:

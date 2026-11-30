@@ -3507,6 +3507,17 @@ func _on_developer_loadout_changed(session: GameSession) -> void:
 
 
 func _start_play_mode() -> void:
+	var test_population_seed: Variant = null
+	if not standalone_game:
+		if not _test_hero_panel.population_seed_valid():
+			_open_settings()
+			_settings_tabs.current_tab = _settings_tabs.get_tab_idx_from_control(_test_hero_panel)
+			_test_hero_panel.focus_population_seed()
+			_set_status("Недопустимый seed заселения")
+			return
+		var seed_text := _test_hero_panel.population_seed_text()
+		if not seed_text.is_empty():
+			test_population_seed = int(seed_text)
 	_flush_pending_map_edits()
 	if not standalone_game:
 		var scope: Dictionary = _sliding_plates_scope(map_data, _official_source_path)
@@ -3531,7 +3542,7 @@ func _start_play_mode() -> void:
 		session = _startup_game_session if _startup_game_session != null else GameSession.start_for_party(map_data, _startup_party_ids, false)
 	else:
 		var test_map: DungeonMap = DungeonMap.from_dict(map_data.to_dict().duplicate(true))
-		session = GameSession.start_for_party(test_map, _test_party_ids, false, null, true)
+		session = GameSession.start_for_party(test_map, _test_party_ids, false, null, true, null, test_population_seed)
 	if session == null:
 		_set_status("Нельзя начать игру: на карте нет доступной точки старта героя." if standalone_game else "Нельзя начать тест: поставь на карте точку старта героя.")
 		return

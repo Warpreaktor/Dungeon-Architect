@@ -53,7 +53,7 @@ var entities: Array:
 	get:
 		return _entities.duplicate()
 	set(value):
-		_entities = value.duplicate()
+		_entities = value.filter(func(entity: Dictionary) -> bool: return MonsterPopulationOrigin.of(entity) != MonsterPopulationOrigin.SESSION)
 		_rebuild_entity_index()
 var metadata: Dictionary = {"theme": DEFAULT_THEME}
 var _monster_no_wander_cells: Dictionary = {}
@@ -393,10 +393,8 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity
 			return false
 		if _energy_source_conflict(kind, str(entity["type"])) or entity["type"] == kind or (kind in ["portal", "portal_local", "stairs_down"] and entity["type"] in ["portal", "portal_local", "stairs_down"]):
 			return false
-	if not entity_id.is_empty():
-		for entity in _entities:
-			if str(entity["id"]) == entity_id:
-				return false
+	if not entity_id.is_empty() and has_entity_id(entity_id):
+		return false
 	# На всей карте допускается единственная стартовая позиция героя.
 	if kind == "player_spawn":
 		var spawns: Array = _entities_by_kind.get("player_spawn", [])
@@ -431,7 +429,7 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity
 			monster_id = MonsterCatalog.DEFAULT_MONSTER_ID
 		if MonsterCatalog.is_bond_companion(monster_id):
 			return false
-		properties = {"monster_id": monster_id, "loot_contents": [], "loot_mode": "random"}
+		properties = monster_spawn_properties([monster_id])
 	elif kind == "trap":
 		var trap_id: String = str(options.get("trap_id", TrapCatalog.DEFAULT_TRAP_ID))
 		if not TrapCatalog.has(trap_id):
@@ -448,12 +446,48 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity
 	elif kind == "message":
 		properties = {"text": "", "activation": "enter", "target_entity_id": ""}
 	_append_entity({
-		"id": "ent_%08x" % randi() if entity_id.is_empty() else entity_id,
+		"id": _allocate_entity_id() if entity_id.is_empty() else entity_id,
 		"type": kind,
 		"x": x,
 		"y": y,
 		"properties": properties
 	})
+	return true
+
+
+func has_entity_id(entity_id: String) -> bool:
+	for entity in _entities:
+		if str(entity["id"]) == entity_id:
+			return true
+	return false
+
+
+func _allocate_entity_id() -> String:
+	var serial := randi()
+	var entity_id := "ent_%08x" % serial
+	while has_entity_id(entity_id):
+		serial = (serial + 1) & 0xffffffff
+		entity_id = "ent_%08x" % serial
+	return entity_id
+
+
+static func monster_spawn_properties(party: Array[String], origin: String = MonsterPopulationOrigin.AUTHOR) -> Dictionary:
+	if party.is_empty():
+		return {}
+	var properties := {"monster_id": party[0], "loot_contents": [], "loot_mode": "random"}
+	if party.size() > 1:
+		properties["monster_ids"] = party.slice(1)
+	if origin in [MonsterPopulationOrigin.EDITOR, MonsterPopulationOrigin.SESSION]:
+		properties[MonsterPopulationOrigin.KEY] = origin
+	return properties
+
+
+func place_population_monster(party: Array[String], cell: Vector2i, entity_id: String = "") -> bool:
+	if not entities_at(cell.x, cell.y).is_empty() or not valid_monster_party(party):
+		return false
+	if not place_entity("monster", cell.x, cell.y, {"monster_id": party[0]}, entity_id):
+		return false
+	_entities.back()["properties"] = monster_spawn_properties(party, MonsterPopulationOrigin.EDITOR)
 	return true
 
 
@@ -743,6 +777,7 @@ func set_loot_level(entity_id: String, level: int) -> bool:
 		else:
 			properties["loot_level"] = level
 		entity["properties"] = properties
+		MonsterPopulationOrigin.protect(entity)
 		return true
 	return false
 
@@ -761,6 +796,7 @@ func set_loot_profile(entity_id: String, profile_id: String) -> bool:
 		else:
 			properties["loot_profile_id"] = profile_id
 		entity["properties"] = properties
+		MonsterPopulationOrigin.protect(entity)
 		return true
 	return false
 
@@ -839,6 +875,7 @@ func set_monster_party(entity_id: String, party: Array[String]) -> bool:
 		else:
 			properties.erase("monster_ids")
 		entity["properties"] = properties
+		MonsterPopulationOrigin.protect(entity)
 		return true
 	return false
 
@@ -893,6 +930,7 @@ func set_monster_loot(monster_id: String, contents: Array[String], gold_amount: 
 		if "gold" in normalized:
 			properties["loot_gold_amount"] = int(item_amounts["gold"])
 		entity["properties"] = properties
+		MonsterPopulationOrigin.protect(entity)
 		return true
 	return false
 
@@ -1047,11 +1085,13 @@ func set_message_at(x: int, y: int, text: String) -> bool:
 	# Монстр имеет приоритет: игрок должен прочитать реплику до боя.
 	var activation := "enter"
 	var target_id := ""
+	var target_entity: Dictionary = {}
 	for kind in ["monster", "door", "chest"]:
 		for entity in entities_at(x, y):
 			if str(entity.get("type", "")) == kind:
 				activation = {"monster": "monster_encounter", "door": "door_open", "chest": "chest_open"}[kind]
 				target_id = str(entity.get("id", ""))
+				target_entity = entity
 				break
 		if not target_id.is_empty():
 			break
@@ -1060,10 +1100,12 @@ func set_message_at(x: int, y: int, text: String) -> bool:
 		if existing.get("properties", {}) == data:
 			return false
 		existing["properties"] = data
+		MonsterPopulationOrigin.protect(target_entity)
 		return true
 	if not place_entity("message", x, y):
 		return false
 	message_at(x, y)["properties"] = data
+	MonsterPopulationOrigin.protect(target_entity)
 	return true
 
 
@@ -1119,6 +1161,7 @@ func move_existing(kind: String, entity_id: String, source: Vector2i, target: Ve
 				bound_message = source_message
 	moving["x"] = target.x
 	moving["y"] = target.y
+	MonsterPopulationOrigin.protect(moving)
 	if not bound_message.is_empty():
 		bound_message["x"] = target.x
 		bound_message["y"] = target.y
@@ -1288,6 +1331,8 @@ static func from_dict(value: Variant) -> DungeonMap:
 		elif kind == "door" and properties.get("trap") is Dictionary:
 			TrapCatalog.remove_legacy_overrides(properties["trap"])
 		elif kind == "monster":
+			if MonsterPopulationOrigin.of({"type": kind, "properties": properties}) == MonsterPopulationOrigin.SESSION:
+				return null
 			var party: Array[String] = monster_party_ids({"properties": properties})
 			var primary: MonsterDefinition = MonsterCatalog.get_monster(party[0])
 			if MonsterCatalog.is_exclusive_encounter(primary):

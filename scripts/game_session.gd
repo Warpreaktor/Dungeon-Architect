@@ -90,6 +90,7 @@ var _encounter_monster_origin := Vector2i(-1, -1)
 var _player_step_elapsed: float = 0.0
 var _monster_profiles_by_floor: Dictionary = {}
 var _monster_entities_by_floor: Dictionary = {}
+var _population_instances_by_floor: Dictionary = {}
 var _monster_cells_by_floor: Dictionary = {}
 var _stairs_history: Array[Dictionary] = []
 var _pending_return_exit: Dictionary = {}
@@ -1577,6 +1578,39 @@ func is_visible(x: int, y: int) -> bool:
 
 func is_entity_removed(entity: Dictionary) -> bool:
 	return removed_entities.has(str(entity.get("id", "")))
+
+
+func _stage_population_monster(party_ids: Array[String], cell: Vector2i) -> Dictionary:
+	if map_data == null or not DungeonMap.valid_monster_party(party_ids):
+		return {}
+	if not map_data.contains(cell.x, cell.y) or map_data.get_terrain(cell.x, cell.y) != "floor" or not map_data.entities_at(cell.x, cell.y).is_empty() or map_data.sliding_plates_reserves(cell):
+		return {}
+	var floor: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
+	if floor.is_empty():
+		var reserved_ids := {}
+		for existing in map_data.entities:
+			reserved_ids[str(existing["id"])] = true
+		floor = {"instances": {}, "cells": {}, "reserved_ids": reserved_ids, "next_serial": 0}
+	if floor["cells"].has(cell):
+		return {}
+	var serial: int = floor["next_serial"]
+	var entity_id := "population_session_%d" % serial
+	while floor["reserved_ids"].has(entity_id):
+		serial += 1
+		entity_id = "population_session_%d" % serial
+	var entity := {"id": entity_id, "type": "monster", "x": cell.x, "y": cell.y,
+		"properties": DungeonMap.monster_spawn_properties(party_ids, MonsterPopulationOrigin.SESSION)}
+	floor["instances"][entity_id] = entity
+	floor["cells"][cell] = entity_id
+	floor["reserved_ids"][entity_id] = true
+	floor["next_serial"] = serial + 1
+	_population_instances_by_floor[map_data.map_id] = floor
+	return entity.duplicate(true)
+
+
+func population_instances(floor_id: String) -> Dictionary:
+	var floor: Dictionary = _population_instances_by_floor.get(floor_id, {})
+	return floor.get("instances", {}).duplicate(true)
 
 
 func _ensure_monster_states() -> void:

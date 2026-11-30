@@ -21,8 +21,10 @@ var _certain: Dictionary = {}
 var _mandatory: Dictionary = {}
 var _reserved: Dictionary = {}
 var _occupied: Dictionary = {}
+var _monster_cells: Array[Vector2i] = []
 var _objects: Dictionary = {}
 var _portals: Dictionary = {}
+var _portal_links: Dictionary = {}
 var _stairs: Dictionary = {}
 var _complete := true
 
@@ -70,6 +72,28 @@ func rooms() -> Array:
 
 func is_candidate(cell: Vector2i) -> bool:
 	return bool(_cells.get(cell, {}).get("candidate", false))
+
+
+func monster_cells() -> Array[Vector2i]:
+	return _monster_cells.duplicate()
+
+
+func route_neighbors(cell: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if not _reachable.has(cell):
+		return result
+	for direction: Vector2i in DIRECTIONS:
+		var target := cell + direction
+		if _reachable.has(target):
+			result.append(target)
+	for target: Vector2i in _portal_links.get(cell, []):
+		if _reachable.has(target) and not result.has(target):
+			result.append(target)
+	return result
+
+
+func is_route_terminal(cell: Vector2i) -> bool:
+	return _stairs.has(cell)
 
 
 func _build(map_data: DungeonMap, protection_distance: int, additional_entrances: Array[Vector2i], reserved_cells: Array[Vector2i], initial_keys: Dictionary) -> void:
@@ -134,7 +158,9 @@ func _collect_objects(map_data: DungeonMap, reserved_cells: Array[Vector2i]) -> 
 	for entity in map_data.entities:
 		var cell := Vector2i(int(entity["x"]), int(entity["y"]))
 		_occupied[cell] = true
-		if entity["type"] != "monster":
+		if entity["type"] == "monster":
+			_monster_cells.append(cell)
+		else:
 			_objects[cell] = true
 		if DungeonMap.is_exit(entity) or entity["type"] in ["player_spawn", "door", "portal_local", "trigger", SlidingPlates.TRIGGER] or not DungeonReachability.key_rewards(entity).is_empty():
 			_mandatory[cell] = true
@@ -142,6 +168,11 @@ func _collect_objects(map_data: DungeonMap, reserved_cells: Array[Vector2i]) -> 
 			var destination := map_data.local_portal_destination(str(entity["id"]))
 			if DungeonMap.valid_arrival_cell(map_data, destination):
 				_portals[cell] = destination
+				for endpoint in [cell, destination]:
+					if not _portal_links.has(endpoint):
+						_portal_links[endpoint] = []
+				_portal_links[cell].append(destination)
+				_portal_links[destination].append(cell)
 				_reserved[destination] = true
 		if entity["type"] == "stairs_down":
 			_stairs[cell] = true

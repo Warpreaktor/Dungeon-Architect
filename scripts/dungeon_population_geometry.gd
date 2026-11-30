@@ -16,6 +16,7 @@ var _area_cells: Array[Vector2i] = []
 var _candidates: Array[Vector2i] = []
 var _entrances: Array[Vector2i] = []
 var _distances: Dictionary = {}
+var _max_distance := 0
 var _reachable: Dictionary = {}
 var _certain: Dictionary = {}
 var _mandatory: Dictionary = {}
@@ -66,6 +67,10 @@ func area_cells() -> Array[Vector2i]:
 
 func candidates() -> Array[Vector2i]:
 	return _candidates.duplicate()
+
+
+func depth_at(cell: Vector2i) -> float:
+	return DungeonProgression.normalized_depth(int(_distances.get(cell, -1)), _max_distance)
 
 
 func cell_info(cell: Vector2i) -> Dictionary:
@@ -166,6 +171,7 @@ func _build(map_data: DungeonMap, protection_distance: int, additional_entrances
 			return
 		var info: Dictionary = _cells[cell]
 		var distance: int = _distances.get(cell, -1)
+		_max_distance = maxi(_max_distance, distance)
 		var protected_entry := distance >= 0 and distance <= protection_distance
 		var mandatory_route := protected_routes.has(cell)
 		var reachable := _reachable.has(cell)

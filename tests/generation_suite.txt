@@ -36,3 +36,5 @@ test_dungeon_progression.gd
 test_dungeon_route_difficulty.gd
 
 test_dungeon_spatial_distribution.gd
+
+test_dungeon_population_distribution.gd

@@ -9,18 +9,28 @@ var _total_weight := 0.0
 
 
 static func analyze(progression: DungeonProgression, profile: DungeonDistributionProfile, candidates: Array[Vector2i], cancellation: GenerationCancellation = null) -> DungeonSpatialDistribution:
+	if progression == null or not progression.is_complete():
+		return DungeonSpatialDistribution.new()
+	return analyze_depths(profile, candidates, progression.depth_at, cancellation)
+
+
+static func analyze_depths(profile: DungeonDistributionProfile, candidates: Array[Vector2i], depth_at: Callable, cancellation: GenerationCancellation = null, weight_multipliers: Dictionary = {}) -> DungeonSpatialDistribution:
 	var result := DungeonSpatialDistribution.new()
-	if progression == null or not progression.is_complete() or profile == null or not profile.validation_error().is_empty() or GenerationCancellation.requested(cancellation):
+	if not depth_at.is_valid() or profile == null or not profile.validation_error().is_empty() or GenerationCancellation.requested(cancellation):
 		return result
 	for cell in candidates:
 		if GenerationCancellation.requested(cancellation):
 			return DungeonSpatialDistribution.new()
-		if result._weights.has(cell) or not progression.is_reachable(cell):
+		if result._weights.has(cell):
 			continue
-		var depth := progression.depth_at(cell)
-		var weight := profile.quantity_weight(depth)
+		var depth := float(depth_at.call(cell))
+		if depth == -1.0:
+			continue
+		if not is_finite(depth) or depth < 0.0 or depth > 1.0:
+			return DungeonSpatialDistribution.new()
+		var weight := profile.quantity_weight(depth) * float(weight_multipliers.get(cell, 1.0))
 		var quality := profile.quality_ceiling(depth)
-		if not is_finite(weight) or not is_finite(quality):
+		if not is_finite(weight) or weight < 0.0 or not is_finite(quality):
 			return DungeonSpatialDistribution.new()
 		result._cells.append(cell)
 		result._weights[cell] = weight

@@ -5,6 +5,7 @@ signal configuration_applied(enabled: bool, parameters: DungeonPopulationParamet
 
 var _enabled: CheckBox
 var _profile: OptionButton
+var _distribution: OptionButton
 var _advanced: Button
 var _form: DungeonPopulationSettingsForm
 var _apply_button: Button
@@ -31,6 +32,12 @@ func _ready() -> void:
 		_profile.set_item_metadata(_profile.item_count - 1, id)
 	_profile.item_selected.connect(_on_profile_selected)
 	add_child(_profile)
+	var distribution_label := Label.new()
+	distribution_label.text = "Распределение"
+	add_child(distribution_label)
+	_distribution = DungeonPopulationSettingsForm.distribution_option()
+	_distribution.item_selected.connect(_on_settings_changed.unbind(1))
+	add_child(_distribution)
 	_advanced = Button.new()
 	_advanced.text = "Параметры заселения"
 	_advanced.toggle_mode = true
@@ -71,10 +78,11 @@ func show_configuration(configuration: DungeonPopulationConfiguration) -> void:
 			_profile.select(index)
 			break
 	_form.load_settings(value["settings"])
+	DungeonPopulationSettingsForm.select_distribution(_distribution, value["settings"]["distribution_id"])
 
 
 func _on_profile_selected(index: int) -> void:
-	var prepared := DungeonPopulationParameters.prepare(_profile.get_item_metadata(index))
+	var prepared := DungeonPopulationParameters.prepare(_profile.get_item_metadata(index), {"distribution_id": DungeonPopulationSettingsForm.distribution_id(_distribution)})
 	if not prepared["ok"]:
 		_parameters = null
 		_apply_button.disabled = true
@@ -101,6 +109,7 @@ func _apply() -> void:
 		return
 	if _settings_changed:
 		var settings := _form.collect_settings()
+		settings["distribution_id"] = DungeonPopulationSettingsForm.distribution_id(_distribution)
 		var prepared := DungeonPopulationParameters.prepare(_profile.get_item_metadata(_profile.selected), settings)
 		if not prepared["ok"]:
 			_error.show()

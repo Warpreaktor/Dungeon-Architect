@@ -24,14 +24,10 @@ static func place(budget: Dictionary, parameters: DungeonPopulationParameters, s
 	var distances := {}
 	if remaining > 0:
 		update_distances(geometry, existing, minimum_distance, distances, cancellation)
-	var candidates := geometry.candidates()
-	for index in range(candidates.size() - 1, 0, -1):
-		if index % 256 == 0 and GenerationCancellation.requested(cancellation):
-			return {"ok": false, "error": "cancelled"}
-		var other := rng.randi_range(0, index)
-		var cell := candidates[index]
-		candidates[index] = candidates[other]
-		candidates[other] = cell
+	var distribution := budget.get("distribution") as DungeonPopulationDistribution
+	if distribution == null or not distribution.is_complete():
+		return {"ok": false, "error": "invalid_distribution"}
+	var candidates := distribution.ordered_cells(rng.randi(), cancellation)
 	for cell in candidates:
 		if GenerationCancellation.requested(cancellation):
 			return {"ok": false, "error": "cancelled"}
@@ -41,11 +37,12 @@ static func place(budget: Dictionary, parameters: DungeonPopulationParameters, s
 			continue
 		var info := geometry.cell_info(cell)
 		var kind: String = info["kind"]
-		var group_limit := mini(remaining, int(settings["max_group_size"]))
+		var quality := distribution.quality_at(cell)
+		var group_limit := mini(remaining, distribution.group_limit_at(cell, int(settings["max_group_size"])))
 		var requested := 1
-		if supports_group_at(geometry, cell) and group_limit > 1 and rng.randf() < float(settings["group_probability"]):
+		if supports_group_at(geometry, cell) and group_limit > 1 and rng.randf() < float(settings["group_probability"]) * quality:
 			requested = rng.randi_range(2, group_limit)
-		var party := selector.draw_encounter(kind, requested)
+		var party := selector.draw_encounter(kind, requested, quality)
 		if party.is_empty():
 			continue
 		encounters.append({"cell": cell, "party": party})

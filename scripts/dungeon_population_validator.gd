@@ -11,6 +11,8 @@ static func validate(budget: Dictionary, parameters: DungeonPopulationParameters
 	var settings: Dictionary = parameters.to_dict().get("settings", {})
 	if geometry == null or not geometry.is_complete() or settings.is_empty():
 		return failure("invalid_input")
+	if draft.get("distribution_id") != settings["distribution_id"]:
+		return failure("invalid_distribution")
 	if draft.get("planned_count") != budget["new_count"] or draft.get("retained_count") != budget["retained_count"] or draft.get("replace_ids") != budget["replace_ids"]:
 		return failure("invalid_budget")
 	var encounters: Variant = draft.get("encounters")
@@ -18,6 +20,9 @@ static func validate(budget: Dictionary, parameters: DungeonPopulationParameters
 		return failure("invalid_encounters")
 	if encounters.size() > int(budget["new_encounters"]):
 		return failure("exceeded_encounter_budget")
+	var distribution := budget.get("distribution") as DungeonPopulationDistribution
+	if distribution == null or not distribution.is_complete():
+		return failure("invalid_distribution")
 	var selector := DungeonPopulationSpeciesSelector.create(parameters, 0, budget["retained_by_type"])
 	var occupied := {}
 	var distances := {}
@@ -39,10 +44,10 @@ static func validate(budget: Dictionary, parameters: DungeonPopulationParameters
 		if not id is String or id.is_empty() or ids.has(id):
 			return failure("duplicate_or_invalid_id", index)
 		var cell: Variant = encounter.get("cell")
-		if not cell is Vector2i or not DungeonPopulationPlacement.can_place(geometry, cell, occupied, distances):
+		if not cell is Vector2i or not DungeonPopulationPlacement.can_place(geometry, cell, occupied, distances) or distribution.quality_at(cell) < 0.0:
 			return failure("invalid_position", index)
 		var raw_party: Variant = encounter.get("party")
-		if not raw_party is Array or raw_party.is_empty() or raw_party.size() > int(settings["max_group_size"]):
+		if not raw_party is Array or raw_party.is_empty() or raw_party.size() > distribution.group_limit_at(cell, int(settings["max_group_size"])):
 			return failure("invalid_party", index)
 		if raw_party.size() > 1 and not DungeonPopulationPlacement.supports_group_at(geometry, cell):
 			return failure("invalid_group_position", index)

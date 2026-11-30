@@ -4,6 +4,7 @@ extends Resource
 @export var profile_id: String
 @export var display_name: String
 @export var sort_order: int = 0
+@export var distribution_id: String = DungeonDistributionCatalog.DEFAULT_PROFILE_ID
 @export_range(0.0, 1.0, 0.001) var density: float = 0.0
 @export_range(-1.0, 1.0, 0.001) var encounter_density: float = -1.0
 @export_range(0.0, 1.0, 0.001) var room_area_weight: float = 1.0
@@ -26,6 +27,7 @@ func settings() -> Dictionary:
 	var weights := DungeonPopulationCatalog.default_monster_weights()
 	weights.merge(monster_weight_overrides, true)
 	return {
+		"distribution_id": distribution_id,
 		"density": density,
 		"encounter_density": encounter_density,
 		"room_area_weight": room_area_weight,

@@ -12,6 +12,30 @@ var _loading := false
 var _encounter_limit: CheckBox
 
 
+static func distribution_option() -> OptionButton:
+	var option := OptionButton.new()
+	option.name = "PopulationDistribution"
+	option.custom_minimum_size.y = TOUCH_HEIGHT
+	option.fit_to_longest_item = false
+	option.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	for id in DungeonDistributionCatalog.list_ids():
+		option.add_item(DungeonDistributionCatalog.definition(id).display_name)
+		option.set_item_metadata(option.item_count - 1, id)
+	return option
+
+
+static func select_distribution(option: OptionButton, id: String) -> void:
+	for index in range(option.item_count):
+		if option.get_item_metadata(index) == id:
+			option.select(index)
+			return
+	option.select(-1)
+
+
+static func distribution_id(option: OptionButton) -> String:
+	return str(option.get_item_metadata(option.selected)) if option.selected >= 0 else ""
+
+
 func _ready() -> void:
 	_add_setting("density", "Плотность монстров", 0, 1, 0.001)
 	_encounter_limit = CheckBox.new()

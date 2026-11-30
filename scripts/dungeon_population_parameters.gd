@@ -24,6 +24,9 @@ static func prepare(profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFIL
 
 
 static func validate_settings(settings: Dictionary) -> String:
+	var distribution_id: Variant = settings.get("distribution_id")
+	if not distribution_id is String or DungeonDistributionCatalog.definition(distribution_id) == null:
+		return "invalid_distribution"
 	for key in ["density", "group_probability", "room_area_weight"]:
 		var value: Variant = settings.get(key)
 		if not _number(value) or value < 0.0 or value > 1.0:
@@ -100,7 +103,7 @@ static func restore(value: Variant) -> Dictionary:
 	if not value is Dictionary or value.size() != 2 or not value.get("profile_id") is String or not value.get("settings") is Dictionary:
 		return {"ok": false, "error": "invalid_population_parameters"}
 	var settings: Dictionary = value["settings"].duplicate(true)
-	settings.merge({"encounter_density": -1.0, "room_area_weight": 1.0})
+	settings.merge({"encounter_density": -1.0, "room_area_weight": 1.0, "distribution_id": DungeonDistributionCatalog.DEFAULT_PROFILE_ID})
 	var error := validate_settings(settings)
 	if not error.is_empty():
 		return {"ok": false, "error": error}

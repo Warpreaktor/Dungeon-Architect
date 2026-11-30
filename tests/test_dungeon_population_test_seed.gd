@@ -128,7 +128,7 @@ func _map(id: String, enabled: bool = true) -> DungeonMap:
 	assert(dungeon.place_entity("player_spawn", 1, 1, {}, "entry"))
 	assert(dungeon.place_entity("monster", 5, 5, {"monster_id": "skeleton"}, "manual"))
 	assert(dungeon.place_entity("stairs_down", 17, 17, {}, "exit"))
-	var prepared := DungeonPopulationParameters.prepare("inferno", {"max_monsters": 12, "monster_weights": {"hunter": 1.0}})
+	var prepared := DungeonPopulationParameters.prepare("inferno", {"distribution_id": "progressive", "max_monsters": 12, "monster_weights": {"hunter": 1.0}})
 	assert(prepared["ok"])
 	assert(dungeon.set_random_population_configuration(enabled, prepared["parameters"]))
 	return dungeon

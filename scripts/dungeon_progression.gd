@@ -64,9 +64,11 @@ func distance_at(cell: Vector2i) -> int:
 
 
 func depth_at(cell: Vector2i) -> float:
-	if not is_reachable(cell):
-		return -1.0
-	return float(distance_at(cell)) / float(maxi(1, _max_distance))
+	return normalized_depth(distance_at(cell), _max_distance)
+
+
+static func normalized_depth(distance: int, maximum: int) -> float:
+	return float(distance) / float(maxi(1, maximum)) if distance >= 0 else -1.0
 
 
 func cells_at_depth(minimum_depth: float) -> Array[Vector2i]:

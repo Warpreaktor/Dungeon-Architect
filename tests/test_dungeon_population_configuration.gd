@@ -23,7 +23,7 @@ func _test_model() -> void:
 	var restored := DungeonMap.from_dict(legacy)
 	assert(restored != null and not restored.random_population_configuration().enabled)
 	assert(restored.to_dict() == legacy and not restored.metadata.has(KEY))
-	var prepared := DungeonPopulationParameters.prepare("inferno", {"density": 0.123456789012345, "monster_weights": {"skeleton": 3.123456789012345, "kadavr": 1.0}, "monster_limits": {"skeleton": 4, "kadavr": 1}, "max_monsters": 9})
+	var prepared := DungeonPopulationParameters.prepare("inferno", {"distribution_id": "progressive", "density": 0.123456789012345, "monster_weights": {"skeleton": 3.123456789012345, "kadavr": 1.0}, "monster_limits": {"skeleton": 4, "kadavr": 1}, "max_monsters": 9})
 	var parameters: DungeonPopulationParameters = prepared["parameters"]
 	assert(source.set_random_population_configuration(true, parameters))
 	assert(not source.set_random_population_configuration(true, parameters))
@@ -40,16 +40,18 @@ func _test_model() -> void:
 	var old_raw := raw.duplicate(true)
 	old_raw["metadata"][KEY]["parameters"]["settings"].erase("encounter_density")
 	old_raw["metadata"][KEY]["parameters"]["settings"].erase("room_area_weight")
+	old_raw["metadata"][KEY]["parameters"]["settings"].erase("distribution_id")
 	var old_map := DungeonMap.from_dict(old_raw)
 	var old_configuration := old_map.random_population_configuration()
 	assert(old_configuration.enabled and old_map.to_dict() == old_raw)
 	assert(old_configuration.parameters.to_dict()["settings"]["encounter_density"] == -1.0)
+	assert(old_configuration.parameters.to_dict()["settings"]["distribution_id"] == DungeonDistributionCatalog.DEFAULT_PROFILE_ID)
 	assert(old_configuration.parameters.to_dict()["settings"]["density"] == parameters.to_dict()["settings"]["density"])
 	assert(source.set_random_population_configuration(false, parameters))
 	assert(not source.random_population_configuration().enabled and source.random_population_configuration().parameters.to_dict() == parameters.to_dict())
 	assert(source.set_random_population_configuration(true, source.random_population_configuration().parameters))
 	var bad_parameters: Array = [null, [], {}, {"profile_id": "unknown", "settings": parameters.to_dict()["settings"]}, {"profile_id": "inferno", "settings": {}}, {"profile_id": "inferno", "settings": parameters.to_dict()["settings"], "seed": "42"}]
-	for key in ["density", "max_group_size", "monster_weights", "monster_limits"]:
+	for key in ["distribution_id", "density", "max_group_size", "monster_weights", "monster_limits"]:
 		var invalid := parameters.to_dict()
 		invalid["settings"][key] = null
 		bad_parameters.append(invalid)
@@ -101,6 +103,10 @@ func _test_editor() -> void:
 		panel._profile.item_selected.emit(index)
 		assert(panel._parameters.to_dict() == DungeonPopulationParameters.prepare(panel._profile.get_item_metadata(index))["parameters"].to_dict())
 	panel._enabled.button_pressed = true
+	DungeonPopulationSettingsForm.select_distribution(panel._distribution, "progressive")
+	panel._distribution.item_selected.emit(panel._distribution.selected)
+	panel._profile.item_selected.emit(panel._profile.selected)
+	assert(panel._parameters.to_dict()["settings"]["distribution_id"] == "progressive")
 	panel._advanced.button_pressed = true
 	assert(panel._form.visible)
 	panel._form._fields["max_monsters"].value = 7
@@ -127,6 +133,7 @@ func _test_editor() -> void:
 	panel._apply_button.pressed.emit()
 	var applied := source.random_population_configuration()
 	assert(applied.enabled and applied.parameters.to_dict()["settings"]["max_monsters"] == 7)
+	assert(applied.parameters.to_dict()["settings"]["distribution_id"] == "progressive")
 	assert(is_equal_approx(applied.parameters.to_dict()["settings"]["encounter_density"], 0.05))
 	assert(is_equal_approx(applied.parameters.to_dict()["settings"]["room_area_weight"], 0.75))
 	assert(applied.parameters.to_dict()["settings"]["monster_weights"] == {"skeleton": 2.5, "kadavr": 1.0})
@@ -144,6 +151,7 @@ func _test_editor() -> void:
 	assert(reloaded != source and reloaded.random_population_configuration().parameters.to_dict() == applied.parameters.to_dict())
 	editor._open_settings()
 	assert(panel._enabled.button_pressed and panel._parameters.to_dict() == applied.parameters.to_dict())
+	assert(DungeonPopulationSettingsForm.distribution_id(panel._distribution) == "progressive")
 	panel._enabled.button_pressed = false
 	panel._apply_button.pressed.emit()
 	assert(not reloaded.random_population_configuration().enabled and reloaded.random_population_configuration().parameters.to_dict() == applied.parameters.to_dict())

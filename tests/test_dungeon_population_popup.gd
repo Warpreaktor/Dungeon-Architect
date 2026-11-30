@@ -67,6 +67,13 @@ func _run() -> void:
 	popup._seed.text = "42"
 	popup._request_generation()
 	await _wait(popup)
+	var uniform := popup._draft.duplicate(true)
+	DungeonPopulationSettingsForm.select_distribution(popup._distribution, "progressive")
+	popup._distribution.item_selected.emit(popup._distribution.selected)
+	assert(popup._confirm.disabled and popup._draft.is_empty())
+	await _wait(popup)
+	assert(popup._parameters.to_dict()["settings"]["distribution_id"] == "progressive")
+	assert(popup._draft != uniform)
 	var fixed := popup._draft.duplicate(true)
 	popup._repeat_seed()
 	await _wait(popup)

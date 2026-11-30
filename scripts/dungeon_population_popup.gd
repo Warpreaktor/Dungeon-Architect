@@ -12,6 +12,7 @@ var _profile_id := ""
 var _profiles: Dictionary = {}
 var _profile_grid: GridContainer
 var _mode: OptionButton
+var _distribution: OptionButton
 var _advanced_toggle: Button
 var _settings_form: DungeonPopulationSettingsForm
 var _advanced: VBoxContainer
@@ -89,6 +90,9 @@ func _ready() -> void:
 		var button := _button(_profile_grid, profile.display_name, _select_profile.bind(id))
 		button.toggle_mode = true
 		_profiles[id] = button
+	_distribution = DungeonPopulationSettingsForm.distribution_option()
+	_add_field(fields, "Распределение", _distribution)
+	_distribution.item_selected.connect(_on_distribution_selected)
 	_mode = OptionButton.new()
 	_mode.custom_minimum_size.y = TOUCH_HEIGHT
 	_mode.add_item("Дополнить", 0)
@@ -183,6 +187,7 @@ func open(source: DungeonMap, source_is_current: Callable) -> void:
 	_seed.clear()
 	_actual_seed.clear()
 	_mode.select(0)
+	DungeonPopulationSettingsForm.select_distribution(_distribution, DungeonDistributionCatalog.DEFAULT_PROFILE_ID)
 	_advanced_toggle.set_pressed_no_signal(false)
 	_advanced.hide()
 	_scroll.scroll_vertical = 0
@@ -217,6 +222,10 @@ func _select_profile(id: String) -> void:
 		_profiles[id].set_pressed_no_signal(true)
 		return
 	_load_profile(id)
+	_request_generation()
+
+
+func _on_distribution_selected(_index: int) -> void:
 	_request_generation()
 
 
@@ -281,7 +290,9 @@ func _keyboard_layout_changed(opened: bool) -> void:
 
 
 func _collect_settings() -> Dictionary:
-	return _settings_form.collect_settings()
+	var settings := _settings_form.collect_settings()
+	settings["distribution_id"] = DungeonPopulationSettingsForm.distribution_id(_distribution)
+	return settings
 
 
 func _invalidate() -> void:
@@ -359,6 +370,8 @@ func _start_pending() -> void:
 	_parameters = request["parameters"]
 	_replace_editor = request["replace"]
 	_cancellation = GenerationCancellation.new()
+	ResourceCatalog.warm(AbilityCatalog.ABILITY_DIRECTORY)
+	ItemCatalog.prepare()
 	_thread = Thread.new()
 	var entrances: Array[Vector2i] = []
 	var reserved: Array[Vector2i] = []

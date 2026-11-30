@@ -17,3 +17,6 @@ display_name = "Прогрессивное"
 sort_order = 1
 quantity_curve = SubResource("Curve_quantity")
 quality_curve = SubResource("Curve_quality")
+difficulty_influence = 0.35
+population_quiet_depth = 0.12
+population_reward_affinity = 0.5

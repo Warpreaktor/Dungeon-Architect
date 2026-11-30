@@ -1,7 +1,7 @@
 class_name DungeonPopulationService
 extends RefCounted
 
-const ALGORITHM_VERSION := 4
+const ALGORITHM_VERSION := 5
 
 
 static func generate(map_snapshot: DungeonMap, parameters: DungeonPopulationParameters, seed_value: int, replace_editor: bool = false, additional_entrances: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], initial_keys: Dictionary = {}, cancellation: GenerationCancellation = null) -> Dictionary:
@@ -27,6 +27,7 @@ static func generate(map_snapshot: DungeonMap, parameters: DungeonPopulationPara
 		serial += 1
 	var draft := {
 		"algorithm_version": ALGORITHM_VERSION,
+		"distribution_id": parameters.to_dict()["settings"]["distribution_id"],
 		"seed": seed_value,
 		"encounters": encounters,
 		"replace_ids": budget["replace_ids"],

@@ -49,7 +49,10 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 	var max_monsters: int = settings["max_monsters"]
 	if max_monsters >= 0:
 		target = mini(target, max_monsters)
-	var candidates := geometry.candidates()
+	var distribution := DungeonPopulationDistribution.analyze(snapshot, geometry, settings, initial_keys, cancellation)
+	if not distribution.is_complete():
+		return {"ok": false, "error": "cancelled" if GenerationCancellation.requested(cancellation) else "incomplete_distribution"}
+	var candidates := distribution.cells()
 	var group_size := maxi(1, int(settings["max_group_size"])) if settings["group_probability"] > 0.0 else 1
 	var slots_by_kind := {}
 	var group_slots := 0
@@ -71,6 +74,7 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 	return {
 		"ok": true,
 		"geometry": geometry,
+		"distribution": distribution,
 		"area_count": area_count,
 		"route_cells": route_cells,
 		"room_cells": room_cells,

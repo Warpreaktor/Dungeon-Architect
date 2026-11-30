@@ -157,6 +157,19 @@ func _build(entry_cells: Array[Vector2i]) -> void:
 	_complete = not GenerationCancellation.requested(_cancellation)
 
 
+static func species_difficulties(ids: Array, rules: DungeonRouteDifficultyRules = RULES) -> Dictionary:
+	var evaluator := DungeonRouteDifficulty.new()
+	evaluator._rules = rules
+	var result := {}
+	for id: String in ids:
+		var definition := MonsterCatalog.definition(id)
+		if definition == null:
+			continue
+		var members: Array[MonsterDefinition] = [definition]
+		result[id] = evaluator._party_difficulty(members)
+	return result
+
+
 func _collect_cost(entity: Dictionary) -> void:
 	var cell := Vector2i(int(entity["x"]), int(entity["y"]))
 	var cost := 0
@@ -165,8 +178,7 @@ func _collect_cost(entity: Dictionary) -> void:
 		var definitions: Array[MonsterDefinition] = []
 		for member_id in DungeonMap.monster_party_ids(entity):
 			definitions.append(MonsterCatalog.get_monster(member_id))
-		for member in BattleState.encounter_members(definitions):
-			cost += _species_difficulty(member)
+		cost += _party_difficulty(definitions)
 		_encounters[str(entity["id"])] = {"cell": cell, "difficulty": cost}
 		_encounter_cells[cell] = int(_encounter_cells.get(cell, 0)) + 1
 	if kind == "door":
@@ -184,6 +196,13 @@ func _collect_cost(entity: Dictionary) -> void:
 		cost += maxi(trap.avoidance_difficulty, trap.disarm_difficulty) * _rules.trap_check_weight
 	if cost > 0:
 		_cell_costs[cell] = int(_cell_costs.get(cell, 0)) + cost
+
+
+func _party_difficulty(definitions: Array[MonsterDefinition]) -> int:
+	var cost := 0
+	for member in BattleState.encounter_members(definitions):
+		cost += _species_difficulty(member)
+	return cost
 
 
 func _species_difficulty(definition: MonsterDefinition) -> int:

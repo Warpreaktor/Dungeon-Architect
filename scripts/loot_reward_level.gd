@@ -5,8 +5,13 @@ extends Resource
 @export_range(1.0, 10.0, 0.1) var stack_quantity_multiplier: float = 1.0
 
 
-func stage_for(table: WeightedLootTable, victories: int, depth: int) -> int:
+func stage_for(table: WeightedLootTable, victories: int, depth: int, spatial_depth: float = -1.0) -> int:
 	var stage: int = table.stage_for_progress(victories, depth) if table != null else 0
+	if table != null and spatial_depth >= 0.0:
+		var floor_stage := table.stage_for_progress(0, depth)
+		var span := maxi(0, table.maximum_stage() - floor_stage)
+		var victory_progress := clampf(float(stage - floor_stage) / maxi(1, span), 0.0, 1.0)
+		stage = floor_stage + mini(span, floori(clampf(spatial_depth, 0.0, 1.0) * (span + victory_progress)))
 	return maxi(stage, minimum_stage)
 
 

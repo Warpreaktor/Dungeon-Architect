@@ -68,11 +68,13 @@ func possible_item_ids(stage: int) -> Array[String]:
 	return ids
 
 
-func roll(rng: RandomNumberGenerator, stage: int) -> Array[Dictionary]:
+func roll(rng: RandomNumberGenerator, stage: int, weight_filter: Callable = Callable()) -> Array[Dictionary]:
 	var rewards: Array[Dictionary] = []
 	if table == null or rng == null:
 		return rewards
-	var available: Dictionary = _weights(stage)
+	var available := _weights(stage)
+	if weight_filter.is_valid():
+		available = weight_filter.call(available)
 	if available.is_empty():
 		return rewards
 	for index in range(_range_value(roll_count, rng, 0)):

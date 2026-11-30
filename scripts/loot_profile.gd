@@ -42,18 +42,18 @@ func possible_item_ids(level: int = 1) -> Array[String]:
 	return ids
 
 
-func roll(rng: RandomNumberGenerator, victories: int, depth: int, level: int = 1) -> Array[Dictionary]:
+func roll(rng: RandomNumberGenerator, victories: int, depth: int, level: int = 1, context: Dictionary = {}, weight_filter: Callable = Callable()) -> Array[Dictionary]:
 	var rewards: Array[Dictionary] = []
 	if rng == null or no_drop_chance >= 100:
 		return rewards
 	if no_drop_chance > 0 and rng.randi_range(1, 100) <= no_drop_chance:
 		return rewards
 	var rules: LootRewardLevel = level_rules(level)
-	var stage: int = rules.stage_for(progression, victories, depth)
+	var stage: int = rules.stage_for(progression, victories, depth, float(context.get("effective_depth", -1.0)))
 	for pool in pools:
 		if pool == null:
 			continue
-		for reward in pool.roll(rng, stage):
+		for reward in pool.roll(rng, stage, weight_filter):
 			if bool(reward.get("roll_magic", false)):
 				reward["loot_stage"] = stage
 				reward["rarity_weights"] = rarity_weights.duplicate()

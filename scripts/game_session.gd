@@ -28,6 +28,7 @@ var _party_damage_events: Array[Dictionary] = []
 var player_pos := Vector2i(-1, -1)
 var steps: int = 0
 var loot_victories: int = 0
+var _reward_progression: DungeonRewardProgression
 var keys: int = 0
 var potions: int = 0
 var carried_items: Dictionary = {} # Количество найденных предметов по ID, без интерфейса инвентаря.
@@ -1481,6 +1482,7 @@ func enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null
 	_pending_return_exit.clear()
 	pending_interaction = null
 	map_data = destination
+	_reward_progression = null
 	_floor_states.erase(destination.map_id)
 	_ground_loot_containers.clear()
 	_ground_by_cell.clear()
@@ -1728,6 +1730,7 @@ func _stage_population_monster(party_ids: Array[String], cell: Vector2i) -> Dict
 	_add_population_entity(floor, entity)
 	floor["next_serial"] = serial + 1
 	_population_instances_by_floor[map_data.map_id] = floor
+	_reward_progression = null
 	_register_monster_state(entity)
 	return entity.duplicate(true)
 
@@ -3157,11 +3160,21 @@ func loot_depth() -> int:
 	return _stairs_history.size()
 
 
+func reward_progression_at(cell: Vector2i) -> Dictionary:
+	if map_data == null:
+		return {}
+	if _reward_progression == null:
+		_reward_progression = DungeonRewardProgression.analyze(map_data, _population_instances_by_floor.get(map_data.map_id, {}).get("instances", {}))
+	return _reward_progression.context_at(cell)
+
+
 func _resolve_source_rewards(source: Dictionary) -> Array[Dictionary]:
 	var payload := DungeonRewardPayload.from_entity(source)
 	if payload == null:
 		return []
-	var rewards := payload.roll(trap_random, loot_victories, loot_depth())
+	var context := reward_progression_at(Vector2i(int(source.get("x", -1)), int(source.get("y", -1)))) if payload.random_mode else {}
+	var weight_filter := DungeonRewardProgression.eligible_weights.bind(float(context["quality_ceiling"])) if not context.is_empty() else Callable()
+	var rewards := payload.roll(trap_random, loot_victories, loot_depth(), context, weight_filter)
 	for index in range(rewards.size()):
 		rewards[index] = _materialize_reward(rewards[index], trap_random)
 	return rewards

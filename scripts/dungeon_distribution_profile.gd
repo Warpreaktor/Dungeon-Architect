@@ -24,6 +24,12 @@ func validation_error() -> String:
 	return ""
 
 
+func effective_depth(depth: float, difficulty: float) -> float:
+	if depth < 0.0:
+		return depth
+	return lerpf(depth, maxf(depth, difficulty), difficulty_influence * depth)
+
+
 func quantity_weight(depth: float) -> float:
 	return _sample(quantity_curve, depth)
 

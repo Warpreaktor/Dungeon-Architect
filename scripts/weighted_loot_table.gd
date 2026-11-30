@@ -26,6 +26,13 @@ func stage_for_progress(victories: int, depth: int) -> int:
 	return maxi(stage_for_victories(victories), depth_stage)
 
 
+func maximum_stage() -> int:
+	var result := maxi(victory_milestones.size(), depth_milestones.size())
+	for minimum in minimum_item_stage.values():
+		result = maxi(result, int(minimum))
+	return result
+
+
 func allows(item_id: String, stage: int) -> bool:
 	return stage >= maxi(int(minimum_item_stage.get(item_id, 0)), 0)
 

@@ -94,10 +94,12 @@ static func possible_loot_ids(stage: int) -> Array[String]:
 	return ids
 
 
-static func roll_loot(rng: RandomNumberGenerator, table: WeightedLootTable = LOOT_TABLE, stage: int = 0) -> Dictionary:
+static func roll_loot(rng: RandomNumberGenerator, table: WeightedLootTable = LOOT_TABLE, stage: int = 0, weight_filter: Callable = Callable()) -> Dictionary:
 	if rng == null:
 		return {}
 	var available: Dictionary = _prepared_loot_weights(stage) if table == LOOT_TABLE else _available_loot_weights(table, stage)
+	if weight_filter.is_valid():
+		available = weight_filter.call(available)
 	var item_id: String = table.draw_id(available, rng)
 	if item_id.is_empty():
 		return {}

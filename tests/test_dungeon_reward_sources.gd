@@ -136,7 +136,8 @@ func _test_session() -> void:
 	var before := dungeon.to_dict().duplicate(true)
 	var session := GameSession.start_for(dungeon, "volcha", false, _rng(789))
 	var replay := GameSession.start_for(dungeon, "volcha", false, _rng(789))
-	var expected := LootProfileCatalog.get_profile("weapon_rack").roll(replay.trap_random, replay.loot_victories, replay.loot_depth())
+	var context := replay.reward_progression_at(Vector2i(3, 2))
+	var expected := LootProfileCatalog.get_profile("weapon_rack").roll(replay.trap_random, replay.loot_victories, replay.loot_depth(), 1, context, DungeonRewardProgression.eligible_weights.bind(float(context.quality_ceiling)))
 	expected.append_array([_reward("key"), _reward("gold", 13), _reward("potion_health_small", 2)])
 	for i in range(expected.size()):
 		expected[i] = replay._materialize_reward(expected[i], replay.trap_random)

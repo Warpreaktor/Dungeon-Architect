@@ -35,17 +35,17 @@ static func from_entity(source: Dictionary) -> DungeonRewardPayload:
 	return payload
 
 
-func roll(rng: RandomNumberGenerator, victories: int, depth: int) -> Array[Dictionary]:
+func roll(rng: RandomNumberGenerator, victories: int, depth: int, context: Dictionary = {}, weight_filter: Callable = Callable()) -> Array[Dictionary]:
 	var rewards: Array[Dictionary] = []
 	if rng == null:
 		return rewards
 	var rules := LootProfile.level_rules(level)
 	if random_mode:
 		if random_profile != null:
-			rewards = random_profile.roll(rng, victories, depth, level)
+			rewards = random_profile.roll(rng, victories, depth, level, context, weight_filter)
 		else:
-			var stage := rules.stage_for(ItemCatalog.LOOT_TABLE, victories, depth)
-			var reward := ItemCatalog.roll_loot(rng, ItemCatalog.LOOT_TABLE, stage)
+			var stage := rules.stage_for(ItemCatalog.LOOT_TABLE, victories, depth, float(context.get("effective_depth", -1.0)))
+			var reward := ItemCatalog.roll_loot(rng, ItemCatalog.LOOT_TABLE, stage, weight_filter)
 			if not reward.is_empty():
 				if bool(reward.get("roll_magic", false)):
 					reward["loot_stage"] = stage

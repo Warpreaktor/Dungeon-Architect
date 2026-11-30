@@ -43,7 +43,7 @@ static func analyze(map_data: DungeonMap, geometry: DungeonPopulationGeometry, s
 		var depth := geometry.depth_at(cell)
 		if difficulty == null or depth < 0.0:
 			return depth
-		return lerpf(depth, maxf(depth, difficulty.relative_difficulty_at(cell)), profile.difficulty_influence * depth)
+		return profile.effective_depth(depth, difficulty.relative_difficulty_at(cell))
 	result._spatial = DungeonSpatialDistribution.analyze_depths(profile, candidates, depth_at, cancellation, multipliers)
 	return result
 

@@ -9,7 +9,9 @@ var _width: SpinBox
 var _height: SpinBox
 var _seed: LineEdit
 var _dense: CheckBox
+var _preview_area: Control
 var _preview: DungeonCanvas
+var _status_overlay: CenterContainer
 var _status: Label
 var _actual_seed: LineEdit
 var _generate: Button
@@ -101,22 +103,41 @@ func _ready() -> void:
 	_height.get_line_edit().text_changed.connect(_parameters_changed.unbind(1))
 	_seed.text_changed.connect(_parameters_changed.unbind(1))
 	_seed.text_submitted.connect(_request_generation.unbind(1))
+	_preview_area = Control.new()
+	_preview_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_preview_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preview_area.custom_minimum_size.y = 80
+	_preview_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main.add_child(_preview_area)
 	_preview = DungeonCanvas.new()
 	_preview.name = "Preview"
-	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_preview.custom_minimum_size.y = 80
-	_main.add_child(_preview)
+	_preview_area.add_child(_preview)
+	_preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_preview.set_preview_map(null)
-	var result_row := HBoxContainer.new()
-	result_row.add_theme_constant_override("separation", 8)
-	body.add_child(result_row)
+	_status_overlay = CenterContainer.new()
+	_status_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview_area.add_child(_status_overlay)
+	_status_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var status_panel := PanelContainer.new()
+	status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_overlay.add_child(status_panel)
+	var status_style := style.duplicate() as StyleBoxFlat
+	status_style.content_margin_left = 12
+	status_style.content_margin_right = 12
+	status_style.content_margin_top = 8
+	status_style.content_margin_bottom = 8
+	status_panel.add_theme_stylebox_override("panel", status_style)
 	_status = Label.new()
 	_status.name = "GenerationStatus"
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status.custom_minimum_size.x = 160
-	result_row.add_child(_status)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status_panel.add_child(_status)
+	_preview_area.resized.connect(_resize_status)
+	_set_status("")
+	var result_row := HBoxContainer.new()
+	result_row.alignment = BoxContainer.ALIGNMENT_END
+	body.add_child(result_row)
 	_fit = _button(result_row, "Вписать", _preview.fit_to_view)
 	_actions = BoxContainer.new()
 	_actions.alignment = BoxContainer.ALIGNMENT_END
@@ -175,6 +196,8 @@ func open() -> void:
 		_update_dimension_limits(profile)
 		_width.set_value_no_signal(profile.default_size.x)
 		_height.set_value_no_signal(profile.default_size.y)
+		_width.get_line_edit().text = str(profile.default_size.x)
+		_height.get_line_edit().text = str(profile.default_size.y)
 	_seed.clear()
 	_dense.set_pressed_no_signal(false)
 	_updating_fields = false
@@ -184,7 +207,7 @@ func open() -> void:
 	_update_layout(target)
 	popup(Rect2i(Vector2i((available - Vector2(target)) * 0.5), target))
 	size = target
-	_update_actions()
+	_request_generation()
 
 
 func _update_layout(target: Vector2i) -> void:
@@ -206,7 +229,7 @@ func _on_root_resized() -> void:
 
 
 func _keyboard_layout_changed(opened: bool) -> void:
-	_preview.visible = not opened
+	_preview_area.visible = not opened
 	if opened:
 		_fields_scroll.custom_minimum_size = Vector2.ZERO
 		_fields_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -254,12 +277,26 @@ func _discard() -> void:
 	_draft = null
 	_preview.set_preview_map(null)
 	_actual_seed.clear()
-	_status.text = ""
+	_set_status("")
 	_update_actions()
 
 
+func _resize_status() -> void:
+	_status.custom_minimum_size.x = clampf(_preview_area.size.x - 32.0, 0.0, 320.0)
+
+
+func _set_status(message: String) -> void:
+	_status.text = message
+	_status_overlay.visible = not message.is_empty()
+	if _status_overlay.visible:
+		_resize_status()
+
+
 func _request_generation() -> void:
-	if not visible or _profile.selected < 0:
+	if not visible:
+		return
+	if _profile.selected < 0:
+		_set_status("Нет доступных профилей.")
 		return
 	_width.apply()
 	_height.apply()
@@ -272,10 +309,10 @@ func _request_generation() -> void:
 	var seed_value: Variant = null if seed_text.is_empty() else seed_text
 	var prepared := DungeonGenerationParameters.prepare(Vector2i(int(_width.value), int(_height.value)), str(_profile.get_selected_metadata()), seed_value, _dense.button_pressed)
 	if not prepared["ok"]:
-		_status.text = "Недопустимый seed." if prepared["error"] == "invalid_seed" else "Недопустимые параметры генерации."
+		_set_generation_error("Недопустимый seed." if prepared["error"] == "invalid_seed" else "Недопустимые параметры генерации.")
 		return
 	_pending = prepared["parameters"]
-	_status.text = "Генерация…"
+	_set_status("Генерация…")
 	_generate.text = "Сгенерировать ещё"
 	_start_pending()
 
@@ -290,7 +327,7 @@ func _start_pending() -> void:
 	var error := _thread.start(DungeonGenerationService.generate.bind(parameters))
 	if error != OK:
 		_thread = null
-		_status.text = "Не удалось запустить генерацию."
+		_set_generation_error("Не удалось запустить генерацию.")
 
 
 func _process(delta: float) -> void:
@@ -304,11 +341,16 @@ func _process(delta: float) -> void:
 		if result["ok"]:
 			_draft = result["draft"]
 			_preview.set_preview_map(_draft.map_data)
-			_status.text = "Лабиринт готов"
+			_set_status("")
 		else:
-			_status.text = str(result.get("message", "Не удалось создать лабиринт."))
+			_set_generation_error(str(result.get("message", "Не удалось создать лабиринт.")))
 		_update_actions()
 	_start_pending()
+
+
+func _set_generation_error(message: String) -> void:
+	_set_status(message)
+	_generate.text = "Повторить"
 
 
 func _update_actions() -> void:
@@ -329,7 +371,7 @@ func has_draft(draft: DungeonGenerationDraft) -> bool:
 
 
 func show_creation_error(message: String) -> void:
-	_status.text = message
+	_set_status(message)
 
 
 func confirm_discard(template: ConfirmationDialog) -> void:

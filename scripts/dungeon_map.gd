@@ -249,6 +249,22 @@ func sliding_plates_configuration(marks: Variant) -> Dictionary:
 	return {"error": "", "changes": changes}
 
 
+func copy_without_editor_population() -> DungeonMap:
+	var copy := DungeonMap.new()
+	copy.map_id = map_id
+	copy.display_name = display_name
+	copy.width = width
+	copy.height = height
+	copy.terrain = terrain.duplicate(true)
+	copy.entities = _entities.filter(func(entity: Dictionary) -> bool: return not MonsterPopulationOrigin.is_replaceable(entity)).duplicate(true)
+	copy.metadata = metadata.duplicate(true)
+	copy._monster_no_wander_cells = _monster_no_wander_cells.duplicate()
+	copy._sliding_plates_a = _sliding_plates_a.duplicate()
+	copy._sliding_plates_b = _sliding_plates_b.duplicate()
+	copy._sliding_plates_shifted = _sliding_plates_shifted
+	return copy
+
+
 func copy_for_play() -> DungeonMap:
 	if not has_sliding_plates_trigger():
 		return self

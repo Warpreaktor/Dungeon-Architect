@@ -18,3 +18,4 @@ test_dungeon_population_geometry.gd
 test_dungeon_population_origin.gd
 test_dungeon_population_parameters.gd
 test_secret_passages.gd
+test_dungeon_population_budget.gd

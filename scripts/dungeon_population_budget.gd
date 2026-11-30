@@ -1,0 +1,76 @@
+class_name DungeonPopulationBudget
+extends RefCounted
+
+
+static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParameters, replace_editor: bool = false, additional_entrances: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], initial_keys: Dictionary = {}) -> Dictionary:
+	if map_data == null or parameters == null:
+		return {"ok": false, "error": "invalid_input"}
+	var settings: Dictionary = parameters.to_dict().get("settings", {})
+	if settings.is_empty():
+		return {"ok": false, "error": "invalid_parameters"}
+	var counts := {}
+	var retained_count := 0
+	var replaced_count := 0
+	var replace_ids: Array[String] = []
+	for entity in map_data.entities:
+		if entity["type"] != "monster":
+			continue
+		var party := DungeonMap.monster_party_ids(entity)
+		if replace_editor and MonsterPopulationOrigin.is_replaceable(entity):
+			replace_ids.append(str(entity["id"]))
+			replaced_count += party.size()
+			continue
+		retained_count += party.size()
+		for monster_id in party:
+			counts[monster_id] = int(counts.get(monster_id, 0)) + 1
+	var snapshot := map_data.copy_without_editor_population() if replace_editor else map_data
+	var geometry := DungeonPopulationGeometry.analyze(snapshot, parameters, additional_entrances, reserved_cells, initial_keys)
+	if not geometry.is_complete():
+		return {"ok": false, "error": "incomplete_geometry"}
+	var area_count := geometry.area_cells().size()
+	var target := floori(area_count * float(settings["density"]))
+	var max_monsters: int = settings["max_monsters"]
+	if max_monsters >= 0:
+		target = mini(target, max_monsters)
+	var candidates := geometry.candidates()
+	var group_size := maxi(1, int(settings["max_group_size"])) if settings["group_probability"] > 0.0 else 1
+	var group_slots := 0
+	if group_size > 1:
+		for cell in candidates:
+			if geometry.cell_info(cell)["kind"] == DungeonPopulationGeometry.ROOM:
+				group_slots += 1
+	var capacity := _capacity(candidates.size(), group_slots, group_size, settings, counts)
+	return {
+		"ok": true,
+		"geometry": geometry,
+		"area_count": area_count,
+		"candidate_count": candidates.size(),
+		"target_count": target,
+		"retained_count": retained_count,
+		"retained_by_type": counts,
+		"replaced_count": replaced_count,
+		"replace_ids": replace_ids,
+		"capacity": capacity,
+		"new_count": mini(maxi(0, target - retained_count), capacity)
+	}
+
+
+static func _capacity(slots: int, group_slots: int, group_size: int, settings: Dictionary, counts: Dictionary) -> int:
+	var maximum := slots + group_slots * (group_size - 1)
+	var normal := 0
+	var exclusive := 0
+	var limits: Dictionary = settings["monster_limits"]
+	for monster_id in settings["monster_weights"]:
+		var definition := MonsterCatalog.definition(monster_id)
+		if definition == null or not MonsterCatalog.valid_encounter([definition]):
+			continue
+		var available := maximum
+		if limits.has(monster_id):
+			available = maxi(0, int(limits[monster_id]) - int(counts.get(monster_id, 0)))
+		if MonsterCatalog.is_exclusive_encounter(definition):
+			exclusive = mini(slots, exclusive + available)
+		else:
+			normal = mini(maximum, normal + available)
+	var grouped := mini(normal, group_slots * group_size)
+	var used_slots := ceili(float(grouped) / group_size) + normal - grouped
+	return normal + mini(exclusive, slots - used_slots)

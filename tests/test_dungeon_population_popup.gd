@@ -74,9 +74,9 @@ func _run() -> void:
 	popup._another_variant()
 	await _wait(popup)
 	assert(popup._draft["seed"] != 42)
-	for id in popup._species:
-		popup._species[id]["enabled"].button_pressed = id == "skeleton"
-	popup._species["skeleton"]["limit"].get_line_edit().text = "4"
+	for id in popup._settings_form._species:
+		popup._settings_form._species[id]["enabled"].button_pressed = id == "skeleton"
+	popup._settings_form._species["skeleton"]["limit"].get_line_edit().text = "4"
 	popup._seed.text = "42"
 	popup._request_generation()
 	await _wait(popup)

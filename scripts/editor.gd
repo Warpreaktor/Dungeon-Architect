@@ -138,6 +138,9 @@ var _settings_tabs: TabContainer
 var _console_check: CheckBox
 var _developer_check: CheckBox
 var _party_rules_panel: EditorPartyRulesPanel
+var _population_settings_panel: EditorPopulationPanel
+var _population_settings_source: DungeonMap
+var _map_properties_scroll: ScrollContainer
 var _test_hero_panel: EditorTestHeroPanel
 var _issues_dialog: PopupPanel
 var _palette_toggle: Button
@@ -759,7 +762,14 @@ func _create_dialogs() -> void:
 	map_properties.name = "MapProperties"
 	map_properties.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	map_properties.add_theme_constant_override("separation", 12)
-	map_tab.add_child(map_properties)
+	_map_properties_scroll = ScrollContainer.new()
+	_map_properties_scroll.name = "MapPropertiesScroll"
+	_map_properties_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_map_properties_scroll.follow_focus = true
+	_map_properties_scroll.scroll_deadzone = 12
+	map_tab.add_child(_map_properties_scroll)
+	map_properties.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_properties_scroll.add_child(map_properties)
 	var name_caption := _label("Название карты", 15, Color("#d5e0e7"))
 	name_caption.autowrap_mode = TextServer.AUTOWRAP_OFF
 	map_properties.add_child(name_caption)
@@ -796,6 +806,10 @@ func _create_dialogs() -> void:
 	_stats_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_stats_label.tooltip_text = "Размер задаётся при создании карты и здесь не меняется"
 	map_properties.add_child(_stats_label)
+	_population_settings_panel = EditorPopulationPanel.new()
+	_population_settings_panel.name = "RandomPopulationSettings"
+	map_properties.add_child(_population_settings_panel)
+	_population_settings_panel.configuration_applied.connect(_on_random_population_configuration_applied)
 
 	_test_hero_panel = EditorTestHeroPanel.new()
 	_test_hero_panel.name = "Тестирование"
@@ -1372,6 +1386,7 @@ func _open_settings() -> void:
 		return
 	_name_input.text = map_data.display_name
 	_party_rules_panel.show_rules(map_data.metadata)
+	_refresh_population_settings()
 	_test_hero_panel.select_party(_test_party_ids)
 	_console_check.set_pressed_no_signal(_log_open)
 	if _developer_check != null:
@@ -1379,6 +1394,12 @@ func _open_settings() -> void:
 	_refresh_stats()
 	_settings_tabs.current_tab = 0
 	_show_settings_dialog()
+
+
+func _refresh_population_settings() -> void:
+	_population_settings_source = map_data
+	_population_settings_panel.show_configuration(map_data.random_population_configuration())
+	_map_properties_scroll.scroll_vertical = 0
 
 
 func _show_settings_dialog() -> void:
@@ -1568,6 +1589,7 @@ func _register_editor_control(control: Control) -> void:
 
 func _set_map(new_map: DungeonMap, source_path: String = "") -> void:
 	_population_source_map = null
+	_population_settings_source = null
 	_official_source_path = source_path
 	_name_autosave_timer.stop()
 	_clear_save_feedback()
@@ -1575,6 +1597,8 @@ func _set_map(new_map: DungeonMap, source_path: String = "") -> void:
 	_close_developer_inventory()
 	_developer_preview = null
 	map_data = new_map
+	if _settings_dialog != null and _settings_dialog.visible:
+		_refresh_population_settings()
 	game_session = null
 	is_play_mode = false
 	_name_input.text = map_data.display_name
@@ -2175,6 +2199,14 @@ func _generate_map_name() -> void:
 	_flush_name_autosave()
 
 
+func _on_random_population_configuration_applied(enabled: bool, parameters: DungeonPopulationParameters) -> void:
+	if is_play_mode or standalone_game or map_data == null or map_data != _population_settings_source or not _settings_dialog.visible:
+		return
+	_canvas.finish_edit_stroke()
+	if map_data.set_random_population_configuration(enabled, parameters):
+		_autosave_map()
+
+
 func _on_party_rules_applied(metadata: Dictionary) -> void:
 	if is_play_mode or standalone_game or map_data == null:
 		return
@@ -2556,7 +2588,8 @@ func _write_map_file(saved: DungeonMap, path: String, temp_path: String, create_
 	if file == null:
 		_set_status("Ошибка записи: " + str(FileAccess.get_open_error()))
 		return false
-	file.store_string(JSON.stringify(saved.to_dict(), "\t", true, saved.metadata.has(DungeonGenerationParameters.METADATA_KEY)))
+	var precise := saved.metadata.has(DungeonGenerationParameters.METADATA_KEY) or saved.metadata.has(DungeonPopulationConfiguration.METADATA_KEY)
+	file.store_string(JSON.stringify(saved.to_dict(), "\t", true, precise))
 	file.flush()
 	var write_error: Error = file.get_error()
 	file.close()

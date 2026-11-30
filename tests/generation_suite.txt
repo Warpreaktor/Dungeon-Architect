@@ -23,3 +23,4 @@ test_dungeon_population_species_selector.gd
 test_dungeon_population_placement.gd
 test_dungeon_population_popup.gd
 test_dungeon_population_application.gd
+test_dungeon_population_configuration.gd

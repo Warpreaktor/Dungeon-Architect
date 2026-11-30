@@ -91,3 +91,13 @@ static func _normalize(settings: Dictionary) -> Dictionary:
 
 func to_dict() -> Dictionary:
 	return {"profile_id": _profile_id, "settings": _settings.duplicate(true)}
+
+
+static func restore(value: Variant) -> Dictionary:
+	if not value is Dictionary or value.size() != 2 or not value.get("profile_id") is String or not value.get("settings") is Dictionary:
+		return {"ok": false, "error": "invalid_population_parameters"}
+	var settings: Dictionary = value["settings"]
+	var error := validate_settings(settings)
+	if not error.is_empty():
+		return {"ok": false, "error": error}
+	return prepare(value["profile_id"], settings)

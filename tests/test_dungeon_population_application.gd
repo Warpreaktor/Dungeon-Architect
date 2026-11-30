@@ -28,6 +28,7 @@ func _run() -> void:
 	assert(source.place_population_monster(["skeleton", "hunter"], Vector2i(15, 15), "automatic"))
 	assert(source.set_monster_wander_forbidden(Vector2i(4, 4), true))
 	source.metadata["custom"] = {"preserve": true}
+	assert(source.set_random_population_configuration(true, DungeonPopulationParameters.prepare("rustles")["parameters"]))
 	editor._set_map(source)
 	editor._on_message_saved(Vector2i(3, 3), "Авторское сообщение")
 	editor._on_message_saved(Vector2i(4, 3), "Другая правка")
@@ -205,10 +206,10 @@ func _open(editor: Node, replace: bool, limit: int, seed_value: int) -> DungeonP
 	assert(popup.visible)
 	popup._load_profile("inferno")
 	popup._mode.select(1 if replace else 0)
-	popup._set_spin_value(popup._fields["max_monsters"], limit)
-	popup._set_spin_value(popup._fields["group_probability"], 1.0)
-	for id in popup._species:
-		popup._species[id]["enabled"].set_pressed_no_signal(id == "skeleton")
+	popup._settings_form._set_spin_value(popup._settings_form._fields["max_monsters"], limit)
+	popup._settings_form._set_spin_value(popup._settings_form._fields["group_probability"], 1.0)
+	for id in popup._settings_form._species:
+		popup._settings_form._species[id]["enabled"].set_pressed_no_signal(id == "skeleton")
 	popup._seed.text = str(seed_value)
 	popup._request_generation()
 	var deadline := Time.get_ticks_msec() + 20000

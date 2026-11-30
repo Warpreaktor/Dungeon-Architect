@@ -108,8 +108,9 @@ func _run() -> void:
 	assert(test_config.load(storage.SETTINGS_PATH) == OK)
 	assert(test_config.get_value("editor", "test_party_ids") == [alternate, HeroCatalog.DEFAULT_HERO_ID])
 	assert(tabs.get_tab_title(0) == "Свойства карты")
-	var properties := tabs.get_node("Свойства карты/MapProperties") as VBoxContainer
-	assert(properties != null and properties.get_child_count() == 4)
+	var properties := tabs.get_node("Свойства карты/MapPropertiesScroll/MapProperties") as VBoxContainer
+	assert(properties != null and properties.get_child_count() == 5)
+	assert(properties.get_node("RandomPopulationSettings") is EditorPopulationPanel)
 	var name_caption := properties.get_child(0) as Label
 	var size_caption := properties.get_child(2) as Label
 	var name_row := properties.get_node("MapNameRow") as HBoxContainer

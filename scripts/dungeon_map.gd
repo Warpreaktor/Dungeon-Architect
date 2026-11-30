@@ -86,6 +86,18 @@ static func create_blank(w: int = 16, h: int = 16) -> DungeonMap:
 	return result
 
 
+func random_population_configuration() -> DungeonPopulationConfiguration:
+	return DungeonPopulationConfiguration.from_metadata(metadata)
+
+
+func set_random_population_configuration(enabled: bool, parameters: DungeonPopulationParameters) -> bool:
+	var value := DungeonPopulationConfiguration.encode(enabled, parameters)
+	if value.is_empty() or metadata.get(DungeonPopulationConfiguration.METADATA_KEY) == value:
+		return false
+	metadata[DungeonPopulationConfiguration.METADATA_KEY] = value
+	return true
+
+
 func contains(x: int, y: int) -> bool:
 	return x >= 0 and x < width and y >= 0 and y < height
 

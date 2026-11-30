@@ -255,6 +255,7 @@ func _run() -> void:
 	for card: Button in popup._size_cards.values():
 		assert(popup._fields_scroll.get_global_rect().grow(1).encloses(card.get_global_rect()))
 	print("Portrait preview: ", popup._preview.size)
+	await _test_adaptive_layout(popup)
 	root.content_scale_size = Vector2i(800, 520)
 	root.size = Vector2i(800, 520)
 	await process_frame
@@ -691,4 +692,116 @@ func _test_preview_routing(popup: DungeonGenerationPopup) -> void:
 	var extent := Vector2(canvas.map_data.width, canvas.map_data.height) * DungeonCanvas.TILE_SIZE * canvas.zoom
 	assert(extent.x <= canvas.size.x and extent.y <= canvas.size.y)
 	assert(canvas.camera_offset.is_equal_approx((canvas.size - extent) * 0.5))
+
+
+func _test_adaptive_layout(popup: DungeonGenerationPopup) -> void:
+	var draft := popup._draft
+	var request_id := popup._request_id
+	for dimensions in [Vector2i(1024, 600), Vector2i(768, 1024), Vector2i(640, 360), Vector2i(480, 320), Vector2i(360, 640)]:
+		root.content_scale_size = dimensions
+		root.size = dimensions
+		await process_frame
+		await process_frame
+		await process_frame
+		var bounds := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1)
+		assert(bounds.encloses(Rect2(Vector2(popup.position), Vector2(popup.size))), str([dimensions, popup.position, popup.size]))
+		var local_bounds := Rect2(Vector2.ZERO, Vector2(popup.size)).grow(1)
+		var action_rects: Array[Rect2] = []
+		for button: Button in popup._actions.get_children():
+			var rect := button.get_global_rect()
+			assert(local_bounds.encloses(rect) and rect.size.y >= DungeonGenerationPopup.TOUCH_HEIGHT, str([dimensions, button.text, rect, popup.size]))
+			for previous in action_rects:
+				assert(not previous.intersects(rect))
+			action_rects.append(rect)
+		assert(popup._preview.size.x >= 100 and popup._preview.size.y >= 80, str([dimensions, popup._preview.size]))
+		assert(not popup._preview.get_global_rect().intersects(popup._actions.get_global_rect()))
+		assert(not popup._preview.get_global_rect().intersects(popup._fields_scroll.get_global_rect()))
+		assert(popup._draft == draft and popup._request_id == request_id)
+		if dimensions == Vector2i(480, 320):
+			await _test_choice_scroll(popup)
+		if dimensions.x <= 480:
+			popup._advanced_toggle.button_pressed = true
+			popup._advanced_toggle.pressed.emit()
+			await process_frame
+			await process_frame
+			for control: Control in [popup._width, popup._height, popup._seed, popup._dense, popup._actual_seed, popup._copy_seed, popup._repeat_seed]:
+				popup._fields_scroll.ensure_control_visible(control)
+				await process_frame
+				assert(popup._fields_scroll.get_global_rect().grow(1).encloses(control.get_global_rect()), str([dimensions, control.name, popup._fields_scroll.get_global_rect(), control.get_global_rect()]))
+			assert(bounds.encloses(Rect2(Vector2(popup.position), Vector2(popup.size))))
+			popup._advanced_toggle.button_pressed = false
+			popup._advanced_toggle.pressed.emit()
+			await process_frame
+			assert(popup._draft == draft and popup._request_id == request_id)
+		print("Adaptive layout: ", dimensions, " preview ", popup._preview.size)
+	root.content_scale_size = Vector2i(520, 800)
+	root.size = Vector2i(520, 800)
+	await process_frame
+	await process_frame
+	popup._advanced_toggle.button_pressed = true
+	popup._advanced_toggle.pressed.emit()
+	await process_frame
+	popup._seed.grab_focus()
+	popup._saved_size = popup.size
+	popup._saved_position = popup.position
+	popup._keyboard_open = true
+	popup._keyboard_layout_changed(true)
+	popup.size = Vector2i(popup.size.x, 190)
+	await process_frame
+	await process_frame
+	await process_frame
+	assert(not popup._preview_area.visible and not popup._actions.visible)
+	assert(not popup._profile_list.is_visible_in_tree() and not popup._size_list.is_visible_in_tree())
+	assert(popup.size.y <= 190, str(popup.size))
+	assert(popup._fields_scroll.get_global_rect().grow(1).encloses(popup._seed.get_global_rect()), str([popup._fields_scroll.get_global_rect(), popup._seed.get_global_rect()]))
+	popup._fields_scroll.ensure_control_visible(popup._repeat_seed)
+	await process_frame
+	assert(popup._fields_scroll.get_global_rect().grow(1).encloses(popup._repeat_seed.get_global_rect()))
+	root.content_scale_size = Vector2i(800, 520)
+	root.size = Vector2i(800, 520)
+	await process_frame
+	await process_frame
+	assert(popup._saved_size == Vector2i(736, 478))
+	popup._seed.release_focus()
+	popup._reset_keyboard_layout()
+	await process_frame
+	await process_frame
+	assert(popup._preview_area.visible and popup._actions.visible and popup._profile_list.is_visible_in_tree())
+	assert(not popup._main.vertical and popup.size == Vector2i(736, 478))
+	popup._advanced_toggle.button_pressed = false
+	popup._advanced_toggle.pressed.emit()
+	await process_frame
+	assert(popup._draft == draft and popup._request_id == request_id)
+
+
+func _test_choice_scroll(popup: DungeonGenerationPopup) -> void:
+	var draft := popup._draft
+	var request_id := popup._request_id
+	popup._fields_scroll.scroll_vertical = 0
+	await process_frame
+	var visible_fields := popup._fields_scroll.get_global_rect()
+	var start := Vector2(popup.position) + visible_fields.position + Vector2(visible_fields.size.x * 0.5, visible_fields.size.y - 8.0)
+	var touch := InputEventScreenTouch.new()
+	touch.position = start
+	touch.pressed = true
+	Input.parse_input_event(touch)
+	await process_frame
+	var drag := InputEventScreenDrag.new()
+	drag.relative = Vector2(0, -60)
+	drag.position = start + drag.relative
+	Input.parse_input_event(drag)
+	await process_frame
+	touch.position = drag.position
+	touch.pressed = false
+	Input.parse_input_event(touch)
+	await process_frame
+	assert(popup._draft == draft and popup._request_id == request_id)
+	var wheel := InputEventMouseButton.new()
+	wheel.position = start
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	Input.parse_input_event(wheel)
+	await process_frame
+	assert(popup._fields_scroll.scroll_vertical > 0)
+	popup._fields_scroll.scroll_vertical = 0
 	assert(canvas.camera_offset.is_equal_approx((canvas.size - extent) * 0.5))

@@ -8,6 +8,9 @@ const PROFILE_SAMPLE_SEED := 42
 const PROFILE_SAMPLE_SIZE := 32
 const SIZE_PRESET_LABELS := {"small": "Маленький", "medium": "Средний", "large": "Большой"}
 const FIELDS_WIDTH := 280
+const TOUCH_HEIGHT := 48
+const PREVIEW_MIN_WIDTH := 160
+const MIN_FIELDS_WIDTH := 180
 
 var _profile_id: String
 var _profile_cards: Dictionary = {}
@@ -16,7 +19,8 @@ var _size_cards: Dictionary = {}
 var _size_list: GridContainer
 var _advanced_toggle: Button
 var _advanced: VBoxContainer
-var _exact_dimensions: HBoxContainer
+var _exact_dimensions: BoxContainer
+var _seed_row: BoxContainer
 var _width: SpinBox
 var _height: SpinBox
 var _seed: LineEdit
@@ -43,8 +47,9 @@ var _parameters_dirty: bool = false
 var _main: BoxContainer
 var _fields_scroll: ScrollContainer
 var _fields: VBoxContainer
-var _actions: BoxContainer
+var _actions: GridContainer
 var _title: Label
+var _margin: MarginContainer
 var _discard_confirmation: ConfirmationDialog
 var _discard_confirmation_draft: DungeonGenerationDraft
 
@@ -61,15 +66,15 @@ func _ready() -> void:
 	background.add_theme_stylebox_override("panel", style)
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var margin := MarginContainer.new()
-	background.add_child(margin)
+	_margin = MarginContainer.new()
+	background.add_child(_margin)
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 12)
+		_margin.add_theme_constant_override(side, 12)
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 10)
-	margin.add_child(body)
+	body.add_theme_constant_override("separation", 8)
+	_margin.add_child(body)
 	_title = Label.new()
-	_title.text = "Создать случайный лабиринт"
+	_title.text = "Создать лабиринт"
 	_title.add_theme_font_size_override("font_size", 22)
 	var header := HBoxContainer.new()
 	body.add_child(header)
@@ -87,6 +92,10 @@ func _ready() -> void:
 	body.add_child(_main)
 	_fields_scroll = ScrollContainer.new()
 	_fields_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_fields_scroll.follow_focus = true
+	_fields_scroll.scroll_deadzone = 12
+	_fields_scroll.resized.connect(_on_fields_resized)
+	_fields_scroll.get_v_scroll_bar().changed.connect(_on_fields_resized)
 	_fields_scroll.custom_minimum_size.x = FIELDS_WIDTH
 	_main.add_child(_fields_scroll)
 	_fields = VBoxContainer.new()
@@ -132,7 +141,8 @@ func _ready() -> void:
 		card.text = SIZE_PRESET_LABELS[id]
 		card.toggle_mode = true
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size.y = 54
+		card.custom_minimum_size = Vector2(0, 54)
+		card.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		card.add_theme_font_size_override("font_size", 14)
 		card.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -149,7 +159,7 @@ func _ready() -> void:
 	_advanced = VBoxContainer.new()
 	_advanced.name = "AdvancedParameters"
 	_fields.add_child(_advanced)
-	_exact_dimensions = HBoxContainer.new()
+	_exact_dimensions = BoxContainer.new()
 	_advanced.add_child(_exact_dimensions)
 	_width = _dimension(_exact_dimensions, "Width", "Ширина")
 	_height = _dimension(_exact_dimensions, "Height", "Высота")
@@ -157,23 +167,23 @@ func _ready() -> void:
 	_dense = CheckBox.new()
 	_dense.name = "Dense"
 	_dense.text = "Плотная застройка"
-	_dense.custom_minimum_size.y = 40
+	_dense.custom_minimum_size.y = TOUCH_HEIGHT
 	_advanced.add_child(_dense)
 	_dense.toggled.connect(_parameters_changed.unbind(1))
 	_seed = LineEdit.new()
 	_seed.name = "Seed"
 	_seed.placeholder_text = "Случайный"
-	_seed.custom_minimum_size = Vector2(190, 40)
+	_seed.custom_minimum_size.y = TOUCH_HEIGHT
 	_add_field(_advanced, "Seed", _seed)
 	_actual_seed = LineEdit.new()
 	_actual_seed.name = "ActualSeed"
 	_actual_seed.editable = false
-	_actual_seed.custom_minimum_size.y = 40
+	_actual_seed.custom_minimum_size.y = TOUCH_HEIGHT
 	_actual_seed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var seed_row := HBoxContainer.new()
-	_add_field(_advanced, "Seed карты", seed_row)
-	seed_row.add_child(_actual_seed)
-	_copy_seed = _button(seed_row, "Копировать", _copy_actual_seed)
+	_seed_row = BoxContainer.new()
+	_add_field(_advanced, "Seed карты", _seed_row)
+	_seed_row.add_child(_actual_seed)
+	_copy_seed = _button(_seed_row, "Копировать", _copy_actual_seed)
 	_copy_seed.name = "CopyActualSeed"
 	_repeat_seed = _button(_advanced, "Применить параметры", _request_generation)
 	_repeat_seed.name = "ApplyGenerationParameters"
@@ -215,8 +225,10 @@ func _ready() -> void:
 	status_panel.add_child(_status)
 	_preview_area.resized.connect(_resize_status)
 	_set_status("")
-	_actions = BoxContainer.new()
-	_actions.alignment = BoxContainer.ALIGNMENT_END
+	_actions = GridContainer.new()
+	_actions.columns = 4
+	_actions.add_theme_constant_override("h_separation", 8)
+	_actions.add_theme_constant_override("v_separation", 6)
 	body.add_child(_actions)
 	_fit = _button(_actions, "Вписать", _preview.fit_to_view)
 	_button(_actions, "Отмена", hide).name = "CancelGeneration"
@@ -224,12 +236,16 @@ func _ready() -> void:
 	_generate.name = "AnotherVariant"
 	_create = _button(_actions, "Создать карту", _request_creation)
 	_create.name = "CreateMap"
+	for button: Button in _actions.get_children():
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_discard_confirmation = ConfirmationDialog.new()
 	_discard_confirmation.confirmed.connect(_confirm_discard)
 	_discard_confirmation.canceled.connect(_cancel_discard)
 	add_child(_discard_confirmation)
 	popup_hide.connect(_discard)
 	get_tree().root.size_changed.connect(_on_root_resized)
+	size_changed.connect(_on_popup_resized)
 	_update_actions()
 
 
@@ -248,7 +264,8 @@ func _dimension(parent: Container, field_name: String, caption: String) -> SpinB
 	field.name = field_name
 	field.step = 1
 	field.max_value = DungeonMap.MAX_SIZE
-	field.custom_minimum_size = Vector2(84, 40)
+	field.custom_minimum_size = Vector2(84, TOUCH_HEIGHT)
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_add_field(parent, caption, field)
 	return field
 
@@ -256,7 +273,7 @@ func _dimension(parent: Container, field_name: String, caption: String) -> SpinB
 func _button(parent: Container, caption: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size.y = 44
+	button.custom_minimum_size.y = TOUCH_HEIGHT
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button
@@ -290,37 +307,96 @@ func open() -> void:
 
 
 func _update_layout(target: Vector2i) -> void:
-	_main.vertical = target.x < 620 and target.y >= 520
-	_layout_profile_cards(maxi(1, int((target.x - 40) / 140.0)) if _main.vertical else 1)
-	_fields_scroll.custom_minimum_size.y = mini(290, int(target.y * 0.43)) if _main.vertical else 0
-	var action_width := 24 + _actions.get_theme_constant("separation") * (_actions.get_child_count() - 1)
+	var padding := 8 if target.x < FIELDS_WIDTH * 2 else 10
+	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		_margin.add_theme_constant_override(side, padding)
+	var inner_width := maxi(1, target.x - padding * 2 - 8)
+	_advanced_toggle.text = "Настройки" if inner_width >= FIELDS_WIDTH + 160 else ""
+	_title.add_theme_font_size_override("font_size", 18 if inner_width < 510 else 22)
+	if _keyboard_open:
+		_main.vertical = false
+		_fields_scroll.custom_minimum_size = Vector2.ZERO
+		_fields_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_fields_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_layout_advanced(inner_width)
+		return
+	var separation := _main.get_theme_constant("separation")
+	_main.vertical = inner_width < MIN_FIELDS_WIDTH + PREVIEW_MIN_WIDTH + separation or target.y > target.x
+	var fields_width := clampi(int(inner_width * 0.4), MIN_FIELDS_WIDTH, FIELDS_WIDTH)
+	_fields_scroll.custom_minimum_size.x = 0 if _main.vertical else fields_width
+	_fields_scroll.size_flags_horizontal = Control.SIZE_FILL
+	_fields_scroll.size_flags_vertical = Control.SIZE_FILL
+	var columns := clampi(int(inner_width / 132.0), 1, maxi(1, _profile_cards.size())) if _main.vertical else 1
+	_layout_profile_cards(columns)
+	var rows := ceili(float(_profile_cards.size()) / columns)
+	var choices_height := rows * (88 if columns > 1 else 64) + maxi(0, rows - 1) * 4 + 156
+	var choices_share := 0.30 if columns < _profile_cards.size() else 0.40
+	_fields_scroll.custom_minimum_size.y = mini(choices_height, int(target.y * choices_share)) if _main.vertical else 0
+	var action_width := 0
 	for button: Button in _actions.get_children():
-		action_width += int(ceil(button.get_combined_minimum_size().x))
-	_actions.vertical = target.x < action_width
-	_title.add_theme_font_size_override("font_size", 18 if target.x < 510 else 22)
+		var font := button.get_theme_font("font")
+		var font_size := button.get_theme_font_size("font_size")
+		action_width = maxi(action_width, ceili(font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x) + 20)
+	var action_gap := _actions.get_theme_constant("h_separation")
+	_actions.columns = 4 if inner_width >= action_width * 4 + action_gap * 3 else 2
+	var choices_width := inner_width if _main.vertical else fields_width
+	_size_list.columns = SIZE_PRESET_LABELS.size() if choices_width >= FIELDS_WIDTH - 10 else 1
+	for card: Button in _size_cards.values():
+		var stacked := _size_list.columns == 1
+		card.custom_minimum_size.y = TOUCH_HEIGHT if stacked else 54
+		card.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if stacked else HORIZONTAL_ALIGNMENT_CENTER
+		card.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if stacked else VERTICAL_ALIGNMENT_TOP
+	_layout_advanced(choices_width)
+
+
+func _layout_advanced(available_width: int) -> void:
+	_exact_dimensions.vertical = available_width < 220
+	_seed_row.vertical = available_width < 270
 
 
 func _on_root_resized() -> void:
-	if not visible or _keyboard_open:
+	if not visible:
 		return
 	var available := get_tree().root.get_visible_rect().size
 	var target := Vector2i(available * 0.92)
+	_saved_size = target
+	_saved_position = Vector2i((available - Vector2(target)) * 0.5)
+	if _keyboard_open:
+		return
 	_update_layout(target)
 	size = target
 	position = Vector2i((available - Vector2(target)) * 0.5)
 	_preview.fit_to_view.call_deferred()
 
 
+func _on_popup_resized() -> void:
+	if _keyboard_open:
+		_update_layout(size)
+		_ensure_keyboard_focus.call_deferred()
+
+
+func _on_fields_resized() -> void:
+	if _keyboard_open:
+		_ensure_keyboard_focus.call_deferred()
+
+
+func _ensure_keyboard_focus() -> void:
+	if not visible or not _keyboard_open:
+		return
+	var focused := gui_get_focus_owner()
+	if focused != null and _advanced.is_ancestor_of(focused):
+		_fields_scroll.ensure_control_visible(focused)
+
+
 func _keyboard_layout_changed(opened: bool) -> void:
 	_preview_area.visible = not opened
+	_actions.visible = not opened
+	_profile_list.get_parent().visible = not opened
+	_size_list.get_parent().visible = not opened
 	if opened:
-		_fields_scroll.custom_minimum_size = Vector2.ZERO
-		_fields_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_fields_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_update_layout(size)
+		_ensure_keyboard_focus.call_deferred()
 	else:
-		_fields_scroll.custom_minimum_size.x = FIELDS_WIDTH
-		_fields_scroll.size_flags_horizontal = Control.SIZE_FILL
-		_fields_scroll.size_flags_vertical = Control.SIZE_FILL
 		_update_layout(_saved_size)
 		_preview.fit_to_view.call_deferred()
 
@@ -461,6 +537,8 @@ func _toggle_advanced() -> void:
 	else:
 		_apply_dimensions()
 		_advanced.hide()
+		if _keyboard_open:
+			DisplayServer.virtual_keyboard_hide()
 		_fields_scroll.scroll_vertical = 0
 		if _parameters_dirty:
 			_request_generation()
@@ -502,6 +580,7 @@ func _resize_status() -> void:
 
 
 func _set_status(message: String) -> void:
+	_status.remove_theme_color_override("font_color")
 	_status.text = message
 	_status_overlay.visible = not message.is_empty()
 	if _status_overlay.visible:
@@ -585,6 +664,7 @@ func _process(delta: float) -> void:
 
 func _set_generation_error(message: String) -> void:
 	_set_status(message)
+	_status.add_theme_color_override("font_color", Color("#ffc090"))
 
 
 func _update_actions() -> void:
@@ -614,7 +694,7 @@ func has_draft(draft: DungeonGenerationDraft) -> bool:
 
 
 func show_creation_error(message: String) -> void:
-	_set_status(message)
+	_set_generation_error(message)
 
 
 func confirm_discard(template: ConfirmationDialog) -> void:

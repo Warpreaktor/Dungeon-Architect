@@ -95,7 +95,7 @@ func _test_adventure_save_reload_and_backtracking() -> void:
 	var restored: GameSession = store.load_game(maps)
 	assert(restored != null and restored != session)
 	assert(_json(restored.progress_snapshot()) == snapshot_before)
-	assert(restored.party_state_snapshot() == party_before)
+	assert(_json(restored.party_state_snapshot()) == _json(party_before))
 	assert(restored.visited_floor_snapshots().size() == 3)
 	assert(restored.ground_container_by_id(container_id)["loot"][0]["quantity"] == 9)
 
@@ -199,7 +199,8 @@ func _test_fallen_hero_and_unclaimed_loot_survive_relaunch() -> void:
 	assert(restored != null)
 	assert(restored.party.size() == 1 and restored.fallen_heroes.size() == 1)
 	assert(restored.fallen_heroes[0].health == 0)
-	assert(restored.party[0].shield_durabilities.get("shield", []) == [7])
+	var shield_slot: int = restored.inventory_slot_ids().find("shield")
+	assert(shield_slot >= 0 and restored.inventory_shield_durability(shield_slot) == 7)
 	assert(restored.ground_container_by_id(id)["loot"][0]["quantity"] == 23)
 	assert(restored.record_casualties().is_empty())
 	assert(restored.take_ground_loot(id, 0) == 23)

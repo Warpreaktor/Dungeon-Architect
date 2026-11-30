@@ -145,5 +145,6 @@ func _load_campaigns(maps_by_id: Dictionary) -> Dictionary:
 
 
 func _is_incompatible_save(path: String, maps_by_id: Dictionary) -> bool:
-	var parsed: Variant = JSON.parse_string(_read_text(path))
-	return parsed is Dictionary and _decode_session(JSON.stringify(parsed), maps_by_id) == null
+	var content := _read_text(path)
+	var json := JSON.new()
+	return json.parse(content) == OK and json.data is Dictionary and _decode_session(content, maps_by_id) == null

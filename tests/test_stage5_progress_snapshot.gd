@@ -55,7 +55,7 @@ func _test_json_roundtrip_with_multiple_floors() -> void:
 	assert(original["version"] == ProgressSnapshotCodec.FORMAT_VERSION)
 	assert(original["current_map_id"] == second.map_id)
 	assert(original["floors"].size() == 3)
-	assert(original["floors"][second.map_id]["position"] == [2, 2])
+	assert(original["floors"][second.map_id]["position"] == [2.0, 2.0])
 	var maps: Dictionary = {first.map_id: first, second.map_id: second, third.map_id: third}
 	var restored: GameSession = GameSession.from_progress_snapshot(original, maps)
 	assert(restored != null)

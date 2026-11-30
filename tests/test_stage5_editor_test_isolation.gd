@@ -101,7 +101,9 @@ func _run() -> void:
 	assert(replay.steps == 0 and replay.map_data.get_terrain(5, 5) == "floor")
 	assert(not replay.debug_open_map)
 	assert(replay.map_data.entities[0]["properties"].get("test_only") == null)
-	assert(not replay.move_by(1, 0))
+	assert(replay.move_by(1, 0))
+	assert(replay.has_pending_arrival())
+	assert(GameActionResolver.complete_arrival(replay).status == GameActionResult.Status.BATTLE_STARTED)
 	assert(replay.has_pending_encounter())
 	editor.call("_start_combat")
 	assert(editor.get("_combat_active"))
@@ -124,7 +126,8 @@ func _run() -> void:
 	await process_frame
 
 	var gameplay: Control = load("res://scenes/editor.tscn").instantiate() as Control
-	gameplay.call("configure_for_game", maps[first.map_id])
+	var heroes: Array[String] = [HeroCatalog.DEFAULT_HERO_ID]
+	gameplay.call("configure_for_game", maps[first.map_id], heroes)
 	root.add_child(gameplay)
 	await process_frame
 	var live_session: GameSession = gameplay.get("game_session") as GameSession

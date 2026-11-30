@@ -134,11 +134,11 @@ func _run() -> void:
 	while popup._reopen_pending:
 		await process_frame
 	assert(popup._thread != null)
-	var closing := popup._cancellation
+	var closing_thread := popup._thread
 	editor.queue_free()
 	await process_frame
 	await process_frame
-	assert(closing.is_cancelled() and not is_instance_valid(popup))
+	assert(not is_instance_valid(popup) and not closing_thread.is_started())
 	storage.cleanup()
 	print("Dungeon generation async UX: OK")
 	quit()

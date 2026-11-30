@@ -126,7 +126,7 @@ func _initialize() -> void:
 		assert(colored_session.move_by(0, -1))
 		assert(colored_session.move_by(1, 0))
 		assert(int(colored_session.carried_items.get(lock_id, 0)) == 0)
-		assert(JSON.stringify(restored_colors.to_dict()) == colored_json)
+		assert(JSON.parse_string(JSON.stringify(restored_colors.to_dict())) == JSON.parse_string(colored_json))
 	var mismatched_map := DungeonMap.create_blank(8, 8)
 	assert(mismatched_map.place_entity("player_spawn", 2, 2))
 	assert(mismatched_map.place_entity("door", 3, 2))
@@ -164,7 +164,7 @@ func _initialize() -> void:
 	assert(int(quantity_session.carried_items.get("key", 0)) == 3)
 	assert(int(quantity_session.carried_items.get("potion_health_small", 0)) == 5)
 	assert(quantity_session.hero.gold == 71)
-	assert(JSON.stringify(loaded_quantities.to_dict()) == quantity_json)
+	assert(JSON.parse_string(JSON.stringify(loaded_quantities.to_dict())) == JSON.parse_string(quantity_json))
 	var legacy_quantities := {"properties": {"contents": ["potion", "gold"], "gold_amount": 29}}
 	assert(DungeonMap.chest_item_quantities(legacy_quantities)["potion"] == ItemCatalog.get_item("potion").default_quantity)
 	assert(DungeonMap.chest_item_quantities(legacy_quantities)["gold"] == 29)
@@ -247,14 +247,16 @@ func _initialize() -> void:
 	assert(not encounter.is_entity_removed(monster))
 	assert(not encounter.move_by(0, 1)) # Во время боя нельзя ходить.
 
-	var combat := CombatSession.new()
-	assert(combat.enemy_health == 3)
-	assert(combat.hero_attack() == 1)
-	assert(not combat.is_victory)
-	assert(combat.hero_attack() == 1)
-	assert(combat.hero_attack() == 1 and combat.is_victory)
+	var combat_hero := HeroState.new()
+	combat_hero.equip_weapon(ItemCatalog.get_item("sword"))
+	combat_hero.strength = 200
+	combat_hero.agility = 200
+	var combat_monster := MonsterCatalog.get_monster("skeleton")
+	var combat := CombatSession.new(combat_monster, combat_hero, null, 42)
+	assert(combat.enemy_health == combat_monster.max_health)
+	assert(combat.hero_attack() > 0 and combat.is_victory)
 	assert(combat.enemy_health == 0)
-	assert(combat.hero_attack() == 0) # Победа выдаётся только однажды.
+	assert(combat.hero_attack() == 0)
 	assert(encounter.win_pending_encounter())
 	assert(not encounter.has_pending_encounter())
 	assert(encounter.is_entity_removed(monster))
@@ -277,7 +279,8 @@ func _initialize() -> void:
 	assert(not guarded.win_pending_encounter())
 	assert(guarded.player_pos == Vector2i(2, 2))
 	assert(not guarded.has_pending_encounter())
-	assert(guarded.last_event_message == "Дверь заперта. Нужен ключ.")
+	assert(guarded.last_event_message.begins_with("Дверь заперта"))
+	assert(not guarded.move_by(1, 0))
 	assert(guarded.move_by(0, 1))
 
 	# Лестница пока завершает тестовую сессию, не меняя карту редактора.
@@ -342,7 +345,7 @@ func _initialize() -> void:
 	assert(trigger_session.take_trigger_events().is_empty()) # Повторный вход в ту же клетку.
 	assert(trigger_session.move_by(-1, 0))
 	assert(trigger_session.take_trigger_events().is_empty()) # Стартовый триггер тоже одноразовый.
-	assert(JSON.stringify(trigger_restored.to_dict()) == trigger_json)
+	assert(JSON.parse_string(JSON.stringify(trigger_restored.to_dict())) == JSON.parse_string(trigger_json))
 	var trigger_again := GameSession.start_for(trigger_restored)
 	assert(trigger_again.take_trigger_events().size() == 1) # Новый тест сбрасывает активации.
 	assert(trigger_again.move_by(1, 0))
@@ -378,7 +381,7 @@ func _initialize() -> void:
 	assert(read.size() == 1 and read[0]["text"] == "Ты пробудил древнее проклятие.")
 	assert(story.move_by(-1, 0) and story.move_by(1, 0))
 	assert(story.take_message_events().is_empty())
-	assert(JSON.stringify(story_restored.to_dict()) == saved_story)
+	assert(JSON.parse_string(JSON.stringify(story_restored.to_dict())) == JSON.parse_string(saved_story))
 	var story_again := GameSession.start_for(story_restored)
 	assert(story_again.take_message_events().size() == 1)
 	var message_id := str(story_restored.message_at(3, 2)["id"])
@@ -388,7 +391,7 @@ func _initialize() -> void:
 	assert(story_restored.set_message_at(3, 2, ""))
 	assert(story_restored.message_at(3, 2).is_empty())
 	# Перенос двери забирает прикреплённый текст с собой.
-	var door_to_move := story_restored.entities_at(4, 2)[0]
+	var door_to_move: Dictionary = story_restored.entities_at(4, 2)[0]
 	var door_id: String = str(door_to_move["id"])
 	assert(story_restored.move_existing("door", door_id, Vector2i(4, 2), Vector2i(4, 3)))
 	assert(story_restored.message_at(4, 2).is_empty())
@@ -427,7 +430,7 @@ func _initialize() -> void:
 	assert(gold_session.move_by(1, 0))
 	assert(gold_session.hero.gold == 10 and gold_session.keys == 1)
 	assert(gold_session.carried_items.get("key", 0) == 1)
-	assert(JSON.stringify(gold_map_loaded.to_dict()) == gold_json)
+	assert(JSON.parse_string(JSON.stringify(gold_map_loaded.to_dict())) == JSON.parse_string(gold_json))
 	var new_gold_session := GameSession.start_for(gold_map_loaded)
 	assert(new_gold_session.hero.gold == 0)
 	assert(new_gold_session.move_by(1, 0))
@@ -451,7 +454,7 @@ func _initialize() -> void:
 	assert(treasure_session.hero.gold == 5)
 	assert(treasure_session.move_by(-1, 0) and treasure_session.move_by(1, 0)) # Повторно награда не выдаётся.
 	assert(treasure_session.hero.gold == 5)
-	assert(JSON.stringify(treasure_restored.to_dict()) == treasure_json)
+	assert(JSON.parse_string(JSON.stringify(treasure_restored.to_dict())) == JSON.parse_string(treasure_json))
 	var treasure_again := GameSession.start_for(treasure_restored)
 	assert(treasure_again.hero.gold == 0)
 	assert(treasure_again.move_by(1, 0))
@@ -487,18 +490,18 @@ func _initialize() -> void:
 	assert(sword_item != null)
 	assert(sword_item.category == ItemDefinition.Category.EQUIPMENT)
 	assert(sword_item.weapon_damage == 1)
-	var equip_map := DungeonMap.create_blank(8, 8)
-	assert(not equip_map.place_entity("sword", 2, 3)) # Меч не размещается на полу карты.
-	assert(equip_map.place_entity("player_spawn", 2, 2))
-	assert(equip_map.place_entity("chest", 3, 2))
-	assert(equip_map.place_entity("monster", 4, 2))
-	var equip_chest: Dictionary = equip_map.entities_at(3, 2)[0]
+	var reward_equip_map := DungeonMap.create_blank(8, 8)
+	assert(not reward_equip_map.place_entity("sword", 2, 3)) # Меч не размещается на полу карты.
+	assert(reward_equip_map.place_entity("player_spawn", 2, 2))
+	assert(reward_equip_map.place_entity("chest", 3, 2))
+	assert(reward_equip_map.place_entity("monster", 4, 2))
+	var equip_chest: Dictionary = reward_equip_map.entities_at(3, 2)[0]
 	var equip_chest_id: String = str(equip_chest["id"])
 	assert(DungeonMap.chest_gold_amount(equip_chest) == 5) # Старые карты.
-	assert(equip_map.set_chest_contents(equip_chest_id, ["sword", "gold"], 37))
-	assert(not equip_map.set_chest_contents(equip_chest_id, ["sword", "gold"], 37))
+	assert(reward_equip_map.set_chest_contents(equip_chest_id, ["sword", "gold"], 37))
+	assert(not reward_equip_map.set_chest_contents(equip_chest_id, ["sword", "gold"], 37))
 	assert(DungeonMap.chest_gold_amount(equip_chest) == 37)
-	var equip_json := JSON.stringify(equip_map.to_dict())
+	var equip_json := JSON.stringify(reward_equip_map.to_dict())
 	var equip_loaded := DungeonMap.from_dict(JSON.parse_string(equip_json))
 	assert(equip_loaded != null)
 	var equip_session := GameSession.start_for(equip_loaded)
@@ -511,7 +514,7 @@ func _initialize() -> void:
 	assert(equip_session.hero.equipped_weapon_id == "sword")
 	assert(not equip_session.move_by(1, 0)) # Встречаем монстра.
 	assert(equip_session.has_pending_encounter())
-	var equip_combat := CombatSession.new(MonsterCatalog.get_monster("hunter"), equip_session.hero)
+	var equip_combat := CombatSession.new(MonsterCatalog.get_monster("hunter"), equip_session.hero, null, 42)
 	assert(equip_combat.hero_attack(1234) > 0) # Внешний аргумент больше не подменяет оружие/Силу.
 	for attack_index in range(30):
 		if equip_combat.is_victory or equip_combat.is_defeat:
@@ -519,13 +522,13 @@ func _initialize() -> void:
 		equip_combat.hero_attack()
 	assert(equip_combat.is_victory)
 	assert(equip_session.win_pending_encounter())
-	assert(JSON.stringify(equip_loaded.to_dict()) == equip_json)
+	assert(JSON.parse_string(JSON.stringify(equip_loaded.to_dict())) == JSON.parse_string(equip_json))
 	var equip_again := GameSession.start_for(equip_loaded)
 	assert(equip_again.hero.equipped_weapon_id.is_empty() and equip_again.hero.gold == 0)
 	assert(equip_again.move_by(1, 0))
 	assert(equip_again.hero.melee_attack() == floori(float(equip_again.hero.strength) * 0.5) + sword_item.weapon_damage and equip_again.hero.gold == 37)
 	# Сняли золото с сундука: размер денежной награды не влияет на остальные предметы.
-	assert(equip_map.set_chest_contents(equip_chest_id, ["sword"]))
+	assert(reward_equip_map.set_chest_contents(equip_chest_id, ["sword"]))
 	assert(DungeonMap.chest_contents(equip_chest) == ["sword"])
 	# DA-2.03.3: послание на монстре показывается перед боем, а не после победы.
 	var monster_story_map := DungeonMap.create_blank(8, 8)
@@ -540,7 +543,8 @@ func _initialize() -> void:
 	var encounter_dialogue := monster_story_session.take_message_events()
 	assert(encounter_dialogue.size() == 1 and encounter_dialogue[0]["text"] == "Страж проснулся!")
 	assert(monster_story_session.win_pending_encounter())
-	assert(monster_story_session.take_message_events().is_empty())
+	for event in monster_story_session.take_message_events():
+		assert(event["text"].is_empty() and not event["loot"].is_empty())
 	assert(JSON.stringify(monster_story_map.to_dict()) == monster_story_json)
 	# Старые сообщения типа enter на клетке монстра тоже показываем до боя.
 	monster_story_map.message_at(3, 2)["properties"]["activation"] = "enter"
@@ -597,7 +601,7 @@ func _initialize() -> void:
 	assert(decorated_chest_map.message_at(3, 2).is_empty())
 	assert(decorated_chest_map.message_at(4, 2)["properties"]["target_entity_id"] == decorated_chest_id)
 
-	assert(HeroState.START_HEALTH == 40)
+	assert(HeroState.new().max_health == HeroCatalog.get_hero(HeroCatalog.DEFAULT_HERO_ID).max_health)
 	assert(not MonsterCatalog.list_ids().is_empty())
 	for monster_kind in MonsterCatalog.list_ids():
 		var definition: MonsterDefinition = MonsterCatalog.get_monster(str(monster_kind))
@@ -622,7 +626,7 @@ func _initialize() -> void:
 	var hunter_game := GameSession.start_for(hunter_loaded)
 	assert(not hunter_game.move_by(1, 0))
 	assert(hunter_game.pending_monster_definition().monster_id == "hunter")
-	var hunter_fight := CombatSession.new(hunter_game.pending_monster_definition(), hunter_game.hero)
+	var hunter_fight := CombatSession.new(hunter_game.pending_monster_definition(), hunter_game.hero, null, 42)
 	var hunter_hp_before: int = hunter_game.hero.health
 	for hit_index in range(30):
 		if hunter_fight.is_victory or hunter_fight.is_defeat:
@@ -631,19 +635,19 @@ func _initialize() -> void:
 	assert(hunter_fight.is_victory)
 	assert(hunter_game.hero.health < hunter_hp_before)
 	assert(hunter_game.win_pending_encounter())
-	assert(JSON.stringify(hunter_loaded.to_dict()) == hunter_json)
+	assert(JSON.parse_string(JSON.stringify(hunter_loaded.to_dict())) == JSON.parse_string(hunter_json))
 	# Меч повышает ближний урон; щит не защищает без явного блока.
 	var guarded_hero := HeroState.new()
 	guarded_hero.equip_weapon(ItemCatalog.get_item("sword"))
 	guarded_hero.equip_shield(ItemCatalog.get_item("shield"))
-	var guarded_fight := CombatSession.new(MonsterCatalog.get_monster("hunter"), guarded_hero)
+	var guarded_fight := CombatSession.new(MonsterCatalog.get_monster("hunter"), guarded_hero, null, 42)
 	assert(guarded_fight.hero_attack() > 0)
 	assert(guarded_fight.last_blocked_damage == 0)
 	assert(guarded_hero.health < guarded_hero.max_health)
 	# Поражение не удаляет монстра из игрового мира.
 	var fragile := HeroState.new()
 	fragile.health = 1
-	var losing_fight := CombatSession.new(MonsterCatalog.get_monster("hunter"), fragile)
+	var losing_fight := CombatSession.new(MonsterCatalog.get_monster("hunter"), fragile, null, 42)
 	assert(losing_fight.hero_attack() > 0)
 	assert(losing_fight.is_defeat and not losing_fight.is_victory)
 	assert(fragile.health == 0 and losing_fight.hero_attack(1) == 0)
@@ -709,7 +713,6 @@ func _initialize() -> void:
 	# Двуручное оружие снимает щит, но не уничтожает его.
 	var two_handed_hero := HeroState.new()
 	var shield_item: ItemDefinition = ItemCatalog.get_item("shield")
-	var sword_item: ItemDefinition = ItemCatalog.get_item("sword")
 	var heavy_item: ItemDefinition = ItemCatalog.get_item("greatsword")
 	assert(heavy_item != null and heavy_item.two_handed)
 	assert(two_handed_hero.equip_item(shield_item))

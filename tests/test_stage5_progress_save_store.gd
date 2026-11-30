@@ -73,7 +73,7 @@ func _test_roundtrip_and_backup() -> void:
 	var loaded: GameSession = store.load_game(maps)
 	assert(loaded != null)
 	assert(loaded != session)
-	assert(JSON.stringify(loaded.progress_snapshot()) == JSON.stringify(expected))
+	assert(JSON.parse_string(JSON.stringify(loaded.progress_snapshot())) == JSON.parse_string(JSON.stringify(expected)))
 	assert(loaded.party[1].health == session.party[1].health)
 	assert(loaded.inventory_slot_ids() == session.inventory_slot_ids())
 	assert(loaded.has_stairs_up())

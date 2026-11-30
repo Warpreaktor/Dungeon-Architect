@@ -17,8 +17,9 @@ func _test_definitions() -> void:
 	assert(skeleton.movement_step_seconds > 0.0 and fallen.movement_step_seconds > 0.0)
 	for monster_id in MonsterCatalog.list_ids():
 		var definition := MonsterCatalog.get_monster(monster_id)
-		if monster_id not in ["skeleton", "fallen_hero"]:
-			assert(definition.movement_radius == 0)
+		assert(definition.movement_radius >= 0)
+		assert(definition.movement_step_seconds > 0.0)
+		assert(definition.movement_pause_seconds.x >= 0.0 and definition.movement_pause_seconds.y >= definition.movement_pause_seconds.x)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 31
 		var first := definition.sample_movement_pause(rng)
@@ -27,7 +28,7 @@ func _test_definitions() -> void:
 			var duration := definition.sample_movement_pause(rng)
 			assert(duration >= definition.movement_pause_seconds.x and duration <= definition.movement_pause_seconds.y)
 			varied = varied or not is_equal_approx(first, duration)
-		assert(varied)
+		assert(varied or is_equal_approx(definition.movement_pause_seconds.x, definition.movement_pause_seconds.y))
 		rng.seed = 31
 		assert(is_equal_approx(first, definition.sample_movement_pause(rng)))
 

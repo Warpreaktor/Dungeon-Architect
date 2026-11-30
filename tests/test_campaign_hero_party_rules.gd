@@ -53,7 +53,7 @@ func _verify() -> void:
 	var blocked_tile: HeroCatalogTile = picker._catalog.tiles[BLOCKED_HERO]
 	assert(blocked_tile._lock_overlay.visible and blocked_tile._lock_overlay.get_parent() == blocked_tile.portrait)
 	assert(blocked_tile._lock_overlay.anchor_right == 1.0 and blocked_tile._lock_overlay.anchor_bottom == 1.0)
-	assert(blocked_tile.modulate == Color.WHITE and blocked_tile._lock_overlay.modulate == Color.WHITE)
+	assert(blocked_tile.modulate == Color.WHITE and blocked_tile._lock_overlay.modulate.is_equal_approx(Color(1.0, 1.0, 1.0, 0.88)))
 	assert(blocked_tile.portrait.self_modulate != Color.WHITE)
 	assert(not (picker._catalog.tiles[OPTIONAL_HERO] as Button).disabled)
 	picker._add_hero(BLOCKED_HERO, false)

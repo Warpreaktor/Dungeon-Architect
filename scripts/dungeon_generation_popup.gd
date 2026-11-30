@@ -14,7 +14,8 @@ var _profile_cards: Dictionary = {}
 var _profile_list: GridContainer
 var _size_cards: Dictionary = {}
 var _size_list: GridContainer
-var _exact_toggle: Button
+var _advanced_toggle: Button
+var _advanced: VBoxContainer
 var _exact_dimensions: HBoxContainer
 var _width: SpinBox
 var _height: SpinBox
@@ -25,6 +26,7 @@ var _preview: DungeonCanvas
 var _status_overlay: CenterContainer
 var _status: Label
 var _actual_seed: LineEdit
+var _copy_seed: Button
 var _generate: Button
 var _repeat_seed: Button
 var _last_requested_seed: String = ""
@@ -37,6 +39,7 @@ var _request_id: int = 0
 var _running_id: int = -1
 var _pending: DungeonGenerationParameters
 var _updating_fields: bool = false
+var _parameters_dirty: bool = false
 var _main: BoxContainer
 var _fields_scroll: ScrollContainer
 var _fields: VBoxContainer
@@ -68,7 +71,16 @@ func _ready() -> void:
 	_title = Label.new()
 	_title.text = "Создать случайный лабиринт"
 	_title.add_theme_font_size_override("font_size", 22)
-	body.add_child(_title)
+	var header := HBoxContainer.new()
+	body.add_child(header)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	header.add_child(_title)
+	_advanced_toggle = _button(header, "Настройки", _toggle_advanced)
+	_advanced_toggle.name = "AdvancedSettings"
+	_advanced_toggle.icon = preload("res://assets/icons/commands/settings.png")
+	_advanced_toggle.add_theme_constant_override("icon_max_width", 24)
+	_advanced_toggle.toggle_mode = true
 	_main = BoxContainer.new()
 	_main.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_main.add_theme_constant_override("separation", 12)
@@ -134,31 +146,36 @@ func _ready() -> void:
 		card.pressed.connect(_on_size_selected.bind(id))
 		_size_list.add_child(card)
 		_size_cards[id] = card
-	_exact_toggle = _button(_fields, "Точный размер", _toggle_exact_dimensions)
-	_exact_toggle.name = "ExactSize"
-	_exact_toggle.toggle_mode = true
+	_advanced = VBoxContainer.new()
+	_advanced.name = "AdvancedParameters"
+	_fields.add_child(_advanced)
 	_exact_dimensions = HBoxContainer.new()
-	_fields.add_child(_exact_dimensions)
+	_advanced.add_child(_exact_dimensions)
 	_width = _dimension(_exact_dimensions, "Width", "Ширина")
 	_height = _dimension(_exact_dimensions, "Height", "Высота")
-	_exact_dimensions.hide()
+	_advanced.hide()
 	_dense = CheckBox.new()
 	_dense.name = "Dense"
 	_dense.text = "Плотная застройка"
 	_dense.custom_minimum_size.y = 40
-	_fields.add_child(_dense)
+	_advanced.add_child(_dense)
 	_dense.toggled.connect(_parameters_changed.unbind(1))
 	_seed = LineEdit.new()
 	_seed.name = "Seed"
 	_seed.placeholder_text = "Случайный"
 	_seed.custom_minimum_size = Vector2(190, 40)
-	_add_field(_fields, "Seed", _seed)
+	_add_field(_advanced, "Seed", _seed)
 	_actual_seed = LineEdit.new()
 	_actual_seed.name = "ActualSeed"
 	_actual_seed.editable = false
-	_actual_seed.custom_minimum_size = Vector2(190, 40)
-	_add_field(_fields, "Seed карты", _actual_seed)
-	_repeat_seed = _button(_fields, "Применить параметры", _request_generation)
+	_actual_seed.custom_minimum_size.y = 40
+	_actual_seed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var seed_row := HBoxContainer.new()
+	_add_field(_advanced, "Seed карты", seed_row)
+	seed_row.add_child(_actual_seed)
+	_copy_seed = _button(seed_row, "Копировать", _copy_actual_seed)
+	_copy_seed.name = "CopyActualSeed"
+	_repeat_seed = _button(_advanced, "Применить параметры", _request_generation)
 	_repeat_seed.name = "ApplyGenerationParameters"
 	_width.value_changed.connect(_parameters_changed.unbind(1))
 	_width.get_line_edit().text_changed.connect(_parameters_changed.unbind(1))
@@ -257,10 +274,12 @@ func open() -> void:
 		_update_dimension_limits(profile)
 		_set_dimensions(profile.default_size)
 		_refresh_size_cards(profile)
-	_exact_toggle.set_pressed_no_signal(false)
-	_exact_dimensions.hide()
+	_advanced_toggle.set_pressed_no_signal(false)
+	_advanced.hide()
+	_fields_scroll.scroll_vertical = 0
 	_seed.clear()
 	_dense.set_pressed_no_signal(false)
+	_parameters_dirty = false
 	_updating_fields = false
 	var available := get_tree().root.get_visible_rect().size
 	var target := Vector2i(available * 0.92)
@@ -371,7 +390,7 @@ func _on_profile_selected(id: String) -> void:
 
 
 func _apply_dimensions() -> void:
-	if _exact_dimensions.visible:
+	if _advanced.is_visible_in_tree():
 		_width.apply()
 		_height.apply()
 	_set_dimensions(Vector2i(int(_width.value), int(_height.value)))
@@ -434,18 +453,34 @@ func _on_size_selected(id: String) -> void:
 		_request_generation()
 
 
-func _toggle_exact_dimensions() -> void:
-	if _exact_toggle.button_pressed:
+func _toggle_advanced() -> void:
+	if _advanced_toggle.button_pressed:
 		_set_dimensions(Vector2i(int(_width.value), int(_height.value)))
+		_advanced.show()
+		_scroll_to_advanced.call_deferred()
 	else:
 		_apply_dimensions()
-	_exact_dimensions.visible = _exact_toggle.button_pressed
+		_advanced.hide()
+		_fields_scroll.scroll_vertical = 0
+		if _parameters_dirty:
+			_request_generation()
 	_sync_size_cards()
+
+
+func _scroll_to_advanced() -> void:
+	if _advanced.is_visible_in_tree():
+		_fields_scroll.ensure_control_visible(_exact_dimensions)
+
+
+func _copy_actual_seed() -> void:
+	if not _copy_seed.disabled:
+		DisplayServer.clipboard_set(_actual_seed.text)
 
 
 func _parameters_changed() -> void:
 	if _updating_fields:
 		return
+	_parameters_dirty = true
 	_sync_size_cards()
 	_discard()
 
@@ -488,6 +523,7 @@ func _request_generation(fresh_seed: bool = false, previous_input: String = "") 
 		_set_status("Нет доступных профилей.")
 		return
 	_apply_dimensions()
+	_parameters_dirty = false
 	_sync_size_cards()
 	if OS.has_feature("mobile"):
 		close_soft_keyboard(_width.get_line_edit())
@@ -555,6 +591,8 @@ func _update_actions() -> void:
 	var creation_pending := _creation_in_progress or _discard_confirmation_draft != null
 	_generate.disabled = _profile_cards.is_empty() or creation_pending
 	_repeat_seed.disabled = _generate.disabled
+	_copy_seed.disabled = _draft == null or _actual_seed.text.is_empty()
+	_advanced_toggle.disabled = creation_pending
 	_create.disabled = creation_pending or _draft == null or not creation_requested.has_connections()
 	_fit.disabled = _draft == null
 

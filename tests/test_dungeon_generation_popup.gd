@@ -82,7 +82,32 @@ func _run() -> void:
 	assert(editor.get("_undo_stack") == undo and editor.get("_redo_stack") == redo)
 	assert(editor.call("_current_map_save_path") == path and FileAccess.get_file_as_string(path) == saved)
 	assert(DirAccess.get_files_at(storage.directory) == files)
-	assert(not popup._exact_dimensions.visible and popup._size_cards["medium"].button_pressed)
+	assert(not popup._exact_dimensions.is_visible_in_tree() and popup._size_cards["medium"].button_pressed)
+	assert(not popup._advanced_toggle.button_pressed and popup._advanced_toggle.icon != null)
+	for control: Control in [popup._width, popup._height, popup._dense, popup._seed, popup._actual_seed, popup._copy_seed, popup._repeat_seed]:
+		assert(not control.is_visible_in_tree())
+	var initial_draft := popup._draft
+	var initial_request := popup._request_id
+	var gear_touch := InputEventScreenTouch.new()
+	gear_touch.position = Vector2(popup.position) + popup._advanced_toggle.get_global_rect().get_center()
+	gear_touch.pressed = true
+	Input.parse_input_event(gear_touch)
+	await process_frame
+	gear_touch.pressed = false
+	Input.parse_input_event(gear_touch)
+	await process_frame
+	assert(popup._advanced.visible and popup._advanced_toggle.button_pressed)
+	for control: Control in [popup._width, popup._height, popup._dense, popup._seed, popup._actual_seed, popup._copy_seed, popup._repeat_seed]:
+		assert(control.is_visible_in_tree())
+	assert(not popup._copy_seed.disabled)
+	if DisplayServer.get_name() != "headless":
+		popup._copy_seed.pressed.emit()
+		assert(DisplayServer.clipboard_get() == popup._actual_seed.text)
+	popup._advanced_toggle.button_pressed = false
+	popup._advanced_toggle.pressed.emit()
+	await process_frame
+	assert(not popup._advanced.visible and popup._draft == initial_draft and popup._request_id == initial_request)
+	assert(not popup._create.disabled)
 	var presets := default_profile.size_presets()
 	for id in popup._size_cards:
 		var card: Button = popup._size_cards[id]
@@ -123,9 +148,9 @@ func _run() -> void:
 	assert(popup._size_cards["medium"].button_pressed)
 	assert(popup._draft.parameters.to_dict().has("density") and popup._actual_seed.text == "42")
 	assert(Vector2i(popup._draft.map_data.width, popup._draft.map_data.height) == presets["medium"])
-	popup._exact_toggle.button_pressed = true
-	popup._exact_toggle.pressed.emit()
-	assert(popup._exact_dimensions.visible)
+	popup._advanced_toggle.button_pressed = true
+	popup._advanced_toggle.pressed.emit()
+	assert(popup._exact_dimensions.is_visible_in_tree())
 	popup._width.value = 28
 	popup._height.value = 36
 	await process_frame
@@ -134,10 +159,21 @@ func _run() -> void:
 	assert(Vector2i(popup._draft.map_data.width, popup._draft.map_data.height) == Vector2i(28, 36))
 	for card: Button in popup._size_cards.values():
 		assert(not card.button_pressed)
-	popup._exact_toggle.button_pressed = false
-	popup._exact_toggle.pressed.emit()
-	assert(not popup._exact_dimensions.visible)
+	popup._advanced_toggle.button_pressed = false
+	popup._advanced_toggle.pressed.emit()
+	assert(not popup._exact_dimensions.is_visible_in_tree())
+	popup._advanced_toggle.button_pressed = true
+	popup._advanced_toggle.pressed.emit()
 	popup._dense.button_pressed = false
+	popup._seed.text = "42"
+	popup._seed.text_changed.emit("42")
+	assert(popup._draft == null and popup._copy_seed.disabled)
+	popup._advanced_toggle.button_pressed = false
+	popup._advanced_toggle.pressed.emit()
+	await _wait_for_result(popup)
+	assert(not popup._advanced.visible and popup._draft != null)
+	assert(popup._draft.parameters.to_dict()["seed"] == "42" and not popup._draft.parameters.to_dict().has("density"))
+	assert(Vector2i(popup._draft.map_data.width, popup._draft.map_data.height) == Vector2i(28, 36))
 	popup._seed.text = ""
 	popup._size_cards["medium"].pressed.emit()
 	await _wait_for_result(popup)
@@ -199,6 +235,21 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	assert(popup.visible and popup._main.vertical)
+	assert(not popup._advanced.visible and popup._advanced_toggle.get_global_rect().end.x <= popup.size.x + 1)
+	popup._advanced_toggle.button_pressed = true
+	popup._advanced_toggle.pressed.emit()
+	await process_frame
+	await process_frame
+	assert(popup._advanced.visible and popup._copy_seed.get_global_rect().end.x <= popup.size.x + 1)
+	popup._fields_scroll.ensure_control_visible(popup._copy_seed)
+	await process_frame
+	assert(popup._fields_scroll.get_global_rect().grow(1).encloses(popup._copy_seed.get_global_rect()))
+	if DisplayServer.get_name() != "headless":
+		popup._copy_seed.pressed.emit()
+		assert(DisplayServer.clipboard_get() == "9223372036854775807")
+	popup._advanced_toggle.button_pressed = false
+	popup._advanced_toggle.pressed.emit()
+	await process_frame
 	assert(Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1).encloses(Rect2(Vector2(popup.position), Vector2(popup.size))))
 	assert(popup._create.get_global_rect().end.y <= popup.size.y + 1)
 	for card: Button in popup._size_cards.values():
@@ -352,6 +403,7 @@ func _run() -> void:
 	default_profile.secret_area_count = 2
 	commands.id_pressed.emit(command)
 	assert(popup._status_overlay.visible and popup._create.disabled)
+	assert(not popup._advanced.visible and not popup._advanced_toggle.button_pressed)
 	default_profile.default_size = original_default
 	default_profile.secret_area_count = original_secret_count
 	await _wait_for_result(popup)

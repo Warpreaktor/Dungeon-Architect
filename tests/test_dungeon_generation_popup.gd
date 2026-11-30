@@ -416,3 +416,124 @@ func _test_preview_routing(popup: DungeonGenerationPopup) -> void:
 	popup._fit.pressed.emit()
 	var extent := Vector2(canvas.map_data.width, canvas.map_data.height) * DungeonCanvas.TILE_SIZE * canvas.zoom
 	assert(extent.x <= canvas.size.x and extent.y <= canvas.size.y)
+
+
+func _test_preview_routing(popup: DungeonGenerationPopup) -> void:
+	var canvas := popup._preview
+	var observed: Array = []
+	canvas.hover_changed.connect(func(_cell: Vector2i): observed.append("hover"))
+	canvas.map_edited.connect(func(): observed.append("edit"))
+	canvas.configurable_entity_tapped.connect(func(_kind: String, _id: String): observed.append("object"))
+	canvas.edit_action_committed.connect(func(_before: Dictionary, _after: Dictionary): observed.append("history"))
+	var origin := Vector2(popup.position) + canvas.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = origin
+	Input.parse_input_event(motion)
+	await process_frame
+	var mouse := InputEventMouseButton.new()
+	mouse.position = origin
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.pressed = true
+	Input.parse_input_event(mouse)
+	await process_frame
+	var before := canvas.camera_offset
+	motion.relative = Vector2(23, 17)
+	motion.position += motion.relative
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	Input.parse_input_event(motion)
+	await process_frame
+	assert(canvas.camera_offset.is_equal_approx(before + motion.relative), str([canvas.camera_offset, before]))
+	mouse.position = motion.position
+	mouse.pressed = false
+	Input.parse_input_event(mouse)
+	await process_frame
+	var local_anchor := canvas.size * 0.5
+	var world_anchor := (local_anchor - canvas.camera_offset) / canvas.zoom
+	var zoom_before := canvas.zoom
+	mouse.position = origin
+	mouse.button_index = MOUSE_BUTTON_WHEEL_UP
+	mouse.pressed = true
+	Input.parse_input_event(mouse)
+	await process_frame
+	assert(canvas.zoom > zoom_before)
+	assert(((local_anchor - canvas.camera_offset) / canvas.zoom).is_equal_approx(world_anchor))
+	var touch := InputEventScreenTouch.new()
+	touch.position = origin - Vector2(40, 0)
+	touch.pressed = true
+	Input.parse_input_event(touch)
+	await process_frame
+	before = canvas.camera_offset
+	var drag := InputEventScreenDrag.new()
+	drag.position = touch.position + Vector2(20, 12)
+	drag.relative = Vector2(20, 12)
+	Input.parse_input_event(drag)
+	await process_frame
+	assert(canvas.camera_offset.is_equal_approx(before + drag.relative), str([canvas.camera_offset, before]))
+	var second := InputEventScreenTouch.new()
+	second.index = 1
+	second.position = origin + Vector2(40, 12)
+	second.pressed = true
+	Input.parse_input_event(second)
+	await process_frame
+	zoom_before = canvas.zoom
+	drag.index = 1
+	drag.position = second.position + Vector2(30, 0)
+	drag.relative = Vector2(30, 0)
+	Input.parse_input_event(drag)
+	await process_frame
+	assert(canvas.zoom > zoom_before)
+	second.pressed = false
+	second.position = drag.position
+	Input.parse_input_event(second)
+	touch.pressed = false
+	touch.position += Vector2(20, 12)
+	Input.parse_input_event(touch)
+	await process_frame
+	assert(canvas._touch_positions.is_empty())
+	assert(observed.is_empty())
+	assert(not canvas.has_edit_stroke() and not canvas.has_move_selection())
+	assert(not canvas.mouse_force_pass_scroll_events)
+	# Replacing the draft invalidates gestures and does not queue a late camera reset.
+	touch.position = local_anchor
+	touch.pressed = true
+	canvas._gui_input(touch)
+	canvas.set_preview_map(canvas.map_data)
+	before = canvas.camera_offset
+	drag.index = touch.index
+	drag.position = local_anchor + Vector2(30, 30)
+	canvas._gui_input(drag)
+	assert(canvas.camera_offset == before)
+	mouse.position = local_anchor
+	canvas._gui_input(mouse)
+	zoom_before = canvas.zoom
+	before = canvas.camera_offset
+	await process_frame
+	await process_frame
+	await process_frame
+	assert(canvas.zoom == zoom_before and canvas.camera_offset == before)
+	# Cancelled fingers and mouse emulation must not pan a second time.
+	canvas._gui_input(touch)
+	touch.canceled = true
+	touch.pressed = false
+	canvas._gui_input(touch)
+	canvas._gui_input(drag)
+	assert(canvas.camera_offset == before and canvas._touch_positions.is_empty())
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.device = InputEvent.DEVICE_ID_EMULATION
+	canvas._gui_input(mouse)
+	motion.relative = Vector2(100, 100)
+	canvas._gui_input(motion)
+	assert(canvas.camera_offset == before)
+	assert(observed.is_empty())
+	touch.canceled = false
+	touch.pressed = true
+	canvas._gui_input(touch)
+	canvas.hide()
+	canvas.show()
+	canvas._gui_input(drag)
+	assert(canvas.camera_offset == before and canvas._touch_positions.is_empty())
+	popup._fit.pressed.emit()
+	var extent := Vector2(canvas.map_data.width, canvas.map_data.height) * DungeonCanvas.TILE_SIZE * canvas.zoom
+	assert(extent.x <= canvas.size.x and extent.y <= canvas.size.y)
+	assert(canvas.camera_offset.is_equal_approx((canvas.size - extent) * 0.5))
+	assert(canvas.camera_offset.is_equal_approx((canvas.size - extent) * 0.5))

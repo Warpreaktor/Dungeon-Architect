@@ -269,16 +269,16 @@ func apply_potion(item: ItemDefinition) -> Dictionary:
 			var healed := restore_health(item.healing_amount)
 			return {"used": healed > 0, "message": "+%d HP" % healed}
 		ItemDefinition.ConsumableEffect.ATTACK:
-			strength_bonus = maxi(strength_bonus, item.effect_value)
+			strength_bonus = maxi(strength_bonus, item.effective_consumable_value())
 			strength_phases = maxi(strength_phases, item.effect_duration_phases)
 			_recalculate_equipment_stats()
 			return {"used": true, "message": "Атака +%d (%d фаз)" % [strength_bonus, strength_phases]}
 		ItemDefinition.ConsumableEffect.RESIST:
-			vitality_percent = maxi(vitality_percent, clampi(item.effect_value, 0, 90))
+			vitality_percent = maxi(vitality_percent, item.effective_consumable_value())
 			vitality_phases = maxi(vitality_phases, item.effect_duration_phases)
 			return {"used": true, "message": "Получаемый урон −%d%% (%d фаз)" % [vitality_percent, vitality_phases]}
 		ItemDefinition.ConsumableEffect.VISION:
-			vision_bonus = maxi(vision_bonus, item.effect_value)
+			vision_bonus = maxi(vision_bonus, item.effective_consumable_value())
 			vision_phases = maxi(vision_phases, item.effect_duration_phases)
 			return {"used": true, "message": "Обзор +%d (%d фаз)" % [vision_bonus, vision_phases]}
 	return {"used": false, "message": "Предмет нельзя использовать."}

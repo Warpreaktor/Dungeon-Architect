@@ -49,6 +49,10 @@ func stack_limit() -> int:
 	return max_stack_size if stackable and category != Category.EQUIPMENT else 1
 
 
+func effective_consumable_value() -> int:
+	return clampi(effect_value, 0, 90) if consumable_effect == ConsumableEffect.RESIST else effect_value
+
+
 func get_description(instance: ItemInstance = null, rich: bool = false) -> String:
 	var values: Dictionary = DescriptionTemplate.numeric_values(self)
 	if instance != null:
@@ -56,7 +60,8 @@ func get_description(instance: ItemInstance = null, rich: bool = false) -> Strin
 			values[field] = ItemMagicCatalog.effective_value(self, instance, field)
 	values["max_durability"] = ItemMagicCatalog.effective_value(self, instance, "max_durability")
 	values["duration_phases"] = DescriptionTemplate.phases(effect_duration_phases)
-	values["vision_cells"] = DescriptionTemplate.quantity(effect_value, "клетку", "клетки", "клеток")
+	values["effect_value"] = effective_consumable_value()
+	values["vision_cells"] = DescriptionTemplate.quantity(effective_consumable_value(), "клетку", "клетки", "клеток")
 	if item_id in LockCatalog.LOCK_IDS:
 		values["lock_color"] = LockCatalog.label(item_id)
 	var result: String = DescriptionTemplate.render(description, values)

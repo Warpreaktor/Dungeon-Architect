@@ -9,10 +9,19 @@ const CAPACITY := DungeonMap.MAX_SIZE * DungeonMap.MAX_SIZE
 var _fields: Dictionary = {}
 var _species: Dictionary = {}
 var _loading := false
+var _encounter_limit: CheckBox
 
 
 func _ready() -> void:
-	_add_setting("density", "Плотность", 0, 1, 0.001)
+	_add_setting("density", "Плотность монстров", 0, 1, 0.001)
+	_encounter_limit = CheckBox.new()
+	_encounter_limit.text = "Ограничивать количество встреч"
+	_encounter_limit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_encounter_limit.custom_minimum_size.y = TOUCH_HEIGHT
+	add_child(_encounter_limit)
+	_add_setting("encounter_density", "Плотность встреч", 0, 1, 0.001)
+	_encounter_limit.toggled.connect(_on_encounter_limit_toggled)
+	_add_setting("room_area_weight", "Вес площади комнат", 0, 1, 0.001)
 	_add_setting("entrance_protection_distance", "Защита входа", 0, CAPACITY, 1)
 	_add_setting("encounter_min_distance", "Дистанция встреч", 0, CAPACITY, 1)
 	_add_setting("group_probability", "Вероятность группы", 0, 1, 0.01)
@@ -83,7 +92,10 @@ func _add_species(id: String) -> void:
 func load_settings(settings: Dictionary) -> void:
 	_loading = true
 	for key in _fields:
-		_set_spin_value(_fields[key], settings[key])
+		_set_spin_value(_fields[key], maxf(0.0, settings[key]) if key == "encounter_density" else settings[key])
+	var limit_enabled: bool = settings["encounter_density"] >= 0.0
+	_encounter_limit.set_pressed_no_signal(limit_enabled)
+	_fields["encounter_density"].editable = limit_enabled
 	for monster_id in _species:
 		var row: Dictionary = _species[monster_id]
 		var weight: float = settings["monster_weights"].get(monster_id, 0.0)
@@ -102,6 +114,9 @@ func collect_settings() -> Dictionary:
 	var settings := {}
 	for key in _fields:
 		var spin: SpinBox = _fields[key]
+		if key == "encounter_density" and not _encounter_limit.button_pressed:
+			settings[key] = -1.0
+			continue
 		spin.apply()
 		settings[key] = spin.value
 	var weights := {}
@@ -119,6 +134,11 @@ func collect_settings() -> Dictionary:
 	settings["monster_weights"] = weights
 	settings["monster_limits"] = limits
 	return settings
+
+
+func _on_encounter_limit_toggled(enabled: bool) -> void:
+	_fields["encounter_density"].editable = enabled
+	_emit_changed()
 
 
 func _emit_changed() -> void:

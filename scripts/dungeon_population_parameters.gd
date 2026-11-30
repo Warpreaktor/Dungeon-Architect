@@ -24,10 +24,13 @@ static func prepare(profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFIL
 
 
 static func validate_settings(settings: Dictionary) -> String:
-	for key in ["density", "group_probability"]:
+	for key in ["density", "group_probability", "room_area_weight"]:
 		var value: Variant = settings.get(key)
 		if not _number(value) or value < 0.0 or value > 1.0:
 			return "invalid_probability"
+	var encounter_density: Variant = settings.get("encounter_density")
+	if not _number(encounter_density) or (encounter_density != -1.0 and (encounter_density < 0.0 or encounter_density > 1.0)):
+		return "invalid_encounter_density"
 	for key in ["entrance_protection_distance", "encounter_min_distance"]:
 		if not _integer_in_range(settings.get(key), 0, DungeonMap.MAX_SIZE * DungeonMap.MAX_SIZE):
 			return "invalid_distance"
@@ -69,7 +72,7 @@ static func _integer_in_range(value: Variant, minimum: int, maximum: int) -> boo
 
 static func _normalize(settings: Dictionary) -> Dictionary:
 	var normalized := settings.duplicate(true)
-	for key in ["density", "group_probability"]:
+	for key in ["density", "group_probability", "encounter_density", "room_area_weight"]:
 		normalized[key] = float(settings[key])
 	for key in ["entrance_protection_distance", "encounter_min_distance", "max_group_size", "max_monsters"]:
 		normalized[key] = int(settings[key])
@@ -96,7 +99,8 @@ func to_dict() -> Dictionary:
 static func restore(value: Variant) -> Dictionary:
 	if not value is Dictionary or value.size() != 2 or not value.get("profile_id") is String or not value.get("settings") is Dictionary:
 		return {"ok": false, "error": "invalid_population_parameters"}
-	var settings: Dictionary = value["settings"]
+	var settings: Dictionary = value["settings"].duplicate(true)
+	settings.merge({"encounter_density": -1.0, "room_area_weight": 1.0})
 	var error := validate_settings(settings)
 	if not error.is_empty():
 		return {"ok": false, "error": error}

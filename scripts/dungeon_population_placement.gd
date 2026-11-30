@@ -35,7 +35,7 @@ static func place(budget: Dictionary, parameters: DungeonPopulationParameters, s
 	for cell in candidates:
 		if GenerationCancellation.requested(cancellation):
 			return {"ok": false, "error": "cancelled"}
-		if remaining <= 0:
+		if remaining <= 0 or encounters.size() >= int(budget["new_encounters"]):
 			break
 		if not can_place(geometry, cell, occupied, distances):
 			continue

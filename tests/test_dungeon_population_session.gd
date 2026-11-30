@@ -22,7 +22,7 @@ func _map(id: String, enabled: bool = true, limit: int = 12) -> DungeonMap:
 	var dungeon := DungeonMap.create_blank(17, 17)
 	dungeon.map_id = id
 	assert(dungeon.place_entity("player_spawn", 1, 1, {}, "entry"))
-	var prepared := DungeonPopulationParameters.prepare("inferno", {"density": 1.0, "max_monsters": limit, "entrance_protection_distance": 3, "encounter_min_distance": 2, "group_probability": 1.0, "max_group_size": 2, "monster_weights": {"hunter": 1.0}})
+	var prepared := DungeonPopulationParameters.prepare("inferno", {"density": 1.0, "encounter_density": -1.0, "max_monsters": limit, "entrance_protection_distance": 3, "encounter_min_distance": 2, "group_probability": 1.0, "max_group_size": 2, "monster_weights": {"hunter": 1.0}})
 	assert(prepared["ok"])
 	dungeon.metadata[DungeonPopulationConfiguration.METADATA_KEY] = DungeonPopulationConfiguration.encode(enabled, prepared["parameters"])
 	return dungeon

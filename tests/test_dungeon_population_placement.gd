@@ -15,7 +15,10 @@ func _initialize() -> void:
 
 
 func _parameters(overrides: Dictionary = {}, profile: String = "inferno") -> DungeonPopulationParameters:
-	var result := DungeonPopulationParameters.prepare(profile, overrides)
+	var settings := overrides.duplicate(true)
+	if settings.has("density"):
+		settings.merge({"encounter_density": -1.0})
+	var result := DungeonPopulationParameters.prepare(profile, settings)
 	assert(result["ok"], str(result))
 	return result["parameters"]
 

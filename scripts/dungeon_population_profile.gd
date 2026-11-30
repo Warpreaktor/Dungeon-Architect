@@ -5,6 +5,8 @@ extends Resource
 @export var display_name: String
 @export var sort_order: int = 0
 @export_range(0.0, 1.0, 0.001) var density: float = 0.0
+@export_range(-1.0, 1.0, 0.001) var encounter_density: float = -1.0
+@export_range(0.0, 1.0, 0.001) var room_area_weight: float = 1.0
 @export_range(0, 256, 1, "or_greater") var entrance_protection_distance: int = 0
 @export_range(0, 256, 1, "or_greater") var encounter_min_distance: int = 0
 @export_range(0.0, 1.0, 0.01) var group_probability: float = 0.0
@@ -25,6 +27,8 @@ func settings() -> Dictionary:
 	weights.merge(monster_weight_overrides, true)
 	return {
 		"density": density,
+		"encounter_density": encounter_density,
+		"room_area_weight": room_area_weight,
 		"entrance_protection_distance": entrance_protection_distance,
 		"encounter_min_distance": encounter_min_distance,
 		"group_probability": group_probability,

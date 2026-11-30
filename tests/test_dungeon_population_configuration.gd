@@ -37,6 +37,14 @@ func _test_model() -> void:
 	assert(decoded != null and decoded.random_population_configuration().enabled)
 	assert(decoded.random_population_configuration().parameters.to_dict() == parameters.to_dict())
 	assert(source.copy_for_population().random_population_configuration().parameters.to_dict() == parameters.to_dict())
+	var old_raw := raw.duplicate(true)
+	old_raw["metadata"][KEY]["parameters"]["settings"].erase("encounter_density")
+	old_raw["metadata"][KEY]["parameters"]["settings"].erase("room_area_weight")
+	var old_map := DungeonMap.from_dict(old_raw)
+	var old_configuration := old_map.random_population_configuration()
+	assert(old_configuration.enabled and old_map.to_dict() == old_raw)
+	assert(old_configuration.parameters.to_dict()["settings"]["encounter_density"] == -1.0)
+	assert(old_configuration.parameters.to_dict()["settings"]["density"] == parameters.to_dict()["settings"]["density"])
 	assert(source.set_random_population_configuration(false, parameters))
 	assert(not source.random_population_configuration().enabled and source.random_population_configuration().parameters.to_dict() == parameters.to_dict())
 	assert(source.set_random_population_configuration(true, source.random_population_configuration().parameters))
@@ -97,6 +105,17 @@ func _test_editor() -> void:
 	assert(panel._form.visible)
 	panel._form._fields["max_monsters"].value = 7
 	panel._form._fields["density"].value = 0.123
+	panel._form._fields["encounter_density"].value = 0.05
+	panel._form._fields["room_area_weight"].value = 0.75
+	await process_frame
+	assert(panel._form._encounter_limit.button_pressed)
+	panel._form._encounter_limit.button_pressed = false
+	assert(not panel._form._fields["encounter_density"].editable)
+	assert(panel._form.collect_settings()["encounter_density"] == -1.0)
+	panel._form._encounter_limit.button_pressed = true
+	assert(panel._form._fields["encounter_density"].editable)
+	await process_frame
+	assert(is_equal_approx(panel._form.collect_settings()["encounter_density"], 0.05))
 	panel._form._fields["group_probability"].value = 0.5
 	for id in panel._form._species:
 		panel._form._species[id]["enabled"].button_pressed = id in ["skeleton", "kadavr"]
@@ -108,6 +127,8 @@ func _test_editor() -> void:
 	panel._apply_button.pressed.emit()
 	var applied := source.random_population_configuration()
 	assert(applied.enabled and applied.parameters.to_dict()["settings"]["max_monsters"] == 7)
+	assert(is_equal_approx(applied.parameters.to_dict()["settings"]["encounter_density"], 0.05))
+	assert(is_equal_approx(applied.parameters.to_dict()["settings"]["room_area_weight"], 0.75))
 	assert(applied.parameters.to_dict()["settings"]["monster_weights"] == {"skeleton": 2.5, "kadavr": 1.0})
 	assert(applied.parameters.to_dict()["settings"]["monster_limits"] == {"skeleton": 4, "kadavr": 1})
 	assert(source.entities == initial["entities"] and source.terrain == initial["terrain"] and source.metadata["custom"] == initial["metadata"]["custom"])

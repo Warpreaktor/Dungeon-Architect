@@ -84,6 +84,15 @@ func _test_overrides() -> void:
 	assert(parameters.to_dict()["settings"]["monster_weights"] == {"skeleton": 3.0})
 	assert(DungeonPopulationParameters.prepare("restless", {"monster_weights": {}})["parameters"].to_dict()["settings"]["monster_weights"].is_empty())
 	assert(DungeonPopulationParameters.prepare("restless", {"monster_weights": {"skeleton": 0}, "max_monsters": 0})["ok"])
+	var legacy := parameters.to_dict()
+	legacy["settings"].erase("encounter_density")
+	legacy["settings"].erase("room_area_weight")
+	var restored := DungeonPopulationParameters.restore(legacy)
+	assert(restored["ok"])
+	var restored_settings: Dictionary = restored["parameters"].to_dict()["settings"]
+	assert(restored_settings["encounter_density"] == -1.0 and restored_settings["room_area_weight"] == 1.0)
+	for key in legacy["settings"]:
+		assert(restored_settings[key] == legacy["settings"][key])
 	var profile := DungeonPopulationCatalog.definition("restless")
 	var original_density := profile.density
 	var original_weights := profile.monster_weight_overrides.duplicate(true)
@@ -101,7 +110,8 @@ func _test_overrides() -> void:
 func _test_validation() -> void:
 	assert(not DungeonPopulationParameters.prepare("unknown")["ok"])
 	for overrides in [
-		{"unknown": true}, {"density": NAN}, {"density": INF}, {"density": -0.1}, {"density": 1.1}, {"density": true},
+		{"unknown": true}, {"encounter_density": -0.5}, {"encounter_density": NAN}, {"encounter_density": 1.1},
+		{"room_area_weight": -0.1}, {"room_area_weight": 1.1}, {"room_area_weight": INF}, {"density": NAN}, {"density": INF}, {"density": -0.1}, {"density": 1.1}, {"density": true},
 		{"group_probability": "0.5"}, {"group_probability": 2.0}, {"max_group_size": 0}, {"max_group_size": MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS + 1},
 		{"max_monsters": -2}, {"max_monsters": 0.5}, {"max_monsters": DungeonMap.MAX_SIZE * DungeonMap.MAX_SIZE + 1},
 		{"entrance_protection_distance": -1}, {"encounter_min_distance": 1.5},

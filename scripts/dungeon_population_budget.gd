@@ -12,6 +12,7 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 		return {"ok": false, "error": "cancelled"}
 	var counts := {}
 	var retained_count := 0
+	var retained_encounters := 0
 	var replaced_count := 0
 	var replace_ids: Array[String] = []
 	for entity in map_data.entities:
@@ -25,6 +26,7 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 			replaced_count += party.size()
 			continue
 		retained_count += party.size()
+		retained_encounters += 1
 		for monster_id in party:
 			counts[monster_id] = int(counts.get(monster_id, 0)) + 1
 	var snapshot := map_data.copy_without_editor_population() if replace_editor else map_data
@@ -33,7 +35,16 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 		return {"ok": false, "error": "cancelled"}
 	if not geometry.is_complete():
 		return {"ok": false, "error": "incomplete_geometry"}
-	var area_count := geometry.area_cells().size()
+	var area := geometry.area_cells()
+	var area_count := area.size()
+	var route_cells := 0
+	for cell in area:
+		if GenerationCancellation.requested(cancellation):
+			return {"ok": false, "error": "cancelled"}
+		if geometry.cell_info(cell)["kind"] != DungeonPopulationGeometry.ROOM:
+			route_cells += 1
+	var room_cells := area_count - route_cells
+	var encounter_area := float(route_cells) + room_cells * float(settings["room_area_weight"])
 	var target := floori(area_count * float(settings["density"]))
 	var max_monsters: int = settings["max_monsters"]
 	if max_monsters >= 0:
@@ -51,10 +62,22 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 			group_slots += 1
 	replace_ids.sort()
 	var capacity := _capacity(candidates.size(), group_slots, group_size, settings, counts, slots_by_kind)
+	var target_encounters := -1
+	var new_encounters := candidates.size()
+	if float(settings["encounter_density"]) >= 0.0:
+		target_encounters = mini(target, ceili(encounter_area * float(settings["encounter_density"])))
+		new_encounters = mini(new_encounters, maxi(0, target_encounters - retained_encounters))
+	var encounter_capacity := new_encounters + mini(new_encounters, group_slots) * (group_size - 1)
 	return {
 		"ok": true,
 		"geometry": geometry,
 		"area_count": area_count,
+		"route_cells": route_cells,
+		"room_cells": room_cells,
+		"encounter_area": encounter_area,
+		"target_encounters": target_encounters,
+		"retained_encounters": retained_encounters,
+		"new_encounters": new_encounters,
 		"candidate_count": candidates.size(),
 		"target_count": target,
 		"retained_count": retained_count,
@@ -62,7 +85,7 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 		"replaced_count": replaced_count,
 		"replace_ids": replace_ids,
 		"capacity": capacity,
-		"new_count": mini(maxi(0, target - retained_count), capacity)
+		"new_count": mini(maxi(0, target - retained_count), mini(capacity, encounter_capacity))
 	}
 
 

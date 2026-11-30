@@ -27,7 +27,7 @@ func _initialize() -> void:
 
 
 func _parameters(overrides: Dictionary = {}) -> DungeonPopulationParameters:
-	var settings := {"density": 0.6, "entrance_protection_distance": 0, "encounter_min_distance": 3, "group_probability": 0.0, "monster_weights": {"skeleton": 1.0}}
+	var settings := {"density": 0.6, "encounter_density": -1.0, "entrance_protection_distance": 0, "encounter_min_distance": 3, "group_probability": 0.0, "monster_weights": {"skeleton": 1.0}}
 	settings.merge(overrides, true)
 	var prepared := DungeonPopulationParameters.prepare("inferno", settings)
 	assert(prepared["ok"], str(prepared))

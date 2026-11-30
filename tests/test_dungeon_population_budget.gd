@@ -7,12 +7,13 @@ func _initialize() -> void:
 	_test_capacity()
 	_test_geometry_constraints()
 	_test_profiles()
+	_test_encounter_budget()
 	print("Dungeon population budget: OK")
 	quit()
 
 
 func _parameters(overrides: Dictionary = {}, profile: String = "restless") -> DungeonPopulationParameters:
-	var settings := {"entrance_protection_distance": 0}
+	var settings := {"entrance_protection_distance": 0, "encounter_density": -1.0}
 	settings.merge(overrides, true)
 	var prepared := DungeonPopulationParameters.prepare(profile, settings)
 	assert(prepared["ok"])
@@ -152,10 +153,40 @@ func _test_profiles() -> void:
 	var dungeon := _map(35, 35)
 	var previous := -1
 	for profile_id in DungeonPopulationCatalog.list_ids():
-		var parameters := _parameters({}, profile_id)
+		var parameters: DungeonPopulationParameters = DungeonPopulationParameters.prepare(profile_id, {"entrance_protection_distance": 0})["parameters"]
 		var budget := DungeonPopulationBudget.calculate(dungeon, parameters)
-		assert(budget["ok"] and budget["new_count"] == budget["target_count"])
+		assert(budget["ok"] and budget["new_count"] <= budget["target_count"])
 		assert(budget["target_count"] > previous)
 		previous = budget["target_count"]
 		var expected := floori(budget["area_count"] * parameters.to_dict()["settings"]["density"])
 		assert(budget["target_count"] == expected)
+
+
+func _test_encounter_budget() -> void:
+	var arena := _map()
+	var corridor := _map(102, 3)
+	var parameters := _parameters({"density": 1.0, "encounter_density": 0.1, "room_area_weight": 0.5, "group_probability": 1.0, "max_group_size": 3, "encounter_min_distance": 0, "monster_weights": {"skeleton": 1.0}})
+	var room_budget := DungeonPopulationBudget.calculate(arena, parameters)
+	var route_budget := DungeonPopulationBudget.calculate(corridor, parameters)
+	assert(room_budget["area_count"] == route_budget["area_count"])
+	assert(room_budget["room_cells"] == 99 and route_budget["route_cells"] == 99)
+	assert(room_budget["target_encounters"] == 5 and route_budget["target_encounters"] == 10)
+	assert(room_budget["new_count"] == 15 and route_budget["new_count"] == 10)
+	var result := DungeonPopulationService.generate(arena, parameters, 42)
+	assert(result["ok"] and result["draft"]["encounters"].size() == 5)
+	assert(result["draft"]["placed_count"] > 5 and result["draft"]["placed_count"] <= 15)
+	assert(DungeonPopulationService.validate_draft(arena, parameters, result["draft"])["ok"])
+	var unlimited := _parameters({"density": 1.0, "group_probability": 0.0, "encounter_min_distance": 0, "monster_weights": {"skeleton": 1.0}})
+	var forged: Dictionary = DungeonPopulationService.generate(arena, unlimited, 42)["draft"]
+	forged["encounters"].resize(6)
+	forged["planned_count"] = room_budget["new_count"]
+	forged["placed_count"] = 6
+	assert(DungeonPopulationService.validate_draft(arena, parameters, forged)["error"] == "exceeded_encounter_budget")
+	assert(arena.place_entity("monster", 2, 2, {"monster_id": "skeleton"}, "manual"))
+	assert(arena.set_monster_party("manual", ["skeleton", "skeleton", "skeleton"]))
+	assert(arena.place_population_monster(["skeleton"], Vector2i(3, 3), "auto"))
+	var append := DungeonPopulationBudget.calculate(arena, parameters)
+	var replace := DungeonPopulationBudget.calculate(arena, parameters, true)
+	assert(append["retained_encounters"] == 2 and append["new_encounters"] == 3)
+	assert(replace["retained_encounters"] == 1 and replace["new_encounters"] == 4)
+	assert(DungeonPopulationBudget.calculate(arena, _parameters({"density": 1.0, "encounter_density": 0.0}))["new_count"] == 0)

@@ -16,6 +16,8 @@ static func validate(budget: Dictionary, parameters: DungeonPopulationParameters
 	var encounters: Variant = draft.get("encounters")
 	if not encounters is Array or encounters.size() > int(budget["new_count"]):
 		return failure("invalid_encounters")
+	if encounters.size() > int(budget["new_encounters"]):
+		return failure("exceeded_encounter_budget")
 	var selector := DungeonPopulationSpeciesSelector.create(parameters, 0, budget["retained_by_type"])
 	var occupied := {}
 	var distances := {}
@@ -65,6 +67,8 @@ static func validate(budget: Dictionary, parameters: DungeonPopulationParameters
 	var reason := "complete"
 	if demand == 0:
 		reason = "no_demand"
+	elif int(budget["target_encounters"]) >= 0 and encounters.size() >= int(budget["new_encounters"]) and count < demand:
+		reason = "encounter_limited"
 	elif int(budget["new_count"]) == 0:
 		reason = "no_capacity"
 	elif count < int(budget["new_count"]):
@@ -75,6 +79,9 @@ static func validate(budget: Dictionary, parameters: DungeonPopulationParameters
 		"ok": true,
 		"reason": reason,
 		"target_count": budget["target_count"],
+		"target_encounters": budget["target_encounters"],
+		"retained_encounters": budget["retained_encounters"],
+		"placed_encounters": encounters.size(),
 		"candidate_count": budget["candidate_count"],
 		"capacity": budget["capacity"],
 		"replaced_count": budget["replaced_count"],

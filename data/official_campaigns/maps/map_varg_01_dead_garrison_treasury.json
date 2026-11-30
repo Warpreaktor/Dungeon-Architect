@@ -1123,8 +1123,8 @@
 			"id": "ent_24e392bd",
 			"properties": {},
 			"type": "player_spawn",
-			"x": 16,
-			"y": 20
+			"x": 5,
+			"y": 29
 		},
 		{
 			"id": "ent_dc4cb04b",
@@ -1139,7 +1139,7 @@
 				"loot_mode": "mixed"
 			},
 			"type": "chest",
-			"x": 15,
+			"x": 7,
 			"y": 21
 		},
 		{
@@ -1217,6 +1217,17 @@
 			"type": "door",
 			"x": 14,
 			"y": 19
+		},
+		{
+			"id": "ent_da2cf06b",
+			"properties": {
+				"lock_id": "unlocked",
+				"secret": true,
+				"secret_difficulty": 10
+			},
+			"type": "door",
+			"x": 4,
+			"y": 21
 		}
 	],
 	"height": 35,

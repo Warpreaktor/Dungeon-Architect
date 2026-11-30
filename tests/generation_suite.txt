@@ -50,3 +50,5 @@ test_dungeon_treasure_parameters.gd
 test_dungeon_reward_sources.gd
 
 test_dungeon_reward_progression.gd
+
+test_dungeon_reward_budget.gd

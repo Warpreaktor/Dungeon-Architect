@@ -3181,26 +3181,7 @@ func _resolve_source_rewards(source: Dictionary) -> Array[Dictionary]:
 
 
 func _materialize_reward(reward: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
-	var item_id: String = str(reward["item_id"])
-	var item: ItemDefinition = ItemCatalog.get_item(item_id)
-	var quantity: int = int(reward["quantity"])
-	var resolved: Dictionary = {"item_id": item_id, "quantity": quantity}
-	if item == null or item.category != ItemDefinition.Category.EQUIPMENT or item.stackable:
-		return resolved
-	var instances: Array[Dictionary] = []
-	var durabilities: Array = reward.get("durabilities", [])
-	var stage: int = int(reward.get("loot_stage", -1))
-	if stage < 0:
-		stage = ItemCatalog.LOOT_TABLE.stage_for_victories(loot_victories)
-	for index in range(quantity):
-		var durability: int = int(durabilities[index]) if index < durabilities.size() else -1
-		var instance: ItemInstance = _allocate_item_instance(item, durability)
-		if bool(reward.get("roll_magic", false)):
-			ItemMagicCatalog.roll(instance, item, rng, stage, reward.get("rarity_weights", {}))
-			ItemDurabilityService.initialize(instance, item, durability)
-		instances.append(instance.to_dict())
-	resolved["instances"] = instances
-	return resolved
+	return DungeonRewardPayload.materialize(reward, rng, ItemCatalog.LOOT_TABLE.stage_for_victories(loot_victories), _allocate_item_instance)
 
 
 func _open_chest(chest: Dictionary) -> void:

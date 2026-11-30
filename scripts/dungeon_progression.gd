@@ -16,12 +16,12 @@ var _max_distance := 0
 var _deepest: Array[Vector2i] = []
 
 
-static func analyze(map_data: DungeonMap, entry_cells: Array[Vector2i] = [], initial_keys: Dictionary = {}, cancellation: GenerationCancellation = null) -> DungeonProgression:
+static func analyze(map_data: DungeonMap, entry_cells: Array[Vector2i] = [], initial_keys: Dictionary = {}, cancellation: GenerationCancellation = null, region_visitor: Callable = Callable()) -> DungeonProgression:
 	var result := DungeonProgression.new()
 	if map_data == null or GenerationCancellation.requested(cancellation):
 		result._complete = false
 		return result
-	result._build(map_data, entry_cells, initial_keys, cancellation)
+	result._build(map_data, entry_cells, initial_keys, cancellation, region_visitor)
 	if not result._complete or GenerationCancellation.requested(cancellation):
 		result._complete = false
 		result._distances.clear()
@@ -105,7 +105,7 @@ func branch_cells() -> Array[Vector2i]:
 	return cells
 
 
-func _build(map_data: DungeonMap, entry_cells: Array[Vector2i], initial_keys: Dictionary, cancellation: GenerationCancellation) -> void:
+func _build(map_data: DungeonMap, entry_cells: Array[Vector2i], initial_keys: Dictionary, cancellation: GenerationCancellation, region_visitor: Callable) -> void:
 	var starts := entry_cells.duplicate()
 	if starts.is_empty():
 		var spawn := map_data.find_entity_position("player_spawn")
@@ -133,7 +133,7 @@ func _build(map_data: DungeonMap, entry_cells: Array[Vector2i], initial_keys: Di
 	for start in _entrances:
 		if GenerationCancellation.requested(cancellation):
 			return
-		var reach := DungeonReachability.analyze_from(map_data, start, NO_CELL, initial_keys, true, cancellation, true)
+		var reach := DungeonReachability.analyze_from(map_data, start, NO_CELL, initial_keys, true, cancellation, true, region_visitor)
 		if not reach["complete"]:
 			_complete = false
 			return

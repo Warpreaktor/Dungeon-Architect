@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DungeonRouteDifficultyRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeon_route_difficulty_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+health_weight = 1
+attack_weight = 2
+armor_weight = 3
+dodge_weight = 1
+trap_damage_weight = 1
+trap_check_weight = 1
+secret_weight = 1
+lock_weight = 1
+goal_depth_weight = 1.0
+goal_difficulty_weight = 1.0

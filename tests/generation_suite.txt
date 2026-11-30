@@ -32,3 +32,5 @@ test_dungeon_population_acceptance.gd
 test_dungeon_population_test_seed.gd
 
 test_dungeon_progression.gd
+
+test_dungeon_route_difficulty.gd

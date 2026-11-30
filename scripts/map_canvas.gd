@@ -63,6 +63,7 @@ var map_data: DungeonMap
 var game_session: GameSession
 var mode: String = "edit" # edit | play | preview
 var _preview_overview: ImageTexture
+var _preview_mouse_button: int = MOUSE_BUTTON_NONE
 var reachability_result: Dictionary = {}
 var selected_tool: String = "wall"
 var sliding_plates_scope_error: Callable
@@ -154,6 +155,8 @@ func _ready() -> void:
 	add_child(_spirit_layer)
 	_spirit_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	resized.connect(_on_canvas_resized)
+	visibility_changed.connect(_on_canvas_visibility_changed)
+	get_window().focus_exited.connect(_on_canvas_focus_lost)
 	_settings_tap_timer = Timer.new()
 	_settings_tap_timer.one_shot = true
 	_settings_tap_timer.wait_time = float(DOUBLE_TAP_MS) / 1000.0
@@ -161,8 +164,19 @@ func _ready() -> void:
 	add_child(_settings_tap_timer)
 
 
+func _on_canvas_visibility_changed() -> void:
+	if mode == "preview" and not is_visible_in_tree():
+		_reset_pointer_state()
+
+
+func _on_canvas_focus_lost() -> void:
+	if mode == "preview":
+		_reset_pointer_state()
+
+
 func _on_canvas_resized() -> void:
 	if mode == "preview":
+		_reset_pointer_state()
 		fit_to_view()
 	elif mode == "play" and game_session != null:
 		if _trap_playback != null or _model_player_step or game_session.has_pending_encounter():
@@ -186,6 +200,7 @@ func set_map(value: DungeonMap) -> void:
 	_preview_overview = null
 	game_session = null
 	mode = "edit"
+	mouse_force_pass_scroll_events = true
 	if _fog_layer != null:
 		_fog_layer.hide()
 	if _spirit_layer != null:
@@ -202,9 +217,13 @@ func set_map(value: DungeonMap) -> void:
 func set_preview_map(value: DungeonMap) -> void:
 	set_map(value)
 	mode = "preview"
+	mouse_force_pass_scroll_events = false
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if value != null:
 		_preview_overview = MapPreview.make_overview(value)
+	else:
+		zoom = 1.0
+		camera_offset = Vector2.ZERO
 	show_grid = false
 	fit_to_view()
 
@@ -227,6 +246,7 @@ func set_selected_tool(kind: String) -> void:
 
 
 func _reset_pointer_state() -> void:
+	_preview_mouse_button = MOUSE_BUTTON_NONE
 	_cancel_pending_settings_tap()
 	_settings_tool_pressed_id = ""
 	_painting = false
@@ -275,7 +295,7 @@ func set_game_session(value: GameSession) -> void:
 func _fit_after_layout() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if mode in ["edit", "preview"]:
+	if mode == "edit":
 		fit_to_view()
 
 
@@ -1545,7 +1565,60 @@ func _request_play_object_at(point: Vector2) -> void:
 			return
 
 
+func _preview_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouse or event is InputEventScreenTouch or event is InputEventScreenDrag:
+		accept_event()
+	else:
+		return
+	if map_data == null or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventMouseButton:
+		if not _touch_positions.is_empty():
+			return
+		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom_at(event.position, 1.12)
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom_at(event.position, 1.0 / 1.12)
+		elif event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
+			if event.pressed and not event.canceled:
+				_preview_mouse_button = event.button_index
+			elif event.button_index == _preview_mouse_button:
+				_preview_mouse_button = MOUSE_BUTTON_NONE
+	elif event is InputEventMouseMotion:
+		if _preview_mouse_button != MOUSE_BUTTON_NONE and _touch_positions.is_empty():
+			camera_offset += event.relative
+			queue_redraw()
+	elif event is InputEventScreenTouch:
+		_preview_mouse_button = MOUSE_BUTTON_NONE
+		if event.pressed and not event.canceled:
+			_touch_positions[event.index] = event.position
+		else:
+			_touch_positions.erase(event.index)
+	elif event is InputEventScreenDrag and _touch_positions.has(event.index):
+		var old_point: Vector2 = _touch_positions[event.index]
+		var old_positions := _touch_positions.values()
+		_touch_positions[event.index] = event.position
+		if _touch_positions.size() == 1:
+			camera_offset += event.position - old_point
+		elif _touch_positions.size() >= 2:
+			var new_positions := _touch_positions.values()
+			var old_a: Vector2 = old_positions[0]
+			var old_b: Vector2 = old_positions[1]
+			var new_a: Vector2 = new_positions[0]
+			var new_b: Vector2 = new_positions[1]
+			var old_center := (old_a + old_b) * 0.5
+			var new_center := (new_a + new_b) * 0.5
+			var old_distance := old_a.distance_to(old_b)
+			if old_distance > 20.0:
+				zoom_at(old_center, new_a.distance_to(new_b) / old_distance)
+			camera_offset += new_center - old_center
+		queue_redraw()
+
+
 func _gui_input(event: InputEvent) -> void:
+	if mode == "preview":
+		_preview_gui_input(event)
+		return
 	if _trap_playback != null:
 		accept_event()
 		return
@@ -1561,13 +1634,10 @@ func _gui_input(event: InputEvent) -> void:
 			zoom_at(event.position, 1.0 / 1.12)
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_MIDDLE:
-			_panning = event.pressed if mode in ["edit", "preview"] else false
+			_panning = event.pressed if mode == "edit" else false
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_LEFT:
-			if mode == "preview":
-				_panning = event.pressed
-				accept_event()
-			elif mode == "edit" and selected_tool == "message":
+			if mode == "edit" and selected_tool == "message":
 				if event.pressed:
 					_mouse_down = event.position
 				elif event.position.distance_to(_mouse_down) < TAP_MOVE_LIMIT:
@@ -1649,6 +1719,9 @@ func _gui_input(event: InputEvent) -> void:
 				else:
 					_touch_blocked = true
 		else:
+			if not _touch_positions.has(event.index):
+				accept_event()
+				return
 			var start_point: Vector2 = _touch_starts.get(event.index, event.position)
 			var tap_valid: bool = not _touch_invalid_tap and event.position.distance_to(start_point) < TAP_MOVE_LIMIT
 			_touch_positions.erase(event.index)
@@ -1686,7 +1759,7 @@ func _gui_input(event: InputEvent) -> void:
 					var old_distance := old_a.distance_to(old_b)
 					if old_distance > 20.0:
 						zoom_at(size * 0.5, new_a.distance_to(new_b) / old_distance)
-			elif mode == "preview" or (mode == "edit" and selected_tool == "hand"):
+			elif mode == "edit" and selected_tool == "hand":
 				if _touch_positions.size() == 1:
 					var touch_origin: Vector2 = _touch_starts.get(event.index, event.position)
 					if event.position.distance_to(touch_origin) > TAP_MOVE_LIMIT:

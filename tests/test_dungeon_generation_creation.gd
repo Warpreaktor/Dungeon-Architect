@@ -62,6 +62,8 @@ func _run() -> void:
 	editor._on_name_changed("Авторское имя")
 	var timer: Timer = editor._name_autosave_timer
 	assert(not timer.is_stopped())
+	popup._preview.zoom_at(popup._preview.size / 2, 2.0)
+	popup._preview.camera_offset += Vector2(30, 40)
 	popup._create.pressed.emit()
 	await process_frame
 	var first: DungeonMap = editor.map_data

@@ -41,12 +41,14 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 	var candidates := geometry.candidates()
 	var group_size := maxi(1, int(settings["max_group_size"])) if settings["group_probability"] > 0.0 else 1
 	var slots_by_kind := {}
+	var group_slots := 0
 	for cell in candidates:
 		if GenerationCancellation.requested(cancellation):
 			return {"ok": false, "error": "cancelled"}
 		var kind: String = geometry.cell_info(cell)["kind"]
 		slots_by_kind[kind] = int(slots_by_kind.get(kind, 0)) + 1
-	var group_slots := int(slots_by_kind.get(DungeonPopulationGeometry.ROOM, 0)) if group_size > 1 else 0
+		if group_size > 1 and DungeonPopulationPlacement.supports_group_at(geometry, cell):
+			group_slots += 1
 	replace_ids.sort()
 	var capacity := _capacity(candidates.size(), group_slots, group_size, settings, counts, slots_by_kind)
 	return {
@@ -77,7 +79,9 @@ static func _capacity(slots: int, group_slots: int, group_size: int, settings: D
 		var can_group := DungeonPopulationCatalog.supports_group(definition) and DungeonPopulationCatalog.supports_cell_kind(definition, DungeonPopulationGeometry.ROOM)
 		for kind: String in slots_by_kind:
 			if DungeonPopulationCatalog.supports_cell_kind(definition, kind):
-				available += int(slots_by_kind[kind]) * (group_size if can_group and kind == DungeonPopulationGeometry.ROOM else 1)
+				available += int(slots_by_kind[kind])
+				if can_group and kind == DungeonPopulationGeometry.ROOM:
+					available += group_slots * (group_size - 1)
 		if limits.has(monster_id):
 			available = mini(available, maxi(0, int(limits[monster_id]) - int(counts.get(monster_id, 0))))
 		if not can_group:

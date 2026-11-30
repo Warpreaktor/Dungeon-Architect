@@ -53,7 +53,8 @@ func _test_geometry() -> void:
 	assert(geometry.cell_info(Vector2i(7, 2))["kind"] == DungeonPopulationGeometry.JUNCTION)
 	assert(geometry.cell_info(Vector2i(7, 6))["kind"] == DungeonPopulationGeometry.DEAD_END)
 	assert(geometry.cell_info(Vector2i(6, 2))["mandatory_route"])
-	assert(not geometry.is_candidate(Vector2i(6, 2)))
+	assert(geometry.is_candidate(Vector2i(6, 2)))
+	assert(not DungeonPopulationPlacement.supports_group_at(geometry, Vector2i(6, 2)))
 	assert(geometry.is_candidate(Vector2i(7, 3)))
 	assert(geometry.is_candidate(Vector2i(7, 6)))
 	assert(not geometry.is_candidate(Vector2i(12, 8)))
@@ -228,7 +229,7 @@ func _test_generated() -> void:
 						assert(dungeon.get_terrain(cell.x, cell.y) == "floor")
 						assert(dungeon.entities_at(cell.x, cell.y).is_empty())
 						var info := geometry.cell_info(cell)
-						assert(info["reachable"] and not info["mandatory_route"] and not info["reserved"])
+						assert(info["reachable"] and not info["reserved"])
 						assert(info["entrance_distance"] > int(parameters.to_dict()["settings"]["entrance_protection_distance"]))
 					count += 1
 				assert(JSON.stringify(dungeon.to_dict()) == snapshot)

@@ -1,7 +1,7 @@
 class_name DungeonPopulationService
 extends RefCounted
 
-const ALGORITHM_VERSION := 1
+const ALGORITHM_VERSION := 2
 
 
 static func generate(map_snapshot: DungeonMap, parameters: DungeonPopulationParameters, seed_value: int, replace_editor: bool = false, additional_entrances: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], initial_keys: Dictionary = {}, cancellation: GenerationCancellation = null) -> Dictionary:
@@ -66,10 +66,31 @@ static func _prepare(map_snapshot: DungeonMap, parameters: DungeonPopulationPara
 		if id.is_empty() or ids.has(id):
 			return {"ok": false, "error": "invalid_source_ids"}
 		ids[id] = true
-	var budget := DungeonPopulationBudget.calculate(map_snapshot, parameters, replace_editor, additional_entrances, reserved_cells, initial_keys, cancellation)
+	var entrances := additional_entrances
+	if entrances.is_empty() and map_snapshot.find_entity_position("player_spawn") == DungeonPopulationGeometry.NO_CELL:
+		var entry := _editor_fallback_entry(map_snapshot, reserved_cells, cancellation)
+		if entry != DungeonPopulationGeometry.NO_CELL:
+			entrances = [entry]
+	var budget := DungeonPopulationBudget.calculate(map_snapshot, parameters, replace_editor, entrances, reserved_cells, initial_keys, cancellation)
 	if not budget["ok"]:
 		return budget
 	return {"ok": true, "budget": budget, "ids": ids}
+
+
+static func _editor_fallback_entry(map_snapshot: DungeonMap, reserved_cells: Array[Vector2i], cancellation: GenerationCancellation) -> Vector2i:
+	var occupied := {}
+	for entity in map_snapshot.entities:
+		occupied[Vector2i(int(entity["x"]), int(entity["y"]))] = true
+	for cell in reserved_cells:
+		occupied[cell] = true
+	for y in range(map_snapshot.height):
+		if GenerationCancellation.requested(cancellation):
+			return DungeonPopulationGeometry.NO_CELL
+		for x in range(map_snapshot.width):
+			var cell := Vector2i(x, y)
+			if not occupied.has(cell) and map_snapshot.get_terrain(x, y) == "floor" and not map_snapshot.is_monster_wander_forbidden(cell) and not map_snapshot.sliding_plates_reserves(cell):
+				return cell
+	return DungeonPopulationGeometry.NO_CELL
 
 
 static func _entity_id(seed_value: int, serial: int) -> String:

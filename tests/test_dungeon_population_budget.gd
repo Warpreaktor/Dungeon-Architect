@@ -138,7 +138,7 @@ func _test_geometry_constraints() -> void:
 	result = DungeonPopulationBudget.calculate(isolated, parameters)
 	assert(result["area_count"] == 17 and result["retained_count"] == 1 and result["new_count"] == 16)
 	var alternate := DungeonPopulationBudget.calculate(isolated, parameters, false, [Vector2i(6, 6)], [Vector2i(5, 4)])
-	assert(alternate["area_count"] == 25 and alternate["new_count"] == 24, str(alternate))
+	assert(alternate["area_count"] == 27 and alternate["new_count"] == 26, str(alternate))
 	var incomplete := _map(9, 9)
 	for x in range(2, 6):
 		for y in range(2, 5):

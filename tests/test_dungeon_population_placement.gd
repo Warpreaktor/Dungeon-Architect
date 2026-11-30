@@ -3,6 +3,8 @@ extends SceneTree
 
 func _initialize() -> void:
 	_test_profiles()
+	_test_corridor_profiles()
+	_test_open_arena()
 	_test_routes()
 	_test_portals()
 	_test_replacement_and_limits()
@@ -66,6 +68,58 @@ func _test_profiles() -> void:
 		previous_groups = groups
 		print(profile, ": ", previous, " monsters, ", groups, " groups")
 	assert(randi() == expected)
+
+
+func _test_corridor_profiles() -> void:
+	var dungeon := DungeonMap.create_blank(32, 32)
+	for row in dungeon.terrain:
+		row.fill("wall")
+	for band in range(5):
+		var y := 4 + band * 6
+		for x in range(2, 30):
+			assert(dungeon.set_terrain(x, y, "floor"))
+		if band < 4:
+			var edge := 29 if band % 2 == 0 else 2
+			for offset in range(1, 6):
+				assert(dungeon.set_terrain(edge, y + offset, "floor"))
+	assert(dungeon.place_entity("player_spawn", 2, 4))
+	assert(dungeon.place_entity("stairs_down", 29, 28))
+	for value in [42, 119, -9]:
+		var previous := 0
+		for profile in DungeonPopulationCatalog.list_ids():
+			var parameters := _parameters({}, profile)
+			var result := _plan(dungeon, parameters, value)
+			var count: int = result["encounters"].size()
+			assert(count > previous, "%s %d: %d after %d" % [profile, value, count, previous])
+			for encounter: Dictionary in result["encounters"]:
+				assert(encounter["party"].size() == 1)
+			previous = count
+			print("Corridor ", value, " ", profile, ": ", count, " encounters")
+
+
+func _test_open_arena() -> void:
+	var arena := DungeonMap.create_blank(32, 32)
+	for row in arena.terrain:
+		row.fill("floor")
+	var snapshot := arena.to_dict().duplicate(true)
+	var previous := 0
+	for profile in DungeonPopulationCatalog.list_ids():
+		var parameters := _parameters({}, profile)
+		var result := DungeonPopulationService.generate(arena, parameters, 42)
+		assert(result["ok"] and result["draft"]["encounters"].size() > previous)
+		assert(DungeonPopulationService.validate_draft(arena, parameters, result["draft"])["ok"])
+		assert(result == DungeonPopulationService.generate(arena, parameters, 42))
+		assert(arena.to_dict() == snapshot)
+		previous = result["draft"]["encounters"].size()
+		print("Open arena ", profile, ": ", previous, " encounters, ", result["draft"]["placed_count"], " monsters")
+	assert(arena.place_entity("player_spawn", 15, 15))
+	var parameters := _parameters()
+	var result := DungeonPopulationService.generate(arena, parameters, 42)
+	assert(result["ok"] and result["draft"]["placed_count"] > 0)
+	var distance: int = parameters.to_dict()["settings"]["entrance_protection_distance"]
+	for encounter: Dictionary in result["draft"]["encounters"]:
+		var cell: Vector2i = encounter["cell"]
+		assert(absi(cell.x - 15) + absi(cell.y - 15) > distance)
 
 
 func _test_routes() -> void:

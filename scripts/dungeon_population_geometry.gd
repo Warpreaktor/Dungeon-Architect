@@ -168,7 +168,7 @@ func _build(map_data: DungeonMap, protection_distance: int, additional_entrances
 		var protected_entry := distance >= 0 and distance <= protection_distance
 		var mandatory_route := protected_routes.has(cell)
 		var reachable := _reachable.has(cell)
-		var eligible := _complete and reachable and not protected_entry and not mandatory_route and not _reserved.has(cell) and not _objects.has(cell)
+		var eligible := _complete and reachable and not protected_entry and not _reserved.has(cell) and not _objects.has(cell)
 		var candidate := eligible and not _occupied.has(cell)
 		info.merge({
 			"reachable": reachable,

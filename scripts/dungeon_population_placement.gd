@@ -68,7 +68,7 @@ static func can_place(geometry: DungeonPopulationGeometry, cell: Vector2i, occup
 
 static func supports_group_at(geometry: DungeonPopulationGeometry, cell: Vector2i) -> bool:
 	var info := geometry.cell_info(cell)
-	return info.get("kind") == DungeonPopulationGeometry.ROOM and int(info.get("width", 0)) > 1
+	return info.get("kind") == DungeonPopulationGeometry.ROOM and int(info.get("width", 0)) > 1 and not info.get("mandatory_route", false)
 
 
 static func _narrow_neighbor(geometry: DungeonPopulationGeometry, cell: Vector2i, occupied: Dictionary) -> bool:

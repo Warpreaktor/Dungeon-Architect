@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DungeonTreasureProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeon_treasure_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+profile_id = "dragon_hoard"
+display_name = "Драконья кубышка"
+sort_order = 3
+source_density = 0.075
+budget_multiplier = 2.25
+quality_ceiling = 1.0
+guarded_probability = 0.35
+category_weights = Dictionary[String, float]({"currency": 1.0, "consumable": 1.0, "equipment": 1.0})

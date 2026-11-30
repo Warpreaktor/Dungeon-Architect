@@ -9,6 +9,8 @@ var area_centers: Array[Vector2i] = []
 var area_rooms: Array[Rect2i] = []
 var corridor_paths: Array[PackedVector2Array] = []
 var secret_gates: Dictionary = {}
+var density_cells: Array[Vector2i] = []
+var density_rooms: Dictionary = {}
 
 
 func _init(prepared: DungeonGenerationParameters, attempt: int = 0) -> void:

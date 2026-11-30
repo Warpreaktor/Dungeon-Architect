@@ -8,6 +8,7 @@ var _profile: OptionButton
 var _width: SpinBox
 var _height: SpinBox
 var _seed: LineEdit
+var _dense: CheckBox
 var _preview: DungeonCanvas
 var _status: Label
 var _actual_seed: LineEdit
@@ -77,6 +78,12 @@ func _ready() -> void:
 	_fields.add_child(dimensions)
 	_width = _dimension(dimensions, "Width", "Ширина")
 	_height = _dimension(dimensions, "Height", "Высота")
+	_dense = CheckBox.new()
+	_dense.name = "Dense"
+	_dense.text = "Плотная застройка"
+	_dense.custom_minimum_size.y = 40
+	_fields.add_child(_dense)
+	_dense.toggled.connect(_parameters_changed.unbind(1))
 	_seed = LineEdit.new()
 	_seed.name = "Seed"
 	_seed.placeholder_text = "Случайный"
@@ -169,6 +176,7 @@ func open() -> void:
 		_width.set_value_no_signal(profile.default_size.x)
 		_height.set_value_no_signal(profile.default_size.y)
 	_seed.clear()
+	_dense.set_pressed_no_signal(false)
 	_updating_fields = false
 	_generate.text = "Сгенерировать"
 	var available := get_tree().root.get_visible_rect().size
@@ -262,7 +270,7 @@ func _request_generation() -> void:
 	_discard()
 	var seed_text := _seed.text.strip_edges()
 	var seed_value: Variant = null if seed_text.is_empty() else seed_text
-	var prepared := DungeonGenerationParameters.prepare(Vector2i(int(_width.value), int(_height.value)), str(_profile.get_selected_metadata()), seed_value)
+	var prepared := DungeonGenerationParameters.prepare(Vector2i(int(_width.value), int(_height.value)), str(_profile.get_selected_metadata()), seed_value, _dense.button_pressed)
 	if not prepared["ok"]:
 		_status.text = "Недопустимый seed." if prepared["error"] == "invalid_seed" else "Недопустимые параметры генерации."
 		return

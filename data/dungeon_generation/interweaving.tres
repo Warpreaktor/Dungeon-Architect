@@ -24,3 +24,5 @@ route_detours = true
 door_chance = 0.2
 secret_area_count = 1
 theme = "stone_dungeon"
+dense_floor_target = 0.5
+dense_run_length = 5

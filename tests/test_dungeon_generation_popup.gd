@@ -78,6 +78,18 @@ func _run() -> void:
 	popup._generate.pressed.emit()
 	await _wait_for_result(popup)
 	assert(popup._draft.map_data.to_dict() == first)
+	assert(not popup._dense.button_pressed)
+	popup._dense.button_pressed = true
+	assert(popup._draft == null and popup._create.disabled)
+	popup._generate.pressed.emit()
+	await _wait_for_result(popup)
+	assert(popup._draft != null and popup._draft.parameters.to_dict().has("density"))
+	assert(popup._draft.map_data.to_dict() != first)
+	popup._dense.button_pressed = false
+	assert(popup._draft == null and popup._create.disabled)
+	popup._generate.pressed.emit()
+	await _wait_for_result(popup)
+	assert(popup._draft.map_data.to_dict() == first)
 	for index in range(popup._profile.item_count):
 		popup._profile.select(index)
 		popup._profile.item_selected.emit(index)

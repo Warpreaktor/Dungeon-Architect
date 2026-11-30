@@ -90,6 +90,7 @@ func _test_editor() -> void:
 	var source_bytes := FileAccess.get_file_as_bytes(source_path)
 	editor._request_generation()
 	var popup: DungeonGenerationPopup = editor._generation_popup
+	popup._dense.button_pressed = true
 	popup._seed.text = "9007199254740993"
 	popup._generate.pressed.emit()
 	var deadline := Time.get_ticks_msec() + 20000
@@ -110,6 +111,7 @@ func _test_editor() -> void:
 	assert(created.metadata[KEY] == expected and not draft.map_data.metadata.has(KEY))
 	assert(created.entities == initial_entities and created.terrain == initial_terrain)
 	assert(created.metadata[KEY]["seed"] == "9007199254740993")
+	assert(created.metadata[KEY].has("density"))
 	assert(editor._read_map(path).metadata[KEY] == expected, JSON.stringify(editor._read_map(path).metadata[KEY], "", true, true) + " != " + JSON.stringify(expected, "", true, true))
 	var cell := Vector2i(-1, -1)
 	for y in range(created.height):

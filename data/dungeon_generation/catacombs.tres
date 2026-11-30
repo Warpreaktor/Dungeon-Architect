@@ -24,3 +24,5 @@ loop_chance = 0.12
 door_chance = 0.3
 secret_area_count = 1
 theme = "stone_dungeon"
+dense_floor_target = 0.5
+dense_run_length = 8

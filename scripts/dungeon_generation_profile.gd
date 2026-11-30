@@ -24,6 +24,8 @@ extends Resource
 @export_range(0.0, 1.0) var door_chance: float
 @export var secret_area_count: int
 @export var theme: String
+@export_range(0.0, 1.0) var dense_floor_target: float = 0.5
+@export_range(1, 32) var dense_run_length: int = 6
 
 
 func validation_error() -> String:
@@ -46,6 +48,8 @@ func validation_error() -> String:
 			return "invalid_probability"
 	if secret_area_count < 0 or secret_area_count > (minimum_size - 2) * (minimum_size - 2) - 2:
 		return "invalid_secret_count"
+	if not is_finite(dense_floor_target) or dense_floor_target <= 0.0 or dense_floor_target >= 1.0 or dense_run_length < 1 or dense_run_length > 32:
+		return "invalid_density_settings"
 	if theme != DungeonMap.DEFAULT_THEME:
 		return "invalid_theme"
 	return ""

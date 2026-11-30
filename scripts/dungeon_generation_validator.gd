@@ -150,6 +150,9 @@ static func _validate_geometry(draft: DungeonGenerationDraft, settings: Dictiona
 			return failure("invalid_corridor_geometry")
 		if secret_id >= 0 and (not gate_found or a == graph.exit_id or b == graph.exit_id):
 			return failure("invalid_secret_gate")
+	var density := _validate_density(draft, allowed)
+	if not density["ok"]:
+		return density
 	var floor_count := 0
 	for y in range(dungeon.height):
 		for x in range(dungeon.width):
@@ -158,6 +161,49 @@ static func _validate_geometry(draft: DungeonGenerationDraft, settings: Dictiona
 				if not allowed.has(Vector2i(x, y)):
 					return failure("invalid_map_geometry")
 	return {"ok": true, "floor_count": floor_count, "corridor_cells": corridor_cells}
+
+
+static func _validate_density(draft: DungeonGenerationDraft, allowed: Dictionary) -> Dictionary:
+	if not draft.parameters.to_dict().has("density"):
+		return {"ok": true} if draft.density_cells.is_empty() and draft.density_rooms.is_empty() else failure("invalid_map_geometry")
+	var dungeon := draft.map_data
+	var interior := Rect2i(1, 1, dungeon.width - 2, dungeon.height - 2)
+	var added := {}
+	for cell in draft.density_cells:
+		if added.has(cell) or not interior.has_point(cell) or dungeon.get_terrain(cell.x, cell.y) != "floor":
+			return failure("invalid_map_geometry")
+		added[cell] = true
+	var floors := {}
+	for cell: Vector2i in allowed:
+		if not added.has(cell) and dungeon.get_terrain(cell.x, cell.y) == "floor":
+			floors[cell] = true
+	var protected := DungeonGenerationDensityBuilder.protected_cells(draft, floors)
+	var index := 0
+	var rooms_seen := 0
+	while index < draft.density_cells.size():
+		if draft.density_rooms.has(index):
+			var room: Variant = draft.density_rooms[index]
+			if not room is Rect2i or not DungeonGenerationDensityBuilder.can_carve_room(room, interior, floors, protected):
+				return failure("invalid_corridor_geometry")
+			rooms_seen += 1
+			for y in range(room.position.y, room.end.y):
+				for x in range(room.position.x, room.end.x):
+					var point := Vector2i(x, y)
+					if index >= draft.density_cells.size() or draft.density_cells[index] != point:
+						return failure("invalid_corridor_geometry")
+					floors[point] = true
+					allowed[point] = true
+					index += 1
+		else:
+			var cell := draft.density_cells[index]
+			if not DungeonGenerationDensityBuilder.can_carve(cell, interior, floors, protected):
+				return failure("invalid_corridor_geometry")
+			floors[cell] = true
+			allowed[cell] = true
+			index += 1
+	if rooms_seen != draft.density_rooms.size():
+		return failure("invalid_corridor_geometry")
+	return {"ok": true}
 
 
 static func _validate_entities(draft: DungeonGenerationDraft, corridor_cells: Dictionary) -> Dictionary:

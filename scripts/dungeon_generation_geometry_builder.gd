@@ -110,6 +110,7 @@ static func build(draft: DungeonGenerationDraft) -> Dictionary:
 	draft.area_rooms = rooms
 	draft.secret_gates = secret_gates
 	draft.corridor_paths = paths
+	DungeonGenerationDensityBuilder.build(draft)
 	return {"ok": true}
 
 

@@ -2,11 +2,12 @@ class_name DungeonGenerationParameters
 extends RefCounted
 
 const METADATA_KEY := "generation"
+const DENSITY_VERSION := 1
 
 var _metadata: Dictionary
 
 
-static func prepare(size: Vector2i = Vector2i.ZERO, profile_id: String = DungeonGenerationCatalog.DEFAULT_PROFILE_ID, seed_value: Variant = null) -> Dictionary:
+static func prepare(size: Vector2i = Vector2i.ZERO, profile_id: String = DungeonGenerationCatalog.DEFAULT_PROFILE_ID, seed_value: Variant = null, dense: bool = false) -> Dictionary:
 	var profile := DungeonGenerationCatalog.definition(profile_id)
 	if profile == null:
 		return {"ok": false, "error": "invalid_profile"}
@@ -32,6 +33,8 @@ static func prepare(size: Vector2i = Vector2i.ZERO, profile_id: String = Dungeon
 		"seed": str(rng.seed),
 		"settings": profile.settings_for(resolved_size)
 	}
+	if dense:
+		parameters._metadata["density"] = {"version": DENSITY_VERSION, "floor_target": profile.dense_floor_target, "run_length": profile.dense_run_length}
 	return {"ok": true, "parameters": parameters}
 
 
@@ -87,6 +90,15 @@ static func restore(value: Variant) -> Dictionary:
 		"algorithm_version": int(version), "width": size.x, "height": size.y,
 		"seed": seed_value, "settings": normalized
 	}
+	if value.has("density"):
+		var density: Variant = value["density"]
+		if not density is Dictionary or density.size() != 3 or not _is_integer(density.get("version")) or density["version"] != DENSITY_VERSION:
+			return {"ok": false, "error": "unsupported_density_version"}
+		var target: Variant = density.get("floor_target")
+		var run_length: Variant = density.get("run_length")
+		if typeof(target) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(target)) or target <= 0.0 or target >= 1.0 or not _is_integer(run_length) or run_length < 1 or run_length > 32:
+			return {"ok": false, "error": "invalid_density_settings"}
+		parameters._metadata["density"] = {"version": DENSITY_VERSION, "floor_target": float(target), "run_length": int(run_length)}
 	return {"ok": true, "parameters": parameters}
 
 

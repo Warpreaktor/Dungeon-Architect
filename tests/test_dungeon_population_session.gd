@@ -155,6 +155,7 @@ func _test_legacy_and_test_mode() -> void:
 	var first := _map("population_legacy", false)
 	var session := GameSession.start_for(first, HeroCatalog.DEFAULT_HERO_ID, false, _rng(16))
 	var snapshot := session.progress_snapshot()
+	snapshot["version"] = ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION
 	snapshot.erase("population_run_seed")
 	snapshot["floors"][first.map_id].erase("population")
 	var enabled := _map(first.map_id)

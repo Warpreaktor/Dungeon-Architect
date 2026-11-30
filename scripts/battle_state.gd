@@ -116,19 +116,27 @@ static func begin_for_party(monster: MonsterDefinition, heroes: Array[HeroState]
 	return state
 
 
-static func begin_for_encounter(monsters: Array[MonsterDefinition], heroes: Array[HeroState], rng_seed: int = -1) -> BattleState:
+static func encounter_members(monsters: Array[MonsterDefinition]) -> Array[MonsterDefinition]:
 	if not MonsterCatalog.valid_encounter(monsters):
-		return null
-	var primary: MonsterDefinition = monsters[0]
-	var bond: BattleBondDefinition = primary.battle_bond
-	var guardian: MonsterDefinition = MonsterCatalog.get_monster(bond.companion_monster_id) if bond != null else primary
-	var state: BattleState = begin_for_party(guardian, heroes, rng_seed)
+		return []
+	var bond: BattleBondDefinition = monsters[0].battle_bond
 	if bond != null:
-		state._register_enemy(primary, state.support_enemy_id)
+		return [MonsterCatalog.get_monster(bond.companion_monster_id), monsters[0]]
+	return monsters.duplicate()
+
+
+static func begin_for_encounter(monsters: Array[MonsterDefinition], heroes: Array[HeroState], rng_seed: int = -1) -> BattleState:
+	var members := encounter_members(monsters)
+	if members.is_empty():
+		return null
+	var bond: BattleBondDefinition = monsters[0].battle_bond
+	var state: BattleState = begin_for_party(members[0], heroes, rng_seed)
+	if bond != null:
+		state._register_enemy(members[1], state.support_enemy_id)
 		state.configure_bond(bond, state.enemy_id, state.support_enemy_id)
 	else:
-		for index in range(1, monsters.size()):
-			state.add_enemy(monsters[index])
+		for index in range(1, members.size()):
+			state.add_enemy(members[index])
 	return state
 
 

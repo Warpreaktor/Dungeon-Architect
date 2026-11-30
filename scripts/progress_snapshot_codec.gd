@@ -1,7 +1,8 @@
 class_name ProgressSnapshotCodec
 extends RefCounted
 
-const FORMAT_VERSION: int = 4
+const FORMAT_VERSION: int = 5
+const MOVEMENT_FORMAT_VERSION: int = 4
 const ITEM_FORMAT_VERSION: int = 3
 const PREVIOUS_FORMAT_VERSION: int = 2
 const LEGACY_FORMAT_VERSION: int = 1
@@ -75,7 +76,7 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 	return result
 
 
-static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: bool = false) -> Dictionary:
+static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: bool = false, require_population: bool = false) -> Dictionary:
 	if not (data is Dictionary) or map_ref == null or str(data.get("map_id", "")) != map_ref.map_id:
 		return {}
 	var trigger_id: String = map_ref.sliding_plates_trigger_id()
@@ -172,7 +173,9 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 	for entity_id in restored["discharged_traps"]:
 		if not restored["traps"].has(entity_id):
 			return {}
-	var population := _decode_population(data.get("population", {"initialized": true, "instances": {}}), map_ref)
+	if require_population and not data.has("population"):
+		return {}
+	var population := _decode_population(data.get("population", {"initialized": true, "instances": {}}), map_ref, restored["removed"], require_population)
 	if population.is_empty():
 		return {}
 	restored["population"] = population
@@ -232,7 +235,7 @@ static func _cell(raw: Array) -> Vector2i:
 	return Vector2i(int(raw[0]), int(raw[1]))
 
 
-static func _decode_population(raw: Variant, map_ref: DungeonMap) -> Dictionary:
+static func _decode_population(raw: Variant, map_ref: DungeonMap, removed: Dictionary, require_state: bool) -> Dictionary:
 	if not raw is Dictionary or not raw.get("initialized") is bool or not raw["initialized"] or not raw.get("instances") is Dictionary:
 		return {}
 	if raw.has("seed") != raw.has("algorithm_version"):
@@ -273,7 +276,46 @@ static func _decode_population(raw: Variant, map_ref: DungeonMap) -> Dictionary:
 			return {}
 		occupied[cell] = true
 		normalized[id] = {"id": id, "type": "monster", "x": cell.x, "y": cell.y, "properties": canonical}
-	var result := {"initialized": true, "instances": normalized}
+	var health: Variant = raw.get("health", {} if not require_state else null)
+	var defeated: Variant = raw.get("defeated_cells", {} if not require_state else null)
+	if not health is Dictionary or not defeated is Dictionary:
+		return {}
+	var normalized_health := {}
+	var normalized_defeated := {}
+	for id in health:
+		if not normalized.has(id) or removed.has(id):
+			return {}
+		var definitions: Array[MonsterDefinition] = []
+		for monster_id in DungeonMap.monster_party_ids(normalized[id]):
+			definitions.append(MonsterCatalog.get_monster(monster_id))
+		var members := BattleState.encounter_members(definitions)
+		var entries: Variant = health[id]
+		if not entries is Array or entries.size() != members.size():
+			return {}
+		var records: Array[Dictionary] = []
+		var living := false
+		for index in range(members.size()):
+			var entry: Variant = entries[index]
+			var member := members[index]
+			if not entry is Dictionary or entry.get("monster_id") != member.monster_id or not _is_integer(entry.get("hp")) or entry["hp"] < 0 or entry["hp"] > member.max_health:
+				return {}
+			var hp := int(entry["hp"])
+			living = living or hp > 0
+			records.append({"monster_id": member.monster_id, "hp": hp})
+		if not living:
+			return {}
+		normalized_health[id] = records
+	for id in defeated:
+		if not normalized.has(id) or not removed.has(id) or not _valid_cell(defeated[id], map_ref):
+			return {}
+		var cell := _cell(defeated[id])
+		normalized_defeated[id] = [cell.x, cell.y]
+	for id in normalized:
+		if removed.has(id) and not normalized_defeated.has(id):
+			if require_state:
+				return {}
+			normalized_defeated[id] = [normalized[id]["x"], normalized[id]["y"]]
+	var result := {"initialized": true, "instances": normalized, "health": normalized_health, "defeated_cells": normalized_defeated}
 	if raw.has("seed"):
 		result["seed"] = raw["seed"]
 		result["algorithm_version"] = int(raw["algorithm_version"])

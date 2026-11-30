@@ -123,6 +123,8 @@ static func _collect_exploration_result(session: GameSession, result: GameAction
 	if session.has_pending_encounter() and not session.is_party_defeated() and session.active_combat == null:
 		var monsters: Array[MonsterDefinition] = MonsterCatalog.normalize_legacy_encounter(session.pending_monster_definitions())
 		session.active_combat = CombatSession.for_encounter(monsters, session.hero, session.trap_random.randi(), session.party)
+		if session.active_combat != null:
+			session.restore_pending_monster_health(session.active_combat.battle_state)
 	_set_status(session, result)
 
 
@@ -178,7 +180,6 @@ static func _execute_battle(session: GameSession, action: GameAction, result: Ga
 		var previous_chests: Dictionary = session.opened_chests.duplicate()
 		result.battle_finished = true
 		result.accepted = true
-		session.active_combat = null
 		if combat.is_victory:
 			result.moved = session.win_pending_encounter(combat.battle_state)
 			result.discovered_trap = session.last_move_detected_trap

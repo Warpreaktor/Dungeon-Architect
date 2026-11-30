@@ -939,6 +939,8 @@ func take_ground_loot(container_id: String, entry_index: int) -> int:
 
 
 func abandon_pending_encounter() -> void:
+	if active_combat != null:
+		_record_population_health(active_combat.battle_state)
 	var state := monster_movement_state(encounter_monster_id)
 	if state != null:
 		state.target_cell = state.current_cell
@@ -1601,7 +1603,7 @@ static func _empty_population(floor_map: DungeonMap) -> Dictionary:
 	var reserved_ids := {}
 	for entity in floor_map.entities:
 		reserved_ids[str(entity["id"])] = true
-	return {"initialized": true, "instances": {}, "cells": {}, "reserved_ids": reserved_ids, "next_serial": 0}
+	return {"initialized": true, "instances": {}, "health": {}, "defeated_cells": {}, "cells": {}, "reserved_ids": reserved_ids, "next_serial": 0}
 
 
 func _prepare_floor_population(floor_map: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation) -> Dictionary:
@@ -1673,9 +1675,62 @@ func population_instances(floor_id: String) -> Dictionary:
 	return floor.get("instances", {}).duplicate(true)
 
 
+func _record_population_health(battle: BattleState) -> void:
+	var floor: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
+	if not floor.get("instances", {}).has(encounter_monster_id):
+		return
+	var records: Array[Dictionary] = []
+	var wounded := false
+	var alive := false
+	for actor_id in battle.enemy_ids():
+		var actor := battle.get_participant(actor_id)
+		var maximum := battle.enemy_definition_for(actor_id).max_health
+		var hp := clampi(actor.health, 0, maximum)
+		records.append({"monster_id": actor.definition_id, "hp": hp})
+		wounded = wounded or hp != maximum
+		alive = alive or hp > 0
+	if not alive:
+		removed_entities[encounter_monster_id] = true
+		floor["health"].erase(encounter_monster_id)
+	elif wounded:
+		floor["health"][encounter_monster_id] = records
+	else:
+		floor["health"].erase(encounter_monster_id)
+
+
+func restore_pending_monster_health(battle: BattleState) -> void:
+	if battle == null:
+		return
+	var floor: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
+	var records: Array = floor.get("health", {}).get(encounter_monster_id, [])
+	if records.is_empty():
+		return
+	var ids := battle.enemy_ids()
+	if ids.size() != records.size():
+		return
+	for index in range(ids.size()):
+		if battle.get_participant(ids[index]).definition_id != records[index]["monster_id"]:
+			return
+	for index in range(ids.size()):
+		var actor := battle.get_participant(ids[index])
+		actor.health = mini(int(records[index]["hp"]), actor.max_health)
+	battle.update_outcome()
+
+
 func _capture_population() -> Dictionary:
 	var floor: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
-	var result := {"initialized": true, "instances": floor.get("instances", {}).duplicate(true)}
+	var instances: Dictionary = floor.get("instances", {})
+	var health: Dictionary = floor.get("health", {}).duplicate(true)
+	var defeated_cells: Dictionary = floor.get("defeated_cells", {}).duplicate(true)
+	for id in instances:
+		if not removed_entities.has(id):
+			continue
+		health.erase(id)
+		if not defeated_cells.has(id):
+			var state: MonsterMovementState = _monster_movement_by_floor.get(map_data.map_id, {}).get(id)
+			var cell := state.current_cell if state != null else Vector2i(int(instances[id]["x"]), int(instances[id]["y"]))
+			defeated_cells[id] = [cell.x, cell.y]
+	var result := {"initialized": true, "instances": instances.duplicate(true), "health": health, "defeated_cells": defeated_cells}
 	if floor.has("seed"):
 		result["seed"] = floor["seed"]
 		result["algorithm_version"] = floor["algorithm_version"]
@@ -1689,6 +1744,8 @@ static func _restore_population(floor_map: DungeonMap, snapshot: Dictionary) -> 
 		population["algorithm_version"] = snapshot["algorithm_version"]
 	for entity: Dictionary in snapshot.get("instances", {}).values():
 		_add_population_entity(population, entity.duplicate(true))
+	population["health"] = snapshot.get("health", {}).duplicate(true)
+	population["defeated_cells"] = snapshot.get("defeated_cells", {}).duplicate(true)
 	return population
 
 
@@ -2153,6 +2210,9 @@ func win_pending_encounter(battle: BattleState = null) -> bool:
 		return false
 	var defeated_spawn := Vector2i(int(defeated["x"]), int(defeated["y"]))
 	removed_entities[defeated_id] = true
+	var population: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
+	if population.get("instances", {}).has(defeated_id):
+		population["health"].erase(defeated_id)
 	loot_victories += 1
 	var rewards: Array[Dictionary] = _resolve_source_rewards(defeated)
 	for reward in rewards:
@@ -3453,6 +3513,7 @@ func progress_snapshot() -> Dictionary:
 					var spawn := Vector2i(int(entity["x"]), int(entity["y"]))
 					legacy_records[id] = MonsterMovementState.new(str(map_id), id, spawn).to_snapshot()
 			snapshot["monster_movement"] = legacy_records
+			snapshot["monster_tick"] = 0.0
 		var encoded: Dictionary = ProgressSnapshotCodec.encode_floor(snapshot)
 		encoded["map_signature"] = ProgressSnapshotCodec.map_signature(source_map)
 		floors_data[str(map_id)] = encoded
@@ -3476,7 +3537,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	if not (snapshot is Dictionary) or not ProgressSnapshotCodec._is_integer(snapshot.get("version")):
 		return null
 	var version: int = int(snapshot["version"])
-	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
+	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
 		return null
 	if version == ProgressSnapshotCodec.LEGACY_FORMAT_VERSION and snapshot.has("campaign_id"):
 		return null
@@ -3484,10 +3545,10 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		return null
 	if version >= ProgressSnapshotCodec.ITEM_FORMAT_VERSION and not (snapshot.get("party") is Dictionary and snapshot["party"].has("item_instances")):
 		return null
-	var monster_random: Variant = snapshot.get("monster_random", null if version == ProgressSnapshotCodec.FORMAT_VERSION else {})
+	var monster_random: Variant = snapshot.get("monster_random", null if version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION else {})
 	if not ProgressSnapshotCodec.valid_monster_random(monster_random):
 		return null
-	if snapshot.has("population_run_seed") and not ProgressSnapshotCodec.valid_random_integer(snapshot["population_run_seed"]):
+	if (version >= ProgressSnapshotCodec.FORMAT_VERSION or snapshot.has("population_run_seed")) and not ProgressSnapshotCodec.valid_random_integer(snapshot.get("population_run_seed")):
 		return null
 	var current_id: String = str(snapshot.get("current_map_id", ""))
 	var floors_data: Variant = snapshot.get("floors")
@@ -3566,14 +3627,14 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		if not (raw_floor is Dictionary):
 			return null
 		if raw_floor.has("map_signature"):
-			if typeof(raw_floor["map_signature"]) != TYPE_STRING or not ProgressSnapshotCodec.matches_map_signature(map_ref, str(raw_floor["map_signature"]), version == ProgressSnapshotCodec.FORMAT_VERSION):
+			if typeof(raw_floor["map_signature"]) != TYPE_STRING or not ProgressSnapshotCodec.matches_map_signature(map_ref, str(raw_floor["map_signature"]), version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION):
 				return null
 		var runtime_map: DungeonMap = map_ref.copy_for_play()
 		if runtime_map == null or typeof(raw_floor.get("sliding_plates_shifted", false)) != TYPE_BOOL:
 			return null
 		if bool(raw_floor.get("sliding_plates_shifted", false)) and runtime_map.switch_sliding_plates({}).is_empty():
 			return null
-		var floor_data: Dictionary = ProgressSnapshotCodec.decode_floor(raw_floor, runtime_map, version == ProgressSnapshotCodec.FORMAT_VERSION)
+		var floor_data: Dictionary = ProgressSnapshotCodec.decode_floor(raw_floor, runtime_map, version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, version >= ProgressSnapshotCodec.FORMAT_VERSION)
 		if floor_data.is_empty():
 			return null
 		floor_data["map"] = runtime_map

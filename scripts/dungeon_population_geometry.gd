@@ -23,7 +23,6 @@ var _reserved: Dictionary = {}
 var _occupied: Dictionary = {}
 var _monster_cells: Array[Vector2i] = []
 var _objects: Dictionary = {}
-var _portals: Dictionary = {}
 var _portal_links: Dictionary = {}
 var _stairs: Dictionary = {}
 var _complete := true
@@ -144,7 +143,7 @@ func _build(map_data: DungeonMap, protection_distance: int, additional_entrances
 	for start in _entrances:
 		if _abort_requested():
 			return
-		var reach := DungeonReachability.analyze_from(map_data, start, NO_CELL, initial_keys, true, _cancellation)
+		var reach := DungeonReachability.analyze_from(map_data, start, NO_CELL, initial_keys, true, _cancellation, true)
 		if _abort_requested():
 			return
 		_complete = _complete and bool(reach["complete"])
@@ -152,7 +151,9 @@ func _build(map_data: DungeonMap, protection_distance: int, additional_entrances
 		var certain: Dictionary = reach["reachable"]
 		_reachable.merge(possible)
 		_certain.merge(certain)
-		_distances_from(start, possible)
+		for cell: Vector2i in reach["distances"]:
+			var distance: int = reach["distances"][cell]
+			_distances[cell] = mini(int(_distances.get(cell, distance)), distance)
 		if _abort_requested():
 			return
 		protected_routes.merge(_critical_cuts(possible, start))
@@ -202,7 +203,6 @@ func _collect_objects(map_data: DungeonMap, reserved_cells: Array[Vector2i]) -> 
 		if entity["type"] == "portal_local":
 			var destination := map_data.local_portal_destination(str(entity["id"]))
 			if DungeonMap.valid_arrival_cell(map_data, destination):
-				_portals[cell] = destination
 				for endpoint in [cell, destination]:
 					if not _portal_links.has(endpoint):
 						_portal_links[endpoint] = []
@@ -297,32 +297,6 @@ func _regions(allowed: Dictionary, field: String) -> Array:
 					pending.append(target)
 		regions.append(pending)
 	return regions
-
-
-func _distances_from(start: Vector2i, allowed: Dictionary) -> void:
-	if not allowed.has(start):
-		return
-	var pending: Array[Vector2i] = [start]
-	var distances: Dictionary = {start: 0}
-	var head := 0
-	while head < pending.size():
-		if head % 256 == 0 and _abort_requested():
-			return
-		var cell := pending[head]
-		head += 1
-		var distance: int = distances[cell]
-		_distances[cell] = mini(int(_distances.get(cell, distance)), distance)
-		if _stairs.has(cell) and cell != start:
-			continue
-		var neighbors: Array[Vector2i] = []
-		for direction: Vector2i in DIRECTIONS:
-			neighbors.append(cell + direction)
-		if _portals.has(cell):
-			neighbors.append(_portals[cell])
-		for target in neighbors:
-			if allowed.has(target) and not distances.has(target):
-				distances[target] = distance + 1
-				pending.append(target)
 
 
 func _critical_cuts(reachable: Dictionary, start: Vector2i) -> Dictionary:

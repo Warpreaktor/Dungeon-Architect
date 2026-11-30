@@ -11,20 +11,34 @@ static func analyze(map_data: DungeonMap, watch_cell: Vector2i = Vector2i(-1, -1
 	return analyze_from(map_data, map_data.find_entity_position("player_spawn"), watch_cell)
 
 
-static func analyze_from(map_data: DungeonMap, start: Vector2i, watch_cell: Vector2i = Vector2i(-1, -1), initial_keys: Dictionary = {}, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
+static func analyze_from(map_data: DungeonMap, start: Vector2i, watch_cell: Vector2i = Vector2i(-1, -1), initial_keys: Dictionary = {}, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null, measure_routes: bool = false) -> Dictionary:
 	if not map_data.contains(start.x, start.y):
-		return {"reachable": {}, "possible": {}, "complete": true, "has_spawn": false}
+		return {"reachable": {}, "possible": {}, "complete": true, "has_spawn": false, "distances": {}}
 	var initial_state := {"opened": {}, "claimed": {}, "keys": initial_keys}
 	var certain: Dictionary = _explore(map_data, start, false, initial_state, Vector2i(-1, -1), STATE_LIMIT, stop_at_stairs, cancellation)
-	var possible: Dictionary = certain if GenerationCancellation.requested(cancellation) else _explore(map_data, start, true, initial_state, watch_cell, STATE_LIMIT, stop_at_stairs, cancellation)
-	return {
+	var possible: Dictionary = certain if GenerationCancellation.requested(cancellation) else _explore(map_data, start, true, initial_state, watch_cell, STATE_LIMIT, stop_at_stairs, cancellation, measure_routes)
+	var result := {
 		"reachable": certain["cells"], "possible": possible["cells"],
 		"complete": not GenerationCancellation.requested(cancellation) and bool(certain["complete"]) and bool(possible["complete"]),
 		"has_spawn": true, "watched": possible["watched"]
 	}
+	if measure_routes:
+		result["distances"] = possible.get("distances", {})
+	return result
 
 
-static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: bool, initial_state: Dictionary = {}, watch_cell: Vector2i = Vector2i(-1, -1), limit: int = STATE_LIMIT, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
+static func shortest_spatial_route(map_data: DungeonMap, start: Vector2i, target: Vector2i, initial_keys: Dictionary = {}, cancellation: GenerationCancellation = null) -> Array[Vector2i]:
+	if map_data == null or not map_data.contains(start.x, start.y) or not map_data.contains(target.x, target.y):
+		return []
+	var initial_state := {"opened": {}, "claimed": {}, "keys": initial_keys}
+	var result := _explore(map_data, start, true, initial_state, Vector2i(-1, -1), STATE_LIMIT, true, cancellation, true, target)
+	var path: Array[Vector2i] = []
+	if result["complete"] and not GenerationCancellation.requested(cancellation):
+		path.assign(result.get("path", []))
+	return path
+
+
+static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: bool, initial_state: Dictionary = {}, watch_cell: Vector2i = Vector2i(-1, -1), limit: int = STATE_LIMIT, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null, measure_routes: bool = false, route_target: Vector2i = Vector2i(-1, -1)) -> Dictionary:
 	var entities_by_cell: Dictionary = {}
 	for entity in map_data.entities:
 		var pos := Vector2i(int(entity["x"]), int(entity["y"]))
@@ -37,6 +51,8 @@ static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: boo
 	var seen: Dictionary = {}
 	var overall: Dictionary = {}
 	var expansions := 0
+	var distances: Dictionary = {}
+	var best_path: Array[Vector2i] = []
 	while not frontier.is_empty() and expansions < limit:
 		if GenerationCancellation.requested(cancellation):
 			return {"cells": overall, "complete": false, "watched": watched, "expansions": expansions}
@@ -46,8 +62,9 @@ static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: boo
 		var reachable: Dictionary = {}
 		var doors_on_edge: Dictionary = {}
 		var changed := true
+		var region: Dictionary = {}
 		while changed:
-			var region: Dictionary = _flood(map_data, start, state["opened"], entities_by_cell, with_conditions, stop_at_stairs, cancellation)
+			region = _flood(map_data, start, state["opened"], entities_by_cell, with_conditions, stop_at_stairs, cancellation, measure_routes, route_target != Vector2i(-1, -1))
 			if GenerationCancellation.requested(cancellation):
 				return {"cells": overall, "complete": false, "watched": watched, "expansions": expansions}
 			reachable = region["cells"]
@@ -79,6 +96,13 @@ static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: boo
 		if seen.has(fingerprint):
 			continue
 		seen[fingerprint] = true
+		if measure_routes:
+			var route_distances: Dictionary = region["distances"]
+			if route_distances.has(route_target) and (best_path.is_empty() or int(route_distances[route_target]) < best_path.size() - 1):
+				best_path = _reconstruct_route(start, route_target, region["parents"])
+			for cell in route_distances:
+				var distance: int = route_distances[cell]
+				distances[cell] = mini(int(distances.get(cell, distance)), distance)
 		if reachable.has(watch_cell):
 			watched.append(state.duplicate(true))
 		for door_id in doors_on_edge:
@@ -95,14 +119,16 @@ static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: boo
 			next["keys"][required] = int(next["keys"][required]) - 1
 			if not seen.has(_signature(next)):
 				frontier.append(next)
-	return {"cells": overall, "complete": frontier.is_empty(), "watched": watched, "expansions": expansions}
+	return {"cells": overall, "complete": frontier.is_empty(), "watched": watched, "expansions": expansions, "distances": distances, "path": best_path}
 
 
-static func _flood(map_data: DungeonMap, start: Vector2i, opened: Dictionary, entities_by_cell: Dictionary, with_conditions: bool, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
+static func _flood(map_data: DungeonMap, start: Vector2i, opened: Dictionary, entities_by_cell: Dictionary, with_conditions: bool, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null, measure_routes: bool = false, track_parents: bool = false) -> Dictionary:
 	if map_data.get_terrain(start.x, start.y) != "floor":
-		return {"cells": {}, "doors": {}}
+		return {"cells": {}, "doors": {}, "distances": {}, "parents": {}}
 	var cells: Dictionary = {start: true}
 	var doors: Dictionary = {}
+	var distances: Dictionary = {start: 0} if measure_routes else {}
+	var parents: Dictionary = {}
 	var pending: Array[Vector2i] = [start]
 	var head := 0
 	while head < pending.size():
@@ -136,8 +162,22 @@ static func _flood(map_data: DungeonMap, start: Vector2i, opened: Dictionary, en
 			if blocked:
 				continue
 			cells[target] = true
+			if measure_routes:
+				distances[target] = int(distances[here]) + 1
+			if track_parents:
+				parents[target] = here
 			pending.append(target)
-	return {"cells": cells, "doors": doors}
+	return {"cells": cells, "doors": doors, "distances": distances, "parents": parents}
+
+
+static func _reconstruct_route(start: Vector2i, target: Vector2i, parents: Dictionary) -> Array[Vector2i]:
+	var route: Array[Vector2i] = [target]
+	while route.back() != start:
+		if not parents.has(route.back()):
+			return []
+		route.append(parents[route.back()])
+	route.reverse()
+	return route
 
 
 static func _has_stairs(entities: Array) -> bool:

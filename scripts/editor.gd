@@ -1,6 +1,7 @@
 extends Control
 
 signal menu_requested
+signal population_draft_confirmed(source_state: Dictionary, parameters: DungeonPopulationParameters, draft: Dictionary, replace_editor: bool)
 
 ## Главное окно самостоятельного приложения-редактора.
 ## Вся сцена собирается обычными Control-узлами, чтобы её можно было расширять.
@@ -14,6 +15,7 @@ const FILE_LOAD := 3
 const FILE_IMPORT := 4
 const FILE_EXPORT := 5
 const FILE_GENERATE := 6
+const FILE_POPULATE := 7
 const VIEW_REACHABILITY := 1
 const VIEW_GRID := 2
 const HERO_HUD_SCENE: PackedScene = preload("res://scenes/hero_hud.tscn")
@@ -226,6 +228,7 @@ const PREVIEW_WIDTH := 176
 const PREVIEW_HEIGHT := 116
 var _new_dialog: ConfirmationDialog
 var _generation_popup: DungeonGenerationPopup
+var _population_popup: DungeonPopulationPopup
 var _size_preset: OptionButton
 var _width_input: SpinBox
 var _height_input: SpinBox
@@ -313,6 +316,7 @@ func _build_interface() -> void:
 	var file_popup := _file_menu.get_popup()
 	file_popup.add_icon_item(COMMAND_ICONS["new"], "Новая карта", FILE_NEW)
 	file_popup.add_icon_item(COMMAND_ICONS["dice"], "Создать случайный лабиринт", FILE_GENERATE)
+	file_popup.add_icon_item(COMMAND_ICONS["dice"], "Заселить монстрами", FILE_POPULATE)
 	file_popup.add_icon_item(COMMAND_ICONS["load"], "Загрузить из библиотеки", FILE_LOAD)
 	file_popup.add_separator()
 	file_popup.add_icon_item(COMMAND_ICONS["import"], "Импорт JSON", FILE_IMPORT)
@@ -1291,6 +1295,8 @@ func _on_file_action_selected(id: int) -> void:
 			_request_new()
 		FILE_GENERATE:
 			_request_generation()
+		FILE_POPULATE:
+			_request_population()
 		FILE_LOAD:
 			_show_load()
 		FILE_IMPORT:
@@ -2309,6 +2315,25 @@ func _on_console_visibility_changed(opened: bool) -> void:
 
 func _set_console_from_game_menu(enabled: bool) -> void:
 	_floating_console.set_open(enabled)
+
+
+func _request_population() -> void:
+	if is_play_mode or standalone_game or map_data == null:
+		return
+	if _population_popup == null:
+		_population_popup = DungeonPopulationPopup.new()
+		add_child(_population_popup)
+		_population_popup.draft_confirmed.connect(_on_population_draft_confirmed)
+	_population_popup.open(map_data, _population_source_is_current)
+
+
+func _population_source_is_current(source_state: Dictionary) -> bool:
+	return not is_play_mode and not standalone_game and map_data != null and map_data.to_dict() == source_state
+
+
+func _on_population_draft_confirmed(source_state: Dictionary, parameters: DungeonPopulationParameters, draft: Dictionary, replace_editor: bool) -> void:
+	if _population_source_is_current(source_state):
+		population_draft_confirmed.emit(source_state, parameters, draft, replace_editor)
 
 
 func _request_generation() -> void:
@@ -4104,7 +4129,7 @@ func _abort_combat() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if is_instance_valid(_generation_popup) and _generation_popup.visible:
+	if (is_instance_valid(_generation_popup) and _generation_popup.visible) or (is_instance_valid(_population_popup) and _population_popup.visible):
 		return
 	if _trap_playback_active:
 		var skip: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]

@@ -13,13 +13,14 @@ func _run() -> void:
 	root.add_child(editor)
 	await process_frame
 
-	var toolbar := editor.get_node("EditorLayout/EditorHeader/EditorToolbar") as HBoxContainer
+	var toolbar := editor.get_node("EditorLayout/EditorHeader/EditorToolbar") as HFlowContainer
 	assert(toolbar != null)
 	var file_menu := toolbar.get_node("FileMenu") as MenuButton
+	var generator_menu := toolbar.get_node("GeneratorMenu") as MenuButton
 	var settings_menu := toolbar.get_node("SettingsMenu") as Button
 	var layers_menu := toolbar.get_node("LayersMenu") as MenuButton
 	var issues_button := toolbar.get_node("IssuesToggle") as Button
-	assert(file_menu != null and settings_menu != null and layers_menu != null)
+	assert(file_menu != null and generator_menu != null and settings_menu != null and layers_menu != null)
 	assert(issues_button != null and not issues_button.visible)
 	assert(settings_menu.get_index() == file_menu.get_index() + 1)
 	assert(not settings_menu is MenuButton)
@@ -29,7 +30,17 @@ func _run() -> void:
 	assert(brand.tooltip_text == "DUNGEON / ARCHITECT")
 	assert(file_menu.get_popup().get_item_index(2) >= 0) # Новая карта
 	assert(file_menu.get_popup().get_item_index(5) >= 0) # Экспорт JSON
+	var generator_commands := generator_menu.get_popup()
+	assert(generator_commands.item_count == 3)
+	assert(generator_commands.get_item_text(0) == "Создать случайный лабиринт")
+	assert(generator_commands.get_item_text(1) == "Заселить монстрами")
+	assert(generator_commands.get_item_text(2) == "Наполнить объектами")
+	assert(not generator_commands.is_item_disabled(0) and not generator_commands.is_item_disabled(1))
+	assert(generator_commands.is_item_disabled(2))
+	for i in range(generator_commands.item_count):
+		assert(file_menu.get_popup().get_item_index(generator_commands.get_item_id(i)) < 0)
 	assert(not toolbar.has_node("TestingMenu"))
+	await _test_generator_toolbar(editor, toolbar, generator_menu)
 
 	var workspace := editor.get_node("EditorLayout/EditorWorkspace") as HBoxContainer
 	var palette := workspace.get_node("PalettePanel") as PanelContainer
@@ -223,3 +234,51 @@ func _run() -> void:
 	storage.cleanup()
 	print("Editor UI: map settings dialog, compact panels and diagnostics OK")
 	quit()
+
+
+func _test_generator_toolbar(editor: Node, toolbar: HFlowContainer, generator: MenuButton) -> void:
+	var original_size := root.size
+	var original_scale := root.content_scale_size
+	var original_state: Dictionary = editor.map_data.to_dict().duplicate(true)
+	for dimensions: Vector2i in [Vector2i(1280, 800), Vector2i(1024, 600), Vector2i(800, 520), Vector2i(480, 320), Vector2i(360, 640)]:
+		root.content_scale_size = dimensions
+		root.size = dimensions
+		for i in range(5):
+			await process_frame
+		var available := root.get_visible_rect().grow(1.0)
+		assert(available.encloses(toolbar.get_global_rect()))
+		for item: Control in toolbar.get_children():
+			if item.is_visible_in_tree() and item is BaseButton:
+				assert(available.encloses(item.get_global_rect()), str([dimensions, item.name, item.get_global_rect()]))
+		assert(generator.is_visible_in_tree() and not generator.disabled and generator.icon != null)
+		assert(generator.text == ("Генератор" if dimensions.x >= 900 else ""))
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.position = generator.get_global_rect().get_center()
+	mouse.global_position = mouse.position
+	mouse.pressed = true
+	root.push_input(mouse)
+	await process_frame
+	mouse.pressed = false
+	root.push_input(mouse)
+	await process_frame
+	var popup := generator.get_popup()
+	assert(popup.visible)
+	assert(root.get_visible_rect().grow(1.0).encloses(Rect2(Vector2(popup.position), Vector2(popup.size))))
+	popup.hide()
+	await process_frame
+	var touch := InputEventScreenTouch.new()
+	touch.position = generator.get_global_rect().get_center()
+	touch.pressed = true
+	Input.parse_input_event(touch)
+	await process_frame
+	touch.pressed = false
+	Input.parse_input_event(touch)
+	await process_frame
+	assert(popup.visible)
+	popup.hide()
+	assert(editor.map_data.to_dict() == original_state)
+	root.content_scale_size = original_scale
+	root.size = original_size
+	for i in range(5):
+		await process_frame

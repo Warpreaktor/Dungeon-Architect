@@ -28,7 +28,7 @@ func _run() -> void:
 	var undo: Array = editor.get("_undo_stack").duplicate(true)
 	var redo: Array = editor.get("_redo_stack").duplicate(true)
 	var files := DirAccess.get_files_at(storage.directory)
-	var menu: MenuButton = editor.get("_file_menu")
+	var menu: MenuButton = editor.get("_generator_menu")
 	var commands := menu.get_popup()
 	var command := -1
 	for index in range(commands.item_count):

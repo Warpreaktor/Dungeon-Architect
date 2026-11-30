@@ -30,7 +30,7 @@ func _run() -> void:
 	var path: String = editor.call("_current_map_save_path")
 	var saved := FileAccess.get_file_as_string(path)
 	var files := DirAccess.get_files_at(storage.directory)
-	var menu: MenuButton = editor.get("_file_menu")
+	var menu: MenuButton = editor.get("_generator_menu")
 	var commands := menu.get_popup()
 	var index := -1
 	for i in range(commands.item_count):

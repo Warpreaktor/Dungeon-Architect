@@ -14,8 +14,9 @@ const FILE_NEW := 2
 const FILE_LOAD := 3
 const FILE_IMPORT := 4
 const FILE_EXPORT := 5
-const FILE_GENERATE := 6
-const FILE_POPULATE := 7
+const GENERATOR_LAYOUT := 6
+const GENERATOR_POPULATE := 7
+const GENERATOR_FILL := 8
 const VIEW_REACHABILITY := 1
 const VIEW_GRID := 2
 const HERO_HUD_SCENE: PackedScene = preload("res://scenes/hero_hud.tscn")
@@ -130,6 +131,8 @@ var _save_feedback_timer: Timer
 var _name_autosave_timer: Timer
 var _brand_label: Label
 var _file_menu: MenuButton
+var _generator_menu: MenuButton
+var _toolbar_space: Control
 var _settings_menu: Button
 var _layers_menu: MenuButton
 var _issues_toggle: Button
@@ -297,10 +300,10 @@ func _build_interface() -> void:
 	header.name = "EditorHeader"
 	_editor_header = header
 	root_column.add_child(header)
-	# Одна предсказуемая строка: редкие операции в меню, карта не уступает место кнопкам.
-	var toolbar := HBoxContainer.new()
+	var toolbar := HFlowContainer.new()
 	toolbar.name = "EditorToolbar"
-	toolbar.add_theme_constant_override("separation", 6)
+	toolbar.add_theme_constant_override("h_separation", 6)
+	toolbar.add_theme_constant_override("v_separation", 4)
 	header.add_child(toolbar)
 	# У логотипа собственная минимальная ширина: обычный Label переносил даже "DA" по буквам.
 	_brand_label = _label("DUNGEON /\nARCHITECT", 19, Color("#e8c58a"))
@@ -319,8 +322,6 @@ func _build_interface() -> void:
 	_file_menu.tooltip_text = "Карты и главное меню"
 	var file_popup := _file_menu.get_popup()
 	file_popup.add_icon_item(COMMAND_ICONS["new"], "Новая карта", FILE_NEW)
-	file_popup.add_icon_item(COMMAND_ICONS["dice"], "Создать случайный лабиринт", FILE_GENERATE)
-	file_popup.add_icon_item(COMMAND_ICONS["dice"], "Заселить монстрами", FILE_POPULATE)
 	file_popup.add_icon_item(COMMAND_ICONS["load"], "Загрузить из библиотеки", FILE_LOAD)
 	file_popup.add_separator()
 	file_popup.add_icon_item(COMMAND_ICONS["import"], "Импорт JSON", FILE_IMPORT)
@@ -340,6 +341,22 @@ func _build_interface() -> void:
 	_settings_menu.pressed.connect(_open_settings)
 	toolbar.add_child(_settings_menu)
 	_register_editor_control(_settings_menu)
+
+	_generator_menu = MenuButton.new()
+	_generator_menu.name = "GeneratorMenu"
+	_generator_menu.text = "Генератор"
+	_generator_menu.icon = COMMAND_ICONS["dice"]
+	_generator_menu.custom_minimum_size = Vector2(44, 44)
+	_generator_menu.tooltip_text = "Генератор"
+	var generator_popup := _generator_menu.get_popup()
+	generator_popup.add_icon_item(COMMAND_ICONS["dice"], "Создать случайный лабиринт", GENERATOR_LAYOUT)
+	generator_popup.add_icon_item(COMMAND_ICONS["dice"], "Заселить монстрами", GENERATOR_POPULATE)
+	generator_popup.add_icon_item(DungeonCanvas.CHEST_TEXTURE, "Наполнить объектами", GENERATOR_FILL)
+	generator_popup.set_item_icon_max_width(generator_popup.get_item_index(GENERATOR_FILL), COMMAND_ICONS["dice"].get_width())
+	generator_popup.set_item_disabled(generator_popup.get_item_index(GENERATOR_FILL), true)
+	generator_popup.id_pressed.connect(_on_generator_action_selected)
+	toolbar.add_child(_generator_menu)
+	_register_editor_control(_generator_menu)
 
 	_save_button = _button("Сохранить", "Сохранить карту (Ctrl+S)", _save_internal)
 	_set_command_icon(_save_button, "save")
@@ -366,9 +383,9 @@ func _build_interface() -> void:
 	_redo_button.custom_minimum_size = Vector2(44, 44)
 	toolbar.add_child(_redo_button)
 
-	var flexible_space := Control.new()
-	flexible_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	toolbar.add_child(flexible_space)
+	_toolbar_space = Control.new()
+	_toolbar_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	toolbar.add_child(_toolbar_space)
 
 	_palette_toggle = _button("Объекты", "Показать инструменты и объекты", _toggle_palette_panel)
 	_palette_toggle.name = "PaletteToggle"
@@ -1308,16 +1325,22 @@ func _on_file_action_selected(id: int) -> void:
 			_request_return_to_menu()
 		FILE_NEW:
 			_request_new()
-		FILE_GENERATE:
-			_request_generation()
-		FILE_POPULATE:
-			_request_population()
 		FILE_LOAD:
 			_show_load()
 		FILE_IMPORT:
 			_show_import()
 		FILE_EXPORT:
 			_show_export()
+
+
+func _on_generator_action_selected(id: int) -> void:
+	if is_play_mode or standalone_game:
+		return
+	match id:
+		GENERATOR_LAYOUT:
+			_request_generation()
+		GENERATOR_POPULATE:
+			_request_population()
 
 
 func _on_view_option_selected(id: int) -> void:
@@ -1372,8 +1395,10 @@ func _apply_editor_panels() -> void:
 	_palette_panel.visible = editing and _show_palette
 	_palette_toggle.visible = editing and _compact_layout
 	var narrow := get_viewport_rect().size.x < 900
+	_toolbar_space.visible = not narrow
+	_generator_menu.text = "" if narrow else "Генератор"
 	_palette_toggle.text = "" if narrow else "Объекты"
-	_settings_menu.text = "" if get_viewport_rect().size.x < 760 else "Настройки"
+	_settings_menu.text = "" if _compact_layout else "Настройки"
 	_layers_menu.text = "" if narrow else "Слои"
 	_refresh_save_button_caption()
 	_palette_toggle.set_pressed_no_signal(_show_palette)
@@ -3633,9 +3658,10 @@ func _stop_play_mode(return_to_menu: bool = true) -> void:
 func _update_mode_ui() -> void:
 	if is_play_mode or standalone_game:
 		_clear_save_feedback()
+		_generator_menu.get_popup().hide()
 	_editor_header.visible = not (is_play_mode or standalone_game)
 	_apply_editor_panels()
-	for control in [_file_menu, _settings_menu, _save_button, _undo_button, _redo_button, _layers_menu]:
+	for control in [_file_menu, _generator_menu, _settings_menu, _save_button, _undo_button, _redo_button, _layers_menu]:
 		control.visible = not is_play_mode and not standalone_game
 	_floating_console.set_game_controls_visible(is_play_mode or standalone_game)
 	_play_button.text = "Редактор" if is_play_mode else "Тест"

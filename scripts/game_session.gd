@@ -156,13 +156,7 @@ static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_m
 	session._party_rules = rules
 	session._party_start_map_id = map_ref.map_id
 	session.is_editor_test = editor_test
-	for hero_id in hero_ids:
-		var member := HeroState.new(HeroCatalog.get_hero(hero_id))
-		session.party.append(member)
-		session._register_member_instances(member)
-		if not member.equipped_weapon_id.is_empty():
-			session.carried_items[member.equipped_weapon_id] = int(session.carried_items.get(member.equipped_weapon_id, 0)) + 1
-	session.hero = session.party[0]
+	session._initialize_party(hero_ids)
 	if rng == null:
 		session.trap_random.randomize()
 	else:
@@ -180,6 +174,72 @@ static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_m
 	session._activate_triggers_at(spawn)
 	session._activate_message_at(spawn, "enter")
 	return session
+
+
+func _initialize_party(hero_ids: Array[String]) -> void:
+	for hero_id in hero_ids:
+		var member := HeroState.new(HeroCatalog.get_hero(hero_id))
+		party.append(member)
+		_register_member_instances(member)
+		if not member.equipped_weapon_id.is_empty():
+			carried_items[member.equipped_weapon_id] = int(carried_items.get(member.equipped_weapon_id, 0)) + 1
+	hero = party[0]
+
+
+static func _forecast_shell() -> GameSession:
+	var result := GameSession.new()
+	result.map_data = DungeonMap.new()
+	result.map_data.map_id = "hero_forecast"
+	result.map_data.width = 1
+	result.map_data.height = 1
+	result.map_data.terrain = [["floor"]]
+	result.player_pos = Vector2i.ZERO
+	result._init_masks()
+	return result
+
+
+static func create_forecast_party(hero_ids: Array[String]) -> GameSession:
+	if not HeroPartyRules.new().accepts_party(hero_ids):
+		return null
+	for id in hero_ids:
+		if not HeroCatalog.has(id):
+			return null
+	var result := _forecast_shell()
+	result._initialize_party(hero_ids)
+	return result
+
+
+func copy_for_forecast() -> GameSession:
+	if party.is_empty() or hero == null or not party.has(hero) or party.size() > MAX_PARTY_SIZE:
+		return null
+	var result := _forecast_shell()
+	for id in _item_instances:
+		var instance := _item_instances[id] as ItemInstance
+		if instance == null:
+			return null
+		var copy := ItemInstance.from_dict(instance.to_dict())
+		if copy == null:
+			return null
+		result._item_instances[id] = copy
+	for member in party:
+		if member == null or member.definition == null or member.health <= 0:
+			return null
+		var copy := member.copy_for_forecast()
+		copy.item_instances = result._item_instances
+		result.party.append(copy)
+	result.hero = result.party[party.find(hero)]
+	result.carried_items = carried_items.duplicate(true)
+	result._inventory_order = _inventory_order.duplicate()
+	result._bag_quantities = _bag_quantities.duplicate()
+	result._bag_instance_ids = _bag_instance_ids.duplicate()
+	result._next_item_instance_number = _next_item_instance_number
+	result.keys = keys
+	result.potions = potions
+	result.steps = steps
+	result.loot_victories = loot_victories
+	result.trap_random.seed = trap_random.seed
+	result.trap_random.state = trap_random.state
+	return result
 
 
 func set_campaign(campaign: CampaignDefinition) -> bool:

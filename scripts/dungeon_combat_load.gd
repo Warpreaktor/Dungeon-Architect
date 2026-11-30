@@ -193,7 +193,16 @@ static func _simulate_trial(monsters: Array[MonsterDefinition], party: Array[Her
 		if snapshot == null:
 			return {}
 		copies.append(snapshot)
-	var battle := CombatSession.for_encounter(monsters, copies[0], seed, copies)
+	return simulate_on_snapshot(monsters, copies, seed, maximum_rounds, cancellation)
+
+
+static func simulate_on_snapshot(monsters: Array[MonsterDefinition], copies: Array[HeroState], seed: int, maximum_rounds: int, cancellation: GenerationCancellation = null) -> Dictionary:
+	if copies.is_empty() or copies.size() > HeroPartyRules.MAX_PARTY_SIZE or maximum_rounds < 1 or GenerationCancellation.requested(cancellation):
+		return {}
+	for member in copies:
+		if member == null or member.definition == null:
+			return {}
+	var battle := CombatSession.for_encounter(monsters, copies[0], seed & 0x7fffffff, copies)
 	if battle == null:
 		return {}
 	var state := battle.battle_state
@@ -300,15 +309,14 @@ static func _isolated_hero(hero: HeroState) -> HeroState:
 
 static func _durability(hero: HeroState) -> int:
 	var total := 0
-	for item in hero.item_instances.values():
-		if ItemDurabilityService.tracks(ItemCatalog.get_item(item.item_id)):
-			total += item.durability
-	for item_id in hero.shield_durabilities:
-		var count := 0
-		for instance in hero.item_instances.values():
-			if instance.item_id == item_id:
-				count += 1
-		var legacy: Array = hero.shield_durabilities[item_id]
-		for index in range(count, legacy.size()):
-			total += int(legacy[index])
+	for slot in EquipmentSlotRules.SLOT_IDS:
+		var item_id := CharacterStats._slot_item_id(hero, slot)
+		var item := ItemCatalog.get_item(item_id)
+		if not ItemDurabilityService.tracks(item):
+			continue
+		var instance := CharacterStats._slot_instance(hero, slot, item_id)
+		if slot == "off_hand":
+			total += hero.current_shield_durability(item_id)
+		elif instance != null:
+			total += instance.durability
 	return total

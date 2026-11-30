@@ -42,3 +42,5 @@ test_dungeon_population_distribution.gd
 test_dungeon_combat_load.gd
 
 test_dungeon_reward_value.gd
+
+test_dungeon_hero_forecast.gd

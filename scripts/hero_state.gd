@@ -428,6 +428,14 @@ func copy_for_battle() -> HeroState:
 	return copy
 
 
+func copy_for_forecast() -> HeroState:
+	var copy := copy_for_battle()
+	copy.overworld_statuses = overworld_statuses.duplicate(true)
+	copy._potion_phase_progress = _potion_phase_progress
+	copy.known_traps_by_map = known_traps_by_map.duplicate(true)
+	return copy
+
+
 ## Переносим из боя только изменяемые боевые поля. Золото, изученные
 ## предметы и остальные данные GameSession не должны перезаписываться.
 func apply_battle_result(snapshot: HeroState) -> void:

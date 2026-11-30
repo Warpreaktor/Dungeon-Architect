@@ -14,6 +14,7 @@ test_dungeon_generation_metadata.gd
 test_dungeon_generation_parameters.gd
 test_dungeon_generation_popup.gd
 test_dungeon_generation_validation.gd
+test_dungeon_population_geometry.gd
 test_dungeon_population_origin.gd
 test_dungeon_population_parameters.gd
 test_secret_passages.gd

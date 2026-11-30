@@ -24,3 +24,9 @@ const MARK_RESERVED_ERROR := "Сначала удалите разметку с�
 
 static func mark_cell(mark: Dictionary) -> Vector2i:
 	return Vector2i(int(mark["x"]), int(mark["y"]))
+
+
+static func reserved_cells(mark: Dictionary) -> Array[Vector2i]:
+	var source := mark_cell(mark)
+	var direction: Vector2i = DIRECTIONS.get(mark["operation"], Vector2i.ZERO)
+	return [source] if direction == Vector2i.ZERO else [source, source + direction]

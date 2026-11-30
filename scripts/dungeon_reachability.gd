@@ -8,11 +8,15 @@ const DIRECTIONS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 
 static func analyze(map_data: DungeonMap, watch_cell: Vector2i = Vector2i(-1, -1)) -> Dictionary:
-	var start: Vector2i = map_data.find_entity_position("player_spawn")
+	return analyze_from(map_data, map_data.find_entity_position("player_spawn"), watch_cell)
+
+
+static func analyze_from(map_data: DungeonMap, start: Vector2i, watch_cell: Vector2i = Vector2i(-1, -1), initial_keys: Dictionary = {}, stop_at_stairs: bool = false) -> Dictionary:
 	if not map_data.contains(start.x, start.y):
 		return {"reachable": {}, "possible": {}, "complete": true, "has_spawn": false}
-	var certain: Dictionary = _explore(map_data, start, false)
-	var possible: Dictionary = _explore(map_data, start, true, {}, watch_cell)
+	var initial_state := {"opened": {}, "claimed": {}, "keys": initial_keys}
+	var certain: Dictionary = _explore(map_data, start, false, initial_state, Vector2i(-1, -1), STATE_LIMIT, stop_at_stairs)
+	var possible: Dictionary = _explore(map_data, start, true, initial_state, watch_cell, STATE_LIMIT, stop_at_stairs)
 	return {
 		"reachable": certain["cells"], "possible": possible["cells"],
 		"complete": bool(certain["complete"]) and bool(possible["complete"]),
@@ -20,7 +24,7 @@ static func analyze(map_data: DungeonMap, watch_cell: Vector2i = Vector2i(-1, -1
 	}
 
 
-static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: bool, initial_state: Dictionary = {}, watch_cell: Vector2i = Vector2i(-1, -1), limit: int = STATE_LIMIT) -> Dictionary:
+static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: bool, initial_state: Dictionary = {}, watch_cell: Vector2i = Vector2i(-1, -1), limit: int = STATE_LIMIT, stop_at_stairs: bool = false) -> Dictionary:
 	var entities_by_cell: Dictionary = {}
 	for entity in map_data.entities:
 		var pos := Vector2i(int(entity["x"]), int(entity["y"]))
@@ -41,11 +45,13 @@ static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: boo
 		var doors_on_edge: Dictionary = {}
 		var changed := true
 		while changed:
-			var region: Dictionary = _flood(map_data, start, state["opened"], entities_by_cell, with_conditions)
+			var region: Dictionary = _flood(map_data, start, state["opened"], entities_by_cell, with_conditions, stop_at_stairs)
 			reachable = region["cells"]
 			doors_on_edge = region["doors"]
 			changed = false
 			for pos in reachable:
+				if stop_at_stairs and pos != start and _has_stairs(entities_by_cell.get(pos, [])):
+					continue
 				for entity in entities_by_cell.get(pos, []):
 					var entity_type: String = str(entity["type"])
 					if entity_type not in ["chest", "monster", "key", "potion", "gold"]:
@@ -58,7 +64,7 @@ static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: boo
 					var props: Dictionary = entity.get("properties", {})
 					if entity_type == "chest" and bool(props.get("hidden", false)) and not with_conditions:
 						continue
-					var rewards: Dictionary = _key_rewards(entity)
+					var rewards: Dictionary = key_rewards(entity)
 					state["claimed"][entity_id] = true
 					for key_id in rewards:
 						state["keys"][key_id] = int(state["keys"].get(key_id, 0)) + int(rewards[key_id])
@@ -88,7 +94,7 @@ static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: boo
 	return {"cells": overall, "complete": frontier.is_empty(), "watched": watched, "expansions": expansions}
 
 
-static func _flood(map_data: DungeonMap, start: Vector2i, opened: Dictionary, entities_by_cell: Dictionary, with_conditions: bool) -> Dictionary:
+static func _flood(map_data: DungeonMap, start: Vector2i, opened: Dictionary, entities_by_cell: Dictionary, with_conditions: bool, stop_at_stairs: bool = false) -> Dictionary:
 	if map_data.get_terrain(start.x, start.y) != "floor":
 		return {"cells": {}, "doors": {}}
 	var cells: Dictionary = {start: true}
@@ -98,6 +104,8 @@ static func _flood(map_data: DungeonMap, start: Vector2i, opened: Dictionary, en
 	while head < pending.size():
 		var here: Vector2i = pending[head]
 		head += 1
+		if stop_at_stairs and here != start and _has_stairs(entities_by_cell.get(here, [])):
+			continue
 		var neighbors: Array[Vector2i] = []
 		for direction in DIRECTIONS:
 			neighbors.append(here + direction)
@@ -126,7 +134,14 @@ static func _flood(map_data: DungeonMap, start: Vector2i, opened: Dictionary, en
 	return {"cells": cells, "doors": doors}
 
 
-static func _key_rewards(entity: Dictionary) -> Dictionary:
+static func _has_stairs(entities: Array) -> bool:
+	for entity in entities:
+		if entity["type"] == "stairs_down":
+			return true
+	return false
+
+
+static func key_rewards(entity: Dictionary) -> Dictionary:
 	var kind: String = str(entity["type"])
 	if kind == "key":
 		return {"key": 1}

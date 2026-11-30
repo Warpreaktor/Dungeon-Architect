@@ -204,11 +204,7 @@ func sliding_plates_marks() -> Array:
 func sliding_plates_reserves(cell: Vector2i) -> bool:
 	var trigger: Dictionary = _sliding_plates_trigger()
 	for mark in trigger.get("properties", {}).get("walls", []):
-		var source: Vector2i = SlidingPlates.mark_cell(mark)
-		if source == cell:
-			return true
-		var direction: Vector2i = SlidingPlates.DIRECTIONS.get(mark["operation"], Vector2i.ZERO)
-		if direction != Vector2i.ZERO and source + direction == cell:
+		if SlidingPlates.reserved_cells(mark).has(cell):
 			return true
 	return false
 

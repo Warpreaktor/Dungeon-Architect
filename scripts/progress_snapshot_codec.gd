@@ -62,6 +62,8 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 	if state.has("monster_movement"):
 		result["monster_movement"] = state["monster_movement"].duplicate(true)
 		result["monster_tick"] = state.get("monster_tick", 0.0)
+	if state.has("population"):
+		result["population"] = state["population"].duplicate(true)
 	for field in FLOOR_FLAGS:
 		result[field] = state.get(field, {}).duplicate(true)
 	result["energy_sources"] = state.get("energy_sources", {}).duplicate(true)
@@ -170,12 +172,16 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 	for entity_id in restored["discharged_traps"]:
 		if not restored["traps"].has(entity_id):
 			return {}
-	if require_movement or data.has("monster_movement") or data.has("monster_tick"):
+	var population := _decode_population(data.get("population", {"initialized": true, "instances": {}}), map_ref)
+	if population.is_empty():
+		return {}
+	restored["population"] = population
+	if require_movement or not population["instances"].is_empty() or data.has("monster_movement") or data.has("monster_tick"):
 		var movement: Variant = data.get("monster_movement")
 		var tick: Variant = data.get("monster_tick")
 		if not (movement is Dictionary) or not _finite_number(tick) or float(tick) < 0.0 or float(tick) >= GameSession.MONSTER_TICK_SECONDS + 0.0000001:
 			return {}
-		if not _valid_monster_movement(movement, map_ref, restored["removed"]):
+		if not _valid_monster_movement(movement, map_ref, restored["removed"], population["instances"]):
 			return {}
 		restored["monster_movement"] = movement.duplicate(true)
 		restored["monster_tick"] = float(tick)
@@ -226,11 +232,61 @@ static func _cell(raw: Array) -> Vector2i:
 	return Vector2i(int(raw[0]), int(raw[1]))
 
 
-static func _valid_monster_movement(records: Dictionary, map_ref: DungeonMap, removed: Dictionary) -> bool:
+static func _decode_population(raw: Variant, map_ref: DungeonMap) -> Dictionary:
+	if not raw is Dictionary or not raw.get("initialized") is bool or not raw["initialized"] or not raw.get("instances") is Dictionary:
+		return {}
+	if raw.has("seed") != raw.has("algorithm_version"):
+		return {}
+	if raw.has("seed") and (not valid_random_integer(raw["seed"]) or not _is_integer(raw["algorithm_version"]) or int(raw["algorithm_version"]) < 1):
+		return {}
+	var instances: Dictionary = raw["instances"]
+	if instances.size() > map_ref.width * map_ref.height:
+		return {}
+	var occupied := {}
+	var normalized := {}
+	var map_ids := {}
+	for entity in map_ref.entities:
+		map_ids[str(entity["id"])] = true
+	for id in instances:
+		if not id is String or id.is_empty() or map_ids.has(id):
+			return {}
+		var entity: Variant = instances[id]
+		if not entity is Dictionary or entity.get("id") != id or entity.get("type") != "monster" or not entity.get("properties") is Dictionary:
+			return {}
+		if not _valid_cell([entity.get("x"), entity.get("y")], map_ref):
+			return {}
+		var cell := Vector2i(int(entity["x"]), int(entity["y"]))
+		if occupied.has(cell) or map_ref.get_terrain(cell.x, cell.y) != "floor" or not map_ref.entities_at(cell.x, cell.y).is_empty() or map_ref.sliding_plates_reserves(cell):
+			return {}
+		var properties: Dictionary = entity["properties"]
+		if MonsterPopulationOrigin.of(entity) != MonsterPopulationOrigin.SESSION or not properties.get("monster_id") is String or not properties.get("monster_ids", []) is Array:
+			return {}
+		var party: Array[String] = [properties["monster_id"]]
+		for member in properties.get("monster_ids", []):
+			if not member is String:
+				return {}
+			party.append(member)
+		if not DungeonMap.valid_monster_party(party):
+			return {}
+		var canonical := DungeonMap.monster_spawn_properties(party, MonsterPopulationOrigin.SESSION)
+		if properties != canonical:
+			return {}
+		occupied[cell] = true
+		normalized[id] = {"id": id, "type": "monster", "x": cell.x, "y": cell.y, "properties": canonical}
+	var result := {"initialized": true, "instances": normalized}
+	if raw.has("seed"):
+		result["seed"] = raw["seed"]
+		result["algorithm_version"] = int(raw["algorithm_version"])
+	return result
+
+
+static func _valid_monster_movement(records: Dictionary, map_ref: DungeonMap, removed: Dictionary, population: Dictionary = {}) -> bool:
 	var occupied: Dictionary = {}
 	var reserved: Dictionary = {}
 	var expected: int = 0
-	for entity in map_ref.entities:
+	var entities: Array = map_ref.entities.duplicate()
+	entities.append_array(population.values())
+	for entity in entities:
 		if entity.get("type") != "monster" or removed.has(str(entity["id"])):
 			continue
 		expected += 1
@@ -283,14 +339,17 @@ static func valid_monster_random(data: Variant) -> bool:
 	if data.is_empty():
 		return true
 	for key in ["seed", "state"]:
-		var value: Variant = data.get(key)
-		if not value is String or not value.is_valid_int():
-			return false
-		var digits: String = value.trim_prefix("-")
-		var limit := "9223372036854775808" if value.begins_with("-") else "9223372036854775807"
-		if digits.length() > limit.length() or (digits.length() == limit.length() and digits > limit) or str(int(value)) != value:
+		if not valid_random_integer(data.get(key)):
 			return false
 	return true
+
+
+static func valid_random_integer(value: Variant) -> bool:
+	if not value is String or not value.is_valid_int():
+		return false
+	var digits: String = value.trim_prefix("-")
+	var limit := "9223372036854775808" if value.begins_with("-") else "9223372036854775807"
+	return digits.length() <= limit.length() and (digits.length() < limit.length() or digits <= limit) and str(int(value)) == value
 
 
 static func _is_integer(value: Variant) -> bool:

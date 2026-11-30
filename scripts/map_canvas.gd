@@ -393,9 +393,7 @@ func _sync_player_animation() -> bool:
 func _sync_monster_rigs() -> void:
 	if game_session == null or map_data == null:
 		return
-	for entity in map_data.entities:
-		if entity.get("type") != "monster" or game_session.is_entity_removed(entity):
-			continue
+	for entity in game_session.monster_entities():
 		var definition := MonsterCatalog.from_entity(entity)
 		var scene := definition.map_rig_scene
 		var instance_id := str(entity["id"])

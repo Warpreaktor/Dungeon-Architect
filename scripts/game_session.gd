@@ -91,6 +91,7 @@ var _player_step_elapsed: float = 0.0
 var _monster_profiles_by_floor: Dictionary = {}
 var _monster_entities_by_floor: Dictionary = {}
 var _population_instances_by_floor: Dictionary = {}
+var _population_run_seed: int = 0
 var _monster_cells_by_floor: Dictionary = {}
 var _stairs_history: Array[Dictionary] = []
 var _pending_return_exit: Dictionary = {}
@@ -122,11 +123,13 @@ func _init() -> void:
 	_bag_instance_ids.fill("")
 
 
-static func start_for(map_ref: DungeonMap, hero_id: String = HeroCatalog.DEFAULT_HERO_ID, open_map: bool = false, rng: RandomNumberGenerator = null) -> GameSession:
-	return start_for_party(map_ref, [hero_id], open_map, rng)
+static func start_for(map_ref: DungeonMap, hero_id: String = HeroCatalog.DEFAULT_HERO_ID, open_map: bool = false, rng: RandomNumberGenerator = null, cancellation: GenerationCancellation = null) -> GameSession:
+	return start_for_party(map_ref, [hero_id], open_map, rng, false, cancellation)
 
 
-static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_map: bool = false, rng: RandomNumberGenerator = null, editor_test: bool = false) -> GameSession:
+static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_map: bool = false, rng: RandomNumberGenerator = null, editor_test: bool = false, cancellation: GenerationCancellation = null) -> GameSession:
+	if GenerationCancellation.requested(cancellation):
+		return null
 	if hero_ids.is_empty() or hero_ids.size() > MAX_PARTY_SIZE:
 		return null
 	var unique_ids: Dictionary = {}
@@ -162,6 +165,11 @@ static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_m
 		session.trap_random.randomize()
 	else:
 		session.trap_random = rng
+	session._population_run_seed = session.trap_random.seed
+	var population := session._prepare_floor_population(session.map_data, spawn, cancellation)
+	if population.is_empty() or GenerationCancellation.requested(cancellation):
+		return null
+	session._population_instances_by_floor[session.map_data.map_id] = population
 	session.player_pos = spawn
 	session.debug_open_map = open_map
 	session._init_masks()
@@ -1019,6 +1027,7 @@ func _capture_floor_state() -> Dictionary:
 		"sliding_plates_trigger_id": map_data.sliding_plates_trigger_id(),
 		"position": player_pos,
 		"monster_movement": _capture_monster_states(),
+		"population": _capture_population(),
 		"monster_tick": _monster_tick_accumulator,
 		"ground_loot": _ground_loot_containers.duplicate(true),
 		"exit_rewards": claimed_exit_rewards.duplicate(true),
@@ -1357,7 +1366,9 @@ func _valid_snapshot_inventory(counts: Dictionary, bag: Array, members: Array[He
 	return true
 
 
-func enter_map(next_map: DungeonMap) -> bool:
+func enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null) -> bool:
+	if GenerationCancellation.requested(cancellation):
+		return false
 	if has_pending_encounter() or pending_interaction != null or is_party_defeated() or next_map == null or next_map.map_id.is_empty() or not is_map_in_campaign(next_map.map_id):
 		return false
 	var source_exit: Dictionary = current_exit()
@@ -1384,6 +1395,12 @@ func enter_map(next_map: DungeonMap) -> bool:
 		return false
 	if is_completed and source_kind in ["stairs_down", "stairs_up", "portal"] and DungeonMap.exit_target_id(source_exit) != next_map.map_id:
 		return false
+	var population: Dictionary = _population_instances_by_floor.get(destination.map_id, {})
+	if population.is_empty():
+		population = _prepare_floor_population(destination, arrival, cancellation) if saved.is_empty() else _empty_population(destination)
+	if population.is_empty() or GenerationCancellation.requested(cancellation):
+		return false
+	_population_instances_by_floor[destination.map_id] = population
 	if map_data != null:
 		var current: Dictionary = _capture_floor_state()
 		current["map"] = map_data
@@ -1580,6 +1597,54 @@ func is_entity_removed(entity: Dictionary) -> bool:
 	return removed_entities.has(str(entity.get("id", "")))
 
 
+static func _empty_population(floor_map: DungeonMap) -> Dictionary:
+	var reserved_ids := {}
+	for entity in floor_map.entities:
+		reserved_ids[str(entity["id"])] = true
+	return {"initialized": true, "instances": {}, "cells": {}, "reserved_ids": reserved_ids, "next_serial": 0}
+
+
+func _prepare_floor_population(floor_map: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation) -> Dictionary:
+	if GenerationCancellation.requested(cancellation):
+		return {}
+	var population := _empty_population(floor_map)
+	var configuration := floor_map.random_population_configuration()
+	if not configuration.enabled:
+		return population
+	var floor_seed := ("%d:%s" % [_population_run_seed, floor_map.map_id]).sha256_text().left(15).hex_to_int()
+	var initial_keys := {}
+	for key_id in LockCatalog.LOCK_IDS:
+		if carried_items.has(key_id):
+			initial_keys[key_id] = carried_items[key_id]
+	var result := DungeonPopulationService.generate(floor_map, configuration.parameters, floor_seed, false, [arrival], [], initial_keys, cancellation)
+	if GenerationCancellation.requested(cancellation):
+		return {}
+	population["seed"] = str(floor_seed)
+	population["algorithm_version"] = DungeonPopulationService.ALGORITHM_VERSION
+	if not result["ok"]:
+		push_warning("Population generation failed for %s: %s" % [floor_map.map_id, result["error"]])
+		return population
+	for encounter: Dictionary in result["draft"]["encounters"]:
+		if GenerationCancellation.requested(cancellation):
+			return {}
+		var entity := _population_entity(encounter["id"], encounter["party"], encounter["cell"])
+		_add_population_entity(population, entity)
+	return population
+
+
+static func _population_entity(id: String, party_ids: Array[String], cell: Vector2i) -> Dictionary:
+	return {"id": id, "type": "monster", "x": cell.x, "y": cell.y,
+		"properties": DungeonMap.monster_spawn_properties(party_ids, MonsterPopulationOrigin.SESSION)}
+
+
+static func _add_population_entity(population: Dictionary, entity: Dictionary) -> void:
+	var id: String = entity["id"]
+	var cell := Vector2i(int(entity["x"]), int(entity["y"]))
+	population["instances"][id] = entity
+	population["cells"][cell] = id
+	population["reserved_ids"][id] = true
+
+
 func _stage_population_monster(party_ids: Array[String], cell: Vector2i) -> Dictionary:
 	if map_data == null or not DungeonMap.valid_monster_party(party_ids):
 		return {}
@@ -1587,24 +1652,19 @@ func _stage_population_monster(party_ids: Array[String], cell: Vector2i) -> Dict
 		return {}
 	var floor: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
 	if floor.is_empty():
-		var reserved_ids := {}
-		for existing in map_data.entities:
-			reserved_ids[str(existing["id"])] = true
-		floor = {"instances": {}, "cells": {}, "reserved_ids": reserved_ids, "next_serial": 0}
-	if floor["cells"].has(cell):
+		floor = _empty_population(map_data)
+	if floor["cells"].has(cell) or not _monster_cell_available(cell, "", false):
 		return {}
 	var serial: int = floor["next_serial"]
 	var entity_id := "population_session_%d" % serial
 	while floor["reserved_ids"].has(entity_id):
 		serial += 1
 		entity_id = "population_session_%d" % serial
-	var entity := {"id": entity_id, "type": "monster", "x": cell.x, "y": cell.y,
-		"properties": DungeonMap.monster_spawn_properties(party_ids, MonsterPopulationOrigin.SESSION)}
-	floor["instances"][entity_id] = entity
-	floor["cells"][cell] = entity_id
-	floor["reserved_ids"][entity_id] = true
+	var entity := _population_entity(entity_id, party_ids, cell)
+	_add_population_entity(floor, entity)
 	floor["next_serial"] = serial + 1
 	_population_instances_by_floor[map_data.map_id] = floor
+	_register_monster_state(entity)
 	return entity.duplicate(true)
 
 
@@ -1613,30 +1673,64 @@ func population_instances(floor_id: String) -> Dictionary:
 	return floor.get("instances", {}).duplicate(true)
 
 
+func _capture_population() -> Dictionary:
+	var floor: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
+	var result := {"initialized": true, "instances": floor.get("instances", {}).duplicate(true)}
+	if floor.has("seed"):
+		result["seed"] = floor["seed"]
+		result["algorithm_version"] = floor["algorithm_version"]
+	return result
+
+
+static func _restore_population(floor_map: DungeonMap, snapshot: Dictionary) -> Dictionary:
+	var population := _empty_population(floor_map)
+	if snapshot.has("seed"):
+		population["seed"] = snapshot["seed"]
+		population["algorithm_version"] = snapshot["algorithm_version"]
+	for entity: Dictionary in snapshot.get("instances", {}).values():
+		_add_population_entity(population, entity.duplicate(true))
+	return population
+
+
 func _ensure_monster_states() -> void:
 	if map_data == null or _monster_movement_by_floor.has(map_data.map_id):
 		return
-	var states: Dictionary = {}
-	var profiles: Dictionary = {}
-	var entities: Dictionary = {}
-	var cells: Dictionary = {}
+	_monster_movement_by_floor[map_data.map_id] = {}
+	_monster_profiles_by_floor[map_data.map_id] = {}
+	_monster_entities_by_floor[map_data.map_id] = {}
+	_monster_cells_by_floor[map_data.map_id] = {}
 	for entity in map_data.entities:
-		if entity.get("type") != "monster":
-			continue
-		var instance_id := str(entity["id"])
-		var spawn := Vector2i(int(entity["x"]), int(entity["y"]))
-		var state := MonsterMovementState.new(map_data.map_id, instance_id, spawn)
-		states[instance_id] = state
-		profiles[instance_id] = MonsterGroupMovement.for_entity(entity, map_data)
-		entities[instance_id] = entity
-		if not cells.has(spawn):
-			cells[spawn] = []
-		cells[spawn].append(instance_id)
-		state.cell_changed.connect(_on_monster_cell_changed.bind(map_data.map_id, instance_id))
-	_monster_movement_by_floor[map_data.map_id] = states
-	_monster_profiles_by_floor[map_data.map_id] = profiles
-	_monster_entities_by_floor[map_data.map_id] = entities
-	_monster_cells_by_floor[map_data.map_id] = cells
+		if entity.get("type") == "monster":
+			_register_monster_state(entity)
+	var floor: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
+	var instances: Dictionary = floor.get("instances", {})
+	var ids: Array = instances.keys()
+	ids.sort()
+	for id in ids:
+		_register_monster_state(instances[id])
+
+
+func _register_monster_state(entity: Dictionary) -> void:
+	var floor_id := map_data.map_id
+	var instance_id := str(entity["id"])
+	var states: Dictionary = _monster_movement_by_floor[floor_id]
+	if states.has(instance_id):
+		return
+	var spawn := Vector2i(int(entity["x"]), int(entity["y"]))
+	var state := MonsterMovementState.new(floor_id, instance_id, spawn)
+	states[instance_id] = state
+	_monster_profiles_by_floor[floor_id][instance_id] = MonsterGroupMovement.for_entity(entity, map_data)
+	_monster_entities_by_floor[floor_id][instance_id] = entity
+	var cells: Dictionary = _monster_cells_by_floor[floor_id]
+	if not cells.has(spawn):
+		cells[spawn] = []
+	cells[spawn].append(instance_id)
+	state.cell_changed.connect(_on_monster_cell_changed.bind(floor_id, instance_id))
+
+
+func _monster_entity(instance_id: String) -> Dictionary:
+	_ensure_monster_states()
+	return _monster_entities_by_floor[map_data.map_id].get(instance_id, {})
 
 
 func _capture_monster_states() -> Dictionary:
@@ -2029,12 +2123,10 @@ func pending_monster_definitions() -> Array[MonsterDefinition]:
 	var result: Array[MonsterDefinition] = []
 	if not has_pending_encounter():
 		return result
-	for entity in map_data.entities:
-		if str(entity.get("id", "")) != encounter_monster_id or str(entity.get("type", "")) != "monster":
-			continue
+	var entity := _monster_entity(encounter_monster_id)
+	if not entity.is_empty():
 		for monster_id in DungeonMap.monster_party_ids(entity):
 			result.append(MonsterCatalog.get_monster(monster_id))
-		break
 	return result
 
 
@@ -2053,11 +2145,7 @@ func win_pending_encounter(battle: BattleState = null) -> bool:
 		return false
 	var target: Vector2i = encounter_target
 	var defeated_id: String = encounter_monster_id
-	var defeated: Dictionary = {}
-	for entity in map_data.entities:
-		if str(entity.get("id", "")) == defeated_id and str(entity.get("type", "")) == "monster":
-			defeated = entity
-			break
+	var defeated := _monster_entity(defeated_id)
 	active_combat = null
 	encounter_monster_id = ""
 	encounter_target = Vector2i(-1, -1)
@@ -2545,7 +2633,10 @@ func switch_sliding_plates(trigger_id: String) -> Dictionary:
 	if map_data == null or trigger_id.is_empty() or trigger_id != map_data.sliding_plates_trigger_id() or is_party_defeated():
 		return {}
 	var occupied: Dictionary = {player_pos: true}
-	for entity in map_data.entities:
+	var entities: Array = map_data.entities.duplicate()
+	var population: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
+	entities.append_array(population.get("instances", {}).values())
+	for entity in entities:
 		if not is_entity_removed(entity):
 			var cell := Vector2i(int(entity["x"]), int(entity["y"]))
 			if entity.get("type") == "monster":
@@ -3373,7 +3464,8 @@ func progress_snapshot() -> Dictionary:
 		"floors": floors_data,
 		"ground_loot_counter": _ground_loot_counter,
 		"stairs_history": _stairs_history.duplicate(true),
-		"monster_random": {"seed": str(_monster_rng.seed), "state": str(_monster_rng.state)} if _monster_rng_initialized else {}
+		"monster_random": {"seed": str(_monster_rng.seed), "state": str(_monster_rng.state)} if _monster_rng_initialized else {},
+		"population_run_seed": str(_population_run_seed)
 	}
 	if campaign_id.is_empty() and not _party_start_map_id.is_empty():
 		result["party_start_map_id"] = _party_start_map_id
@@ -3394,6 +3486,8 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		return null
 	var monster_random: Variant = snapshot.get("monster_random", null if version == ProgressSnapshotCodec.FORMAT_VERSION else {})
 	if not ProgressSnapshotCodec.valid_monster_random(monster_random):
+		return null
+	if snapshot.has("population_run_seed") and not ProgressSnapshotCodec.valid_random_integer(snapshot["population_run_seed"]):
 		return null
 	var current_id: String = str(snapshot.get("current_map_id", ""))
 	var floors_data: Variant = snapshot.get("floors")
@@ -3565,6 +3659,10 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		var cell: Vector2i = location["position"]
 		if not floor_map.was_possible_floor(cell):
 			return null
+	session._population_run_seed = int(snapshot.get("population_run_seed", str(session.trap_random.seed)))
+	for floor_id in restored_floors:
+		var floor: Dictionary = restored_floors[floor_id]
+		session._population_instances_by_floor[floor_id] = _restore_population(floor["map"], floor.get("population", {}))
 	session._floor_states = restored_floors.duplicate()
 	session._floor_states.erase(current_id)
 	session._stairs_history = restored_history

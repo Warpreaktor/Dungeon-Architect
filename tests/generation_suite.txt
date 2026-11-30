@@ -28,3 +28,4 @@ test_dungeon_population_configuration.gd
 test_dungeon_population_session.gd
 
 test_dungeon_population_progress.gd
+test_dungeon_population_acceptance.gd

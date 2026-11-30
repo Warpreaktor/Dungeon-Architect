@@ -67,6 +67,14 @@ func relative_difficulty_at(cell: Vector2i) -> float:
 	return float(difficulty_at(cell)) / float(maxi(1, _maximum_difficulty)) if is_reachable(cell) else -1.0
 
 
+func entrances() -> Array[Vector2i]:
+	return _progression.entrances() if _complete else []
+
+
+func is_main_route(cell: Vector2i) -> bool:
+	return _complete and _progression.is_main_route(cell)
+
+
 func maximum_difficulty() -> int:
 	return _maximum_difficulty
 

@@ -57,7 +57,7 @@ func _test_first_entry() -> void:
 		var cell := Vector2i(entity["x"], entity["y"])
 		var id: String = entity["id"]
 		assert(MonsterPopulationOrigin.of(entity) == MonsterPopulationOrigin.SESSION)
-		assert(not first.has_entity_id(id) and first.entities_at(cell.x, cell.y).is_empty())
+		assert(not first.has_entity_id(id) and first.can_place_population_monster_at(cell))
 		assert(absi(cell.x - 1) + absi(cell.y - 1) > 3)
 		assert(session.monster_movement_state(id).current_cell == cell)
 		assert(session.entities_at(cell.x, cell.y).any(func(e: Dictionary) -> bool: return e["id"] == id))

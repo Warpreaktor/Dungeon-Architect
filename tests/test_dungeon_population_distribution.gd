@@ -85,6 +85,8 @@ func _test_rewards_and_existing_hazards() -> void:
 	assert(budget["ok"])
 	var distribution: DungeonPopulationDistribution = budget["distribution"]
 	assert(distribution.quality_at(Vector2i(6, 1)) < 0.0)
+	assert(distribution.quality_at(Vector2i(5, 1)) < 0.0)
+	assert(distribution.quality_at(Vector2i(32, 1)) > 0.0)
 	assert(distribution.quality_at(Vector2i(31, 1)) > 0.0)
 	assert(distribution.quality_at(Vector2i(31, 1)) > distribution.quality_at(Vector2i(8, 1)))
 	assert(distribution.quantity_share_at(Vector2i(31, 1)) > distribution.quantity_share_at(Vector2i(30, 1)))
@@ -95,7 +97,7 @@ func _test_rewards_and_existing_hazards() -> void:
 	assert(plan["ok"] and plan["draft"]["retained_count"] == 1)
 	assert(dungeon.to_dict() == before)
 	for encounter in plan["draft"]["encounters"]:
-		assert(encounter["cell"] not in [Vector2i(4, 1), Vector2i(5, 1), Vector2i(6, 1), Vector2i(16, 1), Vector2i(32, 1)])
+		assert(encounter["cell"] not in [Vector2i(4, 1), Vector2i(5, 1), Vector2i(6, 1), Vector2i(16, 1)])
 
 
 func _test_entry_context_and_validation() -> void:

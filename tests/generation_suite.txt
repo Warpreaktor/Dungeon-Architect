@@ -54,3 +54,5 @@ test_dungeon_reward_progression.gd
 test_dungeon_reward_budget.gd
 
 test_dungeon_exploration_balance.gd
+
+test_dungeon_reward_placement.gd

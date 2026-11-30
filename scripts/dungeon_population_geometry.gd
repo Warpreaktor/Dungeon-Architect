@@ -23,6 +23,7 @@ var _mandatory: Dictionary = {}
 var _reserved: Dictionary = {}
 var _occupied: Dictionary = {}
 var _monster_cells: Array[Vector2i] = []
+var _monster_occupied: Dictionary = {}
 var _objects: Dictionary = {}
 var _portal_links: Dictionary = {}
 var _stairs: Dictionary = {}
@@ -176,7 +177,7 @@ func _build(map_data: DungeonMap, protection_distance: int, additional_entrances
 		var mandatory_route := protected_routes.has(cell)
 		var reachable := _reachable.has(cell)
 		var eligible := _complete and reachable and not protected_entry and not _reserved.has(cell) and not _objects.has(cell)
-		var candidate := eligible and not _occupied.has(cell)
+		var candidate := eligible and not _monster_occupied.has(cell)
 		info.merge({
 			"reachable": reachable,
 			"conditional": reachable and not _certain.has(cell),
@@ -202,7 +203,8 @@ func _collect_objects(map_data: DungeonMap, reserved_cells: Array[Vector2i]) -> 
 		_occupied[cell] = true
 		if entity["type"] == "monster":
 			_monster_cells.append(cell)
-		else:
+			_monster_occupied[cell] = true
+		elif not DungeonRewardSourceCatalog.can_share_with_monster(entity):
 			_objects[cell] = true
 		if DungeonMap.is_exit(entity) or entity["type"] in ["player_spawn", "door", "portal_local", "trigger", SlidingPlates.TRIGGER] or not DungeonReachability.key_rewards(entity).is_empty():
 			_mandatory[cell] = true

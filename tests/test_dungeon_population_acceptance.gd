@@ -66,7 +66,7 @@ func _check_map(dungeon: DungeonMap, label: String) -> int:
 					assert(dungeon.get_terrain(cell.x, cell.y) == "floor")
 					assert(not occupied.has(cell) and not dungeon.has_entity_id(encounter["id"]))
 					for existing in dungeon.entities_at(cell.x, cell.y):
-						assert(draft["replace_ids"].has(existing["id"]))
+						assert(draft["replace_ids"].has(existing["id"]) or DungeonRewardSourceCatalog.can_share_with_monster(existing))
 					assert(not party.is_empty() and party.size() <= settings["max_group_size"])
 					for member in party:
 						assert(settings["monster_weights"].has(member) and not DungeonPopulationCatalog.requires_permission(member))

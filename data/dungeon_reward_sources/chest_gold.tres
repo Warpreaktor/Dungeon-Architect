@@ -12,3 +12,5 @@ loot_profile_id = "coin_purse"
 icon = ExtResource("2")
 sort_order = 1
 placement_weight = 1.0
+allows_monster_overlap = true
+supports_hidden = true

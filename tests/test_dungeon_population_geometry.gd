@@ -182,11 +182,11 @@ func _test_reservations() -> void:
 	var snapshot := JSON.stringify(dungeon.to_dict())
 	var geometry := DungeonPopulationGeometry.analyze(dungeon, _parameters(), [], [Vector2i(6, 8)])
 	for entity in dungeon.entities:
-		assert(not geometry.is_candidate(Vector2i(entity["x"], entity["y"])))
+		assert(geometry.is_candidate(Vector2i(entity["x"], entity["y"])) == DungeonRewardSourceCatalog.can_share_with_monster(entity))
 	for cell in [Vector2i(4, 8), Vector2i(5, 8), Vector2i(6, 8)]:
 		assert(geometry.cell_info(cell)["reserved"] and not geometry.is_candidate(cell))
 	assert(geometry.area_cells().has(Vector2i(7, 7)))
-	assert(not geometry.area_cells().has(Vector2i(6, 6)))
+	assert(geometry.area_cells().has(Vector2i(6, 6)))
 	assert(JSON.stringify(dungeon.to_dict()) == snapshot and not dungeon.sliding_plates_is_shifted())
 
 
@@ -227,7 +227,7 @@ func _test_generated() -> void:
 						assert(not seen.has(cell))
 						seen[cell] = true
 						assert(dungeon.get_terrain(cell.x, cell.y) == "floor")
-						assert(dungeon.entities_at(cell.x, cell.y).is_empty())
+						assert(dungeon.can_place_population_monster_at(cell))
 						var info := geometry.cell_info(cell)
 						assert(info["reachable"] and not info["reserved"])
 						assert(info["entrance_distance"] > int(parameters.to_dict()["settings"]["entrance_protection_distance"]))

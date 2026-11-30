@@ -89,3 +89,8 @@ static func choose_from(rewards: Array, candidates: Array[DungeonRewardSourceDef
 		if roll < 0.0:
 			return source
 	return compatible.back()
+
+
+static func can_share_with_monster(entity: Dictionary) -> bool:
+	var source := for_entity(entity)
+	return source != null and source.allows_monster_overlap and DungeonReachability.key_rewards(entity).is_empty()

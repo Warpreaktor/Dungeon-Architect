@@ -19,12 +19,12 @@ static func analyze(map_data: DungeonMap, geometry: DungeonPopulationGeometry, s
 		for entity in map_data.entities:
 			if GenerationCancellation.requested(cancellation):
 				return result
-			if entity["type"] not in ["chest", "potion", "gold"]:
+			if not DungeonRewardSourceCatalog.can_share_with_monster(entity) and entity["type"] not in ["potion", "gold"]:
 				continue
 			var cell := Vector2i(int(entity["x"]), int(entity["y"]))
 			if geometry.depth_at(cell) < 0.0:
 				continue
-			for direction in DungeonPopulationGeometry.DIRECTIONS:
+			for direction in DungeonPopulationGeometry.DIRECTIONS + [Vector2i.ZERO]:
 				var neighbor: Vector2i = cell + direction
 				var depth := geometry.depth_at(cell)
 				reward_neighbors[neighbor] = minf(float(reward_neighbors.get(neighbor, 1.0)), depth)

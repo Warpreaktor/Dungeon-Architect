@@ -8,6 +8,8 @@ extends Resource
 @export var icon: Texture2D
 @export var sort_order: int
 @export_range(0.0, 10.0, 0.01, "or_greater") var placement_weight: float = 0.0
+@export var allows_monster_overlap: bool = false
+@export var supports_hidden: bool = false
 
 
 func placement_options() -> Dictionary:

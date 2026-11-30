@@ -495,8 +495,17 @@ static func monster_spawn_properties(party: Array[String], origin: String = Mons
 	return properties
 
 
+func can_place_population_monster_at(cell: Vector2i) -> bool:
+	if get_terrain(cell.x, cell.y) != "floor" or sliding_plates_reserves(cell):
+		return false
+	for entity in entities_at(cell.x, cell.y):
+		if not DungeonRewardSourceCatalog.can_share_with_monster(entity):
+			return false
+	return true
+
+
 func place_population_monster(party: Array[String], cell: Vector2i, entity_id: String = "") -> bool:
-	if not entities_at(cell.x, cell.y).is_empty() or not valid_monster_party(party):
+	if not can_place_population_monster_at(cell) or not valid_monster_party(party):
 		return false
 	if not place_entity("monster", cell.x, cell.y, {"monster_id": party[0]}, entity_id):
 		return false

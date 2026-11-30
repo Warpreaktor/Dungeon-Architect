@@ -12,3 +12,5 @@ loot_profile_id = "chest"
 icon = ExtResource("2")
 sort_order = 0
 placement_weight = 1.0
+allows_monster_overlap = true
+supports_hidden = true

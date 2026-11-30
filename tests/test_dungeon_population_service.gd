@@ -135,7 +135,9 @@ func _test_validation() -> void:
 	changed["encounters"][0]["party"] = [42]
 	assert(DungeonPopulationService.validate_draft(dungeon, parameters, changed)["error"] == "invalid_party")
 	var cell: Vector2i = draft["encounters"][0]["cell"]
-	assert(dungeon.place_entity("chest", cell.x, cell.y))
+	assert(dungeon.place_entity("chest", cell.x, cell.y, {}, "reward"))
+	assert(DungeonPopulationService.validate_draft(dungeon, parameters, draft)["ok"])
+	assert(dungeon.set_chest_contents("reward", ["key"]))
 	assert(not DungeonPopulationService.validate_draft(dungeon, parameters, draft)["ok"])
 
 

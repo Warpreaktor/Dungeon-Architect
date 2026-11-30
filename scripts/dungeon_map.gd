@@ -805,6 +805,7 @@ func set_loot_level(entity_id: String, level: int) -> bool:
 			properties["loot_level"] = level
 		entity["properties"] = properties
 		MonsterPopulationOrigin.protect(entity)
+		DungeonRewardSourceOrigin.protect(entity)
 		return true
 	return false
 
@@ -824,6 +825,7 @@ func set_loot_profile(entity_id: String, profile_id: String) -> bool:
 			properties["loot_profile_id"] = profile_id
 		entity["properties"] = properties
 		MonsterPopulationOrigin.protect(entity)
+		DungeonRewardSourceOrigin.protect(entity)
 		return true
 	return false
 
@@ -852,6 +854,7 @@ func set_chest_contents(chest_id: String, new_contents: Array[String], gold_amou
 		else:
 			properties.erase("gold_amount")
 		entity["properties"] = properties
+		DungeonRewardSourceOrigin.protect(entity)
 		return true
 	return false
 
@@ -1128,11 +1131,13 @@ func set_message_at(x: int, y: int, text: String) -> bool:
 			return false
 		existing["properties"] = data
 		MonsterPopulationOrigin.protect(target_entity)
+		DungeonRewardSourceOrigin.protect(target_entity)
 		return true
 	if not place_entity("message", x, y):
 		return false
 	message_at(x, y)["properties"] = data
 	MonsterPopulationOrigin.protect(target_entity)
+	DungeonRewardSourceOrigin.protect(target_entity)
 	return true
 
 
@@ -1189,6 +1194,7 @@ func move_existing(kind: String, entity_id: String, source: Vector2i, target: Ve
 	moving["x"] = target.x
 	moving["y"] = target.y
 	MonsterPopulationOrigin.protect(moving)
+	DungeonRewardSourceOrigin.protect(moving)
 	if not bound_message.is_empty():
 		bound_message["x"] = target.x
 		bound_message["y"] = target.y

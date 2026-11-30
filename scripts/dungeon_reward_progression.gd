@@ -6,7 +6,7 @@ const PROFILE: DungeonDistributionProfile = preload("res://data/dungeon_distribu
 var _difficulty: DungeonRouteDifficulty
 
 
-static func analyze(map_data: DungeonMap, runtime_monsters: Dictionary = {}, cancellation: GenerationCancellation = null, initial_keys: Dictionary = {}) -> DungeonRewardProgression:
+static func analyze(map_data: DungeonMap, runtime_monsters: Dictionary = {}, cancellation: GenerationCancellation = null, initial_keys: Dictionary = {}, entry_cells: Array[Vector2i] = []) -> DungeonRewardProgression:
 	var result := DungeonRewardProgression.new()
 	if map_data == null:
 		return result
@@ -19,7 +19,7 @@ static func analyze(map_data: DungeonMap, runtime_monsters: Dictionary = {}, can
 		copy["properties"].erase(MonsterPopulationOrigin.KEY)
 		entities.append(copy)
 	snapshot.entities = entities
-	result._difficulty = DungeonRouteDifficulty.analyze(snapshot, [], initial_keys, cancellation)
+	result._difficulty = DungeonRouteDifficulty.analyze(snapshot, entry_cells, initial_keys, cancellation)
 	return result
 
 

@@ -157,8 +157,7 @@ static func resolve_sources(selection: Dictionary, allocation: Dictionary, seed_
 		if not assessed.valid or not assessed.resolved or not is_equal_approx(float(assessed.value), float(reward_slot.value)):
 			return _failure("invalid_rewards")
 		var slot: Dictionary = slots[reward_slot.cell]
-		var candidates: Array[DungeonRewardSourceDefinition] = sources.filter(func(source: DungeonRewardSourceDefinition) -> bool:
-			return (not slot.monster_overlap or source.allows_monster_overlap) and (not slot.hidden or source.supports_hidden))
+		var candidates := sources_for_slot(slot, sources)
 		var source := DungeonRewardSourceCatalog.choose_from(reward_slot.rewards, candidates, rng)
 		if source == null:
 			unplaced_value += float(reward_slot.value)
@@ -177,6 +176,11 @@ static func resolve_sources(selection: Dictionary, allocation: Dictionary, seed_
 				best = placement
 		best.final = true
 	return {"ok": true, "placements": placements, "unplaced_value": unplaced_value, "unplaced_cells": unplaced_cells}
+
+
+static func sources_for_slot(slot: Dictionary, sources: Array[DungeonRewardSourceDefinition]) -> Array[DungeonRewardSourceDefinition]:
+	return sources.filter(func(source: DungeonRewardSourceDefinition) -> bool:
+		return (not slot.monster_overlap or source.allows_monster_overlap) and (not slot.hidden or source.supports_hidden))
 
 
 static func _placement_sources() -> Array[DungeonRewardSourceDefinition]:

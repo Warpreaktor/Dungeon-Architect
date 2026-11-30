@@ -20,6 +20,8 @@ var _victories: int
 var _floor_depth: int
 var _branch_cells: Dictionary = {}
 var _branch_fraction := -1.0
+var _distribution: DungeonDistributionProfile = DungeonRewardProgression.PROFILE
+var _slot_sources: Dictionary = {}
 
 
 static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: DungeonTreasureParameters, context: Dictionary, seed_value: int, cancellation: GenerationCancellation = null, rules: DungeonRewardBudgetRules = RULES) -> Dictionary:
@@ -51,13 +53,35 @@ static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: Dunge
 		planner._branch_cells = context.branch_cells.duplicate()
 	if not planner._prepare_forecast(map_data, context.get("forecast", {})):
 		return _failure("invalid_forecast")
+	var distribution: Variant = context.get("distribution", DungeonRewardProgression.PROFILE)
+	if not distribution is DungeonDistributionProfile or not distribution.validation_error().is_empty():
+		return _failure("invalid_distribution")
+	planner._distribution = distribution
+	var slot_sources: Variant = context.get("slot_sources", {})
+	if not slot_sources is Dictionary:
+		return _failure("invalid_slot_sources")
+	for cell in slot_sources:
+		if not cell is Vector2i or not slot_sources[cell] is Array:
+			return _failure("invalid_slot_sources")
+		for id in slot_sources[cell]:
+			if not id is String or DungeonRewardSourceCatalog.definition(id) == null:
+				return _failure("invalid_slot_sources")
+	planner._slot_sources = slot_sources.duplicate(true)
+	var entry_cells: Array[Vector2i] = []
+	var raw_entries: Variant = context.get("entry_cells", [])
+	if not raw_entries is Array:
+		return _failure("invalid_entry_cells")
+	for cell in raw_entries:
+		if not cell is Vector2i or not DungeonMap.valid_arrival_cell(map_data, cell):
+			return _failure("invalid_entry_cells")
+		entry_cells.append(cell)
 	var initial_keys: Variant = context.get("initial_keys", {})
 	if not initial_keys is Dictionary:
 		return _failure("invalid_initial_keys")
 	for id in initial_keys:
 		if id not in LockCatalog.LOCK_IDS or not DungeonTreasureParameters._integer_in_range(initial_keys[id], 0, DungeonTreasureParameters.MAX_EXACT_INTEGER):
 			return _failure("invalid_initial_keys")
-	planner._progression = DungeonRewardProgression.analyze(map_data, {}, cancellation, initial_keys)
+	planner._progression = DungeonRewardProgression.analyze(map_data, {}, cancellation, initial_keys, entry_cells)
 	if not planner._progression.is_complete():
 		return _failure("cancelled" if GenerationCancellation.requested(cancellation) else "incomplete_progression")
 	return planner._plan(map_data, cells, budget, ceiling, cancellation)
@@ -74,12 +98,14 @@ func _plan(map_data: DungeonMap, cells: Array[Vector2i], budget: float, ceiling:
 		seen[cell] = true
 		var spatial := _progression.context_at(cell)
 		var need := _need_at(float(spatial.depth))
-		var weight := DungeonRewardProgression.PROFILE.quantity_weight(float(spatial.effective_depth))
+		var distribution_depth := _distribution.effective_depth(float(spatial.depth), float(spatial.difficulty))
+		var weight := _distribution.quantity_weight(distribution_depth)
+		var quality := minf(float(spatial.quality_ceiling), _distribution.quality_ceiling(distribution_depth))
 		weight *= 1.0 + _rules.forecast_influence * float(need.pressure)
 		if not is_finite(weight):
 			return _failure("invalid_weight")
 		slots.append({"cell": cell, "depth": spatial.depth, "effective_depth": spatial.effective_depth,
-			"quality_ceiling": spatial.quality_ceiling, "unit_ceiling": ceiling * float(spatial.quality_ceiling),
+			"quality_ceiling": quality, "unit_ceiling": ceiling * quality,
 			"weight": weight, "need": need})
 	slots.sort_custom(_slot_before)
 	var existing := _reserve_existing(map_data, cancellation)
@@ -173,6 +199,10 @@ func _allocate(slot: Dictionary, allowance: float) -> Array[Dictionary]:
 	var spent := 0.0
 	var used := {}
 	var compatible: Array[String] = []
+	if _slot_sources.has(slot.cell):
+		compatible.assign(_slot_sources[slot.cell])
+		if compatible.is_empty():
+			return result
 	for index in range(_rules.maximum_entries_per_source):
 		var reward := _pick_reward(slot, allowance - spent, used, compatible)
 		if reward.is_empty():

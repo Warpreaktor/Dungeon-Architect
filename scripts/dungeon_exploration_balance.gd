@@ -4,7 +4,7 @@ extends RefCounted
 const RULES: DungeonExplorationBalanceRules = preload("res://data/dungeon_exploration_balance_rules.tres")
 
 
-static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: DungeonTreasureParameters, population_profile_id: String, seed_value: int, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, combat_rules: DungeonCombatLoadRules = DungeonCombatLoad.RULES, cancellation: GenerationCancellation = null, rules: DungeonExplorationBalanceRules = RULES, progress: Dictionary = {}) -> Dictionary:
+static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: DungeonTreasureParameters, population_profile_id: String, seed_value: int, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, combat_rules: DungeonCombatLoadRules = DungeonCombatLoad.RULES, cancellation: GenerationCancellation = null, rules: DungeonExplorationBalanceRules = RULES, progress: Dictionary = {}, entry_cells: Array[Vector2i] = [], distribution: DungeonDistributionProfile = DungeonRewardProgression.PROFILE, slot_sources: Dictionary = {}) -> Dictionary:
 	if map_data == null or parameters == null or DungeonPopulationCatalog.definition(population_profile_id) == null or profile == null or not profile.is_valid() or combat_rules == null or not combat_rules.is_valid() or rules == null or not rules.is_valid():
 		return _failure("invalid_input")
 	if GenerationCancellation.requested(cancellation):
@@ -23,7 +23,7 @@ static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: Dunge
 	if map_data.sliding_plates_is_shifted():
 		map_data = map_data.copy_for_population()
 		map_data.switch_sliding_plates({})
-	var progression := DungeonProgression.analyze(map_data, [], initial_keys, cancellation)
+	var progression := DungeonProgression.analyze(map_data, entry_cells, initial_keys, cancellation)
 	if not progression.is_complete():
 		return _failure("cancelled" if GenerationCancellation.requested(cancellation) else "incomplete_progression")
 	var seen := {}
@@ -41,7 +41,7 @@ static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: Dunge
 	var load_model := DungeonCombatLoad.create(map_data, baseline.party, seed_value, combat_rules, cancellation)
 	if load_model == null:
 		return _failure("cancelled" if GenerationCancellation.requested(cancellation) else "invalid_load")
-	var reward_progression := DungeonRewardProgression.analyze(map_data, {}, cancellation, initial_keys)
+	var reward_progression := DungeonRewardProgression.analyze(map_data, {}, cancellation, initial_keys, entry_cells)
 	if not reward_progression.is_complete():
 		return _failure("cancelled" if GenerationCancellation.requested(cancellation) else "incomplete_progression")
 	var existing := _existing_rewards(map_data, reward_progression, seed_value, int(victories), int(floor_depth), cancellation)
@@ -70,7 +70,8 @@ static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: Dunge
 	var branch_fraction := rules.branch_fraction(population_profile_id)
 	var context := {"reference_budget": reference_budget, "reference_ceiling": reference.ceiling,
 		"victories": victories, "floor_depth": floor_depth, "forecast": direct_forecast,
-		"branch_cells": branch_cells, "branch_budget_fraction": branch_fraction, "initial_keys": initial_keys}
+		"branch_cells": branch_cells, "branch_budget_fraction": branch_fraction, "initial_keys": initial_keys,
+		"entry_cells": entry_cells, "distribution": distribution, "slot_sources": slot_sources}
 	var allocation := DungeonRewardBudget.plan(map_data, cells, parameters, context, seed_value, cancellation)
 	if not allocation.ok:
 		return allocation

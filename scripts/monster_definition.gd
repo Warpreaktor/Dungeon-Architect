@@ -54,6 +54,8 @@ enum MapMovement { LOCAL, ETHEREAL }
 @export_group("Population")
 @export var population_requires_permission: bool = false
 @export_range(0.0, 100.0, 0.01, "or_greater") var population_weight: float = 1.0
+@export var population_cell_kinds: Array[String] = []
+@export var population_can_group: bool = true
 
 
 func sample_movement_pause(rng: RandomNumberGenerator) -> float:

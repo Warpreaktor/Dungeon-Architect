@@ -34,12 +34,12 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 		target = mini(target, max_monsters)
 	var candidates := geometry.candidates()
 	var group_size := maxi(1, int(settings["max_group_size"])) if settings["group_probability"] > 0.0 else 1
-	var group_slots := 0
-	if group_size > 1:
-		for cell in candidates:
-			if geometry.cell_info(cell)["kind"] == DungeonPopulationGeometry.ROOM:
-				group_slots += 1
-	var capacity := _capacity(candidates.size(), group_slots, group_size, settings, counts)
+	var slots_by_kind := {}
+	for cell in candidates:
+		var kind: String = geometry.cell_info(cell)["kind"]
+		slots_by_kind[kind] = int(slots_by_kind.get(kind, 0)) + 1
+	var group_slots := int(slots_by_kind.get(DungeonPopulationGeometry.ROOM, 0)) if group_size > 1 else 0
+	var capacity := _capacity(candidates.size(), group_slots, group_size, settings, counts, slots_by_kind)
 	return {
 		"ok": true,
 		"geometry": geometry,
@@ -55,7 +55,7 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 	}
 
 
-static func _capacity(slots: int, group_slots: int, group_size: int, settings: Dictionary, counts: Dictionary) -> int:
+static func _capacity(slots: int, group_slots: int, group_size: int, settings: Dictionary, counts: Dictionary, slots_by_kind: Dictionary) -> int:
 	var maximum := slots + group_slots * (group_size - 1)
 	var normal := 0
 	var exclusive := 0
@@ -64,10 +64,14 @@ static func _capacity(slots: int, group_slots: int, group_size: int, settings: D
 		var definition := MonsterCatalog.definition(monster_id)
 		if definition == null or not MonsterCatalog.valid_encounter([definition]):
 			continue
-		var available := maximum
+		var available := 0
+		var can_group := DungeonPopulationCatalog.supports_group(definition) and DungeonPopulationCatalog.supports_cell_kind(definition, DungeonPopulationGeometry.ROOM)
+		for kind: String in slots_by_kind:
+			if DungeonPopulationCatalog.supports_cell_kind(definition, kind):
+				available += int(slots_by_kind[kind]) * (group_size if can_group and kind == DungeonPopulationGeometry.ROOM else 1)
 		if limits.has(monster_id):
-			available = maxi(0, int(limits[monster_id]) - int(counts.get(monster_id, 0)))
-		if MonsterCatalog.is_exclusive_encounter(definition):
+			available = mini(available, maxi(0, int(limits[monster_id]) - int(counts.get(monster_id, 0))))
+		if not can_group:
 			exclusive = mini(slots, exclusive + available)
 		else:
 			normal = mini(maximum, normal + available)

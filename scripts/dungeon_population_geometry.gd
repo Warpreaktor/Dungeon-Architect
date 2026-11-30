@@ -7,6 +7,7 @@ const ROOM := "room"
 const CORRIDOR := "corridor"
 const JUNCTION := "junction"
 const DEAD_END := "dead_end"
+const CELL_KINDS := [ROOM, CORRIDOR, JUNCTION, DEAD_END]
 
 var _cells: Dictionary = {}
 var _components: Array = []

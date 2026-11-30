@@ -1,0 +1,94 @@
+class_name DungeonPopulationSpeciesSelector
+extends RefCounted
+
+var _rng := RandomNumberGenerator.new()
+var _definitions: Dictionary = {}
+var _weights: Dictionary = {}
+var _limits: Dictionary = {}
+var _counts: Dictionary = {}
+var _max_group_size := 1
+
+
+static func create(parameters: DungeonPopulationParameters, seed_value: int, retained_by_type: Dictionary = {}) -> DungeonPopulationSpeciesSelector:
+	var result := DungeonPopulationSpeciesSelector.new()
+	result._rng.seed = seed_value
+	if parameters == null:
+		return result
+	var settings: Dictionary = parameters.to_dict().get("settings", {})
+	if settings.is_empty():
+		return result
+	result._limits = settings["monster_limits"]
+	result._counts = retained_by_type.duplicate()
+	result._max_group_size = int(settings["max_group_size"]) if settings["group_probability"] > 0.0 else 1
+	var weights: Dictionary = settings["monster_weights"]
+	var ids := weights.keys()
+	ids.sort()
+	for monster_id: String in ids:
+		var definition := MonsterCatalog.definition(monster_id)
+		if weights[monster_id] > 0.0 and MonsterCatalog.valid_encounter([definition]):
+			result._definitions[monster_id] = definition
+			result._weights[monster_id] = float(weights[monster_id])
+	return result
+
+
+func counts() -> Dictionary:
+	return _counts.duplicate()
+
+
+func available_weights(cell_kind: String) -> Dictionary:
+	return _eligible_weights(cell_kind, [])
+
+
+func draw_encounter(cell_kind: String, requested_size: int = 1) -> Array[String]:
+	var party: Array[String] = []
+	if requested_size <= 0:
+		return party
+	var size := mini(requested_size, _max_group_size) if cell_kind == DungeonPopulationGeometry.ROOM else 1
+	for index in range(size):
+		var weights := _eligible_weights(cell_kind, party)
+		if weights.is_empty():
+			break
+		var monster_id := _draw(weights)
+		party.append(monster_id)
+		if not DungeonPopulationCatalog.supports_group(_definitions[monster_id]):
+			break
+	for monster_id in party:
+		_counts[monster_id] = int(_counts.get(monster_id, 0)) + 1
+	return party
+
+
+func _eligible_weights(cell_kind: String, party: Array[String]) -> Dictionary:
+	var weights := {}
+	var definitions: Array[MonsterDefinition] = []
+	for monster_id in party:
+		definitions.append(_definitions[monster_id])
+	for monster_id: String in _weights:
+		var definition: MonsterDefinition = _definitions[monster_id]
+		if not DungeonPopulationCatalog.supports_cell_kind(definition, cell_kind):
+			continue
+		var used := int(_counts.get(monster_id, 0)) + party.count(monster_id)
+		if _limits.has(monster_id) and used >= int(_limits[monster_id]):
+			continue
+		if not party.is_empty():
+			if not DungeonPopulationCatalog.supports_group(definition):
+				continue
+			var proposed := definitions.duplicate()
+			proposed.append(definition)
+			if not MonsterCatalog.valid_encounter(proposed):
+				continue
+		weights[monster_id] = _weights[monster_id]
+	return weights
+
+
+func _draw(weights: Dictionary) -> String:
+	var total := 0.0
+	for weight in weights.values():
+		total += float(weight)
+	var threshold := _rng.randf() * total
+	var last_id := ""
+	for monster_id: String in weights:
+		last_id = monster_id
+		threshold -= float(weights[monster_id])
+		if threshold < 0.0:
+			return monster_id
+	return last_id

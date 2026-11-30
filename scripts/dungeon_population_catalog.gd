@@ -41,3 +41,11 @@ static func default_monster_weights() -> Dictionary:
 		if not requires_permission(monster_id) and is_finite(monster.population_weight) and monster.population_weight > 0.0:
 			weights[monster_id] = monster.population_weight
 	return weights
+
+
+static func supports_cell_kind(monster: MonsterDefinition, cell_kind: String) -> bool:
+	return monster != null and cell_kind in DungeonPopulationGeometry.CELL_KINDS and (monster.population_cell_kinds.is_empty() or cell_kind in monster.population_cell_kinds)
+
+
+static func supports_group(monster: MonsterDefinition) -> bool:
+	return monster != null and monster.population_can_group and not MonsterCatalog.is_exclusive_encounter(monster)

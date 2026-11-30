@@ -11,20 +11,20 @@ static func analyze(map_data: DungeonMap, watch_cell: Vector2i = Vector2i(-1, -1
 	return analyze_from(map_data, map_data.find_entity_position("player_spawn"), watch_cell)
 
 
-static func analyze_from(map_data: DungeonMap, start: Vector2i, watch_cell: Vector2i = Vector2i(-1, -1), initial_keys: Dictionary = {}, stop_at_stairs: bool = false) -> Dictionary:
+static func analyze_from(map_data: DungeonMap, start: Vector2i, watch_cell: Vector2i = Vector2i(-1, -1), initial_keys: Dictionary = {}, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
 	if not map_data.contains(start.x, start.y):
 		return {"reachable": {}, "possible": {}, "complete": true, "has_spawn": false}
 	var initial_state := {"opened": {}, "claimed": {}, "keys": initial_keys}
-	var certain: Dictionary = _explore(map_data, start, false, initial_state, Vector2i(-1, -1), STATE_LIMIT, stop_at_stairs)
-	var possible: Dictionary = _explore(map_data, start, true, initial_state, watch_cell, STATE_LIMIT, stop_at_stairs)
+	var certain: Dictionary = _explore(map_data, start, false, initial_state, Vector2i(-1, -1), STATE_LIMIT, stop_at_stairs, cancellation)
+	var possible: Dictionary = certain if GenerationCancellation.requested(cancellation) else _explore(map_data, start, true, initial_state, watch_cell, STATE_LIMIT, stop_at_stairs, cancellation)
 	return {
 		"reachable": certain["cells"], "possible": possible["cells"],
-		"complete": bool(certain["complete"]) and bool(possible["complete"]),
+		"complete": not GenerationCancellation.requested(cancellation) and bool(certain["complete"]) and bool(possible["complete"]),
 		"has_spawn": true, "watched": possible["watched"]
 	}
 
 
-static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: bool, initial_state: Dictionary = {}, watch_cell: Vector2i = Vector2i(-1, -1), limit: int = STATE_LIMIT, stop_at_stairs: bool = false) -> Dictionary:
+static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: bool, initial_state: Dictionary = {}, watch_cell: Vector2i = Vector2i(-1, -1), limit: int = STATE_LIMIT, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
 	var entities_by_cell: Dictionary = {}
 	for entity in map_data.entities:
 		var pos := Vector2i(int(entity["x"]), int(entity["y"]))
@@ -38,6 +38,8 @@ static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: boo
 	var overall: Dictionary = {}
 	var expansions := 0
 	while not frontier.is_empty() and expansions < limit:
+		if GenerationCancellation.requested(cancellation):
+			return {"cells": overall, "complete": false, "watched": watched, "expansions": expansions}
 		var state: Dictionary = frontier.pop_back()
 		expansions += 1
 		# Любая достижимая награда автоматически забирается только один раз.
@@ -45,7 +47,9 @@ static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: boo
 		var doors_on_edge: Dictionary = {}
 		var changed := true
 		while changed:
-			var region: Dictionary = _flood(map_data, start, state["opened"], entities_by_cell, with_conditions, stop_at_stairs)
+			var region: Dictionary = _flood(map_data, start, state["opened"], entities_by_cell, with_conditions, stop_at_stairs, cancellation)
+			if GenerationCancellation.requested(cancellation):
+				return {"cells": overall, "complete": false, "watched": watched, "expansions": expansions}
 			reachable = region["cells"]
 			doors_on_edge = region["doors"]
 			changed = false
@@ -94,7 +98,7 @@ static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: boo
 	return {"cells": overall, "complete": frontier.is_empty(), "watched": watched, "expansions": expansions}
 
 
-static func _flood(map_data: DungeonMap, start: Vector2i, opened: Dictionary, entities_by_cell: Dictionary, with_conditions: bool, stop_at_stairs: bool = false) -> Dictionary:
+static func _flood(map_data: DungeonMap, start: Vector2i, opened: Dictionary, entities_by_cell: Dictionary, with_conditions: bool, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
 	if map_data.get_terrain(start.x, start.y) != "floor":
 		return {"cells": {}, "doors": {}}
 	var cells: Dictionary = {start: true}
@@ -102,6 +106,8 @@ static func _flood(map_data: DungeonMap, start: Vector2i, opened: Dictionary, en
 	var pending: Array[Vector2i] = [start]
 	var head := 0
 	while head < pending.size():
+		if head % 256 == 0 and GenerationCancellation.requested(cancellation):
+			return {"cells": {}, "doors": {}}
 		var here: Vector2i = pending[head]
 		head += 1
 		if stop_at_stairs and here != start and _has_stairs(entities_by_cell.get(here, [])):

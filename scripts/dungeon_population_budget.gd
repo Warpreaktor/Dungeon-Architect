@@ -2,17 +2,21 @@ class_name DungeonPopulationBudget
 extends RefCounted
 
 
-static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParameters, replace_editor: bool = false, additional_entrances: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], initial_keys: Dictionary = {}) -> Dictionary:
+static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParameters, replace_editor: bool = false, additional_entrances: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], initial_keys: Dictionary = {}, cancellation: GenerationCancellation = null) -> Dictionary:
 	if map_data == null or parameters == null:
 		return {"ok": false, "error": "invalid_input"}
 	var settings: Dictionary = parameters.to_dict().get("settings", {})
 	if settings.is_empty():
 		return {"ok": false, "error": "invalid_parameters"}
+	if GenerationCancellation.requested(cancellation):
+		return {"ok": false, "error": "cancelled"}
 	var counts := {}
 	var retained_count := 0
 	var replaced_count := 0
 	var replace_ids: Array[String] = []
 	for entity in map_data.entities:
+		if GenerationCancellation.requested(cancellation):
+			return {"ok": false, "error": "cancelled"}
 		if entity["type"] != "monster":
 			continue
 		var party := DungeonMap.monster_party_ids(entity)
@@ -24,7 +28,9 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 		for monster_id in party:
 			counts[monster_id] = int(counts.get(monster_id, 0)) + 1
 	var snapshot := map_data.copy_without_editor_population() if replace_editor else map_data
-	var geometry := DungeonPopulationGeometry.analyze(snapshot, parameters, additional_entrances, reserved_cells, initial_keys)
+	var geometry := DungeonPopulationGeometry.analyze(snapshot, parameters, additional_entrances, reserved_cells, initial_keys, cancellation)
+	if GenerationCancellation.requested(cancellation):
+		return {"ok": false, "error": "cancelled"}
 	if not geometry.is_complete():
 		return {"ok": false, "error": "incomplete_geometry"}
 	var area_count := geometry.area_cells().size()
@@ -36,9 +42,12 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 	var group_size := maxi(1, int(settings["max_group_size"])) if settings["group_probability"] > 0.0 else 1
 	var slots_by_kind := {}
 	for cell in candidates:
+		if GenerationCancellation.requested(cancellation):
+			return {"ok": false, "error": "cancelled"}
 		var kind: String = geometry.cell_info(cell)["kind"]
 		slots_by_kind[kind] = int(slots_by_kind.get(kind, 0)) + 1
 	var group_slots := int(slots_by_kind.get(DungeonPopulationGeometry.ROOM, 0)) if group_size > 1 else 0
+	replace_ids.sort()
 	var capacity := _capacity(candidates.size(), group_slots, group_size, settings, counts, slots_by_kind)
 	return {
 		"ok": true,

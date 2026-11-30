@@ -2,24 +2,12 @@ class_name DungeonGenerationService
 extends RefCounted
 
 
-class Cancellation extends RefCounted:
-	var _mutex := Mutex.new()
-	var _cancelled := false
-
-	func cancel() -> void:
-		_mutex.lock()
-		_cancelled = true
-		_mutex.unlock()
-
-	func is_cancelled() -> bool:
-		_mutex.lock()
-		var cancelled := _cancelled
-		_mutex.unlock()
-		return cancelled
+class Cancellation extends GenerationCancellation:
+	pass
 
 
 static func _cancelled(cancellation: Cancellation) -> bool:
-	return cancellation != null and cancellation.is_cancelled()
+	return GenerationCancellation.requested(cancellation)
 
 
 static func _cancelled_result(metadata: Dictionary, attempts: int) -> Dictionary:

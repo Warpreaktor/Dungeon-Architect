@@ -52,9 +52,29 @@ func draw_encounter(cell_kind: String, requested_size: int = 1) -> Array[String]
 		party.append(monster_id)
 		if not DungeonPopulationCatalog.supports_group(_definitions[monster_id]):
 			break
+	_record(party)
+	return party
+
+
+func accept_encounter(cell_kind: String, party: Array[String]) -> bool:
+	if not DungeonMap.valid_monster_party(party) or party.size() > _max_group_size:
+		return false
+	if party.size() > 1 and cell_kind != DungeonPopulationGeometry.ROOM:
+		return false
+	var accepted: Array[String] = []
+	for monster_id in party:
+		if not _eligible_weights(cell_kind, accepted).has(monster_id):
+			return false
+		if party.size() > 1 and not DungeonPopulationCatalog.supports_group(_definitions[monster_id]):
+			return false
+		accepted.append(monster_id)
+	_record(accepted)
+	return true
+
+
+func _record(party: Array[String]) -> void:
 	for monster_id in party:
 		_counts[monster_id] = int(_counts.get(monster_id, 0)) + 1
-	return party
 
 
 func _eligible_weights(cell_kind: String, party: Array[String]) -> Dictionary:

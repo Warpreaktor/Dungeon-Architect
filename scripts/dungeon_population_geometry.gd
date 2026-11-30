@@ -27,9 +27,10 @@ var _portals: Dictionary = {}
 var _portal_links: Dictionary = {}
 var _stairs: Dictionary = {}
 var _complete := true
+var _cancellation: GenerationCancellation
 
 
-static func analyze(map_data: DungeonMap, parameters: DungeonPopulationParameters, additional_entrances: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], initial_keys: Dictionary = {}) -> DungeonPopulationGeometry:
+static func analyze(map_data: DungeonMap, parameters: DungeonPopulationParameters, additional_entrances: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], initial_keys: Dictionary = {}, cancellation: GenerationCancellation = null) -> DungeonPopulationGeometry:
 	var result := DungeonPopulationGeometry.new()
 	if map_data == null or parameters == null:
 		result._complete = false
@@ -38,8 +39,18 @@ static func analyze(map_data: DungeonMap, parameters: DungeonPopulationParameter
 	if settings.is_empty():
 		result._complete = false
 		return result
+	result._cancellation = cancellation
 	result._build(map_data, int(settings["entrance_protection_distance"]), additional_entrances, reserved_cells, initial_keys)
+	result._abort_requested()
+	result._cancellation = null
 	return result
+
+
+func _abort_requested() -> bool:
+	if GenerationCancellation.requested(_cancellation):
+		_complete = false
+		return true
+	return false
 
 
 func is_complete() -> bool:
@@ -98,20 +109,32 @@ func is_route_terminal(cell: Vector2i) -> bool:
 
 func _build(map_data: DungeonMap, protection_distance: int, additional_entrances: Array[Vector2i], reserved_cells: Array[Vector2i], initial_keys: Dictionary) -> void:
 	for y in range(map_data.height):
+		if _abort_requested():
+			return
 		for x in range(map_data.width):
 			if map_data.get_terrain(x, y) == "floor":
 				_cells[Vector2i(x, y)] = {"component_id": -1, "room_id": -1}
 	_collect_objects(map_data, reserved_cells)
+	if _abort_requested():
+		return
 	_classify_geometry(map_data.width, map_data.height)
+	if _abort_requested():
+		return
 	_components = _regions(_cells, "component_id")
+	if _abort_requested():
+		return
 	var room_cells: Dictionary = {}
 	for cell: Vector2i in _cells:
 		if _cells[cell]["kind"] == ROOM:
 			room_cells[cell] = true
 	_rooms = _regions(room_cells, "room_id")
+	if _abort_requested():
+		return
 	var starts: Array[Vector2i] = [map_data.find_entity_position("player_spawn")]
 	starts.append_array(additional_entrances)
 	for start in starts:
+		if _abort_requested():
+			return
 		if _cells.has(start):
 			_reserved[start] = true
 			_mandatory[start] = true
@@ -119,17 +142,27 @@ func _build(map_data: DungeonMap, protection_distance: int, additional_entrances
 			_entrances.append(start)
 	var protected_routes: Dictionary = {}
 	for start in _entrances:
-		var reach := DungeonReachability.analyze_from(map_data, start, NO_CELL, initial_keys, true)
+		if _abort_requested():
+			return
+		var reach := DungeonReachability.analyze_from(map_data, start, NO_CELL, initial_keys, true, _cancellation)
+		if _abort_requested():
+			return
 		_complete = _complete and bool(reach["complete"])
 		var possible: Dictionary = reach["possible"]
 		var certain: Dictionary = reach["reachable"]
 		_reachable.merge(possible)
 		_certain.merge(certain)
 		_distances_from(start, possible)
+		if _abort_requested():
+			return
 		protected_routes.merge(_critical_cuts(possible, start))
+		if _abort_requested():
+			return
 		if certain.size() != possible.size():
 			protected_routes.merge(_critical_cuts(certain, start))
 	for cell: Vector2i in _cells:
+		if _abort_requested():
+			return
 		var info: Dictionary = _cells[cell]
 		var distance: int = _distances.get(cell, -1)
 		var protected_entry := distance >= 0 and distance <= protection_distance
@@ -156,6 +189,8 @@ func _build(map_data: DungeonMap, protection_distance: int, additional_entrances
 
 func _collect_objects(map_data: DungeonMap, reserved_cells: Array[Vector2i]) -> void:
 	for entity in map_data.entities:
+		if _abort_requested():
+			return
 		var cell := Vector2i(int(entity["x"]), int(entity["y"]))
 		_occupied[cell] = true
 		if entity["type"] == "monster":
@@ -189,6 +224,8 @@ func _collect_objects(map_data: DungeonMap, reserved_cells: Array[Vector2i]) -> 
 func _classify_geometry(width: int, height: int) -> void:
 	var horizontal: Dictionary = {}
 	for y in range(height):
+		if _abort_requested():
+			return
 		var x := 0
 		while x < width:
 			var start := x
@@ -199,6 +236,8 @@ func _classify_geometry(width: int, height: int) -> void:
 			if start == x:
 				x += 1
 	for x in range(width):
+		if _abort_requested():
+			return
 		var y := 0
 		while y < height:
 			var start := y
@@ -210,6 +249,8 @@ func _classify_geometry(width: int, height: int) -> void:
 			if start == y:
 				y += 1
 	for cell: Vector2i in _cells:
+		if _abort_requested():
+			return
 		var degree := 0
 		for direction: Vector2i in DIRECTIONS:
 			if _cells.has(cell + direction):
@@ -236,6 +277,8 @@ func _belongs_to_room(cell: Vector2i) -> bool:
 func _regions(allowed: Dictionary, field: String) -> Array:
 	var regions: Array = []
 	for start: Vector2i in allowed:
+		if _abort_requested():
+			return []
 		if _cells[start][field] >= 0:
 			continue
 		var id := regions.size()
@@ -243,6 +286,8 @@ func _regions(allowed: Dictionary, field: String) -> Array:
 		_cells[start][field] = id
 		var head := 0
 		while head < pending.size():
+			if head % 256 == 0 and _abort_requested():
+				return []
 			var cell := pending[head]
 			head += 1
 			for direction: Vector2i in DIRECTIONS:
@@ -261,6 +306,8 @@ func _distances_from(start: Vector2i, allowed: Dictionary) -> void:
 	var distances: Dictionary = {start: 0}
 	var head := 0
 	while head < pending.size():
+		if head % 256 == 0 and _abort_requested():
+			return
 		var cell := pending[head]
 		head += 1
 		var distance: int = distances[cell]
@@ -299,6 +346,8 @@ func _critical_cuts(reachable: Dictionary, start: Vector2i) -> Dictionary:
 	var subtree: Dictionary = {}
 	var separated: Dictionary = {}
 	for root: Vector2i in allowed:
+		if _abort_requested():
+			return {}
 		if discovered.has(root):
 			continue
 		var stack: Array[Vector2i] = [root]
@@ -308,6 +357,8 @@ func _critical_cuts(reachable: Dictionary, start: Vector2i) -> Dictionary:
 		low[root] = discovered[root]
 		subtree[root] = int(terminals.has(root))
 		while not stack.is_empty():
+			if _abort_requested():
+				return {}
 			var cell: Vector2i = stack.back()
 			var index: int = edge_indexes.back()
 			if index < DIRECTIONS.size():

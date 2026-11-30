@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DungeonExplorationBalanceRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeon_exploration_balance_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+branch_budget_fractions = Dictionary[String, float]({"rustles": 0.25, "restless": 0.4, "infested": 0.6, "inferno": 0.75})
+default_branch_fraction = 0.5
+load_influence = 3.0
+maximum_load_multiplier = 4.0
+maximum_alternatives = 4
+maximum_route_attempts = 12

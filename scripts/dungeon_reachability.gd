@@ -38,6 +38,37 @@ static func shortest_spatial_route(map_data: DungeonMap, start: Vector2i, target
 	return path
 
 
+static func route_is_traversable(map_data: DungeonMap, route: Array[Vector2i], initial_keys: Dictionary = {}) -> bool:
+	if map_data == null or route.is_empty():
+		return false
+	var keys := initial_keys.duplicate()
+	var seen := {}
+	for index in range(route.size()):
+		var cell := route[index]
+		if not map_data.contains(cell.x, cell.y) or map_data.get_terrain(cell.x, cell.y) != "floor":
+			return false
+		if index > 0:
+			var previous := route[index - 1]
+			if cell != previous and cell not in route_neighbors(map_data, previous, route[0], {previous: map_data.entities_at(previous.x, previous.y)}):
+				return false
+		var entities := map_data.entities_at(cell.x, cell.y)
+		for entity in entities:
+			if not seen.has(entity.id) and entity.type == "door":
+				var required := LockCatalog.required_key(entity)
+				if required != LockCatalog.UNLOCKED:
+					if not LockCatalog.can_open(entity, keys):
+						return false
+					keys[required] = int(keys[required]) - 1
+		for entity in entities:
+			if seen.has(entity.id):
+				continue
+			seen[entity.id] = true
+			var rewards := key_rewards(entity)
+			for id in rewards:
+				keys[id] = int(keys.get(id, 0)) + int(rewards[id])
+	return true
+
+
 static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: bool, initial_state: Dictionary = {}, watch_cell: Vector2i = Vector2i(-1, -1), limit: int = STATE_LIMIT, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null, measure_routes: bool = false, route_target: Vector2i = Vector2i(-1, -1), region_visitor: Callable = Callable(), excluded_cells: Dictionary = {}) -> Dictionary:
 	var entities_by_cell: Dictionary = {}
 	for entity in map_data.entities:

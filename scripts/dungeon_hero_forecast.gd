@@ -41,10 +41,21 @@ static func stages_for_route(map_data: DungeonMap, route: Array[Vector2i], rewar
 	return stages
 
 
+static func prepare_baseline(source: GameSession, profile: DungeonHeroForecastProfile) -> GameSession:
+	if profile == null or not profile.is_valid():
+		return null
+	var baseline := source.copy_for_forecast() if source != null else GameSession.create_forecast_party(profile.hero_ids)
+	if baseline != null and source == null:
+		_receive_rewards(baseline, profile.starting_rewards, {})
+		if profile.auto_equip:
+			_equip_upgrades(baseline)
+	return baseline
+
+
 static func forecast(map_data: DungeonMap, stages: Array[DungeonHeroForecastStage], source: GameSession = null, profile: DungeonHeroForecastProfile = PROFILE, seed: int = 0, rules: DungeonCombatLoadRules = DungeonCombatLoad.RULES, cancellation: GenerationCancellation = null) -> Dictionary:
 	if map_data == null or stages.is_empty() or profile == null or not profile.is_valid() or rules == null or not rules.is_valid() or GenerationCancellation.requested(cancellation):
 		return {}
-	var baseline := source.copy_for_forecast() if source != null else GameSession.create_forecast_party(profile.hero_ids)
+	var baseline := prepare_baseline(source, profile)
 	if baseline == null:
 		return {}
 	var encounters := {}
@@ -81,11 +92,7 @@ static func forecast(map_data: DungeonMap, stages: Array[DungeonHeroForecastStag
 			"offered_reward_value": value.value, "rewards_resolved": value.resolved, "started": 0, "reached": 0, "completed": 0,
 			"defeats": 0, "timeouts": 0, "before": {}, "prepared": {}, "after": {}, "expected_load": DungeonCombatLoad._zero_metrics(),
 			"received": {}, "consumed": {}})
-	if source == null:
-		_receive_rewards(baseline, profile.starting_rewards, {})
-		if profile.auto_equip:
-			_equip_upgrades(baseline)
-	var initial := _snapshot(baseline)
+	var initial := snapshot(baseline)
 	for sample in range(rules.samples):
 		if GenerationCancellation.requested(cancellation):
 			return {}
@@ -109,13 +116,13 @@ static func forecast(map_data: DungeonMap, stages: Array[DungeonHeroForecastStag
 				result.defeats += 1
 				break
 			result.reached += 1
-			_accumulate(result.before, _snapshot(session))
+			_accumulate(result.before, snapshot(session))
 			_receive_rewards(session, stage.rewards_before, result.received)
 			if profile.auto_equip:
 				_equip_upgrades(session)
 			if not stage.encounter_ids.is_empty():
 				_prepare_party(session, profile, result.consumed)
-			_accumulate(result.prepared, _snapshot(session))
+			_accumulate(result.prepared, snapshot(session))
 			var outcome := "victories"
 			for encounter_index in range(stage.encounter_ids.size()):
 				if GenerationCancellation.requested(cancellation):
@@ -142,7 +149,7 @@ static func forecast(map_data: DungeonMap, stages: Array[DungeonHeroForecastStag
 			if profile.auto_equip:
 				_equip_upgrades(session)
 			result.completed += 1
-			_accumulate(result.after, _snapshot(session))
+			_accumulate(result.after, snapshot(session))
 	for result in results:
 		result["reach_probability"] = float(result.reached) / rules.samples
 		result["completion_probability"] = float(result.completed) / rules.samples
@@ -268,7 +275,7 @@ static func _use_potion(session: GameSession, member: HeroState, id: String, con
 	return true
 
 
-static func _snapshot(session: GameSession) -> Dictionary:
+static func snapshot(session: GameSession) -> Dictionary:
 	var result := {"living_heroes": session.party.size(), "health": 0, "max_health": 0, "energy": 0, "max_energy": 0,
 		"durability": 0, "max_durability": 0, "healing_reserve": 0, "gold": 0, "equipment_utility": 0.0, "consumables": {}, "spare_equipment": {}, "heroes": {}}
 	for index in range(GameSession.INVENTORY_SLOT_COUNT):

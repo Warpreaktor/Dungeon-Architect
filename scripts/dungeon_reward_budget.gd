@@ -18,6 +18,8 @@ var _instance_number := 0
 var _seed: int
 var _victories: int
 var _floor_depth: int
+var _branch_cells: Dictionary = {}
+var _branch_fraction := -1.0
 
 
 static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: DungeonTreasureParameters, context: Dictionary, seed_value: int, cancellation: GenerationCancellation = null, rules: DungeonRewardBudgetRules = RULES) -> Dictionary:
@@ -42,9 +44,20 @@ static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: Dunge
 	planner._rng.seed = seed_value
 	planner._victories = int(context.get("victories", 0))
 	planner._floor_depth = int(context.get("floor_depth", 0))
+	if context.has("branch_budget_fraction"):
+		if not _nonnegative(context.branch_budget_fraction) or context.branch_budget_fraction > 1.0 or not context.get("branch_cells") is Dictionary:
+			return _failure("invalid_branch_budget")
+		planner._branch_fraction = float(context.branch_budget_fraction)
+		planner._branch_cells = context.branch_cells.duplicate()
 	if not planner._prepare_forecast(map_data, context.get("forecast", {})):
 		return _failure("invalid_forecast")
-	planner._progression = DungeonRewardProgression.analyze(map_data, {}, cancellation)
+	var initial_keys: Variant = context.get("initial_keys", {})
+	if not initial_keys is Dictionary:
+		return _failure("invalid_initial_keys")
+	for id in initial_keys:
+		if id not in LockCatalog.LOCK_IDS or not DungeonTreasureParameters._integer_in_range(initial_keys[id], 0, DungeonTreasureParameters.MAX_EXACT_INTEGER):
+			return _failure("invalid_initial_keys")
+	planner._progression = DungeonRewardProgression.analyze(map_data, {}, cancellation, initial_keys)
 	if not planner._progression.is_complete():
 		return _failure("cancelled" if GenerationCancellation.requested(cancellation) else "incomplete_progression")
 	return planner._plan(map_data, cells, budget, ceiling, cancellation)
@@ -79,30 +92,30 @@ func _plan(map_data: DungeonMap, cells: Array[Vector2i], budget: float, ceiling:
 	for id in existing.quantities:
 		_quantities[id] = ceili(float(existing.quantities[id]))
 	_prepare_items()
-	var remaining := available
+	var groups := _budget_groups(slots, available)
 	var allocated := 0.0
-	var remaining_weight := 0.0
-	for slot in slots:
-		remaining_weight += float(slot.weight)
-	if not is_finite(remaining_weight):
-		return _failure("invalid_weight")
 	var allocations: Array[Dictionary] = []
-	for index in range(slots.size()):
+	for slot in slots:
 		if GenerationCancellation.requested(cancellation):
 			return _failure("cancelled")
-		var slot := slots[index]
-		var share := float(slot.weight) / remaining_weight if remaining_weight > 0.0 else 1.0 / (slots.size() - index)
+		var group: Dictionary = groups[slot.group]
+		if not is_finite(float(group.weight)):
+			return _failure("invalid_weight")
+		var share := float(slot.weight) / float(group.weight) if group.weight > 0.0 else 1.0 / float(group.count)
+		var remaining := maxf(float(group.budget) - float(group.spent), 0.0)
 		var allowance := minf(remaining, remaining * clampf(share, 0.0, 1.0))
-		if index == slots.size() - 1:
+		if group.count == 1:
 			allowance = remaining
+		allowance = minf(allowance, maxf(available - allocated, 0.0))
 		var rewards := _allocate(slot, allowance)
 		var assessment := DungeonRewardValue.evaluate_rewards(rewards)
 		if not assessment.valid or not assessment.resolved or assessment.value > allowance:
 			return _failure("invalid_allocation")
 		var value: float = assessment.value
 		allocated += value
-		remaining = maxf(available - allocated, 0.0)
-		remaining_weight = maxf(remaining_weight - float(slot.weight), 0.0)
+		group.spent += value
+		group.weight = maxf(float(group.weight) - float(slot.weight), 0.0)
+		group.count -= 1
 		for reward in rewards:
 			var id: String = reward.item_id
 			_quantities[id] = int(_quantities.get(id, 0)) + int(reward.quantity)
@@ -111,7 +124,22 @@ func _plan(map_data: DungeonMap, cells: Array[Vector2i], budget: float, ceiling:
 	return {"ok": true, "seed": _seed, "budget": budget, "reserved_fixed": existing.fixed_value,
 		"reserved_random": existing.random_value, "existing_quantities": existing.quantities,
 		"existing_over_budget": maxf(reserved - budget, 0.0), "available": available,
-		"allocated": allocated, "unspent": remaining, "allocations": allocations}
+		"allocated": allocated, "unspent": maxf(available - allocated, 0.0), "allocations": allocations}
+
+
+func _budget_groups(slots: Array[Dictionary], available: float) -> Dictionary:
+	var groups := {}
+	for slot in slots:
+		var branch := _branch_fraction >= 0.0 and _branch_cells.has(slot.cell)
+		slot["group"] = branch
+		if not groups.has(branch):
+			groups[branch] = {"budget": available, "spent": 0.0, "weight": 0.0, "count": 0}
+		groups[branch].weight += float(slot.weight)
+		groups[branch].count += 1
+	if groups.size() == 2:
+		groups[true].budget = available * _branch_fraction
+		groups[false].budget = available - float(groups[true].budget)
+	return groups
 
 
 static func _slot_before(left: Dictionary, right: Dictionary) -> bool:

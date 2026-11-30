@@ -229,6 +229,7 @@ const PREVIEW_HEIGHT := 116
 var _new_dialog: ConfirmationDialog
 var _generation_popup: DungeonGenerationPopup
 var _population_popup: DungeonPopulationPopup
+var _population_source_map: DungeonMap
 var _size_preset: OptionButton
 var _width_input: SpinBox
 var _height_input: SpinBox
@@ -1566,6 +1567,7 @@ func _register_editor_control(control: Control) -> void:
 
 
 func _set_map(new_map: DungeonMap, source_path: String = "") -> void:
+	_population_source_map = null
 	_official_source_path = source_path
 	_name_autosave_timer.stop()
 	_clear_save_feedback()
@@ -2324,16 +2326,43 @@ func _request_population() -> void:
 		_population_popup = DungeonPopulationPopup.new()
 		add_child(_population_popup)
 		_population_popup.draft_confirmed.connect(_on_population_draft_confirmed)
+	if _population_popup.visible:
+		return
+	_flush_pending_map_edits()
+	_population_source_map = map_data
 	_population_popup.open(map_data, _population_source_is_current)
 
 
 func _population_source_is_current(source_state: Dictionary) -> bool:
-	return not is_play_mode and not standalone_game and map_data != null and map_data.to_dict() == source_state
+	return not is_play_mode and not standalone_game and map_data != null and map_data == _population_source_map and not _canvas.has_edit_stroke() and map_data.to_dict() == source_state
 
 
 func _on_population_draft_confirmed(source_state: Dictionary, parameters: DungeonPopulationParameters, draft: Dictionary, replace_editor: bool) -> void:
-	if _population_source_is_current(source_state):
-		population_draft_confirmed.emit(source_state, parameters, draft, replace_editor)
+	var current := _population_source_is_current(source_state)
+	_population_source_map = null
+	if not current:
+		return
+	var validation := DungeonPopulationService.validate_draft(map_data, parameters, draft, replace_editor)
+	if not validation["ok"]:
+		_set_status("Не удалось применить расстановку: %s" % validation["error"])
+		return
+	var before := _canvas.capture_edit_state()
+	var after := before.duplicate(true)
+	var replaced := {}
+	for id: String in draft["replace_ids"]:
+		replaced[id] = true
+	var entities: Array = after["entities"].filter(func(entity: Dictionary) -> bool: return not (MonsterPopulationOrigin.is_replaceable(entity) and replaced.has(entity["id"])))
+	for encounter: Dictionary in draft["encounters"]:
+		var cell: Vector2i = encounter["cell"]
+		var party: Array[String] = []
+		party.assign(encounter["party"])
+		entities.append({"id": encounter["id"], "type": "monster", "x": cell.x, "y": cell.y, "properties": DungeonMap.monster_spawn_properties(party, MonsterPopulationOrigin.EDITOR)})
+	after["entities"] = entities
+	if before != after:
+		_canvas.restore_edit_state(after)
+		_on_canvas_edited()
+		_on_edit_action_committed(before, after)
+	population_draft_confirmed.emit(source_state, parameters, draft, replace_editor)
 
 
 func _request_generation() -> void:

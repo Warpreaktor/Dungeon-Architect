@@ -22,3 +22,4 @@ test_dungeon_population_budget.gd
 test_dungeon_population_species_selector.gd
 test_dungeon_population_placement.gd
 test_dungeon_population_popup.gd
+test_dungeon_population_application.gd

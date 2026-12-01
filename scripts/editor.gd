@@ -133,6 +133,7 @@ var _settings_tabs: TabContainer
 var _console_check: CheckBox
 var _developer_check: CheckBox
 var _party_rules_panel: EditorPartyRulesPanel
+var _treasure_settings_panel: EditorTreasurePanel
 var _population_settings_panel: EditorPopulationPanel
 var _population_settings_source: DungeonMap
 var _map_properties_scroll: ScrollContainer
@@ -826,6 +827,10 @@ func _create_dialogs() -> void:
 	_population_settings_panel.name = "RandomPopulationSettings"
 	map_properties.add_child(_population_settings_panel)
 	_population_settings_panel.configuration_applied.connect(_on_random_population_configuration_applied)
+	_treasure_settings_panel = EditorTreasurePanel.new()
+	_treasure_settings_panel.name = "RandomTreasureSettings"
+	map_properties.add_child(_treasure_settings_panel)
+	_treasure_settings_panel.configuration_applied.connect(_on_random_treasure_configuration_applied)
 
 	_test_hero_panel = EditorTestHeroPanel.new()
 	_test_hero_panel.name = "Тестирование"
@@ -1425,6 +1430,7 @@ func _open_settings() -> void:
 func _refresh_population_settings() -> void:
 	_population_settings_source = map_data
 	_population_settings_panel.show_configuration(map_data.random_population_configuration())
+	_treasure_settings_panel.show_configuration(map_data.random_treasure_configuration())
 	_map_properties_scroll.scroll_vertical = 0
 
 
@@ -2234,6 +2240,14 @@ func _on_random_population_configuration_applied(enabled: bool, parameters: Dung
 		_autosave_map()
 
 
+func _on_random_treasure_configuration_applied(enabled: bool, parameters: DungeonTreasureParameters, distribution_id: String, source_ids: Array[String]) -> void:
+	if is_play_mode or standalone_game or map_data == null or map_data != _population_settings_source or not _settings_dialog.visible:
+		return
+	_canvas.finish_edit_stroke()
+	if map_data.set_random_treasure_configuration(enabled, parameters, distribution_id, source_ids):
+		_autosave_map()
+
+
 func _on_party_rules_applied(metadata: Dictionary) -> void:
 	if is_play_mode or standalone_game or map_data == null:
 		return
@@ -2664,7 +2678,7 @@ func _write_map_file(saved: DungeonMap, path: String, temp_path: String, create_
 	if file == null:
 		_set_status("Ошибка записи: " + str(FileAccess.get_open_error()))
 		return false
-	var precise := saved.metadata.has(DungeonGenerationParameters.METADATA_KEY) or saved.metadata.has(DungeonPopulationConfiguration.METADATA_KEY)
+	var precise := saved.metadata.has(DungeonGenerationParameters.METADATA_KEY) or saved.metadata.has(DungeonPopulationConfiguration.METADATA_KEY) or saved.metadata.has(DungeonTreasureConfiguration.METADATA_KEY)
 	file.store_string(JSON.stringify(saved.to_dict(), "\t", true, precise))
 	file.flush()
 	var write_error: Error = file.get_error()
@@ -3550,6 +3564,10 @@ func _developer_session() -> GameSession:
 	if _developer_preview != null:
 		return _developer_preview
 	var temporary_map: DungeonMap = DungeonMap.from_dict(map_data.to_dict().duplicate(true))
+	if temporary_map == null:
+		return null
+	temporary_map.metadata.erase(DungeonPopulationConfiguration.METADATA_KEY)
+	temporary_map.metadata.erase(DungeonTreasureConfiguration.METADATA_KEY)
 	var session: GameSession = GameSession.start_for_party(temporary_map, _test_party_ids, false, null, true)
 	if session == null:
 		return null
@@ -3589,7 +3607,7 @@ func _start_play_mode() -> void:
 			_open_settings()
 			_settings_tabs.current_tab = _settings_tabs.get_tab_idx_from_control(_test_hero_panel)
 			_test_hero_panel.focus_population_seed()
-			_set_status("Недопустимый seed заселения")
+			_set_status("Недопустимый seed генерации")
 			return
 		var seed_text := _test_hero_panel.population_seed_text()
 		if not seed_text.is_empty():
@@ -3617,16 +3635,19 @@ func _start_play_mode() -> void:
 	if standalone_game:
 		session = _startup_game_session if _startup_game_session != null else GameSession.start_for_party(map_data, _startup_party_ids, false)
 	else:
+		var test_loadout := {}
+		if DeveloperMode.is_enabled():
+			var preview: GameSession = _developer_session()
+			if preview != null:
+				test_loadout = DeveloperMode.loadout_snapshot(preview.party_state_snapshot(), _test_party_ids)
+				if test_loadout.is_empty():
+					_set_status("Не удалось восстановить инвентарь разработчика")
+					return
 		var test_map: DungeonMap = DungeonMap.from_dict(map_data.to_dict().duplicate(true))
-		session = GameSession.start_for_party(test_map, _test_party_ids, false, null, true, null, test_population_seed)
+		session = GameSession.start_for_party(test_map, _test_party_ids, false, null, true, null, test_population_seed, test_loadout)
 	if session == null:
 		_set_status("Нельзя начать игру: на карте нет доступной точки старта героя." if standalone_game else "Нельзя начать тест: поставь на карте точку старта героя.")
 		return
-	if not standalone_game and DeveloperMode.is_enabled():
-		var preview: GameSession = _developer_session()
-		if preview != null and not session.restore_party_state(DeveloperMode.loadout_snapshot(preview.party_state_snapshot(), _test_party_ids)):
-			_set_status("Не удалось восстановить инвентарь разработчика")
-			return
 	if standalone_game and _startup_campaign != null and not session.set_campaign(_startup_campaign):
 		_set_status("Невозможно начать игру: стартовая карта не входит в кампанию.")
 		return

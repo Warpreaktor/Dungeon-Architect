@@ -122,3 +122,10 @@ func source_ids() -> Array[String]:
 func _emit_changed() -> void:
 	if not _loading:
 		settings_changed.emit()
+
+
+func select_sources(ids: Array[String]) -> void:
+	_loading = true
+	for id in _sources:
+		_sources[id].set_pressed_no_signal(ids.is_empty() or id in ids)
+	_loading = false

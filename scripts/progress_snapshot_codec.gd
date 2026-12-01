@@ -1,7 +1,8 @@
 class_name ProgressSnapshotCodec
 extends RefCounted
 
-const FORMAT_VERSION: int = 5
+const FORMAT_VERSION: int = 6
+const POPULATION_FORMAT_VERSION: int = 5
 const MOVEMENT_FORMAT_VERSION: int = 4
 const ITEM_FORMAT_VERSION: int = 3
 const PREVIOUS_FORMAT_VERSION: int = 2
@@ -65,6 +66,8 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 		result["monster_tick"] = state.get("monster_tick", 0.0)
 	if state.has("population"):
 		result["population"] = state["population"].duplicate(true)
+	if state.has("generated_rewards"):
+		result["generated_rewards"] = state["generated_rewards"].duplicate(true)
 	for field in FLOOR_FLAGS:
 		result[field] = state.get(field, {}).duplicate(true)
 	result["energy_sources"] = state.get("energy_sources", {}).duplicate(true)
@@ -76,7 +79,7 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 	return result
 
 
-static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: bool = false, require_population: bool = false) -> Dictionary:
+static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: bool = false, require_population: bool = false, require_rewards: bool = false) -> Dictionary:
 	if not (data is Dictionary) or map_ref == null or str(data.get("map_id", "")) != map_ref.map_id:
 		return {}
 	var trigger_id: String = map_ref.sliding_plates_trigger_id()
@@ -179,6 +182,12 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 	if population.is_empty():
 		return {}
 	restored["population"] = population
+	if require_rewards and not data.has("generated_rewards"):
+		return {}
+	var rewards := _decode_generated_rewards(data.get("generated_rewards", {"initialized": true, "instances": {}}), map_ref, population["instances"])
+	if rewards.is_empty():
+		return {}
+	restored["generated_rewards"] = rewards
 	if require_movement or not population["instances"].is_empty() or data.has("monster_movement") or data.has("monster_tick"):
 		var movement: Variant = data.get("monster_movement")
 		var tick: Variant = data.get("monster_tick")
@@ -233,6 +242,79 @@ static func _valid_cell(raw: Variant, map_ref: DungeonMap) -> bool:
 
 static func _cell(raw: Array) -> Vector2i:
 	return Vector2i(int(raw[0]), int(raw[1]))
+
+
+static func _decode_generated_rewards(raw: Variant, map_ref: DungeonMap, population: Dictionary) -> Dictionary:
+	if not raw is Dictionary or not raw.get("initialized") is bool or not raw.initialized or not raw.get("instances") is Dictionary:
+		return {}
+	if raw.has("seed") != raw.has("algorithm_version"):
+		return {}
+	if raw.has("seed") and (not valid_random_integer(raw.seed) or not _is_integer(raw.algorithm_version) or int(raw.algorithm_version) < 1):
+		return {}
+	if raw.instances.size() > map_ref.width * map_ref.height or (not raw.instances.is_empty() and not raw.has("seed")):
+		return {}
+	var occupied := {}
+	var map_ids := {}
+	for entity in map_ref.entities:
+		map_ids[entity.id] = true
+	var normalized := {}
+	var reserved := DungeonRewardPlacement._reserved(map_ref, [])
+	var population_cells := {}
+	for entity: Dictionary in population.values():
+		population_cells[Vector2i(entity.x, entity.y)] = true
+	for id in raw.instances:
+		var entity: Variant = raw.instances[id]
+		if not id is String or id.is_empty() or map_ids.has(id) or population.has(id) or not entity is Dictionary or entity.get("id") != id or not entity.get("type") is String or not entity.get("properties") is Dictionary:
+			return {}
+		if not _valid_cell([entity.get("x"), entity.get("y")], map_ref):
+			return {}
+		var cell := Vector2i(int(entity.x), int(entity.y))
+		var source := DungeonRewardSourceCatalog.for_entity(entity)
+		if source == null or source.placement_weight <= 0.0 or DungeonRewardSourceOrigin.of(entity) != DungeonRewardSourceOrigin.SESSION or reserved.has(cell) or occupied.has(cell):
+			return {}
+		if not DungeonRewardPlacement._available(map_ref, cell, source.allows_monster_overlap) or (population_cells.has(cell) and not source.allows_monster_overlap):
+			return {}
+		var properties: Dictionary = entity.properties
+		if properties.get("loot_mode") != "fixed" or not properties.get("hidden") is bool or (properties.hidden and not source.supports_hidden) or not properties.get("contents") is Array or not properties.get("item_quantities") is Dictionary:
+			return {}
+		if properties.contents.is_empty() or properties.contents.size() != properties.item_quantities.size():
+			return {}
+		if not properties.get(DungeonRewardPayload.INSTANCES_KEY, {}) is Dictionary:
+			return {}
+		var items := {}
+		for item_id in properties.contents:
+			if not item_id is String or items.has(item_id) or not _is_integer(properties.item_quantities.get(item_id)) or int(properties.item_quantities[item_id]) <= 0:
+				return {}
+			var item := ItemCatalog.get_item(item_id)
+			if not DungeonTreasureCatalog.is_eligible_item(item) or not source.accepts_item(item):
+				return {}
+			if item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable and not properties.get(DungeonRewardPayload.INSTANCES_KEY, {}).has(item_id):
+				return {}
+			items[item_id] = true
+		if properties.has("gold_amount") and (not _is_integer(properties.gold_amount) or properties.gold_amount != properties.item_quantities.get("gold")):
+			return {}
+		var effective := DungeonMap.chest_item_quantities(entity)
+		if effective.size() != items.size() or not DungeonRewardPayload.stored_instances_valid(entity):
+			return {}
+		for item_id in items:
+			if effective.get(item_id) != properties.item_quantities[item_id]:
+				return {}
+		var canonical := properties.duplicate(true)
+		for item_id in canonical.item_quantities:
+			canonical.item_quantities[item_id] = int(canonical.item_quantities[item_id])
+		if canonical.has("gold_amount"):
+			canonical.gold_amount = int(canonical.gold_amount)
+		for item_id in canonical.get(DungeonRewardPayload.INSTANCES_KEY, {}):
+			var records: Array = canonical[DungeonRewardPayload.INSTANCES_KEY][item_id]
+			for index in range(records.size()):
+				records[index] = ItemInstance.from_dict(records[index]).to_dict()
+		occupied[cell] = true
+		normalized[id] = {"id": id, "type": entity.type, "x": cell.x, "y": cell.y, "properties": canonical}
+	var result := {"initialized": true, "instances": normalized}
+	if raw.has("seed"):
+		result["seed"] = raw.seed
+		result["algorithm_version"] = int(raw.algorithm_version)
+	return result
 
 
 static func _decode_population(raw: Variant, map_ref: DungeonMap, removed: Dictionary, require_state: bool) -> Dictionary:

@@ -82,6 +82,18 @@ func set_random_population_configuration(enabled: bool, parameters: DungeonPopul
 	return true
 
 
+func random_treasure_configuration() -> DungeonTreasureConfiguration:
+	return DungeonTreasureConfiguration.from_metadata(metadata)
+
+
+func set_random_treasure_configuration(enabled: bool, parameters: DungeonTreasureParameters, distribution_id: String = "progressive", source_ids: Array[String] = []) -> bool:
+	var value := DungeonTreasureConfiguration.encode(enabled, parameters, distribution_id, source_ids)
+	if value.is_empty() or metadata.get(DungeonTreasureConfiguration.METADATA_KEY) == value:
+		return false
+	metadata[DungeonTreasureConfiguration.METADATA_KEY] = value
+	return true
+
+
 func contains(x: int, y: int) -> bool:
 	return x >= 0 and x < width and y >= 0 and y < height
 

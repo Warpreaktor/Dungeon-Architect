@@ -43,7 +43,7 @@ func _ready() -> void:
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(content)
 	var seed_label := Label.new()
-	seed_label.text = "Seed заселения"
+	seed_label.text = "Seed генерации"
 	content.add_child(seed_label)
 	_population_seed = LineEdit.new()
 	_population_seed.name = "PopulationSeed"

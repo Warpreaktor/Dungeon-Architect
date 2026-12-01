@@ -62,3 +62,4 @@ test_dungeon_reward_service.gd
 test_dungeon_reward_popup.gd
 
 test_dungeon_reward_application.gd
+test_dungeon_reward_session.gd

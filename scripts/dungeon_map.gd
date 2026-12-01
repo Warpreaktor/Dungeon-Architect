@@ -41,6 +41,8 @@ var entities: Array:
 		_rebuild_entity_index()
 var metadata: Dictionary = {"theme": DEFAULT_THEME}
 var _monster_no_wander_cells: Dictionary = {}
+var _terrain_styles: Dictionary = {"floor": {}, "wall": {}}
+var _sliding_wall_sources: Dictionary = {}
 var _sliding_plates_a: Dictionary = {}
 var _sliding_plates_b: Dictionary = {}
 var _sliding_plates_shifted: bool = false
@@ -170,12 +172,80 @@ func trap_placement_error(definition: TrapDefinition, cell: Vector2i) -> String:
 	return ""
 
 
-func set_terrain(x: int, y: int, kind: String) -> bool:
+func terrain_style_at(kind: String, cell: Vector2i, original: bool = false) -> String:
+	if not _terrain_styles.has(kind):
+		return ""
+	if kind == "wall" and _sliding_plates_shifted and not original:
+		cell = _sliding_wall_sources.get(cell, cell)
+	return _terrain_styles[kind].get(cell, TerrainStyleCatalog.default_id(kind))
+
+
+func terrain_styles() -> Array:
+	var result: Array = []
+	for kind in ["floor", "wall"]:
+		var cells: Array = _terrain_styles[kind].keys()
+		cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+		for cell: Vector2i in cells:
+			result.append({"x": cell.x, "y": cell.y, "kind": kind, "style": _terrain_styles[kind][cell]})
+	return result
+
+
+func restore_terrain_styles(value: Variant) -> bool:
+	if not value is Array:
+		return false
+	var styles: Dictionary = {"floor": {}, "wall": {}}
+	var seen: Dictionary = {"floor": {}, "wall": {}}
+	var resolved_ids: Dictionary = {"floor": {}, "wall": {}}
+	for entry in value:
+		if not entry is Dictionary or not entry.get("kind") is String or not entry.get("style") is String:
+			return false
+		var kind: String = entry["kind"]
+		var style_id: String = entry["style"]
+		if not styles.has(kind) or not ResourceCatalog.is_valid_id(style_id):
+			return false
+		for axis in ["x", "y"]:
+			var coordinate: Variant = entry.get(axis)
+			if not (coordinate is int or coordinate is float) or not is_finite(float(coordinate)) or float(coordinate) != floorf(float(coordinate)) or coordinate < 0 or coordinate >= MAX_SIZE:
+				return false
+		var cell := Vector2i(int(entry["x"]), int(entry["y"]))
+		if not contains(cell.x, cell.y) or seen[kind].has(cell) or (kind == "wall" and terrain[cell.y][cell.x] != "wall"):
+			return false
+		seen[kind][cell] = true
+		if not resolved_ids[kind].has(style_id):
+			resolved_ids[kind][style_id] = TerrainStyleCatalog.resolve_id(kind, style_id)
+		var resolved: String = resolved_ids[kind][style_id]
+		if resolved != TerrainStyleCatalog.default_id(kind):
+			styles[kind][cell] = resolved
+	_terrain_styles = styles
+	return true
+
+
+func _set_terrain_style(kind: String, cell: Vector2i, style_id: String) -> bool:
+	if terrain_style_at(kind, cell, true) == style_id:
+		return false
+	if style_id == TerrainStyleCatalog.default_id(kind):
+		_terrain_styles[kind].erase(cell)
+	else:
+		_terrain_styles[kind][cell] = style_id
+	return true
+
+
+func set_terrain(x: int, y: int, kind: String, style_id: String = "") -> bool:
 	if not contains(x, y) or kind not in ["floor", "wall"]:
 		return false
-	if get_terrain(x, y) == kind or sliding_plates_reserves(Vector2i(x, y)):
+	var cell := Vector2i(x, y)
+	if sliding_plates_reserves(cell):
 		return false
+	if not style_id.is_empty() and TerrainStyleCatalog.resolve_id(kind, style_id) != style_id:
+		return false
+	var style_changed := false
+	if not style_id.is_empty():
+		style_changed = _set_terrain_style(kind, cell, style_id)
+	if get_terrain(x, y) == kind:
+		return style_changed
 	terrain[y][x] = kind
+	if kind == "floor":
+		_terrain_styles["wall"].erase(cell)
 	if kind == "wall":
 		for entity in entities_at(x, y):
 			var trap: TrapDefinition = TrapCatalog.from_entity(entity)
@@ -272,6 +342,8 @@ func copy_for_population(replace_editor: bool = false) -> DungeonMap:
 	copy.entities = retained.duplicate(true)
 	copy.metadata = metadata.duplicate(true)
 	copy._monster_no_wander_cells = _monster_no_wander_cells.duplicate()
+	copy._terrain_styles = _terrain_styles.duplicate(true)
+	copy._sliding_wall_sources = _sliding_wall_sources.duplicate()
 	copy._sliding_plates_a = _sliding_plates_a.duplicate()
 	copy._sliding_plates_b = _sliding_plates_b.duplicate()
 	copy._sliding_plates_shifted = _sliding_plates_shifted
@@ -290,10 +362,17 @@ func copy_for_play() -> DungeonMap:
 	copy.entities = entities.duplicate(true)
 	copy.metadata = metadata.duplicate(true)
 	copy._monster_no_wander_cells = _monster_no_wander_cells.duplicate()
+	copy._terrain_styles = _terrain_styles.duplicate(true)
+	copy._sliding_wall_sources = _sliding_wall_sources.duplicate()
 	var configuration: Dictionary = copy.sliding_plates_configuration(copy.sliding_plates_marks())
 	if not str(configuration["error"]).is_empty():
 		return null
 	copy._sliding_plates_b = configuration["changes"]
+	for mark in copy.sliding_plates_marks():
+		var origin := SlidingPlates.mark_cell(mark)
+		var direction: Vector2i = SlidingPlates.DIRECTIONS.get(mark["operation"], Vector2i.ZERO)
+		if direction != Vector2i.ZERO:
+			copy._sliding_wall_sources[origin + direction] = origin
 	for cell: Vector2i in copy._sliding_plates_b:
 		copy._sliding_plates_a[cell] = copy.get_terrain(cell.x, cell.y)
 	return copy
@@ -1173,8 +1252,11 @@ func move_existing(kind: String, entity_id: String, source: Vector2i, target: Ve
 			return false
 		if not entities_at(target.x, target.y).is_empty():
 			return false
+		var style_id := terrain_style_at("wall", source, true)
 		terrain[source.y][source.x] = "floor"
 		terrain[target.y][target.x] = "wall"
+		_terrain_styles["wall"].erase(source)
+		_set_terrain_style("wall", target, style_id)
 		return true
 	if get_terrain(target.x, target.y) == "wall":
 		return false
@@ -1304,6 +1386,9 @@ func to_dict() -> Dictionary:
 	}
 	if not _monster_no_wander_cells.is_empty():
 		result["monster_no_wander_cells"] = monster_no_wander_cells()
+	var styles := terrain_styles()
+	if not styles.is_empty():
+		result["terrain_styles"] = styles
 	return result
 
 
@@ -1340,6 +1425,8 @@ static func from_dict(value: Variant) -> DungeonMap:
 				return null
 			new_row.append(tile)
 		result.terrain.append(new_row)
+	if not result.restore_terrain_styles(value.get("terrain_styles", [])):
+		return null
 	var seen_ids: Dictionary = {}
 	for index in range(raw_entities.size()):
 		var entry: Variant = raw_entities[index]

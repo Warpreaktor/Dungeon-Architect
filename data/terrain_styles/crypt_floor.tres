@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TerrainStyleDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain_style_definition.gd" id="1"]
+[ext_resource type="TileSet" path="res://assets/tilesets/crypt_floor.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+style_id = "crypt_floor"
+terrain_kind = "floor"
+display_name = "Старая каменная кладка"
+tile_set = ExtResource("2")
+icon_tile = Vector2i(0, 0)
+sort_order = 0

@@ -61,6 +61,7 @@ var _preview_overview: ImageTexture
 var _preview_mouse_button: int = MOUSE_BUTTON_NONE
 var reachability_result: Dictionary = {}
 var selected_tool: String = "wall"
+var _terrain_brush_styles: Dictionary = TerrainStyleCatalog.DEFAULT_IDS.duplicate()
 var sliding_plates_scope_error: Callable
 var _sliding_plates_marker: Texture2D
 var developer_interaction_enabled: bool = false
@@ -221,6 +222,19 @@ func set_preview_map(value: DungeonMap) -> void:
 		camera_offset = Vector2.ZERO
 	show_grid = false
 	fit_to_view()
+
+
+func terrain_brush_style(kind: String) -> String:
+	return _terrain_brush_styles.get(kind, "")
+
+
+func set_terrain_brush(kind: String, style_id: String) -> void:
+	if not _terrain_brush_styles.has(kind) or TerrainStyleCatalog.resolve_id(kind, style_id) != style_id:
+		return
+	if terrain_brush_style(kind) != style_id:
+		finish_edit_stroke()
+		_terrain_brush_styles[kind] = style_id
+	set_selected_tool(kind)
 
 
 func set_selected_tool(kind: String) -> void:
@@ -864,12 +878,13 @@ func _draw_sliding_plates_transition() -> void:
 			continue
 		var extent: Vector2 = Vector2.ONE * TILE_SIZE * scale_factor
 		var rect := Rect2(position * TILE_SIZE + (Vector2.ONE * TILE_SIZE - extent) * 0.5, extent)
-		var texture: Texture2D = WallTiles.atlas().texture
-		var destination_region: Rect2i = WallTiles.texture_region(map_data, target)
+		var atlas := WallTiles.atlas_for_cell(map_data, target)
+		var texture: Texture2D = atlas.texture
+		var destination_region: Rect2i = WallTiles.texture_region(map_data, target, {}, atlas)
 		if origin == target and movement["appearing"]:
 			draw_texture_rect_region(texture, rect, Rect2(destination_region))
 		else:
-			var source_region: Rect2i = WallTiles.texture_region(map_data, origin, _sliding_previous_terrain)
+			var source_region: Rect2i = WallTiles.texture_region(map_data, origin, _sliding_previous_terrain, atlas)
 			draw_texture_rect_region(texture, rect, Rect2(source_region))
 			if origin != target and source_region != destination_region:
 				var blend: float = smoothstep(0.65, 1.0, _sliding_progress)
@@ -1030,8 +1045,9 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 		draw_rect(rect, FOG_COLOR)
 		return
 	var is_wall := (game_session.visible_terrain(Vector2i(x, y)) if mode == "play" and game_session != null else map_data.get_terrain(x, y)) == "wall"
-	var floor_region: Rect2i = FloorTiles.texture_region(map_data, Vector2i(x, y))
-	draw_texture_rect_region(FloorTiles.atlas().texture, rect, Rect2(floor_region))
+	var floor_atlas := FloorTiles.atlas_for_cell(map_data, Vector2i(x, y))
+	var floor_region: Rect2i = FloorTiles.texture_region(map_data, Vector2i(x, y), floor_atlas)
+	draw_texture_rect_region(floor_atlas.texture, rect, Rect2(floor_region))
 	if is_wall and not _sliding_changes.has(Vector2i(x, y)):
 		var overrides: Dictionary = {}
 		if mode == "play" and game_session != null:
@@ -1039,8 +1055,9 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 				var neighbor: Vector2i = Vector2i(x, y) + direction
 				if game_session.is_concealed_wall(neighbor):
 					overrides[neighbor] = "wall"
-		var source: Rect2i = WallTiles.texture_region(map_data, Vector2i(x, y), overrides)
-		draw_texture_rect_region(WallTiles.atlas().texture, rect, Rect2(source))
+		var wall_atlas := WallTiles.atlas_for_cell(map_data, Vector2i(x, y))
+		var source: Rect2i = WallTiles.texture_region(map_data, Vector2i(x, y), overrides, wall_atlas)
+		draw_texture_rect_region(wall_atlas.texture, rect, Rect2(source))
 	# Полупрозрачный слой анализа виден только автору, не игроку.
 	if mode == "edit" and not reachability_result.is_empty() and not is_wall:
 		var position := Vector2i(x, y)
@@ -1278,7 +1295,7 @@ func _update_hover(point: Vector2) -> void:
 
 ## Краткая история операций: запоминаем только содержимое карты, не камеру.
 func capture_edit_state() -> Dictionary:
-	return {"terrain": map_data.terrain.duplicate(true), "entities": map_data.entities.duplicate(true), "monster_no_wander_cells": map_data.monster_no_wander_cells()}
+	return {"terrain": map_data.terrain.duplicate(true), "entities": map_data.entities.duplicate(true), "monster_no_wander_cells": map_data.monster_no_wander_cells(), "terrain_styles": map_data.terrain_styles()}
 
 
 func restore_edit_state(state: Dictionary) -> void:
@@ -1289,6 +1306,7 @@ func restore_edit_state(state: Dictionary) -> void:
 	map_data.terrain = state["terrain"].duplicate(true)
 	map_data.entities = state["entities"].duplicate(true)
 	map_data.restore_monster_no_wander_cells(state.get("monster_no_wander_cells", []))
+	map_data.restore_terrain_styles(state.get("terrain_styles", []))
 	queue_redraw()
 
 
@@ -1496,7 +1514,7 @@ func _edit_at(point: Vector2, erase: bool) -> void:
 		placement_rejected.emit(SlidingPlates.MARK_RESERVED_ERROR)
 		return
 	elif selected_tool in ["floor", "wall"]:
-		modified = map_data.set_terrain(cell.x, cell.y, selected_tool)
+		modified = map_data.set_terrain(cell.x, cell.y, selected_tool, terrain_brush_style(selected_tool))
 	elif selected_tool == "chest":
 		modified = map_data.place_entity("chest", cell.x, cell.y)
 	elif selected_tool.begins_with("chest:"):

@@ -22,9 +22,8 @@ static func make_preview(data: DungeonMap) -> ImageTexture:
 	var drawn_height := float(data.height) * cell_size
 	var left := (float(PREVIEW_WIDTH) - drawn_width) * 0.5
 	var top := (float(PREVIEW_HEIGHT) - drawn_height) * 0.5
-	var floor_image := FloorTiles.atlas().texture.get_image()
+	var images: Dictionary = {}
 	var floor_regions: Dictionary = {}
-	var wall_image := WallTiles.atlas().texture.get_image()
 	var wall_regions: Dictionary = {}
 	var x_start := maxi(0, floori(left))
 	var y_start := maxi(0, floori(top))
@@ -41,14 +40,18 @@ static func make_preview(data: DungeonMap) -> ImageTexture:
 			var fraction := Vector2(fposmod(world_x, 1.0), fposmod(world_y, 1.0))
 			var cell := Vector2i(cx, cy)
 			if not floor_regions.has(cell):
-				floor_regions[cell] = FloorTiles.texture_region(data, cell)
-			var floor_region: Rect2i = floor_regions[cell]
+				var atlas := FloorTiles.atlas_for_cell(data, cell)
+				floor_regions[cell] = {"region": FloorTiles.texture_region(data, cell, atlas), "image": _atlas_image(images, atlas.texture)}
+			var floor_region: Rect2i = floor_regions[cell]["region"]
+			var floor_image: Image = floor_regions[cell]["image"]
 			var floor_pixel: Vector2i = floor_region.position + Vector2i(fraction * Vector2(floor_region.size)).clamp(Vector2i.ZERO, floor_region.size - Vector2i.ONE)
 			var color: Color = floor_image.get_pixelv(floor_pixel)
 			if data.get_terrain(cx, cy) == "wall":
 				if not wall_regions.has(cell):
-					wall_regions[cell] = WallTiles.texture_region(data, cell)
-				var region: Rect2i = wall_regions[cell]
+					var atlas := WallTiles.atlas_for_cell(data, cell)
+					wall_regions[cell] = {"region": WallTiles.texture_region(data, cell, {}, atlas), "image": _atlas_image(images, atlas.texture)}
+				var region: Rect2i = wall_regions[cell]["region"]
+				var wall_image: Image = wall_regions[cell]["image"]
 				var wall_pixel: Vector2i = region.position + Vector2i(fraction * Vector2(region.size)).clamp(Vector2i.ZERO, region.size - Vector2i.ONE)
 				color = color.blend(wall_image.get_pixelv(wall_pixel))
 			img.set_pixel(px, py, color)
@@ -62,6 +65,15 @@ static func make_preview(data: DungeonMap) -> ImageTexture:
 		var dot := Rect2i(center_x - dot_radius, center_y - dot_radius, dot_radius * 2 + 1, dot_radius * 2 + 1)
 		img.fill_rect(dot.intersection(Rect2i(0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT)), PREVIEW_COLORS[kind])
 	return ImageTexture.create_from_image(img)
+
+
+static func _atlas_image(images: Dictionary, texture: Texture2D) -> Image:
+	if not images.has(texture):
+		var image := texture.get_image()
+		if image.is_compressed():
+			image.decompress()
+		images[texture] = image
+	return images[texture]
 
 
 static func make_overview(data: DungeonMap) -> ImageTexture:

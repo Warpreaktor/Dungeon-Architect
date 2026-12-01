@@ -16,6 +16,7 @@ func _run() -> void:
 	root.add_child(editor)
 	await process_frame
 	var source := DungeonMap.create_blank(25, 25)
+	assert(source.set_terrain(3, 4, "floor", "small_cobblestone"))
 	assert(source.place_entity("player_spawn", 1, 1, {}, "entry"))
 	assert(source.place_entity("chest", 2, 2, {}, "chest"))
 	assert(source.place_entity("stairs_down", 23, 23, {}, "exit"))

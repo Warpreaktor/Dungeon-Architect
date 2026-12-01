@@ -60,8 +60,8 @@ const COMMAND_ICONS := {
 }
 const TOOLS := [
 	{"id": "hand", "label": "Рука", "hint": "Безопасно перемещать и масштабировать карту одним или двумя пальцами"},
-	{"id": "floor", "label": "Пол", "hint": "Убирает стену; поверхность становится проходимой"},
-	{"id": "wall", "label": "Стена", "hint": "Непроходимая клетка"},
+	{"id": "floor", "label": "Пол"},
+	{"id": "wall", "label": "Стена"},
 	{"id": "door", "label": "Дверь", "hint": "Дверь на клетке пола"},
 	{"id": "chest"},
 	{"id": "stairs_down", "label": "Спуск", "hint": "Выход из подземелья или переход на следующую карту"},
@@ -163,6 +163,7 @@ var _last_log_message: String = ""
 var _stats_label: Label
 var _palette_buttons: Dictionary = {}
 var _sliding_plates_menu: PopupMenu
+var _terrain_style_menus: Dictionary = {}
 var _touch_info: TouchInfoOverlay
 var _chest_popup: ChestContentsPopup
 var _monster_loot_popup: ChestContentsPopup
@@ -555,6 +556,9 @@ func _build_interface() -> void:
 		elif tool_id not in ["hand", "erase"]:
 			_add_tool_button(map_tools, tool)
 
+	for kind in TerrainStyleCatalog.DEFAULT_IDS:
+		_create_terrain_style_menu(kind)
+
 	var fountain := EnergySourceCatalog.definition(EnergySourceCatalog.DEFAULT_PROFILE_ID)
 	_add_tool_button(map_tools, {"id": EnergySourceCatalog.ENTITY_TYPE, "label": fountain.display_name, "icon": FramedIcon.compose(fountain.icon)})
 
@@ -729,7 +733,42 @@ func _add_tool_button(grid: GridContainer, tool: Dictionary) -> void:
 	grid.add_child(button)
 	_touch_info.attach_long_press(button, func() -> String: return button.tooltip_text)
 	_palette_buttons[key] = button
+	if TerrainStyleCatalog.DEFAULT_IDS.has(key):
+		_refresh_terrain_brush_button(key)
 	_register_editor_control(button)
+
+
+func _create_terrain_style_menu(kind: String) -> void:
+	var menu := PopupMenu.new()
+	menu.name = "FloorStylesMenu" if kind == "floor" else "WallStylesMenu"
+	menu.add_theme_constant_override("v_separation", 12)
+	menu.add_theme_constant_override("icon_max_width", 48)
+	for style in TerrainStyleCatalog.definitions(kind):
+		menu.add_icon_radio_check_item(TerrainStyleCatalog.icon(style.style_id), style.display_name)
+		menu.set_item_metadata(menu.item_count - 1, style.style_id)
+	menu.id_pressed.connect(_on_terrain_style_selected.bind(kind))
+	add_child(menu)
+	_terrain_style_menus[kind] = menu
+
+
+func _refresh_terrain_brush_button(kind: String) -> void:
+	var button: Button = _palette_buttons[kind]
+	var style := TerrainStyleCatalog.definition(_canvas.terrain_brush_style(kind))
+	if style != null:
+		button.icon = TerrainStyleCatalog.icon(style.style_id)
+		button.tooltip_text = style.display_name
+
+
+func _on_terrain_style_selected(id: int, kind: String) -> void:
+	if is_play_mode:
+		return
+	var menu: PopupMenu = _terrain_style_menus[kind]
+	var index := menu.get_item_index(id)
+	if index < 0:
+		return
+	_canvas.set_terrain_brush(kind, str(menu.get_item_metadata(index)))
+	_refresh_terrain_brush_button(kind)
+	_set_tool(kind)
 
 
 func _create_dialogs() -> void:
@@ -2087,6 +2126,15 @@ func _on_monster_configuration_changed(monster_entity_id: String, party: Array[S
 func _on_tool_button_pressed(button: Button, kind: String) -> void:
 	if _touch_info.consume_long_press(button):
 		return
+	if _terrain_style_menus.has(kind):
+		if not is_play_mode:
+			var menu: PopupMenu = _terrain_style_menus[kind]
+			for index in range(menu.item_count):
+				menu.set_item_checked(index, menu.get_item_metadata(index) == _canvas.terrain_brush_style(kind))
+			menu.reset_size()
+			menu.position = Vector2i(button.get_screen_position() + Vector2(0, button.size.y))
+			menu.popup()
+		return
 	if kind == SlidingPlates.TOOL:
 		if not is_play_mode and _sliding_plates_menu != null:
 			_sliding_plates_menu.reset_size()
@@ -2157,6 +2205,7 @@ func _sliding_plates_history_error(state: Dictionary) -> String:
 	raw["terrain"] = state["terrain"]
 	raw["entities"] = state["entities"]
 	raw["monster_no_wander_cells"] = state.get("monster_no_wander_cells", [])
+	raw["terrain_styles"] = state.get("terrain_styles", [])
 	var candidate: DungeonMap = DungeonMap.from_dict(raw)
 	return SlidingPlates.CELL_ERROR if candidate == null else _sliding_plates_candidate_error(candidate, _official_source_path)
 

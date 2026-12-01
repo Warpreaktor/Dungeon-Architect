@@ -1375,7 +1375,9 @@ func restore_party_state(snapshot: Dictionary) -> bool:
 	fallen_hero_locations = restored_locations
 	hero = restored_party[hero_index] if hero_index >= 0 else null
 	inventory_member = restored_party[inventory_index] if inventory_index >= 0 else null
-	carried_items = new_carried.duplicate(true)
+	carried_items = {}
+	for item_id in new_carried:
+		carried_items[item_id] = int(new_carried[item_id])
 	_inventory_order = restored_slots
 	_bag_quantities = restored_quantities
 	_item_instances = restored_instances

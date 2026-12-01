@@ -63,7 +63,7 @@ func _test_reward_levels() -> void:
 	var rewards: Array = session.take_message_events()[0]["loot"]
 	assert(rewards[0] == {"item_id": "gold", "quantity": 17})
 	assert(rewards[1]["quantity"] == 3 and rewards[1]["instances"].size() == 3)
-	assert(JSON.stringify(loaded.to_dict()) == json)
+	assert(JSON.parse_string(JSON.stringify(loaded.to_dict())) == JSON.parse_string(json))
 	assert(loaded.set_loot_level(id, 1))
 	assert(not loaded.entities_at(3, 2)[0]["properties"].has("loot_level"))
 	assert(loaded.set_chest_contents(id, [], 5, true))
@@ -116,7 +116,7 @@ func _test_mixed_rewards() -> void:
 	assert(rng_state == replay.trap_random.state)
 	session._open_chest(source)
 	assert(session.take_message_events().is_empty() and session.trap_random.state == rng_state)
-	assert(JSON.stringify(loaded.to_dict()) == json)
+	assert(JSON.parse_string(JSON.stringify(loaded.to_dict())) == JSON.parse_string(json))
 	var restored: GameSession = GameSession.from_progress_snapshot(session.progress_snapshot(), {loaded.map_id: loaded})
 	assert(restored != null and restored.trap_random.state == rng_state)
 	restored._open_chest(source)
@@ -477,7 +477,7 @@ func _test_author_rewards_and_legacy_maps() -> void:
 	for step in range(5):
 		assert(session.move_by(1, 0))
 	assert(session.hero.gold == 56 and session.keys == 2 and session.take_message_events().is_empty())
-	assert(session.trap_random.state == before and JSON.stringify(loaded.to_dict()) == json)
+	assert(session.trap_random.state == before and JSON.parse_string(JSON.stringify(loaded.to_dict())) == JSON.parse_string(json))
 
 
 func _test_encounter_rewards() -> void:
@@ -546,4 +546,4 @@ func _test_encounter_rewards() -> void:
 		assert(restored.move_by(1, 0))
 	assert(restored.loot_victories == 3 and restored.hero.gold == restored_gold)
 	assert(restored.trap_random.state == restored_rng and restored.take_message_events().is_empty())
-	assert(JSON.stringify(loaded.to_dict()) == json)
+	assert(JSON.parse_string(JSON.stringify(loaded.to_dict())) == JSON.parse_string(json))

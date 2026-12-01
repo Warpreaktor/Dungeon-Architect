@@ -4,7 +4,7 @@ extends RefCounted
 const RULES: DungeonRewardPlacementRules = preload("res://data/dungeon_reward_placement_rules.tres")
 
 
-static func select(map_data: DungeonMap, parameters: DungeonTreasureParameters, seed_value: int, initial_keys: Dictionary = {}, reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, distribution: DungeonDistributionProfile = DungeonRewardProgression.PROFILE, rules: DungeonRewardPlacementRules = RULES, entry_cells: Array[Vector2i] = []) -> Dictionary:
+static func select(map_data: DungeonMap, parameters: DungeonTreasureParameters, seed_value: int, initial_keys: Dictionary = {}, reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, distribution: DungeonDistributionProfile = DungeonRewardProgression.PROFILE, rules: DungeonRewardPlacementRules = RULES, entry_cells: Array[Vector2i] = [], source_ids: Array[String] = []) -> Dictionary:
 	if map_data == null or parameters == null or distribution == null or not distribution.validation_error().is_empty() or rules == null or not rules.is_valid():
 		return _failure("invalid_input")
 	if GenerationCancellation.requested(cancellation):
@@ -31,7 +31,7 @@ static func select(map_data: DungeonMap, parameters: DungeonTreasureParameters, 
 		if definition != null and definition.placement_weight > 0.0:
 			existing_count += 1
 			_mark_spacing(blocked, cell, rules.minimum_spacing)
-	var sources := _placement_sources()
+	var sources := _placement_sources(source_ids)
 	var can_overlap := sources.any(func(source: DungeonRewardSourceDefinition) -> bool: return source.allows_monster_overlap)
 	var candidates: Array[Vector2i] = []
 	var info := {}
@@ -132,13 +132,13 @@ static func select(map_data: DungeonMap, parameters: DungeonTreasureParameters, 
 		"guarded_target": guarded_target, "guarded_count": guarded_count, "unplaced_count": target - cells.size()}
 
 
-static func resolve_sources(selection: Dictionary, allocation: Dictionary, seed_value: int, cancellation: GenerationCancellation = null) -> Dictionary:
+static func resolve_sources(selection: Dictionary, allocation: Dictionary, seed_value: int, cancellation: GenerationCancellation = null, source_ids: Array[String] = []) -> Dictionary:
 	if not selection.get("ok", false) or not allocation.get("ok", false):
 		return _failure("invalid_input")
 	var slots := {}
 	for slot in selection.slots:
 		slots[slot.cell] = slot
-	var sources := _placement_sources()
+	var sources := _placement_sources(source_ids)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var placements: Array[Dictionary] = []
@@ -183,9 +183,9 @@ static func sources_for_slot(slot: Dictionary, sources: Array[DungeonRewardSourc
 		return (not slot.monster_overlap or source.allows_monster_overlap) and (not slot.hidden or source.supports_hidden))
 
 
-static func _placement_sources() -> Array[DungeonRewardSourceDefinition]:
+static func _placement_sources(source_ids: Array[String] = []) -> Array[DungeonRewardSourceDefinition]:
 	return DungeonRewardSourceCatalog.placement_sources().filter(func(source: DungeonRewardSourceDefinition) -> bool:
-		return source.entity_type in DungeonMap.ENTITY_TYPES)
+		return source.entity_type in DungeonMap.ENTITY_TYPES and (source_ids.is_empty() or source.source_id in source_ids))
 
 
 static func _nonsecret_access(map_data: DungeonMap, entrances: Array[Vector2i], initial_keys: Dictionary, cancellation: GenerationCancellation) -> Dictionary:

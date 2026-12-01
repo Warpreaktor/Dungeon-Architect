@@ -5,6 +5,7 @@ func _initialize() -> void:
 	_test_drafts()
 	_test_replace()
 	_test_limits_and_context()
+	_test_source_filter()
 	_test_empty_and_cancel()
 	_test_worker()
 	print("Dungeon reward service: OK")
@@ -70,6 +71,21 @@ func _test_drafts() -> void:
 	assert(original.ok)
 	assert(map.place_entity("chest", 20, 1, {}, "later"))
 	assert(DungeonRewardService.validate_draft(map, parameters, original.draft).error == "stale_map")
+
+
+func _test_source_filter() -> void:
+	var map := _map()
+	var parameters := _parameters({"category_weights": {"consumable": 1.0}})
+	var sources: Array[String] = ["alchemy_table"]
+	var result := DungeonRewardService.generate(map, parameters, 42, false, "inferno", "progressive", null, DungeonHeroForecast.PROFILE, [], [], null, {}, sources)
+	assert(result.ok and not result.draft.placements.is_empty(), str(result))
+	assert(result.draft.source_ids == sources)
+	for placement in result.draft.placements:
+		assert(placement.source_id == "alchemy_table")
+	assert(DungeonRewardService.validate_draft(map, parameters, result.draft, false, "inferno", "progressive", null, DungeonHeroForecast.PROFILE, [], [], null, {}, sources).ok)
+	assert(not DungeonRewardService.validate_draft(map, parameters, result.draft, false, "inferno", "progressive").ok)
+	var invalid: Array[String] = ["monster"]
+	assert(DungeonRewardService.generate(map, parameters, 42, false, "inferno", "progressive", null, DungeonHeroForecast.PROFILE, [], [], null, {}, invalid).error == "invalid_sources")
 
 
 func _test_replace() -> void:

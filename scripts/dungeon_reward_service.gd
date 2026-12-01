@@ -1,7 +1,7 @@
 class_name DungeonRewardService
 extends RefCounted
 
-const ALGORITHM_VERSION := 1
+const ALGORITHM_VERSION := 2
 
 
 static func prepare() -> void:
@@ -13,12 +13,19 @@ static func prepare() -> void:
 		ResourceCatalog.warm(directory)
 
 
-static func generate(map_snapshot: DungeonMap, parameters: DungeonTreasureParameters, seed_value: int, replace_editor: bool = false, population_profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFILE_ID, distribution_id: String = "progressive", source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, progress: Dictionary = {}) -> Dictionary:
+static func generate(map_snapshot: DungeonMap, parameters: DungeonTreasureParameters, seed_value: int, replace_editor: bool = false, population_profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFILE_ID, distribution_id: String = "progressive", source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, progress: Dictionary = {}, source_ids: Array[String] = []) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return _failure("cancelled", seed_value)
 	var distribution := DungeonDistributionCatalog.definition(distribution_id)
 	if map_snapshot == null or parameters == null or distribution == null or DungeonPopulationCatalog.definition(population_profile_id) == null or profile == null or not profile.is_valid():
 		return _failure("invalid_input", seed_value)
+	var allowed_sources := DungeonRewardPlacement._placement_sources(source_ids)
+	var normalized_ids: Array[String] = []
+	for definition in allowed_sources:
+		normalized_ids.append(definition.source_id)
+	if source_ids.any(func(id: String) -> bool: return id not in normalized_ids):
+		return _failure("invalid_sources", seed_value)
+	normalized_ids.sort()
 	var restored := DungeonTreasureParameters.restore(parameters.to_dict())
 	if not restored.ok:
 		return _failure("invalid_parameters", seed_value)
@@ -52,11 +59,11 @@ static func generate(map_snapshot: DungeonMap, parameters: DungeonTreasureParame
 	snapshot.entities = retained
 	if snapshot.sliding_plates_is_shifted():
 		snapshot.switch_sliding_plates({})
-	var selection := DungeonRewardPlacement.select(snapshot, parameters, seed_value, initial_keys, reserved_cells, cancellation, distribution, DungeonRewardPlacement.RULES, entry_cells)
+	var selection := DungeonRewardPlacement.select(snapshot, parameters, seed_value, initial_keys, reserved_cells, cancellation, distribution, DungeonRewardPlacement.RULES, entry_cells, normalized_ids)
 	if not selection.ok:
 		return _failure(selection.error, seed_value)
 	var slot_sources := {}
-	var available_sources := DungeonRewardPlacement._placement_sources()
+	var available_sources := allowed_sources
 	for slot in selection.slots:
 		if GenerationCancellation.requested(cancellation):
 			return _failure("cancelled", seed_value)
@@ -71,7 +78,7 @@ static func generate(map_snapshot: DungeonMap, parameters: DungeonTreasureParame
 	if not balance.ok:
 		return _failure(balance.error, seed_value)
 	var allocation: Dictionary = balance.plan
-	var resolved := DungeonRewardPlacement.resolve_sources(selection, allocation, seed_value, cancellation)
+	var resolved := DungeonRewardPlacement.resolve_sources(selection, allocation, seed_value, cancellation, normalized_ids)
 	if not resolved.ok:
 		return _failure(resolved.error, seed_value)
 	var serial := 0
@@ -101,7 +108,7 @@ static func generate(map_snapshot: DungeonMap, parameters: DungeonTreasureParame
 		reason = "placement_limited"
 	var draft := {"algorithm_version": ALGORITHM_VERSION, "seed": seed_value, "map_fingerprint": fingerprint,
 		"parameters": parameters.to_dict(), "population_profile_id": population_profile_id, "distribution_id": distribution_id,
-		"replace_editor": replace_editor, "replace_ids": replace_ids, "placements": resolved.placements,
+		"source_ids": normalized_ids, "replace_editor": replace_editor, "replace_ids": replace_ids, "placements": resolved.placements,
 		"diagnostics": {"reason": reason, "target_count": selection.target, "retained_count": selection.existing_count,
 			"selected_count": selection.cells.size(), "placed_count": resolved.placements.size(),
 			"shortfall_count": selection.target - resolved.placements.size(), "guarded_target": selection.guarded_target,
@@ -117,7 +124,7 @@ static func generate(map_snapshot: DungeonMap, parameters: DungeonTreasureParame
 	return {"ok": true, "seed": seed_value, "draft": draft, "validation": validation}
 
 
-static func validate_draft(map_snapshot: DungeonMap, parameters: DungeonTreasureParameters, draft: Dictionary, replace_editor: bool = false, population_profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFILE_ID, distribution_id: String = "progressive", source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, progress: Dictionary = {}) -> Dictionary:
+static func validate_draft(map_snapshot: DungeonMap, parameters: DungeonTreasureParameters, draft: Dictionary, replace_editor: bool = false, population_profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFILE_ID, distribution_id: String = "progressive", source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, progress: Dictionary = {}, source_ids: Array[String] = []) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return DungeonRewardValidator.failure("cancelled")
 	if map_snapshot == null or draft.get("algorithm_version") != ALGORITHM_VERSION or not draft.get("seed") is int:
@@ -126,7 +133,7 @@ static func validate_draft(map_snapshot: DungeonMap, parameters: DungeonTreasure
 		return DungeonRewardValidator.failure("stale_map")
 	if parameters == null or draft.get("parameters") != parameters.to_dict() or draft.get("replace_editor") != replace_editor or draft.get("population_profile_id") != population_profile_id or draft.get("distribution_id") != distribution_id:
 		return DungeonRewardValidator.failure("invalid_or_stale_settings")
-	var regenerated := generate(map_snapshot, parameters, draft.seed, replace_editor, population_profile_id, distribution_id, source, profile, entry_cells, reserved_cells, cancellation, progress)
+	var regenerated := generate(map_snapshot, parameters, draft.seed, replace_editor, population_profile_id, distribution_id, source, profile, entry_cells, reserved_cells, cancellation, progress, source_ids)
 	if not regenerated.ok:
 		return DungeonRewardValidator.failure(regenerated.error)
 	if regenerated.draft != draft:

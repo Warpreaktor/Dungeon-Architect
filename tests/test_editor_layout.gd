@@ -36,7 +36,7 @@ func _run() -> void:
 	assert(generator_commands.get_item_text(1) == "Заселить монстрами")
 	assert(generator_commands.get_item_text(2) == "Наполнить объектами")
 	assert(not generator_commands.is_item_disabled(0) and not generator_commands.is_item_disabled(1))
-	assert(generator_commands.is_item_disabled(2))
+	assert(not generator_commands.is_item_disabled(2))
 	for i in range(generator_commands.item_count):
 		assert(file_menu.get_popup().get_item_index(generator_commands.get_item_id(i)) < 0)
 	assert(not toolbar.has_node("TestingMenu"))

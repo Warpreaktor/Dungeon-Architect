@@ -1,6 +1,8 @@
 extends Control
 
 signal menu_requested
+signal reward_draft_confirmed(source_state: Dictionary, parameters: DungeonTreasureParameters, draft: Dictionary, replace_editor: bool)
+
 signal population_draft_confirmed(source_state: Dictionary, parameters: DungeonPopulationParameters, draft: Dictionary, replace_editor: bool)
 
 ## Главное окно самостоятельного приложения-редактора.
@@ -224,6 +226,9 @@ const PREVIEW_WIDTH := 176
 const PREVIEW_HEIGHT := 116
 var _new_dialog: ConfirmationDialog
 var _generation_popup: DungeonGenerationPopup
+var _reward_popup: DungeonRewardPopup
+var _reward_source_map: DungeonMap
+var _reward_source_shifted := false
 var _population_popup: DungeonPopulationPopup
 var _population_source_map: DungeonMap
 var _size_preset: OptionButton
@@ -343,7 +348,6 @@ func _build_interface() -> void:
 	generator_popup.add_icon_item(COMMAND_ICONS["dice"], "Заселить монстрами", GENERATOR_POPULATE)
 	generator_popup.add_icon_item(DungeonCanvas.CHEST_TEXTURE, "Наполнить объектами", GENERATOR_FILL)
 	generator_popup.set_item_icon_max_width(generator_popup.get_item_index(GENERATOR_FILL), COMMAND_ICONS["dice"].get_width())
-	generator_popup.set_item_disabled(generator_popup.get_item_index(GENERATOR_FILL), true)
 	generator_popup.id_pressed.connect(_on_generator_action_selected)
 	toolbar.add_child(_generator_menu)
 	_register_editor_control(_generator_menu)
@@ -1336,6 +1340,8 @@ func _on_generator_action_selected(id: int) -> void:
 			_request_generation()
 		GENERATOR_POPULATE:
 			_request_population()
+		GENERATOR_FILL:
+			_request_rewards()
 
 
 func _on_view_option_selected(id: int) -> void:
@@ -1608,6 +1614,7 @@ func _register_editor_control(control: Control) -> void:
 
 
 func _set_map(new_map: DungeonMap, source_path: String = "") -> void:
+	_reward_source_map = null
 	_population_source_map = null
 	_population_settings_source = null
 	_official_source_path = source_path
@@ -2369,6 +2376,32 @@ func _on_console_visibility_changed(opened: bool) -> void:
 
 func _set_console_from_game_menu(enabled: bool) -> void:
 	_floating_console.set_open(enabled)
+
+
+func _request_rewards() -> void:
+	if is_play_mode or standalone_game or map_data == null:
+		return
+	if _reward_popup == null:
+		_reward_popup = DungeonRewardPopup.new()
+		add_child(_reward_popup)
+		_reward_popup.draft_confirmed.connect(_on_reward_draft_confirmed)
+	if _reward_popup.visible:
+		return
+	_flush_pending_map_edits()
+	_reward_source_map = map_data
+	_reward_source_shifted = map_data.sliding_plates_is_shifted()
+	_reward_popup.open(map_data, _reward_source_is_current)
+
+
+func _reward_source_is_current(source_state: Dictionary) -> bool:
+	return not is_play_mode and not standalone_game and map_data != null and map_data == _reward_source_map and map_data.sliding_plates_is_shifted() == _reward_source_shifted and not _canvas.has_edit_stroke() and map_data.to_dict() == source_state
+
+
+func _on_reward_draft_confirmed(source_state: Dictionary, parameters: DungeonTreasureParameters, draft: Dictionary, replace_editor: bool) -> void:
+	var current := _reward_source_is_current(source_state)
+	_reward_source_map = null
+	if current:
+		reward_draft_confirmed.emit(source_state, parameters, draft, replace_editor)
 
 
 func _request_population() -> void:
@@ -4223,7 +4256,7 @@ func _abort_combat() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if (is_instance_valid(_generation_popup) and _generation_popup.visible) or (is_instance_valid(_population_popup) and _population_popup.visible):
+	if (is_instance_valid(_generation_popup) and _generation_popup.visible) or (is_instance_valid(_population_popup) and _population_popup.visible) or (is_instance_valid(_reward_popup) and _reward_popup.visible):
 		return
 	if _trap_playback_active:
 		var skip: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]

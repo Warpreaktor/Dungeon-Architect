@@ -5,7 +5,7 @@ extends RefCounted
 static func validate(map_data: DungeonMap, parameters: DungeonTreasureParameters, draft: Dictionary, selection: Dictionary, allocation: Dictionary, cancellation: GenerationCancellation = null) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return failure("cancelled")
-	if not selection.get("ok", false) or not allocation.get("ok", false) or not draft.get("placements") is Array:
+	if not selection.get("ok", false) or not allocation.get("ok", false) or not draft.get("placements") is Array or not draft.get("source_ids") is Array:
 		return failure("invalid_input")
 	var slots := {}
 	for slot in selection.slots:
@@ -32,7 +32,7 @@ static func validate(map_data: DungeonMap, parameters: DungeonTreasureParameters
 			return failure("invalid_position")
 		var slot: Dictionary = slots[cell]
 		var definition := DungeonRewardSourceCatalog.definition(str(placement.get("source_id", "")))
-		if definition == null or definition.placement_weight <= 0.0 or definition.entity_type != placement.get("entity_type") or definition.placement_options() != placement.get("options"):
+		if definition == null or definition.source_id not in draft.source_ids or definition.placement_weight <= 0.0 or definition.entity_type != placement.get("entity_type") or definition.placement_options() != placement.get("options"):
 			return failure("invalid_source")
 		if not DungeonRewardPlacement._available(map_data, cell, definition.allows_monster_overlap) or (slot.hidden and not definition.supports_hidden) or placement.get("hidden") != slot.hidden:
 			return failure("invalid_source_position")

@@ -58,3 +58,5 @@ test_dungeon_exploration_balance.gd
 test_dungeon_reward_placement.gd
 
 test_dungeon_reward_service.gd
+
+test_dungeon_reward_popup.gd

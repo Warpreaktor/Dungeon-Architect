@@ -1,6 +1,7 @@
 extends SceneTree
 
 const COBBLESTONE := "small_cobblestone"
+const RUINED_WALL := "ruined_walls"
 
 
 func _initialize() -> void:
@@ -125,11 +126,39 @@ func _test_editor() -> void:
 	var saved := DungeonMap.from_dict(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	assert(saved != null and saved.terrain_styles() == data.terrain_styles())
 	wall_button.pressed.emit()
-	assert(wall_menu.visible and wall_menu.item_count >= 1)
+	assert(wall_menu.visible and wall_menu.item_count >= 2)
 	assert(wall_menu.get_item_text(0) == "Древняя каменная стена")
-	wall_menu.id_pressed.emit(wall_menu.get_item_id(0))
+	assert(wall_menu.is_item_checked(0))
+	var ruined_index := -1
+	for index in range(wall_menu.item_count):
+		if wall_menu.get_item_metadata(index) == RUINED_WALL:
+			ruined_index = index
+	assert(ruined_index >= 0 and wall_menu.get_item_text(ruined_index) == "Разрушенная стена")
+	var before_wall := data.to_dict().duplicate(true)
+	var history_count: int = editor.get("_undo_stack").size()
+	wall_menu.id_pressed.emit(wall_menu.get_item_id(ruined_index))
 	wall_menu.hide()
 	assert(canvas.selected_tool == "wall")
+	assert(wall_button.tooltip_text == "Разрушенная стена")
+	assert(wall_button.icon == TerrainStyleCatalog.icon(RUINED_WALL))
+	assert(data.to_dict() == before_wall and editor.get("_undo_stack").size() == history_count)
+	var wall_cell := Vector2i(0, 3)
+	var wall_point := (Vector2(wall_cell) + Vector2.ONE * 0.5) * DungeonCanvas.TILE_SIZE
+	mouse.position = wall_point
+	mouse.pressed = true
+	canvas._gui_input(mouse)
+	mouse.pressed = false
+	canvas._gui_input(mouse)
+	assert(data.get_terrain(wall_cell.x, wall_cell.y) == "wall")
+	assert(data.terrain_style_at("wall", wall_cell) == RUINED_WALL)
+	assert(editor.get("_undo_stack").size() == history_count + 1)
+	var painted_wall := data.to_dict().duplicate(true)
+	editor.call("_undo_edit")
+	assert(data.to_dict() == before_wall)
+	editor.call("_redo_edit")
+	assert(data.to_dict() == painted_wall)
+	saved = DungeonMap.from_dict(JSON.parse_string(FileAccess.get_file_as_string(path)))
+	assert(saved != null and saved.terrain_styles() == data.terrain_styles())
 	assert(floor_button.tooltip_text == "Мелкая брусчатка")
 	floor_button.pressed.emit()
 	assert(floor_menu.is_item_checked(cobble_index))
@@ -147,6 +176,15 @@ func _test_editor() -> void:
 	buttons["hand"].pressed.emit()
 	assert(floor_button.tooltip_text == "Мелкая брусчатка")
 	assert(floor_button.icon == TerrainStyleCatalog.icon(COBBLESTONE))
+	assert(wall_button.icon == TerrainStyleCatalog.icon(RUINED_WALL))
+	assert(wall_button.tooltip_text == "Разрушенная стена")
+	wall_button.pressed.emit()
+	assert(wall_menu.is_item_checked(ruined_index))
+	wall_menu.id_pressed.emit(wall_menu.get_item_id(0))
+	wall_menu.hide()
+	assert(wall_button.tooltip_text == "Древняя каменная стена")
+	assert(wall_button.icon == TerrainStyleCatalog.icon(TerrainStyleCatalog.default_id("wall")))
+	assert(data.terrain_style_at("wall", wall_cell) == RUINED_WALL)
 	floor_button.pressed.emit()
 	floor_menu.id_pressed.emit(floor_menu.get_item_id(0))
 	floor_menu.hide()

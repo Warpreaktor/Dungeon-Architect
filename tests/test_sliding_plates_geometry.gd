@@ -18,7 +18,7 @@ func _initialize() -> void:
 func _map() -> DungeonMap:
 	var data := DungeonMap.create_blank(9, 9)
 	assert(data.place_entity("player_spawn", 1, 1))
-	assert(data.set_terrain(MOVING_WALL.x, MOVING_WALL.y, "wall"))
+	assert(data.set_terrain(MOVING_WALL.x, MOVING_WALL.y, "wall", "ruined_walls"))
 	assert(data.set_terrain(VANISHING_WALL.x, VANISHING_WALL.y, "wall"))
 	assert(data.place_entity(SlidingPlates.TRIGGER, TRIGGER_CELL.x, TRIGGER_CELL.y))
 	assert(data.cycle_sliding_plates_mark(MOVING_WALL).is_empty())
@@ -35,6 +35,9 @@ func _assert_geometry(session: GameSession, shifted: bool) -> void:
 	assert(session.can_enter(VANISHING_WALL) == shifted)
 	assert(session.can_enter(APPEARING_WALL) != shifted)
 	assert(session.can_enter(TRIGGER_CELL))
+	var wall_cell := WALL_TARGET if shifted else MOVING_WALL
+	assert(session.map_data.terrain_style_at("wall", wall_cell) == "ruined_walls")
+	assert(WallTiles.atlas_for_cell(session.map_data, wall_cell) == WallTiles.atlas("ruined_walls"))
 
 
 func _switch(session: GameSession) -> Dictionary:

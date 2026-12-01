@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TerrainStyleDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain_style_definition.gd" id="1"]
+[ext_resource type="TileSet" path="res://assets/tilesets/ruined_walls.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+style_id = "ruined_walls"
+terrain_kind = "wall"
+display_name = "Разрушенная стена"
+tile_set = ExtResource("2")
+icon_tile = Vector2i(0, 0)
+sort_order = 1

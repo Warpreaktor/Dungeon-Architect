@@ -845,6 +845,12 @@ func set_chest_contents(chest_id: String, new_contents: Array[String], gold_amou
 		if chest_contents(entity) == normalized and chest_is_random(entity) == random_mode and chest_item_quantities(entity) == item_amounts and bool(current.get("hidden", false)) == hidden:
 			return false
 		var properties: Dictionary = current.duplicate(true)
+		var stored: Dictionary = properties.get(DungeonRewardPayload.INSTANCES_KEY, {})
+		for id in stored.keys():
+			if not item_amounts.has(id) or int(item_amounts[id]) != stored[id].size():
+				stored.erase(id)
+		if stored.is_empty():
+			properties.erase(DungeonRewardPayload.INSTANCES_KEY)
 		properties["item_quantities"] = item_amounts
 		properties["contents"] = normalized.duplicate()
 		properties["loot_mode"] = _reward_mode(random_mode, normalized)
@@ -1380,7 +1386,10 @@ static func from_dict(value: Variant) -> DungeonMap:
 				properties.erase("variant")
 			else:
 				properties["variant"] = variant
-		result._append_entity({"id": entity_id, "type": kind, "x": x, "y": y, "properties": properties})
+		var entity := {"id": entity_id, "type": kind, "x": x, "y": y, "properties": properties}
+		if kind == "chest" and (DungeonRewardSourceOrigin.of(entity) == DungeonRewardSourceOrigin.SESSION or not DungeonRewardPayload.stored_instances_valid(entity)):
+			return null
+		result._append_entity(entity)
 	var sliding_triggers: Array = result._entities_by_kind.get(SlidingPlates.TRIGGER, [])
 	if sliding_triggers.size() > 1:
 		return null

@@ -2400,8 +2400,31 @@ func _reward_source_is_current(source_state: Dictionary) -> bool:
 func _on_reward_draft_confirmed(source_state: Dictionary, parameters: DungeonTreasureParameters, draft: Dictionary, replace_editor: bool) -> void:
 	var current := _reward_source_is_current(source_state)
 	_reward_source_map = null
-	if current:
-		reward_draft_confirmed.emit(source_state, parameters, draft, replace_editor)
+	if not current:
+		return
+	var raw_sources: Variant = draft.get("source_ids")
+	if not raw_sources is Array or raw_sources.any(func(id: Variant) -> bool: return not id is String):
+		return
+	var source_ids: Array[String] = []
+	source_ids.assign(raw_sources)
+	var validation := DungeonRewardService.validate_draft(map_data, parameters, draft, replace_editor, str(draft.get("population_profile_id", "")), str(draft.get("distribution_id", "")), null, DungeonHeroForecast.PROFILE, [], [], null, {}, source_ids)
+	if not validation.ok:
+		_set_status("Не удалось применить наполнение: %s" % validation.error)
+		return
+	var before := _canvas.capture_edit_state()
+	var after := before.duplicate(true)
+	var replaced := {}
+	for id: String in draft.replace_ids:
+		replaced[id] = true
+	var entities: Array = after.entities.filter(func(entity: Dictionary) -> bool: return not (DungeonRewardSourceOrigin.is_replaceable(entity) and replaced.has(entity.id)))
+	for placement: Dictionary in draft.placements:
+		entities.append(DungeonRewardPayload.placement_entity(placement))
+	after.entities = entities
+	if before != after:
+		_canvas.restore_edit_state(after)
+		_on_canvas_edited()
+		_on_edit_action_committed(before, after)
+	reward_draft_confirmed.emit(source_state, parameters, draft, replace_editor)
 
 
 func _request_population() -> void:

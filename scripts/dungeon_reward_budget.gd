@@ -351,6 +351,12 @@ func _estimate(payload: DungeonRewardPayload, fixed: Array[Dictionary], spatial:
 func _estimate_value(rewards: Array[Dictionary], rng: RandomNumberGenerator) -> float:
 	var total := 0.0
 	for reward in rewards:
+		if reward.has("instances"):
+			var exact := DungeonRewardValue.evaluate_rewards([reward])
+			if not exact.valid:
+				return -1.0
+			total += float(exact.value)
+			continue
 		var quantity: int = reward.quantity
 		var unit := reward.duplicate(true)
 		unit.quantity = 1

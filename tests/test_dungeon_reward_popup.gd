@@ -149,11 +149,12 @@ func _run() -> void:
 		popup._show_map()
 	assert(source.to_dict() == before and editor.get("_undo_stack") == undo and editor.get("_redo_stack") == redo)
 	assert(FileAccess.get_file_as_string(path) == saved and DirAccess.get_files_at(storage.directory) == files)
+	var expected := popup._preview.map_data.to_dict().duplicate(true)
 	popup._confirm.pressed.emit()
 	assert(_confirmed.size() == 1 and _confirmed[0] == current)
 	popup._confirm.pressed.emit()
 	assert(_confirmed.size() == 1)
-	assert(source.to_dict() == before and editor.get("_undo_stack") == undo and editor.get("_redo_stack") == redo)
+	assert(source.to_dict() == expected and editor.get("_undo_stack").size() == undo.size() + 1 and editor.get("_redo_stack").is_empty())
 	await process_frame
 	commands.id_pressed.emit(command_id)
 	assert(popup.visible)

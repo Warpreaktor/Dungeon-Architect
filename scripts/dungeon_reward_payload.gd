@@ -1,6 +1,8 @@
 class_name DungeonRewardPayload
 extends RefCounted
 
+const INSTANCES_KEY := "reward_instances"
+
 var fixed_rewards: Array[Dictionary] = []
 var random_mode: bool = false
 var random_profile: LootProfile
@@ -30,9 +32,56 @@ static func from_entity(source: Dictionary) -> DungeonRewardPayload:
 		if item != null:
 			var reward := {"item_id": item_id, "quantity": int(quantities[item_id])}
 			if item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable:
-				reward["roll_magic"] = true
+				var stored: Variant = source.get("properties", {}).get(INSTANCES_KEY, {})
+				if stored is Dictionary and stored.has(item_id):
+					reward["instances"] = stored[item_id].duplicate(true)
+				else:
+					reward["roll_magic"] = true
 			payload.fixed_rewards.append(reward)
 	return payload
+
+
+static func placement_entity(placement: Dictionary, origin: String = DungeonRewardSourceOrigin.EDITOR) -> Dictionary:
+	var cell: Vector2i = placement.cell
+	var properties: Dictionary = placement.options.duplicate(true)
+	var contents: Array[String] = []
+	var quantities := {}
+	var instances := {}
+	for reward: Dictionary in placement.rewards:
+		var id: String = reward.item_id
+		if id not in contents:
+			contents.append(id)
+		quantities[id] = int(quantities.get(id, 0)) + int(reward.quantity)
+		if reward.has("instances"):
+			if not instances.has(id):
+				instances[id] = []
+			instances[id].append_array(reward.instances.duplicate(true))
+	properties.merge({"contents": contents, "item_quantities": quantities, "loot_mode": "fixed", "hidden": placement.hidden, DungeonRewardSourceOrigin.KEY: origin}, true)
+	if quantities.has("gold"):
+		properties["gold_amount"] = quantities.gold
+	if not instances.is_empty():
+		properties[INSTANCES_KEY] = instances
+	return {"id": placement.id, "type": placement.entity_type, "x": cell.x, "y": cell.y, "properties": properties}
+
+
+static func stored_instances_valid(entity: Dictionary) -> bool:
+	var properties: Dictionary = entity.get("properties", {})
+	if not properties.has(INSTANCES_KEY):
+		return true
+	var stored: Variant = properties[INSTANCES_KEY]
+	if not stored is Dictionary:
+		return false
+	var quantities := DungeonMap.chest_item_quantities(entity)
+	var seen := {}
+	for id in stored:
+		if not quantities.has(id) or not stored[id] is Array or stored[id].size() != int(quantities[id]):
+			return false
+		for record in stored[id]:
+			var instance := ItemInstance.from_dict(record)
+			if instance == null or instance.item_id != id or seen.has(instance.instance_id):
+				return false
+			seen[instance.instance_id] = true
+	return true
 
 
 func roll(rng: RandomNumberGenerator, victories: int, depth: int, context: Dictionary = {}, weight_filter: Callable = Callable()) -> Array[Dictionary]:
@@ -79,6 +128,18 @@ static func materialize(reward: Dictionary, rng: RandomNumberGenerator, fallback
 	if item == null or item.category != ItemDefinition.Category.EQUIPMENT or item.stackable:
 		return resolved
 	var instances: Array[Dictionary] = []
+	if reward.has("instances"):
+		var records: Array = reward.instances
+		if records.size() != quantity:
+			return {}
+		for record in records:
+			var instance := ItemInstance.from_dict(record)
+			if instance == null or instance.item_id != item_id:
+				return {}
+			instance.instance_id = (allocate.call(item, -1) as ItemInstance).instance_id
+			instances.append(instance.to_dict())
+		resolved["instances"] = instances
+		return resolved
 	var durabilities: Array = reward.get("durabilities", [])
 	var stage: int = int(reward.get("loot_stage", -1))
 	if stage < 0:

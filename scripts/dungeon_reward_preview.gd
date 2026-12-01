@@ -39,15 +39,7 @@ func show_rewards(source: DungeonMap, draft: Dictionary = {}) -> bool:
 			_retained[cell] = entity
 	for placement: Dictionary in draft.get("placements", []):
 		var cell: Vector2i = placement.cell
-		var properties: Dictionary = placement.options.duplicate(true)
-		var contents: Array[String] = []
-		var quantities := {}
-		for reward: Dictionary in placement.rewards:
-			if reward.item_id not in contents:
-				contents.append(reward.item_id)
-			quantities[reward.item_id] = int(quantities.get(reward.item_id, 0)) + int(reward.quantity)
-		properties.merge({"contents": contents, "item_quantities": quantities, "loot_mode": "fixed", "hidden": placement.hidden}, true)
-		entities.append({"id": placement.id, "type": placement.entity_type, "x": cell.x, "y": cell.y, "properties": properties})
+		entities.append(DungeonRewardPayload.placement_entity(placement))
 		_added[cell] = placement.duplicate(true)
 	preview.entities = entities
 	set_preview_map(preview)

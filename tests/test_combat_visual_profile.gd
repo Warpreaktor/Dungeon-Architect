@@ -59,6 +59,7 @@ func _check_profile(profile: CombatVisualProfile, faces_right: bool, embedded_sl
 
 
 func _check_overrides(base: CombatVisualProfile) -> void:
+	var original_poses := base.ability_poses.duplicate()
 	var profile: CombatVisualProfile = base.duplicate() as CombatVisualProfile
 	var special := CombatVisualPoseSet.new()
 	var strike := CombatVisualPose.new()
@@ -70,7 +71,7 @@ func _check_overrides(base: CombatVisualProfile) -> void:
 	assert(profile.resolve_pose(&"wind_up", "special") == profile.wind_up)
 	assert(profile.resolve_pose(&"hurt", "special") == profile.hurt)
 	assert(profile.resolve_pose(&"strike", "unknown") == profile.strike)
-	assert(base.ability_poses.is_empty())
+	assert(base.ability_poses == original_poses)
 	var path: String = "user://combat_visual_profile_test_%d.tres" % OS.get_process_id()
 	assert(ResourceSaver.save(profile, path) == OK)
 	var restored: CombatVisualProfile = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as CombatVisualProfile

@@ -29,6 +29,8 @@ func _run() -> void:
 	assert(rig.find_children("*", "Sprite2D", true, false).size() == 24)
 	assert(player.current_animation == "idle" and player.is_playing())
 	assert(player.get_animation("idle").loop_mode == Animation.LOOP_LINEAR)
+	assert(player.has_animation("wolf_lunge"))
+	assert(player.get_animation("wolf_lunge").loop_mode == Animation.LOOP_NONE)
 	var torso := skeleton.get_node("Pelvis/Torso") as Bone2D
 	var foot := skeleton.get_node("Pelvis/NearThigh/NearShin/NearFoot") as Bone2D
 	player.seek(0.0, true)
@@ -39,6 +41,8 @@ func _run() -> void:
 	assert(foot.global_position.is_equal_approx(foot_position))
 	var texture := portrait.texture as AtlasTexture
 	assert(texture.atlas == viewport.get_texture())
+	assert(texture.region.position.x > 0.0)
+	assert(texture.region.end.x < viewport.size.x)
 	assert(texture.get_size().is_equal_approx(BattleFigureLayout.idle_texture(profile).get_size()))
 	assert((view._enemy_portrait.texture as AtlasTexture).atlas == enemy.combat_visual_profile.idle.texture)
 	view._create_impact_layer()
@@ -51,7 +55,41 @@ func _run() -> void:
 		assert(animator.figure.self_modulate.a == 0.0)
 	animator.reset()
 	assert(not animator._pose_sprite.visible and animator.figure.self_modulate.a == 1.0)
+	var target: BattleFigureAnimator = view._impact_animators["enemy"]
+	var ability_id := "volcha_wolf_lunge"
+	var event := {"type": "attack", "actor_id": "hero", "target_id": "enemy", "ability_id": ability_id, "damage": 1, "hp_damage": 1, "hp_after": 5, "hp_max": 6}
+	var choreography := BattleMeleeChoreography.new()
+	var impacts: Array[int] = []
+	var tween := view.create_tween()
+	tween.pause()
+	assert(animator.queue_melee(tween, target, event, choreography, func() -> void: impacts.append(1)))
+	tween.custom_step(choreography.windup_seconds * 0.5)
+	assert(animator.state == BattleFigureAnimator.WIND_UP)
+	assert(animator._pose_sprite.texture == viewport.get_texture())
+	assert(player.assigned_animation == "wolf_lunge" and not player.is_playing())
+	var windup_pose := profile.resolve_pose(&"wind_up", ability_id)
+	var strike_pose := profile.resolve_pose(&"strike", ability_id)
+	assert(player.current_animation_position > 0.0 and player.current_animation_position < windup_pose.rig_progress)
+	assert(animator._pose_sprite.size.is_equal_approx(strike_pose.rendered_size(animator.reference_height, Vector2(viewport.size))))
+	assert((animator._pose_sprite.position + CombatVisualPose.point_offset(windup_pose.ground_anchor, animator._pose_sprite.size, false)).is_equal_approx(animator.ground))
+	for i in range(100):
+		if animator.state == BattleFigureAnimator.STRIKE:
+			break
+		tween.custom_step(0.01)
+	assert(animator.state == BattleFigureAnimator.STRIKE and impacts.size() == 1)
+	assert(animator.current_pose == strike_pose and not strike_pose.embedded_slash)
+	assert(is_equal_approx(player.current_animation_position, strike_pose.rig_progress))
+	assert(torso.rotation > 0.4)
+	assert(target.state == BattleFigureAnimator.HURT)
+	tween.custom_step(5.0)
+	assert(animator.state == BattleFigureAnimator.IDLE and player.current_animation == "idle" and player.is_playing())
+	assert(is_zero_approx(torso.rotation))
+	assert(foot.global_position.is_equal_approx(foot_position))
+	assert(not animator._pose_sprite.visible and animator.figure.self_modulate.a == 1.0)
+	animator.set_pose(&"strike", ability_id)
+	assert(animator._pose_sprite.texture == viewport.get_texture())
 	view._clear_impact_layer()
+	assert(player.current_animation == "idle" and player.is_playing())
 	assert(portrait.modulate.a == 1.0)
 	view._set_combat_figure(portrait, profile, false)
 	assert(portrait.flip_h)

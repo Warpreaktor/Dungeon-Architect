@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/wind_up.png" id="4_wind_up"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/strike.png" id="5_strike"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/hurt.png" id="6_hurt"]
+
+[ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 
 [ext_resource type="PackedScene" path="res://scenes/varg_combat_rig.tscn" id="7_rig"]
 
@@ -46,10 +48,37 @@ effect_anchor = Vector2(0.9, 0.3)
 height_scale = 1.00000
 embedded_slash = false
 
+[sub_resource type="Resource" id="Rig_wind_up"]
+script = ExtResource("2_pose")
+texture = ExtResource("4_wind_up")
+ground_anchor = Vector2(0.5264706, 0.965)
+hit_anchor = Vector2(0.53, 0.44)
+rig_animation = &"wolf_lunge"
+rig_progress = 0.3
+
+[sub_resource type="Resource" id="Rig_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("5_strike")
+ground_anchor = Vector2(0.5264706, 0.965)
+hit_anchor = Vector2(0.63, 0.52)
+effect_anchor = Vector2(0.963, 0.47)
+contact_anchor = Vector2(0.963, 0.47)
+rig_animation = &"wolf_lunge"
+rig_progress = 0.55
+
+[sub_resource type="Resource" id="Wolf_lunge_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("Rig_wind_up")
+strike = SubResource("Rig_strike")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(450, 600)
+rig_horizontal_padding = 200.0
+ability_poses = {
+"volcha_wolf_lunge": SubResource("Wolf_lunge_poses")
+}
 faces_right = true
 idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")

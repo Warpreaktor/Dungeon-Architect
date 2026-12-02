@@ -3,6 +3,7 @@ extends CombatVisualPoseSet
 
 @export var idle_rig: PackedScene
 @export var idle_rig_canvas_size: Vector2 = Vector2.ZERO
+@export_range(0.0, 2048.0, 1.0) var rig_horizontal_padding: float = 0.0
 @export var beam_visual: BattleBeamVisual
 @export var straight_melee_advance: bool = false
 @export var faces_right: bool = true

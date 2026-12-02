@@ -49,14 +49,18 @@ static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, te
 	var rig := instance as Node2D
 	var viewport := SubViewport.new()
 	viewport.name = "CombatIdleViewport"
-	viewport.size = Vector2i(texture.region.size)
+	var rig_scale: Vector2 = texture.region.size / profile.idle_rig_canvas_size
+	var padding: int = roundi(profile.rig_horizontal_padding * rig_scale.x)
+	viewport.size = Vector2i(texture.region.size) + Vector2i(padding * 2, 0)
 	viewport.disable_3d = true
 	viewport.transparent_bg = true
 	viewport.world_2d = World2D.new()
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	portrait.add_child(viewport)
 	viewport.add_child(rig)
-	rig.scale = Vector2(viewport.size) / profile.idle_rig_canvas_size
+	rig.scale = rig_scale
+	rig.position.x = padding
+	texture.region.position.x = padding
 	texture.atlas = viewport.get_texture()
 
 

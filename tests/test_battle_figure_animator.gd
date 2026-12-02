@@ -141,6 +141,7 @@ func _check_idle(animator: BattleFigureAnimator) -> void:
 
 func _check_profile_overrides() -> void:
 	var base: CombatVisualProfile = HeroCatalog.get_hero("volcha").combat_visual_profile
+	var original_poses := base.ability_poses.duplicate()
 	var profile: CombatVisualProfile = base.duplicate() as CombatVisualProfile
 	var special := CombatVisualPoseSet.new()
 	special.strike = profile.wind_up
@@ -166,5 +167,5 @@ func _check_profile_overrides() -> void:
 	_check_pose(animator)
 	animator.reset()
 	_check_idle(animator)
-	assert(base.hurt != null and base.ability_poses.is_empty())
+	assert(base.hurt != null and base.ability_poses == original_poses)
 	figure.queue_free()

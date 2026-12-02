@@ -24,9 +24,12 @@ var _idle_self_modulate: Color
 var _idle_modulate: Color
 var _idle_scale: Vector2
 var _idle_z_index: int
+var _rig_viewport: SubViewport
+var _rig_player: AnimationPlayer
+var _rig_active: bool = false
 
 
-func _init(node: TextureRect, visual_profile: CombatVisualProfile = null) -> void:
+func _init(node: TextureRect, visual_profile: CombatVisualProfile = null, rig_viewport: SubViewport = null) -> void:
 	figure = node
 	profile = visual_profile
 	home = figure.position
@@ -37,6 +40,9 @@ func _init(node: TextureRect, visual_profile: CombatVisualProfile = null) -> voi
 	if profile == null or profile.resolve_pose(IDLE) == null:
 		profile = null
 		return
+	_rig_viewport = rig_viewport
+	if is_instance_valid(_rig_viewport) and _rig_viewport.get_child_count() > 0:
+		_rig_player = _rig_viewport.get_child(0).get_node_or_null("AnimationPlayer") as AnimationPlayer
 	current_pose = profile.resolve_pose(IDLE)
 	var idle_rect: Rect2 = BattleFigureLayout.visual_rect(figure)
 	ground = idle_rect.position + CombatVisualPose.point_offset(current_pose.ground_anchor, idle_rect.size, figure.flip_h)
@@ -54,17 +60,57 @@ func _init(node: TextureRect, visual_profile: CombatVisualProfile = null) -> voi
 	figure.move_child(_pose_sprite, 0)
 
 
+func _can_sample_rig(pose: CombatVisualPose) -> bool:
+	return pose != null and not pose.rig_animation.is_empty() and is_instance_valid(_rig_player) and _rig_player.has_animation(pose.rig_animation)
+
+
+func _resolve_pose(next_state: StringName, ability_id: String = "") -> CombatVisualPose:
+	var pose: CombatVisualPose = profile.resolve_pose(next_state, ability_id)
+	if pose != null and not pose.rig_animation.is_empty() and not _can_sample_rig(pose):
+		return profile.resolve_pose(next_state)
+	return pose
+
+
+func _pose_size(pose: CombatVisualPose) -> Vector2:
+	return pose.rendered_size(reference_height, Vector2(_rig_viewport.size) if _can_sample_rig(pose) else Vector2.ZERO)
+
+
+func _sample_rig(progress: float, animation: StringName) -> void:
+	if not is_instance_valid(_rig_player) or not _rig_player.has_animation(animation):
+		return
+	if not _rig_active or _rig_player.assigned_animation != animation:
+		_rig_player.play(animation)
+		_rig_player.pause()
+		_rig_active = true
+	_rig_player.seek(clampf(progress, 0.0, 1.0) * _rig_player.get_animation(animation).length, true)
+
+
+func _restore_rig_idle() -> void:
+	if not _rig_active:
+		return
+	_rig_active = false
+	if is_instance_valid(_rig_player) and _rig_player.has_animation(IDLE):
+		_rig_player.play(IDLE)
+		_rig_player.advance(0.0)
+
+
 func set_pose(next_state: StringName, ability_id: String = "") -> void:
 	state = next_state
 	if profile == null:
 		return
-	current_pose = profile.resolve_pose(next_state, ability_id)
+	current_pose = _resolve_pose(next_state, ability_id)
 	if current_pose == profile.resolve_pose(IDLE):
+		_restore_rig_idle()
 		_pose_sprite.hide()
 		figure.self_modulate = _idle_self_modulate
 		return
-	_pose_sprite.texture = current_pose.texture
-	_pose_sprite.size = current_pose.rendered_size(reference_height)
+	if _can_sample_rig(current_pose):
+		_sample_rig(current_pose.rig_progress, current_pose.rig_animation)
+		_pose_sprite.texture = _rig_viewport.get_texture()
+	else:
+		_restore_rig_idle()
+		_pose_sprite.texture = current_pose.texture
+	_pose_sprite.size = _pose_size(current_pose)
 	_pose_sprite.position = ground - CombatVisualPose.point_offset(current_pose.ground_anchor, _pose_sprite.size, figure.flip_h)
 	_pose_sprite.self_modulate = _idle_self_modulate
 	figure.self_modulate.a = 0.0
@@ -109,13 +155,13 @@ static func receives_hurt(event: Dictionary) -> bool:
 func pose_point_at_home(pose: CombatVisualPose, point: Vector2, scale_multiplier: float = 1.0) -> Vector2:
 	if profile == null or pose == null:
 		return home + figure.pivot_offset + (figure.size * point - figure.pivot_offset) * _idle_scale * scale_multiplier
-	var pose_size: Vector2 = pose.rendered_size(reference_height)
+	var pose_size: Vector2 = _pose_size(pose)
 	var offset: Vector2 = CombatVisualPose.point_offset(point, pose_size, figure.flip_h) - CombatVisualPose.point_offset(pose.ground_anchor, pose_size, figure.flip_h)
 	return home + ground + offset * _idle_scale * scale_multiplier
 
 
 func melee_contact(target: BattleFigureAnimator, event: Dictionary, choreography: BattleMeleeChoreography) -> Vector2:
-	var attack_pose: CombatVisualPose = profile.resolve_pose(STRIKE, str(event.get("ability_id", "")))
+	var attack_pose: CombatVisualPose = _resolve_pose(STRIKE, str(event.get("ability_id", "")))
 	var hurt_state: StringName = HURT if receives_hurt(event) else IDLE
 	var target_pose: CombatVisualPose = target.profile.resolve_pose(hurt_state) if target.profile != null else null
 	var target_anchor: Vector2 = target_pose.hit_anchor if target_pose != null else Vector2(0.5, 0.5)
@@ -135,7 +181,7 @@ func queue_melee(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		effect_advance: Callable = Callable(), effect_finish: Callable = Callable(), dodge_recoil: float = 0.0) -> bool:
 	if profile == null or choreography == null:
 		return false
-	var pose: CombatVisualPose = profile.resolve_pose(STRIKE, str(event.get("ability_id", "")))
+	var pose: CombatVisualPose = _resolve_pose(STRIKE, str(event.get("ability_id", "")))
 	if pose == null or not pose.has_contact_anchor():
 		return false
 	var contact: Vector2 = melee_contact(target, event, choreography)
@@ -254,12 +300,22 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		hold_seconds: float, recover_seconds: float, recoil_fraction: float, strike_scale: float,
 		impact: Callable, contact_seconds: float = 0.09, hit_stop: float = 0.0,
 		effect_advance: Callable = Callable(), effect_finish: Callable = Callable(), dodge_recoil: float = 0.0, lift_fraction: float = 0.0) -> void:
-	tween.tween_callback(prepare_attack.bind(target, str(event.get("ability_id", ""))))
+	var ability_id: String = str(event.get("ability_id", ""))
+	var windup_pose: CombatVisualPose = _resolve_pose(WIND_UP, ability_id) if profile != null else null
+	var strike_pose: CombatVisualPose = _resolve_pose(STRIKE, ability_id) if profile != null else null
+	var rig_motion: bool = _can_sample_rig(windup_pose) and _can_sample_rig(strike_pose) and windup_pose.rig_animation == strike_pose.rig_animation
+	tween.tween_callback(prepare_attack.bind(target, ability_id))
+	if rig_motion:
+		tween.tween_callback(_sample_rig.bind(0.0, windup_pose.rig_animation))
 	tween.tween_property(figure, "position", windup, windup_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if rig_motion:
+		tween.parallel().tween_method(_sample_rig.bind(windup_pose.rig_animation), 0.0, windup_pose.rig_progress, windup_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if lift_fraction > 0.0 and reference_height > 0.0:
 		tween.tween_method(_approach_with_lift.bind(windup, contact, reference_height * lift_fraction), 0.0, 1.0, approach_seconds).set_trans(Tween.TRANS_LINEAR)
 	else:
 		tween.tween_property(figure, "position", contact, approach_seconds).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
+	if rig_motion:
+		tween.parallel().tween_method(_sample_rig.bind(strike_pose.rig_animation), windup_pose.rig_progress, strike_pose.rig_progress, approach_seconds).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
 	tween.tween_callback(strike.bind(target, event, strike_scale))
 	tween.tween_callback(impact)
 	if hit_stop > 0.0:
@@ -277,8 +333,11 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		tween.parallel().tween_property(target.figure, "position", evade, minf(contact_seconds, hold_seconds)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	if effect_advance.is_valid():
 		tween.parallel().tween_method(effect_advance, hit_stop, hit_stop + hold_seconds, hold_seconds).set_trans(Tween.TRANS_LINEAR)
-	tween.tween_callback(set_pose.bind(IDLE, ""))
+	if not rig_motion:
+		tween.tween_callback(set_pose.bind(IDLE, ""))
 	tween.tween_property(figure, "position", home, recover_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if rig_motion:
+		tween.parallel().tween_method(_sample_rig.bind(strike_pose.rig_animation), strike_pose.rig_progress, 1.0, recover_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(figure, "scale", _idle_scale, recover_seconds)
 	tween.parallel().tween_property(target.figure, "position", target.home, recover_seconds)
 	tween.parallel().tween_property(target.figure, "modulate", target._idle_modulate, recover_seconds)
@@ -300,6 +359,6 @@ func visible_point(point: Vector2) -> Vector2:
 	if profile == null or current_pose == null:
 		local = figure.size * point
 	else:
-		var pose_size: Vector2 = current_pose.rendered_size(reference_height)
+		var pose_size: Vector2 = _pose_size(current_pose)
 		local = ground + CombatVisualPose.point_offset(point, pose_size, figure.flip_h) - CombatVisualPose.point_offset(current_pose.ground_anchor, pose_size, figure.flip_h)
 	return figure.get_transform() * local

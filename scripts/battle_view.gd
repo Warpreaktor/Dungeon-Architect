@@ -1242,7 +1242,7 @@ func _create_impact_layer() -> void:
 		_impact_originals[original] = original.modulate
 		_impact_layer.add_child(portrait)
 		_impact_portraits[actor_id] = portrait
-		_impact_animators[actor_id] = BattleFigureAnimator.new(portrait, _figure_profiles.get(original) as CombatVisualProfile)
+		_impact_animators[actor_id] = BattleFigureAnimator.new(portrait, _figure_profiles.get(original) as CombatVisualProfile, original.get_node_or_null("CombatIdleViewport") as SubViewport)
 		var turn_frame: Control = _turn_frame_overlays.get(visual_id) as Control
 		if turn_frame != null and turn_frame.visible:
 			var frame: Control = turn_frame.duplicate() as Control

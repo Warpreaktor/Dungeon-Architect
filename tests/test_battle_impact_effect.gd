@@ -35,8 +35,8 @@ func _run() -> void:
 		_check_attack(view, "hero", "enemy", {"damage": 2, "hp_damage": 2}, false, custom, 0.003)
 		_check_attack(view, "enemy", "hero", {"damage": 1, "hp_damage": 1, "block_absorbed": 2}, false, custom, 0.019)
 		_check_attack(view, "hero", "enemy", {"damage": 0, "hp_damage": 0, "dodged": true}, false, custom, 0.011)
-		_check_attack(view, "hero_2", "enemy", {"damage": 0, "hp_damage": 0, "block_absorbed": 2}, true, custom, 0.007)
-		_check_attack(view, "hero_2", "enemy", {"damage": 1, "hp_damage": 1}, true, custom, 0.017)
+		_check_attack(view, "hero_2", "enemy", {"damage": 0, "hp_damage": 0, "block_absorbed": 2}, false, custom, 0.007)
+		_check_attack(view, "hero_2", "enemy", {"damage": 1, "hp_damage": 1}, false, custom, 0.017)
 		_check_attack(view, "hero", BattleState.SUPPORT_ENEMY_ID, {"damage": 1, "hp_damage": 1}, false, custom, 0.025)
 		ability.impact_profile = original
 		assert(state.rng.state == before[0] and state.events == before[1])

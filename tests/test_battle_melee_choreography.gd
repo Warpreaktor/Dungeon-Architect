@@ -32,6 +32,8 @@ func _run() -> void:
 			_check_contact(view, enemy, varg, config, {"hp_damage": 1}, 0.037)
 			_check_contact(view, varg, other, config, {"hp_damage": 1}, 0.01)
 			_check_contact(view, enemy, legacy, config, {"hp_damage": 1}, 0.01)
+			_check_contact(view, legacy, enemy, config, {"hp_damage": 1}, 0.01)
+			_check_contact(view, legacy, enemy, config, {"hp_damage": 0, "dodged": true}, 0.01)
 			_check_contact(view, varg, enemy, config, {"hp_damage": 0, "dodged": true}, 0.025)
 			_check_contact(view, enemy, varg, config, {"hp_damage": 0, "block_absorbed": 2}, 0.015)
 			var custom: BattleMeleeChoreography = config.duplicate() as BattleMeleeChoreography

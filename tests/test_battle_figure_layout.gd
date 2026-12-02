@@ -65,20 +65,30 @@ func _run() -> void:
 					var front := view._portrait_for_id(view.current_battle_state().enemy_ids()[-1])
 					assert(front.get_parent()._depth > view._enemy_portrait.get_parent()._depth or not front.has_meta(&"combat_figure"))
 				if hero_count == 4 and enemy_count == 4:
-					assert(view._portrait_for_id("hero_2").texture == HeroCatalog.get_hero("petushan").portrait)
+					var greben: AtlasTexture = view._portrait_for_id("hero_2").texture as AtlasTexture
+					assert(greben != null and greben.atlas == HeroCatalog.get_hero("petushan").combat_visual_profile.idle.texture)
 					assert(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID).texture == view._enemy_texture(MonsterCatalog.get_monster("hunter")))
 					assert(view._portrait_for_id("enemy_3").has_meta(&"combat_figure"))
 					assert(view._turn_frame_overlays["hero"].anchor_top > 0.9)
-					assert(view._turn_frame_overlays["hero_2"].anchor_top == 0.0)
+					assert(view._turn_frame_overlays["hero_2"].anchor_top > 0.9)
 					_check_playback(view, "enemy_3", "hero")
 				view.queue_free()
 				await process_frame
+	for dimensions in [Vector2(1280, 800), Vector2(720, 480)]:
+		var greben_view := _make_view(["petushan"], ["skeleton"], dimensions)
+		await process_frame
+		await process_frame
+		_check_figures(greben_view, "petushan")
+		_check_playback(greben_view, "hero", "enemy")
+		_check_playback(greben_view, "enemy", "hero")
+		greben_view.queue_free()
+		await process_frame
 	await _check_fallen_height()
-	var legacy: BattleView = _make_view(["petushan"], ["hunter"], Vector2(1280, 800))
+	var legacy: BattleView = _make_view(["burolom"], ["hunter"], Vector2(1280, 800))
 	await process_frame
 	await process_frame
 	assert(not legacy._has_combat_figures())
-	assert(legacy._hero_portrait.texture == HeroCatalog.get_hero("petushan").portrait)
+	assert(legacy._hero_portrait.texture == HeroCatalog.get_hero("burolom").portrait)
 	assert(legacy._hero_portrait.size.x <= 160.0)
 	assert(legacy._turn_frame_overlays["hero"].anchor_top == 0.0)
 	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
@@ -134,8 +144,8 @@ func _check_teams(view: BattleView) -> void:
 			previous = slot.get_global_rect()
 
 
-func _check_figures(view: BattleView) -> void:
-	var hero_profile: CombatVisualProfile = HeroCatalog.get_hero("volcha").combat_visual_profile
+func _check_figures(view: BattleView, hero_id: String = "volcha") -> void:
+	var hero_profile: CombatVisualProfile = HeroCatalog.get_hero(hero_id).combat_visual_profile
 	var enemy_profile: CombatVisualProfile = MonsterCatalog.get_monster("skeleton").combat_visual_profile
 	var ground: Array[Vector2] = []
 	for pair in [[view._hero_portrait, hero_profile], [view._enemy_portrait, enemy_profile]]:

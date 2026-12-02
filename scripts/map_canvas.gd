@@ -17,6 +17,7 @@ signal ground_loot_tapped(container_id: String)
 signal energy_source_tapped(entity_id: String)
 
 const TILE_SIZE := 48.0
+const ZOOM_STEP := 1.12
 const MONSTER_NO_WANDER_TOOL := "monster_no_wander"
 const MONSTER_WANDER_ERASE_TOOL := "monster_wander_erase"
 const FOG_SHADER: Shader = preload("res://shaders/map_fog.gdshader")
@@ -706,6 +707,8 @@ func center_on_cell(cell: Vector2i) -> void:
 
 
 func zoom_at(screen_point: Vector2, factor: float) -> void:
+	if not is_finite(factor) or factor <= 0.0:
+		return
 	var min_play_zoom := PLAY_MIN_ZOOM
 	if game_session != null and game_session.hero != null and game_session.hero.has_vision_effect():
 		min_play_zoom = PLAY_VISION_MIN_ZOOM
@@ -1576,9 +1579,9 @@ func _preview_gui_input(event: InputEvent) -> void:
 		if not _touch_positions.is_empty():
 			return
 		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom_at(event.position, 1.12)
+			zoom_at(event.position, ZOOM_STEP)
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom_at(event.position, 1.0 / 1.12)
+			zoom_at(event.position, 1.0 / ZOOM_STEP)
 		elif event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
 			if event.pressed and not event.canceled:
 				_preview_mouse_button = event.button_index
@@ -1615,8 +1618,35 @@ func _preview_gui_input(event: InputEvent) -> void:
 		queue_redraw()
 
 
+func _can_zoom_without_interrupting_pointer() -> bool:
+	return not has_edit_stroke() and not _panning and _touch_positions.is_empty() and _preview_mouse_button == MOUSE_BUTTON_NONE
+
+
+func handle_zoom_shortcut(event: InputEvent) -> bool:
+	if not event is InputEventKey or not event.pressed or event.alt_pressed or map_data == null or mode not in ["edit", "preview"]:
+		return false
+	var factor: float = 1.0
+	if event.is_action_pressed(&"editor_zoom_in", true):
+		factor = ZOOM_STEP
+	elif event.is_action_pressed(&"editor_zoom_out", true):
+		factor = 1.0 / ZOOM_STEP
+	else:
+		return false
+	if _can_zoom_without_interrupting_pointer():
+		zoom_at(size * 0.5, factor)
+	return true
+
+
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMagnifyGesture and mode in ["edit", "preview"]:
+		if map_data != null and _can_zoom_without_interrupting_pointer() and event.device != InputEvent.DEVICE_ID_EMULATION:
+			zoom_at(event.position, event.factor)
+		accept_event()
+		return
 	if mode == "preview":
+		if handle_zoom_shortcut(event):
+			accept_event()
+			return
 		_preview_gui_input(event)
 		return
 	if _trap_playback != null:
@@ -1628,10 +1658,10 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		_update_hover(event.position)
 		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom_at(event.position, 1.12)
+			zoom_at(event.position, ZOOM_STEP)
 			accept_event()
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom_at(event.position, 1.0 / 1.12)
+			zoom_at(event.position, 1.0 / ZOOM_STEP)
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_MIDDLE:
 			_panning = event.pressed if mode == "edit" else false

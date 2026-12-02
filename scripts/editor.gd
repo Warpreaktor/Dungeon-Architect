@@ -4370,6 +4370,11 @@ func _input(event: InputEvent) -> void:
 			if event.echo:
 				get_viewport().set_input_as_handled()
 				return
+	if not is_play_mode and not standalone_game and is_instance_valid(_canvas) and _canvas.is_visible_in_tree() and event is InputEventKey:
+		var focused := get_viewport().gui_get_focus_owner()
+		if not (focused is LineEdit or focused is TextEdit) and _canvas.handle_zoom_shortcut(event):
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if is_play_mode:
 			if _map_screen.visible:

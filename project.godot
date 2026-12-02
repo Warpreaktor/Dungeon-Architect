@@ -40,6 +40,17 @@ enabled=PackedStringArray("res://addons/dungeon_tests/plugin.cfg")
 
 theme/default_font_size=15
 
+[input]
+
+editor_zoom_in={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"ctrl_pressed":true,"keycode":43), Object(InputEventKey,"ctrl_pressed":true,"keycode":61), Object(InputEventKey,"ctrl_pressed":true,"keycode":4194437), Object(InputEventKey,"meta_pressed":true,"keycode":43), Object(InputEventKey,"meta_pressed":true,"keycode":61), Object(InputEventKey,"meta_pressed":true,"keycode":4194437)]
+}
+editor_zoom_out={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"ctrl_pressed":true,"keycode":45), Object(InputEventKey,"ctrl_pressed":true,"keycode":4194435), Object(InputEventKey,"meta_pressed":true,"keycode":45), Object(InputEventKey,"meta_pressed":true,"keycode":4194435)]
+}
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

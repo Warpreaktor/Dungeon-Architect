@@ -10,12 +10,13 @@ func _run() -> void:
 		for viewport_size in [Vector2(1280, 800), Vector2(720, 480)]:
 			var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
 			var companion := HeroState.new(HeroCatalog.get_hero("petushan"))
+			var mole := HeroState.new(HeroCatalog.get_hero("burolom"))
 			var monsters: Array[MonsterDefinition] = [MonsterCatalog.get_monster(enemy_id), MonsterCatalog.get_monster(enemy_id)]
 			var view: BattleView = load("res://scenes/battle_view.tscn").instantiate()
 			root.add_child(view)
 			view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 			view.size = viewport_size
-			view.begin(CombatSession.for_encounter(monsters, hero, 125, [hero, companion]), hero)
+			view.begin(CombatSession.for_encounter(monsters, hero, 125, [hero, companion, mole]), hero)
 			view._is_playing_back = true
 			await process_frame
 			await process_frame
@@ -24,6 +25,7 @@ func _run() -> void:
 			var enemy: BattleFigureAnimator = view._impact_animators["enemy"]
 			var other: BattleFigureAnimator = view._impact_animators[BattleState.SUPPORT_ENEMY_ID]
 			var legacy: BattleFigureAnimator = view._impact_animators["hero_2"]
+			var burolom: BattleFigureAnimator = view._impact_animators["hero_3"]
 			var config: BattleMeleeChoreography = view.melee_choreography
 			var state: BattleState = view.current_battle_state()
 			var before: Array = [state.rng.state, state.events.duplicate(true), state.get_hero().health, state.get_enemy().health]
@@ -34,6 +36,9 @@ func _run() -> void:
 			_check_contact(view, enemy, legacy, config, {"hp_damage": 1}, 0.01)
 			_check_contact(view, legacy, enemy, config, {"hp_damage": 1}, 0.01)
 			_check_contact(view, legacy, enemy, config, {"hp_damage": 0, "dodged": true}, 0.01)
+			_check_contact(view, burolom, enemy, config, {"hp_damage": 1}, 0.01)
+			_check_contact(view, burolom, enemy, config, {"hp_damage": 0, "dodged": true}, 0.01)
+			_check_contact(view, enemy, burolom, config, {"hp_damage": 1}, 0.01)
 			_check_contact(view, varg, enemy, config, {"hp_damage": 0, "dodged": true}, 0.025)
 			_check_contact(view, enemy, varg, config, {"hp_damage": 0, "block_absorbed": 2}, 0.015)
 			var custom: BattleMeleeChoreography = config.duplicate() as BattleMeleeChoreography
@@ -43,8 +48,9 @@ func _run() -> void:
 			custom.max_approach_seconds = 0.09
 			_check_contact(view, varg, enemy, custom, {"hp_damage": 1}, 0.001)
 			_check_integration(view, varg, enemy, custom)
+			_check_ability_strikes(view, burolom, enemy, "hero_3", "enemy", ["burolom_control_pass", "burolom_notch", "burolom_strata_break"])
 			if enemy_id == "fallen_hero":
-				_check_fallen_strike(view, enemy, varg)
+				_check_ability_strikes(view, enemy, varg, "enemy", "hero", ["fallen_hero_dead_strike", "fallen_hero_rotten_bite"])
 			assert(state.rng.state == before[0] and state.events == before[1])
 			assert(state.get_hero().health == before[2] and state.get_enemy().health == before[3])
 			assert(view._sequence_slots.get_global_rect() == hud)
@@ -52,7 +58,8 @@ func _run() -> void:
 			assert(view._impact_layer == null and view._impact_animators.is_empty())
 			view.queue_free()
 			await process_frame
-	_check_mirrored()
+	_check_mirrored("volcha")
+	_check_mirrored("burolom")
 	await process_frame
 	print("Melee choreography contact and timing passed")
 	quit()
@@ -137,8 +144,8 @@ func _check_integration(view: BattleView, actor: BattleFigureAnimator, target: B
 	assert(actor.state == BattleFigureAnimator.IDLE)
 
 
-func _check_mirrored() -> void:
-	var profile: CombatVisualProfile = HeroCatalog.get_hero("volcha").combat_visual_profile
+func _check_mirrored(hero_id: String) -> void:
+	var profile: CombatVisualProfile = HeroCatalog.get_hero(hero_id).combat_visual_profile
 	var figure := TextureRect.new()
 	figure.texture = BattleFigureLayout.idle_texture(profile)
 	figure.set_meta(&"combat_figure", true)
@@ -156,9 +163,10 @@ func _check_mirrored() -> void:
 	figure.queue_free()
 
 
-func _check_fallen_strike(view: BattleView, actor: BattleFigureAnimator, target: BattleFigureAnimator) -> void:
-	for ability_id in ["fallen_hero_dead_strike", "fallen_hero_rotten_bite"]:
-		var event: Dictionary = {"type": "attack", "actor_id": "enemy", "target_id": "hero", "ability_id": ability_id, "damage": 2, "hp_damage": 2}
+func _check_ability_strikes(view: BattleView, actor: BattleFigureAnimator, target: BattleFigureAnimator,
+		actor_id: String, target_id: String, ability_ids: Array[String]) -> void:
+	for ability_id in ability_ids:
+		var event: Dictionary = {"type": "attack", "actor_id": actor_id, "target_id": target_id, "ability_id": ability_id, "damage": 2, "hp_damage": 2}
 		view._playback = view.create_tween()
 		view._playback.pause()
 		view._queue_single_attack(event)

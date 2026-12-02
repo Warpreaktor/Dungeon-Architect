@@ -6,14 +6,15 @@ func _initialize() -> void:
 	var monster: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
 	assert(hero.portrait != null and monster.portrait != null)
 	_check_profile(hero.combat_visual_profile, true)
-	var greben: HeroDefinition = HeroCatalog.get_hero("petushan")
-	_check_profile(greben.combat_visual_profile, true)
-	assert(greben.combat_visual_profile.strike.has_contact_anchor())
-	var textures: Array[Texture2D] = []
-	for state in [&"idle", &"wind_up", &"strike", &"hurt"]:
-		var texture: Texture2D = CombatVisualProfile.texture_for(greben.combat_visual_profile, greben.portrait, state)
-		assert(texture != greben.portrait and not textures.has(texture))
-		textures.append(texture)
+	for hero_id in ["petushan", "burolom"]:
+		var definition: HeroDefinition = HeroCatalog.get_hero(hero_id)
+		_check_profile(definition.combat_visual_profile, true)
+		assert(definition.combat_visual_profile.strike.has_contact_anchor())
+		var textures: Array[Texture2D] = []
+		for state in [&"idle", &"wind_up", &"strike", &"hurt"]:
+			var texture: Texture2D = CombatVisualProfile.texture_for(definition.combat_visual_profile, definition.portrait, state)
+			assert(texture != definition.portrait and not textures.has(texture))
+			textures.append(texture)
 	_check_profile(monster.combat_visual_profile, false)
 	_check_profile(MonsterCatalog.get_monster("fallen_hero").combat_visual_profile, false)
 	for hero_id in HeroCatalog.list_ids():

@@ -71,24 +71,30 @@ func _run() -> void:
 					assert(view._portrait_for_id("enemy_3").has_meta(&"combat_figure"))
 					assert(view._turn_frame_overlays["hero"].anchor_top > 0.9)
 					assert(view._turn_frame_overlays["hero_2"].anchor_top > 0.9)
+					var mole: AtlasTexture = view._portrait_for_id("hero_3").texture as AtlasTexture
+					assert(mole != null and mole.atlas == HeroCatalog.get_hero("burolom").combat_visual_profile.idle.texture)
+					assert(view._turn_frame_overlays["hero_3"].anchor_top > 0.9)
+					_check_playback(view, "hero_3", "enemy_3")
+					_check_playback(view, "enemy_3", "hero_3")
 					_check_playback(view, "enemy_3", "hero")
 				view.queue_free()
 				await process_frame
-	for dimensions in [Vector2(1280, 800), Vector2(720, 480)]:
-		var greben_view := _make_view(["petushan"], ["skeleton"], dimensions)
-		await process_frame
-		await process_frame
-		_check_figures(greben_view, "petushan")
-		_check_playback(greben_view, "hero", "enemy")
-		_check_playback(greben_view, "enemy", "hero")
-		greben_view.queue_free()
-		await process_frame
+	for hero_id in ["petushan", "burolom"]:
+		for dimensions in [Vector2(1280, 800), Vector2(720, 480)]:
+			var hero_view := _make_view([hero_id], ["skeleton"], dimensions)
+			await process_frame
+			await process_frame
+			_check_figures(hero_view, hero_id)
+			_check_playback(hero_view, "hero", "enemy")
+			_check_playback(hero_view, "enemy", "hero")
+			hero_view.queue_free()
+			await process_frame
 	await _check_fallen_height()
-	var legacy: BattleView = _make_view(["burolom"], ["hunter"], Vector2(1280, 800))
+	var legacy: BattleView = _make_view(["luma"], ["hunter"], Vector2(1280, 800))
 	await process_frame
 	await process_frame
 	assert(not legacy._has_combat_figures())
-	assert(legacy._hero_portrait.texture == HeroCatalog.get_hero("burolom").portrait)
+	assert(legacy._hero_portrait.texture == HeroCatalog.get_hero("luma").portrait)
 	assert(legacy._hero_portrait.size.x <= 160.0)
 	assert(legacy._turn_frame_overlays["hero"].anchor_top == 0.0)
 	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))

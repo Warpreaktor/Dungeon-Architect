@@ -876,10 +876,6 @@ func _create_dialogs() -> void:
 	_settings_tabs.add_child(_test_hero_panel)
 	_test_hero_panel.select_party(_test_party_ids)
 	_test_hero_panel.party_selected.connect(_on_test_party_selected)
-	_party_rules_panel = EditorPartyRulesPanel.new()
-	_party_rules_panel.name = "Состав отряда"
-	_settings_tabs.add_child(_party_rules_panel)
-	_party_rules_panel.rules_applied.connect(_on_party_rules_applied)
 	if DeveloperMode.is_available() and not standalone_game:
 		_developer_inventory = DeveloperInventoryDialog.new()
 		_developer_inventory.name = "DeveloperInventory"
@@ -1003,14 +999,22 @@ func _create_dialogs() -> void:
 	campaign_form.add_child(_campaign_name_input)
 
 	_campaign_tab = ScrollContainer.new()
-	_campaign_tab.name = "Управление кампанией"
+	_campaign_tab.name = "Кампания"
 	_campaign_tab.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_campaign_tab.follow_focus = true
 	_settings_tabs.add_child(_campaign_tab)
 	var campaign_content := VBoxContainer.new()
 	campaign_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	campaign_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	campaign_content.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	campaign_content.add_theme_constant_override("separation", 12)
 	_campaign_tab.add_child(campaign_content)
+	campaign_content.add_child(_label("Состав отряда на текущей карте", 15, Color("#d5e0e7")))
+	_party_rules_panel = EditorPartyRulesPanel.new()
+	_party_rules_panel.name = "PartyRules"
+	campaign_content.add_child(_party_rules_panel)
+	_party_rules_panel.rules_applied.connect(_on_party_rules_applied)
+	campaign_content.add_child(HSeparator.new())
+	campaign_content.add_child(_label("Управление кампанией", 15, Color("#d5e0e7")))
 	_campaign_empty = VBoxContainer.new()
 	campaign_content.add_child(_campaign_empty)
 	_campaign_status = _label("", 15, Color("#d5e0e7"))

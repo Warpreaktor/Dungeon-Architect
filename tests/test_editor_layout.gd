@@ -94,10 +94,9 @@ func _run() -> void:
 
 	var settings_dialog := editor.get_node("MapSettingsDialog") as AcceptDialog
 	var tabs := settings_dialog.get_node("SettingsTabs") as TabContainer
-	assert(tabs.get_tab_count() == 5)
-	assert(tabs.get_tab_title(3) == "Управление кампанией")
-	assert(tabs.get_tab_title(4) == "Читы")
-	assert(tabs.get_tab_title(2) == "Состав отряда")
+	assert(tabs.get_tab_count() == 4)
+	assert(tabs.get_tab_title(2) == "Кампания")
+	assert(tabs.get_tab_title(3) == "Читы")
 	assert(tabs.get_tab_title(1) == "Тестирование")
 	var test_panel: EditorTestHeroPanel = tabs.get_node("Тестирование") as EditorTestHeroPanel
 	assert(test_panel != null and test_panel._tiles.size() == HeroCatalog.list_ids().size())
@@ -144,7 +143,7 @@ func _run() -> void:
 	assert(size_label.text.begins_with("%d × %d" % [current_map.width, current_map.height]))
 	settings_menu.pressed.emit()
 	assert(settings_dialog.visible and tabs.current_tab == 0)
-	tabs.current_tab = 4
+	tabs.current_tab = 3
 	var console_check := editor.get("_console_check") as CheckBox
 	var was_open: bool = editor.get("_log_open")
 	console_check.button_pressed = not was_open
@@ -177,7 +176,7 @@ func _run() -> void:
 	assert(current_map.map_id == old_id)
 	assert(not bool(editor.get("is_dirty")))
 	assert(FileAccess.file_exists(storage.directory.path_join(old_id + ".json")))
-	var party_panel: EditorPartyRulesPanel = tabs.get_node("Состав отряда") as EditorPartyRulesPanel
+	var party_panel: EditorPartyRulesPanel = editor.get("_party_rules_panel") as EditorPartyRulesPanel
 	party_panel.show_rules(current_map.metadata)
 	for id in party_panel._selectors:
 		party_panel._selectors[id].select(EditorPartyRulesPanel.Access.REQUIRED if id == HeroCatalog.DEFAULT_HERO_ID else EditorPartyRulesPanel.Access.BLOCKED)

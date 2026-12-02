@@ -60,7 +60,7 @@ func _run() -> void:
 	editor.call("_set_map", first)
 	(editor.get("_settings_menu") as Button).pressed.emit()
 	var tabs := editor.get("_settings_tabs") as TabContainer
-	tabs.current_tab = 3
+	tabs.current_tab = tabs.get_tab_idx_from_control(editor.get("_campaign_tab"))
 	assert((editor.get("_settings_dialog") as AcceptDialog).visible)
 	assert((editor.get("_campaign_manager") as Control).is_visible_in_tree())
 	var name_input: LineEdit = editor.get("_campaign_title_input")

@@ -102,7 +102,8 @@ func _run() -> void:
 	else:
 		DirAccess.remove_absolute(settings_path)
 	(editor.get("_settings_menu") as Button).pressed.emit()
-	(editor.get("_settings_tabs") as TabContainer).current_tab = 3
+	var tabs: TabContainer = editor.get("_settings_tabs")
+	tabs.current_tab = tabs.get_tab_idx_from_control(editor.get("_campaign_tab"))
 	assert(not dialog.visible)
 	(editor.get("_campaign_assemble") as Button).pressed.emit()
 	assert(dialog.visible)

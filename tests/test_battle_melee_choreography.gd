@@ -101,10 +101,14 @@ func _check_contact(view: BattleView, actor: BattleFigureAnimator, target: Battl
 	tween.custom_step(config.windup_seconds * 0.5)
 	assert(actor.figure.position.distance_to(expected_windup) < 0.1)
 	var destination: Vector2 = actor.melee_contact(target, event, config)
+	if actor.profile.straight_melee_advance:
+		assert(is_equal_approx(destination.y, actor.home.y))
 	var duration: float = config.approach_duration(expected_windup.distance_to(destination), actor.reference_height)
 	tween.custom_step(duration * 0.5)
 	assert(actor.state == BattleFigureAnimator.WIND_UP and impacts.is_empty())
 	assert(actor.figure.position.distance_to(expected_windup) < expected_windup.distance_to(destination) * 0.25)
+	if actor.profile.straight_melee_advance:
+		assert(absf(actor.figure.position.y - actor.home.y) < 0.1)
 	for index in range(1000):
 		if not impacts.is_empty():
 			break

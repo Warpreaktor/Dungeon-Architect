@@ -122,6 +122,8 @@ func melee_contact(target: BattleFigureAnimator, event: Dictionary, choreography
 	var target_point: Vector2 = target.pose_point_at_home(target_pose, target_anchor)
 	var weapon_point: Vector2 = pose_point_at_home(attack_pose, attack_pose.contact_anchor, choreography.strike_scale)
 	var destination: Vector2 = home + target_point - weapon_point
+	if profile != null and profile.straight_melee_advance:
+		destination.y = home.y
 	if BattleImpactProfile.is_miss(event):
 		var direction: float = signf(target.home.x - home.x)
 		destination.x -= direction * reference_height * choreography.dodge_gap_fraction
@@ -140,9 +142,10 @@ func queue_melee(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	var direction: float = signf(target.home.x - home.x)
 	var windup: Vector2 = home - Vector2(direction * reference_height * choreography.windup_fraction, 0.0)
 	var approach: float = choreography.approach_duration(windup.distance_to(contact), reference_height)
+	var lift_fraction: float = 0.0 if profile != null and profile.straight_melee_advance else choreography.approach_lift_fraction
 	queue_attack(tween, target, event, contact, windup, choreography.windup_seconds,
 		approach, choreography.contact_seconds + choreography.hold_seconds, choreography.recover_seconds,
-		choreography.hurt_recoil_fraction, choreography.strike_scale, impact, choreography.contact_seconds, hit_stop, effect_advance, effect_finish, dodge_recoil, choreography.approach_lift_fraction)
+		choreography.hurt_recoil_fraction, choreography.strike_scale, impact, choreography.contact_seconds, hit_stop, effect_advance, effect_finish, dodge_recoil, lift_fraction)
 	return true
 
 

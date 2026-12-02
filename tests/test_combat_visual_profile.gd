@@ -10,6 +10,7 @@ func _initialize() -> void:
 		var definition: HeroDefinition = HeroCatalog.get_hero(hero_id)
 		_check_profile(definition.combat_visual_profile, true)
 		assert(definition.combat_visual_profile.strike.has_contact_anchor())
+		assert(definition.combat_visual_profile.straight_melee_advance)
 		var textures: Array[Texture2D] = []
 		for state in [&"idle", &"wind_up", &"strike", &"hurt"]:
 			var texture: Texture2D = CombatVisualProfile.texture_for(definition.combat_visual_profile, definition.portrait, state)

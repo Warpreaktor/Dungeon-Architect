@@ -17,6 +17,9 @@ var reference_height: float
 var visual_lift: float = 0.0
 var _pose_sprite: TextureRect
 var _beam: Sprite2D
+var _beam_motion: BattleBeamVisual.Motion
+var _beam_origin: Vector2
+var _beam_destination: Vector2
 var _idle_self_modulate: Color
 var _idle_modulate: Color
 var _idle_scale: Vector2
@@ -163,10 +166,18 @@ func _start_beam(target: BattleFigureAnimator, event: Dictionary, config: Battle
 	_beam.name = "CombatBeam"
 	_beam.texture = config.texture
 	_beam.centered = false
-	_beam.offset = Vector2(0.0, -config.texture.get_height() * 0.5)
+	_beam_motion = config.motion
+	_beam_origin = source
+	_beam_destination = end
 	_beam.position = source
 	_beam.rotation = delta.angle()
-	_beam.scale = Vector2(maxf(delta.length(), 1.0) / config.texture.get_width(), reference_height * config.height_fraction / config.texture.get_height())
+	var scale_y: float = reference_height * config.height_fraction / config.texture.get_height()
+	if _beam_motion == BattleBeamVisual.Motion.PROJECTILE:
+		_beam.offset = -config.texture.get_size() * config.projectile_anchor.clamp(Vector2.ZERO, Vector2.ONE)
+		_beam.scale = Vector2.ONE * scale_y
+	else:
+		_beam.offset = Vector2(0.0, -config.texture.get_height() * 0.5)
+		_beam.scale = Vector2(maxf(delta.length(), 1.0) / config.texture.get_width(), scale_y)
 	_beam.set_meta(&"full_scale", _beam.scale)
 	_beam.z_index = 3
 	figure.get_parent().add_child(_beam)
@@ -176,9 +187,17 @@ func _start_beam(target: BattleFigureAnimator, event: Dictionary, config: Battle
 func _advance_beam(progress: float) -> void:
 	if not is_instance_valid(_beam):
 		return
-	var full_scale: Vector2 = _beam.get_meta(&"full_scale")
-	_beam.scale.x = full_scale.x * maxf(progress, 0.001)
+	if _beam_motion == BattleBeamVisual.Motion.PROJECTILE:
+		_beam.position = _beam_origin.lerp(_beam_destination, progress)
+	else:
+		var full_scale: Vector2 = _beam.get_meta(&"full_scale")
+		_beam.scale.x = full_scale.x * maxf(progress, 0.001)
 	_beam.modulate.a = minf(1.0, progress * 5.0)
+
+
+func _finish_projectile_flight() -> void:
+	if is_instance_valid(_beam) and _beam_motion == BattleBeamVisual.Motion.PROJECTILE:
+		_beam.hide()
 
 
 func _fade_beam(progress: float) -> void:
@@ -189,7 +208,7 @@ func _fade_beam(progress: float) -> void:
 func queue_beam(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		choreography: BattleMeleeChoreography, impact: Callable, hit_stop: float,
 		effect_advance: Callable, effect_finish: Callable, dodge_recoil: float) -> bool:
-	if profile == null or profile.beam_visual == null or profile.beam_visual.texture == null or choreography == null:
+	if profile == null or profile.beam_visual == null or not profile.beam_visual.applies_to(AbilityCatalog.get_ability(str(event.get("ability_id", "")))) or choreography == null:
 		return false
 	var config: BattleBeamVisual = profile.beam_visual
 	var ability_id: String = str(event.get("ability_id", ""))
@@ -197,9 +216,14 @@ func queue_beam(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	tween.tween_callback(prepare_attack.bind(target, ability_id))
 	tween.tween_interval(choreography.windup_seconds)
 	tween.tween_callback(_start_beam.bind(target, event, config))
-	tween.tween_method(_advance_beam, 0.0, 1.0, config.travel_seconds).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	var travel := tween.tween_method(_advance_beam, 0.0, 1.0, config.travel_seconds)
+	if config.motion == BattleBeamVisual.Motion.PROJECTILE:
+		travel.set_trans(Tween.TRANS_LINEAR)
+	else:
+		travel.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(strike.bind(target, event, 1.0))
 	tween.tween_callback(impact)
+	tween.tween_callback(_finish_projectile_flight)
 	if hit_stop > 0.0:
 		tween.tween_method(effect_advance, 0.0, hit_stop, hit_stop).set_trans(Tween.TRANS_LINEAR)
 	var hold: float = choreography.contact_seconds + choreography.hold_seconds

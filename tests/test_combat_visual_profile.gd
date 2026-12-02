@@ -15,6 +15,10 @@ func _initialize() -> void:
 			var texture: Texture2D = CombatVisualProfile.texture_for(definition.combat_visual_profile, definition.portrait, state)
 			assert(texture != definition.portrait and not textures.has(texture))
 			textures.append(texture)
+	var luma := HeroCatalog.get_hero("luma").combat_visual_profile
+	_check_profile(luma, true, false)
+	assert(luma.beam_visual.motion == BattleBeamVisual.Motion.PROJECTILE)
+	assert(luma.beam_visual.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
 	_check_profile(monster.combat_visual_profile, false)
 	_check_profile(MonsterCatalog.get_monster("fallen_hero").combat_visual_profile, false)
 	for hero_id in HeroCatalog.list_ids():
@@ -34,7 +38,7 @@ func _initialize() -> void:
 	quit()
 
 
-func _check_profile(profile: CombatVisualProfile, faces_right: bool) -> void:
+func _check_profile(profile: CombatVisualProfile, faces_right: bool, embedded_slash: bool = true) -> void:
 	assert(profile != null and profile.faces_right == faces_right)
 	assert(not profile.should_flip(faces_right) and profile.should_flip(not faces_right))
 	for state in [&"idle", &"wind_up", &"strike", &"hurt"]:
@@ -42,7 +46,7 @@ func _check_profile(profile: CombatVisualProfile, faces_right: bool) -> void:
 		assert(pose != null and pose.texture != null)
 		assert(pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
 		assert(pose.texture.get_width() <= 1024 and pose.texture.get_height() <= 1024)
-		assert(pose.embedded_slash == (state == &"strike"))
+		assert(pose.embedded_slash == (embedded_slash and state == &"strike"))
 		var size: Vector2 = pose.rendered_size(400.0 * profile.display_scale)
 		assert(size.x > 0.0 and size.y > 0.0)
 		for point in [pose.ground_anchor, pose.hit_anchor, pose.effect_anchor]:

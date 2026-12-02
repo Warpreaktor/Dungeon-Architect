@@ -1389,10 +1389,10 @@ func _queue_single_attack(event: Dictionary) -> void:
 	var ability: AbilityDefinition = AbilityCatalog.get_ability(str(event.get("ability_id", "")))
 	var config: BattleImpactProfile = ability.impact_profile if ability != null and ability.impact_profile != null else impact_profile
 	var beam: BattleBeamVisual = animator.profile.beam_visual if animator.profile != null else null
-	if beam != null and beam.texture != null and beam.impact_profile != null:
+	if beam != null and beam.applies_to(ability) and beam.impact_profile != null:
 		config = beam.impact_profile
 	_playback.tween_callback(_begin_environment_windup.bind(event, config))
-	if beam != null and beam.texture != null:
+	if beam != null and beam.applies_to(ability):
 		var beam_pause: float = config.contact_pause(event) if config != null else 0.0
 		var beam_dodge: float = config.dodge_recoil_fraction if config != null else 0.0
 		if animator.queue_beam(_playback, target_animator, event, melee_choreography, _begin_attack_impact.bind(event, config, false), beam_pause, _advance_attack_impact, _end_attack_impact, beam_dodge):
@@ -1715,7 +1715,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 			ground = _impact_layer.get_global_transform() * target_animator.visible_point(pose.ground_anchor if pose != null else Vector2(0.5, 0.75))
 		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
 		var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
-		var magical := (ability != null and ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC) or (actor != null and actor.profile != null and actor.profile.beam_visual != null)
+		var magical := (ability != null and ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC) or (actor != null and actor.profile != null and actor.profile.beam_visual != null and actor.profile.beam_visual.applies_to(ability))
 		_environment.contact_reaction(event, visual_profile, contact, ground, magical)
 	if not BattleImpactProfile.is_miss(event):
 		if hp_damage > 0:

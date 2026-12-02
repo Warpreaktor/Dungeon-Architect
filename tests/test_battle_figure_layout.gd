@@ -74,12 +74,15 @@ func _run() -> void:
 					var mole: AtlasTexture = view._portrait_for_id("hero_3").texture as AtlasTexture
 					assert(mole != null and mole.atlas == HeroCatalog.get_hero("burolom").combat_visual_profile.idle.texture)
 					assert(view._turn_frame_overlays["hero_3"].anchor_top > 0.9)
+					var luma: AtlasTexture = view._portrait_for_id("hero_4").texture as AtlasTexture
+					assert(luma != null and luma.atlas == HeroCatalog.get_hero("luma").combat_visual_profile.idle.texture)
+					assert(view._turn_frame_overlays["hero_4"].anchor_top > 0.9)
 					_check_playback(view, "hero_3", "enemy_3")
 					_check_playback(view, "enemy_3", "hero_3")
 					_check_playback(view, "enemy_3", "hero")
 				view.queue_free()
 				await process_frame
-	for hero_id in ["petushan", "burolom"]:
+	for hero_id in ["petushan", "burolom", "luma"]:
 		for dimensions in [Vector2(1280, 800), Vector2(720, 480)]:
 			var hero_view := _make_view([hero_id], ["skeleton"], dimensions)
 			await process_frame
@@ -93,10 +96,10 @@ func _run() -> void:
 	var legacy: BattleView = _make_view(["luma"], ["hunter"], Vector2(1280, 800))
 	await process_frame
 	await process_frame
-	assert(not legacy._has_combat_figures())
-	assert(legacy._hero_portrait.texture == HeroCatalog.get_hero("luma").portrait)
-	assert(legacy._hero_portrait.size.x <= 160.0)
-	assert(legacy._turn_frame_overlays["hero"].anchor_top == 0.0)
+	assert(legacy._has_combat_figures())
+	assert((legacy._hero_portrait.texture as AtlasTexture).atlas == HeroCatalog.get_hero("luma").combat_visual_profile.idle.texture)
+	assert(legacy._enemy_portrait.texture == legacy._enemy_texture(MonsterCatalog.get_monster("hunter")))
+	assert(legacy._turn_frame_overlays["hero"].anchor_top > 0.9)
 	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
 	hero.agility = 100
 	legacy.begin(CombatSession.new(MonsterCatalog.get_monster("skeleton"), hero), hero)

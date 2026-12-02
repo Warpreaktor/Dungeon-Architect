@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
+[ext_resource type="Script" path="res://scripts/battle_beam_visual.gd" id="3_beam"]
+[ext_resource type="Script" path="res://scripts/battle_impact_profile.gd" id="4_impact"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/luma/idle.png" id="idle"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/luma/wind_up.png" id="wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/luma/strike.png" id="strike"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/luma/hurt.png" id="hurt"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/luma/projectile.png" id="projectile"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/battle_block.wav" id="block"]
+
+[sub_resource type="Resource" id="Pose_idle"]
+script = ExtResource("2_pose")
+texture = ExtResource("idle")
+ground_anchor = Vector2(0.526, 0.9932)
+hit_anchor = Vector2(0.5092, 0.3809)
+effect_anchor = Vector2(0.906, 0.3955)
+
+[sub_resource type="Resource" id="Pose_wind_up"]
+script = ExtResource("2_pose")
+texture = ExtResource("wind_up")
+ground_anchor = Vector2(0.4498, 0.9843)
+hit_anchor = Vector2(0.4173, 0.3917)
+effect_anchor = Vector2(0.6491, 0.1772)
+height_scale = 0.9922
+
+[sub_resource type="Resource" id="Pose_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("strike")
+ground_anchor = Vector2(0.5169, 0.9862)
+hit_anchor = Vector2(0.5125, 0.3802)
+effect_anchor = Vector2(0.8265, 0.2112)
+height_scale = 0.9941
+
+[sub_resource type="Resource" id="Pose_hurt"]
+script = ExtResource("2_pose")
+texture = ExtResource("hurt")
+ground_anchor = Vector2(0.5564, 0.9912)
+hit_anchor = Vector2(0.5966, 0.4414)
+effect_anchor = Vector2(0.5787, 0.4395)
+
+[sub_resource type="Resource" id="Impact_light"]
+script = ExtResource("4_impact")
+slash_enabled = false
+hit_color = Color(1, 0.78, 0.27, 1)
+critical_color = Color(1, 0.96, 0.65, 1)
+block_sound = ExtResource("block")
+
+[sub_resource type="Resource" id="Projectile"]
+script = ExtResource("3_beam")
+motion = 1
+magic_only = true
+projectile_anchor = Vector2(0.8947, 0.4705)
+texture = ExtResource("projectile")
+travel_seconds = 0.3
+height_fraction = 0.22
+impact_profile = SubResource("Impact_light")
+
+[resource]
+script = ExtResource("1_profile")
+faces_right = true
+idle = SubResource("Pose_idle")
+wind_up = SubResource("Pose_wind_up")
+strike = SubResource("Pose_strike")
+hurt = SubResource("Pose_hurt")
+beam_visual = SubResource("Projectile")

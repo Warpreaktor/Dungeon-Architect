@@ -515,6 +515,7 @@ func _set_combat_figure(portrait: TextureRect, profile: CombatVisualProfile, fac
 	_figure_profiles.erase(portrait)
 	portrait.remove_meta(&"combat_figure")
 	var texture: AtlasTexture = BattleFigureLayout.idle_texture(profile)
+	BattleFigureLayout.set_idle_rig(portrait, profile, texture)
 	if texture != null:
 		portrait.texture = texture
 		portrait.flip_h = profile.should_flip(faces_right)

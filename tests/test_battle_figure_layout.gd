@@ -161,7 +161,12 @@ func _check_figures(view: BattleView, hero_id: String = "volcha") -> void:
 		var portrait: TextureRect = pair[0]
 		var profile: CombatVisualProfile = pair[1]
 		var texture: AtlasTexture = portrait.texture as AtlasTexture
-		assert(texture != null and texture.atlas == profile.idle.texture)
+		assert(texture != null)
+		if profile.idle_rig != null:
+			var viewport := portrait.get_node("CombatIdleViewport") as SubViewport
+			assert(texture.atlas == viewport.get_texture())
+		else:
+			assert(texture.atlas == profile.idle.texture)
 		assert(not portrait.flip_h)
 		var rect: Rect2 = BattleFigureLayout.visual_rect(portrait)
 		assert(Rect2(Vector2.ZERO, portrait.size).grow(1.0).encloses(rect))

@@ -33,6 +33,33 @@ static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
 	return texture
 
 
+static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, texture: AtlasTexture) -> void:
+	var previous := portrait.get_node_or_null("CombatIdleViewport")
+	if previous != null:
+		portrait.remove_child(previous)
+		previous.queue_free()
+	if texture == null or profile == null or profile.idle_rig == null:
+		return
+	if profile.idle_rig_canvas_size.x <= 0.0 or profile.idle_rig_canvas_size.y <= 0.0:
+		return
+	var instance := profile.idle_rig.instantiate()
+	if not instance is Node2D:
+		instance.free()
+		return
+	var rig := instance as Node2D
+	var viewport := SubViewport.new()
+	viewport.name = "CombatIdleViewport"
+	viewport.size = Vector2i(texture.region.size)
+	viewport.disable_3d = true
+	viewport.transparent_bg = true
+	viewport.world_2d = World2D.new()
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	portrait.add_child(viewport)
+	viewport.add_child(rig)
+	rig.scale = Vector2(viewport.size) / profile.idle_rig_canvas_size
+	texture.atlas = viewport.get_texture()
+
+
 static func slot_side(half_width: float, field_height: float) -> float:
 	return maxf(1.0, floorf(minf(half_width * SINGLE_SLOT_WIDTH_FRACTION - CARD_INSET, field_height * FIELD_HEIGHT_FRACTION)))
 

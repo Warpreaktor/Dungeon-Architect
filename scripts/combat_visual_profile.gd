@@ -1,6 +1,8 @@
 class_name CombatVisualProfile
 extends CombatVisualPoseSet
 
+@export var idle_rig: PackedScene
+@export var idle_rig_canvas_size: Vector2 = Vector2.ZERO
 @export var beam_visual: BattleBeamVisual
 @export var straight_melee_advance: bool = false
 @export var faces_right: bool = true

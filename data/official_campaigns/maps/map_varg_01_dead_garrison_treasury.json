@@ -991,16 +991,6 @@
 			"y": 29
 		},
 		{
-			"id": "ent_a776de02",
-			"properties": {
-				"contents": [],
-				"loot_mode": "random"
-			},
-			"type": "chest",
-			"x": 1,
-			"y": 29
-		},
-		{
 			"id": "ent_5ddab375",
 			"properties": {
 				"contents": [],
@@ -1228,6 +1218,50 @@
 			"type": "door",
 			"x": 4,
 			"y": 21
+		},
+		{
+			"id": "ent_cc6ec73f",
+			"properties": {
+				"loot_contents": [],
+				"loot_mode": "random",
+				"monster_id": "skeleton"
+			},
+			"type": "monster",
+			"x": 7,
+			"y": 27
+		},
+		{
+			"id": "ent_2d4ea26b",
+			"properties": {
+				"contents": [],
+				"loot_mode": "random",
+				"variant": "weapon_rack"
+			},
+			"type": "chest",
+			"x": 7,
+			"y": 25
+		},
+		{
+			"id": "ent_dd94bdf2",
+			"properties": {
+				"contents": [],
+				"loot_mode": "random",
+				"variant": "armor_rack"
+			},
+			"type": "chest",
+			"x": 1,
+			"y": 29
+		},
+		{
+			"id": "ent_0ce74a08",
+			"properties": {
+				"loot_contents": [],
+				"loot_mode": "random",
+				"monster_id": "skeleton"
+			},
+			"type": "monster",
+			"x": 11,
+			"y": 27
 		}
 	],
 	"height": 35,

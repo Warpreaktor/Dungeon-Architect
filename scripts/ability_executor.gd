@@ -72,10 +72,14 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 				var hit_count: int = effect.fury_hit_count if actor.is_fury_unleashed() and effect.fury_hit_count > 0 else effect.hit_count
 				var attack_targets: Array[String] = _attack_targets(context, actor, recipient, ability, effect, hit_count)
 				var raw_by_target: Dictionary = {}
+				var intercepted_raw_by_target: Dictionary = {}
 				var damage_target_ids: Array[String] = context.target_ids(actor_id, ability) if effect.repeat_targets else attack_targets
 				for id in damage_target_ids:
 					if not raw_by_target.has(id):
 						raw_by_target[id] = preview_damage(actor, ability, effect, context.get_participant(id), -1, energy_before_cast)
+						var interceptor := context.get_participant(str(context.redirects.get(id, "")))
+						if interceptor != null and interceptor.is_alive():
+							intercepted_raw_by_target[id] = preview_damage(actor, ability, effect, interceptor, -1, energy_before_cast, true)
 				# Атака опускает собственный поднятый блок, но не меняет
 				# уклонение: оно тратится только при входящей атаке.
 				if actor.block_armor > 0:
@@ -97,15 +101,16 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 						original_target = context.get_participant(living[context.rng.randi_range(0, living.size() - 1)] if context.rng != null else living[0])
 					recipient = original_target
 					var raw_damage: int = int(raw_by_target.get(original_target.participant_id, 0))
-					if effect.bonus_after_armor_damage_percent > 0 and bool(last_hit.get("armor_damaged", false)) and str(last_hit.get("target_id", "")) == original_target.participant_id:
-						raw_damage = floori(float(raw_damage) * (1.0 + float(effect.bonus_after_armor_damage_percent) / BattleMath.PERCENT_SCALE))
 					var protector_id: String = str(context.redirects.get(recipient.participant_id, ""))
 					var protector: BattleParticipant = context.get_participant(protector_id) if not protector_id.is_empty() else null
 					if protector != null and protector.is_alive():
 						context.redirects.erase(original_target.participant_id)
 						recipient = protector
+						raw_damage = int(intercepted_raw_by_target.get(original_target.participant_id, raw_damage))
 						event_list.append({"type": "attack_intercepted", "actor_id": protector.participant_id,
 							"target_id": original_target.participant_id, "ability_id": ability_id})
+					if effect.bonus_after_armor_damage_percent > 0 and bool(last_hit.get("armor_damaged", false)) and str(last_hit.get("target_id", "")) == recipient.participant_id:
+						raw_damage = floori(float(raw_damage) * (1.0 + float(effect.bonus_after_armor_damage_percent) / BattleMath.PERCENT_SCALE))
 					var accuracy_offset: int = effect.accuracy_offset_percent
 					if actor_id == context.focused_attacker_id and original_target.participant_id == context.focused_target_id:
 						accuracy_offset += context.focused_accuracy_bonus
@@ -218,20 +223,27 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 	return {"success": true, "reason": "", "events": event_list}
 
 
-## Общая формула для движка и подсказок. Урон приёма = урон
-## подходящего оружия + (Сила или Ловкость) / 2 + мощность эффекта.
-## Бонус блока считается от суммы, дроби обрезаются один раз в самом конце.
-static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, target: BattleParticipant = null, slot_index: int = -1, energy_before: int = -999999) -> int:
+## Общий расчёт мощности до защиты для исполнения и подсказок.
+static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, target: BattleParticipant = null, slot_index: int = -1, energy_before: int = -999999, ignore_target_block: bool = false) -> int:
 	if actor == null or ability == null or effect == null or effect.kind != AbilityEffectDefinition.Kind.DAMAGE:
 		return 0
-	var equipment_and_stat: float = 0.0
+	var personal: bool = actor.team_id == "heroes" and ability.ability_id in actor.personal_ability_ids
+	var include_equipment: bool = actor.team_id != "enemies" or MonsterWeaponStrike.is_weapon_strike(ability.ability_id)
+	var stat_power: float = 0.0
+	var weapon_power: int = 0
 	match ability.damage_delivery:
 		AbilityDefinition.DamageDelivery.MELEE:
-			equipment_and_stat = actor.melee_attack_value(actor.team_id != "enemies" or MonsterWeaponStrike.is_weapon_strike(ability.ability_id))
+			stat_power = actor.melee_attack_value(false)
+			if include_equipment:
+				weapon_power = actor.weapon_damage(ItemDefinition.WeaponKind.MELEE)
 		AbilityDefinition.DamageDelivery.RANGED:
-			equipment_and_stat = actor.ranged_attack_value(actor.team_id != "enemies" or MonsterWeaponStrike.is_weapon_strike(ability.ability_id))
-		# Для магии пока нет характеристики, применяем только мощность эффекта.
-	var base: float = equipment_and_stat + float(effect.amount)
+			stat_power = actor.ranged_attack_value(false)
+			if include_equipment:
+				weapon_power = actor.weapon_damage(ItemDefinition.WeaponKind.RANGED)
+		AbilityDefinition.DamageDelivery.MAGIC:
+			if personal:
+				weapon_power = actor.weapon_damage(ItemDefinition.WeaponKind.MELEE) + actor.weapon_damage(ItemDefinition.WeaponKind.RANGED)
+	var base: float = stat_power + float(weapon_power) + float(effect.amount)
 	if effect.energy_damage_factor > 0.0:
 		var current: int = actor.current_energy() if energy_before == -999999 else energy_before
 		base += minf(float(maxi(current, 0)) * effect.energy_damage_factor, float(effect.energy_damage_cap))
@@ -245,21 +257,39 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 		if first_in_draft or first_in_execution:
 			multiplier = effect.first_slot_multiplier
 	if target != null:
+		var target_blocking: bool = not ignore_target_block and target.block_armor > 0
+		if effect.vs_protected_multiplier > 0.0 and (target.effective_defense() > 0 or (target_blocking and target.has_serviceable_shield())):
+			multiplier = effect.vs_protected_multiplier
+		if effect.vs_undead_multiplier > 0.0 and target.creature_type == MonsterDefinition.CreatureType.UNDEAD:
+			multiplier = effect.vs_undead_multiplier
 		if effect.vs_target_status_multiplier > 0.0 and ((not effect.target_status_id.is_empty() and target.statuses.has(effect.target_status_id)) or (not effect.actor_status_id.is_empty() and actor.statuses.has(effect.actor_status_id))):
 			multiplier = effect.vs_target_status_multiplier
 		if effect.target_health_below_percent > 0 and effect.vs_low_health_multiplier > 0.0 and target.health * BattleMath.PERCENT_SCALE < target.max_health * effect.target_health_below_percent:
 			multiplier = effect.vs_low_health_multiplier
-		if target.block_armor > 0 and effect.vs_block_multiplier > 0.0:
+		if target_blocking and effect.vs_block_multiplier > 0.0:
 			multiplier = effect.vs_block_multiplier
 	if actor.is_fury_unleashed() and effect.fury_hit_multiplier > 0.0:
 		multiplier = effect.fury_hit_multiplier
-	var total: float = maxf(base * (multiplier + float(actor.block_attack_bonus_percent) / float(BattleMath.PERCENT_SCALE)), 0.0)
+	var scale: float = multiplier + float(actor.block_attack_bonus_percent) / float(BattleMath.PERCENT_SCALE)
+	var target_factor: float = 1.0
 	if target != null and effect.bonus_vs_damaged_armor_percent > 0 and target.has_damaged_armor():
-		total *= 1.0 + float(effect.bonus_vs_damaged_armor_percent) / float(BattleMath.PERCENT_SCALE)
-	total += actor.status_modifier(AbilityEffectDefinition.Stat.ATTACK_POWER)
+		target_factor += float(effect.bonus_vs_damaged_armor_percent) / float(BattleMath.PERCENT_SCALE)
+	var attack_modifier: int = actor.status_modifier(AbilityEffectDefinition.Stat.ATTACK_POWER)
+	var fury_factor: float = 1.0
 	if actor.is_fury_unleashed() and ability.damage_delivery != AbilityDefinition.DamageDelivery.MAGIC:
-		total *= 1.0 + actor.fury_rules.physical_bonus
-	return maxi(floori(total * AbilityCatalog.passive_damage_multiplier(actor)), 0)
+		fury_factor += actor.fury_rules.physical_bonus
+	var passive_factor: float = AbilityCatalog.passive_damage_multiplier(actor)
+	var total: float = _damage_power(base, scale, target_factor, attack_modifier, fury_factor, passive_factor)
+	var damage: int = maxi(floori(total), 0)
+	if personal and weapon_power > 0 and scale > 0.0 and total > 0.0:
+		var unarmed: float = _damage_power(base - float(weapon_power), scale, target_factor, attack_modifier, fury_factor, passive_factor)
+		# Положительная мощность оружия не должна исчезать при округлении спецудара.
+		damage = maxi(damage, maxi(floori(unarmed), 0) + 1)
+	return damage
+
+
+static func _damage_power(base: float, scale: float, target_factor: float, attack_modifier: int, fury_factor: float, passive_factor: float) -> float:
+	return (maxf(base * scale, 0.0) * target_factor + attack_modifier) * fury_factor * passive_factor
 
 
 static func attack_pierce(actor: BattleParticipant, effect: AbilityEffectDefinition) -> float:

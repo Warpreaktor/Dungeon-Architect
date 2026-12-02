@@ -14,6 +14,7 @@
 [resource]
 script = ExtResource("1_script")
 monster_id = "skeleton"
+creature_type = 1
 display_name = "Скелет"
 portrait = ExtResource("2_portrait")
 combat_visual_profile = ExtResource("5_visual")

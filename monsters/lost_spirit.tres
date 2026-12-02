@@ -9,6 +9,7 @@
 [resource]
 script = ExtResource("1_script")
 monster_id = "lost_spirit"
+creature_type = 1
 rank = 1
 display_name = "Заблудший Дух"
 portrait = ExtResource("3_portrait")

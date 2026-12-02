@@ -290,37 +290,6 @@
 			"y": 3
 		},
 		{
-			"id": "ent_varg01_022",
-			"properties": {
-				"contents": [
-					"gold",
-					"potion_health_small"
-				],
-				"gold_amount": 65.0,
-				"hidden": true,
-				"item_quantities": {
-					"gold": 65.0,
-					"potion_health_small": 1.0
-				},
-				"loot_mode": "fixed",
-				"variant": "chest_gold"
-			},
-			"type": "chest",
-			"x": 3,
-			"y": 25
-		},
-		{
-			"id": "ent_varg01_023",
-			"properties": {
-				"activation": "chest_open",
-				"target_entity_id": "ent_varg01_022",
-				"text": "Под плитами скрыт личный запас дезертира. Золото оказалось настоящим. А вот выход, судя по последней записи, он так и не нашёл."
-			},
-			"type": "message",
-			"x": 3,
-			"y": 25
-		},
-		{
 			"id": "ent_varg01_024",
 			"properties": {
 				"loot_contents": [],
@@ -2210,7 +2179,7 @@
 			"wall",
 			"floor",
 			"wall",
-			"floor",
+			"wall",
 			"wall",
 			"floor",
 			"wall",
@@ -2576,6 +2545,176 @@
 			"wall",
 			"wall"
 		]
+	],
+	"terrain_styles": [
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 6,
+			"y": 24
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 7,
+			"y": 24
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 8,
+			"y": 24
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 3,
+			"y": 25
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 6,
+			"y": 25
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 8,
+			"y": 25
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 6,
+			"y": 26
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 8,
+			"y": 26
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 6,
+			"y": 27
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 8,
+			"y": 27
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 0,
+			"y": 28
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 1,
+			"y": 28
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 2,
+			"y": 28
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 3,
+			"y": 28
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 4,
+			"y": 28
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 5,
+			"y": 28
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 6,
+			"y": 28
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 8,
+			"y": 28
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 0,
+			"y": 29
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 0,
+			"y": 30
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 1,
+			"y": 30
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 2,
+			"y": 30
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 3,
+			"y": 30
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 4,
+			"y": 30
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 5,
+			"y": 30
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 6,
+			"y": 30
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 7,
+			"y": 30
+		},
+		{
+			"kind": "wall",
+			"style": "ruined_walls",
+			"x": 8,
+			"y": 30
+		}
 	],
 	"width": 35
 }

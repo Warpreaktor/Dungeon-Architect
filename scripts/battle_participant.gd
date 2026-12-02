@@ -5,6 +5,7 @@ extends RefCounted
 ## ID участника не зависит от того, каким портретом он отображается.
 var participant_id: String = ""
 var definition_id: String = ""
+var creature_type: MonsterDefinition.CreatureType = MonsterDefinition.CreatureType.OTHER
 var team_id: String = ""
 var is_targetable: bool = true
 var is_passive: bool = false
@@ -90,6 +91,7 @@ static func from_monster(source: MonsterDefinition, id: String = "enemy") -> Bat
 	participant.participant_id = id
 	participant.team_id = "enemies"
 	participant.definition_id = source.monster_id
+	participant.creature_type = source.creature_type
 	participant.max_health = source.max_health
 	participant._base_max_health = participant.max_health
 	participant.health = participant.max_health

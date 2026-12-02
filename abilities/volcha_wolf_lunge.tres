@@ -10,13 +10,13 @@ kind = 0
 recipient = 1
 amount = 0
 damage_scale_percent = 100
-armor_pierce_fraction = 0.25
+armor_pierce_fraction = 0.5
 
 [resource]
 script = ExtResource("1_script")
 ability_id = "volcha_wolf_lunge"
 display_name = "Волчий выпад"
-description = "Стремительный удар с пробитием {effect_0_armor_pierce_percent}% блока и брони."
+description = "{effect_0_armor_pierce_percent}% урона проходит сквозь пассивную броню и активный блок."
 icon = ExtResource("3_icon")
 category = 0
 target = 1

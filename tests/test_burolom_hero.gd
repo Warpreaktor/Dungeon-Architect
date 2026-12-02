@@ -99,8 +99,9 @@ func _test_damage_and_crack() -> void:
 	assert(weak.execute_ability("hero", "enemy", "burolom_notch").success)
 	assert(not victim.statuses.has("burolom_crack"))
 	var control_pass: AbilityDefinition = AbilityCatalog.get_ability("burolom_control_pass")
-	assert(control_pass.effects[0].accuracy_offset_percent == 15)
-	assert(control_pass.effects[0].damage_multiplier == 0.9)
+	assert(control_pass.effects[0].accuracy_offset_percent == 0)
+	assert(control_pass.effects[0].damage_multiplier == 0.7)
+	assert(control_pass.effects[0].vs_protected_multiplier == 1.2)
 
 
 func _test_block_and_equipment_requirement() -> void:

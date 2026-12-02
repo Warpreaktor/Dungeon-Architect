@@ -7,13 +7,15 @@
 [sub_resource type="Resource" id="Effect0"]
 script = ExtResource("2_effect")
 kind = 0
-amount = 2
+amount = 3
+damage_multiplier = 0.8
+vs_undead_multiplier = 1.2
 
 [resource]
 script = ExtResource("1_script")
 ability_id = "luma_wandering_spark"
 display_name = "Блуждающая искра"
-description = "Магический сгусток, наносит {effect_0_amount} урона."
+description = "Магический удар светом. Урон ×{effect_0_damage_multiplier}; по нежити ×{effect_0_vs_undead_multiplier}."
 icon = ExtResource("3_icon")
 category = 0
 target = 1

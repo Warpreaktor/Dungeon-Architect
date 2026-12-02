@@ -8,14 +8,14 @@
 script = ExtResource("2_effect")
 kind = 0
 recipient = 1
-damage_multiplier = 0.9
-accuracy_offset_percent = 15
+damage_multiplier = 0.7
+vs_protected_multiplier = 1.2
 
 [resource]
 script = ExtResource("1_script")
 ability_id = "burolom_control_pass"
 display_name = "Контрольный проход"
-description = "Ближний удар ×{effect_0_damage_multiplier} с поправкой к меткости {effect_0_accuracy_offset_percent} п.п."
+description = "Урон ×{effect_0_damage_multiplier}. По цели с пассивной бронёй или активным блоком щита: ×{effect_0_vs_protected_multiplier}."
 icon = ExtResource("3_icon")
 category = 0
 target = 1

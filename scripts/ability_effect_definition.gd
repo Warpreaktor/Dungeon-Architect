@@ -20,6 +20,8 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 ## Доля урона, проходящая сквозь активный блок и будущую броню.
 @export_range(0.0, 1.0, 0.01) var armor_pierce_fraction: float = 0.0
 @export_range(0.0, 10.0, 0.01) var vs_block_multiplier: float = 0.0
+@export_range(0.0, 10.0, 0.01) var vs_protected_multiplier: float = 0.0
+@export_range(0.0, 10.0, 0.01) var vs_undead_multiplier: float = 0.0
 @export var target_status_id: String = ""
 @export_range(0.0, 10.0, 0.01) var vs_target_status_multiplier: float = 0.0
 @export var actor_status_id: String = ""

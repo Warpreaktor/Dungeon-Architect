@@ -29,7 +29,7 @@ func _initialize() -> void:
 	hero.action_cursor = 1
 	var base: int = floori(hero.melee_attack_value())
 	assert(AbilityExecutor.preview_damage(hero, lunge, lunge.effects[0], enemy) == base)
-	assert(is_equal_approx(lunge.effects[0].armor_pierce_fraction, 0.25))
+	assert(is_equal_approx(lunge.effects[0].armor_pierce_fraction, 0.5))
 	hero.action_cursor = 2
 	assert(AbilityExecutor.preview_damage(hero, lunge, lunge.effects[0], enemy) == base)
 

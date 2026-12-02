@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1_script")
 monster_id = "kadavr"
+creature_type = 1
 rank = 2
 display_name = "Одинокий Кадавр"
 icon = ExtResource("2_icon")

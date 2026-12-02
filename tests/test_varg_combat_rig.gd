@@ -25,12 +25,18 @@ func _run() -> void:
 	var rig := viewport.get_node("VargCombatRig") as Node2D
 	var skeleton := rig.get_node("Skeleton2D") as Skeleton2D
 	var player := rig.get_node("AnimationPlayer") as AnimationPlayer
-	assert(skeleton.get_bone_count() == 19)
-	assert(rig.find_children("*", "Sprite2D", true, false).size() == 24)
+	assert(skeleton.get_bone_count() == 21)
+	assert(rig.find_children("*", "Sprite2D", true, false).size() == 34)
 	assert(player.current_animation == "idle" and player.is_playing())
 	assert(player.get_animation("idle").loop_mode == Animation.LOOP_LINEAR)
 	assert(player.has_animation("wolf_lunge"))
 	assert(player.get_animation("wolf_lunge").loop_mode == Animation.LOOP_NONE)
+	var attack_parts: Array[String] = ["Snarl", "LeadShoulder", "LeadForearm", "LeadGrip", "AttackCape", "AttackEmblem", "AttackTrailing", "SlashArc", "SlashSparks", "GroundDust"]
+	var idle_parts: Array[String] = ["wolf_head", "right_upper_arm", "right_shoulder", "right_forearm", "right_hand", "left_saber", "cape"]
+	for name in attack_parts:
+		assert(not (rig.find_child(name, true, false) as Sprite2D).visible)
+	for name in idle_parts:
+		assert((rig.find_child(name, true, false) as Sprite2D).visible)
 	var torso := skeleton.get_node("Pelvis/Torso") as Bone2D
 	var foot := skeleton.get_node("Pelvis/NearThigh/NearShin/NearFoot") as Bone2D
 	player.seek(0.0, true)
@@ -77,9 +83,14 @@ func _run() -> void:
 			break
 		tween.custom_step(0.01)
 	assert(animator.state == BattleFigureAnimator.STRIKE and impacts.size() == 1)
-	assert(animator.current_pose == strike_pose and not strike_pose.embedded_slash)
+	assert(animator.current_pose == strike_pose and strike_pose.embedded_slash)
 	assert(is_equal_approx(player.current_animation_position, strike_pose.rig_progress))
 	assert(torso.rotation > 0.4)
+	for name in attack_parts:
+		assert((rig.find_child(name, true, false) as Sprite2D).visible)
+	for name in idle_parts:
+		assert(not (rig.find_child(name, true, false) as Sprite2D).visible)
+	assert(is_equal_approx((rig.get_node("SlashArc") as Sprite2D).modulate.a, 1.0))
 	assert(target.state == BattleFigureAnimator.HURT)
 	tween.custom_step(5.0)
 	assert(animator.state == BattleFigureAnimator.IDLE and player.current_animation == "idle" and player.is_playing())
@@ -90,6 +101,11 @@ func _run() -> void:
 	assert(animator._pose_sprite.texture == viewport.get_texture())
 	view._clear_impact_layer()
 	assert(player.current_animation == "idle" and player.is_playing())
+	for name in attack_parts:
+		assert(not (rig.find_child(name, true, false) as Sprite2D).visible)
+	for name in idle_parts:
+		assert((rig.find_child(name, true, false) as Sprite2D).visible)
+	assert((skeleton.get_node("Pelvis/Torso/FarUpperArm/FarForearm") as Bone2D).position.is_equal_approx(Vector2(11, 60)))
 	assert(portrait.modulate.a == 1.0)
 	view._set_combat_figure(portrait, profile, false)
 	assert(portrait.flip_h)

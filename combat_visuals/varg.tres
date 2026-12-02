@@ -51,20 +51,21 @@ embedded_slash = false
 [sub_resource type="Resource" id="Rig_wind_up"]
 script = ExtResource("2_pose")
 texture = ExtResource("4_wind_up")
-ground_anchor = Vector2(0.5264706, 0.965)
-hit_anchor = Vector2(0.53, 0.44)
+ground_anchor = Vector2(0.52142857, 0.965)
+hit_anchor = Vector2(0.5242857, 0.44)
 rig_animation = &"wolf_lunge"
 rig_progress = 0.3
 
 [sub_resource type="Resource" id="Rig_strike"]
 script = ExtResource("2_pose")
 texture = ExtResource("5_strike")
-ground_anchor = Vector2(0.5264706, 0.965)
-hit_anchor = Vector2(0.63, 0.52)
-effect_anchor = Vector2(0.963, 0.47)
-contact_anchor = Vector2(0.963, 0.47)
+ground_anchor = Vector2(0.52142857, 0.965)
+hit_anchor = Vector2(0.6052381, 0.52)
+effect_anchor = Vector2(0.9295238, 0.5333333)
+contact_anchor = Vector2(0.9295238, 0.5333333)
 rig_animation = &"wolf_lunge"
 rig_progress = 0.55
+embedded_slash = true
 
 [sub_resource type="Resource" id="Wolf_lunge_poses"]
 script = ExtResource("8_pose_set")
@@ -75,7 +76,7 @@ strike = SubResource("Rig_strike")
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(450, 600)
-rig_horizontal_padding = 200.0
+rig_horizontal_padding = 300.0
 ability_poses = {
 "volcha_wolf_lunge": SubResource("Wolf_lunge_poses")
 }

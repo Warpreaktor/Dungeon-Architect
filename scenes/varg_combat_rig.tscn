@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=39 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/cape.png" id="cape"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/tail.png" id="tail"]
@@ -24,6 +24,17 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/right_saber.png" id="right_saber"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/left_shoulder.png" id="left_shoulder"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/scarf.png" id="scarf"]
+
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/attack/head_snarl.png" id="head_snarl"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/attack/lead_shoulder.png" id="lead_shoulder"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/attack/lead_forearm.png" id="lead_forearm"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/attack/lead_grip.png" id="lead_grip"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/attack/cape_main.png" id="cape_main"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/attack/cape_emblem.png" id="cape_emblem"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/attack/cape_trailing.png" id="cape_trailing"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/attack/slash_arc.png" id="slash_arc"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/attack/slash_sparks.png" id="slash_sparks"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/attack/ground_dust.png" id="ground_dust"]
 
 [sub_resource type="Animation" id="Animation_RESET"]
 resource_name = "RESET"
@@ -198,6 +209,231 @@ tracks/18/keys = {
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.00000000]
+}
+tracks/19/type = "value"
+tracks/19/path = NodePath("Skeleton2D/Pelvis/Torso/Head/wolf_head:visible")
+tracks/19/interp = 1
+tracks/19/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/20/type = "value"
+tracks/20/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/right_upper_arm:visible")
+tracks/20/interp = 1
+tracks/20/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/21/type = "value"
+tracks/21/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/right_shoulder:visible")
+tracks/21/interp = 1
+tracks/21/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/22/type = "value"
+tracks/22/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/right_forearm:visible")
+tracks/22/interp = 1
+tracks/22/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/23/type = "value"
+tracks/23/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand/right_hand:visible")
+tracks/23/interp = 1
+tracks/23/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/24/type = "value"
+tracks/24/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand/FarSaber/left_saber:visible")
+tracks/24/interp = 1
+tracks/24/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/25/type = "value"
+tracks/25/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/cape:visible")
+tracks/25/interp = 1
+tracks/25/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/26/type = "value"
+tracks/26/path = NodePath("Skeleton2D/Pelvis/Torso/Head/Snarl:visible")
+tracks/26/interp = 1
+tracks/26/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/27/type = "value"
+tracks/27/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/LeadShoulder:visible")
+tracks/27/interp = 1
+tracks/27/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/28/type = "value"
+tracks/28/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/LeadForearm:visible")
+tracks/28/interp = 1
+tracks/28/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/29/type = "value"
+tracks/29/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand/LeadGrip:visible")
+tracks/29/interp = 1
+tracks/29/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/30/type = "value"
+tracks/30/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/AttackCape:visible")
+tracks/30/interp = 1
+tracks/30/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/31/type = "value"
+tracks/31/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem/AttackEmblem:visible")
+tracks/31/interp = 1
+tracks/31/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/32/type = "value"
+tracks/32/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem/CapeTrailing/AttackTrailing:visible")
+tracks/32/interp = 1
+tracks/32/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/33/type = "value"
+tracks/33/path = NodePath("SlashArc:visible")
+tracks/33/interp = 1
+tracks/33/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/34/type = "value"
+tracks/34/path = NodePath("SlashSparks:visible")
+tracks/34/interp = 1
+tracks/34/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/35/type = "value"
+tracks/35/path = NodePath("GroundDust:visible")
+tracks/35/interp = 1
+tracks/35/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/36/type = "value"
+tracks/36/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm:position")
+tracks/36/interp = 1
+tracks/36/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(40.00000, -125.00000)]
+}
+tracks/37/type = "value"
+tracks/37/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm:position")
+tracks/37/interp = 1
+tracks/37/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(11.00000, 60.00000)]
+}
+tracks/38/type = "value"
+tracks/38/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand:position")
+tracks/38/interp = 1
+tracks/38/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(39.00000, 25.00000)]
+}
+tracks/39/type = "value"
+tracks/39/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem:rotation")
+tracks/39/interp = 1
+tracks/39/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0]
+}
+tracks/40/type = "value"
+tracks/40/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem/CapeTrailing:rotation")
+tracks/40/interp = 1
+tracks/40/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0]
+}
+tracks/41/type = "value"
+tracks/41/path = NodePath("SlashArc:modulate")
+tracks/41/interp = 1
+tracks/41/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+tracks/42/type = "value"
+tracks/42/path = NodePath("SlashSparks:modulate")
+tracks/42/interp = 1
+tracks/42/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+tracks/43/type = "value"
+tracks/43/path = NodePath("GroundDust:modulate")
+tracks/43/interp = 1
+tracks/43/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
 }
 
 
@@ -376,6 +612,231 @@ tracks/18/keys = {
 "update": 0,
 "values": [0.00000000]
 }
+tracks/19/type = "value"
+tracks/19/path = NodePath("Skeleton2D/Pelvis/Torso/Head/wolf_head:visible")
+tracks/19/interp = 1
+tracks/19/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/20/type = "value"
+tracks/20/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/right_upper_arm:visible")
+tracks/20/interp = 1
+tracks/20/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/21/type = "value"
+tracks/21/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/right_shoulder:visible")
+tracks/21/interp = 1
+tracks/21/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/22/type = "value"
+tracks/22/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/right_forearm:visible")
+tracks/22/interp = 1
+tracks/22/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/23/type = "value"
+tracks/23/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand/right_hand:visible")
+tracks/23/interp = 1
+tracks/23/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/24/type = "value"
+tracks/24/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand/FarSaber/left_saber:visible")
+tracks/24/interp = 1
+tracks/24/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/25/type = "value"
+tracks/25/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/cape:visible")
+tracks/25/interp = 1
+tracks/25/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/26/type = "value"
+tracks/26/path = NodePath("Skeleton2D/Pelvis/Torso/Head/Snarl:visible")
+tracks/26/interp = 1
+tracks/26/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/27/type = "value"
+tracks/27/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/LeadShoulder:visible")
+tracks/27/interp = 1
+tracks/27/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/28/type = "value"
+tracks/28/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/LeadForearm:visible")
+tracks/28/interp = 1
+tracks/28/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/29/type = "value"
+tracks/29/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand/LeadGrip:visible")
+tracks/29/interp = 1
+tracks/29/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/30/type = "value"
+tracks/30/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/AttackCape:visible")
+tracks/30/interp = 1
+tracks/30/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/31/type = "value"
+tracks/31/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem/AttackEmblem:visible")
+tracks/31/interp = 1
+tracks/31/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/32/type = "value"
+tracks/32/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem/CapeTrailing/AttackTrailing:visible")
+tracks/32/interp = 1
+tracks/32/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/33/type = "value"
+tracks/33/path = NodePath("SlashArc:visible")
+tracks/33/interp = 1
+tracks/33/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/34/type = "value"
+tracks/34/path = NodePath("SlashSparks:visible")
+tracks/34/interp = 1
+tracks/34/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/35/type = "value"
+tracks/35/path = NodePath("GroundDust:visible")
+tracks/35/interp = 1
+tracks/35/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/36/type = "value"
+tracks/36/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm:position")
+tracks/36/interp = 1
+tracks/36/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(40.00000, -125.00000)]
+}
+tracks/37/type = "value"
+tracks/37/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm:position")
+tracks/37/interp = 1
+tracks/37/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(11.00000, 60.00000)]
+}
+tracks/38/type = "value"
+tracks/38/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand:position")
+tracks/38/interp = 1
+tracks/38/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(39.00000, 25.00000)]
+}
+tracks/39/type = "value"
+tracks/39/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem:rotation")
+tracks/39/interp = 1
+tracks/39/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0]
+}
+tracks/40/type = "value"
+tracks/40/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem/CapeTrailing:rotation")
+tracks/40/interp = 1
+tracks/40/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0]
+}
+tracks/41/type = "value"
+tracks/41/path = NodePath("SlashArc:modulate")
+tracks/41/interp = 1
+tracks/41/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+tracks/42/type = "value"
+tracks/42/path = NodePath("SlashSparks:modulate")
+tracks/42/interp = 1
+tracks/42/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+tracks/43/type = "value"
+tracks/43/path = NodePath("GroundDust:modulate")
+tracks/43/interp = 1
+tracks/43/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
 
 
 [sub_resource type="Animation" id="Animation_wolf_lunge"]
@@ -552,6 +1013,232 @@ tracks/18/keys = {
 "update": 0,
 "values": [0.00000000, 0.15707963, -0.47123890, -0.47123890, 0.00000000]
 }
+tracks/19/type = "value"
+tracks/19/path = NodePath("Skeleton2D/Pelvis/Torso/Head/wolf_head:visible")
+tracks/19/interp = 1
+tracks/19/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [true, false, true, true]
+}
+tracks/20/type = "value"
+tracks/20/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/right_upper_arm:visible")
+tracks/20/interp = 1
+tracks/20/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [true, false, true, true]
+}
+tracks/21/type = "value"
+tracks/21/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/right_shoulder:visible")
+tracks/21/interp = 1
+tracks/21/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [true, false, true, true]
+}
+tracks/22/type = "value"
+tracks/22/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/right_forearm:visible")
+tracks/22/interp = 1
+tracks/22/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [true, false, true, true]
+}
+tracks/23/type = "value"
+tracks/23/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand/right_hand:visible")
+tracks/23/interp = 1
+tracks/23/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [true, false, true, true]
+}
+tracks/24/type = "value"
+tracks/24/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand/FarSaber/left_saber:visible")
+tracks/24/interp = 1
+tracks/24/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [true, false, true, true]
+}
+tracks/25/type = "value"
+tracks/25/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/cape:visible")
+tracks/25/interp = 1
+tracks/25/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [true, false, true, true]
+}
+tracks/26/type = "value"
+tracks/26/path = NodePath("Skeleton2D/Pelvis/Torso/Head/Snarl:visible")
+tracks/26/interp = 1
+tracks/26/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [false, true, false, false]
+}
+tracks/27/type = "value"
+tracks/27/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/LeadShoulder:visible")
+tracks/27/interp = 1
+tracks/27/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [false, true, false, false]
+}
+tracks/28/type = "value"
+tracks/28/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/LeadForearm:visible")
+tracks/28/interp = 1
+tracks/28/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [false, true, false, false]
+}
+tracks/29/type = "value"
+tracks/29/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand/LeadGrip:visible")
+tracks/29/interp = 1
+tracks/29/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [false, true, false, false]
+}
+tracks/30/type = "value"
+tracks/30/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/AttackCape:visible")
+tracks/30/interp = 1
+tracks/30/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [false, true, false, false]
+}
+tracks/31/type = "value"
+tracks/31/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem/AttackEmblem:visible")
+tracks/31/interp = 1
+tracks/31/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [false, true, false, false]
+}
+tracks/32/type = "value"
+tracks/32/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem/CapeTrailing/AttackTrailing:visible")
+tracks/32/interp = 1
+tracks/32/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [false, true, false, false]
+}
+tracks/33/type = "value"
+tracks/33/path = NodePath("SlashArc:visible")
+tracks/33/interp = 1
+tracks/33/keys = {
+"times": PackedFloat32Array(0, 0.48, 0.88, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [false, true, false, false]
+}
+tracks/34/type = "value"
+tracks/34/path = NodePath("SlashSparks:visible")
+tracks/34/interp = 1
+tracks/34/keys = {
+"times": PackedFloat32Array(0, 0.48, 0.88, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [false, true, false, false]
+}
+tracks/35/type = "value"
+tracks/35/path = NodePath("GroundDust:visible")
+tracks/35/interp = 1
+tracks/35/keys = {
+"times": PackedFloat32Array(0, 0.38, 0.88, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [false, true, false, false]
+}
+tracks/36/type = "value"
+tracks/36/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm:position")
+tracks/36/interp = 1
+tracks/36/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.36, 0.55, 0.72, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(40.00000, -125.00000), Vector2(40.00000, -125.00000), Vector2(59.00000, -142.00000), Vector2(59.00000, -142.00000), Vector2(59.00000, -142.00000), Vector2(40.00000, -125.00000), Vector2(40.00000, -125.00000)]
+}
+tracks/37/type = "value"
+tracks/37/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm:position")
+tracks/37/interp = 1
+tracks/37/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.36, 0.55, 0.72, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(11.00000, 60.00000), Vector2(11.00000, 60.00000), Vector2(15.00000, 88.00000), Vector2(15.00000, 88.00000), Vector2(15.00000, 88.00000), Vector2(11.00000, 60.00000), Vector2(11.00000, 60.00000)]
+}
+tracks/38/type = "value"
+tracks/38/path = NodePath("Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand:position")
+tracks/38/interp = 1
+tracks/38/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.36, 0.55, 0.72, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(39.00000, 25.00000), Vector2(39.00000, 25.00000), Vector2(63.00000, 40.00000), Vector2(63.00000, 40.00000), Vector2(63.00000, 40.00000), Vector2(39.00000, 25.00000), Vector2(39.00000, 25.00000)]
+}
+tracks/39/type = "value"
+tracks/39/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem:rotation")
+tracks/39/interp = 1
+tracks/39/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.55, 0.72, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0, -0.17, 0.19, -0.04, 0.12, 0]
+}
+tracks/40/type = "value"
+tracks/40/path = NodePath("Skeleton2D/Pelvis/Torso/Cape/CapeEmblem/CapeTrailing:rotation")
+tracks/40/interp = 1
+tracks/40/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.55, 0.72, 0.83, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0, 0.1, 0.26, -0.1, 0.08, 0]
+}
+tracks/41/type = "value"
+tracks/41/path = NodePath("SlashArc:modulate")
+tracks/41/interp = 1
+tracks/41/keys = {
+"times": PackedFloat32Array(0, 0.48, 0.55, 0.64, 0.78, 0.88, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.2), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]
+}
+tracks/42/type = "value"
+tracks/42/path = NodePath("SlashSparks:modulate")
+tracks/42/interp = 1
+tracks/42/keys = {
+"times": PackedFloat32Array(0, 0.5, 0.55, 0.64, 0.82, 0.88, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.92), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.15), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]
+}
+tracks/43/type = "value"
+tracks/43/path = NodePath("GroundDust:modulate")
+tracks/43/interp = 1
+tracks/43/keys = {
+"times": PackedFloat32Array(0, 0.38, 0.55, 0.72, 0.88, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]
+}
+
 
 [sub_resource type="AnimationLibrary" id="Library"]
 _data = {
@@ -897,6 +1584,110 @@ z_index = 4
 texture = ExtResource("hood")
 polygon = PackedVector2Array(0, 0, 256, 0, 256, 127, 236, 121, 222, 104, 200, 100, 180, 105, 150, 119, 123, 134, 105, 153, 92, 175, 92, 198, 103, 211, 126, 244, 0, 256)
 uv = PackedVector2Array(0, 0, 256, 0, 256, 127, 236, 121, 222, 104, 200, 100, 180, 105, 150, 119, 123, 134, 105, 153, 92, 175, 92, 198, 103, 211, 126, 244, 0, 256)
+
+[node name="Snarl" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/Head"]
+visible = false
+position = Vector2(-51.30000, -121.97647)
+rotation = 0
+scale = Vector2(0.18468, 0.18468)
+z_index = 3
+centered = false
+texture = ExtResource("head_snarl")
+
+[node name="LeadShoulder" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FarUpperArm"]
+visible = false
+position = Vector2(15.15910, -44.25648)
+rotation = 0.96718411
+scale = Vector2(0.16472, 0.22237)
+z_index = 5
+centered = false
+texture = ExtResource("lead_shoulder")
+
+[node name="LeadForearm" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm"]
+visible = false
+position = Vector2(51.39817, -37.04870)
+rotation = 1.181851
+scale = Vector2(0.11329, 0.19259)
+z_index = 6
+centered = false
+texture = ExtResource("lead_forearm")
+
+[node name="LeadGrip" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FarUpperArm/FarForearm/FarHand"]
+visible = false
+position = Vector2(-11.25103, -40.46918)
+rotation = 0.27925268
+scale = Vector2(0.22005, 0.31908)
+z_index = 7
+centered = false
+texture = ExtResource("lead_grip")
+
+[node name="CapeEmblem" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/Cape"]
+position = Vector2(-68.00000, 22.00000)
+rest = Transform2D(1, 0, 0, 1, -68, 22)
+auto_calculate_length_and_angle = false
+length = 130
+bone_angle = 180.0
+
+[node name="CapeTrailing" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/Cape/CapeEmblem"]
+position = Vector2(-79.00000, 25.00000)
+rest = Transform2D(1, 0, 0, 1, -79, 25)
+auto_calculate_length_and_angle = false
+length = 110
+bone_angle = 180.0
+
+[node name="AttackCape" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/Cape"]
+visible = false
+position = Vector2(-275.85790, 81.22924)
+rotation = -0.38397244
+scale = Vector2(0.41406, 0.41406)
+z_index = -12
+centered = false
+texture = ExtResource("cape_main")
+
+[node name="AttackEmblem" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/Cape/CapeEmblem"]
+visible = false
+position = Vector2(-161.52599, 46.69037)
+rotation = -0.34906585
+scale = Vector2(0.31678, 0.31678)
+z_index = -13
+centered = false
+texture = ExtResource("cape_emblem")
+
+[node name="AttackTrailing" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/Cape/CapeEmblem/CapeTrailing"]
+visible = false
+position = Vector2(-125.99103, 51.80138)
+rotation = -0.40142573
+scale = Vector2(0.29370, 0.29370)
+z_index = -14
+centered = false
+texture = ExtResource("cape_trailing")
+
+[node name="SlashArc" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(224.80000, 179.74049)
+rotation = 0
+scale = Vector2(0.61198, 0.61198)
+z_index = 0
+centered = false
+texture = ExtResource("slash_arc")
+
+[node name="SlashSparks" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(590.86000, 270.43250)
+rotation = 0
+scale = Vector2(0.17969, 0.17969)
+z_index = 17
+centered = false
+texture = ExtResource("slash_sparks")
+
+[node name="GroundDust" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(-6.00000, 473.88021)
+rotation = 0
+scale = Vector2(0.32552, 0.32552)
+z_index = -15
+centered = false
+texture = ExtResource("ground_dust")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {

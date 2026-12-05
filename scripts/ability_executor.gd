@@ -160,9 +160,8 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					"damage_bonus_percent": recipient.block_attack_bonus_percent,
 					"hp_after": recipient.health, "hp_max": recipient.max_health})
 			AbilityEffectDefinition.Kind.HEAL:
-				var healed: int = 0
-				if effect.heal_if_health_at_most_percent == 0 or (recipient.health * BattleMath.PERCENT_SCALE <= recipient.max_health * effect.heal_if_health_at_most_percent):
-					healed = recipient.restore_health(maxi(effect.amount, ceili(float(recipient.max_health) * float(effect.heal_percent_max) / float(BattleMath.PERCENT_SCALE))))
+				var healing: int = effect.healing_amount(recipient)
+				var healed: int = recipient.restore_health(healing) if healing > 0 else 0
 				event_list.append({"type": "heal", "actor_id": actor_id, "target_id": recipient.participant_id,
 					"ability_id": ability_id, "healed": healed,
 					"hp_after": recipient.health, "hp_max": recipient.max_health})
@@ -185,12 +184,9 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 						"target_id": recipient.participant_id, "ability_id": ability_id, "armor": 0})
 				var before_health: int = recipient.health
 				var before_max_health: int = recipient.max_health
-				var previous_status: Dictionary = recipient.statuses.get(effect.status_id, {})
-				var before_stacks: int = int(previous_status.get("stacks", 0))
-				recipient.apply_status(effect, context.current_tick)
-				var current_status: Dictionary = recipient.statuses.get(effect.status_id, {})
-				if effect.max_health_reduction_percent > 0 and int(current_status.get("stacks", 0)) == before_stacks:
+				if not BattleStatusRules.can_apply(recipient.statuses, effect):
 					continue
+				recipient.apply_status(effect, context.current_tick)
 				event_list.append({"type": "status_applied", "actor_id": actor_id,
 					"target_id": recipient.participant_id, "ability_id": ability_id, "status_id": effect.status_id,
 					"duration_ticks": effect.duration_ticks, "hp_after": recipient.health, "hp_max": recipient.max_health,

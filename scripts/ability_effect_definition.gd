@@ -96,6 +96,14 @@ func effective_stack_policy() -> int:
 	return stack_policy if stack_policy != Stack.REFRESH else stack_mode
 
 
+func healing_amount(recipient: BattleParticipant) -> int:
+	if recipient == null:
+		return 0
+	if heal_if_health_at_most_percent > 0 and recipient.health * BattleMath.PERCENT_SCALE > recipient.max_health * heal_if_health_at_most_percent:
+		return 0
+	return maxi(amount, ceili(float(recipient.max_health) * float(heal_percent_max) / float(BattleMath.PERCENT_SCALE)))
+
+
 func status_duration_description() -> String:
 	if effective_status_clock() == Clock.MELEE_INCOMING_ATTACK:
 		return "до следующей входящей ближней атаки"

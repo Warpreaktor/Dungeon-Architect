@@ -66,7 +66,7 @@ func target_error(source_id: String, target_id: String, ability: AbilityDefiniti
 		_:
 			return "Неизвестное правило выбора цели"
 	for effect in ability.effects:
-		if effect.kind == AbilityEffectDefinition.Kind.DRAIN_ENERGY and target.current_energy() <= maxi(effect.energy_floor, 0):
+		if effect.kind == AbilityEffectDefinition.Kind.DRAIN_ENERGY and EnergyAbilityResolver.available_drain(target, effect) <= 0:
 			return "У цели нет доступной Энергии"
 		if effect.kind == AbilityEffectDefinition.Kind.TRANSFER_ENERGY and target.current_energy() >= target.max_energy:
 			return "Энергия союзника уже полная"
@@ -103,7 +103,10 @@ func default_target_id(source_id: String, ability: AbilityDefinition) -> String:
 
 
 func choose_target_id(source_id: String, ability: AbilityDefinition) -> String:
-	var candidates: Array[String] = target_ids(source_id, ability)
+	return choose_from_target_ids(source_id, target_ids(source_id, ability))
+
+
+func choose_from_target_ids(source_id: String, candidates: Array[String]) -> String:
 	if candidates.is_empty():
 		return ""
 	if source_id == focused_attacker_id and candidates.has(focused_target_id):

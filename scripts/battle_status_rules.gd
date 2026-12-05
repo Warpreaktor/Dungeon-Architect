@@ -20,14 +20,24 @@ static func modifier(statuses: Dictionary, stat: int) -> int:
 	return total
 
 
+static func can_apply(statuses: Dictionary, effect: AbilityEffectDefinition, allow_refresh: bool = true) -> bool:
+	var previous: Dictionary = statuses.get(effect.status_id, {})
+	if previous.is_empty():
+		return true
+	match effect.effective_stack_policy():
+		AbilityEffectDefinition.Stack.ADD:
+			return int(previous.get("stacks", 1)) < effect.max_stacks
+		AbilityEffectDefinition.Stack.REFRESH:
+			return allow_refresh
+	return false
+
+
 static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: int, partial_phase: bool) -> void:
+	if not can_apply(statuses, effect):
+		return
 	var previous: Dictionary = statuses.get(effect.status_id, {})
 	var policy: int = effect.effective_stack_policy()
-	if policy == AbilityEffectDefinition.Stack.ONCE and not previous.is_empty():
-		return
 	var stacks: int = int(previous.get("stacks", 0)) + 1 if policy == AbilityEffectDefinition.Stack.ADD else 1
-	if effect.max_health_reduction_percent > 0 and stacks > effect.max_stacks:
-		return
 	var instance_ticks: Array = previous.get("instance_ticks", []).duplicate(true) if policy == AbilityEffectDefinition.Stack.ADD else []
 	if effect.max_health_reduction_percent > 0:
 		instance_ticks.append({"ticks": effect.duration_ticks, "applied_tick": tick,

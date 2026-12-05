@@ -88,7 +88,73 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 		if not AbilityCatalog.can_prepare(actor, ability_id):
 			continue
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
-		var target_id: String = context.choose_target_id(actor_id, ability)
+		var target_id: String = context.choose_from_target_ids(actor_id, useful_target_ids(context, actor_id, ability))
 		if not target_id.is_empty():
 			return {"ability_id": ability_id, "target_id": target_id}
 	return {}
+
+
+static func useful_target_ids(context: BattleContext, actor_id: String, ability: AbilityDefinition) -> Array[String]:
+	var result: Array[String] = []
+	if context == null or ability == null:
+		return result
+	var actor: BattleParticipant = context.get_participant(actor_id)
+	for target_id in context.target_ids(actor_id, ability):
+		if _has_useful_effect(actor, context.get_participant(target_id), ability):
+			result.append(target_id)
+	return result
+
+
+static func _has_useful_effect(actor: BattleParticipant, target: BattleParticipant, ability: AbilityDefinition) -> bool:
+	var target_status_effects: Array[AbilityEffectDefinition] = []
+	var self_status_effects: Array[AbilityEffectDefinition] = []
+	var support_effects: Array[AbilityEffectDefinition] = []
+	var has_regular_action: bool = false
+	for effect in ability.effects:
+		match effect.kind:
+			AbilityEffectDefinition.Kind.APPLY_STATUS, AbilityEffectDefinition.Kind.REMOVE_STATUS, AbilityEffectDefinition.Kind.BARRIER, AbilityEffectDefinition.Kind.RESONANCE_SEAL, AbilityEffectDefinition.Kind.DELAYED_DAMAGE:
+				if effect.recipient == AbilityEffectDefinition.Recipient.TARGET or ability.affects_all_enemies:
+					target_status_effects.append(effect)
+				else:
+					self_status_effects.append(effect)
+			AbilityEffectDefinition.Kind.HEAL, AbilityEffectDefinition.Kind.TRANSFER_ENERGY, AbilityEffectDefinition.Kind.DRAIN_ENERGY, AbilityEffectDefinition.Kind.MEDITATE:
+				support_effects.append(effect)
+			AbilityEffectDefinition.Kind.DAMAGE, AbilityEffectDefinition.Kind.BLOCK, AbilityEffectDefinition.Kind.WAIT:
+				has_regular_action = true
+	# Целевой статус определяет пригодность цели даже у комбинированного удара.
+	var status_effects: Array[AbilityEffectDefinition] = target_status_effects if not target_status_effects.is_empty() else self_status_effects
+	if not status_effects.is_empty():
+		for effect in status_effects:
+			if _effect_useful(actor, target, ability, effect):
+				return true
+		return false
+	if has_regular_action:
+		return true
+	for effect in support_effects:
+		if _effect_useful(actor, target, ability, effect):
+			return true
+	return false
+
+
+static func _effect_useful(actor: BattleParticipant, target: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition) -> bool:
+	var recipient: BattleParticipant = actor if effect.recipient == AbilityEffectDefinition.Recipient.SELF and not ability.affects_all_enemies else target
+	match effect.kind:
+		AbilityEffectDefinition.Kind.APPLY_STATUS:
+			return BattleStatusRules.can_apply(recipient.statuses, effect, false)
+		AbilityEffectDefinition.Kind.REMOVE_STATUS:
+			return recipient.statuses.has(effect.status_id)
+		AbilityEffectDefinition.Kind.HEAL:
+			return recipient.health < recipient.max_health and effect.healing_amount(recipient) > 0
+		AbilityEffectDefinition.Kind.TRANSFER_ENERGY:
+			return recipient.current_energy() < recipient.max_energy and ability.resource_cost("energy") > 0
+		AbilityEffectDefinition.Kind.DRAIN_ENERGY:
+			return effect.amount > 0 and EnergyAbilityResolver.available_drain(recipient, effect) > 0
+		AbilityEffectDefinition.Kind.BARRIER:
+			return effect.amount > 0 and recipient.energy_barrier_hp <= 0
+		AbilityEffectDefinition.Kind.DELAYED_DAMAGE:
+			return not actor.energy_delayed_attacks.has(recipient.participant_id)
+		AbilityEffectDefinition.Kind.MEDITATE:
+			return effect.amount > 0 and actor.current_energy() < actor.max_energy and actor.energy_meditation_pending <= 0
+		AbilityEffectDefinition.Kind.RESONANCE_SEAL:
+			return recipient.energy_resonance_charges <= 0
+	return false

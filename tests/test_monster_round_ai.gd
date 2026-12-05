@@ -5,7 +5,13 @@ func _initialize() -> void:
 	_check_random_selection()
 	_check_fallback()
 	_check_round_execution()
-	print("Monster round AI: random actions, targets, fallback and round execution OK")
+	_check_status_targets()
+	_check_support_targets()
+	_check_area_targets()
+	_check_effect_fallback()
+	_check_effect_round_execution()
+	_check_status_execution()
+	print("Monster round AI: random actions, effect semantics, fallback and round execution OK")
 	quit()
 
 
@@ -98,3 +104,242 @@ func _check_round_execution() -> void:
 	assert(actor.action_chain.is_empty() and actor.action_cursor == 0)
 	definition.ai_basic_ability_id = ""
 	assert(not MonsterAiPlanner.uses_round_selection(definition))
+
+
+func _effect_context() -> BattleContext:
+	var participants: Dictionary = {}
+	for id in ["actor", "ally_a", "ally_b", "enemy_a", "enemy_b", "enemy_c"]:
+		var participant := BattleParticipant.from_monster(_definition(), id)
+		participant.team_id = "enemies" if id.begins_with("enemy") else "allies"
+		participants[id] = participant
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 713
+	return BattleContext.new(participants, rng)
+
+
+func _effect_ability(effect: AbilityEffectDefinition, target: AbilityDefinition.Target) -> AbilityDefinition:
+	var ability := AbilityDefinition.new()
+	ability.ability_id = "test_effect_semantics"
+	ability.display_name = "Effect semantics"
+	ability.target = target
+	ability.effects = [effect]
+	return ability
+
+
+func _status_effect(policy: AbilityEffectDefinition.Stack) -> AbilityEffectDefinition:
+	var effect := AbilityEffectDefinition.new()
+	effect.kind = AbilityEffectDefinition.Kind.APPLY_STATUS
+	effect.status_id = "test_status"
+	effect.status_clock = AbilityEffectDefinition.Clock.OWNER_PHASE
+	effect.duration_ticks = 2
+	effect.stack_policy = policy
+	effect.max_stacks = 2
+	return effect
+
+
+func _check_status_targets() -> void:
+	var context := _effect_context()
+	var a := context.get_participant("enemy_a")
+	var b := context.get_participant("enemy_b")
+	var c := context.get_participant("enemy_c")
+	c.is_targetable = false
+	var effect := _status_effect(AbilityEffectDefinition.Stack.REFRESH)
+	var ability := _effect_ability(effect, AbilityDefinition.Target.ENEMY)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_a", "enemy_b"])
+	a.apply_status(effect, 0)
+	assert(context.target_ids("actor", ability) == ["enemy_a", "enemy_b"])
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_b"])
+	assert(BattleStatusRules.can_apply(a.statuses, effect))
+	assert(not BattleStatusRules.can_apply(a.statuses, effect, false))
+	var damage := AbilityEffectDefinition.new()
+	ability.effects.push_front(damage)
+	effect.requires_hit = true
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_b"])
+	b.apply_status(effect, 0)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability).is_empty())
+	effect.stack_policy = AbilityEffectDefinition.Stack.ONCE
+	assert(not BattleStatusRules.can_apply(a.statuses, effect))
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability).is_empty())
+	effect.stack_policy = AbilityEffectDefinition.Stack.ADD
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_a", "enemy_b"])
+	a.apply_status(effect, 1)
+	var capped: Dictionary = a.statuses.duplicate(true)
+	a.apply_status(effect, 2)
+	assert(a.statuses == capped and int(a.statuses[effect.status_id].stacks) == effect.max_stacks)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_b"])
+	for i in range(effect.duration_ticks):
+		a.advance_status_clock(effect.status_clock)
+	assert(not a.statuses.has(effect.status_id))
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_a", "enemy_b"])
+	# Legacy stack_mode uses the same policy as application.
+	effect.stack_policy = AbilityEffectDefinition.Stack.REFRESH
+	effect.stack_mode = AbilityEffectDefinition.Stack.ADD
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_a", "enemy_b"])
+	var actor := context.get_participant("actor")
+	var ally := context.get_participant("ally_a")
+	effect = _status_effect(AbilityEffectDefinition.Stack.REFRESH)
+	ability = _effect_ability(effect, AbilityDefinition.Target.ALLY)
+	ally.apply_status(effect, 0)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["ally_b"])
+	ability.target = AbilityDefinition.Target.FRIENDLY
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["actor", "ally_b"])
+	effect.recipient = AbilityEffectDefinition.Recipient.SELF
+	ability.target = AbilityDefinition.Target.SELF
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["actor"])
+	actor.apply_status(effect, 0)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability).is_empty())
+	# An active self buff does not hide an opportunity to debuff an enemy.
+	ability.target = AbilityDefinition.Target.ENEMY
+	var debuff := _status_effect(AbilityEffectDefinition.Stack.REFRESH)
+	debuff.status_id = "target_status"
+	ability.effects.append(debuff)
+	b.apply_status(debuff, 0)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_a"])
+	b.health = 0
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", AbilityCatalog.get_ability("basic_strike")) == ["enemy_a"])
+
+
+func _check_support_targets() -> void:
+	var context := _effect_context()
+	var actor := context.get_participant("actor")
+	var a := context.get_participant("ally_a")
+	var b := context.get_participant("ally_b")
+	var heal := AbilityEffectDefinition.new()
+	heal.kind = AbilityEffectDefinition.Kind.HEAL
+	heal.amount = 2
+	var ability := _effect_ability(heal, AbilityDefinition.Target.ALLY)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability).is_empty())
+	a.health = 50
+	b.health = 75
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["ally_a", "ally_b"])
+	heal.heal_if_health_at_most_percent = 50
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["ally_a"])
+	var status := _status_effect(AbilityEffectDefinition.Stack.REFRESH)
+	b.apply_status(status, 0)
+	var remove := AbilityEffectDefinition.new()
+	remove.kind = AbilityEffectDefinition.Kind.REMOVE_STATUS
+	remove.status_id = status.status_id
+	ability = _effect_ability(remove, AbilityDefinition.Target.ALLY)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["ally_b"])
+	b.remove_status(status.status_id)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability).is_empty())
+	ability = AbilityCatalog.get_ability("luma_life_thread")
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability).is_empty())
+	a.change_energy(-1)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["ally_a"])
+	ability = AbilityCatalog.get_ability("luma_light_cocoon")
+	actor.energy_barrier_hp = 1
+	b.energy_barrier_hp = 1
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["ally_a"])
+	ability = AbilityCatalog.get_ability("luma_silence")
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability).is_empty())
+	actor.change_energy(-1)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["actor"])
+	actor.energy_meditation_pending = 1
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability).is_empty())
+	ability = AbilityCatalog.get_ability("luma_star_devourer")
+	context.get_participant("enemy_a").change_energy(-20)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_b", "enemy_c"])
+	ability = AbilityCatalog.get_ability("luma_star_birth")
+	actor.energy_delayed_attacks["enemy_a"] = {"turns": 2}
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_b", "enemy_c"])
+	ability = AbilityCatalog.get_ability("luma_resonance_seal")
+	context.get_participant("enemy_b").energy_resonance_charges = 1
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_a", "enemy_c"])
+
+
+func _check_area_targets() -> void:
+	var context := _effect_context()
+	var actor := context.get_participant("actor")
+	actor.accuracy_bonus = 100
+	var ability := AbilityCatalog.get_ability("luma_sun_shards")
+	actor.personal_ability_ids.append(ability.ability_id)
+	var status := ability.effects[1]
+	for id in ["enemy_a", "enemy_b"]:
+		context.get_participant(id).apply_status(status, 0)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_c"])
+	var outcome := AbilityExecutor.execute(context, "actor", "enemy_c", ability.ability_id)
+	assert(outcome.success)
+	var attacks: Array = outcome.events.filter(func(event: Dictionary) -> bool: return event.get("type") == "attack")
+	assert(attacks.size() == 3)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability).is_empty())
+
+
+func _check_effect_fallback() -> void:
+	var definition := _definition()
+	definition.personal_ability_ids = ["skeleton_grave_howl", "basic_strike"]
+	definition.ai_basic_ability_id = "basic_strike"
+	var context := _effect_context()
+	var actor := context.get_participant("actor")
+	actor.personal_ability_ids = definition.personal_ability_ids.duplicate()
+	var ability := AbilityCatalog.get_ability("skeleton_grave_howl")
+	var effect := ability.effects[0]
+	var a := context.get_participant("enemy_a")
+	var b := context.get_participant("enemy_b")
+	context.get_participant("enemy_c").is_targetable = false
+	a.apply_status(effect, 0)
+	context.focused_attacker_id = "actor"
+	context.focused_target_id = "enemy_a"
+	var counts: Dictionary = {}
+	var statuses := a.statuses.duplicate(true)
+	var energy := actor.current_energy()
+	for i in range(100):
+		var decision := MonsterAiPlanner.choose_round_action(definition, context, "actor")
+		counts[decision.ability_id] = int(counts.get(decision.ability_id, 0)) + 1
+		if decision.ability_id == ability.ability_id:
+			assert(decision.target_id == "enemy_b")
+	assert(counts.size() == 2)
+	assert(a.statuses == statuses and b.statuses.is_empty() and actor.current_energy() == energy)
+	b.apply_status(effect, 0)
+	for i in range(100):
+		assert(MonsterAiPlanner.choose_round_action(definition, context, "actor").ability_id == "basic_strike")
+	b.advance_status_clock(effect.effective_status_clock())
+	b.advance_status_clock(effect.effective_status_clock())
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", ability) == ["enemy_b"])
+
+
+func _check_effect_round_execution() -> void:
+	var definition := _definition()
+	definition.personal_ability_ids = ["skeleton_grave_howl", "basic_strike"]
+	definition.ai_basic_ability_id = "basic_strike"
+	var battle := _battle(definition)
+	var ability := AbilityCatalog.get_ability("skeleton_grave_howl")
+	var effect := ability.effects[0]
+	battle.get_participant("hero").apply_status(effect, 0)
+	assert(battle.start_round_combat().success)
+	assert(battle.prepare_next_round() == battle.enemy_id)
+	var seed: int = 0
+	var probe := RandomNumberGenerator.new()
+	while true:
+		probe.seed = seed
+		if probe.randi_range(0, 1) == 0:
+			break
+		seed += 1
+	battle.rng.seed = seed
+	var outcome := battle.run_round_turn()
+	assert(outcome.success)
+	var selected: Array = outcome.events.filter(func(event: Dictionary) -> bool: return event.get("type") == "enemy_target_selected")
+	assert(selected.size() == 1 and selected[0].target_id == "hero_2" and selected[0].ability_id == ability.ability_id)
+	assert(battle.get_participant("hero_2").statuses.has(effect.status_id))
+
+
+func _check_status_execution() -> void:
+	var context := _effect_context()
+	var actor := context.get_participant("actor")
+	var target := context.get_participant("enemy_a")
+	var effect := _status_effect(AbilityEffectDefinition.Stack.ADD)
+	var ability := _effect_ability(effect, AbilityDefinition.Target.ENEMY)
+	actor.personal_ability_ids.append(ability.ability_id)
+	for i in range(effect.max_stacks + 1):
+		var outcome := AbilityExecutor.execute_definition(context, "actor", "enemy_a", ability)
+		assert(outcome.success)
+		var applied: bool = outcome.events.any(func(event: Dictionary) -> bool: return event.get("type") == "status_applied")
+		assert(applied == (i < effect.max_stacks))
+	assert(int(target.statuses[effect.status_id].stacks) == effect.max_stacks)
+	effect.stack_policy = AbilityEffectDefinition.Stack.ONCE
+	var outcome := AbilityExecutor.execute_definition(context, "actor", "enemy_a", ability)
+	assert(outcome.success and not outcome.events.any(func(event: Dictionary) -> bool: return event.get("type") == "status_applied"))
+	effect.stack_policy = AbilityEffectDefinition.Stack.REFRESH
+	outcome = AbilityExecutor.execute_definition(context, "actor", "enemy_a", ability)
+	assert(outcome.success and outcome.events.any(func(event: Dictionary) -> bool: return event.get("type") == "status_applied"))
+	assert(int(target.statuses[effect.status_id].stacks) == 1)

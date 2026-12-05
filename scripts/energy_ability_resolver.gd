@@ -2,6 +2,10 @@ class_name EnergyAbilityResolver
 extends RefCounted
 
 
+static func available_drain(target: BattleParticipant, effect: AbilityEffectDefinition) -> int:
+	return maxi(target.current_energy() - maxi(effect.energy_floor, 0), 0)
+
+
 static func resolve(context: BattleContext, actor: BattleParticipant, target: BattleParticipant,
 		ability: AbilityDefinition, effect: AbilityEffectDefinition, _energy_before: int) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
@@ -11,7 +15,7 @@ static func resolve(context: BattleContext, actor: BattleParticipant, target: Ba
 				events.append({"type": "miss", "actor_id": actor.participant_id,
 					"target_id": target.participant_id, "ability_id": ability.ability_id})
 			else:
-				var amount: int = mini(effect.amount, maxi(target.current_energy() - maxi(effect.energy_floor, 0), 0))
+				var amount: int = mini(effect.amount, available_drain(target, effect))
 				target.change_energy(-amount)
 				var drained_received: int = actor.change_energy(amount)
 				events.append({"type": "energy_drained", "actor_id": actor.participant_id,
@@ -105,6 +109,8 @@ static func resolve_area(context: BattleContext, actor: BattleParticipant,
 					if effect.requires_health_damage and int(last_hit.get("damage", 0)) <= 0:
 						continue
 					if effect.requires_hit and (last_hit.is_empty() or bool(last_hit.get("dodged", false))):
+						continue
+					if not BattleStatusRules.can_apply(target.statuses, effect):
 						continue
 					target.apply_status(effect, context.current_tick)
 					result.append({"type": "status_applied", "actor_id": actor.participant_id,

@@ -26,6 +26,7 @@ func _open_menu() -> void:
 		audio.stop_ambience()
 	var screen := MENU_SCENE.instantiate() as MainMenu
 	screen.editor_requested.connect(_open_editor)
+	screen.exit_requested.connect(_quit_application)
 	screen.game_requested.connect(_open_game)
 	screen.continue_game_requested.connect(_open_resumed_game)
 	_show_screen(screen)
@@ -57,3 +58,11 @@ func _open_resumed_game(session: GameSession) -> void:
 		return
 	game.connect("menu_requested", _open_menu)
 	_show_screen(game)
+
+
+func _quit_application() -> void:
+	var audio: GameAudioManager = GameAudioManager.instance(get_tree())
+	if audio != null:
+		audio.stop_music(0.0)
+		audio.stop_ambience(0.0)
+	get_tree().quit()

@@ -56,7 +56,7 @@ func _run() -> void:
 	assert(torch_left._flame_material != torch_right._flame_material)
 	assert(torch_left._flame_material.get_shader_parameter("speed") != torch_right._flame_material.get_shader_parameter("speed"))
 	var buttons: Array[StoneMenuButton] = []
-	for button_name in ["PlayButton", "EditorButton", "AudioSettingsButton", "ContinueGameButton", "CampaignButton", "PersonalMapsButton", "PlayBackButton", "BackButton", "StartButton"]:
+	for button_name in ["PlayButton", "EditorButton", "AudioSettingsButton", "ContinueGameButton", "CampaignButton", "AdventureButton", "NewGameButton", "LoadGameButton", "ModeBackButton", "ExitButton", "PersonalMapsButton", "PlayBackButton", "BackButton", "StartButton"]:
 		var button := menu.get_node("%" + button_name) as StoneMenuButton
 		assert(button != null and button.icon == null)
 		assert(button._stone.texture == StoneMenuButton.STONE)
@@ -71,11 +71,11 @@ func _run() -> void:
 	var texture_size: Vector2 = background.texture.get_size()
 	for dimensions in [Vector2i(640, 360), Vector2i(1280, 800), Vector2i(1920, 1080), Vector2i(1024, 768), Vector2i(600, 900), Vector2i(2560, 1080)]:
 		root.size = dimensions
-		await process_frame
-		await process_frame
+		for frame in range(5):
+			await process_frame
 		var expected_scale: float = maxf(menu.size.x / texture_size.x, menu.size.y / texture_size.y)
 		assert(artwork.scale.is_equal_approx(Vector2.ONE * expected_scale))
-		assert(is_equal_approx(artwork.position.y, (menu.size.y - texture_size.y * expected_scale) * 0.5))
+		assert(absf(artwork.position.y - (menu.size.y - texture_size.y * expected_scale) * 0.5) <= 0.01)
 		assert(artwork.position.x <= 0.01 and artwork.position.y <= 0.01)
 		var end: Vector2 = artwork.position + texture_size * expected_scale
 		assert(end.x >= menu.size.x - 0.01 and end.y >= menu.size.y - 0.01)

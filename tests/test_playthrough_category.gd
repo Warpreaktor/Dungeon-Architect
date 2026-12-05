@@ -59,6 +59,10 @@ func _run() -> void:
 	assert(not store.save_game(trial, maps))
 	assert(not store.save_game(adventure, maps))
 	assert(FileAccess.get_file_as_string(save_path) == original)
+	for category in [PlaythroughCategory.ADVENTURE, PlaythroughCategory.EDITOR_TEST, "unknown"]:
+		assert(not store.has_valid_save(maps, category))
+		assert(store.load_game(maps, category) == null)
+	assert(FileAccess.get_file_as_string(save_path) == original)
 	var loaded := store.load_game(maps)
 	assert(loaded != null and loaded.playthrough_category() == PlaythroughCategory.CAMPAIGN)
 	print("Playthrough category OK")

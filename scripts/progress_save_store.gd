@@ -96,8 +96,15 @@ func save_game(session: GameSession, maps_by_id: Dictionary) -> bool:
 	return true
 
 
-func load_game(maps_by_id: Dictionary) -> GameSession:
+func supports_category(category: String) -> bool:
+	return category == PlaythroughCategory.CAMPAIGN
+
+
+func load_game(maps_by_id: Dictionary, category: String = PlaythroughCategory.CAMPAIGN) -> GameSession:
 	last_error = ""
+	if not supports_category(category):
+		last_error = "Сохранения этого режима недоступны."
+		return null
 	var save_path: String = _path(SAVE_FILE)
 	var backup_path: String = _path(BACKUP_FILE)
 	var session: GameSession = _read_session(save_path, maps_by_id)
@@ -110,7 +117,9 @@ func load_game(maps_by_id: Dictionary) -> GameSession:
 	return null
 
 
-func has_valid_save(maps_by_id: Dictionary) -> bool:
+func has_valid_save(maps_by_id: Dictionary, category: String = PlaythroughCategory.CAMPAIGN) -> bool:
+	if not supports_category(category):
+		return false
 	return _read_session(_path(SAVE_FILE), maps_by_id) != null or _read_session(_path(BACKUP_FILE), maps_by_id) != null
 
 

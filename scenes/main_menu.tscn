@@ -280,6 +280,7 @@ custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 focus_mode = 2
 script = ExtResource("9_stone_button")
+fit_caption = true
 theme_override_fonts/font = SubResource("SystemFont_campaign_names")
 theme_override_font_sizes/font_size = 22
 text = "Играть"
@@ -290,6 +291,7 @@ custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 focus_mode = 2
 script = ExtResource("9_stone_button")
+fit_caption = true
 theme_override_fonts/font = SubResource("SystemFont_campaign_names")
 theme_override_font_sizes/font_size = 22
 text = "Редактор"
@@ -300,9 +302,21 @@ custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 focus_mode = 2
 script = ExtResource("9_stone_button")
+fit_caption = true
 theme_override_fonts/font = SubResource("SystemFont_campaign_names")
 theme_override_font_sizes/font_size = 22
 text = "Настройки"
+
+[node name="ExitButton" type="Button" parent="SafeArea/Center/Card/Padding/Content/HomeActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+focus_mode = 2
+script = ExtResource("9_stone_button")
+fit_caption = true
+theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_font_sizes/font_size = 22
+text = "Выход"
 
 [node name="PlayActions" type="VBoxContainer" parent="SafeArea/Center/Card/Padding/Content"]
 unique_name_in_owner = true
@@ -310,33 +324,27 @@ visible = false
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="ContinueGameButton" type="Button" parent="SafeArea/Center/Card/Padding/Content/PlayActions"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(240, 56)
-layout_mode = 2
-focus_mode = 2
-script = ExtResource("9_stone_button")
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
-theme_override_font_sizes/font_size = 22
-text = "Продолжить"
-
-[node name="HomeError" type="Label" parent="SafeArea/Center/Card/Padding/Content/PlayActions"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.55, 0.52, 1)
-autowrap_mode = 3
-
 [node name="CampaignButton" type="Button" parent="SafeArea/Center/Card/Padding/Content/PlayActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 focus_mode = 2
 script = ExtResource("9_stone_button")
+fit_caption = true
 theme_override_fonts/font = SubResource("SystemFont_campaign_names")
 theme_override_font_sizes/font_size = 22
 text = "Кампания"
+
+[node name="AdventureButton" type="Button" parent="SafeArea/Center/Card/Padding/Content/PlayActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+focus_mode = 2
+script = ExtResource("9_stone_button")
+fit_caption = true
+theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_font_sizes/font_size = 22
+text = "Случайное приключение"
 
 [node name="PersonalMapsButton" type="Button" parent="SafeArea/Center/Card/Padding/Content/PlayActions"]
 unique_name_in_owner = true
@@ -344,6 +352,7 @@ custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 focus_mode = 2
 script = ExtResource("9_stone_button")
+fit_caption = true
 theme_override_fonts/font = SubResource("SystemFont_campaign_names")
 theme_override_font_sizes/font_size = 22
 text = "Свои карты"
@@ -354,6 +363,76 @@ custom_minimum_size = Vector2(240, 48)
 layout_mode = 2
 focus_mode = 2
 script = ExtResource("9_stone_button")
+fit_caption = true
+theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_font_sizes/font_size = 17
+text = "Назад"
+
+[node name="ModeActions" type="VBoxContainer" parent="SafeArea/Center/Card/Padding/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ModeTitle" type="Label" parent="SafeArea/Center/Card/Padding/Content/ModeActions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.90, 0.77, 1)
+theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+autowrap_mode = 2
+text = "Кампания"
+
+[node name="ContinueGameButton" type="Button" parent="SafeArea/Center/Card/Padding/Content/ModeActions"]
+unique_name_in_owner = true
+disabled = true
+custom_minimum_size = Vector2(240, 56)
+layout_mode = 2
+focus_mode = 2
+script = ExtResource("9_stone_button")
+fit_caption = true
+theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_font_sizes/font_size = 22
+text = "Продолжить"
+
+[node name="HomeError" type="Label" parent="SafeArea/Center/Card/Padding/Content/ModeActions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.55, 0.52, 1)
+autowrap_mode = 3
+
+[node name="NewGameButton" type="Button" parent="SafeArea/Center/Card/Padding/Content/ModeActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+focus_mode = 2
+script = ExtResource("9_stone_button")
+fit_caption = true
+theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_font_sizes/font_size = 22
+text = "Новое"
+
+[node name="LoadGameButton" type="Button" parent="SafeArea/Center/Card/Padding/Content/ModeActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+focus_mode = 2
+script = ExtResource("9_stone_button")
+fit_caption = true
+theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_font_sizes/font_size = 22
+text = "Загрузить"
+disabled = true
+
+[node name="ModeBackButton" type="Button" parent="SafeArea/Center/Card/Padding/Content/ModeActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+focus_mode = 2
+script = ExtResource("9_stone_button")
+fit_caption = true
 theme_override_fonts/font = SubResource("SystemFont_campaign_names")
 theme_override_font_sizes/font_size = 17
 text = "Назад"

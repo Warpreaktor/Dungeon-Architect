@@ -2,6 +2,7 @@ class_name MainMenu
 extends Control
 
 signal transition_finished
+signal exit_requested
 signal editor_requested
 signal game_requested(data: DungeonMap, hero_ids: Array[String], campaign: CampaignDefinition)
 signal continue_game_requested(session: GameSession)
@@ -22,6 +23,10 @@ signal continue_game_requested(session: GameSession)
 @onready var _card: PanelContainer = %Card
 @onready var _home: VBoxContainer = %HomeActions
 @onready var _play_actions: VBoxContainer = %PlayActions
+@onready var _mode_actions: VBoxContainer = %ModeActions
+@onready var _mode_title: Label = %ModeTitle
+@onready var _new_game_button: Button = %NewGameButton
+@onready var _load_game_button: Button = %LoadGameButton
 @onready var _library: VBoxContainer = %Library
 @onready var _library_title: Label = %LibraryTitle
 @onready var _library_layout: BoxContainer = %LibraryBody
@@ -72,6 +77,7 @@ const CAMPAIGN_FIRE_ANCHORS := {
 	"TorchDeepRight": Vector2(0.51017, 0.58874)
 }
 
+var _selected_category: String = PlaythroughCategory.CAMPAIGN
 var _library_mode: int = LIBRARY_CAMPAIGNS
 var _personal_maps: Array[DungeonMap] = []
 var _selected_game_map: DungeonMap
@@ -101,7 +107,12 @@ func _ready() -> void:
 	%PlayButton.pressed.connect(_animate_play_menu)
 	%AudioSettingsButton.pressed.connect(_open_audio_settings)
 	_build_audio_settings()
-	%CampaignButton.pressed.connect(func() -> void: _animate_library(LIBRARY_CAMPAIGNS))
+	%CampaignButton.pressed.connect(_animate_mode_menu.bind(PlaythroughCategory.CAMPAIGN))
+	%AdventureButton.pressed.connect(_animate_mode_menu.bind(PlaythroughCategory.ADVENTURE))
+	%ModeBackButton.pressed.connect(_animate_mode_back)
+	_new_game_button.pressed.connect(_new_game)
+	_load_game_button.pressed.connect(_load_saved_game)
+	%ExitButton.pressed.connect(_request_exit)
 	%PlayBackButton.pressed.connect(_animate_home_menu)
 	%PersonalMapsButton.pressed.connect(func() -> void: _animate_library(LIBRARY_PERSONAL))
 	_continue_game_button.pressed.connect(_continue_saved_game)
@@ -219,8 +230,24 @@ func _fade_page(change_page: Callable) -> void:
 	_end_transition()
 
 
+func _animate_mode_menu(category: String) -> void:
+	if _transitioning or not _play_actions.visible or not PlaythroughCategory.is_persistent(category):
+		return
+	await _swap_action_menu(_play_actions, _mode_actions, _open_mode_menu.bind(category))
+
+
+func _animate_mode_back() -> void:
+	if _transitioning or not _mode_actions.visible:
+		return
+	await _swap_action_menu(_mode_actions, _play_actions, _open_play_menu)
+
+
 func _animate_library(mode: int) -> void:
-	if _transitioning or not _play_actions.visible:
+	if _transitioning:
+		return
+	if mode == LIBRARY_CAMPAIGNS and (not _mode_actions.visible or _selected_category != PlaythroughCategory.CAMPAIGN):
+		return
+	if mode == LIBRARY_PERSONAL and not _play_actions.visible:
 		return
 	await _fade_page(_open_library.bind(mode))
 
@@ -228,11 +255,19 @@ func _animate_library(mode: int) -> void:
 func _animate_library_back() -> void:
 	if _transitioning or not _library.visible:
 		return
-	await _fade_page(_open_play_menu)
+	if _library_mode == LIBRARY_CAMPAIGNS:
+		await _fade_page(_open_mode_menu.bind(PlaythroughCategory.CAMPAIGN))
+	else:
+		await _fade_page(_open_play_menu)
+
+
+func _request_exit() -> void:
+	if not _transitioning and _home.visible:
+		exit_requested.emit()
 
 
 func _request_editor() -> void:
-	if not _transitioning:
+	if not _transitioning and _home.visible:
 		editor_requested.emit()
 
 
@@ -323,10 +358,20 @@ func _configure_library_widgets() -> void:
 	_preview_meta.text = ""
 
 
+func _active_action_menu() -> VBoxContainer:
+	if _home.visible:
+		return _home
+	if _play_actions.visible:
+		return _play_actions
+	if _mode_actions.visible:
+		return _mode_actions
+	return null
+
+
 func _apply_menu_chrome() -> void:
 	if not is_node_ready():
 		return
-	var menu_mode: bool = _home.visible or _play_actions.visible
+	var menu_mode: bool = _active_action_menu() != null
 	_logo.visible = menu_mode
 	_card.add_theme_stylebox_override("panel", _menu_style if menu_mode else _panel_style)
 
@@ -344,7 +389,7 @@ func _resize_layout() -> void:
 		return
 	_layout_ambience()
 	var available: Vector2 = size
-	var menu_mode: bool = _home.visible or _play_actions.visible
+	var menu_mode: bool = _active_action_menu() != null
 	var library_mode: bool = _library.visible and not _hero_selection.visible
 	var side_menu: bool = menu_mode and available.x >= 640.0 and available.aspect() >= 1.3
 	var margin: int = _safe_area.get_theme_constant("margin_left")
@@ -361,20 +406,27 @@ func _resize_layout() -> void:
 	if side_menu:
 		var artwork_width: float = _background.texture.get_width() * _artwork.scale.x
 		card_width = clampf(artwork_width * 0.37, 360.0, 560.0)
-		var center_x: float = _artwork.position.x + artwork_width * 0.23
-		right_margin = maxi(margin, roundi(available.x + margin - 2.0 * center_x))
 	if menu_mode:
 		bottom_margin = clampi(roundi(available.y * 0.13), 12, 140)
-		var actions: VBoxContainer = _home if _home.visible else _play_actions
+		var actions: VBoxContainer = _active_action_menu()
 		var action_count: int = 0
 		for child in actions.get_children():
 			if child is Button and child.visible:
 				action_count += 1
-		var compact_width: float = maxf(284.0, available.y * 0.62 / maxf(1.0, float(action_count)) * StoneMenuButton.STONE.get_size().aspect() + 44.0)
+		var compact_width: float = maxf(284.0, available.y * 0.56 / maxf(1.0, float(action_count)) * StoneMenuButton.STONE.get_size().aspect() + 44.0)
 		card_width = minf(card_width, compact_width)
 		if side_menu:
-			var desired_center: float = _artwork.position.x + _background.texture.get_width() * _artwork.scale.x * 0.23
-			var safe_center: float = clampf(desired_center, margin + card_width * 0.5, available.x - margin - card_width * 0.5)
+			var artwork_width: float = _background.texture.get_width() * _artwork.scale.x
+			var desired_center: float = _artwork.position.x + artwork_width * 0.23
+			var half_width: float = card_width * 0.5
+			var minimum_center: float = margin + half_width
+			var maximum_center: float = available.x - margin - half_width
+			var lantern_edge: float = _artwork.position.x + artwork_width * (FIRE_ANCHORS["Lantern"] as Vector2).x + margin + half_width
+			var torch_edge: float = _artwork.position.x + artwork_width * (FIRE_ANCHORS["TorchLeft"] as Vector2).x - margin - half_width
+			if maxf(minimum_center, lantern_edge) <= minf(available.x * 0.5, minf(maximum_center, torch_edge)):
+				minimum_center = maxf(minimum_center, lantern_edge)
+				maximum_center = minf(maximum_center, torch_edge)
+			var safe_center: float = clampf(desired_center, minimum_center, maximum_center)
 			right_margin = maxi(margin, roundi(available.x + margin - 2.0 * safe_center))
 		var actions_height: float = action_count * clampf(ceilf((card_width - 44.0) / StoneMenuButton.STONE.get_size().aspect()), StoneMenuButton.MIN_TOUCH_HEIGHT, StoneMenuButton.MAX_HEIGHT) + maxi(0, action_count - 1) * actions.get_theme_constant("separation")
 		bottom_margin = mini(bottom_margin, maxi(12, floori(available.y - actions_height - 125.0)))
@@ -386,7 +438,7 @@ func _resize_layout() -> void:
 	var logo_width: float = maxf(1.0, minf(card_width - 44.0, minf(card_width * 0.86, 520.0)))
 	var logo_height: float = minf(logo_width / logo_aspect, 360.0)
 	if menu_mode:
-		var actions: VBoxContainer = _home if _home.visible else _play_actions
+		var actions: VBoxContainer = _active_action_menu()
 		var reserved: float = 57.0
 		var count: int = 0
 		for child in actions.get_children():
@@ -397,7 +449,9 @@ func _resize_layout() -> void:
 					reserved += child.get_combined_minimum_size().y
 				count += 1
 		reserved += maxi(0, count - 1) * actions.get_theme_constant("separation")
-		logo_height = maxf(20.0, minf(logo_height, available.y - top_margin - bottom_margin - reserved))
+		var logo_budget: float = available.y - top_margin - bottom_margin - reserved
+		_logo.visible = logo_budget >= 20.0
+		logo_height = maxf(0.0, minf(logo_height, logo_budget))
 	_logo.custom_minimum_size = Vector2(logo_width, logo_height)
 	if library_mode:
 		_library_layout.vertical = available.x < 1080.0 or available.aspect() < 1.28
@@ -452,6 +506,7 @@ func _open_library(mode: int = LIBRARY_CAMPAIGNS) -> void:
 	_home_error.hide()
 	_home.visible = false
 	_play_actions.hide()
+	_mode_actions.hide()
 	_library.visible = true
 	_hero_selection.visible = false
 	_error_message.visible = false
@@ -469,24 +524,48 @@ func _open_library(mode: int = LIBRARY_CAMPAIGNS) -> void:
 
 func _open_play_menu() -> void:
 	_home.hide()
+	_mode_actions.hide()
 	_library.hide()
 	_hero_selection.hide()
 	_selected_game_map = null
 	_selected_campaign_id = ""
 	_home_error.hide()
-	_refresh_continue_action()
 	_play_actions.show()
 	_apply_menu_chrome()
 	_refresh_background_state()
 	_resize_layout()
-	if _continue_game_button.visible:
-		_continue_game_button.grab_focus()
-	else:
-		%CampaignButton.grab_focus()
+	var mode_button: Button = %AdventureButton if _selected_category == PlaythroughCategory.ADVENTURE else %CampaignButton
+	mode_button.grab_focus()
+
+
+func _open_mode_menu(category: String) -> void:
+	if not PlaythroughCategory.is_persistent(category):
+		return
+	_selected_category = category
+	_home.hide()
+	_play_actions.hide()
+	_library.hide()
+	_hero_selection.hide()
+	_home_error.hide()
+	_mode_title.text = "Кампания" if category == PlaythroughCategory.CAMPAIGN else "Случайное приключение"
+	_mode_actions.show()
+	_refresh_continue_action()
+	_apply_menu_chrome()
+	_refresh_background_state()
+	_resize_layout()
+	_focus_mode_action()
+
+
+func _focus_mode_action() -> void:
+	for button in [_continue_game_button, _new_game_button, _load_game_button, %ModeBackButton]:
+		if not button.disabled:
+			button.grab_focus()
+			return
 
 
 func _back_to_home() -> void:
 	_play_actions.hide()
+	_mode_actions.hide()
 	_home.show()
 	_apply_menu_chrome()
 	_refresh_background_state()
@@ -495,24 +574,38 @@ func _back_to_home() -> void:
 
 
 func _refresh_continue_action() -> void:
-	_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory)
-	_continue_game_button.visible = _save_store.has_valid_save(_maps_by_id)
+	_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory) if _selected_category == PlaythroughCategory.CAMPAIGN else {}
+	var available: bool = _save_store.has_valid_save(_maps_by_id, _selected_category)
+	_continue_game_button.disabled = not available
+	_load_game_button.disabled = not available
+	_new_game_button.disabled = _selected_category != PlaythroughCategory.CAMPAIGN
+
+
+func _new_game() -> void:
+	if _transitioning or not _mode_actions.visible or _new_game_button.disabled:
+		return
+	if _selected_category == PlaythroughCategory.CAMPAIGN:
+		await _animate_library(LIBRARY_CAMPAIGNS)
+
+
+func _load_saved_game() -> void:
+	if _load_game_button.disabled:
+		return
+	_continue_saved_game()
 
 
 func _continue_saved_game() -> void:
-	if _transitioning:
+	if _transitioning or not _mode_actions.visible or _continue_game_button.disabled:
 		return
 	_home_error.hide()
-	_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory)
-	var session: GameSession = _save_store.load_game(_maps_by_id)
-	if session == null:
-		_home_error.text = _save_store.last_error
+	_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory) if _selected_category == PlaythroughCategory.CAMPAIGN else {}
+	var session: GameSession = _save_store.load_game(_maps_by_id, _selected_category)
+	if session == null or session.playthrough_category() != _selected_category:
+		_home_error.text = _save_store.last_error if not _save_store.last_error.is_empty() else "Сохранение не соответствует режиму."
 		_home_error.show()
 		_refresh_continue_action()
-		if _continue_game_button.visible:
-			_continue_game_button.grab_focus()
-		else:
-			%CampaignButton.grab_focus()
+		_resize_layout()
+		_focus_mode_action()
 		return
 	continue_game_requested.emit(session)
 

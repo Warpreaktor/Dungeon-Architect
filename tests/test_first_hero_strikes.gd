@@ -12,6 +12,9 @@ func _verify() -> void:
 	_test_control_pass()
 	_test_control_pass_weapon_requirement()
 	_test_wandering_spark()
+	_test_spark_equipment()
+	_test_spark_blindness()
+	_test_spark_round_clock()
 	_test_equipment()
 	_test_damage_sources()
 	_test_intercepted_strike()
@@ -166,7 +169,7 @@ func _test_equipment() -> void:
 			assert(session.equip_item("warhammer"))
 		var heavy := BattleParticipant.from_hero(source)
 		assert(_preview(heavy) == damage if id == "luma" else _preview(heavy) > damage)
-		if id != "volcha":
+		if id not in ["volcha", "luma"]:
 			assert(_strike(heavy, _enemy()).raw_damage == _preview(heavy))
 		else:
 			assert(not ability.requirements_met(heavy))
@@ -183,6 +186,7 @@ func _test_intercepted_strike() -> void:
 	var hits: Array = outcome.events.filter(func(event: Dictionary) -> bool: return event.type == "attack")
 	assert(hits.size() == 1 and hits[0].target_id == "protector")
 	assert(hits[0].raw_damage == 3)
+	assert(undead.statuses.has("luma_spark_blindness") and not living.statuses.has("luma_spark_blindness"))
 
 
 func _test_damage_sources() -> void:
@@ -366,3 +370,127 @@ func _test_control_pass_weapon_requirement() -> void:
 		alternative.weapon_kind = ItemDefinition.WeaponKind.RANGED
 		assert(not ability.requirements_met(BattleParticipant.from_hero(source)))
 	cache[hammer.item_id] = hammer
+
+
+func _test_spark_equipment() -> void:
+	var ability := AbilityCatalog.get_ability("luma_wandering_spark")
+	var source := HeroState.new(HeroCatalog.get_hero("luma"))
+	var baseline := _preview(BattleParticipant.from_hero(source))
+	var shield := ItemCatalog.get_item("shield")
+	source.register_shield(shield)
+	for weapon_id in ["", "sword", "warhammer"]:
+		if not source.equipped_weapon_id.is_empty():
+			assert(source.unequip_item(source.equipped_weapon_id))
+		if not weapon_id.is_empty():
+			assert(source.equip_item(ItemCatalog.get_item(weapon_id)))
+		for with_shield in [false, true]:
+			if with_shield and weapon_id == "warhammer":
+				continue
+			if with_shield:
+				assert(source.equip_item(shield))
+			elif not source.equipped_shield_id.is_empty():
+				assert(source.unequip_item(source.equipped_shield_id))
+			var actor := BattleParticipant.from_hero(source)
+			var allowed: bool = weapon_id != "warhammer" and (weapon_id.is_empty() or not with_shield)
+			assert(ability.requirements_met(actor) == allowed)
+			assert(_preview(actor) == baseline)
+			var target := _enemy()
+			var energy := actor.current_energy()
+			var result := AbilityExecutor.execute(BattleContext.new({"hero": actor, "enemy": target}), "hero", "enemy", ability.ability_id)
+			assert(result.success == allowed)
+			if not allowed:
+				assert(result.events.is_empty() and actor.current_energy() == energy and target.health == target.max_health)
+				assert(target.statuses.is_empty())
+	var hammer := ItemCatalog.get_item("warhammer")
+	var cache: Dictionary = ResourceCatalog._resources_by_directory[ItemCatalog.ITEM_DIRECTORY]
+	var staff := hammer.duplicate(true) as ItemDefinition
+	staff.weapon_type_id = "magic_staff"
+	staff.weapon_traits = ["magic_focus"]
+	cache[hammer.item_id] = staff
+	var instance := ItemInstance.create("spark_staff", staff)
+	source.item_instances[instance.instance_id] = instance
+	source.equipped_instance_ids["main_hand"] = instance.instance_id
+	var caster := BattleParticipant.from_hero(source)
+	assert(caster.free_hand_count() == 0 and ability.requirements_met(caster))
+	assert(_strike(caster, _enemy()).raw_damage == baseline)
+	instance.durability = 0
+	assert(not ability.requirements_met(BattleParticipant.from_hero(source)))
+	cache[hammer.item_id] = hammer
+	var other_spell := AbilityCatalog.get_ability("luma_star_spear")
+	assert(other_spell.requirements_met(BattleParticipant.from_hero(source)))
+
+
+func _test_spark_blindness() -> void:
+	var actor := _hero("luma")
+	var target := _enemy()
+	var ability := AbilityCatalog.get_ability("luma_wandering_spark")
+	var blind := ability.effects[1]
+	var stat := AbilityEffectDefinition.Stat.ACCURACY
+	var clock := AbilityEffectDefinition.Clock.OWNER_PHASE
+	var status_id := blind.status_id
+	var initial_accuracy := target.accuracy_percent()
+	assert(blind.requires_hit and blind.max_stacks == 3 and blind.duration_ticks == 3 and blind.effective_status_modifier() == -5)
+	assert(DescriptionTemplate.unresolved_tokens(ability.get_description()).is_empty())
+	var context := BattleContext.new({"hero": actor, "enemy": target}, null, 1)
+	for index in range(4):
+		context.current_tick = index + 1
+		var result := AbilityExecutor.execute(context, "hero", "enemy", ability.ability_id)
+		assert(result.success)
+		var stacks := mini(index + 1, blind.max_stacks)
+		assert(target.status_modifier(stat) == -5 * stacks)
+		assert(target.accuracy_percent() == initial_accuracy - 5 * stacks)
+		assert(result.events.filter(func(e: Dictionary) -> bool: return e.type == "status_applied").size() == int(index < 3))
+		assert(target.statuses[status_id].instance_ticks.size() == stacks)
+		if index < 2:
+			target.advance_status_clock(clock, 10 + index)
+	assert(target.statuses[status_id].instance_ticks.map(func(x: Dictionary) -> int: return x.ticks) == [1, 2, 3])
+	var rooster_blind := AbilityCatalog.get_ability("petushan_not_in_brow_but_eye").effects[1]
+	target.apply_status(rooster_blind, 20)
+	assert(target.status_modifier(stat) == -15 + rooster_blind.effective_status_modifier())
+	target.remove_status(rooster_blind.status_id)
+	for remaining in [2, 1, 0]:
+		target.advance_status_clock(clock, 30 + 2 - remaining)
+		assert(target.status_modifier(stat) == -5 * remaining)
+	assert(not target.statuses.has(status_id))
+	# Броня поглощает HP-урон, но не отменяет попадание.
+	target.defense = 100
+	var hit := _strike(actor, target)
+	assert(not hit.dodged and hit.hp_damage == 0)
+	assert(target.status_modifier(stat) == -5)
+	target.remove_status(status_id)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 601
+	context.rng = rng
+	actor.accuracy_bonus = -100
+	target.base_dodge_percent = 100
+	var missed := AbilityExecutor.execute(context, "hero", "enemy", ability.ability_id)
+	assert(missed.success and missed.events.any(func(e: Dictionary) -> bool: return e.type == "attack" and e.dodged))
+	assert(not target.statuses.has(status_id))
+
+
+func _test_spark_round_clock() -> void:
+	var source := HeroState.new(HeroCatalog.get_hero("luma"))
+	source.agility = 100
+	var battle := BattleState.begin(MonsterCatalog.get_monster("skeleton"), source, 612)
+	var actor := battle.get_hero()
+	actor.accuracy_bonus = 100
+	var target := battle.get_enemy()
+	target.health = 1000
+	target.max_health = 1000
+	target._base_max_health = 1000
+	target.strength = 0
+	actor.health = 1000
+	actor.max_health = 1000
+	actor._base_max_health = 1000
+	assert(battle.start_round_combat().success)
+	var ability := AbilityCatalog.get_ability("luma_wandering_spark")
+	var status_id := ability.effects[1].status_id
+	for round_index in range(5):
+		assert(battle.prepare_next_round() == "hero")
+		var selected := ability.ability_id if round_index < 3 else AbilityCatalog.UNARMED_ABILITY_ID
+		assert(battle.run_round_turn("enemy", selected).success)
+		assert(target.status_modifier(AbilityEffectDefinition.Stat.ACCURACY) == -5 * mini(round_index + 1, 5 - round_index))
+		assert(battle.run_round_turn().success)
+		var remaining := [1, 2, 2, 1, 0][round_index] as int
+		assert(target.status_modifier(AbilityEffectDefinition.Stat.ACCURACY) == -5 * remaining)
+	assert(not target.statuses.has(status_id))

@@ -1,8 +1,15 @@
-[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ability_definition.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/ability_effect_definition.gd" id="2_effect"]
 [ext_resource type="Texture2D" path="res://assets/abilities/luma/luma_wandering_spark.png" id="3_icon"]
+
+[ext_resource type="Script" path="res://scripts/ability_requirement_definition.gd" id="4_requirement"]
+
+[sub_resource type="Resource" id="CastingRequirement"]
+script = ExtResource("4_requirement")
+kind = 7
+weapon_tags = PackedStringArray("magic_focus")
 
 [sub_resource type="Resource" id="Effect0"]
 script = ExtResource("2_effect")
@@ -11,15 +18,31 @@ amount = 3
 damage_multiplier = 0.8
 vs_undead_multiplier = 1.2
 
+[sub_resource type="Resource" id="Blindness"]
+script = ExtResource("2_effect")
+kind = 3
+status_id = "luma_spark_blindness"
+status_label = "Ослепление искрой"
+status_stat = 3
+status_modifier = -5
+status_clock = 1
+stack_policy = 1
+max_stacks = 3
+duration_ticks = 3
+full_owner_turns = true
+independent_stack_duration = true
+requires_hit = true
+
 [resource]
 script = ExtResource("1_script")
 ability_id = "luma_wandering_spark"
 display_name = "Блуждающая искра"
-description = "Магический удар светом. Урон ×{effect_0_damage_multiplier}; по нежити ×{effect_0_vs_undead_multiplier}."
+description = "Требуется свободная рука или исправный магический посох. Магический удар светом. Урон ×{effect_0_damage_multiplier}; по нежити ×{effect_0_vs_undead_multiplier}. При попадании: {effect_1_status_modifier} п.п. меткости {effect_1_status_duration}, до {effect_1_max_stacks} независимых накоплений."
 icon = ExtResource("3_icon")
 category = 0
 target = 1
 damage_delivery = 2
 damage_source = 2
-effects = Array[Resource]([SubResource("Effect0")])
+requirements = Array[Resource]([SubResource("CastingRequirement")])
+effects = Array[Resource]([SubResource("Effect0"), SubResource("Blindness")])
 resource_costs = {"energy": 1}

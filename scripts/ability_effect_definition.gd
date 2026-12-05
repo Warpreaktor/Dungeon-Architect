@@ -34,6 +34,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export_range(0, 20, 1) var fury_hit_count: int = 0
 @export_range(0.0, 10.0, 0.01) var fury_hit_multiplier: float = 0.0
 @export var full_owner_turns: bool = false
+@export var independent_stack_duration: bool = false
 ## Параметры боевых ресурсов выражены через проценты от динамической базы.
 ## Нулевое значение использует damage_multiplier, положительное задаёт долю базы.
 @export_range(0, 1000, 1) var damage_scale_percent: int = 0
@@ -113,6 +114,8 @@ func status_duration_description() -> String:
 		return "до конца боя"
 	if effective_status_clock() == Clock.INCOMING_ATTACK:
 		return "до следующей входящей атаки" if duration_ticks == 1 else "на %s" % DescriptionTemplate.quantity(duration_ticks, "входящую атаку", "входящие атаки", "входящих атак")
+	if effective_status_clock() == Clock.OWNER_PHASE and full_owner_turns:
+		return "на %s цели" % DescriptionTemplate.quantity(duration_ticks, "собственный ход", "собственных хода", "собственных ходов")
 	return "на %s" % DescriptionTemplate.phases(duration_ticks)
 
 

@@ -166,7 +166,9 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					"ability_id": ability_id, "healed": healed,
 					"hp_after": recipient.health, "hp_max": recipient.max_health})
 			AbilityEffectDefinition.Kind.APPLY_STATUS:
-				if not recipient.is_alive():
+				if effect.requires_hit and effect.recipient == AbilityEffectDefinition.Recipient.TARGET and not last_hit.is_empty():
+					recipient = context.get_participant(str(last_hit.get("target_id", "")))
+				if recipient == null or not recipient.is_alive():
 					continue
 				if effect.requires_any_health_damage and not damaged_targets.has(recipient.participant_id):
 					continue

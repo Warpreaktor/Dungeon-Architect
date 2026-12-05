@@ -6,6 +6,7 @@ signal info_requested(actor_id: String, status_id: String)
 # Общая раскладка значков состояний. Константы BLEED_FLASH управляют анимацией статусов.
 const STATUS_ICONS: Dictionary = {
 	"bleeding": preload("res://assets/abilities/statuses/bleeding.png"),
+	"luma_spark_blindness": preload("res://assets/abilities/statuses/accuracy_down.png"),
 	"petushan_accuracy_down": preload("res://assets/abilities/statuses/accuracy_down.png"),
 	"petushan_feathers_up": preload("res://assets/abilities/petushan/feathers_up.png"),
 	"petushan_battle_cry": preload("res://assets/abilities/petushan/battle_cry.png"),

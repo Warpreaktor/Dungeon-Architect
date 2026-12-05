@@ -39,7 +39,7 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 	var policy: int = effect.effective_stack_policy()
 	var stacks: int = int(previous.get("stacks", 0)) + 1 if policy == AbilityEffectDefinition.Stack.ADD else 1
 	var instance_ticks: Array = previous.get("instance_ticks", []).duplicate(true) if policy == AbilityEffectDefinition.Stack.ADD else []
-	if effect.max_health_reduction_percent > 0:
+	if effect.max_health_reduction_percent > 0 or effect.independent_stack_duration:
 		instance_ticks.append({"ticks": effect.duration_ticks, "applied_tick": tick,
 			"skip_partial_phase": partial_phase})
 	statuses[effect.status_id] = {
@@ -173,5 +173,6 @@ static func describe(status: Dictionary) -> String:
 			var remaining: Array[String] = []
 			for instance in instances:
 				remaining.append(str(int(instance.get("ticks", 0))))
-			parts.append("Осталось фаз по стекам: %s" % ", ".join(remaining))
+			var unit: String = "собственных ходов" if int(status.get("clock", -1)) == AbilityEffectDefinition.Clock.OWNER_PHASE else "фаз"
+			parts.append("Осталось %s по накоплениям: %s" % [unit, ", ".join(remaining)])
 	return ". ".join(parts)

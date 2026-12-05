@@ -89,6 +89,7 @@ func _verify() -> void:
 	profile.queue_free()
 	_test_round_equipment_requirements("volcha", "volcha_wolf_lunge", "dagger")
 	_test_round_equipment_requirements("burolom", "burolom_control_pass", "warhammer")
+	_test_spark_round_equipment()
 	quit()
 
 
@@ -139,3 +140,44 @@ func _test_round_equipment_requirements(hero_id: String, ability_id: String, com
 	assert(actor.current_energy() == energy - ability.resource_cost("energy", actor))
 	view.queue_free()
 	print("Round equipment requirements passed")
+
+
+func _test_spark_round_equipment() -> void:
+	var hero := HeroState.new(HeroCatalog.get_hero("luma"))
+	hero.agility = 100
+	var ability := AbilityCatalog.get_ability("luma_wandering_spark")
+	var shield := ItemCatalog.get_item("shield")
+	hero.register_shield(shield)
+	assert(hero.equip_item(ItemCatalog.get_item("sword")))
+	var saved := hero.get_saved_action_slots()
+	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), hero, null, 4266)
+	var view := (load("res://scenes/battle_view.tscn") as PackedScene).instantiate() as BattleView
+	root.add_child(view)
+	view.begin(combat, hero)
+	var state := combat.battle_state
+	var actor := state.get_hero()
+	assert(state.prepare_next_round() == "hero")
+	var index := view._hero_chain.find(ability.ability_id)
+	assert(index >= 0 and not (view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
+	view._on_slot_selected(index)
+	assert(view._selected_round_ability_id == ability.ability_id)
+	assert(hero.equip_item(shield))
+	actor.sync_consumable_from_hero(hero)
+	view._refresh_chain_slots()
+	assert(view._selected_round_ability_id.is_empty())
+	assert((view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
+	var energy := actor.current_energy()
+	var hp := state.get_enemy().health
+	var event_count := state.events.size()
+	assert(not state.run_round_turn("enemy", ability.ability_id).success)
+	assert(state.events.size() == event_count and state.round_turn_count == 0)
+	assert(actor.current_energy() == energy and state.get_enemy().health == hp)
+	assert(hero.unequip_item(shield.item_id))
+	actor.sync_consumable_from_hero(hero)
+	view._refresh_chain_slots()
+	assert(not (view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
+	assert(hero.get_saved_action_slots() == saved and actor.action_chain == saved)
+	assert(state.run_round_turn("enemy", ability.ability_id).success)
+	assert(actor.current_energy() == energy - ability.resource_cost("energy", actor))
+	view.queue_free()
+	print("Spark casting requirements in round view passed")

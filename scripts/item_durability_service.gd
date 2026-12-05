@@ -75,18 +75,23 @@ static func wear_parameters(item: ItemDefinition, armored_contact: bool = false)
 	return Vector2i(chance, damage)
 
 
-static func equipped_armor_slot(hero: Variant, require_armor_bonus: bool = false) -> String:
-	if hero == null:
-		return ""
+static func equipped_armor_instance(hero: Variant, slot_id: String) -> ItemInstance:
+	if hero == null or not EquipmentSlotIds.ARMOR_WEAR_SLOT_IDS.has(slot_id):
+		return null
+	var instance_id: String = str(hero.equipped_instance_ids.get(slot_id, ""))
+	var instance := hero.item_instances.get(instance_id) as ItemInstance
+	if instance == null or instance_id.is_empty() or instance.instance_id != instance_id or instance.item_id != str(hero.equipped_accessories.get(slot_id, "")):
+		return null
+	var item := ItemCatalog.get_item(instance.item_id)
+	if not EquipmentSlotRules.accepts(slot_id, item) or not tracks(item) or is_broken(instance, item):
+		return null
+	return instance
+
+
+static func equipped_armor_slot(hero: Variant) -> String:
 	for slot_id in EquipmentSlotRules.ARMOR_WEAR_SLOT_IDS:
-		var instance_id: String = str(hero.equipped_instance_ids.get(slot_id, ""))
-		var instance := hero.item_instances.get(instance_id) as ItemInstance
-		if instance == null or instance.instance_id != instance_id or instance.item_id != str(hero.equipped_accessories.get(slot_id, "")):
-			continue
-		var item := ItemCatalog.get_item(instance.item_id)
-		if not EquipmentSlotRules.accepts(slot_id, item) or not tracks(item) or is_broken(instance, item):
-			continue
-		if require_armor_bonus and ItemMagicCatalog.effective_value(item, instance, "armor_bonus") <= 0:
+		var instance := equipped_armor_instance(hero, slot_id)
+		if instance == null:
 			continue
 		return slot_id
 	return ""

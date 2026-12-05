@@ -6,30 +6,27 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var armor := ItemCatalog.get_item("armor_iron_cuirass")
-	var params := ItemDurabilityService.wear_parameters(armor)
-	assert(params.x > 0 and params.y > 0)
-	var seed := _seed_for_roll(1, params.x)
-	_test_contact(seed, params)
-	_test_no_contact(seed, params)
-	_test_shield(seed, params)
-	_test_priority_and_trap(seed, params)
-	_test_threshold(seed)
-	_test_mixed_block(seed, params)
-	_test_multihit(params)
-	print("Armor wear: OK")
+	var wear: int = ItemCatalog.get_item("armor_iron_cuirass").durability_profile.wear_damage
+	assert(wear > 0)
+	var seed := _seed_for_zone("torso")
+	_test_contact(seed, wear)
+	_test_no_contact(seed)
+	_test_shield(seed, wear)
+	_test_broken_slot_and_trap(seed, wear)
+	_test_all_slots(wear)
+	_test_mixed_block(seed, wear)
+	_test_multihit(wear)
+	print("Armor wear: targeted slots, deterministic contact, snapshot and trap OK")
 	quit()
 
 
-func _seed_for_roll(low: int, high: int) -> int:
+func _seed_for_zone(zone_id: String) -> int:
 	var rng := RandomNumberGenerator.new()
 	for seed in range(10000):
 		rng.seed = seed
-		BattleMath.RULES.hit_zones.choose_zone(rng)
-		var roll := rng.randi_range(1, 100)
-		if roll >= low and roll <= high:
+		if BattleMath.RULES.hit_zones.choose_zone(rng).zone_id == zone_id:
 			return seed
-	assert(false, "No matching seed")
+	assert(false, "No matching zone")
 	return -1
 
 
@@ -56,7 +53,7 @@ func _attack(target: BattleParticipant, seed: int, amount: int = 10, pierce: flo
 	return AbilityExecutor.apply_damage(actor, target, amount, "basic_strike", rng, pierce)
 
 
-func _test_contact(seed: int, params: Vector2i) -> void:
+func _test_contact(seed: int, wear: int) -> void:
 	var session := _session()
 	var body_id := session.equipment_instance_id("body")
 	var head_id := session.equipment_instance_id("head")
@@ -72,20 +69,20 @@ func _test_contact(seed: int, params: Vector2i) -> void:
 	var hit := _attack(target, seed)
 	assert(hit == _attack(repeat_target, seed))
 	assert(hit.armor_absorbed > 0 and hit.armor_wear.instance_id == body_id and hit.armor_wear.slot == "body")
-	assert(hit.armor_wear.amount == params.y and hit.armor_wear.chance == params.x)
-	assert(hit.armor_wear.durability_after == before.durability - params.y)
+	assert(hit.armor_wear.amount == wear and not hit.armor_wear.has("roll"))
+	assert(hit.armor_wear.durability_after == before.durability - wear)
 	assert(not hit.armor_damaged)
 	assert(body.to_dict() == before and head.to_dict() == head_before and spare.to_dict() == spare_before)
 	var second := _attack(target, seed)
-	assert(second.armor_wear.durability_after == before.durability - 2 * params.y)
+	assert(second.armor_wear.durability_after == before.durability - 2 * wear)
 	target.commit_hero_result(session.hero)
 	target.commit_hero_result(session.hero)
-	assert(body.durability == before.durability - 2 * params.y)
+	assert(body.durability == before.durability - 2 * wear)
 	assert(head.to_dict() == head_before and spare.to_dict() == spare_before)
 	var third := _attack(target, seed)
-	assert(third.armor_wear.durability_after == before.durability - 3 * params.y)
+	assert(third.armor_wear.durability_after == before.durability - 3 * wear)
 	target.commit_hero_result(session.hero)
-	assert(body.durability == before.durability - 3 * params.y)
+	assert(body.durability == before.durability - 3 * wear)
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))
 	var restored := GameSession.from_progress_snapshot(snapshot, {session.map_data.map_id: session.map_data})
 	assert(restored != null and restored.item_instance(body_id).to_dict() == body.to_dict())
@@ -93,7 +90,7 @@ func _test_contact(seed: int, params: Vector2i) -> void:
 	assert(BattleCombatLog.format_event(hit, "Hero", "Enemy").contains("прочность"))
 
 
-func _test_no_contact(seed: int, params: Vector2i) -> void:
+func _test_no_contact(seed: int) -> void:
 	var session := _session()
 	var target := BattleParticipant.from_hero(session.hero)
 	var body := session.item_instance(session.equipment_instance_id("body"))
@@ -112,14 +109,12 @@ func _test_no_contact(seed: int, params: Vector2i) -> void:
 	var monster := BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"))
 	monster.defense = 5
 	assert(not _attack(monster, seed).has("armor_wear"))
-	if params.x < 100:
-		var no_loss := _attack(target, _seed_for_roll(params.x + 1, 100))
-		assert(no_loss.armor_wear.amount == 0)
+	assert(not _attack(target, _seed_for_zone("legs")).has("armor_wear"))
 	target.commit_hero_result(session.hero)
 	assert(body.to_dict() == before)
 
 
-func _test_shield(seed: int, params: Vector2i) -> void:
+func _test_shield(seed: int, wear: int) -> void:
 	var session := _session(true, true)
 	var body := session.item_instance(session.equipment_instance_id("body"))
 	var shield := session.item_instance(session.equipment_instance_id("off_hand"))
@@ -131,10 +126,10 @@ func _test_shield(seed: int, params: Vector2i) -> void:
 	target.prepare_block(2)
 	var hit := _attack(target, seed, 30)
 	assert(hit.armor_absorbed > 0 and hit.shield_blocked > 0 and hit.armor_wear.instance_id == body.instance_id)
-	assert(hit.armor_wear.amount == params.y and hit.shield_broken == shield.item_id and hit.armor_damaged)
+	assert(hit.armor_wear.amount == wear and hit.shield_broken == shield.item_id and hit.armor_damaged)
 	assert(hit.shield_durability_after == 0 and target.equipped_shield_id == shield.item_id and not target.has_serviceable_shield() and shield.durability == before)
 	target.commit_hero_result(session.hero)
-	assert(body.durability == body_before - params.y)
+	assert(body.durability == body_before - wear)
 	assert(session.resolve_broken_shield(session.hero) == shield.item_id)
 	assert(session.item_instance(shield.instance_id) == shield and shield.durability == 0 and spare.to_dict() == spare_before)
 	var shield_only := _session(false, true)
@@ -150,7 +145,7 @@ func _test_shield(seed: int, params: Vector2i) -> void:
 	assert(shield_only.item_instance(shield_id).durability == initial - 1)
 
 
-func _test_priority_and_trap(seed: int, params: Vector2i) -> void:
+func _test_broken_slot_and_trap(seed: int, wear: int) -> void:
 	var session := _session(true, true)
 	var body := session.item_instance(session.equipment_instance_id("body"))
 	var head := session.item_instance(session.equipment_instance_id("head"))
@@ -162,9 +157,11 @@ func _test_priority_and_trap(seed: int, params: Vector2i) -> void:
 	var first := _attack(target, seed)
 	assert(first.armor_wear.instance_id == body.instance_id and first.armor_wear.amount == 1 and first.armor_wear.durability_after == 0)
 	var second := _attack(target, seed)
-	assert(second.armor_wear.instance_id == head.instance_id and second.armor_wear.amount == params.y)
+	assert(second.hit_zone_id == "torso" and not second.has("armor_wear"))
+	var head_hit := _attack(target, _seed_for_zone("head"))
+	assert(head_hit.armor_wear.instance_id == head.instance_id and head_hit.armor_wear.amount == wear)
 	target.commit_hero_result(session.hero)
-	assert(body.durability == 0 and head.durability == initial_head - params.y and shield.durability == initial_shield)
+	assert(body.durability == 0 and head.durability == initial_head - wear and shield.durability == initial_shield)
 	assert(session.damage_equipped_armor(session.party[1], 3).is_empty())
 	assert(session.damage_equipped_armor(HeroState.new(), 3).is_empty())
 	assert(session.damage_equipped_armor(session.hero, -1).is_empty())
@@ -180,20 +177,64 @@ func _test_priority_and_trap(seed: int, params: Vector2i) -> void:
 	assert(result.instance_id == spare_id and spare.durability == before - 2 and body.durability == 0)
 
 
-func _test_threshold(seed: int) -> void:
-	var session := _session()
+func _test_all_slots(wear: int) -> void:
+	var session := _session(true, true)
+	assert(session._receive_item("boots_bast_shoes", 1) == 1)
+	assert(session._receive_item("gloves_cloth_wraps", 1) == 1)
+	assert(session._receive_item("belt_rope", 1) == 1)
+	assert(session._receive_item("sword", 1) == 1)
+	var profile := BattleMath.RULES.hit_zones
+	var before: Dictionary = {}
+	for instance in session.hero.item_instances.values():
+		before[instance.instance_id] = instance.to_dict()
 	var target := BattleParticipant.from_hero(session.hero)
-	var item := ItemCatalog.get_item("armor_iron_cuirass")
-	var old_profile := item.durability_profile
-	var local_profile := old_profile.duplicate() as ItemDurabilityProfile
-	local_profile.minimum_absorbed_damage = 2
-	item.durability_profile = local_profile
-	var hit := _attack(target, seed, 1)
-	item.durability_profile = old_profile
-	assert(hit.armor_absorbed == 1 and not hit.has("armor_wear"))
+	for zone in profile.zones:
+		var id := session.equipment_instance_id(zone.equipment_slot_id)
+		assert(not id.is_empty())
+		var hit := _attack(target, _seed_for_zone(zone.zone_id), 1)
+		assert(hit.hit_zone_id == zone.zone_id and hit.armor_wear.hit_zone_id == zone.zone_id)
+		assert(hit.armor_wear.slot == zone.equipment_slot_id and hit.armor_wear.instance_id == id)
+		assert(hit.armor_wear.amount == wear and not hit.armor_wear.has("roll"))
+		assert(hit.armor_wear.durability_after == int(before[id].durability) - wear)
+	for id in before:
+		assert(session.item_instance(id).to_dict() == before[id])
+	target.commit_hero_result(session.hero)
+	target.commit_hero_result(session.hero)
+	for id in before:
+		var expected: Dictionary = before[id].duplicate(true)
+		for zone in profile.zones:
+			if session.equipment_instance_id(zone.equipment_slot_id) == id:
+				expected.durability -= wear
+		assert(session.item_instance(id).to_dict() == expected)
+	var unprotected := _session(false)
+	assert(unprotected._receive_item("boots_bast_shoes", 1) == 1)
+	var bare_target := BattleParticipant.from_hero(unprotected.hero)
+	bare_target.defense = 0
+	var boot_hit := _attack(bare_target, _seed_for_zone("legs"), 1)
+	assert(boot_hit.armor_absorbed == 0 and boot_hit.armor_wear.slot == "boots")
+	var boots := ItemCatalog.get_item("boots_bast_shoes")
+	var saved_profile := boots.durability_profile
+	var disabled := saved_profile.duplicate() as ItemDurabilityProfile
+	disabled.enabled = false
+	boots.durability_profile = disabled
+	var no_wear := _attack(bare_target, _seed_for_zone("legs"), 1)
+	boots.durability_profile = saved_profile
+	assert(no_wear.hit_zone_id == "legs" and not no_wear.has("armor_wear"))
+	var custom := saved_profile.duplicate() as ItemDurabilityProfile
+	custom.wear_damage = wear + 2
+	custom.wear_chance_percent = 0
+	boots.durability_profile = custom
+	var custom_hit := _attack(bare_target, _seed_for_zone("legs"), 1)
+	custom.wear_damage = 0
+	var zero_wear := _attack(bare_target, _seed_for_zone("legs"), 1)
+	boots.durability_profile = saved_profile
+	assert(custom_hit.armor_wear.amount == wear + 2 and not zero_wear.has("armor_wear"))
+	var invalid := HitZoneDefinition.new()
+	invalid.equipment_slot_id = "main_hand"
+	assert(target._equipment.wear_armor(invalid).is_empty())
 
 
-func _test_mixed_block(seed: int, params: Vector2i) -> void:
+func _test_mixed_block(seed: int, wear: int) -> void:
 	var session := _session(true, true)
 	var target := BattleParticipant.from_hero(session.hero)
 	var shield := session.item_instance(session.equipment_instance_id("off_hand"))
@@ -204,17 +245,17 @@ func _test_mixed_block(seed: int, params: Vector2i) -> void:
 	var raw := BattleMath.passive_armor_absorption(10000, target.effective_defense()) + 1
 	var fully_absorbed := _attack(target, seed, 1)
 	assert(fully_absorbed.armor_absorbed == 1 and fully_absorbed.shield_blocked == 0)
-	assert(fully_absorbed.shield_durability_after == shield_before and fully_absorbed.armor_wear.amount == params.y)
+	assert(fully_absorbed.shield_durability_after == shield_before and fully_absorbed.armor_wear.amount == wear)
 	target.prepare_block(2)
 	var hit := _attack(target, seed, raw)
-	assert(hit.armor_absorbed > 0 and hit.shield_blocked == 1 and hit.armor_wear.amount == params.y)
+	assert(hit.armor_absorbed > 0 and hit.shield_blocked == 1 and not hit.has("armor_wear"))
 	assert(hit.shield_durability_after == shield_before - 1 and hit.shield_broken.is_empty())
 	target.commit_hero_result(session.hero)
 	target.commit_hero_result(session.hero)
-	assert(armor.durability == armor_before - 2 * params.y and shield.durability == shield_before - 1)
+	assert(armor.durability == armor_before - wear and shield.durability == shield_before - 1)
 
 
-func _test_multihit(params: Vector2i) -> void:
+func _test_multihit(wear: int) -> void:
 	var session := _session()
 	var target := BattleParticipant.from_hero(session.hero)
 	var body := session.item_instance(session.equipment_instance_id("body"))
@@ -235,17 +276,26 @@ func _test_multihit(params: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 123
 	var context := BattleContext.new({"hero": target, "enemy": actor}, rng)
-	var item := ItemCatalog.get_item(body.item_id)
-	var old_profile := item.durability_profile
-	var local_profile := old_profile.duplicate() as ItemDurabilityProfile
-	local_profile.wear_chance_percent = 100
-	item.durability_profile = local_profile
+	var probe := RandomNumberGenerator.new()
+	probe.seed = rng.seed
 	var outcome := AbilityExecutor.execute_definition(context, "enemy", "hero", ability)
-	item.durability_profile = old_profile
 	assert(outcome.success)
 	var hits: Array = outcome.events.filter(func(event: Dictionary) -> bool: return event.type == "attack")
-	assert(hits.size() == 3)
+	assert(hits.size() == effect.hit_count)
+	var body_loss := 0
+	var head_loss := 0
 	for hit in hits:
-		assert(hit.armor_wear.instance_id == body.instance_id and hit.armor_wear.amount == params.y)
+		var zone := BattleMath.RULES.hit_zones.choose_zone(probe)
+		assert(hit.hit_zone_id == zone.zone_id)
+		match zone.equipment_slot_id:
+			"body":
+				assert(hit.armor_wear.instance_id == body.instance_id and hit.armor_wear.amount == wear)
+				body_loss += wear
+			"head":
+				assert(hit.armor_wear.instance_id == head.instance_id and hit.armor_wear.amount == wear)
+				head_loss += wear
+			_:
+				assert(not hit.has("armor_wear"))
+	assert(rng.state == probe.state)
 	target.commit_hero_result(session.hero)
-	assert(body.durability == body_before - 3 * params.y and head.durability == head_before)
+	assert(body.durability == body_before - body_loss and head.durability == head_before - head_loss)

@@ -128,33 +128,41 @@ func wear_weapon(equipped_id: String, weapon_kind: int, armored_contact: bool, r
 	return result
 
 
-func wear_armor(absorbed: int, rng: RandomNumberGenerator) -> Dictionary:
-	if absorbed <= 0 or rng == null or _hero == null:
+func wear_armor(zone: HitZoneDefinition) -> Dictionary:
+	if zone == null:
 		return {}
-	var slot_id := ItemDurabilityService.equipped_armor_slot(_hero, true)
-	if slot_id.is_empty():
+	var instance := ItemDurabilityService.equipped_armor_instance(_hero, zone.equipment_slot_id)
+	if instance == null:
 		return {}
-	var instance_id: String = str(_hero.equipped_instance_ids[slot_id])
-	var instance := _hero.item_instances.get(instance_id) as ItemInstance
 	var item := ItemCatalog.get_item(instance.item_id)
-	if item.durability_profile == null or absorbed < maxi(1, item.durability_profile.minimum_absorbed_damage):
+	var amount: int = item.durability_profile.wear_damage if item.durability_profile != null else 0
+	if amount <= 0:
 		return {}
-	var result := _roll_wear(_hero.item_instances, instance, item, ItemDurabilityService.wear_parameters(item), rng)
-	if not result.is_empty():
+	var result := _apply_wear(_hero.item_instances, instance, item, amount)
+	if int(result.get("amount", 0)) > 0:
 		result["type"] = "armor_wear"
-		result["slot"] = slot_id
-		result["absorbed"] = absorbed
-	return result
+		result["slot"] = zone.equipment_slot_id
+		result["hit_zone_id"] = zone.zone_id
+		return result
+	return {}
 
 
 func _roll_wear(instances: Dictionary, instance: ItemInstance, item: ItemDefinition,
 		parameters: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 	if parameters.x <= 0 or parameters.y <= 0:
 		return {}
-	var instance_id := instance.instance_id
 	var roll := rng.randi_range(1, 100)
+	var result := _apply_wear(instances, instance, item, parameters.y if roll <= parameters.x else 0)
+	if not result.is_empty():
+		result["chance"] = parameters.x
+		result["roll"] = roll
+	return result
+
+
+func _apply_wear(instances: Dictionary, instance: ItemInstance, item: ItemDefinition, amount: int) -> Dictionary:
+	var instance_id := instance.instance_id
 	var lost := 0
-	if roll <= parameters.x:
+	if amount > 0:
 		if _hero != null:
 			var snapshot := ItemInstance.from_dict(instance.to_dict())
 			if snapshot == null:
@@ -163,12 +171,11 @@ func _roll_wear(instances: Dictionary, instance: ItemInstance, item: ItemDefinit
 			instances = _hero.item_instances
 			instances[instance_id] = snapshot
 			instance = snapshot
-		lost = ItemDurabilityService.damage(instances, instance_id, parameters.y)
+		lost = ItemDurabilityService.damage(instances, instance_id, amount)
 		if _hero != null and lost > 0:
 			_pending_durability_wear[instance_id] = int(_pending_durability_wear.get(instance_id, 0)) + lost
 	return {"instance_id": instance_id, "item_id": item.item_id,
-		"chance": parameters.x, "roll": roll, "amount": lost,
-		"durability_after": instance.durability,
+		"amount": lost, "durability_after": instance.durability,
 		"durability_max": ItemDurabilityService.maximum(item, instance)}
 
 

@@ -106,6 +106,7 @@ func _test_attack_events(profile: HitZoneProfile) -> void:
 		rng.seed = seed_value
 		var protected := AbilityExecutor.apply_damage(attacker, equipped, 1, "basic_strike", rng, 0.0, 0, AbilityDefinition.DamageDelivery.MELEE, false)
 		assert(protected.physical_contact and protected.hit_zone_id == expected.zone_id and protected.armor_absorbed == 1)
+		assert(rng.state == probe.state)
 		seen[protected.hit_zone_id] = true
 	assert(seen.size() == profile.zones.size())
 	var target := BattleParticipant.from_hero(naked_hero)

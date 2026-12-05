@@ -36,6 +36,7 @@ var tactic_changes_remaining: int = 0
 var block_armor: int = 0
 var block_attack_bonus_percent: int = 0
 var last_physical_contact: bool = false
+var last_armor_contact: bool = false
 var last_armor_absorbed: int = 0
 var last_shield_blocked: int = 0
 ## Фактическая часть удара, остановленная активным блоком (в т.ч. у монстров).
@@ -257,6 +258,7 @@ func restore_health(amount: int) -> int:
 
 func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0) -> int:
 	last_physical_contact = false
+	last_armor_contact = false
 	last_armor_absorbed = 0
 	last_shield_blocked = 0
 	last_block_absorbed = 0
@@ -277,6 +279,7 @@ func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0) -> int:
 	var absorption: Dictionary = _equipment.absorb(equipped_shield_id, armor_after_base, requested_block)
 	var blocked: int = int(absorption["blocked"])
 	last_shield_blocked = int(absorption["shield_blocked"])
+	last_armor_contact = raw > pierced and (last_shield_blocked == 0 or last_shield_blocked < armor_after_base)
 	last_shield_broken = str(absorption["broken"])
 	# Показываем поглощение и монстру без физического щита.
 	last_block_absorbed = blocked

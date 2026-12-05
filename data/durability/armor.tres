@@ -5,9 +5,7 @@
 [resource]
 script = ExtResource("1")
 default_maximum = 40
-wear_chance_percent = 10
 wear_damage = 1
-minimum_absorbed_damage = 1
 armor_contact_chance_bonus_percent = 0
 armor_contact_damage_bonus = 0
 repairable = true

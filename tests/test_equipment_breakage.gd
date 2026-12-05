@@ -116,7 +116,11 @@ func _test_armor_breakage() -> void:
 	var attacker := _target()
 	attacker.accuracy_bonus = 100
 	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed(ItemDurabilityService.wear_parameters(definition).x)
+	for seed_value in range(10000):
+		rng.seed = seed_value
+		if BattleMath.RULES.hit_zones.choose_zone(rng).zone_id == "torso":
+			rng.seed = seed_value
+			break
 	var hit := AbilityExecutor.apply_damage(attacker, actor, 1, "basic_strike", rng, 0.0, 0, AbilityDefinition.DamageDelivery.MELEE, false)
 	assert(hit.armor_absorbed == 1 and hit.armor_wear.durability_after == 0)
 	assert(actor.effective_defense() == baseline.defense and hit.armor_after == baseline.defense)

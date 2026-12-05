@@ -14,7 +14,9 @@ func _initialize() -> void:
 	assert(sword.weapon_damage > 0 and sword.weapon_kind == ItemDefinition.WeaponKind.MELEE)
 	assert(wolf.equip_item(sword))
 	var equipped: BattleParticipant = BattleParticipant.from_hero(wolf)
-	assert(AbilityExecutor.preview_damage(equipped, strike, strike.effects[0]) == unarmed + sword.weapon_damage)
+	assert(AbilityExecutor.preview_damage(equipped, strike, strike.effects[0]) == unarmed)
+	var weapon_strike := AbilityCatalog.get_ability(MonsterWeaponStrike.ability_id(sword.item_id))
+	assert(AbilityExecutor.preview_damage(equipped, weapon_strike, weapon_strike.effects[0]) == floori(equipped.melee_attack_value()))
 	assert(hero.melee_attack() == floori(float(wolf.strength) * 0.5)) # Earlier battle snapshot unchanged.
 	assert(equipped.ranged_attack_value() == float(wolf.agility) * 0.5) # Sword does not boost shot.
 	assert(wolf.unequip_item("sword"))
@@ -41,13 +43,13 @@ func _initialize() -> void:
 	assert(shot.success and shot.events[0].damage == maxi(expected_range - battle.get_enemy().defense, 0))
 	attacker.agility += 2
 	assert(AbilityExecutor.preview_damage(attacker, ranged, ranged_hit) == expected_range + 1)
-	assert(AbilityExecutor.preview_damage(attacker, strike, strike.effects[0]) == floori(float(wolf.strength) * 0.5 + sword.weapon_damage + 1))
+	assert(AbilityExecutor.preview_damage(attacker, weapon_strike, weapon_strike.effects[0]) == floori(float(wolf.strength) * 0.5 + sword.weapon_damage))
 
 	# Rounding only once, after adding weapon power and strength and block bonus.
 	attacker.strength = 1
 	attacker.learned_ability_ids.append("guard")
 	assert(battle.execute_ability("hero", "hero", "guard").success)
-	assert(AbilityExecutor.preview_damage(attacker, strike, strike.effects[0]) == floori((0.5 + sword.weapon_damage + 1) * 1.25))
+	assert(AbilityExecutor.preview_damage(attacker, weapon_strike, weapon_strike.effects[0]) == floori((0.5 + sword.weapon_damage) * 1.25))
 	assert(wolf.strength == wolf.definition.strength) # Shared resource / original untouched.
 
 	# A two-handed weapon forbids an equipped shield. A shield never adds weapon damage.

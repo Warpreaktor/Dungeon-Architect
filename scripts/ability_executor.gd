@@ -224,21 +224,14 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 	if actor == null or ability == null or effect == null or effect.kind != AbilityEffectDefinition.Kind.DAMAGE:
 		return 0
 	var personal: bool = actor.team_id == "heroes" and ability.ability_id in actor.personal_ability_ids
-	var include_equipment: bool = ability.uses_weapon_damage(actor)
-	var stat_power: float = 0.0
 	var weapon_power: int = 0
-	match ability.damage_delivery:
-		AbilityDefinition.DamageDelivery.MELEE:
-			stat_power = actor.melee_attack_value(false)
-			if include_equipment:
-				weapon_power = actor.weapon_damage(ItemDefinition.WeaponKind.MELEE)
-		AbilityDefinition.DamageDelivery.RANGED:
-			stat_power = actor.ranged_attack_value(false)
-			if include_equipment:
-				weapon_power = actor.weapon_damage(ItemDefinition.WeaponKind.RANGED)
-		AbilityDefinition.DamageDelivery.MAGIC:
-			if personal and ability.damage_source == AbilityDefinition.DamageSource.LEGACY:
-				weapon_power = actor.weapon_damage(ItemDefinition.WeaponKind.MELEE) + actor.weapon_damage(ItemDefinition.WeaponKind.RANGED)
+	var stat_power: float = 0.0
+	if ability.damage_delivery != AbilityDefinition.DamageDelivery.MAGIC:
+		var ranged: bool = ability.damage_delivery == AbilityDefinition.DamageDelivery.RANGED
+		var weapon_kind: int = ItemDefinition.WeaponKind.RANGED if ranged else ItemDefinition.WeaponKind.MELEE
+		stat_power = actor.ranged_attack_value(false) if ranged else actor.melee_attack_value(false)
+		if ability.uses_weapon_damage(actor):
+			weapon_power = actor.weapon_damage(weapon_kind)
 	var base: float = stat_power + float(weapon_power) + float(effect.amount)
 	if actor.energy_enabled and effect.energy_damage_factor > 0.0:
 		var current: int = actor.current_energy() if energy_before == -999999 else energy_before

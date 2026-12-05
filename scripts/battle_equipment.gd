@@ -89,6 +89,13 @@ func set_monster_weapon(participant_id: String, item_id: String) -> void:
 		_monster_weapon_instances[instance.instance_id] = instance
 
 
+func monster_weapon_damage(weapon: ItemDefinition) -> int:
+	for instance in _monster_weapon_instances.values():
+		if instance.item_id == weapon.item_id:
+			return ItemMagicCatalog.effective_value(weapon, instance, "weapon_damage")
+	return weapon.weapon_damage
+
+
 func has_weapon(equipped_id: String) -> bool:
 	var item := ItemCatalog.get_item(equipped_id)
 	if item == null or item.equipment_slot != ItemDefinition.EquipmentSlot.WEAPON:

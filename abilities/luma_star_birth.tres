@@ -19,5 +19,6 @@ icon = ExtResource("3_icon")
 category = 0
 target = 1
 damage_delivery = 2
+damage_source = 2
 effects = Array[Resource]([SubResource("Effect0")])
 resource_costs = {"energy": 5}

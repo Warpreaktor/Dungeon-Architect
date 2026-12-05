@@ -40,6 +40,9 @@ func _run() -> void:
 	assert(missed.wear.is_empty() and missed.hits.all(func(hit: Dictionary) -> bool: return hit.dodged and not hit.physical_contact))
 	var unarmed := _attack(seed, 1, "unarmed")
 	assert(unarmed.wear.is_empty())
+	var unarmed_with_weapon := _attack(seed, 1, "unarmed_action")
+	assert(unarmed_with_weapon.wear.is_empty())
+	assert(unarmed_with_weapon.hits[0].raw_damage == unarmed.hits[0].raw_damage)
 	var immune := _attack(seed, 1, "no_wear")
 	assert(immune.wear.is_empty())
 	var no_loss := _attack(_seed_for_roll(normal.x + 1, 100))
@@ -126,6 +129,8 @@ func _attack(seed: int, hits: int = 1, mode: String = "plain", second_effect: bo
 	ability.display_name = "Удар"
 	if mode == "magic":
 		ability.damage_delivery = AbilityDefinition.DamageDelivery.MAGIC
+	elif mode == "unarmed_action":
+		ability.damage_source = AbilityDefinition.DamageSource.UNARMED
 	elif mode == "ranged":
 		ability.damage_delivery = AbilityDefinition.DamageDelivery.RANGED
 	var effect := AbilityEffectDefinition.new()

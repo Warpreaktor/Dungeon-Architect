@@ -24,5 +24,6 @@ icon = ExtResource("3_icon")
 category = 0
 target = 1
 damage_delivery = 2
+damage_source = 2
 effects = Array[Resource]([SubResource("Effect0"), SubResource("Effect1")])
 energy_at_most_percent = 25

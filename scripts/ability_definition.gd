@@ -105,6 +105,8 @@ func requirements_failure(participant: BattleParticipant) -> String:
 
 
 func uses_weapon_damage(participant: BattleParticipant) -> bool:
+	if participant == null or damage_delivery == DamageDelivery.MAGIC:
+		return false
 	match damage_source:
 		DamageSource.WEAPON:
 			return true

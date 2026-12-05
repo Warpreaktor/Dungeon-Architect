@@ -144,13 +144,13 @@ func refresh_from_hero() -> void:
 	}
 
 
-## Мощность оружия учитывается лишь для подходящего вида атаки.
-## Монстры атакуют природными приёмами: их база — характеристики + эффект.
 func weapon_damage(kind: int) -> int:
+	var weapon: ItemDefinition = serviceable_weapon_with_grip()
+	if weapon == null or weapon.weapon_kind != kind:
+		return 0
 	if _hero_snapshot != null:
 		return _equipment.weapon_damage(kind)
-	var weapon: ItemDefinition = ItemCatalog.get_item(equipped_weapon_id) if has_serviceable_weapon() else null
-	return weapon.weapon_damage if weapon != null and weapon.equipment_slot == ItemDefinition.EquipmentSlot.WEAPON and weapon.weapon_kind == kind else 0
+	return _equipment.monster_weapon_damage(weapon)
 
 
 func melee_attack_value(include_equipment: bool = true) -> float:

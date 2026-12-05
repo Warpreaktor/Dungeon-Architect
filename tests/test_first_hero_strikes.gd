@@ -11,6 +11,7 @@ func _verify() -> void:
 	_test_control_pass()
 	_test_wandering_spark()
 	_test_equipment()
+	_test_damage_sources()
 	_test_intercepted_strike()
 	print("First hero strikes: OK")
 	quit()
@@ -133,7 +134,7 @@ func _test_equipment() -> void:
 		assert(instance != null and instance.item_id == "sword")
 		var armed := BattleParticipant.from_hero(source)
 		var damage := _preview(armed)
-		assert(damage > baseline, id)
+		assert(damage == baseline if id == "luma" else damage > baseline, id)
 		assert(BattleAbilityTooltip.describe(ability, armed).contains("Урон: %d" % damage))
 		assert(_strike(armed, _enemy()).raw_damage == damage)
 		assert(session.damage_item_durability(instance_id, instance.durability) > 0)
@@ -143,7 +144,7 @@ func _test_equipment() -> void:
 		if source.equipped_weapon_id != "warhammer":
 			assert(session.equip_item("warhammer"))
 		var heavy := BattleParticipant.from_hero(source)
-		assert(_preview(heavy) > damage)
+		assert(_preview(heavy) == damage if id == "luma" else _preview(heavy) > damage)
 		assert(_strike(heavy, _enemy()).raw_damage == _preview(heavy))
 
 
@@ -158,3 +159,73 @@ func _test_intercepted_strike() -> void:
 	var hits: Array = outcome.events.filter(func(event: Dictionary) -> bool: return event.type == "attack")
 	assert(hits.size() == 1 and hits[0].target_id == "protector")
 	assert(hits[0].raw_damage == 3)
+
+
+func _test_damage_sources() -> void:
+	var basic := AbilityCatalog.get_ability(AbilityCatalog.UNARMED_ABILITY_ID)
+	for id in ["volcha", "petushan", "burolom", "luma"]:
+		var source := HeroState.new(HeroCatalog.get_hero(id))
+		if not source.equipped_weapon_id.is_empty():
+			assert(source.unequip_item(source.equipped_weapon_id))
+		var unarmed := BattleParticipant.from_hero(source)
+		var baseline := AbilityExecutor.preview_damage(unarmed, basic, basic.effects[0])
+		var special := AbilityCatalog.get_ability(unarmed.personal_ability_ids[0]).duplicate(true) as AbilityDefinition
+		if id != "luma":
+			special.damage_source = AbilityDefinition.DamageSource.WEAPON
+		var weapon := ItemCatalog.get_item("dagger" if id != "burolom" else "warhammer")
+		assert(source.equip_item(weapon))
+		var instance := ItemInstance.create("source_test_weapon", weapon)
+		instance.quality_id = "masterwork"
+		instance.affix_ids = ["edge"]
+		instance.modifiers["weapon_damage"] = 2
+		source.item_instances[instance.instance_id] = instance
+		source.equipped_instance_ids["main_hand"] = instance.instance_id
+		var actor := BattleParticipant.from_hero(source)
+		var ordinary := AbilityCatalog.get_ability(MonsterWeaponStrike.ability_id(weapon.item_id))
+		var actual_weapon := instance.stat("weapon_damage")
+		assert(actual_weapon > weapon.weapon_damage)
+		var power := BattleMath.melee_power(actual_weapon, 0, actor.effective_strength())
+		assert(AbilityExecutor.preview_damage(actor, ordinary, ordinary.effects[0]) == floori(power))
+		assert(AbilityExecutor.preview_damage(actor, basic, basic.effects[0]) == baseline)
+		assert(not basic.uses_weapon_damage(actor))
+		var expected := AbilityExecutor.preview_damage(actor, special, special.effects[0])
+		if id == "luma":
+			assert(expected == AbilityExecutor.preview_damage(unarmed, special, special.effects[0]))
+			# Старые магические определения тоже не наследуют физический урон.
+			special.damage_source = AbilityDefinition.DamageSource.LEGACY
+			assert(AbilityExecutor.preview_damage(actor, special, special.effects[0]) == expected)
+		else:
+			assert(expected == floori(power * special.effects[0].effective_damage_multiplier()))
+		assert(BattleAbilityTooltip.describe(special, actor).contains("Урон: %d" % expected))
+		var result := AbilityExecutor.execute_definition(BattleContext.new({"hero": actor, "enemy": _enemy()}), "hero", "enemy", special)
+		assert(result.success, str(result))
+		var hits: Array = result.events.filter(func(e: Dictionary) -> bool: return e.type == "attack")
+		assert(hits.size() == 1 and hits[0].raw_damage == expected)
+		var broken := actor._hero_snapshot.item_instances[instance.instance_id] as ItemInstance
+		broken.durability = 0
+		assert(actor.weapon_damage(ItemDefinition.WeaponKind.MELEE) == 0)
+		assert(not ordinary.requirements_met(actor))
+		assert(AbilityExecutor.preview_damage(actor, basic, basic.effects[0]) == baseline)
+	# Посох ещё не входит в каталог; проверяем независимый физический и магический источники на ресурсе с такими же свойствами.
+	var staff := ItemCatalog.get_item("greatsword").duplicate(true) as ItemDefinition
+	staff.weapon_traits = ["magic_focus"]
+	var cache: Dictionary = ResourceCatalog._resources_by_directory[ItemCatalog.ITEM_DIRECTORY]
+	var original: ItemDefinition = cache[staff.item_id]
+	cache[staff.item_id] = staff
+	for id in ["burolom", "luma"]:
+		var source := HeroState.new(HeroCatalog.get_hero(id))
+		var initial := BattleParticipant.from_hero(source)
+		var spark := AbilityCatalog.get_ability("luma_wandering_spark")
+		var magic_base := AbilityExecutor.preview_damage(initial, spark, spark.effects[0])
+		assert(source.equip_item(staff))
+		var actor := BattleParticipant.from_hero(source)
+		var ordinary := AbilityCatalog.get_ability(MonsterWeaponStrike.ability_id(staff.item_id))
+		assert(ordinary.requirements_met(actor))
+		var physical := AbilityExecutor.preview_damage(actor, ordinary, ordinary.effects[0])
+		assert(physical == floori(actor.melee_attack_value()))
+		var result := AbilityExecutor.execute_definition(BattleContext.new({"hero": actor, "enemy": _enemy()}), "hero", "enemy", ordinary)
+		assert(result.success, str(result))
+		var hits: Array = result.events.filter(func(e: Dictionary) -> bool: return e.type == "attack")
+		assert(hits.size() == 1 and hits[0].raw_damage == physical)
+		assert(AbilityExecutor.preview_damage(actor, spark, spark.effects[0]) == magic_base)
+	cache[staff.item_id] = original

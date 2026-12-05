@@ -1,7 +1,8 @@
 class_name ProgressSnapshotCodec
 extends RefCounted
 
-const FORMAT_VERSION: int = 7
+const FORMAT_VERSION: int = 8
+const TRAP_FORMAT_VERSION: int = 7
 const REWARD_FORMAT_VERSION: int = 6
 const POPULATION_FORMAT_VERSION: int = 5
 const MOVEMENT_FORMAT_VERSION: int = 4
@@ -82,7 +83,7 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 	return result
 
 
-static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: bool = false, require_population: bool = false, require_rewards: bool = false, require_traps: bool = false) -> Dictionary:
+static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: bool = false, require_population: bool = false, require_rewards: bool = false, require_traps: bool = false, require_trap_settings: bool = false) -> Dictionary:
 	if not (data is Dictionary) or map_ref == null or str(data.get("map_id", "")) != map_ref.map_id:
 		return {}
 	var trigger_id: String = map_ref.sliding_plates_trigger_id()
@@ -193,7 +194,7 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 	restored["generated_rewards"] = rewards
 	if require_traps and not data.has("generated_traps"):
 		return {}
-	var traps := DungeonTrapSessionLayout.restore(data.get("generated_traps", DungeonTrapSessionLayout.empty()), map_ref, population, rewards)
+	var traps := DungeonTrapSessionLayout.restore(data.get("generated_traps", DungeonTrapSessionLayout.empty()), map_ref, population, rewards, require_trap_settings)
 	if traps.is_empty():
 		return {}
 	restored["generated_traps"] = traps

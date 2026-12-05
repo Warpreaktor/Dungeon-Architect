@@ -168,6 +168,199 @@ func _test_floor_layouts() -> void:
 	print("Floor layouts: ", first_layout.floor_traps.size(), " floor, ", second_layout.door_traps.size(), " door")
 
 
+func _roll_seed(definition: TrapDefinition, critical: bool) -> int:
+	var rng := RandomNumberGenerator.new()
+	for value in range(1000):
+		rng.seed = value
+		if (rng.randi_range(1, definition.check_die_sides) == 1) == critical:
+			return value
+	assert(false)
+	return 0
+
+
+func _approach_direction(session: GameSession, placement: Dictionary) -> Vector2i:
+	var cell := Vector2i(placement.x, placement.y)
+	for direction in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]:
+		var origin: Vector2i = cell - direction
+		if session.can_enter(origin) and session.entities_at(origin.x, origin.y).is_empty():
+			return direction
+	return Vector2i.ZERO
+
+
+func _approach(session: GameSession, placement: Dictionary) -> Vector2i:
+	var direction := _approach_direction(session, placement)
+	assert(direction != Vector2i.ZERO)
+	session.player_pos = Vector2i(placement.x, placement.y) - direction
+	return direction
+
+func _test_runtime_lifecycle() -> void:
+	var first := _map("trap_lifecycle_floor")
+	var second := _map("trap_lifecycle_door")
+	assert(first.set_random_trap_configuration(true, _parameters({"trap_weights": {"spikes": 1.0}, "pattern_weights": {"corridor_single": 1.0}, "trap_min_distance": 3})))
+	assert(second.set_random_trap_configuration(true, _parameters({"trap_weights": {"door_crossbow": 1.0}, "pattern_weights": {"door": 1.0}})))
+	var before_first := JSON.stringify(first.to_dict())
+	var before_second := JSON.stringify(second.to_dict())
+	var maps := {first.map_id: first, second.map_id: second}
+	var session := GameSession.start_for_party(first, ["petushan", "volcha"], false, _rng(61))
+	assert(session != null)
+	var layout := session.generated_trap_layout(first.map_id)
+	var accessible: Array[Dictionary] = []
+	for placement: Dictionary in layout.floor_traps:
+		if _approach_direction(session, placement) != Vector2i.ZERO:
+			accessible.append(placement)
+	assert(accessible.size() >= 4)
+	var successful := accessible[0]
+	var failed := accessible[1]
+	var triggered := accessible[2]
+	var discovered := accessible[3]
+	var spike := TrapCatalog.definition("spikes")
+	var first_member: HeroState = session.party[0]
+	var second_member: HeroState = session.party[1]
+	first_member.perception = 0
+	second_member.perception = spike.detection_difficulty
+	second_member.agility = spike.disarm_difficulty
+	var entity := _entity(session.map_data, successful.id)
+	var delta := _approach(session, successful)
+	assert(not session.move_by(delta.x, delta.y) and session.last_move_detected_trap)
+	assert(not session.is_trap_known_by(entity, first_member) and session.is_trap_known_by(entity, second_member))
+	assert(not session.move_by(delta.x, delta.y) and session.has_pending_trap_choice())
+	session.trap_random.seed = _roll_seed(spike, false)
+	assert(not session.resolve_pending_trap_choice("disarm", 1))
+	assert(session.trap_state(entity) == "disarmed")
+	entity = _entity(session.map_data, failed.id)
+	delta = _approach(session, failed)
+	assert(not session.move_by(delta.x, delta.y) and session.last_move_detected_trap)
+	assert(not session.move_by(delta.x, delta.y) and session.has_pending_trap_choice())
+	session.trap_random.seed = _roll_seed(spike, true)
+	assert(not session.resolve_pending_trap_choice("disarm", 1))
+	assert(session.trap_state(entity) == "armed" and not session.can_disarm_trap(entity))
+	assert(second_member.overworld_statuses.has(spike.overworld_status_id))
+	entity = _entity(session.map_data, discovered.id)
+	delta = _approach(session, discovered)
+	assert(not session.move_by(delta.x, delta.y) and session.last_move_detected_trap)
+	assert(session.trap_state(entity) == "armed" and session.can_disarm_trap(entity))
+	entity = _entity(session.map_data, triggered.id)
+	delta = _approach(session, triggered)
+	second_member.perception = 0
+	for member in session.party:
+		member.agility = spike.avoidance_difficulty
+	assert(session.move_by(delta.x, delta.y))
+	assert(session.trap_state(entity) == "discharged")
+	assert(session.enter_map(second))
+	var door_layout := session.generated_trap_layout(second.map_id)
+	assert(not door_layout.door_traps.is_empty())
+	var door: Dictionary = door_layout.door_traps[0]
+	entity = _entity(session.map_data, door.door_id)
+	delta = _approach(session, door)
+	assert(not session.move_by(delta.x, delta.y) and session.has_pending_door_trap())
+	assert(session.resolve_pending_door_trap())
+	assert(session.trap_state(entity) == "discharged" and session.is_entity_removed(entity))
+	var snapshot := session.progress_snapshot()
+	assert(not snapshot.is_empty())
+	var store := ProgressSaveStore.new("user://trap_lifecycle_saves", "user://trap_lifecycle_campaigns")
+	assert(store.save_game(session, maps), store.last_error)
+	var restored := store.load_game(maps)
+	assert(restored != null, store.last_error)
+	assert(JSON.parse_string(JSON.stringify(restored.progress_snapshot())) == JSON.parse_string(JSON.stringify(snapshot)))
+	assert(restored.generated_trap_layout(second.map_id) == door_layout)
+	assert(restored.trap_state(_entity(restored.map_data, door.door_id)) == "discharged")
+	assert(restored.is_entity_removed(_entity(restored.map_data, door.door_id)))
+	assert(restored.enter_map(first))
+	assert(restored.generated_trap_layout(first.map_id) == layout)
+	entity = _entity(restored.map_data, successful.id)
+	assert(restored.trap_state(entity) == "disarmed")
+	assert(restored.is_trap_known_by(entity, restored.party[1]) and not restored.is_trap_known_by(entity, restored.party[0]))
+	entity = _entity(restored.map_data, discovered.id)
+	assert(restored.trap_state(entity) == "armed" and restored.can_disarm_trap(entity))
+	assert(restored.is_trap_known_by(entity, restored.party[1]) and not restored.is_trap_known_by(entity, restored.party[0]))
+	entity = _entity(restored.map_data, failed.id)
+	assert(restored.trap_state(entity) == "armed" and not restored.can_disarm_trap(entity))
+	delta = _approach(restored, failed)
+	assert(not restored.move_by(delta.x, delta.y) and restored.has_pending_trap_choice())
+	assert(not restored.resolve_pending_trap_choice("disarm", 1))
+	assert(not restored.resolve_pending_trap_choice("cancel"))
+	entity = _entity(restored.map_data, triggered.id)
+	assert(restored.trap_state(entity) == "discharged")
+	delta = _approach(restored, triggered)
+	var random_state := restored.trap_random.state
+	assert(restored.move_by(delta.x, delta.y) and restored.trap_random.state == random_state)
+	assert(restored.enter_map(second))
+	delta = _approach(restored, door)
+	random_state = restored.trap_random.state
+	assert(restored.move_by(delta.x, delta.y) and restored.trap_random.state == random_state)
+	assert(restored.trap_state(_entity(restored.map_data, door.door_id)) == "discharged")
+	assert(JSON.stringify(first.to_dict()) == before_first and JSON.stringify(second.to_dict()) == before_second)
+	assert(JSON.stringify(restored.map_data.to_dict()) == before_second)
+	DirAccess.remove_absolute("user://trap_lifecycle_saves/progress.json")
+	DirAccess.remove_absolute("user://trap_lifecycle_saves")
+
+
+func _test_saved_settings_and_migration() -> void:
+	var map := _map("trap_saved_settings")
+	assert(map.set_random_trap_configuration(true, _parameters({"trap_weights": {"spikes": 1.0, "door_crossbow": 1.0}})))
+	var session := GameSession.start_for(map, HeroCatalog.DEFAULT_HERO_ID, false, _rng(42))
+	assert(session != null)
+	var layout := session.generated_trap_layout(map.map_id)
+	assert(not layout.floor_traps.is_empty())
+	var snapshot := session.progress_snapshot()
+	var maps := {map.map_id: map}
+	var spike := TrapCatalog.definition("spikes")
+	var hidden := spike.hidden_by_default
+	var eligible := spike.generation_placement_supported
+	spike.hidden_by_default = not hidden
+	spike.generation_placement_supported = false
+	var restored := GameSession.from_progress_snapshot(snapshot, maps)
+	var settings_preserved := restored != null
+	if restored != null:
+		for placement: Dictionary in layout.floor_traps:
+			settings_preserved = settings_preserved and TrapCatalog.settings(_entity(restored.map_data, placement.id)) == placement.settings
+	spike.hidden_by_default = hidden
+	spike.generation_placement_supported = eligible
+	assert(settings_preserved and restored.generated_trap_layout(map.map_id) == layout)
+	var old := snapshot.duplicate(true)
+	old.version = ProgressSnapshotCodec.TRAP_FORMAT_VERSION
+	for field in ["floor_traps", "door_traps"]:
+		for placement: Dictionary in old.floors[map.map_id].generated_traps[field]:
+			placement.erase("settings")
+	var migrated := GameSession.from_progress_snapshot(old, maps)
+	assert(migrated != null and migrated.generated_trap_layout(map.map_id) == layout)
+	assert(migrated.progress_snapshot() == snapshot)
+	old.version = ProgressSnapshotCodec.FORMAT_VERSION
+	assert(GameSession.from_progress_snapshot(old, maps) == null)
+	var invalid := snapshot.duplicate(true)
+	invalid.floors[map.map_id].generated_traps.floor_traps[0].settings.hidden = "false"
+	assert(GameSession.from_progress_snapshot(invalid, maps) == null)
+	assert(map.set_random_trap_configuration(false, _parameters()))
+	assert(GameSession.from_progress_snapshot(snapshot, maps).generated_trap_layout(map.map_id) == layout)
+
+
+func _test_shifted_layout() -> void:
+	var map := _map("trap_shifted_layout")
+	assert(map.place_entity(SlidingPlates.TRIGGER, 9, 10, {}, "plates"))
+	var slab_cell := Vector2i(5, 5)
+	var adjacent_wall := slab_cell + Vector2i.DOWN
+	assert(map.narrow_passage_axis(slab_cell) == Vector2i.RIGHT)
+	for operation in SlidingPlates.MARK_CYCLE:
+		assert(map.cycle_sliding_plates_mark(adjacent_wall).is_empty())
+		if map.sliding_plates_marks()[0].operation == SlidingPlates.TOGGLE:
+			break
+	assert(not map.sliding_plates_reserves(slab_cell))
+	var session := GameSession.start_for(map, HeroCatalog.DEFAULT_HERO_ID, false, _rng(42))
+	assert(session != null)
+	assert(not session.switch_sliding_plates("plates").is_empty())
+	assert(session.map_data.narrow_passage_axis(slab_cell) == Vector2i.ZERO)
+	var snapshot := session.progress_snapshot()
+	var layout := DungeonTrapSessionLayout.from_draft({"floor_traps": [{"id": "saved_slab", "trap_id": "stone_slab", "cell": slab_cell}]}, 42)
+	snapshot.floors[map.map_id].generated_traps = layout
+	var restored := GameSession.from_progress_snapshot(snapshot, {map.map_id: map})
+	assert(restored != null and restored.map_data.sliding_plates_is_shifted())
+	assert(restored.generated_trap_layout(map.map_id) == layout)
+	assert(DungeonTrapOrigin.of(_entity(restored.map_data, "saved_slab")) == DungeonTrapOrigin.SESSION)
+	assert(not restored.switch_sliding_plates("plates").is_empty())
+	assert(restored.map_data.narrow_passage_axis(slab_cell) == Vector2i.RIGHT)
+	assert(DungeonTrapOrigin.of(_entity(restored.map_data, "saved_slab")) == DungeonTrapOrigin.SESSION)
+
+
 func _test_panel() -> void:
 	var storage = preload("res://tests/editor_test_storage.gd").new()
 	var editor: Node = load("res://scenes/editor.tscn").instantiate()
@@ -207,6 +400,9 @@ func _run() -> void:
 	_test_configuration()
 	_test_pipeline()
 	_test_floor_layouts()
+	_test_runtime_lifecycle()
+	_test_saved_settings_and_migration()
+	_test_shifted_layout()
 	await _test_panel()
 	print("Dungeon trap session: OK")
 	quit()

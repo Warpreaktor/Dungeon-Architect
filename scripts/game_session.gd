@@ -3697,7 +3697,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	if not (snapshot is Dictionary) or not ProgressSnapshotCodec._is_integer(snapshot.get("version")):
 		return null
 	var version: int = int(snapshot["version"])
-	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
+	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
 		return null
 	if version == ProgressSnapshotCodec.LEGACY_FORMAT_VERSION and snapshot.has("campaign_id"):
 		return null
@@ -3794,7 +3794,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 			return null
 		if bool(raw_floor.get("sliding_plates_shifted", false)) and runtime_map.switch_sliding_plates({}).is_empty():
 			return null
-		var floor_data: Dictionary = ProgressSnapshotCodec.decode_floor(raw_floor, runtime_map, version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, version >= ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, version >= ProgressSnapshotCodec.REWARD_FORMAT_VERSION, version >= ProgressSnapshotCodec.FORMAT_VERSION)
+		var floor_data: Dictionary = ProgressSnapshotCodec.decode_floor(raw_floor, runtime_map, version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, version >= ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, version >= ProgressSnapshotCodec.REWARD_FORMAT_VERSION, version >= ProgressSnapshotCodec.TRAP_FORMAT_VERSION, version >= ProgressSnapshotCodec.FORMAT_VERSION)
 		if floor_data.is_empty():
 			return null
 		runtime_map = DungeonTrapSessionLayout.materialize(runtime_map, floor_data.generated_traps)

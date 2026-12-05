@@ -90,7 +90,7 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 	var actor: BattleParticipant = context.get_participant(actor_id)
 	if actor == null or not actor.is_alive():
 		return {}
-	var ai := MonsterAiContext.new(context, actor_id, round_number, context.current_tick + 1)
+	var ai := MonsterAiContext.new(context, actor_id, round_number, context.current_tick + 1, definition)
 	var modifiers := _modifiers(definition)
 	var candidates: Array[String] = []
 	var weights: Array[float] = []
@@ -118,14 +118,7 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 			continue
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 		var rule := _rule_for(definition, actor, ability_id)
-		var targets := useful_target_ids(context, actor_id, ability, rule)
-		for modifier in modifiers:
-			var proposed := modifier.modify_targets(ai, ability, targets.duplicate())
-			var filtered: Array[String] = []
-			for target_id in proposed:
-				if targets.has(target_id) and not filtered.has(target_id):
-					filtered.append(target_id)
-			targets = filtered
+		var targets := _modified_targets(ai, ability, rule, modifiers)
 		var target_id: String = _choose_policy_target(context, actor_id, targets, rule)
 		if target_id.is_empty():
 			continue
@@ -169,7 +162,7 @@ static func _valid_decision(definition: MonsterDefinition, ai: MonsterAiContext,
 
 
 static func after_round_action(definition: MonsterDefinition, context: BattleContext, actor_id: String, decision: Dictionary, result: Dictionary, round_number: int) -> void:
-	var ai := MonsterAiContext.new(context, actor_id, round_number, context.current_tick)
+	var ai := MonsterAiContext.new(context, actor_id, round_number, context.current_tick, definition)
 	if ai.memory == null:
 		return
 	ai.memory.record_action(decision, result)
@@ -290,3 +283,32 @@ static func _effect_useful(actor: BattleParticipant, target: BattleParticipant, 
 		AbilityEffectDefinition.Kind.RESONANCE_SEAL:
 			return recipient.energy_resonance_charges <= 0
 	return false
+
+
+static func decision_for_ability(ai: MonsterAiContext, ability_id: String, allowed_targets: Array[String] = []) -> Dictionary:
+	var actor := ai.battle_context.get_participant(ai.actor_id)
+	if not AbilityCatalog.can_prepare(actor, ability_id):
+		return {}
+	var ability := AbilityCatalog.get_ability(ability_id)
+	var rule := _rule_for(ai.definition, actor, ability_id) if ai.definition != null else null
+	var targets := _modified_targets(ai, ability, rule, _modifiers(ai.definition))
+	if not allowed_targets.is_empty():
+		var filtered: Array[String] = []
+		for target_id in targets:
+			if allowed_targets.has(target_id):
+				filtered.append(target_id)
+		targets = filtered
+	var target_id := _choose_policy_target(ai.battle_context, ai.actor_id, targets, rule)
+	return {"ability_id": ability_id, "target_id": target_id} if not target_id.is_empty() else {}
+
+
+static func _modified_targets(ai: MonsterAiContext, ability: AbilityDefinition, rule: MonsterAiAbilityRule, modifiers: Array[MonsterAiModifier]) -> Array[String]:
+	var targets := useful_target_ids(ai.battle_context, ai.actor_id, ability, rule)
+	for modifier in modifiers:
+		var proposed := modifier.modify_targets(ai, ability, targets.duplicate())
+		var filtered: Array[String] = []
+		for target_id in proposed:
+			if targets.has(target_id) and not filtered.has(target_id):
+				filtered.append(target_id)
+		targets = filtered
+	return targets

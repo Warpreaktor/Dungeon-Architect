@@ -642,11 +642,16 @@ func _run_enemy_intermission_for(actor_id: String) -> void:
 
 
 func create_context() -> BattleContext:
-	return BattleContext.new(participants, rng, round_turn_count if round_combat_active else flow.completed_ticks + 1, positions,
+	var context := BattleContext.new(participants, rng, round_turn_count if round_combat_active else flow.completed_ticks + 1, positions,
 		intercept_targets, battle_bond.counter_multiplier if battle_bond != null else 0.0,
 		battle_bond.protect_ability_id if battle_bond != null else "",
 		bond_guardian_id if battle_bond != null else "", bond_marked_target_id,
 		battle_bond.marked_accuracy_bonus if battle_bond != null else 0)
+	context.battle_bond = battle_bond
+	context.bond_guardian_id = bond_guardian_id
+	context.bond_commander_id = bond_commander_id
+	context.bond_mounted = bond_mounted
+	return context
 
 
 func execute_ability(actor_id: String, target_id: String, ability_id: String) -> Dictionary:
@@ -656,14 +661,12 @@ func execute_ability(actor_id: String, target_id: String, ability_id: String) ->
 		var problem: String = AbilityCatalog.round_hero_unavailable_reason(get_participant(actor_id), ability_id)
 		if not problem.is_empty():
 			return {"success": false, "reason": problem, "events": []}
-	if battle_bond != null and actor_id == bond_commander_id:
-		if ability_id == battle_bond.split_ability_id and not bond_mounted:
-			return {"success": false, "reason": "Уже отделён", "events": []}
-		if ability_id == battle_bond.rejoin_ability_id and (bond_mounted or not get_participant(bond_guardian_id).is_alive()):
-			return {"success": false, "reason": "Нельзя соединиться", "events": []}
+	var event_start := events.size()
 	var outcome: Dictionary = _commit_action(AbilityExecutor.execute(create_context(), actor_id, target_id, ability_id))
 	if bool(outcome.get("success", false)):
 		_bond_after_action(actor_id, target_id, ability_id)
+		if battle_bond != null:
+			outcome["events"] = events.slice(event_start)
 	return outcome
 
 

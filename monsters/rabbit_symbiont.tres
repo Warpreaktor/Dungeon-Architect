@@ -1,12 +1,32 @@
-[gd_resource type="Resource" script_class="MonsterDefinition" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/monster_definition.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/monsters/rabbit_symbiont_portrait.png" id="2_portrait"]
 [ext_resource type="Texture2D" path="res://assets/icons/monsters/rabbit_symbiont.png" id="3_icon"]
 [ext_resource type="Resource" path="res://data/rabbit_bond.tres" id="4_bond"]
+[ext_resource type="Script" path="res://scripts/monster_ai_policy.gd" id="ai_policy"]
+[ext_resource type="Script" path="res://scripts/monster_ai_ability_rule.gd" id="ai_rule"]
+[ext_resource type="Script" path="res://scripts/monster_ai_modifier.gd" id="ai_modifier"]
+[ext_resource type="Script" path="res://scripts/monster_ai_bond_modifier.gd" id="mod_bond"]
+
+[sub_resource type="Resource" id="AiBasicRule"]
+script = ExtResource("ai_rule")
+ability_id = "basic_strike"
+weight = 0.0
+
+[sub_resource type="Resource" id="Mod_bond"]
+script = ExtResource("mod_bond")
+
+[sub_resource type="Resource" id="AiPolicy"]
+script = ExtResource("ai_policy")
+basic_ability_id = "rabbit_command_strike"
+rest_ability_id = "rabbit_axe_throw"
+ability_rules = Array[ExtResource("ai_rule")]([SubResource("AiBasicRule")])
+modifiers = Array[ExtResource("ai_modifier")]([SubResource("Mod_bond")])
 
 [resource]
 script = ExtResource("1_script")
+ai_policy = SubResource("AiPolicy")
 monster_id = "rabbit_symbiont"
 rank = 2
 display_name = "Зайка-симбионт"

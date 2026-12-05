@@ -11,6 +11,10 @@ var counter_ability_id: String = ""
 var focused_attacker_id: String = ""
 var focused_target_id: String = ""
 var focused_accuracy_bonus: int = 0
+var battle_bond: BattleBondDefinition
+var bond_guardian_id: String = ""
+var bond_commander_id: String = ""
+var bond_mounted: bool = false
 
 
 func _init(
@@ -65,6 +69,9 @@ func target_error(source_id: String, target_id: String, ability: AbilityDefiniti
 				return "Недопустимая цель"
 		_:
 			return "Неизвестное правило выбора цели"
+	var bond_problem := _bond_target_error(source_id, target_id, ability.ability_id)
+	if not bond_problem.is_empty():
+		return bond_problem
 	for effect in ability.effects:
 		if effect.kind == AbilityEffectDefinition.Kind.DRAIN_ENERGY and EnergyAbilityResolver.available_drain(target, effect) <= 0:
 			return "У цели нет доступной Энергии"
@@ -125,3 +132,20 @@ func opponent_for(source_id: String) -> BattleParticipant:
 		if candidate != null and candidate.is_alive() and candidate.is_targetable and candidate.team_id != source.team_id:
 			return candidate
 	return null
+
+
+func _bond_target_error(source_id: String, target_id: String, ability_id: String) -> String:
+	if battle_bond == null:
+		return ""
+	var guardian := get_participant(bond_guardian_id)
+	var commander := get_participant(bond_commander_id)
+	if source_id == bond_commander_id:
+		if ability_id == battle_bond.heal_ability_id and (not bond_mounted or target_id != bond_guardian_id):
+			return "Лечение доступно только своему спутнику в симбиозе"
+		if ability_id == battle_bond.split_ability_id and not bond_mounted:
+			return "Уже отделён"
+		if ability_id == battle_bond.rejoin_ability_id and (bond_mounted or guardian == null or not guardian.is_alive()):
+			return "Нельзя соединиться"
+	if source_id == bond_guardian_id and ability_id == battle_bond.protect_ability_id and (commander == null or not commander.is_alive()):
+		return "Некого прикрывать"
+	return ""

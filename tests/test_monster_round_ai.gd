@@ -25,7 +25,11 @@ func _initialize() -> void:
 	_check_catalog_migration()
 	_check_catalog_weapon_fallback()
 	_check_catalog_group_rounds()
-	print("Monster round AI: random actions, effect semantics, policies, modifiers, memory, catalog migration and round execution OK")
+	_check_boss_fury()
+	_check_bond_ai()
+	_check_boss_modifiers()
+	_check_boss_rounds()
+	print("Monster round AI: random actions, effect semantics, policies, modifiers, memory, catalog migration, bosses and round execution OK")
 	quit()
 
 
@@ -702,7 +706,7 @@ func _check_catalog_migration() -> void:
 	for monster_id in MonsterCatalog.list_ids():
 		var definition := MonsterCatalog.definition(monster_id)
 		if MonsterCatalog.is_exclusive_encounter(definition) or MonsterCatalog.is_bond_companion(monster_id):
-			assert(not MonsterAiPlanner.uses_round_selection(definition), monster_id)
+			assert(MonsterAiPlanner.uses_round_selection(definition), monster_id)
 			continue
 		assert(definition.ai_policy != null and MonsterAiPlanner.uses_round_selection(definition), monster_id)
 		var basic := definition.ai_policy.basic_ability_id
@@ -764,7 +768,7 @@ func _check_catalog_group_rounds() -> void:
 	var definitions: Array[MonsterDefinition] = []
 	for monster_id in MonsterCatalog.list_ids():
 		var definition := MonsterCatalog.definition(monster_id)
-		if MonsterAiPlanner.uses_round_selection(definition):
+		if MonsterAiPlanner.uses_round_selection(definition) and not MonsterCatalog.is_exclusive_encounter(definition) and not MonsterCatalog.is_bond_companion(monster_id):
 			definitions.append(definition)
 	var heroes: Array[HeroState] = []
 	for hero_id in HeroCatalog.list_ids():
@@ -808,3 +812,199 @@ func _check_catalog_group_rounds() -> void:
 					assert(result.events.any(func(event: Dictionary) -> bool: return event.get("type") == "enemy_target_selected"))
 				assert(result.success and not result.events.any(func(event: Dictionary) -> bool: return event.get("type") == "failed"))
 			assert(seen.size() == battle.hero_ids().size() + battle.enemy_ids().size())
+
+
+func _check_boss_fury() -> void:
+	var definition := MonsterCatalog.definition("kadavr")
+	var battle := _battle(definition, 4276)
+	var actor := battle.get_enemy()
+	var ultimate := AbilityCatalog.get_ability("kadavr_unleashed")
+	actor.action_chain.clear()
+	for i in range(50):
+		var decision := MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id)
+		assert(not decision.is_empty() and decision.ability_id != ultimate.ability_id)
+	actor.resource_amounts["fury"] = actor.fury_rules.maximum
+	actor.resource_amounts["energy"] = ultimate.resource_cost("energy") - 1
+	for i in range(50):
+		var decision := MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id)
+		assert(not decision.is_empty() and decision.ability_id != ultimate.ability_id)
+	actor.resource_amounts["energy"] = ultimate.resource_cost("energy")
+	for i in range(50):
+		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == ultimate.ability_id)
+	actor.agility = 100
+	assert(battle.start_round_combat().success)
+	assert(battle.prepare_next_round() == battle.enemy_id)
+	var result := battle.run_round_turn()
+	assert(result.success and actor.ai_memory.last_result.success)
+	assert(actor.ai_memory.last_decision.ability_id == ultimate.ability_id)
+	assert(actor.fury() == 0)
+	assert(actor.current_energy() == 0)
+	assert(result.events.filter(func(e: Dictionary) -> bool: return e.get("type") == "attack").size() == ultimate.effects[0].hit_count)
+
+
+func _bond_battle(seed: int = 4276) -> BattleState:
+	var heroes: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero("volcha")), HeroState.new(HeroCatalog.get_hero("petushan"))]
+	return BattleState.begin_for_encounter([MonsterCatalog.definition("rabbit_symbiont")], heroes, seed)
+
+
+func _check_bond_ai() -> void:
+	var battle := _bond_battle()
+	var bond := battle.battle_bond
+	var commander := battle.get_participant(battle.bond_commander_id)
+	var guardian := battle.get_participant(battle.bond_guardian_id)
+	var commander_definition := battle.enemy_definition_for(commander.participant_id)
+	var guardian_definition := battle.enemy_definition_for(guardian.participant_id)
+	var seen: Dictionary = {}
+	for i in range(80):
+		var decision := MonsterAiPlanner.choose_round_action(commander_definition, battle.create_context(), commander.participant_id)
+		assert(not decision.is_empty())
+		assert(decision.ability_id in [bond.command_ability_id, bond.split_ability_id])
+		seen[decision.ability_id] = true
+	assert(seen.size() == 2)
+	guardian.health -= 5
+	seen.clear()
+	for i in range(80):
+		var decision := MonsterAiPlanner.choose_round_action(commander_definition, battle.create_context(), commander.participant_id)
+		if decision.ability_id == bond.heal_ability_id:
+			assert(decision.target_id == guardian.participant_id)
+			seen[decision.ability_id] = true
+	assert(seen.has(bond.heal_ability_id))
+	assert(battle.execute_ability(commander.participant_id, "hero_2", bond.command_ability_id).success)
+	assert(battle.bond_marked_target_id == "hero_2")
+	for i in range(80):
+		var decision := MonsterAiPlanner.choose_round_action(guardian_definition, battle.create_context(), guardian.participant_id)
+		if decision.ability_id == guardian_definition.ai_policy.basic_ability_id:
+			assert(decision.target_id == "hero_2")
+	assert(battle.execute_ability(guardian.participant_id, guardian.participant_id, bond.protect_ability_id).success)
+	for i in range(30):
+		assert(MonsterAiPlanner.choose_round_action(guardian_definition, battle.create_context(), guardian.participant_id).ability_id == guardian_definition.ai_policy.basic_ability_id)
+	assert(battle.execute_ability(commander.participant_id, commander.participant_id, bond.split_ability_id).success)
+	assert(not battle.bond_mounted)
+	seen.clear()
+	for i in range(100):
+		var decision := MonsterAiPlanner.choose_round_action(commander_definition, battle.create_context(), commander.participant_id)
+		assert(decision.ability_id in [bond.command_ability_id, bond.ranged_ability_id, bond.rejoin_ability_id])
+		seen[decision.ability_id] = true
+	assert(seen.size() == 3)
+	assert(battle.execute_ability(commander.participant_id, commander.participant_id, bond.rejoin_ability_id).success)
+	assert(battle.bond_mounted)
+	guardian.health = 0
+	battle.update_outcome()
+	assert(not battle.bond_mounted and commander.is_alive())
+	for i in range(40):
+		var decision := MonsterAiPlanner.choose_round_action(commander_definition, battle.create_context(), commander.participant_id)
+		assert(decision.ability_id == bond.ranged_ability_id)
+	var other := _bond_battle()
+	var other_guardian := other.get_participant(other.bond_guardian_id)
+	other.get_participant(other.bond_commander_id).health = 0
+	other.update_outcome()
+	assert(other.bond_marked_target_id.is_empty())
+	for i in range(40):
+		assert(MonsterAiPlanner.choose_round_action(guardian_definition, other.create_context(), other_guardian.participant_id).ability_id == guardian_definition.ai_policy.basic_ability_id)
+	assert(not other.execute_ability(other_guardian.participant_id, other_guardian.participant_id, bond.protect_ability_id).success)
+
+
+func _check_boss_modifiers() -> void:
+	var definition := _policy_definition()
+	var profile := MonsterTacticProfile.new()
+	profile.profile_id = "wounded"
+	profile.maximum_health_percent = 50
+	profile.card_ids = ["basic_strike"]
+	definition.ai_profiles = [profile]
+	definition.ai_policy.modifiers = [MonsterAiTacticModifier.new()]
+	var battle := _battle(definition)
+	var actor := battle.get_enemy()
+	actor.health = actor.max_health / 2
+	for i in range(30):
+		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), actor.participant_id).ability_id == "basic_strike")
+	assert(actor.ai_memory.data.tactic_profile_id == profile.profile_id)
+	actor.health = actor.max_health
+	MonsterAiPlanner.choose_round_action(definition, battle.create_context(), actor.participant_id)
+	assert(not actor.ai_memory.data.has("tactic_profile_id"))
+	var priority := MonsterAiPriorityModifier.new()
+	priority.ability_id = "basic_strike"
+	priority.maximum_actor_health_percent = 50
+	priority.resource_id = "energy"
+	priority.minimum_resource = 5
+	var wounded := MonsterAiWoundedTargetModifier.new()
+	definition.ai_policy.modifiers = [wounded, priority]
+	definition.ai_policy.ability_rules = [_policy_rule("basic_strike", 0.0), _policy_rule("skeleton_rusty_slash", 1.0)]
+	battle.get_participant("hero_2").health -= 2
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), actor.participant_id) == {"ability_id": "skeleton_rusty_slash", "target_id": "hero_2"})
+	actor.health = actor.max_health / 2
+	actor.resource_amounts["energy"] = 5
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), actor.participant_id) == {"ability_id": "basic_strike", "target_id": "hero_2"})
+	actor.resource_amounts["energy"] = 4
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), actor.participant_id).ability_id != "basic_strike")
+	var paired := _bond_battle()
+	var commander := paired.get_participant(paired.bond_commander_id)
+	var guardian := paired.get_participant(paired.bond_guardian_id)
+	var support := MonsterAiPriorityModifier.new()
+	support.ability_id = paired.battle_bond.heal_ability_id
+	support.requires_wounded_ally = true
+	support.maximum_ally_health_percent = 50
+	var ai := MonsterAiContext.new(paired.create_context(), commander.participant_id, 1, 1, paired.enemy_definition_for(commander.participant_id))
+	var ordinary := {"ability_id": paired.battle_bond.command_ability_id, "target_id": "hero"}
+	assert(support.before_execute(ai, ordinary) == ordinary)
+	guardian.health = guardian.max_health / 2
+	assert(support.before_execute(ai, ordinary) == {"ability_id": support.ability_id, "target_id": guardian.participant_id})
+	var protection := MonsterAiPriorityModifier.new()
+	protection.ability_id = paired.battle_bond.protect_ability_id
+	protection.requires_wounded_ally = true
+	protection.maximum_ally_health_percent = 50
+	var guard_ai := MonsterAiContext.new(paired.create_context(), guardian.participant_id, 1, 1, paired.enemy_definition_for(guardian.participant_id))
+	var attack := {"ability_id": guard_ai.definition.ai_policy.basic_ability_id, "target_id": "hero"}
+	assert(protection.before_execute(guard_ai, attack) == attack)
+	commander.health = commander.max_health / 2
+	assert(protection.before_execute(guard_ai, attack) == {"ability_id": protection.ability_id, "target_id": guardian.participant_id})
+	assert(paired.execute_ability(guardian.participant_id, guardian.participant_id, protection.ability_id).success)
+	assert(protection.before_execute(guard_ai, attack) == attack)
+	guardian.health = 0
+	paired.update_outcome()
+	assert(support.before_execute(ai, ordinary) == ordinary)
+
+
+func _check_boss_rounds() -> void:
+	var battle := _bond_battle(110)
+	for id in battle.hero_ids():
+		var hero := battle.get_participant(id)
+		hero.health = 999
+		hero.max_health = 999
+		hero._base_max_health = 999
+	for id in battle.enemy_ids():
+		var actor := battle.get_participant(id)
+		actor.health = 999
+		actor.max_health = 999
+		actor._base_max_health = 999
+	assert(battle.start_round_combat().success)
+	for i in range(24):
+		var actor_id := battle.prepare_next_round()
+		var actor := battle.get_participant(actor_id)
+		var result: Dictionary
+		if actor_id in battle.hero_ids():
+			var chosen := ""
+			var target := ""
+			for ability_id in AbilityCatalog.round_hero_ability_ids(actor):
+				if AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty():
+					target = battle.create_context().default_target_id(actor_id, AbilityCatalog.get_ability(ability_id))
+					if not target.is_empty():
+						chosen = ability_id
+						break
+			result = battle.run_round_turn(target, chosen)
+		else:
+			result = battle.run_round_turn()
+			assert(actor.ai_memory.last_result.success)
+			var ability_id: String = actor.ai_memory.last_decision.ability_id
+			var bond := battle.battle_bond
+			var expected_event: String = ""
+			if ability_id == bond.command_ability_id:
+				expected_event = "bond_marked"
+			elif ability_id in [bond.split_ability_id, bond.rejoin_ability_id]:
+				expected_event = "bond_form_changed"
+			elif ability_id == bond.protect_ability_id:
+				expected_event = "bond_protected"
+			if not expected_event.is_empty():
+				assert(actor.ai_memory.last_result.events.any(func(e: Dictionary) -> bool: return e.get("type") == expected_event))
+		assert(result.success and not result.events.any(func(e: Dictionary) -> bool: return e.get("type") == "failed"))
+	for id in battle.enemy_ids():
+		assert(battle.get_participant(id).ai_memory.action_count == 6)

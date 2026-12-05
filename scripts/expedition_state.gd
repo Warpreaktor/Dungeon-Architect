@@ -10,14 +10,28 @@ const CREDIT := "credit"
 const RESULT := "result"
 
 var expedition_id: String
-var stage: String = HIRE
+var _stage: String = HIRE
+var stage: String:
+	get:
+		return _stage
+var _revision: int = 0
+var revision: int:
+	get:
+		return _revision
+var _offers: Array[Dictionary] = []
 var random := RandomNumberGenerator.new()
-var selected_difficulty_id: String = ""
+var _selected_difficulty_id: String = ""
+var selected_difficulty_id: String:
+	get:
+		return _selected_difficulty_id
 var _selected_map: Dictionary = {}
-var history: Array[Dictionary] = []
+var _history: Array[Dictionary] = []
+var history: Array[Dictionary]:
+	get:
+		return _history.duplicate(true)
 var completed_count: int:
 	get:
-		return history.size()
+		return _history.size()
 var next_raid_number: int:
 	get:
 		return completed_count + 1
@@ -42,14 +56,14 @@ static func valid_stage(value: Variant) -> bool:
 	return value is String and value in [HIRE, OFFERS, SELECTION, PREPARATION, EXPLORATION, CREDIT, RESULT]
 
 
-func set_selection(map_ref: DungeonMap, difficulty_id: String) -> bool:
-	if map_ref == null or difficulty_id.is_empty() or map_ref.map_id.is_empty():
+func _set_selection(map_ref: DungeonMap, difficulty_id: String) -> bool:
+	if _stage != SELECTION or map_ref == null or difficulty_id.strip_edges().is_empty() or map_ref.map_id.is_empty():
 		return false
 	var data := map_ref.to_dict().duplicate(true)
 	if _decode_map(data) == null:
 		return false
 	_selected_map = data
-	selected_difficulty_id = difficulty_id
+	_selected_difficulty_id = difficulty_id
 	return true
 
 
@@ -57,22 +71,89 @@ func selected_map() -> DungeonMap:
 	return _decode_map(_selected_map) if not _selected_map.is_empty() else null
 
 
-func clear_selection() -> void:
+func _clear_selection() -> void:
 	_selected_map.clear()
-	selected_difficulty_id = ""
+	_selected_difficulty_id = ""
+
+
+func next_offers_seed() -> int:
+	return ("%d:offers:%d" % [random.seed, next_raid_number]).sha256_text().left(15).hex_to_int()
+
+
+func offers() -> Array[Dictionary]:
+	return _offers.duplicate(true)
+
+
+func offered_map(map_id: String) -> DungeonMap:
+	for offer in _offers:
+		if offer.id == map_id:
+			return _decode_map(offer)
+	return null
+
+
+func _transition(target: String) -> bool:
+	var allowed := {
+		HIRE: [OFFERS, SELECTION], OFFERS: [HIRE, SELECTION],
+		SELECTION: [HIRE, PREPARATION], PREPARATION: [HIRE, SELECTION, EXPLORATION],
+		EXPLORATION: [CREDIT, RESULT], CREDIT: [HIRE], RESULT: []
+	}
+	if not target in allowed[_stage]:
+		return false
+	_stage = target
+	_revision += 1
+	return true
+
+
+func _publish_offers(maps: Array[DungeonMap]) -> bool:
+	if _stage != OFFERS or not _offers.is_empty() or maps.is_empty():
+		return false
+	var snapshots: Array[Dictionary] = []
+	var seen := {}
+	for record in _history:
+		seen[record.map_id] = true
+	for map_ref in maps:
+		if map_ref == null or seen.has(map_ref.map_id):
+			return false
+		var data := map_ref.to_dict().duplicate(true)
+		if _decode_map(data) == null:
+			return false
+		seen[map_ref.map_id] = true
+		snapshots.append(data)
+	_offers = snapshots
+	return _transition(SELECTION)
+
+
+func _credit(statistics: Dictionary) -> bool:
+	if _stage != EXPLORATION or selected_map_id.is_empty() or not _json_value(statistics):
+		return false
+	for record in _history:
+		if record.map_id == selected_map_id:
+			return false
+	_history.append({"raid_number": next_raid_number, "map_id": selected_map_id, "difficulty_id": selected_difficulty_id, "statistics": statistics.duplicate(true)})
+	return _transition(CREDIT)
+
+
+func _next_raid() -> bool:
+	if _stage != CREDIT or not _transition(HIRE):
+		return false
+	_offers.clear()
+	_clear_selection()
+	return true
 
 
 func to_snapshot() -> Dictionary:
 	return {
 		"expedition_id": expedition_id,
 		"stage": stage,
+		"revision": revision,
+		"offers": offers(),
 		"seed": str(random.seed),
 		"random_state": str(random.state),
 		"completed_count": completed_count,
 		"next_raid_number": next_raid_number,
 		"selected_map": _selected_map.duplicate(true),
 		"selected_difficulty_id": selected_difficulty_id,
-		"history": history.duplicate(true)
+		"history": history
 	}
 
 
@@ -89,28 +170,48 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 		return null
 	var result := ExpeditionState.new()
 	result.expedition_id = raw.expedition_id
-	result.stage = raw.stage
+	result._stage = raw.stage
+	if not ProgressSnapshotCodec._is_integer(raw.get("revision")) or int(raw.revision) < 0 or not raw.get("offers") is Array:
+		return null
+	result._revision = int(raw.revision)
 	result.random.seed = int(raw.seed)
 	result.random.state = int(raw.random_state)
 	var seen_maps := {}
 	for record in raw.history:
-		if not record is Dictionary or not ProgressSnapshotCodec._is_integer(record.get("raid_number")) or record.raid_number != result.history.size() + 1:
+		if not record is Dictionary or not ProgressSnapshotCodec._is_integer(record.get("raid_number")) or record.raid_number != result._history.size() + 1:
 			return null
 		if not record.get("map_id") is String or record.map_id.is_empty() or seen_maps.has(record.map_id) or not record.get("difficulty_id") is String or record.difficulty_id.is_empty():
 			return null
 		if not record.get("statistics") is Dictionary or not _json_value(record.statistics):
 			return null
 		seen_maps[record.map_id] = true
-		result.history.append({"raid_number": int(record.raid_number), "map_id": record.map_id, "difficulty_id": record.difficulty_id, "statistics": record.statistics.duplicate(true)})
+		result._history.append({"raid_number": int(record.raid_number), "map_id": record.map_id, "difficulty_id": record.difficulty_id, "statistics": record.statistics.duplicate(true)})
+	var seen_offers := {}
+	for offer in raw.offers:
+		if not offer is Dictionary or _decode_map(offer) == null or seen_offers.has(offer.id):
+			return null
+		if seen_maps.has(offer.id) and not (result.stage == CREDIT and offer.id == raw.selected_map.get("id", "")):
+			return null
+		seen_offers[offer.id] = true
+		result._offers.append(offer.duplicate(true))
+	if result.stage == OFFERS and not result._offers.is_empty():
+		return null
+	if result.stage in [SELECTION, PREPARATION, EXPLORATION, CREDIT, RESULT] and result._offers.is_empty():
+		return null
 	if raw.selected_map.is_empty():
-		if not raw.selected_difficulty_id.is_empty() or result.stage in [PREPARATION, EXPLORATION, CREDIT]:
+		if not raw.selected_difficulty_id.is_empty() or result.stage in [PREPARATION, EXPLORATION, CREDIT, RESULT]:
 			return null
 	else:
 		var selected := _decode_map(raw.selected_map)
-		if selected == null or raw.selected_difficulty_id.is_empty():
+		if selected == null or raw.selected_difficulty_id.strip_edges().is_empty() or not seen_offers.has(selected.map_id):
 			return null
 		result._selected_map = raw.selected_map.duplicate(true)
-		result.selected_difficulty_id = raw.selected_difficulty_id
+		result._selected_difficulty_id = raw.selected_difficulty_id
+		if result.stage == CREDIT:
+			if result._history.is_empty() or result._history.back().map_id != selected.map_id or result._history.back().difficulty_id != result.selected_difficulty_id:
+				return null
+		elif seen_maps.has(selected.map_id):
+			return null
 	return result
 
 

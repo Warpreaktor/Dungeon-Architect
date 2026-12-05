@@ -92,15 +92,15 @@ func _test_preparation_and_world() -> void:
 	session.party[1].energy = 1
 	session.party[1].bonus_action_slots = 1
 	session.inventory_member = session.party[1]
-	session.expedition.history.append({"raid_number": 1, "map_id": "previous", "difficulty_id": "difficulty_a", "statistics": {"steps": 20}})
-	assert(session.expedition.completed_count == 1 and session.expedition.next_raid_number == 2)
+	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var selected := _map("expedition_map")
-	assert(session.expedition.set_selection(selected, "difficulty_b"))
+	var offers: Array[DungeonMap] = [selected, _map("expedition_map_2"), _map("expedition_map_3")]
+	assert(session.adventure_publish_offers(session.expedition.revision, offers))
+	assert(session.adventure_confirm_selection(session.expedition.revision, selected.map_id, "difficulty_b"))
 	var before := _json(session.expedition.to_snapshot())
 	selected.set_terrain(4, 4, "wall")
 	session.expedition.selected_map().set_terrain(5, 5, "wall")
 	assert(_json(session.expedition.to_snapshot()) == before)
-	session.expedition.stage = ExpeditionState.PREPARATION
 	var restored := _restore(session)
 	assert(restored.party[0].instance_id == first_id and restored.party[1].instance_id == survivor_id)
 	assert(restored.party[1].health == session.party[1].health and restored.party[1].energy == 1)
@@ -113,10 +113,9 @@ func _test_preparation_and_world() -> void:
 	invalid.party.active_heroes[0].gold = 1
 	assert(GameSession.from_progress_snapshot(invalid, {}) == null)
 	invalid = _json(session.progress_snapshot())
-	invalid.expedition.history[0].raid_number = 3
+	invalid.expedition.offers[1] = invalid.expedition.offers[0]
 	assert(GameSession.from_progress_snapshot(invalid, {}) == null)
-	session.expedition.stage = ExpeditionState.EXPLORATION
-	assert(session.enter_map(session.expedition.selected_map()))
+	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.move_by(1, 0))
 	session.party[0].health = 0
 	assert(session.record_casualties().size() == 1)
@@ -132,15 +131,16 @@ func _test_preparation_and_world() -> void:
 	assert(isolated != null and isolated.map_data.get_terrain(4, 4) == "floor")
 	world.hero.health = 0
 	world.record_casualties()
-	world.expedition.stage = ExpeditionState.RESULT
 	assert(world.gold == initial_gold and world.is_party_defeated())
 	var terminal := _restore(world)
 	assert(terminal.expedition.stage == ExpeditionState.RESULT and terminal.is_party_defeated())
 	assert(not terminal.add_party_member(ids[0]))
-	# Состояние после зачёта предыдущего похода.
-	session.expedition.stage = ExpeditionState.HIRE
-	session.map_data = null
-	session.expedition.clear_selection()
+	for index in range(3):
+		assert(session.move_by(1, 0))
+	for index in range(4):
+		assert(session.move_by(0, 1))
+	assert(session.adventure_credit_exit(session.expedition.revision, {"steps": session.steps}))
+	assert(session.adventure_next_raid(session.expedition.revision))
 	assert(session.add_party_member(ids[0]))
 	var replacement := session.party[1]
 	assert(replacement.definition.hero_id == ids[0] and replacement.instance_id != first_id)

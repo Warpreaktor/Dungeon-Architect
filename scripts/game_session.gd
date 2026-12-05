@@ -17,6 +17,7 @@ var campaign_id: String = ""
 var _playthrough_category: String = PlaythroughCategory.CAMPAIGN
 var expedition: ExpeditionState
 var adventure_profile: AdventureProfile
+var _starting_adventure := false
 var gold: int = 0:
 	set(value):
 		gold = maxi(value, 0)
@@ -168,6 +169,129 @@ static func create_adventure(profile: AdventureProfile = null, seed_value: Varia
 	session.trap_random.seed = state.random.seed
 	session._population_run_seed = state.random.seed
 	return session
+
+
+func _adventure_command(expected_revision: int, required_stage: String) -> bool:
+	return _playthrough_category == PlaythroughCategory.ADVENTURE and expedition != null and expedition.revision == expected_revision and expedition.stage == required_stage
+
+
+func adventure_finish_hiring(expected_revision: int) -> bool:
+	if not _adventure_command(expected_revision, ExpeditionState.HIRE) or is_party_defeated() or map_data != null:
+		return false
+	return expedition._transition(ExpeditionState.OFFERS if expedition.offers().is_empty() else ExpeditionState.SELECTION)
+
+
+func adventure_publish_offers(expected_revision: int, maps: Array[DungeonMap]) -> bool:
+	if not _adventure_command(expected_revision, ExpeditionState.OFFERS) or adventure_profile == null or maps.size() != adventure_profile.offer_count:
+		return false
+	for map_ref in maps:
+		if map_ref == null or not adventure_profile.size_profile.accepts_size(Vector2i(map_ref.width, map_ref.height)):
+			return false
+	return expedition._publish_offers(maps)
+
+
+func adventure_confirm_selection(expected_revision: int, map_id: String, difficulty_id: String) -> bool:
+	if not _adventure_command(expected_revision, ExpeditionState.SELECTION):
+		return false
+	if not expedition._set_selection(expedition.offered_map(map_id), difficulty_id):
+		return false
+	return expedition._transition(ExpeditionState.PREPARATION)
+
+
+func adventure_back(expected_revision: int, target: String) -> bool:
+	if _playthrough_category != PlaythroughCategory.ADVENTURE or expedition == null or expedition.revision != expected_revision or map_data != null:
+		return false
+	if target == ExpeditionState.HIRE and expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION, ExpeditionState.PREPARATION]:
+		return expedition._transition(target)
+	if target == ExpeditionState.SELECTION and expedition.stage == ExpeditionState.PREPARATION:
+		return expedition._transition(target)
+	return false
+
+
+func adventure_begin_exploration(expected_revision: int, cancellation: GenerationCancellation = null) -> bool:
+	if not _adventure_command(expected_revision, ExpeditionState.PREPARATION) or map_data != null or is_party_defeated():
+		return false
+	var selected := expedition.selected_map()
+	if selected == null:
+		return false
+	_starting_adventure = true
+	var entered := enter_map(selected, cancellation)
+	_starting_adventure = false
+	if not entered:
+		return false
+	return expedition._transition(ExpeditionState.EXPLORATION)
+
+
+func adventure_credit_exit(expected_revision: int, statistics: Dictionary = {}) -> bool:
+	if not _adventure_command(expected_revision, ExpeditionState.EXPLORATION) or is_party_defeated() or not _adventure_safe_boundary() or not is_completed or map_data == null or map_data.map_id != expedition.selected_map_id:
+		return false
+	var exit := current_exit()
+	if exit.is_empty() or not DungeonMap.exit_target_id(exit).is_empty():
+		return false
+	return expedition._credit(statistics)
+
+
+func adventure_next_raid(expected_revision: int) -> bool:
+	if not _adventure_command(expected_revision, ExpeditionState.CREDIT) or not _adventure_safe_boundary() or is_party_defeated():
+		return false
+	if not expedition._next_raid():
+		return false
+	_clear_adventure_world()
+	return true
+
+
+func _adventure_safe_boundary() -> bool:
+	return active_combat == null and not has_pending_encounter() and pending_interaction == null and not has_pending_arrival()
+
+
+func adventure_can_suspend() -> bool:
+	return _playthrough_category == PlaythroughCategory.ADVENTURE and not progress_snapshot().is_empty()
+
+
+func _clear_adventure_world() -> void:
+	map_data = null
+	player_pos = Vector2i(-1, -1)
+	is_completed = false
+	_floor_states.clear()
+	_stairs_history.clear()
+	_pending_return_exit.clear()
+	_monster_movement_by_floor.clear()
+	_monster_profiles_by_floor.clear()
+	_monster_entities_by_floor.clear()
+	_monster_cells_by_floor.clear()
+	_population_instances_by_floor.clear()
+	_reward_instances_by_floor.clear()
+	_trap_layouts_by_floor.clear()
+	_generation_reports_by_floor.clear()
+	_ground_loot_containers.clear()
+	_ground_by_cell.clear()
+	_ground_by_id.clear()
+	fallen_heroes.clear()
+	fallen_hero_locations.clear()
+	_casualty_events.clear()
+	_party_damage_events.clear()
+	removed_entities.clear()
+	opened_chests.clear()
+	_energy_sources.clear()
+	claimed_exit_rewards.clear()
+	disarmed_traps.clear()
+	revealed_traps.clear()
+	discharged_traps.clear()
+	failed_trap_disarms.clear()
+	discovered_secret_doors.clear()
+	activated_triggers.clear()
+	shown_messages.clear()
+	_secret_regions.clear()
+	_secret_region_key.clear()
+	revealed.clear()
+	visible.clear()
+	_message_events.clear()
+	_trigger_events.clear()
+	_trap_result_messages.clear()
+	_trap_visual_events.clear()
+	_terrain_changes.clear()
+	_reward_progression = null
+	last_event_message = ""
 
 
 static func start_for(map_ref: DungeonMap, hero_id: String = HeroCatalog.DEFAULT_HERO_ID, open_map: bool = false, rng: RandomNumberGenerator = null, cancellation: GenerationCancellation = null) -> GameSession:
@@ -982,6 +1106,8 @@ func record_casualties() -> Array[HeroState]:
 	if not party.has(inventory_member):
 		inventory_member = null
 	_casualty_events.append_array(casualties)
+	if _playthrough_category == PlaythroughCategory.ADVENTURE and survivor == null and expedition != null and expedition.stage == ExpeditionState.EXPLORATION:
+		expedition._transition(ExpeditionState.RESULT)
 	return casualties
 
 
@@ -1524,6 +1650,8 @@ func _valid_snapshot_inventory(counts: Dictionary, bag: Array, members: Array[He
 
 
 func enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null) -> bool:
+	if _playthrough_category == PlaythroughCategory.ADVENTURE and not _starting_adventure:
+		return false
 	if GenerationCancellation.requested(cancellation):
 		return false
 	if has_pending_encounter() or pending_interaction != null or is_party_defeated() or next_map == null or next_map.map_id.is_empty() or not is_map_in_campaign(next_map.map_id):
@@ -1735,6 +1863,8 @@ func can_enter_next_map(destination: DungeonMap) -> bool:
 
 
 func cancel_exit_transition() -> void:
+	if _playthrough_category == PlaythroughCategory.ADVENTURE and (expedition == null or expedition.stage != ExpeditionState.EXPLORATION):
+		return
 	is_completed = false
 	_pending_return_exit.clear()
 
@@ -3112,6 +3242,8 @@ func move_by(dx: int, dy: int, opener: HeroState = null) -> bool:
 
 
 func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, resolved_door_id: String = "") -> bool:
+	if _playthrough_category == PlaythroughCategory.ADVENTURE and (expedition == null or expedition.stage != ExpeditionState.EXPLORATION):
+		return false
 	if is_party_defeated() or has_pending_encounter() or is_completed or pending_interaction != null or has_pending_arrival():
 		return false
 	last_move_detected_trap = false
@@ -3785,7 +3917,9 @@ func _valid_adventure_context() -> bool:
 	elif expedition.stage == ExpeditionState.HIRE and party.is_empty() and (not fallen_heroes.is_empty() or expedition.completed_count > 0):
 		return false
 	if map_data == null:
-		return expedition.stage not in [ExpeditionState.EXPLORATION, ExpeditionState.CREDIT] and _floor_states.is_empty() and _stairs_history.is_empty() and not is_completed
+		return expedition.stage not in [ExpeditionState.EXPLORATION, ExpeditionState.CREDIT, ExpeditionState.RESULT] and _floor_states.is_empty() and _stairs_history.is_empty() and not is_completed
+	if expedition.stage == ExpeditionState.CREDIT and (not is_completed or current_exit().is_empty() or not next_map_id().is_empty()):
+		return false
 	return expedition.stage in [ExpeditionState.EXPLORATION, ExpeditionState.CREDIT, ExpeditionState.RESULT] and map_data.map_id == expedition.selected_map_id and _floor_states.is_empty() and _stairs_history.is_empty()
 
 

@@ -18,7 +18,11 @@ func _initialize() -> void:
 	_check_policy_serialization()
 	_check_policy_weapon()
 	_check_policy_round_execution()
-	print("Monster round AI: random actions, effect semantics, policies, fallback and round execution OK")
+	_check_modifier_order_and_validation()
+	_check_modifier_effect_validation()
+	_check_modifier_memory_and_execution()
+	_check_modifier_skip()
+	print("Monster round AI: random actions, effect semantics, policies, modifiers, memory, fallback and round execution OK")
 	quit()
 
 
@@ -487,6 +491,7 @@ func _check_policy_serialization() -> void:
 	rule.allow_status_refresh = true
 	rule.allow_redundant_effects = true
 	definition.ai_policy.ability_rules = [rule]
+	definition.ai_policy.modifiers = [MonsterAiModifier.new(), MonsterAiModifier.new()]
 	var path := "user://test_monster_ai_policy.tres"
 	assert(ResourceSaver.save(definition, path) == OK)
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as MonsterDefinition
@@ -495,6 +500,7 @@ func _check_policy_serialization() -> void:
 	assert(saved != null and saved.weight == rule.weight and saved.target_strategy == rule.target_strategy)
 	assert(saved.allow_status_refresh and saved.allow_redundant_effects)
 	assert(loaded.ai_policy.basic_ability_id == "basic_strike")
+	assert(loaded.ai_policy.modifiers.size() == 2 and loaded.ai_policy.modifiers[0] is MonsterAiModifier)
 	assert(DirAccess.remove_absolute(path) == OK)
 
 
@@ -537,3 +543,153 @@ func _check_policy_round_execution() -> void:
 	var selected: Array = result.events.filter(func(event: Dictionary) -> bool: return event.get("type") == "enemy_target_selected")
 	assert(selected.size() == 1 and selected[0].target_id == "hero_2" and selected[0].ability_id == rule.ability_id)
 	assert(result.events.any(func(event: Dictionary) -> bool: return event.get("type") == "attack"))
+
+
+class HookProbe extends MonsterAiModifier:
+	var label: String = ""
+	var replace_abilities: bool = false
+	var abilities: Array[String] = []
+	var replace_targets: bool = false
+	var targets: Array[String] = []
+	var target_ability: String = ""
+	var replacement: Dictionary = {}
+
+	func _trace(context: MonsterAiContext, stage: String) -> void:
+		if not context.memory.data.has("trace"):
+			context.memory.data["trace"] = []
+		context.memory.data.trace.append(label + ":" + stage)
+
+	func modify_abilities(context: MonsterAiContext, candidates: Array[String]) -> Array[String]:
+		_trace(context, "abilities")
+		return abilities.duplicate() if replace_abilities else candidates
+
+	func modify_targets(context: MonsterAiContext, ability: AbilityDefinition, candidates: Array[String]) -> Array[String]:
+		_trace(context, "targets")
+		return targets.duplicate() if replace_targets and (target_ability.is_empty() or target_ability == ability.ability_id) else candidates
+
+	func before_execute(context: MonsterAiContext, decision: Dictionary) -> Dictionary:
+		_trace(context, "before")
+		context.memory.data[label + "_input"] = decision.duplicate()
+		context.memory.data["round"] = context.round_number
+		context.memory.data["turn"] = context.turn_number
+		return replacement.duplicate() if not replacement.is_empty() else decision
+
+	func after_execute(context: MonsterAiContext, decision: Dictionary, result: Dictionary) -> void:
+		_trace(context, "after")
+		context.memory.data[label + "_result"] = result.duplicate(true)
+		context.memory.data[label + "_executed"] = decision.duplicate()
+		assert(context.memory.last_decision == decision)
+		assert(context.memory.last_result == result)
+		assert(context.memory.data["round"] == context.round_number)
+		assert(context.memory.data["turn"] == context.turn_number)
+		result.clear()
+		decision.clear()
+
+
+func _check_modifier_order_and_validation() -> void:
+	var definition := _policy_definition()
+	var first := HookProbe.new()
+	first.label = "first"
+	first.replace_abilities = true
+	first.abilities = ["missing_ability", "skeleton_rusty_slash", "skeleton_rusty_slash"]
+	first.replace_targets = true
+	first.targets = ["hero_2", "hero_2", "enemy", "missing_target"]
+	first.replacement = {"ability_id": "basic_strike", "target_id": "hero"}
+	var second := HookProbe.new()
+	second.label = "second"
+	second.replacement = {"ability_id": "missing_ability", "target_id": "hero"}
+	definition.ai_policy.modifiers = [first, null, second]
+	var battle := _battle(definition)
+	var memory := battle.get_enemy().ai_memory
+	var decision := MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id, 3)
+	assert(decision == first.replacement)
+	assert(memory.data.first_input == {"ability_id": "skeleton_rusty_slash", "target_id": "hero_2"})
+	assert(memory.data.second_input == first.replacement)
+	assert(memory.data.trace == ["first:abilities", "second:abilities", "first:targets", "second:targets", "first:before", "second:before"])
+	assert(memory.action_count == 0 and memory.last_result.is_empty())
+	assert(memory.data.round == 3)
+	first.replacement = {"ability_id": "luma_wandering_spark", "target_id": "hero"}
+	second.replacement = {"ability_id": "basic_strike", "target_id": "enemy"}
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id) == {"ability_id": "skeleton_rusty_slash", "target_id": "hero_2"})
+	battle.get_enemy().energy_cooldowns["basic_strike"] = 2
+	first.replacement = {"ability_id": "basic_strike", "target_id": "hero"}
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == "skeleton_rusty_slash")
+	battle.get_participant("hero").health = 0
+	battle.get_enemy().energy_cooldowns.clear()
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).target_id == "hero_2")
+	first.target_ability = "skeleton_rusty_slash"
+	first.targets = ["hero", "enemy"]
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id) == {"ability_id": "basic_strike", "target_id": "hero_2"})
+
+
+func _check_modifier_effect_validation() -> void:
+	var definition := _policy_definition()
+	definition.personal_ability_ids.append("skeleton_grave_howl")
+	var modifier := HookProbe.new()
+	modifier.replace_abilities = true
+	modifier.abilities = ["basic_strike"]
+	modifier.replacement = {"ability_id": "skeleton_grave_howl", "target_id": "hero"}
+	definition.ai_policy.modifiers = [modifier]
+	var battle := _battle(definition)
+	var effect := AbilityCatalog.get_ability("skeleton_grave_howl").effects[0]
+	battle.get_hero().apply_status(effect, 0)
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == "basic_strike")
+	var rule := _policy_rule("skeleton_grave_howl")
+	rule.allow_status_refresh = true
+	definition.ai_policy.ability_rules = [rule]
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id) == modifier.replacement)
+
+
+func _check_modifier_memory_and_execution() -> void:
+	var definition := _policy_definition()
+	var first := HookProbe.new()
+	first.label = "first"
+	first.replacement = {"ability_id": "basic_strike", "target_id": "hero_2"}
+	var second := HookProbe.new()
+	second.label = "second"
+	definition.ai_policy.modifiers = [first, second]
+	var battle := _battle(definition)
+	var other := battle.add_enemy(definition)
+	assert(other != null)
+	var main := battle.get_enemy()
+	assert(main.ai_memory != other.ai_memory)
+	assert(battle.start_round_combat().success)
+	var first_id := battle.prepare_next_round()
+	assert(first_id in battle.enemy_ids())
+	var first_actor := battle.get_participant(first_id)
+	var second_actor := other if first_actor == main else main
+	var result := battle.run_round_turn()
+	assert(result.success)
+	assert(first_actor.ai_memory.action_count == 1 and second_actor.ai_memory.action_count == 0)
+	assert(second_actor.ai_memory.data.is_empty())
+	assert(first_actor.ai_memory.last_decision == first.replacement)
+	assert(first_actor.ai_memory.last_result.success)
+	assert(first_actor.ai_memory.last_result.events.any(func(event: Dictionary) -> bool: return event.get("type") == "attack"))
+	assert(first_actor.ai_memory.data.first_result == first_actor.ai_memory.data.second_result)
+	assert(first_actor.ai_memory.data.trace == ["first:abilities", "second:abilities", "first:targets", "second:targets", "first:before", "second:before", "first:after", "second:after"])
+	assert(result.events.any(func(event: Dictionary) -> bool: return event.get("type") == "action_start" and event.ability_id == "basic_strike"))
+	assert(battle.prepare_next_round() == second_actor.participant_id)
+	assert(battle.run_round_turn().success)
+	assert(first_actor.ai_memory.action_count == 1 and second_actor.ai_memory.action_count == 1)
+	assert(first_actor.ai_memory.data.turn == 1 and second_actor.ai_memory.data.turn == 2)
+	first_actor.ai_memory.data.trace.clear()
+	assert(not second_actor.ai_memory.data.trace.is_empty())
+	var new_battle := _battle(definition)
+	assert(new_battle.get_enemy().ai_memory.data.is_empty())
+	assert(new_battle.get_enemy().ai_memory.action_count == 0)
+
+
+func _check_modifier_skip() -> void:
+	var definition := _policy_definition()
+	var modifier := HookProbe.new()
+	modifier.label = "skip"
+	modifier.replace_targets = true
+	definition.ai_policy.modifiers = [modifier]
+	var battle := _battle(definition)
+	assert(battle.start_round_combat().success)
+	assert(battle.prepare_next_round() == battle.enemy_id)
+	var result := battle.run_round_turn()
+	assert(result.success and result.events.any(func(event: Dictionary) -> bool: return event.get("type") == "turn_skipped"))
+	assert(battle.get_enemy().ai_memory.action_count == 0)
+	assert(not battle.get_enemy().ai_memory.data.trace.has("skip:before"))
+	assert(not battle.get_enemy().ai_memory.data.trace.has("skip:after"))

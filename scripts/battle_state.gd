@@ -296,7 +296,7 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 				return {"success": false, "reason": "Выберите допустимую цель", "events": []}
 			slot_index = AbilityCatalog.round_hero_ability_ids(actor).find(ability_id)
 	elif dynamic_enemy:
-		var decision: Dictionary = MonsterAiPlanner.choose_round_action(enemy_definition_for(actor_id), create_context(), actor_id)
+		var decision: Dictionary = MonsterAiPlanner.choose_round_action(enemy_definition_for(actor_id), create_context(), actor_id, round_number)
 		skipped = decision.is_empty()
 		ability_id = str(decision.get("ability_id", ""))
 		enemy_target_id = str(decision.get("target_id", ""))
@@ -347,6 +347,8 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 				events.append({"type": "enemy_target_selected", "actor_id": actor_id,
 					"target_id": target_id, "ability_id": ability_id, "round": round_number, "tick": tick})
 		var outcome: Dictionary = execute_ability(actor_id, target_id, ability_id)
+		if dynamic_enemy:
+			MonsterAiPlanner.after_round_action(enemy_definition_for(actor_id), create_context(), actor_id, {"ability_id": ability_id, "target_id": target_id}, outcome, round_number)
 		if not bool(outcome.get("success", false)):
 			events.append({"type": "failed", "actor_id": actor_id, "ability_id": ability_id,
 				"slot_index": slot_index, "tick": tick,

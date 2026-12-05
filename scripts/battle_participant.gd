@@ -26,6 +26,7 @@ var learned_ability_ids: Array[String] = []
 var action_chain: Array[String] = []
 ## Следующий слот цепочки.
 var action_cursor: int = 0
+var ai_memory: MonsterAiMemory
 ## Ограничение участника, независимое от глобального защитного MAX_ACTIONS.
 var action_slot_capacity: int = 3
 var tactic_changes_remaining: int = 0
@@ -90,6 +91,7 @@ static func from_monster(source: MonsterDefinition, id: String = "enemy") -> Bat
 	var participant := BattleParticipant.new()
 	participant.participant_id = id
 	participant.team_id = "enemies"
+	participant.ai_memory = MonsterAiMemory.new()
 	participant.definition_id = source.monster_id
 	participant.creature_type = source.creature_type
 	participant.max_health = source.max_health

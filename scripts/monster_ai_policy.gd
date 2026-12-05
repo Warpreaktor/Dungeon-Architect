@@ -4,6 +4,7 @@ extends Resource
 @export var basic_ability_id: String = ""
 @export var rest_ability_id: String = ""
 @export var ability_rules: Array[MonsterAiAbilityRule] = []
+@export var modifiers: Array[MonsterAiModifier] = []
 
 
 func rule_for(ability_id: String) -> MonsterAiAbilityRule:

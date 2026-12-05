@@ -84,23 +84,28 @@ static func _rule_for(definition: MonsterDefinition, actor: BattleParticipant, a
 	return rule
 
 
-static func choose_round_action(definition: MonsterDefinition, context: BattleContext, actor_id: String) -> Dictionary:
+static func choose_round_action(definition: MonsterDefinition, context: BattleContext, actor_id: String, round_number: int = 0) -> Dictionary:
 	if not uses_round_selection(definition) or context == null or context.rng == null:
 		return {}
 	var actor: BattleParticipant = context.get_participant(actor_id)
 	if actor == null or not actor.is_alive():
 		return {}
+	var ai := MonsterAiContext.new(context, actor_id, round_number, context.current_tick + 1)
+	var modifiers := _modifiers(definition)
 	var candidates: Array[String] = []
 	var weights: Array[float] = []
-	for ability_id in MonsterWeaponStrike.replace_default_card(definition, actor, AbilityCatalog.known_ability_ids(actor)):
-		if candidates.has(ability_id) or not AbilityCatalog.can_prepare(actor, ability_id):
-			continue
-		var rule := _rule_for(definition, actor, ability_id)
-		var weight: float = rule.weight if rule != null else 1.0
-		if not is_finite(weight) or weight <= 0.0:
-			continue
-		candidates.append(ability_id)
-		weights.append(weight)
+	var known := MonsterWeaponStrike.replace_default_card(definition, actor, AbilityCatalog.known_ability_ids(actor))
+	for ability_id in known:
+		if not candidates.has(ability_id) and _selection_weight(definition, actor, ability_id) > 0.0:
+			candidates.append(ability_id)
+	for modifier in modifiers:
+		var proposed := modifier.modify_abilities(ai, candidates.duplicate())
+		candidates.clear()
+		for ability_id in proposed:
+			if known.has(ability_id) and not candidates.has(ability_id) and _selection_weight(definition, actor, ability_id) > 0.0:
+				candidates.append(ability_id)
+	for ability_id in candidates:
+		weights.append(_selection_weight(definition, actor, ability_id))
 	var attempted: Array[String] = []
 	if not candidates.is_empty():
 		attempted.append(_weighted_ability(candidates, weights, context.rng))
@@ -113,10 +118,63 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 			continue
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 		var rule := _rule_for(definition, actor, ability_id)
-		var target_id: String = _choose_policy_target(context, actor_id, useful_target_ids(context, actor_id, ability, rule), rule)
-		if not target_id.is_empty():
-			return {"ability_id": ability_id, "target_id": target_id}
+		var targets := useful_target_ids(context, actor_id, ability, rule)
+		for modifier in modifiers:
+			var proposed := modifier.modify_targets(ai, ability, targets.duplicate())
+			var filtered: Array[String] = []
+			for target_id in proposed:
+				if targets.has(target_id) and not filtered.has(target_id):
+					filtered.append(target_id)
+			targets = filtered
+		var target_id: String = _choose_policy_target(context, actor_id, targets, rule)
+		if target_id.is_empty():
+			continue
+		var decision := {"ability_id": ability_id, "target_id": target_id}
+		for modifier in modifiers:
+			var proposed := modifier.before_execute(ai, decision.duplicate(true))
+			if _valid_decision(definition, ai, proposed):
+				decision = {"ability_id": proposed.ability_id, "target_id": proposed.target_id}
+		if _valid_decision(definition, ai, decision):
+			return decision
 	return {}
+
+
+static func _modifiers(definition: MonsterDefinition) -> Array[MonsterAiModifier]:
+	var result: Array[MonsterAiModifier] = []
+	if definition != null and definition.ai_policy != null:
+		for modifier in definition.ai_policy.modifiers:
+			if modifier != null:
+				result.append(modifier)
+	return result
+
+
+static func _selection_weight(definition: MonsterDefinition, actor: BattleParticipant, ability_id: String) -> float:
+	if not AbilityCatalog.can_prepare(actor, ability_id):
+		return 0.0
+	var rule := _rule_for(definition, actor, ability_id)
+	var weight: float = rule.weight if rule != null else 1.0
+	return weight if is_finite(weight) and weight > 0.0 else 0.0
+
+
+static func _valid_decision(definition: MonsterDefinition, ai: MonsterAiContext, decision: Dictionary) -> bool:
+	if typeof(decision.get("ability_id")) != TYPE_STRING or typeof(decision.get("target_id")) != TYPE_STRING:
+		return false
+	var ability_id: String = decision.ability_id
+	var target_id: String = decision.target_id
+	var actor := ai.battle_context.get_participant(ai.actor_id)
+	if actor == null or not actor.is_alive() or not AbilityCatalog.can_prepare(actor, ability_id):
+		return false
+	var ability := AbilityCatalog.get_ability(ability_id)
+	return useful_target_ids(ai.battle_context, ai.actor_id, ability, _rule_for(definition, actor, ability_id)).has(target_id)
+
+
+static func after_round_action(definition: MonsterDefinition, context: BattleContext, actor_id: String, decision: Dictionary, result: Dictionary, round_number: int) -> void:
+	var ai := MonsterAiContext.new(context, actor_id, round_number, context.current_tick)
+	if ai.memory == null:
+		return
+	ai.memory.record_action(decision, result)
+	for modifier in _modifiers(definition):
+		modifier.after_execute(ai, decision.duplicate(true), result.duplicate(true))
 
 
 static func _weighted_ability(candidates: Array[String], weights: Array[float], rng: RandomNumberGenerator) -> String:

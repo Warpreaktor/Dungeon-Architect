@@ -24,9 +24,9 @@ func _setup(seed: int = 4275) -> BattleState:
 	return battle
 
 
-func _turn(state: BattleState, action: String = "guard") -> Dictionary:
+func _turn(state: BattleState, action: String = "basic_strike") -> Dictionary:
 	var actor_id: String = state.prepare_next_round()
-	return state.run_round_turn(actor_id if actor_id in state.hero_ids() else "", action if actor_id in state.hero_ids() else "")
+	return state.run_round_turn("enemy" if actor_id in state.hero_ids() else "", action if actor_id in state.hero_ids() else "")
 
 
 func _initialize() -> void:
@@ -71,9 +71,13 @@ func _initialize() -> void:
 	assert(bool(dead.start_round_combat().get("success", false)))
 	_turn(dead)
 	dead.get_participant("hero_2").health = 0
-	assert(_turn(dead)["actor_id"] in ["enemy", "enemy_support"])
+	var first_enemy := _turn(dead)
+	assert(first_enemy["actor_id"] in ["enemy", "enemy_support"])
 	assert(dead.get_participant("hero_2").action_cursor == 0)
-	assert(bool(_turn(dead)["round_finished"]))
+	var last_dead_turn := _turn(dead)
+	assert(last_dead_turn["actor_id"] in ["enemy", "enemy_support"])
+	assert(last_dead_turn["actor_id"] != first_enemy["actor_id"])
+	assert(bool(last_dead_turn["round_finished"]))
 	assert(_turn(dead)["actor_id"] == "hero")
 
 	var first: BattleState = _setup()

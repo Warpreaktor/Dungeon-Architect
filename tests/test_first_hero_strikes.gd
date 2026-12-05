@@ -19,6 +19,8 @@ func _verify() -> void:
 	_test_equipment()
 	_test_damage_sources()
 	_test_intercepted_strike()
+	_test_round_arsenal_matrix()
+	_test_normal_strike_no_pierce()
 	print("First hero strikes: OK")
 	quit()
 
@@ -562,3 +564,72 @@ func _test_spark_round_clock() -> void:
 		var remaining := [1, 2, 2, 1, 0][round_index] as int
 		assert(target.status_modifier(AbilityEffectDefinition.Stat.ACCURACY) == -5 * remaining)
 	assert(not target.statuses.has(status_id))
+
+
+func _test_round_arsenal_matrix() -> void:
+	var cases := [
+		["volcha", "dagger", "sword"],
+		["burolom", "warhammer", "mace"],
+		["luma", "sword", "warhammer"],
+		["petushan", "dagger", "greatsword"],
+	]
+	for entry in cases:
+		for prepared in [false, true]:
+			for compatible in [false, true]:
+				for enough_energy in [false, true]:
+					var source := HeroState.new(HeroCatalog.get_hero(entry[0]))
+					var ability_id: String = source.definition.personal_ability_ids[0]
+					assert(source.equip_item(ItemCatalog.get_item(entry[1] if compatible else entry[2])))
+					if not prepared:
+						assert(source.save_action_slots(["", "", ""]))
+					source.agility = 100
+					var cost := AbilityCatalog.get_ability(ability_id).resource_cost("energy")
+					source.energy = cost if enough_energy else 0
+					var battle := BattleState.begin(MonsterCatalog.get_monster("skeleton"), source, 42610)
+					var actor := battle.get_hero()
+					var enemy := battle.get_enemy()
+					enemy.max_health = 1000
+					enemy._base_max_health = 1000
+					enemy.health = 1000
+					assert(battle.start_round_combat().success)
+					assert(battle.prepare_next_round() == "hero")
+					var allowed: bool = prepared and compatible and enough_energy
+					assert(AbilityCatalog.round_hero_ability_ids(actor).has(ability_id) == prepared)
+					assert(AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty() == allowed)
+					var energy := actor.current_energy()
+					var hp := enemy.health
+					var events := battle.events.size()
+					var rng_state := battle.rng.state
+					var slots := actor.action_chain.duplicate()
+					var turn := battle.run_round_turn("enemy", ability_id)
+					assert(turn.success == allowed, str([entry, prepared, compatible, enough_energy, turn]))
+					assert(actor.action_chain == slots and source.get_saved_action_slots() == slots)
+					if allowed:
+						assert(actor.current_energy() == energy - cost and battle.round_turn_count == 1)
+						assert(turn.events.filter(func(e: Dictionary) -> bool: return e.type == "resource_spent").size() == 1)
+					else:
+						assert(actor.current_energy() == energy and enemy.health == hp)
+						assert(battle.events.size() == events and battle.round_turn_count == 0 and battle.rng.state == rng_state)
+						assert(turn.events.is_empty())
+						var ordinary := AbilityCatalog.equipped_weapon_ability_id(actor)
+						assert(battle.run_round_turn("enemy", ordinary).success)
+						assert(actor.current_energy() == energy and battle.round_turn_count == 1)
+
+
+func _test_normal_strike_no_pierce() -> void:
+	var source := HeroState.new(HeroCatalog.get_hero("volcha"))
+	assert(source.equip_item(ItemCatalog.get_item("dagger")))
+	var actor := BattleParticipant.from_hero(source)
+	actor.strength = 18
+	var ordinary := AbilityCatalog.get_ability(MonsterWeaponStrike.ability_id("dagger"))
+	var guarded := _enemy()
+	guarded.defense = 100
+	guarded.block_armor = 10
+	var hit := AbilityExecutor.execute(BattleContext.new({"hero": actor, "enemy": guarded}), "hero", "enemy", ordinary.ability_id)
+	assert(hit.success)
+	var attacks: Array = hit.events.filter(func(e: Dictionary) -> bool: return e.type == "attack")
+	assert(attacks.size() == 1 and attacks[0].raw_damage == 10 and attacks[0].hp_damage == 0)
+	assert(guarded.health == guarded.max_health)
+	guarded.block_armor = 10
+	var lunge := _strike(actor, guarded)
+	assert(lunge.raw_damage == 10 and lunge.hp_damage == 5)

@@ -328,7 +328,7 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 	var start_event: int = _prepared_turn_event_start
 	var tick: int = round_turn_count + 1
 	round_turn_count = tick
-	round_cursor += 1
+	round_cursor = round_order.find(actor_id) + 1
 	events.append({"type": "turn", "round": round_number, "tick": tick, "actor_id": actor_id,
 		"slot_index": slot_index})
 	if skipped:

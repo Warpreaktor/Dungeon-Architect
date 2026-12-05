@@ -63,7 +63,7 @@ func _initialize() -> void:
 	assert(not equip_test.equip_item(shield))
 	assert(equip_test.weapon_damage(ItemDefinition.WeaponKind.MELEE) == twohand.weapon_damage)
 
-	# Shield takes full damage only on an active block, never passive armor.
+	# Passive armor absorbs damage before the active shield.
 	var guarded := HeroState.new(HeroCatalog.get_hero("petushan"))
 	guarded.register_shield(shield)
 	assert(guarded.equip_item(shield))
@@ -72,13 +72,14 @@ func _initialize() -> void:
 	protected.refresh_from_hero()
 	protected.prepare_block(2)
 	var hit: int = protected.receive_damage(10)
-	assert(hit == 10 - shield.defense_bonus)
+	assert(hit == 10 - 3 - shield.defense_bonus)
+	assert(protected.last_armor_absorbed == 3)
 	assert(protected.last_shield_blocked == shield.defense_bonus)
-	assert(protected._hero_snapshot.current_shield_durability(shield.item_id) == shield.max_durability - 10)
+	assert(protected._hero_snapshot.current_shield_durability(shield.item_id) == shield.max_durability - 7)
 	protected._hero_snapshot.shield_durabilities[shield.item_id] = [1]
 	protected.refresh_from_hero()
 	protected.prepare_block(2)
-	assert(protected.receive_damage(10) == 10 - shield.defense_bonus)
+	assert(protected.receive_damage(10) == 10 - 3 - shield.defense_bonus)
 	assert(protected.equipped_shield_id == "spiked_shield" and not protected.has_serviceable_shield())
 	protected.prepare_block(2)
 	assert(protected.block_armor == 2)

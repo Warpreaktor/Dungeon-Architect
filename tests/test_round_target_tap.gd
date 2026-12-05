@@ -10,9 +10,9 @@ func _tap_event() -> InputEventMouseButton:
 	return event
 
 
-func _touch_event() -> InputEventScreenTouch:
+func _touch_event(pressed: bool = true) -> InputEventScreenTouch:
 	var event := InputEventScreenTouch.new()
-	event.pressed = true
+	event.pressed = pressed
 	return event
 
 
@@ -27,6 +27,10 @@ func _view(hero: HeroState, party: Array[HeroState] = []) -> BattleView:
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	var hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
 	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	hero.agility = 100
@@ -108,6 +112,8 @@ func _initialize() -> void:
 	duo_view._on_target_portrait_input(_tap_event(), "hero")
 	assert(duo_view._combat.battle_state.round_turn_count == 0)
 	duo_view._on_target_portrait_input(_touch_event(), "hero_2")
+	assert(duo_view._combat.battle_state.round_turn_count == 0)
+	duo_view._on_target_portrait_input(_touch_event(false), "hero_2")
 	assert(duo_view._combat.battle_state.round_turn_count == 1)
 	assert(duo_view._combat.battle_state.events.any(func(e: Dictionary) -> bool:
 		return e.get("type") == "action_start" and e.get("actor_id") == "hero_2" and e.get("ability_id") == "volcha_wolf_instinct"))

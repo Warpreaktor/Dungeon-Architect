@@ -7,8 +7,9 @@ func _initialize() -> void:
 	assert(AbilityCatalog.validate_catalog().is_empty())
 	var hero := HeroState.new(UnlockedHeroFixture.definition("petushan"))
 	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
-	var state := BattleState.begin(MonsterCatalog.get_monster("hunter"), hero)
+	var state := BattleState.begin(MonsterCatalog.get_monster("hunter"), hero, 42610)
 	var actor: BattleParticipant = state.get_hero()
+	actor.accuracy_bonus = 100
 	var target: BattleParticipant = state.get_enemy()
 	assert(actor.personal_ability_ids.size() == 10)
 	var peck: AbilityDefinition = AbilityCatalog.get_ability("petushan_peck_while_hot")

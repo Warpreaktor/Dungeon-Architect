@@ -16,6 +16,10 @@ const ABILITY_ICONS: Array[String] = [
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_test_catalog_and_abilities()
 	_test_damage_and_crack()
 	_test_block_and_equipment_requirement()

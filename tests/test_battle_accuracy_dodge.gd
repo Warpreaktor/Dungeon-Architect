@@ -62,6 +62,7 @@ func _initialize() -> void:
 
 	# Отсутствие уклонения не исключает промах при меткости ниже 100%.
 	attacker.agility = 2
+	agile.statuses.clear()
 	agile.agility = 0
 	assert(attacker.accuracy_percent() == -8) # Меткость 92%.
 	assert(agile.dodge_chance_against(attacker) == 8)

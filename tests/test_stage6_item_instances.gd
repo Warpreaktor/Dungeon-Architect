@@ -5,6 +5,7 @@ func _initialize() -> void:
 	_test_identity_and_quality()
 	_test_roundtrip_and_legacy()
 	_test_legacy_weapon_map_and_arsenal()
+	_test_random_weapon_arsenal()
 	_test_unclassified_weapon()
 	_test_casualty_and_ground_identity()
 	_test_selected_member_consumable()
@@ -264,6 +265,35 @@ func _test_unclassified_weapon() -> void:
 	assert(legacy.weapon_traits == PackedStringArray(["short"]))
 	cache[original.item_id] = original
 	print("Unclassified weapon: normal strike and inventory preserved, tagged abilities blocked")
+
+
+func _test_random_weapon_arsenal() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42610
+	var cases := {"volcha": "dagger", "burolom": "warhammer", "luma": "sword", "petushan": "mace"}
+	var rewards: Dictionary = {}
+	for attempt in range(1000):
+		var reward := ItemCatalog.roll_loot(rng, ItemCatalog.LOOT_TABLE, ItemCatalog.LOOT_TABLE.maximum_stage())
+		if reward.get("item_id", "") in cases.values():
+			rewards[reward.item_id] = reward
+		if rewards.size() == cases.size():
+			break
+	assert(rewards.size() == cases.size())
+	for hero_id in cases:
+		var map := DungeonMap.create_blank(8, 8)
+		assert(map.place_entity("player_spawn", 2, 2))
+		var session := GameSession.start_for_party(map, [hero_id], false, rng)
+		var weapon_id: String = cases[hero_id]
+		var reward := session._materialize_reward(rewards[weapon_id], rng)
+		assert(session._receive_reward(reward, session.player_pos) == 1)
+		if session.hero.equipped_weapon_id != weapon_id:
+			assert(session.transfer_inventory_item("bag", session.inventory_slot_ids().find(weapon_id), "equipment", "main_hand"))
+		var actor := BattleState.begin(MonsterCatalog.get_monster("skeleton"), session.hero, 42610).get_hero()
+		var ability_id: String = session.hero.definition.personal_ability_ids[0]
+		assert(AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty(), hero_id)
+		var instance := session.item_instance(session.equipment_instance_id("main_hand"))
+		assert(instance != null and instance.item_id == weapon_id)
+		assert(instance.instance_id == reward.instances[0].instance_id)
 
 
 func _assert_wolf_arsenal(session: GameSession, available: bool) -> void:

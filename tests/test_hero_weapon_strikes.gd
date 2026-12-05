@@ -87,10 +87,10 @@ func _verify() -> void:
 			assert(not card._slot_number.visible)
 	assert(found)
 	profile.queue_free()
-	_test_round_equipment_requirements("volcha", "volcha_wolf_lunge", "dagger", "sword")
-	_test_round_equipment_requirements("burolom", "burolom_control_pass", "warhammer", "sword")
-	_test_round_equipment_requirements("petushan", "petushan_peck_while_hot", "dagger", "warhammer")
-	_test_spark_round_equipment()
+	await _test_round_equipment_requirements("volcha", "volcha_wolf_lunge", "dagger", "sword")
+	await _test_round_equipment_requirements("burolom", "burolom_control_pass", "warhammer", "sword")
+	await _test_round_equipment_requirements("petushan", "petushan_peck_while_hot", "dagger", "warhammer")
+	await _test_spark_round_equipment()
 	quit()
 
 
@@ -110,6 +110,8 @@ func _test_round_equipment_requirements(hero_id: String, ability_id: String, com
 	var state := combat.battle_state
 	var actor := state.get_hero()
 	assert(state.prepare_next_round() == "hero")
+	await process_frame
+	await process_frame
 	var energy := actor.current_energy()
 	var hp := state.get_enemy().health
 	var event_count := state.events.size()
@@ -124,22 +126,54 @@ func _test_round_equipment_requirements(hero_id: String, ability_id: String, com
 	assert(actor.current_energy() == energy and state.get_enemy().health == hp)
 	assert(hero.equip_item(ItemCatalog.get_item(compatible_weapon_id)))
 	actor.sync_consumable_from_hero(hero)
-	view._refresh_chain_slots()
+	await process_frame
 	index = view._hero_chain.find(ability.ability_id)
 	assert(index >= 0 and not (view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
 	view._on_slot_selected(index)
 	assert(view._selected_round_ability_id == ability.ability_id)
+	assert((view._target_outlines["enemy"] as Panel).visible)
 	assert(hero.equip_item(ItemCatalog.get_item(incompatible_weapon_id)))
 	actor.sync_consumable_from_hero(hero)
-	view._refresh_chain_slots()
+	await process_frame
 	assert(view._selected_round_ability_id.is_empty())
+	assert(not (view._target_outlines["enemy"] as Panel).visible)
 	assert((view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
 	assert(actor.action_chain == saved and hero.get_saved_action_slots() == saved)
 	assert(hero.equip_item(ItemCatalog.get_item(compatible_weapon_id)))
+	var weapon := ItemCatalog.get_item(compatible_weapon_id)
+	var instance := ItemInstance.create("slot_test_weapon", weapon)
+	hero.item_instances[instance.instance_id] = instance
+	hero.equipped_instance_ids["main_hand"] = instance.instance_id
 	actor.sync_consumable_from_hero(hero)
+	await process_frame
+	assert(not (view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
+	view._on_slot_selected(index)
+	instance.durability = 0
+	actor.refresh_from_hero()
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	view._on_target_portrait_input(tap, "enemy")
+	await process_frame
+	assert(view._selected_round_ability_id.is_empty())
+	assert(not (view._target_outlines["enemy"] as Panel).visible)
+	assert((view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
+	assert(view._hero_chain.has(AbilityCatalog.UNARMED_ABILITY_ID))
+	assert(actor.current_energy() == energy and state.get_enemy().health == hp)
+	assert(state.events.size() == event_count and state.round_turn_count == 0)
+	instance.durability = weapon.base_durability()
+	actor.refresh_from_hero()
+	await process_frame
+	assert(not (view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
+	actor.change_energy(-actor.current_energy())
+	await process_frame
+	assert((view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
+	actor.change_energy(energy)
+	await process_frame
+	assert(not (view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
 	assert(state.run_round_turn("enemy", ability.ability_id).success)
 	assert(actor.current_energy() == energy - ability.resource_cost("energy", actor))
-	view.queue_free()
+	view.free()
 	print("Round equipment requirements passed")
 
 
@@ -158,16 +192,24 @@ func _test_spark_round_equipment() -> void:
 	var state := combat.battle_state
 	var actor := state.get_hero()
 	assert(state.prepare_next_round() == "hero")
+	await process_frame
+	await process_frame
 	var index := view._hero_chain.find(ability.ability_id)
 	assert(index >= 0 and not (view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
 	view._on_slot_selected(index)
 	assert(view._selected_round_ability_id == ability.ability_id)
+	var energy_before_tap := actor.current_energy()
 	assert(hero.equip_item(shield))
 	actor.sync_consumable_from_hero(hero)
-	view._refresh_chain_slots()
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	view._on_target_portrait_input(touch, "enemy")
+	await process_frame
 	assert(view._selected_round_ability_id.is_empty())
+	assert(not (view._target_outlines["enemy"] as Panel).visible)
 	assert((view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
 	var energy := actor.current_energy()
+	assert(energy == energy_before_tap and state.round_turn_count == 0)
 	var hp := state.get_enemy().health
 	var event_count := state.events.size()
 	assert(not state.run_round_turn("enemy", ability.ability_id).success)
@@ -175,10 +217,10 @@ func _test_spark_round_equipment() -> void:
 	assert(actor.current_energy() == energy and state.get_enemy().health == hp)
 	assert(hero.unequip_item(shield.item_id))
 	actor.sync_consumable_from_hero(hero)
-	view._refresh_chain_slots()
+	await process_frame
 	assert(not (view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
 	assert(hero.get_saved_action_slots() == saved and actor.action_chain == saved)
 	assert(state.run_round_turn("enemy", ability.ability_id).success)
 	assert(actor.current_energy() == energy - ability.resource_cost("energy", actor))
-	view.queue_free()
+	view.free()
 	print("Spark casting requirements in round view passed")

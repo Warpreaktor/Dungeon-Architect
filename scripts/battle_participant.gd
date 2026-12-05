@@ -1,6 +1,8 @@
 class_name BattleParticipant
 extends RefCounted
 
+signal hero_state_refreshed
+
 ## Снимок одного участника боя. Ресурсы героя и монстра не изменяются.
 ## ID участника не зависит от того, каким портретом он отображается.
 var participant_id: String = ""
@@ -142,6 +144,7 @@ func refresh_from_hero() -> void:
 		"vision_bonus": _hero_snapshot.vision_bonus,
 		"vision_phases": _hero_snapshot.vision_phases
 	}
+	hero_state_refreshed.emit()
 
 
 func weapon_damage(kind: int) -> int:
@@ -365,6 +368,8 @@ func change_energy(delta: int) -> int:
 	var previous: int = current_energy()
 	var next: int = clampi(previous + delta, 0, max_energy)
 	resource_amounts["energy"] = next
+	if next != previous and _hero_snapshot != null:
+		hero_state_refreshed.emit()
 	return next - previous
 
 

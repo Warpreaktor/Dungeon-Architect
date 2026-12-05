@@ -126,6 +126,7 @@ var _round_turn_label: Label
 var _round_mode: bool = false
 var _round_event_cursor: int = 0
 var _selected_round_ability_id: String = ""
+var _round_slots_refresh_pending: bool = false
 var _visible_support_hero_hp: int = 0
 var _visible_support_hero_max: int = 0
 
@@ -590,10 +591,10 @@ func _hero_name_for_id(actor_id: String) -> String:
 func _select_hero_view(actor_id: String) -> void:
 	if _combat == null or not _combat.battle_state.hero_ids().has(actor_id):
 		return
-	_selected_hero_id = actor_id
 	var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
 	if actor == null or not actor.is_alive():
 		return
+	_selected_hero_id = actor_id
 	_hero_chain = AbilityCatalog.round_hero_ability_ids(actor)
 	_selected_round_ability_id = ""
 	_hero_chain_title.text = _hero_name_for_id(actor_id).to_upper()
@@ -781,7 +782,11 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_cancel_playback()
 	_action_session = session
 	_completion_result = null
+	_disconnect_hero_refresh()
 	_combat = combat
+	for actor_id in combat.battle_state.hero_ids():
+		var actor := combat.battle_state.get_participant(actor_id)
+		actor.hero_state_refreshed.connect(_on_hero_state_refreshed.bind(actor_id))
 	_figure_profiles.clear()
 	_manual_started = false
 	_selected_manual_slot = -2
@@ -875,6 +880,33 @@ func _equalize_enemy_cards() -> void:
 	_fit_party_cards(_enemy_party, _enemy_portrait, _enemy_name, _enemy_health_meter, _enemy_energy_label)
 
 
+func _disconnect_hero_refresh() -> void:
+	if _combat == null:
+		return
+	for actor_id in _combat.battle_state.hero_ids():
+		var actor := _combat.battle_state.get_participant(actor_id)
+		var callback := _on_hero_state_refreshed.bind(actor_id)
+		if actor != null and actor.hero_state_refreshed.is_connected(callback):
+			actor.hero_state_refreshed.disconnect(callback)
+
+
+func _on_hero_state_refreshed(actor_id: String) -> void:
+	if not _round_mode or actor_id != _selected_hero_id or _round_slots_refresh_pending:
+		return
+	_round_slots_refresh_pending = true
+	call_deferred("_refresh_changed_round_slots")
+
+
+func _refresh_changed_round_slots() -> void:
+	_round_slots_refresh_pending = false
+	if not is_inside_tree() or _combat == null or not _round_mode or _is_playing_back or _combat.is_victory or _combat.is_defeat:
+		return
+	_refresh_chain_slots()
+	_refresh_accuracy_and_dodge()
+	_refresh_energy_labels()
+	_refresh_round_controls()
+
+
 func _refresh_chain_slots() -> void:
 	for child in _sequence_slots.get_children():
 		_sequence_slots.remove_child(child)
@@ -906,6 +938,7 @@ func _refresh_chain_slots() -> void:
 	_resize_chain_slots()
 	if _round_mode:
 		_highlight_round_action()
+		_refresh_target_outlines()
 	elif _manual_started:
 		_highlight_manual_selection()
 	else:
@@ -1076,6 +1109,9 @@ func show_combat_item_result(result: Dictionary, session: GameSession) -> void:
 		_visible_hero_max = session.hero.effective_max_health()
 		_hero_health_meter.set_health(_visible_hero_hp, _visible_hero_max, true)
 		_hero_attack_value.text = str(_basic_strike_damage(_combat.battle_state.get_hero()))
+		if _round_mode:
+			_refresh_chain_slots()
+			_refresh_energy_labels()
 		_result_text.text = str(result.get("message", ""))
 	elif not str(result.get("message", "")).is_empty():
 		_result_text.text = str(result["message"])
@@ -1822,6 +1858,7 @@ func _spawn_numbers(actor_id: String, numbers: Array[Dictionary], x_offset: floa
 
 
 func _exit_tree() -> void:
+	_disconnect_hero_refresh()
 	var audio := GameAudioManager.instance(get_tree())
 	if is_instance_valid(audio):
 		audio.end_battle_audio(self)
@@ -2129,6 +2166,10 @@ func _on_target_portrait_input(event: InputEvent, actor_id: String) -> void:
 		if current_id not in _combat.battle_state.hero_ids():
 			return
 		var ability: AbilityDefinition = _selected_round_ability()
+		if ability != null and (current_id != _selected_hero_id or not AbilityCatalog.round_hero_unavailable_reason(_combat.battle_state.get_participant(current_id), ability.ability_id).is_empty()):
+			_selected_round_ability_id = ""
+			_refresh_chain_slots()
+			return
 		if ability != null and _combat.battle_state.create_context().target_ids(current_id, ability).has(actor_id):
 			get_viewport().set_input_as_handled()
 			_execute_round_turn(actor_id, _selected_round_ability_id)
@@ -2151,7 +2192,7 @@ func _refresh_target_outlines() -> void:
 		var actor_id: String = _round_next_actor()
 		if actor_id in _combat.battle_state.hero_ids():
 			var ability: AbilityDefinition = _selected_round_ability()
-			if ability != null:
+			if ability != null and actor_id == _selected_hero_id and AbilityCatalog.round_hero_unavailable_reason(_combat.battle_state.get_participant(actor_id), ability.ability_id).is_empty():
 				valid_targets = _combat.battle_state.create_context().target_ids(actor_id, ability)
 		for target_id in _target_outlines:
 			var panel: Panel = _target_outlines[target_id]

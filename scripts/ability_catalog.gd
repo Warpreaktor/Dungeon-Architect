@@ -37,9 +37,9 @@ static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
 
 
 static func equipped_weapon_ability_id(participant: BattleParticipant) -> String:
-	if participant == null or not participant.has_serviceable_weapon():
+	if participant == null:
 		return ""
-	var weapon: ItemDefinition = ItemCatalog.get_item(participant.equipped_weapon_id)
+	var weapon: ItemDefinition = participant.serviceable_weapon_with_grip()
 	if weapon == null or weapon.equipment_slot != ItemDefinition.EquipmentSlot.WEAPON:
 		return ""
 	return MonsterWeaponStrike.ability_id(weapon.item_id)

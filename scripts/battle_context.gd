@@ -75,7 +75,7 @@ func target_error(source_id: String, target_id: String, ability: AbilityDefiniti
 	for effect in ability.effects:
 		if effect.kind == AbilityEffectDefinition.Kind.DRAIN_ENERGY and EnergyAbilityResolver.available_drain(target, effect) <= 0:
 			return "У цели нет доступной Энергии"
-		if effect.kind == AbilityEffectDefinition.Kind.TRANSFER_ENERGY and target.current_energy() >= target.max_energy:
+		if effect.kind == AbilityEffectDefinition.Kind.TRANSFER_ENERGY and (not target.energy_enabled or target.current_energy() >= target.max_energy):
 			return "Энергия союзника уже полная"
 		if effect.kind == AbilityEffectDefinition.Kind.DELAYED_DAMAGE and source.energy_delayed_attacks.has(target_id):
 			return "На цели уже есть отложенная атака"

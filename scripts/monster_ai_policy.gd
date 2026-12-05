@@ -2,7 +2,8 @@ class_name MonsterAiPolicy
 extends Resource
 
 @export var basic_ability_id: String = ""
-@export var rest_ability_id: String = ""
+@export var fallback_ability_id: String = ""
+@export_storage var rest_ability_id: String = ""
 @export var ability_rules: Array[MonsterAiAbilityRule] = []
 @export var modifiers: Array[MonsterAiModifier] = []
 

@@ -92,14 +92,14 @@ func _test_monster_fallback() -> void:
 	enemy.max_health = 1000
 	enemy._base_max_health = 1000
 	enemy.action_chain = ["skeleton_bone_ram"]
-	enemy.change_energy(-enemy.max_energy)
+	enemy.resource_amounts["energy"] = 0
 	assert(battle.start_round_combat().success)
 	assert(battle.prepare_next_round() == "hero")
 	assert(not battle.run_round_turn().success)
 	assert(battle.run_round_turn("enemy", "basic_strike").success)
 	var result := battle.run_round_turn()
 	assert(result.success and enemy.current_energy() == 0)
-	assert(result.events.any(func(e: Dictionary) -> bool: return e.type == "action_start" and e.actor_id == "enemy" and AbilityCatalog.get_ability(e.ability_id).resource_cost("energy") == 0))
+	assert(result.events.any(func(e: Dictionary) -> bool: return e.type == "action_start" and e.actor_id == "enemy" and AbilityCatalog.get_ability(e.ability_id).resource_cost("energy", enemy) == 0))
 	assert(not result.events.any(func(e: Dictionary) -> bool: return e.type == "turn_skipped"))
 	var spirit := BattleState.begin(MonsterCatalog.get_monster("lost_spirit"), hero, 105)
 	assert(not spirit.get_enemy().action_chain.has("wait"))
@@ -107,7 +107,7 @@ func _test_monster_fallback() -> void:
 	exhausted.personal_ability_ids = ["skeleton_bone_ram"]
 	exhausted.guaranteed_card_ids = ["skeleton_bone_ram"]
 	var fallback := BattleState.begin(exhausted, hero, 105)
-	assert(fallback.get_enemy().action_chain == ["basic_strike"])
+	assert(fallback.get_enemy().action_chain == ["skeleton_bone_ram"])
 
 
 func _test_effects_and_bounds() -> void:
@@ -121,10 +121,10 @@ func _test_effects_and_bounds() -> void:
 	actor.change_energy(999)
 	assert(actor.current_energy() == actor.max_energy)
 	actor.change_energy(-10)
-	enemy.change_energy(1 - enemy.current_energy())
+	enemy.resource_amounts["energy"] = 1
 	actor.accuracy_bonus = 100
 	var result := AbilityExecutor.execute(context, "hero", "enemy", "luma_star_devourer")
-	assert(result.success and enemy.current_energy() == 0)
+	assert(not result.success and enemy.current_energy() == 1 and actor.current_energy() == actor.max_energy - 10)
 	assert(not context.target_error("hero", "enemy", AbilityCatalog.get_ability("luma_star_devourer")).is_empty())
 	assert(AbilityCatalog.get_ability("luma_star_spear").resource_cost("energy") == 6)
 	var invalid := AbilityCatalog.get_ability("basic_strike").duplicate() as AbilityDefinition

@@ -279,12 +279,14 @@ func _set_display_energy(actor_id: String, amount: int) -> void:
 		return
 	_visible_energy[actor_id] = amount
 	var lines: PackedStringArray = actor.energy_display_text().split("\n")
-	lines[0] = "Эн. %s" % DescriptionTemplate.resource_amount(amount, actor.max_energy)
+	if actor.energy_enabled:
+		lines[0] = "Эн. %s" % DescriptionTemplate.resource_amount(amount, actor.max_energy)
 	var caption: String = "\n".join(lines)
 	if actor_id == "hero":
 		_hero_energy_label.text = caption
 	elif actor_id == "enemy":
-		_enemy_energy_label.text = "%s\n%s" % [_enemy_name_for_id(actor_id), caption] if _mounted_display else caption
+		_enemy_energy_label.text = "%s\n%s" % [_enemy_name_for_id(actor_id), caption] if _mounted_display and not caption.is_empty() else caption
+		_enemy_energy_label.visible = not _enemy_energy_label.text.is_empty()
 	else:
 		var view: BattleSupportEnemyView = _extra_hero_views.get(actor_id, _extra_enemy_views.get(actor_id)) as BattleSupportEnemyView
 		if view != null:
@@ -734,7 +736,7 @@ func _sync_enemy_formation() -> void:
 				card.portrait_node().texture = state.battle_bond.commander_separated_portrait
 				_set_combat_figure(card.portrait_node(), null, false)
 			_status_presenter.move_markers(state.bond_commander_id, _enemy_portrait if _mounted_display else card.portrait_node(), _mounted_display)
-			_mounted_commander_energy = "Эн. %d/%d" % [commander.current_energy(), commander.max_energy]
+			_mounted_commander_energy = commander.energy_display_text()
 	_main_enemy_card.visible = true
 	if state.battle_bond != null and not _mounted_display:
 		var guardian: BattleParticipant = state.get_participant(state.bond_guardian_id)
@@ -752,7 +754,9 @@ func _refresh_mounted_details() -> void:
 		return
 	var state: BattleState = _combat.battle_state
 	var commander_id: String = state.bond_commander_id
-	_mounted_details.text = "%s: %d/%d HP\n%s" % [_enemy_name_for_id(commander_id), int(_extra_enemy_hp.get(commander_id, 0)), int(_extra_enemy_max.get(commander_id, 0)), _mounted_commander_energy]
+	_mounted_details.text = "%s: %d/%d HP" % [_enemy_name_for_id(commander_id), int(_extra_enemy_hp.get(commander_id, 0)), int(_extra_enemy_max.get(commander_id, 0))]
+	if not _mounted_commander_energy.is_empty():
+		_mounted_details.text += "\n" + _mounted_commander_energy
 
 
 func _on_status_info_requested(actor_id: String, status_id: String) -> void:

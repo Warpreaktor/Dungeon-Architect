@@ -7,7 +7,7 @@ static func describe(ability: AbilityDefinition, participant: BattleParticipant 
 	if ability == null:
 		return ""
 	var lines: Array[String] = [ability.display_name]
-	var description: String = ability.get_description().strip_edges()
+	var description: String = ability.get_description(participant).strip_edges()
 	if not description.is_empty():
 		lines.append(description)
 	if ability.passive:
@@ -89,7 +89,7 @@ static func describe(ability: AbilityDefinition, participant: BattleParticipant 
 		var unavailable: String = ability.unavailable_reason(participant)
 		if not unavailable.is_empty():
 			lines.append("Недоступно: " + unavailable)
-	lines.append("Стоимость: %d Энергии" % ability.resource_cost("energy"))
+	lines.append("Стоимость: %d Энергии" % ability.resource_cost("energy", participant))
 	for resource_id in ability.resource_costs:
 		if resource_id != "energy":
 			lines.append("Стоимость: %d × %s" % [ability.resource_cost(str(resource_id)), resource_id])

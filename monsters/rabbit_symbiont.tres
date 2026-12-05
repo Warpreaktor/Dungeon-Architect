@@ -20,7 +20,7 @@ script = ExtResource("mod_bond")
 [sub_resource type="Resource" id="AiPolicy"]
 script = ExtResource("ai_policy")
 basic_ability_id = "rabbit_command_strike"
-rest_ability_id = "rabbit_axe_throw"
+fallback_ability_id = "rabbit_axe_throw"
 ability_rules = Array[ExtResource("ai_rule")]([SubResource("AiBasicRule")])
 modifiers = Array[ExtResource("ai_modifier")]([SubResource("Mod_bond")])
 

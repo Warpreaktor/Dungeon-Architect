@@ -39,7 +39,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 	var event_list: Array[Dictionary] = []
 	var energy_before_cast: int = actor.current_energy()
 	for resource_id in ability.resource_costs:
-		var cost: int = ability.resource_cost(str(resource_id))
+		var cost: int = ability.resource_cost(str(resource_id), actor)
 		if cost == 0:
 			continue
 		var remaining: int
@@ -240,7 +240,7 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 			if personal:
 				weapon_power = actor.weapon_damage(ItemDefinition.WeaponKind.MELEE) + actor.weapon_damage(ItemDefinition.WeaponKind.RANGED)
 	var base: float = stat_power + float(weapon_power) + float(effect.amount)
-	if effect.energy_damage_factor > 0.0:
+	if actor.energy_enabled and effect.energy_damage_factor > 0.0:
 		var current: int = actor.current_energy() if energy_before == -999999 else energy_before
 		base += minf(float(maxi(current, 0)) * effect.energy_damage_factor, float(effect.energy_damage_cap))
 	var multiplier: float = effect.effective_damage_multiplier()

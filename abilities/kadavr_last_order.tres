@@ -23,4 +23,4 @@ category = 1
 target = 0
 damage_delivery = 0
 effects = Array[Resource]([SubResource("Effect0")])
-resource_costs = {"energy": 3}
+resource_costs = {"energy": 0}

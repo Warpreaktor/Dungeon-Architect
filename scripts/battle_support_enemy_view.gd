@@ -159,6 +159,7 @@ func fit_card(font_size: int) -> void:
 
 func set_energy_text(value: String) -> void:
 	_energy.text = value
+	_energy.visible = not value.is_empty()
 
 
 func portrait_node() -> TextureRect:
@@ -195,7 +196,7 @@ func set_health(health: int, maximum: int) -> void:
 func refresh_stats(participant: BattleParticipant) -> void:
 	if participant == null:
 		return
-	_energy.text = participant.energy_display_text()
+	set_energy_text(participant.energy_display_text())
 	_durability.text = participant.compact_durability_text()
 	_durability.visible = not _durability.text.is_empty()
 	_durability.tooltip_text = "\n".join(participant.durability_details())

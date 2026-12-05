@@ -3,6 +3,8 @@ extends RefCounted
 
 
 static func available_drain(target: BattleParticipant, effect: AbilityEffectDefinition) -> int:
+	if not target.energy_enabled:
+		return 0
 	return maxi(target.current_energy() - maxi(effect.energy_floor, 0), 0)
 
 
@@ -22,7 +24,7 @@ static func resolve(context: BattleContext, actor: BattleParticipant, target: Ba
 					"target_id": target.participant_id, "ability_id": ability.ability_id,
 					"amount": amount, "restored": drained_received})
 		AbilityEffectDefinition.Kind.TRANSFER_ENERGY:
-			var given: int = ability.resource_cost("energy")
+			var given: int = ability.resource_cost("energy", actor)
 			var transferred_received: int = target.change_energy(given)
 			events.append({"type": "energy_restored", "actor_id": actor.participant_id,
 				"target_id": target.participant_id, "ability_id": ability.ability_id,
@@ -122,7 +124,7 @@ static func resolve_area(context: BattleContext, actor: BattleParticipant,
 
 
 static func on_hit(actor: BattleParticipant, target: BattleParticipant) -> Dictionary:
-	if target.energy_resonance_charges <= 0:
+	if not actor.energy_enabled or target.energy_resonance_charges <= 0:
 		return {}
 	target.energy_resonance_charges -= 1
 	var gained: int = actor.change_energy(target.energy_resonance_restore)
@@ -137,6 +139,8 @@ static func at_turn_start(context: BattleContext, actor: BattleParticipant) -> A
 		actor.energy_barrier_hp = 0
 		result.append({"type": "energy_barrier_expired", "actor_id": actor.participant_id,
 			"target_id": actor.participant_id})
+	if not actor.energy_enabled:
+		actor.energy_meditation_pending = 0
 	if actor.energy_meditation_pending > 0:
 		var restored: int = actor.change_energy(actor.energy_meditation_pending)
 		actor.energy_meditation_pending = 0

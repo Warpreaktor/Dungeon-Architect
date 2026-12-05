@@ -29,6 +29,8 @@ func _initialize() -> void:
 	_check_bond_ai()
 	_check_boss_modifiers()
 	_check_boss_rounds()
+	_check_energy_independence()
+	_check_encounter_simulations()
 	print("Monster round AI: random actions, effect semantics, policies, modifiers, memory, catalog migration, bosses and round execution OK")
 	quit()
 
@@ -78,28 +80,16 @@ func _check_random_selection() -> void:
 
 func _check_fallback() -> void:
 	var definition := _definition()
-	definition.personal_ability_ids = ["luma_life_thread", "skeleton_rusty_slash", "basic_strike"]
+	definition.personal_ability_ids.append("luma_silence")
+	definition.ai_rest_ability_id = "luma_silence"
 	var battle := _battle(definition)
 	var actor := battle.get_enemy()
-	var seed: int = 0
-	var probe := RandomNumberGenerator.new()
-	while true:
-		probe.seed = seed
-		if probe.randi_range(0, 2) == 0:
-			break
-		seed += 1
-	battle.rng.seed = seed
-	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id)["ability_id"] == "skeleton_rusty_slash")
-	# No eligible ally; the configured reserve ability is used without a redraw.
-	definition.personal_ability_ids.append("luma_silence")
-	actor.personal_ability_ids.append("luma_silence")
-	definition.ai_rest_ability_id = "luma_silence"
-	actor.resource_amounts["energy"] = 10
-	actor.energy_cooldowns["skeleton_rusty_slash"] = 2
+	actor.resource_amounts["energy"] = 0
+	assert(not AbilityCatalog.can_prepare(actor, "luma_silence"))
 	actor.energy_cooldowns["basic_strike"] = 2
 	for i in range(20):
-		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id) == {"ability_id": "luma_silence", "target_id": battle.enemy_id})
-	actor.energy_cooldowns["luma_silence"] = 2
+		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == "skeleton_rusty_slash")
+	actor.energy_cooldowns["skeleton_rusty_slash"] = 2
 	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).is_empty())
 
 
@@ -219,6 +209,8 @@ func _check_status_targets() -> void:
 
 func _check_support_targets() -> void:
 	var context := _effect_context()
+	for participant in context.participants.values():
+		participant.energy_enabled = true
 	var actor := context.get_participant("actor")
 	var a := context.get_participant("ally_a")
 	var b := context.get_participant("ally_b")
@@ -411,6 +403,8 @@ func _check_policy_targets() -> void:
 	a.health = 10
 	b.health = 75
 	c.health = 90
+	for target in [a, b, c]:
+		target.energy_enabled = true
 	a.change_energy(-4)
 	b.change_energy(-15)
 	c.change_energy(-10)
@@ -473,17 +467,17 @@ func _check_policy_effects() -> void:
 
 func _check_policy_fallback() -> void:
 	var definition := _policy_definition()
-	definition.personal_ability_ids.append("luma_silence")
-	definition.ai_policy.rest_ability_id = "luma_silence"
-	definition.ai_policy.ability_rules = [_policy_rule("basic_strike", 0.0), _policy_rule("skeleton_rusty_slash", 0.0), _policy_rule("luma_silence", 0.0)]
+	definition.personal_ability_ids.append("lobar_brace")
+	definition.ai_policy.fallback_ability_id = "lobar_brace"
+	definition.ai_policy.ability_rules = [_policy_rule("basic_strike", 0.0), _policy_rule("skeleton_rusty_slash", 0.0), _policy_rule("lobar_brace", 0.0)]
 	var battle := _battle(definition)
 	var actor := battle.get_enemy()
-	actor.change_energy(-4)
+	actor.resource_amounts["energy"] = 0
 	assert(MonsterAiPlanner.uses_round_selection(definition))
 	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == "basic_strike")
 	actor.energy_cooldowns["basic_strike"] = 2
-	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == "luma_silence")
-	actor.energy_cooldowns["luma_silence"] = 2
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == "lobar_brace")
+	actor.energy_cooldowns["lobar_brace"] = 2
 	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).is_empty())
 	definition.ai_policy.basic_ability_id = ""
 	assert(not MonsterAiPlanner.uses_round_selection(definition))
@@ -736,7 +730,7 @@ func _check_catalog_migration() -> void:
 		for i in range(20):
 			var decision := MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id)
 			assert(not decision.is_empty(), monster_id)
-			assert(AbilityCatalog.get_ability(decision.ability_id).resource_cost("energy") == 0, monster_id)
+			assert(AbilityCatalog.get_ability(decision.ability_id).resource_cost("energy", actor) == 0, monster_id)
 			assert(decision.target_id != "hero_2", monster_id)
 
 
@@ -824,13 +818,11 @@ func _check_boss_fury() -> void:
 		var decision := MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id)
 		assert(not decision.is_empty() and decision.ability_id != ultimate.ability_id)
 	actor.resource_amounts["fury"] = actor.fury_rules.maximum
-	actor.resource_amounts["energy"] = ultimate.resource_cost("energy") - 1
-	for i in range(50):
-		var decision := MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id)
-		assert(not decision.is_empty() and decision.ability_id != ultimate.ability_id)
-	actor.resource_amounts["energy"] = ultimate.resource_cost("energy")
-	for i in range(50):
-		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == ultimate.ability_id)
+	for energy in [0, actor.max_energy]:
+		actor.resource_amounts["energy"] = energy
+		for i in range(50):
+			assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == ultimate.ability_id)
+	actor.resource_amounts["energy"] = 0
 	actor.agility = 100
 	assert(battle.start_round_combat().success)
 	assert(battle.prepare_next_round() == battle.enemy_id)
@@ -924,7 +916,7 @@ func _check_boss_modifiers() -> void:
 	var priority := MonsterAiPriorityModifier.new()
 	priority.ability_id = "basic_strike"
 	priority.maximum_actor_health_percent = 50
-	priority.resource_id = "energy"
+	priority.resource_id = "test_rage"
 	priority.minimum_resource = 5
 	var wounded := MonsterAiWoundedTargetModifier.new()
 	definition.ai_policy.modifiers = [wounded, priority]
@@ -932,9 +924,9 @@ func _check_boss_modifiers() -> void:
 	battle.get_participant("hero_2").health -= 2
 	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), actor.participant_id) == {"ability_id": "skeleton_rusty_slash", "target_id": "hero_2"})
 	actor.health = actor.max_health / 2
-	actor.resource_amounts["energy"] = 5
+	actor.resource_amounts["test_rage"] = 5
 	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), actor.participant_id) == {"ability_id": "basic_strike", "target_id": "hero_2"})
-	actor.resource_amounts["energy"] = 4
+	actor.resource_amounts["test_rage"] = 4
 	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), actor.participant_id).ability_id != "basic_strike")
 	var paired := _bond_battle()
 	var commander := paired.get_participant(paired.bond_commander_id)
@@ -1008,3 +1000,127 @@ func _check_boss_rounds() -> void:
 		assert(result.success and not result.events.any(func(e: Dictionary) -> bool: return e.get("type") == "failed"))
 	for id in battle.enemy_ids():
 		assert(battle.get_participant(id).ai_memory.action_count == 6)
+
+
+func _check_energy_independence() -> void:
+	for id in MonsterCatalog.list_ids():
+		var definition := MonsterCatalog.definition(id)
+		var actor := BattleParticipant.from_monster(definition)
+		assert(not actor.energy_enabled)
+		assert(actor.current_energy() == definition.max_energy)
+		assert(not actor.energy_display_text().contains("Энергия"))
+		for ability_id in AbilityCatalog.known_ability_ids(actor):
+			var ability := AbilityCatalog.get_ability(ability_id)
+			assert(ability.resource_cost("energy", actor) == 0, ability_id)
+			assert(BattleAbilityTooltip.describe(ability, actor).contains("Стоимость: 0 Энергии") or ability.passive)
+		var saved := actor.current_energy()
+		assert(actor.change_energy(-999) == 0 and actor.change_energy(999) == 0)
+		assert(actor.current_energy() == saved)
+	var definition := _definition()
+	definition.personal_ability_ids.append("luma_star_spear")
+	var battle := _battle(definition)
+	var actor := battle.get_enemy()
+	var ability := AbilityCatalog.get_ability("luma_star_spear")
+	var target := battle.get_participant("hero")
+	var full_damage := AbilityExecutor.preview_damage(actor, ability, ability.effects[0], target)
+	actor.resource_amounts["energy"] = 0
+	assert(AbilityExecutor.preview_damage(actor, ability, ability.effects[0], target) == full_damage)
+	var result := battle.execute_ability(actor.participant_id, target.participant_id, ability.ability_id)
+	assert(result.success and actor.current_energy() == 0)
+	assert(not result.events.any(func(e: Dictionary) -> bool: return e.get("type") == "resource_spent" and e.get("resource_id") == "energy"))
+	var other := AbilityCatalog.get_ability("basic_strike").duplicate(true) as AbilityDefinition
+	other.resource_costs = {"energy": 99, "test_resource": 2}
+	assert(not other.resource_failure(actor).is_empty())
+	actor.resource_amounts["test_resource"] = 2
+	assert(other.resource_failure(actor).is_empty())
+	var priority := MonsterAiPriorityModifier.new()
+	priority.ability_id = "basic_strike"
+	priority.resource_id = "energy"
+	priority.minimum_resource = 0
+	var ai := MonsterAiContext.new(battle.create_context(), actor.participant_id, 1, 1, definition)
+	var ordinary := {"ability_id": "skeleton_rusty_slash", "target_id": "hero"}
+	assert(priority.before_execute(ai, ordinary) == ordinary)
+
+
+func _simulate_encounter(definitions: Array[MonsterDefinition], hero_count: int, seed: int, empty_energy: bool) -> Dictionary:
+	var heroes: Array[HeroState] = []
+	for id in HeroCatalog.list_ids().slice(0, hero_count):
+		heroes.append(HeroState.new(HeroCatalog.get_hero(id)))
+	var battle := BattleState.begin_for_encounter(definitions, heroes, seed)
+	assert(battle != null and battle.start_round_combat().success)
+	var starting_energy: Dictionary = {}
+	for id in battle.enemy_ids():
+		var enemy := battle.get_participant(id)
+		if empty_energy:
+			enemy.resource_amounts["energy"] = 0
+		starting_energy[id] = enemy.current_energy()
+	var turns := 0
+	var enemy_actions := 0
+	var trace: Array[Dictionary] = []
+	while not battle.is_victory and not battle.is_defeat and turns < 160:
+		var actor_id := battle.prepare_next_round()
+		if actor_id.is_empty():
+			assert(battle.is_victory or battle.is_defeat)
+			break
+		var actor := battle.get_participant(actor_id)
+		assert(actor.is_alive())
+		var result: Dictionary
+		if actor_id in battle.hero_ids():
+			var chosen := ""
+			var target := ""
+			for ability_id in AbilityCatalog.round_hero_ability_ids(actor):
+				if AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty():
+					target = battle.create_context().default_target_id(actor_id, AbilityCatalog.get_ability(ability_id))
+					if not target.is_empty():
+						chosen = ability_id
+						break
+			result = battle.run_round_turn(target, chosen)
+		else:
+			var previous_count := actor.ai_memory.action_count
+			result = battle.run_round_turn()
+			assert(not result.events.any(func(e: Dictionary) -> bool: return e.get("type") == "turn_skipped"))
+			assert(actor.ai_memory.action_count == previous_count + 1 and actor.ai_memory.last_result.success)
+			assert(not result.events.any(func(e: Dictionary) -> bool: return e.get("type") == "resource_spent" and e.get("resource_id") == "energy" and e.get("actor_id") == actor_id))
+			enemy_actions += 1
+		assert(result.success and not result.events.any(func(e: Dictionary) -> bool: return e.get("type") == "failed"))
+		for id in battle.enemy_ids():
+			assert(battle.get_participant(id).current_energy() == starting_energy[id])
+		trace.append(result)
+		turns += 1
+	return {"trace": trace, "enemy_actions": enemy_actions, "turns": turns, "victory": battle.is_victory, "defeat": battle.is_defeat}
+
+
+func _check_encounter_simulations() -> void:
+	var ordinary: Array[MonsterDefinition] = []
+	var bosses: Array[MonsterDefinition] = []
+	for id in MonsterCatalog.list_ids():
+		var definition := MonsterCatalog.definition(id)
+		if MonsterCatalog.is_bond_companion(id):
+			continue
+		if MonsterCatalog.is_exclusive_encounter(definition):
+			bosses.append(definition)
+		else:
+			ordinary.append(definition)
+	var cases := 0
+	var turns := 0
+	var enemy_actions := 0
+	for seed in range(427700, 427708):
+		for hero_count in range(1, 5):
+			for enemy_count in range(1, 5):
+				var definitions: Array[MonsterDefinition] = []
+				for i in range(enemy_count):
+					definitions.append(ordinary[posmod(seed + i, ordinary.size())])
+				var first := _simulate_encounter(definitions, hero_count, seed, false)
+				var replay := _simulate_encounter(definitions, hero_count, seed, true)
+				assert(first == replay, "Encounter seed %d: %d vs %d" % [seed, hero_count, enemy_count])
+				cases += 1
+				turns += int(first.turns) * 2
+				enemy_actions += int(first.enemy_actions) * 2
+			for boss in bosses:
+				var first := _simulate_encounter([boss], hero_count, seed, false)
+				var replay := _simulate_encounter([boss], hero_count, seed, true)
+				assert(first == replay, "Boss %s seed %d" % [boss.monster_id, seed])
+				cases += 1
+				turns += int(first.turns) * 2
+				enemy_actions += int(first.enemy_actions) * 2
+	print("Encounter simulations: %d runs, %d turns, %d enemy actions" % [cases * 2, turns, enemy_actions])

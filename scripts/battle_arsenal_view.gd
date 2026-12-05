@@ -159,7 +159,8 @@ func _refresh_profile() -> void:
 		{"stat": "evasion", "text": "Уклонение  %d%%" % int(totals["dodge_percent"])},
 		{"stat": "accuracy", "text": "Меткость  %d%%" % int(totals["accuracy_percent"])}
 	]
-	values.append({"stat": "magic", "text": "Энергия  %s" % DescriptionTemplate.resource_amount(_actor.current_energy() if _read_only else _hero.energy, _actor.max_energy)})
+	if _actor.energy_enabled:
+		values.append({"stat": "magic", "text": "Энергия  %s" % DescriptionTemplate.resource_amount(_actor.current_energy() if _read_only else _hero.energy, _actor.max_energy)})
 	if not _read_only:
 		values.append({"stat": "combat_slots", "text": "Боевые слоты  %d" % _hero.action_slot_capacity()})
 		values.append({"stat": "gold", "text": "Золото  %d" % _hero.gold})

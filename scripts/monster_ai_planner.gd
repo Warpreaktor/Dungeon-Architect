@@ -71,8 +71,8 @@ static func _basic_ability_id(definition: MonsterDefinition) -> String:
 	return definition.ai_policy.basic_ability_id if definition.ai_policy != null else definition.ai_basic_ability_id
 
 
-static func _rest_ability_id(definition: MonsterDefinition) -> String:
-	return definition.ai_policy.rest_ability_id if definition.ai_policy != null else definition.ai_rest_ability_id
+static func _fallback_ability_id(definition: MonsterDefinition) -> String:
+	return definition.ai_policy.fallback_ability_id if definition.ai_policy != null else ""
 
 
 static func _rule_for(definition: MonsterDefinition, actor: BattleParticipant, ability_id: String) -> MonsterAiAbilityRule:
@@ -109,7 +109,7 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 	var attempted: Array[String] = []
 	if not candidates.is_empty():
 		attempted.append(_weighted_ability(candidates, weights, context.rng))
-	var fallback_ids: Array[String] = [_basic_ability_id(definition), _rest_ability_id(definition)]
+	var fallback_ids: Array[String] = [_basic_ability_id(definition), _fallback_ability_id(definition)]
 	for ability_id in MonsterWeaponStrike.replace_default_card(definition, actor, fallback_ids):
 		if not ability_id.is_empty() and not attempted.has(ability_id):
 			attempted.append(ability_id)
@@ -204,9 +204,9 @@ static func _choose_policy_target(context: BattleContext, actor_id: String, cand
 			MonsterAiAbilityRule.TargetStrategy.HIGHEST_HP:
 				score = target.health
 			MonsterAiAbilityRule.TargetStrategy.LOWEST_ENERGY:
-				score = -target.current_energy()
+				score = -target.current_energy() if target.energy_enabled else 0
 			MonsterAiAbilityRule.TargetStrategy.HIGHEST_ENERGY:
-				score = target.current_energy()
+				score = target.current_energy() if target.energy_enabled else 0
 		if best.is_empty() or score > best_score:
 			best_score = score
 			best.clear()
@@ -271,7 +271,7 @@ static func _effect_useful(actor: BattleParticipant, target: BattleParticipant, 
 		AbilityEffectDefinition.Kind.HEAL:
 			return recipient.health < recipient.max_health and effect.healing_amount(recipient) > 0
 		AbilityEffectDefinition.Kind.TRANSFER_ENERGY:
-			return recipient.current_energy() < recipient.max_energy and ability.resource_cost("energy") > 0
+			return recipient.energy_enabled and recipient.current_energy() < recipient.max_energy and ability.resource_cost("energy", actor) > 0
 		AbilityEffectDefinition.Kind.DRAIN_ENERGY:
 			return effect.amount > 0 and EnergyAbilityResolver.available_drain(recipient, effect) > 0
 		AbilityEffectDefinition.Kind.BARRIER:
@@ -279,7 +279,7 @@ static func _effect_useful(actor: BattleParticipant, target: BattleParticipant, 
 		AbilityEffectDefinition.Kind.DELAYED_DAMAGE:
 			return not actor.energy_delayed_attacks.has(recipient.participant_id)
 		AbilityEffectDefinition.Kind.MEDITATE:
-			return effect.amount > 0 and actor.current_energy() < actor.max_energy and actor.energy_meditation_pending <= 0
+			return actor.energy_enabled and effect.amount > 0 and actor.current_energy() < actor.max_energy and actor.energy_meditation_pending <= 0
 		AbilityEffectDefinition.Kind.RESONANCE_SEAL:
 			return recipient.energy_resonance_charges <= 0
 	return false

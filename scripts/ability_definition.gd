@@ -85,7 +85,9 @@ func requirements_met(participant: BattleParticipant) -> bool:
 	return true
 
 
-func resource_cost(resource_id: String) -> int:
+func resource_cost(resource_id: String, participant: BattleParticipant = null) -> int:
+	if resource_id == "energy" and participant != null and not participant.energy_enabled:
+		return 0
 	return int(resource_costs.get(resource_id, 0))
 
 
@@ -94,7 +96,7 @@ func resource_failure(participant: BattleParticipant) -> String:
 	if participant == null:
 		return "Нет участника боя"
 	for resource_id in resource_costs:
-		var needed: int = resource_cost(str(resource_id))
+		var needed: int = resource_cost(str(resource_id), participant)
 		if needed < 0:
 			return "Некорректная стоимость ресурса"
 		var available: int = participant.current_energy() if resource_id == "energy" else int(participant.resource_amounts.get(resource_id, 0))
@@ -114,9 +116,11 @@ func unavailable_reason(participant: BattleParticipant, ignore_fury: bool = fals
 		return "Требуется Срыв"
 	if int(participant.energy_cooldowns.get(ability_id, 0)) > 0:
 		return "Способность восстанавливается"
-	if energy_at_most_percent >= 0 and float(participant.current_energy()) > float(participant.max_energy) * float(energy_at_most_percent) / 100.0:
+	if participant.energy_enabled and energy_at_most_percent >= 0 and float(participant.current_energy()) > float(participant.max_energy) * float(energy_at_most_percent) / 100.0:
 		return "Требуется низкий запас Энергии"
 	for effect in effects:
+		if effect.kind in [AbilityEffectDefinition.Kind.MEDITATE, AbilityEffectDefinition.Kind.TRANSFER_ENERGY] and not participant.energy_enabled:
+			return "Энергия не используется"
 		if effect.kind == AbilityEffectDefinition.Kind.MEDITATE and participant.current_energy() >= participant.max_energy:
 			return "Энергия уже полная"
 	for requirement in requirements:
@@ -135,12 +139,12 @@ func passive_damage_bonus(participant: BattleParticipant) -> float:
 	return lost * float(passive_max_damage_bonus_percent) / float(BattleMath.PERCENT_SCALE)
 
 
-func get_description() -> String:
+func get_description(participant: BattleParticipant = null) -> String:
 	var values: Dictionary = DescriptionTemplate.numeric_values(self)
 	values["damage_heal_percent"] = damage_heal_ratio * BattleMath.PERCENT_SCALE
-	values["cost_energy"] = resource_cost("energy")
+	values["cost_energy"] = resource_cost("energy", participant)
 	for resource_id in resource_costs:
-		values["cost_" + str(resource_id)] = int(resource_costs[resource_id])
+		values["cost_" + str(resource_id)] = resource_cost(str(resource_id), participant)
 	values.merge(DescriptionTemplate.numeric_values(description_data, "data_"))
 	for index in effects.size():
 		var effect: AbilityEffectDefinition = effects[index]

@@ -48,6 +48,7 @@ var fury_guard_armed: bool = false
 ## Это изменяемые данные конкретного участника боя, не .tres.
 var resource_amounts: Dictionary = {}
 var max_energy: int = 0
+var energy_enabled: bool = true
 var energy_barrier_hp: int = 0
 var energy_meditation_pending: int = 0
 var energy_delayed_attacks: Dictionary = {}
@@ -91,6 +92,7 @@ static func from_monster(source: MonsterDefinition, id: String = "enemy") -> Bat
 	var participant := BattleParticipant.new()
 	participant.participant_id = id
 	participant.team_id = "enemies"
+	participant.energy_enabled = false
 	participant.ai_memory = MonsterAiMemory.new()
 	participant.definition_id = source.monster_id
 	participant.creature_type = source.creature_type
@@ -315,9 +317,11 @@ func has_broken_equipment() -> bool:
 
 
 func energy_display_text() -> String:
-	var text: String = "Энергия %s" % DescriptionTemplate.resource_amount(current_energy(), max_energy)
+	var text: String = "Энергия %s" % DescriptionTemplate.resource_amount(current_energy(), max_energy) if energy_enabled else ""
 	if fury_rules != null:
-		text += "\nБезумие %d/%d" % [fury(), fury_rules.maximum]
+		if not text.is_empty():
+			text += "\n"
+		text += "Безумие %d/%d" % [fury(), fury_rules.maximum]
 		if is_fury_unleashed():
 			text += " · Срыв"
 	return text
@@ -328,6 +332,8 @@ func current_energy() -> int:
 
 
 func change_energy(delta: int) -> int:
+	if not energy_enabled:
+		return 0
 	var previous: int = current_energy()
 	var next: int = clampi(previous + delta, 0, max_energy)
 	resource_amounts["energy"] = next

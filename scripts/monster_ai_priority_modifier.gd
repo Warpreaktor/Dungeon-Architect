@@ -14,6 +14,8 @@ func before_execute(context: MonsterAiContext, decision: Dictionary) -> Dictiona
 	if actor == null or not _health_at_most(actor, maximum_actor_health_percent):
 		return decision
 	if not resource_id.is_empty():
+		if resource_id == "energy" and not actor.energy_enabled:
+			return decision
 		var amount: int = actor.current_energy() if resource_id == "energy" else int(actor.resource_amounts.get(resource_id, 0))
 		if amount < minimum_resource:
 			return decision

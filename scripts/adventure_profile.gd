@@ -1,0 +1,46 @@
+class_name AdventureProfile
+extends Resource
+
+const DEFAULT_PATH := "res://data/adventure/default.tres"
+
+@export_range(0, 999999, 1, "or_greater") var starting_gold: int
+@export_range(0, 999999, 1, "or_greater") var default_hire_price: int
+@export var hero_hire_prices: Dictionary[String, int] = {}
+@export var max_party_size: int
+@export_range(1, 32, 1, "or_greater") var offer_count: int
+@export var size_profile: AdventureSizeProfile
+@export var difficulty_settings: AdventureDifficultySettings
+@export var shop_profile: AdventureShopProfile
+@export var save_profile: PlaythroughSaveProfile
+
+
+static func default_profile() -> AdventureProfile:
+	var profile := load(DEFAULT_PATH) as AdventureProfile
+	return profile if profile != null and profile.validation_error().is_empty() else null
+
+
+func hire_price(hero_id: String) -> int:
+	if not HeroCatalog.has(hero_id):
+		return -1
+	return hero_hire_prices.get(hero_id, default_hire_price)
+
+
+func validation_error() -> String:
+	if starting_gold < 0 or default_hire_price < 0:
+		return "invalid_budget"
+	for hero_id in hero_hire_prices:
+		if not HeroCatalog.has(hero_id) or hero_hire_prices[hero_id] < 0:
+			return "invalid_hire_price"
+	if max_party_size < 1 or max_party_size > HeroPartyRules.MAX_PARTY_SIZE:
+		return "invalid_party_size"
+	if offer_count < 1:
+		return "invalid_offer_count"
+	if size_profile == null or not size_profile.is_valid():
+		return "invalid_size_profile"
+	if difficulty_settings == null or not difficulty_settings.is_valid():
+		return "invalid_difficulty_settings"
+	if shop_profile == null:
+		return "missing_shop_profile"
+	if save_profile == null or not save_profile.is_valid():
+		return "invalid_save_profile"
+	return ""

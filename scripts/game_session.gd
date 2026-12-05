@@ -14,6 +14,7 @@ const INVENTORY_SLOT_COUNT: int = 40
 
 var map_data: DungeonMap
 var campaign_id: String = ""
+var _playthrough_category: String = PlaythroughCategory.CAMPAIGN
 var _campaign_map_ids: Dictionary = {}
 var _party_rules := HeroPartyRules.new()
 var _party_start_map_id: String = ""
@@ -72,7 +73,14 @@ var active_combat: CombatSession:
 var encounter_monster_id: String = ""
 var encounter_target := Vector2i(-1, -1)
 var debug_open_map: bool = false # Только для теста редактора, никогда не сериализуется.
-var is_editor_test: bool = false
+var is_editor_test: bool:
+	get:
+		return _playthrough_category == PlaythroughCategory.EDITOR_TEST
+	set(value):
+		if value and _playthrough_category == PlaythroughCategory.CAMPAIGN:
+			_playthrough_category = PlaythroughCategory.EDITOR_TEST
+		elif not value and _playthrough_category == PlaythroughCategory.EDITOR_TEST:
+			_playthrough_category = PlaythroughCategory.CAMPAIGN
 var _revealed_before_debug_open_map: Array = []
 var revealed: Array = [] # revealed[y][x] = bool
 var visible: Array = []  # visible[y][x] = bool
@@ -126,7 +134,13 @@ func _publish_interaction(event: Dictionary) -> void:
 	_message_events.append(event)
 
 
-func _init() -> void:
+func playthrough_category() -> String:
+	return _playthrough_category
+
+
+func _init(category: String = PlaythroughCategory.CAMPAIGN) -> void:
+	assert(PlaythroughCategory.is_valid(category))
+	_playthrough_category = category
 	_inventory_order.resize(INVENTORY_SLOT_COUNT)
 	_inventory_order.fill("")
 	_bag_quantities.resize(INVENTORY_SLOT_COUNT)
@@ -163,13 +177,12 @@ static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_m
 		return null
 	ItemCatalog.prepare()
 	LootProfileCatalog.prepare()
-	var session := GameSession.new()
+	var session := GameSession.new(PlaythroughCategory.EDITOR_TEST if editor_test else PlaythroughCategory.CAMPAIGN)
 	session.map_data = map_ref.copy_for_play()
 	if session.map_data == null:
 		return null
 	session._party_rules = rules
 	session._party_start_map_id = map_ref.map_id
-	session.is_editor_test = editor_test
 	session._initialize_party(hero_ids)
 	if rng == null:
 		session.trap_random.randomize()
@@ -3712,7 +3725,7 @@ func _claim_exit_reward(stairs: Dictionary) -> void:
 
 
 func progress_snapshot() -> Dictionary:
-	if is_editor_test or map_data == null or is_party_defeated() or has_pending_encounter() or pending_interaction != null or is_completed or has_pending_arrival():
+	if _playthrough_category != PlaythroughCategory.CAMPAIGN or map_data == null or is_party_defeated() or has_pending_encounter() or pending_interaction != null or is_completed or has_pending_arrival():
 		return {}
 	var party_data: Dictionary = party_state_snapshot()
 	if party_data.is_empty():
@@ -3738,6 +3751,7 @@ func progress_snapshot() -> Dictionary:
 		floors_data[str(map_id)] = encoded
 	var result: Dictionary = {
 		"version": ProgressSnapshotCodec.FORMAT_VERSION,
+		"playthrough_category": _playthrough_category,
 		"campaign_id": campaign_id,
 		"current_map_id": map_data.map_id,
 		"party": party_data,
@@ -3754,6 +3768,9 @@ func progress_snapshot() -> Dictionary:
 
 static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, campaigns: Dictionary = {}) -> GameSession:
 	if not (snapshot is Dictionary) or not ProgressSnapshotCodec._is_integer(snapshot.get("version")):
+		return null
+	var category: Variant = snapshot.get("playthrough_category", PlaythroughCategory.CAMPAIGN)
+	if not category is String or category != PlaythroughCategory.CAMPAIGN:
 		return null
 	var version: int = int(snapshot["version"])
 	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:

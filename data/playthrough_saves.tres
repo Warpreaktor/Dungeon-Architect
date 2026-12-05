@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="PlaythroughSaveProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/playthrough_save_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+campaign_slots = 8
+adventure_slots = 9
+autosave_interval_seconds = 180

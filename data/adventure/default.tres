@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AdventureProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://data/adventure/sizes.tres" id="2"]
+[ext_resource type="Resource" path="res://data/adventure/difficulty.tres" id="3"]
+[ext_resource type="Resource" path="res://data/adventure/shop.tres" id="4"]
+[ext_resource type="Resource" path="res://data/playthrough_saves.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+starting_gold = 150
+default_hire_price = 100
+max_party_size = 4
+offer_count = 3
+size_profile = ExtResource("2")
+difficulty_settings = ExtResource("3")
+shop_profile = ExtResource("4")
+save_profile = ExtResource("5")

@@ -7,7 +7,7 @@ signal monster_configuration_changed(entity_id: String, party: Array[String], co
 
 @onready var _title: Label = %Title
 @onready var _random_check: CheckBox = %RandomCheck
-@onready var _reward_level: OptionButton = %RewardLevel
+@onready var _reward_level = %RewardLevel
 @onready var _loot_preview: Label = %LootPreview
 @onready var _hidden_check: CheckBox = %HiddenCheck
 @onready var _rows: VBoxContainer = %LootRows
@@ -60,8 +60,6 @@ func _ready() -> void:
 	%KeyboardDoneButton.pressed.connect(_finish_amount)
 	%KeyboardDoneButton.visible = false
 	_random_check.toggled.connect(_refresh_enabled)
-	for level in range(1, LootProfile.REWARD_LEVELS.size() + 1):
-		_reward_level.add_item("Уровень награды %d" % level, level)
 	_reward_level.item_selected.connect(func(_index: int) -> void: _refresh_preview())
 	_build_monster_slots()
 	_build_item_rows()

@@ -1,8 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/chest_contents_popup.gd" id="1_popup_script"]
 
 [ext_resource type="Texture2D" path="res://assets/icons/commands/dice.svg" id="2_dice"]
+
+[ext_resource type="Script" path="res://scripts/reward_level_panel.gd" id="3_reward_panel"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_popup"]
 bg_color = Color(0.105, 0.153, 0.198, 1)
@@ -81,10 +83,12 @@ layout_mode = 2
 text = "Случайно"
 icon = ExtResource("2_dice")
 
-[node name="RewardLevel" type="OptionButton" parent="ContentMargin/Content/LootScroll/Fields"]
+[node name="RewardLevel" type="Control" parent="ContentMargin/Content/LootScroll/Fields"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
-custom_minimum_size = Vector2(0, 44)
+size_flags_horizontal = 8
+script = ExtResource("3_reward_panel")
 
 [node name="LootPreview" type="Label" parent="ContentMargin/Content/LootScroll/Fields"]
 unique_name_in_owner = true

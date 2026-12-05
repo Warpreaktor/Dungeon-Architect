@@ -121,7 +121,6 @@ func _check_monster_loot_controls(popup: ChestContentsPopup) -> void:
 	popup.monster_configuration_changed.connect(func(_id: String, _party: Array[String], contents: Array[String], _gold: int, random_mode: bool, _hidden: bool, quantities: Dictionary, level: int) -> void:
 		saved.append({"contents": contents, "random": random_mode, "quantities": quantities, "level": level}))
 	popup._reward_level.select(2)
-	popup._reward_level.item_selected.emit(2)
 	assert(popup._reward_level.visible and popup.reward_level() == 3)
 	assert(not popup._loot_preview.visible)
 	popup._toggle_group("Ключи")

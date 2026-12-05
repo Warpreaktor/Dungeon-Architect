@@ -28,6 +28,7 @@ func _view(hero: HeroState, party: Array[HeroState] = []) -> BattleView:
 
 func _initialize() -> void:
 	var hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	hero.agility = 100
 	var view := _view(hero)
 	assert(view._round_next_actor() == "hero")

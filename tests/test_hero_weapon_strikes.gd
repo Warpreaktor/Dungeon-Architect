@@ -93,13 +93,8 @@ func _verify() -> void:
 
 func _test_round_equipment_requirements() -> void:
 	var ability := AbilityCatalog.get_ability("volcha_wolf_lunge")
-	var original_requirements := ability.requirements.duplicate()
-	var original_source := ability.damage_source
-	var requirement := AbilityRequirementDefinition.new()
-	requirement.kind = AbilityRequirementDefinition.Kind.WEAPON_TAGS
-	requirement.weapon_tags = ["melee", "short"]
-	ability.damage_source = AbilityDefinition.DamageSource.WEAPON
-	ability.requirements = [requirement]
+	assert(ability.damage_source == AbilityDefinition.DamageSource.WEAPON)
+	assert(ability.requirements.size() == 1)
 	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
 	hero.agility = 100
 	if not hero.equipped_weapon_id.is_empty():
@@ -141,7 +136,5 @@ func _test_round_equipment_requirements() -> void:
 	actor.sync_consumable_from_hero(hero)
 	assert(state.run_round_turn("enemy", ability.ability_id).success)
 	assert(actor.current_energy() == energy - ability.resource_cost("energy", actor))
-	ability.requirements = original_requirements
-	ability.damage_source = original_source
 	view.queue_free()
 	print("Round equipment requirements passed")

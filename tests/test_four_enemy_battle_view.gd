@@ -12,6 +12,8 @@ func _make_view(hero_count: int, enemy_count: int, viewport_size: Vector2, boss:
 	var heroes: Array[HeroState] = []
 	for index in range(hero_count):
 		var hero := HeroState.new(HeroCatalog.get_hero(HERO_IDS[index]))
+		if HERO_IDS[index] == "volcha":
+			assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 		hero.agility = 100 - index
 		heroes.append(hero)
 	var monsters: Array[MonsterDefinition] = []

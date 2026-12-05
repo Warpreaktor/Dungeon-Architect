@@ -6,9 +6,13 @@ const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.g
 func _initialize() -> void:
 	assert(AbilityCatalog.validate_catalog().is_empty())
 	var source := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	assert(source.equip_item(ItemCatalog.get_item("dagger")))
 	var battle := BattleState.begin(MonsterCatalog.get_monster("hunter"), source)
 	var hero := battle.get_hero()
 	var enemy := battle.get_enemy()
+	enemy.max_health = 100
+	enemy._base_max_health = 100
+	enemy.health = 100
 	var expected: Array[String] = ["volcha_wolf_lunge", "volcha_strike_and_rebound",
 		"volcha_wolf_instinct", "volcha_broken_rhythm", "volcha_cut_tendons",
 		"volcha_predator_response", "volcha_find_weakness", "volcha_blade_dance", "volcha_hunting_instinct", "volcha_last_fang"]
@@ -93,7 +97,8 @@ func _initialize() -> void:
 	assert(rhythm_effect.hit_count == 3)
 	assert(AbilityExecutor.preview_damage(hero, rhythm, rhythm_effect, enemy) == floori(float(base) * rhythm_effect.damage_multiplier))
 	enemy.prepare_block(2)
-	assert(AbilityExecutor.preview_damage(hero, rhythm, rhythm_effect, enemy) == floori(float(base) * rhythm_effect.vs_block_multiplier))
+	var blocked_base := floori(hero.melee_attack_value(false) * rhythm_effect.vs_block_multiplier)
+	assert(AbilityExecutor.preview_damage(hero, rhythm, rhythm_effect, enemy) == maxi(floori(float(base) * rhythm_effect.vs_block_multiplier), blocked_base + 1))
 	enemy.block_armor = 0
 
 	hero.accuracy_bonus = BattleMath.PERCENT_SCALE

@@ -5,6 +5,7 @@ const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.g
 ## Лимит слотов задаётся бойцом, сохранённые шаблоны независимы.
 func _initialize() -> void:
 	var wolf := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	assert(wolf.equip_item(ItemCatalog.get_item("dagger")))
 	var rooster := HeroState.new(UnlockedHeroFixture.definition("petushan"))
 	var monster := MonsterCatalog.get_monster("hunter")
 	assert(wolf.action_slot_capacity() == 3)

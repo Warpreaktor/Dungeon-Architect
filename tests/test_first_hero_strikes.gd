@@ -7,6 +7,7 @@ func _initialize() -> void:
 
 func _verify() -> void:
 	_test_wolf_lunge()
+	_test_wolf_weapon_requirement()
 	_test_peck()
 	_test_control_pass()
 	_test_wandering_spark()
@@ -49,8 +50,10 @@ func _strike(actor: BattleParticipant, target: BattleParticipant) -> Dictionary:
 
 
 func _test_wolf_lunge() -> void:
-	var actor := _hero("volcha")
-	actor.strength = 20
+	var source := HeroState.new(HeroCatalog.get_hero("volcha"))
+	assert(source.equip_item(ItemCatalog.get_item("dagger")))
+	var actor := BattleParticipant.from_hero(source)
+	actor.strength = 18
 	var target := _enemy()
 	target.defense = 2
 	target.block_armor = 10
@@ -60,6 +63,17 @@ func _test_wolf_lunge() -> void:
 	var hit := _strike(actor, target)
 	assert(hit.raw_damage == 10 and hit.hp_damage == 5)
 	assert(hit.armor_absorbed == 2 and hit.block_absorbed == 3)
+	var shield_source := HeroState.new(HeroCatalog.get_hero("petushan"))
+	var shield := ItemCatalog.get_item("spiked_shield")
+	shield_source.register_shield(shield)
+	assert(shield_source.equip_item(shield))
+	var guarded := BattleParticipant.from_hero(shield_source, "enemy")
+	guarded.team_id = "enemies"
+	guarded.defense = 2
+	guarded.prepare_block(2)
+	hit = _strike(actor, guarded)
+	assert(hit.raw_damage == 10 and hit.hp_damage == 5)
+	assert(hit.armor_absorbed == 2 and hit.shield_blocked == 3)
 
 
 func _test_peck() -> void:
@@ -136,7 +150,10 @@ func _test_equipment() -> void:
 		var damage := _preview(armed)
 		assert(damage == baseline if id == "luma" else damage > baseline, id)
 		assert(BattleAbilityTooltip.describe(ability, armed).contains("Урон: %d" % damage))
-		assert(_strike(armed, _enemy()).raw_damage == damage)
+		if id != "volcha":
+			assert(_strike(armed, _enemy()).raw_damage == damage)
+		else:
+			assert(not ability.requirements_met(armed))
 		assert(session.damage_item_durability(instance_id, instance.durability) > 0)
 		var broken := BattleParticipant.from_hero(source)
 		assert(_preview(broken) == baseline)
@@ -145,7 +162,10 @@ func _test_equipment() -> void:
 			assert(session.equip_item("warhammer"))
 		var heavy := BattleParticipant.from_hero(source)
 		assert(_preview(heavy) == damage if id == "luma" else _preview(heavy) > damage)
-		assert(_strike(heavy, _enemy()).raw_damage == _preview(heavy))
+		if id != "volcha":
+			assert(_strike(heavy, _enemy()).raw_damage == _preview(heavy))
+		else:
+			assert(not ability.requirements_met(heavy))
 
 
 func _test_intercepted_strike() -> void:
@@ -229,3 +249,60 @@ func _test_damage_sources() -> void:
 		assert(hits.size() == 1 and hits[0].raw_damage == physical)
 		assert(AbilityExecutor.preview_damage(actor, spark, spark.effects[0]) == magic_base)
 	cache[staff.item_id] = original
+
+
+func _test_wolf_weapon_requirement() -> void:
+	var source := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var ability := AbilityCatalog.get_ability("volcha_wolf_lunge")
+	assert(ability.damage_source == AbilityDefinition.DamageSource.WEAPON)
+	assert(ability.get_description().contains("короткое оружие"))
+	for weapon_id in ["", "sword", "warhammer", "dagger"]:
+		if not source.equipped_weapon_id.is_empty():
+			assert(source.unequip_item(source.equipped_weapon_id))
+		if not weapon_id.is_empty():
+			assert(source.equip_item(ItemCatalog.get_item(weapon_id)))
+		var actor := BattleParticipant.from_hero(source)
+		var target := _enemy()
+		var context := BattleContext.new({"hero": actor, "enemy": target})
+		var allowed: bool = weapon_id == "dagger"
+		assert(ability.requirements_met(actor) == allowed)
+		var energy := actor.current_energy()
+		var hp := target.health
+		if allowed:
+			var ordinary := AbilityCatalog.get_ability(MonsterWeaponStrike.ability_id(weapon_id))
+			assert(_preview(actor, target) == AbilityExecutor.preview_damage(actor, ordinary, ordinary.effects[0], target))
+			var expected := _preview(actor, target)
+			assert(_strike(actor, target).raw_damage == expected)
+		else:
+			var result := AbilityExecutor.execute(context, "hero", "enemy", ability.ability_id)
+			assert(not result.success and result.events.is_empty())
+			assert(actor.current_energy() == energy and target.health == hp)
+	var dagger := ItemCatalog.get_item("dagger")
+	var instance := ItemInstance.create("lunge_dagger", dagger)
+	instance.durability = 0
+	source.item_instances[instance.instance_id] = instance
+	source.equipped_instance_ids["main_hand"] = instance.instance_id
+	var broken := BattleParticipant.from_hero(source)
+	assert(not ability.requirements_met(broken))
+	var target := _enemy()
+	var energy := broken.current_energy()
+	var hp := target.health
+	var result := AbilityExecutor.execute(BattleContext.new({"hero": broken, "enemy": target}), "hero", "enemy", ability.ability_id)
+	assert(not result.success and result.events.is_empty())
+	assert(broken.current_energy() == energy and target.health == hp)
+	instance.durability = dagger.base_durability()
+	assert(ability.requirements_met(BattleParticipant.from_hero(source)))
+	var cache: Dictionary = ResourceCatalog._resources_by_directory[ItemCatalog.ITEM_DIRECTORY]
+	var sword := ItemCatalog.get_item("sword")
+	var alternative := sword.duplicate(true) as ItemDefinition
+	alternative.weapon_type_id = "short_blade"
+	alternative.weapon_traits = ["short"]
+	cache[sword.item_id] = alternative
+	var alternate_source := HeroState.new(HeroCatalog.get_hero("volcha"))
+	assert(alternate_source.equip_item(alternative))
+	assert(ability.requirements_met(BattleParticipant.from_hero(alternate_source)))
+	alternative.weapon_traits = ["magic_focus"]
+	alternative.two_handed = true
+	alternative.weapon_type_id = "magic_staff"
+	assert(not ability.requirements_met(BattleParticipant.from_hero(alternate_source)))
+	cache[sword.item_id] = sword

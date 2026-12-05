@@ -9,6 +9,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	hero.agility = 100
 	var prepared: Array[String] = ["volcha_wolf_lunge", "volcha_strike_and_rebound", "volcha_cut_tendons"]
 	assert(hero.save_action_slots(prepared))
@@ -21,7 +22,7 @@ func _run() -> void:
 	view._continue_round()
 	assert(view._round_mode and combat.battle_state.round_combat_active)
 	assert(view._sequence_slots.get_child_count() == prepared.size() + 1)
-	assert(view._hero_chain == prepared + ["basic_strike"])
+	assert(view._hero_chain == prepared + [MonsterWeaponStrike.ability_id("dagger")])
 	view._on_slot_selected(0)
 	assert(view._selected_round_ability_id == prepared[0])
 	assert(not view.has_node("%PunchButton"))

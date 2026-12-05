@@ -37,6 +37,8 @@ func _context(actor: BattleParticipant, enemy: BattleParticipant) -> BattleConte
 func _test_hero(id: String) -> void:
 	var definition := HeroCatalog.get_hero(id)
 	var hero := HeroState.new(definition)
+	if id == "volcha":
+		assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	var actor := BattleParticipant.from_hero(hero)
 	actor.action_chain = hero.get_saved_action_slots()
 	var target := _enemy()
@@ -157,6 +159,9 @@ func _test_persistence() -> void:
 	for index in session.party.size():
 		session.party[index].energy = expected[index]
 	session.party[0].agility = 100
+	assert(session._receive_item("dagger", 1) == 1)
+	if session.hero.equipped_weapon_id != "dagger":
+		assert(session.equip_item("dagger"))
 	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), session.hero, null, 105, session.party)
 	assert(combat.prepare_round_combat().success)
 	assert(combat.battle_state.prepare_next_round() == "hero")

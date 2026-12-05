@@ -20,8 +20,9 @@ enum MapMovement { LOCAL, ETHEREAL }
 @export var fury_rules: MonsterFuryRules
 @export var personal_ability_ids: Array[String] = []
 @export var ai_profiles: Array[MonsterTacticProfile] = []
-@export var ai_basic_ability_id: String = ""
-@export var ai_rest_ability_id: String = ""
+@export var ai_policy: MonsterAiPolicy
+@export_storage var ai_basic_ability_id: String = ""
+@export_storage var ai_rest_ability_id: String = ""
 @export var reconsider_tactics_each_phase: bool = false
 @export var intermission_actions: Array[MonsterIntermissionAction] = []
 @export_range(0, 8, 1) var max_intermission_actions: int = 1

@@ -11,7 +11,14 @@ func _initialize() -> void:
 	_check_effect_fallback()
 	_check_effect_round_execution()
 	_check_status_execution()
-	print("Monster round AI: random actions, effect semantics, fallback and round execution OK")
+	_check_policy_weights()
+	_check_policy_targets()
+	_check_policy_effects()
+	_check_policy_fallback()
+	_check_policy_serialization()
+	_check_policy_weapon()
+	_check_policy_round_execution()
+	print("Monster round AI: random actions, effect semantics, policies, fallback and round execution OK")
 	quit()
 
 
@@ -343,3 +350,190 @@ func _check_status_execution() -> void:
 	outcome = AbilityExecutor.execute_definition(context, "actor", "enemy_a", ability)
 	assert(outcome.success and outcome.events.any(func(event: Dictionary) -> bool: return event.get("type") == "status_applied"))
 	assert(int(target.statuses[effect.status_id].stacks) == 1)
+
+
+func _policy_rule(id: String, weight: float = 1.0) -> MonsterAiAbilityRule:
+	var rule := MonsterAiAbilityRule.new()
+	rule.ability_id = id
+	rule.weight = weight
+	return rule
+
+
+func _policy_definition() -> MonsterDefinition:
+	var definition := _definition()
+	definition.ai_policy = MonsterAiPolicy.new()
+	definition.ai_policy.basic_ability_id = "basic_strike"
+	return definition
+
+
+func _check_policy_weights() -> void:
+	var definition := _policy_definition()
+	var heavy := _policy_rule("skeleton_rusty_slash", 3.0)
+	definition.ai_policy.ability_rules = [heavy]
+	var battle := _battle(definition)
+	var replay := _battle(definition)
+	var heavy_count: int = 0
+	for i in range(1200):
+		var decision := MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id)
+		assert(decision == MonsterAiPlanner.choose_round_action(definition, replay.create_context(), replay.enemy_id))
+		if decision.ability_id == heavy.ability_id:
+			heavy_count += 1
+	assert(heavy_count > 840 and heavy_count < 960)
+	print("Weighted selections: %d/1200 (3:1)" % heavy_count)
+	heavy.weight = 0.0
+	for i in range(30):
+		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == "basic_strike")
+	heavy.weight = 3.0
+	battle.get_enemy().energy_cooldowns[heavy.ability_id] = 2
+	for i in range(30):
+		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == "basic_strike")
+
+
+func _check_policy_targets() -> void:
+	var definition := _policy_definition()
+	var rule := _policy_rule("basic_strike")
+	definition.ai_policy.ability_rules = [rule, _policy_rule("skeleton_rusty_slash", 0.0)]
+	var context := _effect_context()
+	var a := context.get_participant("enemy_a")
+	var b := context.get_participant("enemy_b")
+	var c := context.get_participant("enemy_c")
+	a.health = 10
+	b.health = 75
+	c.health = 90
+	a.change_energy(-4)
+	b.change_energy(-15)
+	c.change_energy(-10)
+	var cases := {
+		MonsterAiAbilityRule.TargetStrategy.LOWEST_HP: "enemy_a",
+		MonsterAiAbilityRule.TargetStrategy.HIGHEST_HP: "enemy_c",
+		MonsterAiAbilityRule.TargetStrategy.LOWEST_ENERGY: "enemy_b",
+		MonsterAiAbilityRule.TargetStrategy.HIGHEST_ENERGY: "enemy_a",
+	}
+	for strategy in cases:
+		rule.target_strategy = strategy
+		for i in range(12):
+			assert(MonsterAiPlanner.choose_round_action(definition, context, "actor").target_id == cases[strategy])
+	rule.target_strategy = MonsterAiAbilityRule.TargetStrategy.LOWEST_HP
+	a.is_targetable = false
+	assert(MonsterAiPlanner.choose_round_action(definition, context, "actor").target_id == "enemy_b")
+	b.health = c.health
+	var tied: Dictionary = {}
+	for i in range(80):
+		tied[MonsterAiPlanner.choose_round_action(definition, context, "actor").target_id] = true
+	assert(tied.size() == 2 and tied.has("enemy_b") and tied.has("enemy_c"))
+	c.health = 0
+	assert(MonsterAiPlanner.choose_round_action(definition, context, "actor").target_id == "enemy_b")
+	a.is_targetable = true
+	context.focused_attacker_id = "actor"
+	context.focused_target_id = "enemy_b"
+	assert(MonsterAiPlanner.choose_round_action(definition, context, "actor").target_id == "enemy_b")
+
+
+func _check_policy_effects() -> void:
+	var definition := _policy_definition()
+	var ability := AbilityCatalog.get_ability("skeleton_grave_howl")
+	var rule := _policy_rule(ability.ability_id)
+	definition.ai_policy.ability_rules = [rule, _policy_rule("basic_strike", 0.0)]
+	var context := _effect_context()
+	var actor := context.get_participant("actor")
+	actor.personal_ability_ids = [ability.ability_id, "basic_strike"]
+	for id in ["enemy_a", "enemy_b", "enemy_c"]:
+		context.get_participant(id).apply_status(ability.effects[0], 0)
+	assert(MonsterAiPlanner.choose_round_action(definition, context, "actor").ability_id == "basic_strike")
+	rule.allow_status_refresh = true
+	assert(MonsterAiPlanner.choose_round_action(definition, context, "actor").ability_id == ability.ability_id)
+	var status := _status_effect(AbilityEffectDefinition.Stack.ONCE)
+	var custom := _effect_ability(status, AbilityDefinition.Target.ENEMY)
+	for id in ["enemy_a", "enemy_b", "enemy_c"]:
+		context.get_participant(id).apply_status(status, 0)
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", custom, rule).is_empty())
+	rule.allow_redundant_effects = true
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", custom, rule).is_empty())
+	custom.effects.push_front(AbilityEffectDefinition.new())
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", custom, rule).size() == 3)
+	context.get_participant("enemy_a").is_targetable = false
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", custom, rule) == ["enemy_b", "enemy_c"])
+	status.stack_policy = AbilityEffectDefinition.Stack.ADD
+	for id in ["enemy_b", "enemy_c"]:
+		context.get_participant(id).apply_status(status, 1)
+	rule.allow_redundant_effects = false
+	assert(MonsterAiPlanner.useful_target_ids(context, "actor", custom, rule).is_empty())
+
+
+func _check_policy_fallback() -> void:
+	var definition := _policy_definition()
+	definition.personal_ability_ids.append("luma_silence")
+	definition.ai_policy.rest_ability_id = "luma_silence"
+	definition.ai_policy.ability_rules = [_policy_rule("basic_strike", 0.0), _policy_rule("skeleton_rusty_slash", 0.0), _policy_rule("luma_silence", 0.0)]
+	var battle := _battle(definition)
+	var actor := battle.get_enemy()
+	actor.change_energy(-4)
+	assert(MonsterAiPlanner.uses_round_selection(definition))
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == "basic_strike")
+	actor.energy_cooldowns["basic_strike"] = 2
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == "luma_silence")
+	actor.energy_cooldowns["luma_silence"] = 2
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).is_empty())
+	definition.ai_policy.basic_ability_id = ""
+	assert(not MonsterAiPlanner.uses_round_selection(definition))
+	definition.ai_policy = null
+	assert(MonsterAiPlanner.uses_round_selection(definition))
+
+
+func _check_policy_serialization() -> void:
+	var definition := _policy_definition()
+	var rule := _policy_rule("basic_strike", 2.5)
+	rule.target_strategy = MonsterAiAbilityRule.TargetStrategy.HIGHEST_ENERGY
+	rule.allow_status_refresh = true
+	rule.allow_redundant_effects = true
+	definition.ai_policy.ability_rules = [rule]
+	var path := "user://test_monster_ai_policy.tres"
+	assert(ResourceSaver.save(definition, path) == OK)
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as MonsterDefinition
+	assert(loaded != null and loaded.ai_policy != null)
+	var saved := loaded.ai_policy.rule_for(rule.ability_id)
+	assert(saved != null and saved.weight == rule.weight and saved.target_strategy == rule.target_strategy)
+	assert(saved.allow_status_refresh and saved.allow_redundant_effects)
+	assert(loaded.ai_policy.basic_ability_id == "basic_strike")
+	assert(DirAccess.remove_absolute(path) == OK)
+
+
+func _check_policy_weapon() -> void:
+	var definition := MonsterCatalog.get_monster("skeleton").duplicate(true) as MonsterDefinition
+	definition.weapon_spawn_chance_percent = 100
+	definition.ai_policy = MonsterAiPolicy.new()
+	definition.ai_policy.basic_ability_id = definition.weapon_replaced_ability_id
+	var primary := _policy_rule(definition.weapon_replaced_ability_id)
+	primary.target_strategy = MonsterAiAbilityRule.TargetStrategy.LOWEST_HP
+	definition.ai_policy.ability_rules = [primary]
+	for id in definition.personal_ability_ids:
+		if id != primary.ability_id:
+			definition.ai_policy.ability_rules.append(_policy_rule(id, 0.0))
+	definition.ai_policy.ability_rules.append(_policy_rule("basic_strike", 0.0))
+	var battle := _battle(definition)
+	var actor := battle.get_enemy()
+	var strike := AbilityCatalog.equipped_weapon_ability_id(actor)
+	assert(not strike.is_empty())
+	battle.get_participant("hero_2").health = 1
+	for i in range(20):
+		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id) == {"ability_id": strike, "target_id": "hero_2"})
+	var override := _policy_rule(strike)
+	override.target_strategy = MonsterAiAbilityRule.TargetStrategy.HIGHEST_HP
+	definition.ai_policy.ability_rules.append(override)
+	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id) == {"ability_id": strike, "target_id": "hero"})
+
+
+func _check_policy_round_execution() -> void:
+	var definition := _policy_definition()
+	var rule := _policy_rule("basic_strike")
+	rule.target_strategy = MonsterAiAbilityRule.TargetStrategy.LOWEST_HP
+	definition.ai_policy.ability_rules = [rule, _policy_rule("skeleton_rusty_slash", 0.0)]
+	var battle := _battle(definition)
+	battle.get_participant("hero_2").health = 5
+	assert(battle.start_round_combat().success)
+	assert(battle.prepare_next_round() == battle.enemy_id)
+	var result := battle.run_round_turn()
+	assert(result.success)
+	var selected: Array = result.events.filter(func(event: Dictionary) -> bool: return event.get("type") == "enemy_target_selected")
+	assert(selected.size() == 1 and selected[0].target_id == "hero_2" and selected[0].ability_id == rule.ability_id)
+	assert(result.events.any(func(event: Dictionary) -> bool: return event.get("type") == "attack"))

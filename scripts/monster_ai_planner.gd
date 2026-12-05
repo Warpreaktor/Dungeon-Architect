@@ -64,7 +64,24 @@ static func choose_intermission(definition: MonsterDefinition, participant: Batt
 
 
 static func uses_round_selection(definition: MonsterDefinition) -> bool:
-	return definition != null and not definition.ai_basic_ability_id.is_empty()
+	return definition != null and not _basic_ability_id(definition).is_empty()
+
+
+static func _basic_ability_id(definition: MonsterDefinition) -> String:
+	return definition.ai_policy.basic_ability_id if definition.ai_policy != null else definition.ai_basic_ability_id
+
+
+static func _rest_ability_id(definition: MonsterDefinition) -> String:
+	return definition.ai_policy.rest_ability_id if definition.ai_policy != null else definition.ai_rest_ability_id
+
+
+static func _rule_for(definition: MonsterDefinition, actor: BattleParticipant, ability_id: String) -> MonsterAiAbilityRule:
+	if definition.ai_policy == null:
+		return null
+	var rule := definition.ai_policy.rule_for(ability_id)
+	if rule == null and ability_id == AbilityCatalog.equipped_weapon_ability_id(actor) and not definition.weapon_replaced_ability_id.is_empty():
+		rule = definition.ai_policy.rule_for(definition.weapon_replaced_ability_id)
+	return rule
 
 
 static func choose_round_action(definition: MonsterDefinition, context: BattleContext, actor_id: String) -> Dictionary:
@@ -74,13 +91,20 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 	if actor == null or not actor.is_alive():
 		return {}
 	var candidates: Array[String] = []
+	var weights: Array[float] = []
 	for ability_id in MonsterWeaponStrike.replace_default_card(definition, actor, AbilityCatalog.known_ability_ids(actor)):
-		if not candidates.has(ability_id) and AbilityCatalog.can_prepare(actor, ability_id):
-			candidates.append(ability_id)
+		if candidates.has(ability_id) or not AbilityCatalog.can_prepare(actor, ability_id):
+			continue
+		var rule := _rule_for(definition, actor, ability_id)
+		var weight: float = rule.weight if rule != null else 1.0
+		if not is_finite(weight) or weight <= 0.0:
+			continue
+		candidates.append(ability_id)
+		weights.append(weight)
 	var attempted: Array[String] = []
 	if not candidates.is_empty():
-		attempted.append(candidates[context.rng.randi_range(0, candidates.size() - 1)])
-	var fallback_ids: Array[String] = [definition.ai_basic_ability_id, definition.ai_rest_ability_id]
+		attempted.append(_weighted_ability(candidates, weights, context.rng))
+	var fallback_ids: Array[String] = [_basic_ability_id(definition), _rest_ability_id(definition)]
 	for ability_id in MonsterWeaponStrike.replace_default_card(definition, actor, fallback_ids):
 		if not ability_id.is_empty() and not attempted.has(ability_id):
 			attempted.append(ability_id)
@@ -88,28 +112,75 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 		if not AbilityCatalog.can_prepare(actor, ability_id):
 			continue
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
-		var target_id: String = context.choose_from_target_ids(actor_id, useful_target_ids(context, actor_id, ability))
+		var rule := _rule_for(definition, actor, ability_id)
+		var target_id: String = _choose_policy_target(context, actor_id, useful_target_ids(context, actor_id, ability, rule), rule)
 		if not target_id.is_empty():
 			return {"ability_id": ability_id, "target_id": target_id}
 	return {}
 
 
-static func useful_target_ids(context: BattleContext, actor_id: String, ability: AbilityDefinition) -> Array[String]:
+static func _weighted_ability(candidates: Array[String], weights: Array[float], rng: RandomNumberGenerator) -> String:
+	var largest: float = weights.max()
+	var smallest: float = weights.min()
+	if largest == smallest:
+		return candidates[rng.randi_range(0, candidates.size() - 1)]
+	var total: float = 0.0
+	for weight in weights:
+		total += weight / largest
+	var draw: float = rng.randf() * total
+	for index in range(candidates.size()):
+		draw -= weights[index] / largest
+		if draw < 0.0:
+			return candidates[index]
+	return candidates.back()
+
+
+static func _choose_policy_target(context: BattleContext, actor_id: String, candidates: Array[String], rule: MonsterAiAbilityRule) -> String:
+	if candidates.is_empty():
+		return ""
+	if actor_id == context.focused_attacker_id and candidates.has(context.focused_target_id):
+		return context.focused_target_id
+	if rule == null or rule.target_strategy == MonsterAiAbilityRule.TargetStrategy.RANDOM:
+		return context.choose_from_target_ids(actor_id, candidates)
+	var best: Array[String] = []
+	var best_score: int = 0
+	for target_id in candidates:
+		var target := context.get_participant(target_id)
+		var score: int = 0
+		match rule.target_strategy:
+			MonsterAiAbilityRule.TargetStrategy.LOWEST_HP:
+				score = -target.health
+			MonsterAiAbilityRule.TargetStrategy.HIGHEST_HP:
+				score = target.health
+			MonsterAiAbilityRule.TargetStrategy.LOWEST_ENERGY:
+				score = -target.current_energy()
+			MonsterAiAbilityRule.TargetStrategy.HIGHEST_ENERGY:
+				score = target.current_energy()
+		if best.is_empty() or score > best_score:
+			best_score = score
+			best.clear()
+		if score == best_score:
+			best.append(target_id)
+	return context.choose_from_target_ids(actor_id, best)
+
+
+static func useful_target_ids(context: BattleContext, actor_id: String, ability: AbilityDefinition, rule: MonsterAiAbilityRule = null) -> Array[String]:
 	var result: Array[String] = []
 	if context == null or ability == null:
 		return result
 	var actor: BattleParticipant = context.get_participant(actor_id)
 	for target_id in context.target_ids(actor_id, ability):
-		if _has_useful_effect(actor, context.get_participant(target_id), ability):
+		if _has_useful_effect(actor, context.get_participant(target_id), ability, rule):
 			result.append(target_id)
 	return result
 
 
-static func _has_useful_effect(actor: BattleParticipant, target: BattleParticipant, ability: AbilityDefinition) -> bool:
+static func _has_useful_effect(actor: BattleParticipant, target: BattleParticipant, ability: AbilityDefinition, rule: MonsterAiAbilityRule) -> bool:
 	var target_status_effects: Array[AbilityEffectDefinition] = []
 	var self_status_effects: Array[AbilityEffectDefinition] = []
 	var support_effects: Array[AbilityEffectDefinition] = []
 	var has_regular_action: bool = false
+	var has_damage: bool = false
 	for effect in ability.effects:
 		match effect.kind:
 			AbilityEffectDefinition.Kind.APPLY_STATUS, AbilityEffectDefinition.Kind.REMOVE_STATUS, AbilityEffectDefinition.Kind.BARRIER, AbilityEffectDefinition.Kind.RESONANCE_SEAL, AbilityEffectDefinition.Kind.DELAYED_DAMAGE:
@@ -119,28 +190,31 @@ static func _has_useful_effect(actor: BattleParticipant, target: BattleParticipa
 					self_status_effects.append(effect)
 			AbilityEffectDefinition.Kind.HEAL, AbilityEffectDefinition.Kind.TRANSFER_ENERGY, AbilityEffectDefinition.Kind.DRAIN_ENERGY, AbilityEffectDefinition.Kind.MEDITATE:
 				support_effects.append(effect)
-			AbilityEffectDefinition.Kind.DAMAGE, AbilityEffectDefinition.Kind.BLOCK, AbilityEffectDefinition.Kind.WAIT:
+			AbilityEffectDefinition.Kind.DAMAGE:
+				has_damage = true
+				has_regular_action = true
+			AbilityEffectDefinition.Kind.BLOCK, AbilityEffectDefinition.Kind.WAIT:
 				has_regular_action = true
 	# Целевой статус определяет пригодность цели даже у комбинированного удара.
 	var status_effects: Array[AbilityEffectDefinition] = target_status_effects if not target_status_effects.is_empty() else self_status_effects
 	if not status_effects.is_empty():
 		for effect in status_effects:
-			if _effect_useful(actor, target, ability, effect):
+			if _effect_useful(actor, target, ability, effect, rule):
 				return true
-		return false
+		return has_damage and rule != null and rule.allow_redundant_effects
 	if has_regular_action:
 		return true
 	for effect in support_effects:
-		if _effect_useful(actor, target, ability, effect):
+		if _effect_useful(actor, target, ability, effect, rule):
 			return true
 	return false
 
 
-static func _effect_useful(actor: BattleParticipant, target: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition) -> bool:
+static func _effect_useful(actor: BattleParticipant, target: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, rule: MonsterAiAbilityRule) -> bool:
 	var recipient: BattleParticipant = actor if effect.recipient == AbilityEffectDefinition.Recipient.SELF and not ability.affects_all_enemies else target
 	match effect.kind:
 		AbilityEffectDefinition.Kind.APPLY_STATUS:
-			return BattleStatusRules.can_apply(recipient.statuses, effect, false)
+			return BattleStatusRules.can_apply(recipient.statuses, effect, rule != null and rule.allow_status_refresh)
 		AbilityEffectDefinition.Kind.REMOVE_STATUS:
 			return recipient.statuses.has(effect.status_id)
 		AbilityEffectDefinition.Kind.HEAL:

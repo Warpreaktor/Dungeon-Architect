@@ -391,6 +391,24 @@ func _test_shifted_layout() -> void:
 	assert(DungeonTrapOrigin.of(_entity(restored.map_data, "saved_slab")) == DungeonTrapOrigin.SESSION)
 
 
+func _test_legacy_secret_layout() -> void:
+	var map := _map("trap_legacy_secret_layout")
+	assert(map.place_entity("door", 9, 8, {"secret": true}, "secret"))
+	assert(map.place_entity("trap", 9, 12, {"trap_id": "spikes"}, "author_secret_trap"))
+	var session := GameSession.start_for(map, HeroCatalog.DEFAULT_HERO_ID, false, _rng(42))
+	assert(session != null)
+	var snapshot := session.progress_snapshot()
+	var layout := DungeonTrapSessionLayout.from_draft({"floor_traps": [{"id": "saved_secret_trap", "trap_id": "spikes", "cell": Vector2i(9, 11)}]}, 42)
+	layout.algorithm_version = 2
+	snapshot.floors[map.map_id].generated_traps = layout
+	var restored := GameSession.from_progress_snapshot(snapshot, {map.map_id: map})
+	assert(restored != null and restored.generated_trap_layout(map.map_id) == layout)
+	assert(DungeonTrapOrigin.of(_entity(restored.map_data, "saved_secret_trap")) == DungeonTrapOrigin.SESSION)
+	assert(_entity(restored.map_data, "author_secret_trap") == _entity(map, "author_secret_trap"))
+	var geometry := DungeonTrapGeometry.analyze(map, _parameters())
+	assert(geometry.is_secret_only(Vector2i(9, 11)) and not geometry.can_place("spikes", Vector2i(9, 11)))
+
+
 func _test_panel() -> void:
 	var storage = preload("res://tests/editor_test_storage.gd").new()
 	var editor: Node = load("res://scenes/editor.tscn").instantiate()
@@ -445,6 +463,7 @@ func _run() -> void:
 	_test_runtime_lifecycle()
 	_test_saved_settings_and_migration()
 	_test_shifted_layout()
+	_test_legacy_secret_layout()
 	await _test_panel()
 	print("Dungeon trap session: OK")
 	quit()

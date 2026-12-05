@@ -127,6 +127,15 @@ func _test_locks_and_secrets() -> void:
 	assert(not geometry.can_place("door_crossbow", Vector2i(8, 3)))
 	assert(geometry.cell_info(Vector2i(8, 3)).secret_door)
 	assert(geometry.cell_info(Vector2i(9, 3)).secret_area)
+	assert(not geometry.can_place("spikes", Vector2i(9, 3)))
+	assert(Vector2i(9, 3) not in geometry.area_cells())
+	var patterns := DungeonTrapPatterns.create(geometry, _parameters())
+	for pattern_id in ["reward_approach", "safe_approach"]:
+		assert(not patterns.candidates(pattern_id).any(func(candidate: Dictionary) -> bool: return candidate.target_id == "hidden_reward"))
+	var alternate: Array[Vector2i] = [Vector2i(10, 3)]
+	var alternate_geometry := DungeonTrapGeometry.analyze(dungeon, _parameters(), alternate, [], {"key": 1})
+	assert(not alternate_geometry.cell_info(Vector2i(9, 3)).secret_area)
+	assert(alternate_geometry.can_place("spikes", Vector2i(9, 3)))
 	assert(not geometry.cell_info(Vector2i(6, 3)).secret_area)
 	assert(geometry.approach_requirement("hidden_reward", Vector2i(4, 3)) == DungeonTrapGeometry.ApproachRequirement.REQUIRED)
 	assert(dungeon.place_entity("stairs_down", 7, 3))

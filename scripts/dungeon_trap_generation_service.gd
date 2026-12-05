@@ -1,7 +1,7 @@
 class_name DungeonTrapGenerationService
 extends RefCounted
 
-const ALGORITHM_VERSION := 2
+const ALGORITHM_VERSION := 3
 
 
 static func prepare() -> void:

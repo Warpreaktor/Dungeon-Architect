@@ -46,7 +46,7 @@ func _prepare(cancellation: GenerationCancellation) -> bool:
 	_doors = _geometry.reachable_doors()
 	var reward_count := 0
 	for target in _geometry.targets():
-		if not DungeonTrapPatterns.is_reward_target(target):
+		if not DungeonTrapPatterns.is_reward_target(target) or _geometry.is_secret_only(target.cell):
 			continue
 		if GenerationCancellation.requested(cancellation):
 			return false

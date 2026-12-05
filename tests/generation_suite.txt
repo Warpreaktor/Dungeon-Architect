@@ -78,3 +78,8 @@ test_dungeon_trap_rhythm.gd
 test_dungeon_trap_generation_service.gd
 test_dungeon_trap_parameters.gd
 test_dungeon_trap_origin.gd
+
+test_dungeon_trap_acceptance_corridors.gd
+test_dungeon_trap_acceptance_rooms.gd
+test_dungeon_trap_acceptance_secrets.gd
+test_dungeon_trap_acceptance_arena.gd

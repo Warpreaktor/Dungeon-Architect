@@ -5,6 +5,7 @@ func _initialize() -> void:
 	_test_danger()
 	_test_budget()
 	_test_forecast()
+	_test_global_limit()
 	_test_limits_and_combinations()
 	print("Dungeon trap budget: OK")
 	quit()
@@ -167,3 +168,16 @@ func _test_limits_and_combinations() -> void:
 	var party_budget := DungeonTrapBudget.create(map, _params(), 13, source, DungeonHeroForecast.PROFILE, [], [], null, DungeonTrapBudget.RULES, combat_rules)
 	assert(party_budget != null and party_budget.estimate_type("spikes").targets == 2)
 	assert(source.party_state_snapshot() == before and source.floor_state_snapshot() == floor_before and source.trap_random.state == random_before)
+
+
+func _test_global_limit() -> void:
+	var map := _map()
+	var rules := DungeonTrapBudget.RULES.duplicate() as DungeonTrapBudgetRules
+	rules.reference_per_trap = 0.001
+	var budget := DungeonTrapBudget.create(map, _params(), 71, null, DungeonHeroForecast.PROFILE, [], [], null, rules)
+	assert(budget != null and budget.summary().remaining_count > 0)
+	var result := budget.evaluate("spikes", Vector2i(12, 2))
+	assert(not result.ok and result.reason == "danger_budget")
+	assert(result.cost > result.global.remaining_budget and result.cost <= result.local.budget and result.local.remaining_budget == result.global.remaining_budget)
+	assert(not budget.reserve("spikes", Vector2i(12, 2)).ok)
+	assert(budget.summary().reserved_count == 0)

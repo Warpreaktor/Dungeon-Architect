@@ -88,7 +88,7 @@ func cell_info(cell: Vector2i) -> Dictionary:
 	info["candidate"] = _positions.has(cell)
 	info["eligible_area"] = _area.has(cell)
 	info["depth"] = _geometry.depth_at(cell)
-	info["secret_area"] = bool(info.reachable) and _secret_access.has_secrets and not _secret_access.cells.has(cell)
+	info["secret_area"] = bool(info.reachable) and is_secret_only(cell)
 	info["narrow_passage"] = _map.narrow_passage_axis(cell) != Vector2i.ZERO
 	for entity in _map.entities_at(cell.x, cell.y):
 		if entity.type == "door":
@@ -103,6 +103,10 @@ func cell_info(cell: Vector2i) -> Dictionary:
 			directions.append(direction)
 	info["corner"] = directions.size() == 2 and directions[0] != -directions[1]
 	return info
+
+
+func is_secret_only(cell: Vector2i) -> bool:
+	return bool(_secret_access.get("has_secrets", false)) and not _secret_access.cells.has(cell)
 
 
 func rooms() -> Array:
@@ -151,7 +155,7 @@ func reachable_doors() -> Dictionary:
 		for entity in _map.entities:
 			if entity.type == "door" and not DungeonMap.is_secret_door(entity):
 				var cell := Vector2i(int(entity.x), int(entity.y))
-				if _geometry.cell_info(cell).get("reachable", false):
+				if _geometry.cell_info(cell).get("reachable", false) and not is_secret_only(cell):
 					doors[cell] = str(entity.id)
 	return doors
 
@@ -178,7 +182,7 @@ func _build(parameters: DungeonTrapParameters, protection_distance: int, cancell
 		for x in range(_map.width):
 			var cell := Vector2i(x, y)
 			var info := _geometry.cell_info(cell)
-			if not info.get("reachable", false) or info.get("reserved", false) or info.get("entrance_protected", false) or _portal_protected.has(cell):
+			if not info.get("reachable", false) or info.get("reserved", false) or info.get("entrance_protected", false) or _portal_protected.has(cell) or is_secret_only(cell):
 				continue
 			var entities := _map.entities_at(x, y)
 			var door: Dictionary = {}

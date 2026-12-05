@@ -61,6 +61,8 @@ func candidates(pattern_id: String, cancellation: GenerationCancellation = null)
 
 
 func _matches_target(pattern: DungeonTrapPattern, target: Dictionary) -> bool:
+	if _geometry.is_secret_only(target.cell):
+		return false
 	if pattern.anchor_kind == "monster":
 		return target.kind == "monster"
 	return is_reward_target(target)

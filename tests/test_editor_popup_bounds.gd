@@ -32,7 +32,10 @@ func _run() -> void:
 	for button in monster_popup._monster_slot_buttons:
 		assert(button.position.x + button.size.x <= slots.size.x + 1.0)
 	assert(loot_scroll.is_ancestor_of(monster_popup._monster_party))
-	assert(loot_scroll.is_ancestor_of(monster_popup._loot_preview))
+	assert(not monster_popup._loot_preview.visible)
+	var fields: VBoxContainer = monster_popup._reward_level.get_parent()
+	var gap: float = monster_popup._hidden_check.position.y - monster_popup._reward_level.position.y - monster_popup._reward_level.size.y
+	assert(is_equal_approx(gap, float(fields.get_theme_constant("separation"))))
 	assert(loot_scroll.is_ancestor_of(monster_popup._rows))
 	assert(loot_scroll.get_v_scroll_bar().max_value > loot_scroll.get_v_scroll_bar().page)
 	monster_popup._toggle_group("Оружие")
@@ -47,13 +50,18 @@ func _run() -> void:
 	await process_frame
 	_assert_popup_bounds(monster_popup)
 	assert(loot_scroll.scroll_vertical == 0)
+	assert(not monster_popup._loot_preview.visible)
+	await _check_monster_loot_controls(monster_popup)
 	monster_popup.hide()
 	monster_popup.configure("chest", loot, 0)
+	assert(monster_popup._loot_preview.visible)
 	monster_popup.popup_centered_clamped(Vector2i(470, 530), 0.9)
 	await process_frame
 	await process_frame
 	_assert_popup_bounds(monster_popup)
 	monster_popup.hide()
+	monster_popup.configure_exit({"id": "exit", "type": "stairs_down", "properties": {"loot_mode": "random", "loot_level": 3}})
+	assert(monster_popup._loot_preview.visible and monster_popup.reward_level() == 3)
 	monster_popup.queue_free()
 
 	var door_popup: DoorPropertiesPopup = load("res://scenes/door_properties_popup.tscn").instantiate()
@@ -106,3 +114,43 @@ func _assert_popup_bounds(popup: ChestContentsPopup) -> void:
 		var button: Button = popup.get_node(button_name)
 		assert(popup_bounds.grow(1.0).encloses(button.get_global_rect()))
 		assert(not popup._scroll.is_ancestor_of(button))
+
+
+func _check_monster_loot_controls(popup: ChestContentsPopup) -> void:
+	var saved: Array[Dictionary] = []
+	popup.monster_configuration_changed.connect(func(_id: String, _party: Array[String], contents: Array[String], _gold: int, random_mode: bool, _hidden: bool, quantities: Dictionary, level: int) -> void:
+		saved.append({"contents": contents, "random": random_mode, "quantities": quantities, "level": level}))
+	popup._reward_level.select(2)
+	popup._reward_level.item_selected.emit(2)
+	assert(popup._reward_level.visible and popup.reward_level() == 3)
+	assert(not popup._loot_preview.visible)
+	popup._toggle_group("Ключи")
+	await process_frame
+	var check: CheckBox = popup._item_checks["key_red"]
+	var amount: SpinBox = popup._item_amounts["key_red"]
+	check.button_pressed = true
+	assert(amount.editable)
+	amount.get_line_edit().text = "3"
+	amount.apply()
+	popup._random_check.button_pressed = false
+	assert(not popup._loot_preview.visible and check.button_pressed and amount.editable)
+	popup._random_check.button_pressed = true
+	assert(not popup._loot_preview.visible and amount.value == 3)
+	popup.get_node("%SaveButton").pressed.emit()
+	assert(saved == [{"contents": ["key_red"], "random": true, "quantities": {"key_red": 3}, "level": 3}])
+	var reward: Dictionary = saved[0]
+	popup.configure("monster", reward["contents"], 0, true, reward["random"], false, reward["quantities"], ["skeleton"], {"type": "monster", "properties": {"monster_id": "skeleton", "loot_level": reward["level"]}})
+	popup.popup_centered_clamped(Vector2i(470, 630), 0.9)
+	await process_frame
+	await process_frame
+	assert(not popup._loot_preview.visible and popup.reward_level() == 3)
+	assert(popup._random_check.button_pressed and check.button_pressed and amount.value == 3)
+	popup._toggle_group("Ключи")
+	await process_frame
+	popup._random_check.button_pressed = false
+	assert(not popup._loot_preview.visible and amount.editable)
+	amount.get_line_edit().text = "4"
+	amount.apply()
+	popup.get_node("%SaveButton").pressed.emit()
+	assert(saved.size() == 2)
+	assert(saved[1] == {"contents": ["key_red"], "random": false, "quantities": {"key_red": 4}, "level": 3})

@@ -328,7 +328,7 @@ func _preview_source() -> Dictionary:
 
 
 func _refresh_preview() -> void:
-	_loot_preview.visible = _random_check.button_pressed
+	_loot_preview.visible = not _editing_monster and _random_check.button_pressed
 	if not _loot_preview.visible:
 		return
 	var profile: LootProfile = LootProfileCatalog.for_source(_preview_source())

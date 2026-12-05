@@ -162,8 +162,9 @@ func _test_rejected_saves_do_not_replace_progress() -> void:
 	assert(FileAccess.get_file_as_string(save_path) == bytes)
 	session.abandon_pending_encounter()
 	assert(session.move_by(0, 1) and session.is_completed)
-	assert(not store.save_game(session, maps))
-	assert(FileAccess.get_file_as_string(save_path) == bytes)
+	assert(store.save_game(session, maps))
+	assert(store.load_game(maps).is_completed)
+	bytes = FileAccess.get_file_as_string(save_path)
 	session.cancel_exit_transition()
 	session.is_editor_test = true
 	assert(not store.save_game(session, maps))

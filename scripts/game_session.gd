@@ -2,6 +2,10 @@ class_name GameSession
 extends RefCounted
 
 signal item_durability_changed(instance_id: String)
+signal autosave_failed(message: String)
+
+var _autosave: ProgressAutosave
+var _checkpoint_after_arrival := false
 
 ## Состояние конкретного прохождения карты. Не изменяет саму карту.
 
@@ -129,6 +133,26 @@ func execute(action: GameAction) -> GameActionResult:
 	return GameActionResolver.execute(self, action)
 
 
+func enable_autosave(store: ProgressSaveStore, maps: Dictionary) -> void:
+	if PlaythroughCategory.is_persistent(_playthrough_category) and _save_slot_id > 0:
+		_autosave = ProgressAutosave.new(store, maps)
+
+
+func checkpoint() -> bool:
+	if _autosave == null:
+		return false
+	var saved := _autosave.checkpoint(self)
+	if not saved and not _autosave.last_error.is_empty():
+		autosave_failed.emit(_autosave.last_error)
+	return saved
+
+
+func _checkpoint_transition(accepted: bool) -> bool:
+	if accepted:
+		checkpoint()
+	return accepted
+
+
 func _begin_interaction(kind: PendingInteraction.Kind, context: Dictionary) -> void:
 	_next_interaction_id += 1
 	pending_interaction = PendingInteraction.new(_next_interaction_id, kind, context)
@@ -152,7 +176,7 @@ func can_open_game_screen() -> bool:
 	if map_data == null or is_editor_test:
 		return false
 	if _playthrough_category == PlaythroughCategory.ADVENTURE:
-		return expedition != null and expedition.stage == ExpeditionState.EXPLORATION and _valid_adventure_context() and _adventure_safe_boundary()
+		return expedition != null and expedition.stage == ExpeditionState.EXPLORATION and _valid_adventure_context() and (not has_pending_encounter() or active_combat != null)
 	return _playthrough_category == PlaythroughCategory.CAMPAIGN
 
 
@@ -184,39 +208,39 @@ static func create_adventure(profile: AdventureProfile = null, seed_value: Varia
 
 
 func adventure_finish_hiring(expected_revision: int) -> bool:
-	return ExpeditionFlow.finish_hiring(self, expected_revision)
+	return _checkpoint_transition(ExpeditionFlow.finish_hiring(self, expected_revision))
 
 
 func adventure_publish_offers(expected_revision: int, maps: Array[DungeonMap]) -> bool:
-	return ExpeditionFlow.publish_offers(self, expected_revision, maps)
+	return _checkpoint_transition(ExpeditionFlow.publish_offers(self, expected_revision, maps))
 
 
 func adventure_confirm_selection(expected_revision: int, map_id: String, difficulty_id: String) -> bool:
-	return ExpeditionFlow.confirm_selection(self, expected_revision, map_id, difficulty_id)
+	return _checkpoint_transition(ExpeditionFlow.confirm_selection(self, expected_revision, map_id, difficulty_id))
 
 
 func adventure_back(expected_revision: int, target: String) -> bool:
-	return ExpeditionFlow.back(self, expected_revision, target)
+	return _checkpoint_transition(ExpeditionFlow.back(self, expected_revision, target))
 
 
 func adventure_publish_shop(expected_revision: int, stock: Array) -> bool:
-	return ExpeditionFlow.publish_shop(self, expected_revision, stock)
+	return _checkpoint_transition(ExpeditionFlow.publish_shop(self, expected_revision, stock))
 
 
 func adventure_publish_generation(expected_revision: int, result: Dictionary) -> bool:
-	return ExpeditionFlow.publish_generation(self, expected_revision, result)
+	return _checkpoint_transition(ExpeditionFlow.publish_generation(self, expected_revision, result))
 
 
 func adventure_begin_exploration(expected_revision: int, cancellation: GenerationCancellation = null) -> bool:
-	return ExpeditionFlow.begin_exploration(self, expected_revision, cancellation)
+	return _checkpoint_transition(ExpeditionFlow.begin_exploration(self, expected_revision, cancellation))
 
 
 func adventure_credit_exit(expected_revision: int, statistics: Dictionary = {}) -> bool:
-	return ExpeditionFlow.credit_exit(self, expected_revision, statistics)
+	return _checkpoint_transition(ExpeditionFlow.credit_exit(self, expected_revision, statistics))
 
 
 func adventure_next_raid(expected_revision: int) -> bool:
-	return ExpeditionFlow.next_raid(self, expected_revision)
+	return _checkpoint_transition(ExpeditionFlow.next_raid(self, expected_revision))
 
 
 func _adventure_safe_boundary() -> bool:
@@ -1342,7 +1366,7 @@ func party_state_snapshot() -> Dictionary:
 	}
 
 
-func restore_party_state(snapshot: Dictionary) -> bool:
+func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = false) -> bool:
 	if not (snapshot.get("active_heroes") is Array) or not (snapshot.get("fallen_heroes") is Array):
 		return false
 	if not (snapshot.get("fallen_locations") is Array) or not (snapshot.get("carried_items") is Dictionary):
@@ -1364,7 +1388,7 @@ func restore_party_state(snapshot: Dictionary) -> bool:
 		if not (active_snapshot is Dictionary):
 			return false
 		var active_member: HeroState = HeroState.from_snapshot(active_snapshot)
-		if active_member == null or active_member.health <= 0 or seen_member_ids.has(active_member.instance_id):
+		if active_member == null or (active_member.health <= 0 and not allow_combat_casualties) or seen_member_ids.has(active_member.instance_id):
 			return false
 		if _playthrough_category == PlaythroughCategory.ADVENTURE and seen_types.has(active_member.definition.hero_id):
 			return false
@@ -1506,7 +1530,7 @@ func restore_party_state(snapshot: Dictionary) -> bool:
 			var previous_limit: int = member.effective_max_health()
 			member.max_health = member.definition.max_health
 			var current_limit: int = member.effective_max_health()
-			member.health = clampi(roundi(float(member.health) * current_limit / previous_limit), 1, current_limit)
+			member.health = clampi(roundi(float(member.health) * current_limit / previous_limit), 0 if allow_combat_casualties else 1, current_limit)
 		member._recalculate_equipment_stats()
 	for member in restored_fallen:
 		member.max_health = member.definition.max_health
@@ -3922,14 +3946,18 @@ func _valid_adventure_context() -> bool:
 
 
 func progress_snapshot() -> Dictionary:
-	if has_pending_encounter() or pending_interaction != null or has_pending_arrival():
+	if (has_pending_encounter() and active_combat == null) or (has_pending_arrival() and not _checkpoint_after_arrival):
 		return {}
 	var adventure := _playthrough_category == PlaythroughCategory.ADVENTURE
 	if adventure:
-		if not _valid_adventure_context() or active_combat != null:
+		if not _valid_adventure_context():
 			return {}
-	elif _playthrough_category != PlaythroughCategory.CAMPAIGN or map_data == null or is_party_defeated() or is_completed:
+	elif _playthrough_category != PlaythroughCategory.CAMPAIGN or map_data == null or is_party_defeated() or (is_completed and current_exit().is_empty()):
 		return {}
+	if active_combat == null:
+		for member in party:
+			if member.health <= 0:
+				return {}
 	var party_data: Dictionary = party_state_snapshot()
 	if party_data.is_empty():
 		return {}
@@ -3964,6 +3992,9 @@ func progress_snapshot() -> Dictionary:
 		"monster_random": {"seed": str(_monster_rng.seed), "state": str(_monster_rng.state)} if _monster_rng_initialized else {},
 		"population_run_seed": str(_population_run_seed)
 	}
+	var action_state := ExplorationCheckpoint.encode(self) if map_data != null else {}
+	if not action_state.is_empty():
+		result["action_state"] = action_state
 	if adventure:
 		result["expedition"] = expedition.to_snapshot()
 		result["is_completed"] = is_completed
@@ -3980,7 +4011,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		return null
 	var adventure: bool = category == PlaythroughCategory.ADVENTURE
 	var version: int = int(snapshot["version"])
-	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.TRAP_SETTINGS_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
+	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.EXPEDITION_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_SETTINGS_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
 		return null
 	if version == ProgressSnapshotCodec.LEGACY_FORMAT_VERSION and snapshot.has("campaign_id"):
 		return null
@@ -3988,11 +4019,13 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		return null
 	if version >= ProgressSnapshotCodec.ITEM_FORMAT_VERSION and not (snapshot.get("party") is Dictionary and snapshot["party"].has("item_instances")):
 		return null
-	if version >= ProgressSnapshotCodec.FORMAT_VERSION and not _valid_current_party_snapshot(snapshot.get("party")):
+	if version >= ProgressSnapshotCodec.EXPEDITION_FORMAT_VERSION and not _valid_current_party_snapshot(snapshot.get("party")):
+		return null
+	if snapshot.has("action_state") and version < ProgressSnapshotCodec.FORMAT_VERSION:
 		return null
 	var expedition_state: ExpeditionState
 	if adventure:
-		if version != ProgressSnapshotCodec.FORMAT_VERSION or snapshot.get("campaign_id") != "" or not snapshot.get("is_completed") is bool or snapshot.has("party_start_map_id"):
+		if version < ProgressSnapshotCodec.EXPEDITION_FORMAT_VERSION or snapshot.get("campaign_id") != "" or not snapshot.get("is_completed") is bool or snapshot.has("party_start_map_id"):
 			return null
 		expedition_state = ExpeditionState.from_snapshot(snapshot.get("expedition"))
 		if expedition_state == null:
@@ -4012,6 +4045,8 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		if not snapshot.get("stairs_history") is Array or not snapshot.stairs_history.is_empty():
 			return null
 		if current_id.is_empty():
+			if snapshot.has("action_state"):
+				return null
 			return _restore_adventure_preparation(snapshot, expedition_state)
 		var selected := expedition_state.selected_map()
 		if selected == null or selected.map_id != current_id or floors_data.size() != 1:
@@ -4165,7 +4200,8 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	session._ground_loot_counter = int(counter_value)
 	for container in current["ground_loot"]:
 		session._add_ground_container(container.duplicate(true))
-	if not session.restore_party_state(snapshot["party"]):
+	var action_state: Variant = snapshot.get("action_state", {})
+	if not action_state is Dictionary or not session.restore_party_state(snapshot["party"], action_state.has("encounter")):
 		return null
 	var known_instance_ids: Dictionary = {}
 	for instance_id in session._item_instances:
@@ -4226,7 +4262,9 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	session._refresh_visibility()
 	if not saved_campaign_id.is_empty() and not session.set_campaign(campaigns[saved_campaign_id]):
 		return null
-	if adventure and not session._valid_adventure_context():
+	if not action_state.is_empty() and not ExplorationCheckpoint.restore(session, action_state):
+		return null
+	if adventure and (not session._valid_adventure_context() or session.is_completed != snapshot.is_completed):
 		return null
 	ItemCatalog.prepare()
 	LootProfileCatalog.prepare()

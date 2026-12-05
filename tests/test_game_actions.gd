@@ -46,7 +46,7 @@ func _test_portal_and_floor() -> void:
 	assert(not session.execute(GameAction.move(Vector2i.RIGHT)).accepted)
 	assert(not session.execute(GameAction.choose(portal.interaction_id + 1, "enter_portal")).accepted)
 	assert(not session.execute(GameAction.choose(portal.interaction_id, "invalid")).accepted)
-	assert(session.progress_snapshot().is_empty())
+	assert(not session.progress_snapshot().is_empty())
 	assert(session.steps == steps and session.trap_random.state == rng_state)
 	var cancel: GameActionResult = session.execute(GameAction.choose(portal.interaction_id, "cancel"))
 	assert(cancel.accepted and not cancel.moved and session.player_pos == Vector2i(3, 2))
@@ -83,7 +83,7 @@ func _test_battle_completion(empty_reward: bool = false) -> void:
 	session.hero.agility = 200
 	var encounter: GameActionResult = session.execute(GameAction.move(Vector2i.RIGHT))
 	assert(encounter.status == GameActionResult.Status.BATTLE_STARTED)
-	assert(session.active_combat != null and session.progress_snapshot().is_empty())
+	assert(session.active_combat != null and not session.progress_snapshot().is_empty())
 	var combat: CombatSession = session.active_combat
 	assert(session.execute(GameAction.new(GameAction.Kind.BATTLE_PREPARE)).accepted)
 	var ability: String = MonsterWeaponStrike.ability_id(session.hero.equipped_weapon_id)

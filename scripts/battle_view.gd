@@ -643,7 +643,9 @@ func _execute_round_turn(target_id: String = "", ability_id: String = "") -> voi
 	_selected_round_ability_id = ""
 	_is_playing_back = true
 	_refresh_target_outlines()
-	_play_phase_events(result.get("events", []))
+	var phase_events: Array = result.get("events", [])
+	var already_presented := maxi(0, _round_event_cursor - (_combat.battle_state.events.size() - phase_events.size()))
+	_play_phase_events(phase_events.slice(already_presented))
 
 
 func _continue_round() -> void:
@@ -791,7 +793,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_manual_started = false
 	_selected_manual_slot = -2
 	_round_mode = true
-	_round_event_cursor = 0
+	_round_event_cursor = combat.battle_state.events.size() if combat.battle_state.round_combat_active else 0
 	_selected_hero_id = "hero"
 	_combat_items_button.hide()
 	_configure_enemy_cards()
@@ -833,15 +835,15 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_set_block_display("enemy", _combat.battle_state.get_enemy().block_armor)
 	_enemy_portrait.modulate = Color.WHITE
 	_hero_portrait.modulate = Color.WHITE
-	_hero_health_meter.set_health(hero.health, hero.effective_max_health())
+	_hero_health_meter.set_health(combat.battle_state.get_hero().health, combat.battle_state.get_hero().max_health)
 	_refresh_energy_labels()
 	_enemy_health_meter.set_health(combat.enemy_health, combat.enemy_max_health)
-	_visible_hero_hp = hero.health
+	_visible_hero_hp = combat.battle_state.get_hero().health
 	_visible_support_hero_hp = int(_extra_hero_hp.get("hero_2", 0))
 	_visible_support_hero_max = int(_extra_hero_max.get("hero_2", 0))
 	_visible_enemy_hp = combat.enemy_health
 	_visible_support_hp = int(_extra_enemy_hp.get(BattleState.SUPPORT_ENEMY_ID, 0))
-	_visible_hero_max = hero.effective_max_health()
+	_visible_hero_max = combat.battle_state.get_hero().max_health
 	_visible_enemy_max = combat.enemy_max_health
 	_visible_support_max = int(_extra_enemy_max.get(BattleState.SUPPORT_ENEMY_ID, 0))
 	_status_presenter.reset()
@@ -855,7 +857,9 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 
 
 func _start_round_combat() -> void:
-	var prepared: Dictionary = _run_session_action(GameAction.new(GameAction.Kind.BATTLE_PREPARE)).battle_result if _action_session != null else _combat.prepare_round_combat()
+	var prepared := {"success": true}
+	if not _combat.battle_state.round_combat_active:
+		prepared = _run_session_action(GameAction.new(GameAction.Kind.BATTLE_PREPARE)).battle_result if _action_session != null else _combat.prepare_round_combat()
 	if not bool(prepared.get("success", false)):
 		_result_text.text = str(prepared.get("reason", "Не удалось подготовить бой"))
 		return

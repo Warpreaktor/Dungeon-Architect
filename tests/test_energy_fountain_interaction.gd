@@ -47,7 +47,7 @@ func _test_session() -> void:
 	assert(not session.execute(GameAction.interact_energy_source(first.entities_at(5, 5)[0]["id"])).accepted)
 	var request := _open(session, id)
 	assert(request.messages[0]["selected_actor"] == 1 and request.messages[0]["select_actor"])
-	assert(session.progress_snapshot().is_empty())
+	assert(not session.progress_snapshot().is_empty())
 	assert(not session.execute(GameAction.choose(request.interaction_id + 1, "restore_energy", 1)).accepted)
 	assert(not session.execute(GameAction.choose(request.interaction_id, "restore_energy", 9)).accepted)
 	assert(session.execute(GameAction.choose(request.interaction_id, "cancel")).accepted)

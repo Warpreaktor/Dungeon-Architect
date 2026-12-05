@@ -714,6 +714,7 @@ func _slot_chosen(slot_id: int, token: String) -> void:
 
 
 func _resume_session(session: GameSession) -> void:
+	session.enable_autosave(_save_store, _maps_by_id if session.playthrough_category() == PlaythroughCategory.CAMPAIGN else {})
 	if session.playthrough_category() == PlaythroughCategory.ADVENTURE and not session.can_open_game_screen():
 		_adventure_stage_session = session
 		_mode_actions.hide()
@@ -1024,7 +1025,7 @@ func _launch_selected_party(hero_ids: Array[String]) -> void:
 			return
 		_pending_slot = 0
 		_pending_slot_token = ""
-		continue_game_requested.emit(session)
+		_resume_session(session)
 	else:
 		game_requested.emit(starting_map, hero_ids.duplicate(), campaign)
 

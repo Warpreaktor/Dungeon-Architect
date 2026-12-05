@@ -84,7 +84,7 @@ func _test_directions() -> void:
 			assert(not session.resolve_pending_trap_choice("cancel"))
 			assert(not session.resolve_pending_trap_choice("avoid"))
 			assert(not session.move_by(-direction.x, -direction.y))
-			assert(session.progress_snapshot().is_empty())
+			assert(not session.progress_snapshot().is_empty())
 			assert(not session.enter_map(_corridor()))
 			assert(session.trap_random.state == before)
 			assert(session.resolve_pending_trap_choice(choice) == (choice == "forward"))

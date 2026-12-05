@@ -1,0 +1,120 @@
+class_name BattleCheckpoint
+extends RefCounted
+
+const STATE_FIELDS := ["positions", "locked_hero_arsenal", "manual_combat_active", "manual_used_slots", "_manual_phase_start", "bond_guardian_id", "bond_commander_id", "bond_mounted", "bond_marked_target_id", "intercept_targets", "is_victory", "is_defeat", "last_counter_damage", "last_blocked_damage", "turn_index", "events", "next_enemy_clash_cursor", "round_number", "round_order", "round_cursor", "round_tie_order", "round_turn_count", "round_combat_active", "_prepared_turn_actor", "_prepared_turn_event_start", "last_phase_events"]
+const ACTOR_FIELDS := ["is_targetable", "is_passive", "max_health", "_base_max_health", "health", "strength", "agility", "defense", "base_dodge_percent", "accuracy_bonus", "equipped_weapon_id", "equipped_shield_id", "effects", "personal_ability_ids", "learned_ability_ids", "action_chain", "action_cursor", "action_slot_capacity", "tactic_changes_remaining", "block_armor", "block_attack_bonus_percent", "last_physical_contact", "last_armor_contact", "last_armor_absorbed", "last_shield_blocked", "last_block_absorbed", "last_shield_broken", "statuses", "completed_phases", "fury_gained_this_round", "fury_guard_armed", "resource_amounts", "max_energy", "energy_enabled", "energy_barrier_hp", "energy_meditation_pending", "energy_delayed_attacks", "energy_resonance_charges", "energy_resonance_turns", "energy_resonance_restore", "energy_cooldowns"]
+const RUNTIME_FIELDS := ["initial_chain", "profile_id", "intermission_usage"]
+const MEMORY_FIELDS := ["data", "action_count", "last_decision", "last_result"]
+const FLOW_FIELDS := ["stage", "phase_number", "completed_ticks"]
+
+
+static func _capture(object: Object, fields: Array) -> Dictionary:
+	var result := {}
+	for field in fields:
+		result[field] = object.get(field)
+	return result.duplicate(true)
+
+
+static func _apply(object: Object, fields: Array, data: Variant) -> bool:
+	if not data is Dictionary or data.size() != fields.size():
+		return false
+	for field in fields:
+		if not data.has(field) or typeof(data[field]) != typeof(object.get(field)):
+			return false
+		if data[field] is Array and not (data[field] as Array).is_same_typed(object.get(field)):
+			return false
+	for field in fields:
+		object.set(field, data[field])
+	return true
+
+
+static func _items(instances: Dictionary) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for instance: ItemInstance in instances.values():
+		result.append(instance.to_dict())
+	return result
+
+
+static func _restore_items(raw: Variant) -> Dictionary:
+	if not raw is Array:
+		return {}
+	var result := {}
+	for record in raw:
+		if not record is Dictionary:
+			return {}
+		var instance := ItemInstance.from_dict(record)
+		if instance == null or result.has(instance.instance_id):
+			return {}
+		result[instance.instance_id] = instance
+	return result
+
+
+static func encode(combat: CombatSession) -> Dictionary:
+	var state := combat.battle_state
+	var actors := {}
+	for id in state.participants:
+		var actor: BattleParticipant = state.participants[id]
+		var entry := {"definition_id": actor.definition_id, "fields": _capture(actor, ACTOR_FIELDS),
+			"monster_items": _items(actor._equipment._monster_weapon_instances), "wear": actor._equipment._pending_durability_wear.duplicate(true)}
+		if actor._hero_snapshot != null:
+			entry["hero"] = actor._hero_snapshot.to_snapshot()
+			entry["hero_items"] = _items(actor._hero_snapshot.item_instances)
+		elif actor.ai_memory != null:
+			entry["memory"] = _capture(actor.ai_memory, MEMORY_FIELDS)
+			entry["runtime"] = _capture(state._runtime_for(id), RUNTIME_FIELDS)
+		actors[id] = entry
+	return JSON.from_native({"state": _capture(state, STATE_FIELDS), "actors": actors,
+		"flow": _capture(state.flow, FLOW_FIELDS), "rng_seed": state.rng.seed, "rng_state": state.rng.state})
+
+
+static func restore(raw: Variant, session: GameSession) -> CombatSession:
+	if not raw is Dictionary:
+		return null
+	var data: Variant = JSON.to_native(raw, false)
+	if not data is Dictionary or not data.get("actors") is Dictionary or not data.get("rng_seed") is int or not data.get("rng_state") is int:
+		return null
+	var monsters := MonsterCatalog.normalize_legacy_encounter(session.pending_monster_definitions())
+	var combat := CombatSession.for_encounter(monsters, session.hero, 0, session.party)
+	if combat == null:
+		return null
+	var state := combat.battle_state
+	if data.actors.size() != state.participants.size() or not _apply(state, STATE_FIELDS, data.get("state")) or not _apply(state.flow, FLOW_FIELDS, data.get("flow")):
+		return null
+	if state.is_victory or state.is_defeat or state.round_cursor < 0 or state.round_cursor > state.round_order.size() or state.round_number < 0 or state.round_turn_count < 0 or state._prepared_turn_event_start < 0 or state._prepared_turn_event_start > state.events.size() or state.flow.stage < 0 or state.flow.stage > BattleFlow.Stage.FINISHED:
+		return null
+	for id in state.round_order:
+		if not state.participants.has(id):
+			return null
+	if not state._prepared_turn_actor.is_empty() and not state.participants.has(state._prepared_turn_actor):
+		return null
+	for id in state.participants:
+		var actor: BattleParticipant = state.participants[id]
+		var entry: Variant = data.actors.get(id)
+		if not entry is Dictionary or entry.get("definition_id") != actor.definition_id or not _apply(actor, ACTOR_FIELDS, entry.get("fields")):
+			return null
+		if actor.health < 0 or actor.health > actor.max_health or actor.max_health < 1 or actor.action_cursor < 0 or actor.action_cursor > actor.action_chain.size():
+			return null
+		if not entry.get("monster_items") is Array or not entry.get("wear") is Dictionary:
+			return null
+		actor._equipment._monster_weapon_instances = _restore_items(entry.monster_items)
+		if actor._equipment._monster_weapon_instances.size() != entry.monster_items.size():
+			return null
+		actor._equipment._pending_durability_wear = entry.wear
+		if actor._hero_snapshot != null:
+			if not entry.get("hero") is Dictionary or not entry.get("hero_items") is Array:
+				return null
+			var member: HeroState = combat.hero_sources[id]
+			var copy := HeroState.from_snapshot(entry.hero)
+			if copy == null or copy.instance_id != member.instance_id or copy.definition != member.definition or mini(actor.health, member.effective_max_health()) != member.health:
+				return null
+			copy.item_instances = _restore_items(entry.hero_items)
+			if copy.item_instances.size() != entry.hero_items.size():
+				return null
+			copy._recalculate_equipment_stats()
+			actor._hero_snapshot = copy
+			actor._equipment.set_snapshot(copy)
+		elif not _apply(actor.ai_memory, MEMORY_FIELDS, entry.get("memory")) or not _apply(state._runtime_for(id), RUNTIME_FIELDS, entry.get("runtime")):
+			return null
+	state.rng.seed = data.rng_seed
+	state.rng.state = data.rng_state
+	return combat

@@ -3,6 +3,22 @@ extends RefCounted
 
 
 static func execute(session: GameSession, action: GameAction) -> GameActionResult:
+	var before := _event_state(session) if session._autosave != null else []
+	var result := _resolve(session, action)
+	if session._autosave != null and action != null:
+		var significant := (result.accepted and action.kind != GameAction.Kind.MOVE) or _event_state(session) != before or not result.damage.is_empty() or not result.trap_visuals.is_empty() or not result.terrain_changes.is_empty()
+		if significant:
+			if session.has_pending_arrival():
+				session._checkpoint_after_arrival = true
+			session.checkpoint()
+	return result
+
+
+static func _event_state(session: GameSession) -> Array:
+	return [session.trap_random.state, session.gold, session.carried_items.hash(), session.opened_chests.hash(), session.removed_entities.hash(), session.disarmed_traps.hash(), session.revealed_traps.hash(), session.discharged_traps.hash(), session.failed_trap_disarms.hash(), session.discovered_secret_doors.hash(), session.activated_triggers.hash(), session.shown_messages.hash(), session.claimed_exit_rewards.hash(), session.is_completed, session.encounter_monster_id, session.pending_interaction.id if session.pending_interaction != null else 0, session.fallen_heroes.size(), session.loot_victories]
+
+
+static func _resolve(session: GameSession, action: GameAction) -> GameActionResult:
 	var result := GameActionResult.new()
 	result.previous_position = session.player_pos
 	result.position = session.player_pos
@@ -91,6 +107,9 @@ static func execute(session: GameSession, action: GameAction) -> GameActionResul
 
 static func complete_arrival(session: GameSession) -> GameActionResult:
 	var result := GameActionResult.new()
+	var before := _event_state(session) if session._autosave != null else []
+	var must_checkpoint := session._checkpoint_after_arrival or not str(session._pending_arrival.get("door", "")).is_empty()
+	session._checkpoint_after_arrival = false
 	var previous_chests: Dictionary = session.opened_chests.duplicate()
 	var origin := session.player_pos
 	result.accepted = session.complete_pending_arrival()
@@ -98,6 +117,8 @@ static func complete_arrival(session: GameSession) -> GameActionResult:
 	result.previous_position = session.player_pos
 	result.position = session.player_pos
 	_collect_exploration_result(session, result, previous_chests)
+	if session._autosave != null and (must_checkpoint or _event_state(session) != before or not result.damage.is_empty() or not result.trap_visuals.is_empty() or not result.terrain_changes.is_empty()):
+		session.checkpoint()
 	return result
 
 
@@ -106,7 +127,11 @@ static func monster_encounter(session: GameSession) -> GameActionResult:
 	result.previous_position = session.player_pos
 	result.position = session.player_pos
 	result.accepted = session.has_pending_encounter()
+	var new_battle := session.active_combat == null
 	_collect_exploration_result(session, result, session.opened_chests)
+	if new_battle and session.active_combat != null:
+		session._checkpoint_after_arrival = false
+		session.checkpoint()
 	return result
 
 

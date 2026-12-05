@@ -3666,6 +3666,9 @@ func _save_progress() -> void:
 	if not _progress_save_store.save_game(game_session, maps):
 		_game_system_menu.show_save_error(_progress_save_store.last_error)
 		return
+	if game_session._autosave == null:
+		game_session.enable_autosave(_progress_save_store, maps)
+		game_session.autosave_failed.connect(_on_autosave_failed)
 	_close_game_system_menu()
 	_game_notice.show_message("Прохождение сохранено")
 	_set_status("Прохождение сохранено.")
@@ -3826,6 +3829,10 @@ func _start_play_mode() -> void:
 	_editor_camera_offset = _canvas.camera_offset
 	_editor_camera_zoom = _canvas.zoom
 	game_session = session
+	if standalone_game and session.save_slot_id() > 0:
+		if session._autosave == null:
+			session.enable_autosave(_progress_save_store, {} if _is_adventure_game() else SavedMapLibrary.load_for_game(_progress_maps_directory))
+		session.autosave_failed.connect(_on_autosave_failed)
 	_logged_generation_floors.clear()
 	session.defer_cell_arrival = true
 	_inventory_view.dismiss()
@@ -3855,8 +3862,25 @@ func _start_play_mode() -> void:
 		_set_status(session.last_event_message)
 	_log_trigger_events()
 	_collect_game_messages()
-	if _is_adventure_game() and session.is_completed and not _game_dialogue.visible:
+	if session.pending_interaction != null and not _game_dialogue.visible:
+		_pending_game_messages.append(session.pending_interaction.presentation.duplicate(true))
+		_show_next_game_message()
+	elif session.has_pending_encounter() and session.active_combat != null and not _game_dialogue.visible:
+		_start_combat()
+	elif session.has_pending_arrival():
+		call_deferred("_resume_pending_arrival", session)
+	elif session.is_completed and not _game_dialogue.visible:
 		_show_victory_view()
+
+
+func _on_autosave_failed(message: String) -> void:
+	_set_status(message)
+	_game_notice.show_message(message)
+
+
+func _resume_pending_arrival(session: GameSession) -> void:
+	if is_play_mode and game_session == session and session.has_pending_arrival():
+		_present_action_result(session, GameActionResolver.complete_arrival(session))
 
 
 func _center_game_camera_after_layout() -> void:

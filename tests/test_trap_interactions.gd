@@ -61,7 +61,7 @@ func _test_cancel_and_disarm() -> void:
 	assert(event["choices"]["avoid"] == "Проскочить (%s)" % trap.avoidance_stat_label())
 	assert(event["actors"].size() == 2)
 	assert(not session.move_by(-1, 0))
-	assert(session.progress_snapshot().is_empty())
+	assert(not session.progress_snapshot().is_empty())
 	assert(not session.enter_map(_floor_map()))
 	assert(not session.resolve_pending_trap_choice("cancel"))
 	assert(not session.has_pending_trap_choice())

@@ -44,7 +44,7 @@ func _test_local_portal_pairs() -> void:
 	assert(session.has_pending_portal_choice())
 	assert(session.steps == 1)
 	assert(not session.move_by(1, 0))
-	assert(session.progress_snapshot().is_empty())
+	assert(not session.progress_snapshot().is_empty())
 	var events: Array[Dictionary] = session.take_message_events()
 	assert(events.size() == 1 and events[0]["activation"] == "portal_choice")
 	assert(events[0]["choices"] == {"enter_portal": "Войти в портал", "cancel": "Пройти мимо"})

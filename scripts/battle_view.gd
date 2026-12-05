@@ -882,7 +882,7 @@ func _refresh_chain_slots() -> void:
 	var actor: BattleParticipant = _combat.battle_state.get_participant(_selected_hero_id)
 	if _round_mode:
 		_hero_chain = AbilityCatalog.round_hero_ability_ids(actor)
-		if not _hero_chain.has(_selected_round_ability_id):
+		if not _selected_round_ability_id.is_empty() and not AbilityCatalog.round_hero_unavailable_reason(actor, _selected_round_ability_id).is_empty():
 			_selected_round_ability_id = ""
 	var available: Array[int] = []
 	if _manual_started:

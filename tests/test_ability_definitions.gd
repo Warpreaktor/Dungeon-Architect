@@ -62,4 +62,107 @@ func _initialize() -> void:
 	learned_actor.learned_ability_ids.clear()
 	assert(other.learned_ability_ids.has("hunter_shot"))
 	assert(wolf.learned_ability_ids.has("hunter_shot"))
+	_test_equipment_requirements()
 	quit()
+
+
+func _test_equipment_requirements() -> void:
+	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	if not hero.equipped_weapon_id.is_empty():
+		assert(hero.unequip_item(hero.equipped_weapon_id))
+	var actor := BattleParticipant.from_hero(hero)
+	var enemy := BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4262
+	var context := BattleContext.new({"hero": actor, "enemy": enemy}, rng)
+	var ability := AbilityDefinition.new()
+	ability.ability_id = "test_equipment_requirement"
+	ability.display_name = "Проверка экипировки"
+	ability.damage_source = AbilityDefinition.DamageSource.WEAPON
+	ability.resource_costs = {"energy": 1}
+	var effect := AbilityEffectDefinition.new()
+	effect.amount = 2
+	ability.effects = [effect]
+	var requirement := AbilityRequirementDefinition.new()
+	requirement.kind = AbilityRequirementDefinition.Kind.WEAPON_TAGS
+	requirement.weapon_tags = ["short", "melee", "one_handed"]
+	ability.requirements = [requirement]
+	actor.learned_ability_ids.append(ability.ability_id)
+	assert(ability.validation_error().is_empty())
+	assert(actor.free_hand_count() == 2)
+	assert(not ability.requirements_met(actor))
+	var hp := enemy.health
+	var energy := actor.current_energy()
+	var rng_before := rng.state
+	var rejected := AbilityExecutor.execute_definition(context, "hero", "enemy", ability)
+	assert(not rejected.success and rejected.events.is_empty())
+	assert(enemy.health == hp and actor.current_energy() == energy and rng.state == rng_before)
+	assert(hero.equip_item(ItemCatalog.get_item("sword")))
+	actor.sync_consumable_from_hero(hero)
+	assert(not ability.requirements_met(actor))
+	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
+	actor.sync_consumable_from_hero(hero)
+	assert(ability.requirements_met(actor) and ability.unavailable_reason(actor).is_empty())
+	assert(actor.free_hand_count() == 1)
+	assert(AbilityExecutor.execute_definition(context, "hero", "enemy", ability).success)
+	assert(actor.current_energy() == energy - 1)
+	var physical := AbilityExecutor.preview_damage(actor, ability, effect)
+	ability.damage_source = AbilityDefinition.DamageSource.UNARMED
+	ability.requirements.clear()
+	assert(AbilityExecutor.preview_damage(actor, ability, effect) < physical)
+	assert(ability.requirements_met(actor))
+	ability.damage_source = AbilityDefinition.DamageSource.MAGIC
+	ability.damage_delivery = AbilityDefinition.DamageDelivery.MAGIC
+	var magic_damage := AbilityExecutor.preview_damage(actor, ability, effect)
+	assert(magic_damage == effect.amount)
+	var free_hand := AbilityRequirementDefinition.new()
+	free_hand.kind = AbilityRequirementDefinition.Kind.FREE_HANDS_OR_WEAPON_TAGS
+	free_hand.weapon_tags = ["magic_focus"]
+	ability.requirements = [free_hand]
+	assert(ability.requirements_met(actor))
+	var shield := ItemCatalog.get_item("shield")
+	hero.register_shield(shield)
+	assert(hero.equip_item(shield))
+	actor.sync_consumable_from_hero(hero)
+	assert(actor.free_hand_count() == 0 and not ability.requirements_met(actor))
+	assert(hero.unequip_item(shield.item_id))
+	assert(hero.equip_item(ItemCatalog.get_item("greatsword")))
+	actor.sync_consumable_from_hero(hero)
+	assert(actor.free_hand_count() == 0 and not ability.requirements_met(actor))
+	var weapon := ItemCatalog.get_item("greatsword")
+	var old_traits := weapon.weapon_traits.duplicate()
+	weapon.weapon_traits.append("magic_focus")
+	assert(ability.requirements_met(actor))
+	assert(AbilityExecutor.preview_damage(actor, ability, effect) == magic_damage)
+	weapon.weapon_traits = old_traits
+	assert(not ability.requirements_met(actor))
+	var instance := ItemInstance.create("test:weapon", weapon)
+	actor._hero_snapshot.item_instances[instance.instance_id] = instance
+	actor._hero_snapshot.equipped_instance_ids["main_hand"] = instance.instance_id
+	instance.durability = 0
+	assert(not actor.has_serviceable_weapon())
+	assert(actor.free_hand_count() == 0)
+	assert(not ability.requirements_met(actor))
+	ability.damage_source = AbilityDefinition.DamageSource.WEAPON
+	ability.damage_delivery = AbilityDefinition.DamageDelivery.MELEE
+	requirement.weapon_tags = ["heavy_melee", "two_handed"]
+	ability.requirements = [requirement]
+	assert(not ability.requirements_met(actor))
+	instance.durability = ItemDurabilityService.maximum(weapon, instance)
+	assert(ability.requirements_met(actor))
+	actor.equipped_shield_id = "shield"
+	assert(not ability.requirements_met(actor))
+	actor.equipped_shield_id = ""
+	assert(ability.requirements_met(actor))
+	free_hand.kind = AbilityRequirementDefinition.Kind.FREE_HANDS
+	free_hand.minimum_free_hands = 2
+	assert(not free_hand.is_met(actor))
+	assert(hero.unequip_item("greatsword"))
+	actor.sync_consumable_from_hero(hero)
+	assert(free_hand.is_met(actor))
+	assert(not ability.requirements_met(actor))
+	free_hand.minimum_free_hands = 0
+	assert(not free_hand.validation_error().is_empty())
+	requirement.weapon_tags.clear()
+	assert(not ability.validation_error().is_empty())
+	print("Equipment requirements and damage sources passed")

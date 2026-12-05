@@ -87,4 +87,61 @@ func _verify() -> void:
 			assert(not card._slot_number.visible)
 	assert(found)
 	profile.queue_free()
+	_test_round_equipment_requirements()
 	quit()
+
+
+func _test_round_equipment_requirements() -> void:
+	var ability := AbilityCatalog.get_ability("volcha_wolf_lunge")
+	var original_requirements := ability.requirements.duplicate()
+	var original_source := ability.damage_source
+	var requirement := AbilityRequirementDefinition.new()
+	requirement.kind = AbilityRequirementDefinition.Kind.WEAPON_TAGS
+	requirement.weapon_tags = ["melee", "short"]
+	ability.damage_source = AbilityDefinition.DamageSource.WEAPON
+	ability.requirements = [requirement]
+	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	hero.agility = 100
+	if not hero.equipped_weapon_id.is_empty():
+		assert(hero.unequip_item(hero.equipped_weapon_id))
+	var saved := hero.get_saved_action_slots()
+	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), hero, null, 4262)
+	var view := (load("res://scenes/battle_view.tscn") as PackedScene).instantiate() as BattleView
+	root.add_child(view)
+	view.begin(combat, hero)
+	var state := combat.battle_state
+	var actor := state.get_hero()
+	assert(state.prepare_next_round() == "hero")
+	var energy := actor.current_energy()
+	var hp := state.get_enemy().health
+	var event_count := state.events.size()
+	var index := view._hero_chain.find(ability.ability_id)
+	assert(index >= 0)
+	assert((view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
+	view._on_slot_selected(index)
+	assert(view._selected_round_ability_id.is_empty())
+	assert(not state.run_round_turn("enemy", ability.ability_id).success)
+	assert(not state.execute_ability("hero", "enemy", ability.ability_id).success)
+	assert(state.events.size() == event_count and state.round_turn_count == 0)
+	assert(actor.current_energy() == energy and state.get_enemy().health == hp)
+	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
+	actor.sync_consumable_from_hero(hero)
+	view._refresh_chain_slots()
+	index = view._hero_chain.find(ability.ability_id)
+	assert(index >= 0 and not (view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
+	view._on_slot_selected(index)
+	assert(view._selected_round_ability_id == ability.ability_id)
+	assert(hero.equip_item(ItemCatalog.get_item("sword")))
+	actor.sync_consumable_from_hero(hero)
+	view._refresh_chain_slots()
+	assert(view._selected_round_ability_id.is_empty())
+	assert((view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
+	assert(actor.action_chain == saved and hero.get_saved_action_slots() == saved)
+	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
+	actor.sync_consumable_from_hero(hero)
+	assert(state.run_round_turn("enemy", ability.ability_id).success)
+	assert(actor.current_energy() == energy - ability.resource_cost("energy", actor))
+	ability.requirements = original_requirements
+	ability.damage_source = original_source
+	view.queue_free()
+	print("Round equipment requirements passed")

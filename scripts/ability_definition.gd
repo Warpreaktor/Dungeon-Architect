@@ -5,6 +5,7 @@ extends Resource
 enum Category { ATTACK, DEFENSE, SUPPORT, SPECIAL }
 enum Target { SELF, ENEMY, ALLY, FRIENDLY }
 enum DamageDelivery { MELEE, RANGED, MAGIC }
+enum DamageSource { LEGACY, WEAPON, MAGIC, UNARMED }
 
 const UNLIMITED_RANGE: int = -1
 
@@ -22,6 +23,7 @@ const UNLIMITED_RANGE: int = -1
 @export_range(-1, 999, 1) var maximum_range: int = UNLIMITED_RANGE
 ## Сила применяется только к ближним атакующим эффектам.
 @export var damage_delivery: DamageDelivery = DamageDelivery.MELEE
+@export var damage_source: DamageSource = DamageSource.LEGACY
 @export var requirements: Array[AbilityRequirementDefinition] = []
 @export var effects: Array[AbilityEffectDefinition] = []
 ## Необязательные затраты для будущих способностей: {"mana": 4, "rage": 2}.
@@ -51,6 +53,10 @@ func validation_error() -> String:
 		return "Способность не содержит эффектов"
 	if damage_delivery < DamageDelivery.MELEE or damage_delivery > DamageDelivery.MAGIC:
 		return "Некорректный вид урона"
+	if damage_source < DamageSource.LEGACY or damage_source > DamageSource.UNARMED:
+		return "Некорректный источник урона"
+	if damage_source != DamageSource.LEGACY and (damage_source == DamageSource.MAGIC) != (damage_delivery == DamageDelivery.MAGIC):
+		return "Источник урона не соответствует виду атаки"
 	if target < Target.SELF or target > Target.FRIENDLY:
 		return "Некорректное правило цели"
 	if minimum_range < 0 or (maximum_range != UNLIMITED_RANGE and maximum_range < minimum_range):
@@ -79,10 +85,33 @@ func validation_error() -> String:
 func requirements_met(participant: BattleParticipant) -> bool:
 	if participant == null or not participant.is_alive():
 		return false
+	return requirements_failure(participant).is_empty()
+
+
+func requirements_failure(participant: BattleParticipant) -> String:
+	if participant == null or not participant.is_alive():
+		return "Участник боя недоступен"
+	if damage_source == DamageSource.WEAPON:
+		var weapon: ItemDefinition = participant.serviceable_weapon_with_grip()
+		var expected_kind: int = ItemDefinition.WeaponKind.RANGED if damage_delivery == DamageDelivery.RANGED else ItemDefinition.WeaponKind.MELEE
+		if weapon == null or weapon.weapon_kind != expected_kind:
+			return "Нужно подходящее исправное оружие"
 	for requirement in requirements:
-		if requirement == null or not requirement.is_met(participant):
+		if requirement == null:
+			return "Некорректное требование"
+		if not requirement.is_met(participant):
+			return requirement.failure_reason()
+	return ""
+
+
+func uses_weapon_damage(participant: BattleParticipant) -> bool:
+	match damage_source:
+		DamageSource.WEAPON:
+			return true
+		DamageSource.MAGIC, DamageSource.UNARMED:
 			return false
-	return true
+		_:
+			return participant.team_id != "enemies" or MonsterWeaponStrike.is_weapon_strike(ability_id)
 
 
 func resource_cost(resource_id: String, participant: BattleParticipant = null) -> int:
@@ -123,12 +152,8 @@ func unavailable_reason(participant: BattleParticipant, ignore_fury: bool = fals
 			return "Энергия не используется"
 		if effect.kind == AbilityEffectDefinition.Kind.MEDITATE and participant.current_energy() >= participant.max_energy:
 			return "Энергия уже полная"
-	for requirement in requirements:
-		if requirement == null:
-			return "Некорректное требование"
-		if not requirement.is_met(participant):
-			return requirement.failure_reason()
-	return resource_failure(participant)
+	var requirement_problem: String = requirements_failure(participant)
+	return requirement_problem if not requirement_problem.is_empty() else resource_failure(participant)
 
 
 func passive_damage_bonus(participant: BattleParticipant) -> float:

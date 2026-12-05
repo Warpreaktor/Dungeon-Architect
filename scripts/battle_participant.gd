@@ -206,6 +206,34 @@ func has_serviceable_weapon() -> bool:
 	return _equipment.has_weapon(equipped_weapon_id)
 
 
+func equipped_weapon() -> ItemDefinition:
+	return ItemCatalog.get_item(equipped_weapon_id) if not equipped_weapon_id.is_empty() else null
+
+
+func free_hand_count() -> int:
+	var main_occupied: bool = not equipped_weapon_id.is_empty()
+	var off_occupied: bool = not equipped_shield_id.is_empty()
+	if _hero_snapshot != null:
+		main_occupied = main_occupied or not str(_hero_snapshot.equipped_instance_ids.get("main_hand", "")).is_empty()
+		off_occupied = off_occupied or not str(_hero_snapshot.equipped_instance_ids.get("off_hand", "")).is_empty()
+	var weapon: ItemDefinition = equipped_weapon()
+	if weapon != null and weapon.two_handed:
+		return 0
+	return 2 - int(main_occupied) - int(off_occupied)
+
+
+func serviceable_weapon_with_grip() -> ItemDefinition:
+	if not has_serviceable_weapon():
+		return null
+	var weapon: ItemDefinition = equipped_weapon()
+	if weapon.two_handed:
+		if not equipped_shield_id.is_empty():
+			return null
+		if _hero_snapshot != null and not str(_hero_snapshot.equipped_instance_ids.get("off_hand", "")).is_empty():
+			return null
+	return weapon
+
+
 func has_serviceable_shield() -> bool:
 	return _equipment.has_shield(equipped_shield_id)
 

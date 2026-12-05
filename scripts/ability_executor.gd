@@ -224,7 +224,7 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 	if actor == null or ability == null or effect == null or effect.kind != AbilityEffectDefinition.Kind.DAMAGE:
 		return 0
 	var personal: bool = actor.team_id == "heroes" and ability.ability_id in actor.personal_ability_ids
-	var include_equipment: bool = actor.team_id != "enemies" or MonsterWeaponStrike.is_weapon_strike(ability.ability_id)
+	var include_equipment: bool = ability.uses_weapon_damage(actor)
 	var stat_power: float = 0.0
 	var weapon_power: int = 0
 	match ability.damage_delivery:
@@ -237,7 +237,7 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 			if include_equipment:
 				weapon_power = actor.weapon_damage(ItemDefinition.WeaponKind.RANGED)
 		AbilityDefinition.DamageDelivery.MAGIC:
-			if personal:
+			if personal and ability.damage_source == AbilityDefinition.DamageSource.LEGACY:
 				weapon_power = actor.weapon_damage(ItemDefinition.WeaponKind.MELEE) + actor.weapon_damage(ItemDefinition.WeaponKind.RANGED)
 	var base: float = stat_power + float(weapon_power) + float(effect.amount)
 	if actor.energy_enabled and effect.energy_damage_factor > 0.0:
@@ -417,7 +417,7 @@ static func _attack_targets(context: BattleContext, actor: BattleParticipant, ta
 
 static func _finish_action(context: BattleContext, actor: BattleParticipant, ability: AbilityDefinition,
 		events: Array[Dictionary]) -> void:
-	if actor.team_id != "enemies" or MonsterWeaponStrike.is_weapon_strike(ability.ability_id):
+	if ability.uses_weapon_damage(actor):
 		_append_weapon_wear(actor, ability.ability_id, ability.damage_delivery, events, context.rng, events)
 	var health_damage: Dictionary = {}
 	var guard_hits: Dictionary = {}

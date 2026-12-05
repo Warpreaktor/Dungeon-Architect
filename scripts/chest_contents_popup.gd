@@ -31,6 +31,7 @@ const CATEGORY_ICONS := {
 	"Прочее": preload("res://assets/icons/currency/gold.png"),
 }
 const AMOUNT_WIDTH := 94.0
+const HIDDEN_MONSTER_TOOLTIP := "Скрывает монстра от героя"
 
 var _entity_id: String = ""
 var _editing_monster: bool = false
@@ -43,6 +44,14 @@ var _unlisted_quantities: Dictionary = {}
 var _group_buttons: Dictionary = {} # category -> Button
 var _group_contents: Dictionary = {} # category -> VBoxContainer
 var _editing_amount: SpinBox
+var _hidden_info: TouchInfoOverlay
+var _hidden_hold_timer: Timer
+var _hidden_touch_index: int = -1
+var _hidden_touch_origin: Vector2
+var _hidden_touch_scroll: int
+var _hidden_touch_moved: bool = false
+var _hidden_touch_inspected: bool = false
+var _hidden_touch_consumes_mouse: bool = false
 
 
 func _ready() -> void:
@@ -56,6 +65,13 @@ func _ready() -> void:
 	_reward_level.item_selected.connect(func(_index: int) -> void: _refresh_preview())
 	_build_monster_slots()
 	_build_item_rows()
+	_hidden_hold_timer = Timer.new()
+	_hidden_hold_timer.one_shot = true
+	_hidden_hold_timer.wait_time = TouchInfoOverlay.TOUCH_HOLD_SECONDS
+	_hidden_hold_timer.timeout.connect(_show_hidden_info)
+	add_child(_hidden_hold_timer)
+	visibility_changed.connect(_reset_hidden_touch)
+	focus_exited.connect(_reset_hidden_touch)
 
 
 func _build_monster_slots() -> void:
@@ -269,6 +285,7 @@ func configure(entity_id: String, contents: Array[String], gold_amount: int = 5,
 	_hidden_check.show()
 	_entity_id = entity_id
 	_editing_monster = is_monster
+	_configure_hidden_check()
 	_source = source.duplicate(true)
 	if _source.is_empty():
 		_source = {"type": "monster" if is_monster else "chest", "properties": {}}
@@ -297,6 +314,91 @@ func configure(entity_id: String, contents: Array[String], gold_amount: int = 5,
 	_refresh_enabled()
 	_scroll.set_deferred("scroll_vertical", 0)
 	_scroll.set_deferred("scroll_horizontal", 0)
+
+
+func _configure_hidden_check() -> void:
+	_reset_hidden_touch()
+	_hidden_check.text = "" if _editing_monster else "Скрытый объект"
+	_hidden_check.icon = DungeonCanvas.HIDDEN_MARKER if _editing_monster else null
+	_hidden_check.tooltip_text = HIDDEN_MONSTER_TOOLTIP if _editing_monster else ""
+	_hidden_check.custom_minimum_size = Vector2(76, 44) if _editing_monster else Vector2.ZERO
+	_hidden_check.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if _editing_monster else Control.SIZE_FILL
+	if _editing_monster:
+		_hidden_check.add_theme_constant_override("icon_max_width", 32)
+	else:
+		_hidden_check.remove_theme_constant_override("icon_max_width")
+
+
+func _hidden_check_at(point: Vector2) -> bool:
+	return _hidden_check.is_visible_in_tree() and not _hidden_check.disabled and _scroll.get_global_rect().has_point(point) and _hidden_check.get_global_rect().has_point(point)
+
+
+func _hidden_info_open() -> bool:
+	return is_instance_valid(_hidden_info) and _hidden_info.is_open()
+
+
+func _reset_hidden_touch() -> void:
+	_hidden_hold_timer.stop()
+	_hidden_touch_index = -1
+	_hidden_touch_moved = false
+	_hidden_touch_inspected = false
+	_hidden_touch_consumes_mouse = false
+	if _hidden_info_open():
+		_hidden_info.hide_info()
+
+
+func _show_hidden_info() -> void:
+	if _hidden_touch_index < 0 or _hidden_touch_moved or not visible or not _hidden_check_at(_hidden_touch_origin):
+		return
+	_hidden_touch_inspected = true
+	if not is_instance_valid(_hidden_info):
+		_hidden_info = TouchInfoOverlay.new()
+		add_child(_hidden_info)
+	_hidden_info.show_text(_hidden_check.tooltip_text)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or not _editing_monster:
+		return
+	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_hidden_touch_consumes_mouse = _hidden_touch_index >= 0 or _hidden_check_at(event.position)
+		if _hidden_touch_consumes_mouse:
+			if not event.pressed:
+				_hidden_touch_consumes_mouse = false
+			set_input_as_handled()
+		return
+	if event is InputEventMouseMotion and event.device == InputEvent.DEVICE_ID_EMULATION and _hidden_touch_consumes_mouse:
+		set_input_as_handled()
+		return
+	if event is InputEventScreenTouch and event.device != InputEvent.DEVICE_ID_EMULATION:
+		if event.pressed and _hidden_touch_index < 0 and _hidden_check_at(event.position):
+			_hidden_touch_index = event.index
+			_hidden_touch_origin = event.position
+			_hidden_touch_scroll = _scroll.scroll_vertical
+			_hidden_touch_moved = false
+			_hidden_touch_inspected = _hidden_info_open()
+			if _hidden_touch_inspected:
+				_hidden_info.hide_info()
+			else:
+				_hidden_hold_timer.start()
+			set_input_as_handled()
+		elif not event.pressed and event.index == _hidden_touch_index:
+			_hidden_hold_timer.stop()
+			_hidden_touch_index = -1
+			set_input_as_handled()
+			if not event.canceled and not _hidden_touch_moved and not _hidden_touch_inspected and _hidden_check_at(event.position) and event.position.distance_to(_hidden_touch_origin) <= _scroll.scroll_deadzone:
+				_hidden_check.button_pressed = not _hidden_check.button_pressed
+	elif event is InputEventScreenDrag and event.index == _hidden_touch_index:
+		set_input_as_handled()
+		if _hidden_touch_inspected:
+			return
+		var movement: Vector2 = event.position - _hidden_touch_origin
+		if movement.length() > _scroll.scroll_deadzone:
+			_hidden_hold_timer.stop()
+			_hidden_touch_moved = true
+		if _hidden_touch_moved:
+			_scroll.scroll_vertical = _hidden_touch_scroll - roundi(movement.y)
 
 
 func _on_item_toggled(_pressed: bool, item_id: String) -> void:

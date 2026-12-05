@@ -1,6 +1,8 @@
 class_name DungeonTrapPopup
 extends MobileKeyboardPopup
 
+signal draft_confirmed(source_state: Dictionary, parameters: DungeonTrapParameters, draft: Dictionary, replace_editor: bool)
+
 const TOUCH_HEIGHT := 44
 
 var _source: DungeonMap
@@ -25,6 +27,7 @@ var _seed: LineEdit
 var _actual_seed: LineEdit
 var _repeat: Button
 var _another: Button
+var _confirm: Button
 var _draft: Dictionary = {}
 var _parameters: DungeonTrapParameters
 var _replace_editor := false
@@ -35,6 +38,7 @@ var _thread: Thread
 var _cancellation: GenerationCancellation
 var _updating := false
 var _last_seed := ""
+var _submitted_seed_text := ""
 var _rng := RandomNumberGenerator.new()
 var _stale_check_time := 0.0
 var _source_stale := false
@@ -136,11 +140,13 @@ func _ready() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.hide()
 	_actions = GridContainer.new()
-	_actions.columns = 3
+	_actions.columns = 4
 	body.add_child(_actions)
 	_button(_actions, "Вписать", _fit_preview)
 	_button(_actions, "Отмена", hide)
 	_another = _button(_actions, "Другой вариант", _another_variant)
+	_confirm = _button(_actions, "Расставить", _confirm_draft)
+	_confirm.disabled = true
 	popup_hide.connect(_on_hidden)
 	get_tree().root.size_changed.connect(_resize_popup)
 	size_changed.connect(_on_resized)
@@ -240,6 +246,7 @@ func _layout(target: Vector2i) -> void:
 	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
 	_profile_grid.columns = 2 if portrait and target.x >= 300 else 1
 	var compact_landscape := not portrait and target.y < 400
+	_actions.columns = 2 if portrait else 4
 	_another.text = "Вариант" if compact_landscape else "Другой вариант"
 	_preview.custom_minimum_size.y = 60 if compact_landscape else 80
 	for index in range(_legend.get_child_count()):
@@ -315,6 +322,7 @@ func _clear_request() -> void:
 		_cancellation.cancel()
 	_pending.clear()
 	_draft.clear()
+	_confirm.disabled = true
 	_parameters = null
 	_count.text = ""
 	_actual_seed.clear()
@@ -350,6 +358,7 @@ func _request_generation() -> void:
 		if focused != null:
 			close_soft_keyboard(focused)
 	var seed_value := int(seed_text) if not seed_text.is_empty() else (_rng.randi() | (_rng.randi() << 32))
+	_submitted_seed_text = seed_text
 	_pending = {"parameters": prepared["parameters"], "seed": seed_value, "replace": _mode.get_selected_id() == 1}
 	_set_status("Генерация…")
 	_start_pending()
@@ -408,9 +417,30 @@ func _process(delta: float) -> void:
 			_repeat.disabled = false
 			_count.text = "Новых: %d (на дверях: %d)\nСохранено: %d   Замена: %d" % [_draft.placed_count, _draft.door_traps.size(), _preview._retained.size(), _draft.replace_floor_ids.size() + _draft.replace_door_ids.size()]
 			_set_status("")
+			_confirm.disabled = false
 		else:
 			_set_status("Не удалось создать расстановку")
 	_start_pending()
+
+
+func _confirm_draft() -> void:
+	if not visible or _confirm.disabled or _draft.is_empty() or _parameters == null or _running_id != _request_id or _thread != null:
+		return
+	if not _check_source():
+		return
+	_updating = true
+	var prepared := DungeonTrapParameters.prepare(_profile_id, _collect_settings())
+	_updating = false
+	if not prepared.ok or prepared.parameters.to_dict() != _parameters.to_dict() or (_mode.get_selected_id() == 1) != _replace_editor or _seed.text.strip_edges() != _submitted_seed_text:
+		_invalidate()
+		return
+	_confirm.disabled = true
+	var draft := _draft.duplicate(true)
+	var parameters := _parameters
+	var source_state := _source_state.duplicate(true)
+	var replace_editor := _replace_editor
+	draft_confirmed.emit(source_state, parameters, draft, replace_editor)
+	hide()
 
 
 func _check_source() -> bool:

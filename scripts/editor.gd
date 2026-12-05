@@ -1,6 +1,7 @@
 extends Control
 
 signal menu_requested
+signal trap_draft_confirmed(source_state: Dictionary, parameters: DungeonTrapParameters, draft: Dictionary, replace_editor: bool)
 signal reward_draft_confirmed(source_state: Dictionary, parameters: DungeonTreasureParameters, draft: Dictionary, replace_editor: bool)
 
 signal population_draft_confirmed(source_state: Dictionary, parameters: DungeonPopulationParameters, draft: Dictionary, replace_editor: bool)
@@ -230,6 +231,8 @@ const PREVIEW_HEIGHT := 116
 var _new_dialog: ConfirmationDialog
 var _generation_popup: DungeonGenerationPopup
 var _trap_generation_popup: DungeonTrapPopup
+var _trap_source_map: DungeonMap
+var _trap_source_shifted := false
 var _reward_popup: DungeonRewardPopup
 var _reward_source_map: DungeonMap
 var _reward_source_shifted := false
@@ -1669,6 +1672,7 @@ func _register_editor_control(control: Control) -> void:
 
 
 func _set_map(new_map: DungeonMap, source_path: String = "") -> void:
+	_trap_source_map = null
 	_reward_source_map = null
 	_population_source_map = null
 	_population_settings_source = null
@@ -2456,14 +2460,45 @@ func _request_traps() -> void:
 	if _trap_generation_popup == null:
 		_trap_generation_popup = DungeonTrapPopup.new()
 		add_child(_trap_generation_popup)
+		_trap_generation_popup.draft_confirmed.connect(_on_trap_draft_confirmed)
+		_trap_generation_popup.popup_hide.connect(_on_trap_popup_hidden)
 	if _trap_generation_popup.visible:
 		return
 	_flush_pending_map_edits()
-	_trap_generation_popup.open(map_data, _trap_source_is_current.bind(map_data, map_data.sliding_plates_is_shifted()))
+	_trap_source_map = map_data
+	_trap_source_shifted = map_data.sliding_plates_is_shifted()
+	_trap_generation_popup.open(map_data, _trap_source_is_current)
 
 
-func _trap_source_is_current(source_state: Dictionary, source_map: DungeonMap, shifted: bool) -> bool:
-	return not is_play_mode and not standalone_game and map_data != null and map_data == source_map and map_data.sliding_plates_is_shifted() == shifted and not _canvas.has_edit_stroke() and map_data.to_dict() == source_state
+func _on_trap_popup_hidden() -> void:
+	_trap_source_map = null
+
+
+func _trap_source_is_current(source_state: Dictionary) -> bool:
+	return is_instance_valid(_trap_generation_popup) and _trap_generation_popup.visible and not is_play_mode and not standalone_game and map_data != null and map_data == _trap_source_map and map_data.sliding_plates_is_shifted() == _trap_source_shifted and not _canvas.has_edit_stroke() and map_data.to_dict() == source_state
+
+
+func _on_trap_draft_confirmed(source_state: Dictionary, parameters: DungeonTrapParameters, draft: Dictionary, replace_editor: bool) -> void:
+	var current := _trap_source_is_current(source_state)
+	_trap_source_map = null
+	if not current:
+		return
+	var validation := DungeonTrapGenerationService.validate_draft(map_data, parameters, draft, null, DungeonHeroForecast.PROFILE, [], [], null, replace_editor)
+	if not validation.ok:
+		_set_status("Не удалось применить расстановку: %s" % validation.error)
+		return
+	var result := DungeonTrapGenerationService.materialize_draft(map_data, draft)
+	if result == null:
+		_set_status("Не удалось применить расстановку")
+		return
+	var before := _canvas.capture_edit_state()
+	var after := before.duplicate(true)
+	after.entities = result.entities.duplicate(true)
+	if before != after:
+		_canvas.restore_edit_state(after)
+		_on_canvas_edited()
+		_on_edit_action_committed(before, after)
+	trap_draft_confirmed.emit(source_state, parameters, draft, replace_editor)
 
 
 func _request_rewards() -> void:

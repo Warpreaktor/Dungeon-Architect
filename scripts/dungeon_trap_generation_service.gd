@@ -122,6 +122,25 @@ static func validate_draft(map_snapshot: DungeonMap, parameters: DungeonTrapPara
 	return regenerated.validation
 
 
+static func materialize_draft(map_snapshot: DungeonMap, draft: Dictionary) -> DungeonMap:
+	if map_snapshot == null:
+		return null
+	var copy := map_snapshot.copy_for_population()
+	var floor_ids: Array = draft.get("replace_floor_ids", [])
+	var door_ids: Array = draft.get("replace_door_ids", [])
+	if not floor_ids.is_empty() or not door_ids.is_empty():
+		var removed := copy.remove_editor_traps()
+		if removed.floor_ids != floor_ids or removed.door_ids != door_ids:
+			return null
+	for placement: Dictionary in draft.get("floor_traps", []):
+		if not copy.place_generated_floor_trap(placement.trap_id, placement.cell, placement.id):
+			return null
+	for placement: Dictionary in draft.get("door_traps", []):
+		if not copy.attach_door_trap(placement.door_id, placement.trap_id, DungeonTrapOrigin.EDITOR):
+			return null
+	return copy
+
+
 static func _validate_placement(snapshot: DungeonMap, geometry: DungeonTrapGeometry, draft: Dictionary, source: GameSession, profile: DungeonHeroForecastProfile, cancellation: GenerationCancellation) -> Dictionary:
 	var copy := snapshot.copy_for_population()
 	var occupied := {}

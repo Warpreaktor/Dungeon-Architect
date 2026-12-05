@@ -35,9 +35,9 @@ func _run() -> void:
 	assert(command_id >= 0)
 	commands.id_pressed.emit(command_id)
 	var popup: DungeonTrapPopup = editor.get("_trap_generation_popup")
-	assert(popup.visible and popup._profiles.size() == 4)
+	assert(popup.visible and popup._profiles.size() == 4 and popup._confirm.disabled)
 	await _wait(popup)
-	assert(not popup._draft.is_empty(), popup._status.text)
+	assert(not popup._draft.is_empty() and not popup._confirm.disabled, popup._status.text)
 	assert(popup._draft.parameters == DungeonTrapParameters.prepare().parameters.to_dict())
 	assert(popup._preview._retained.size() == 4 and popup._preview._replaced.is_empty())
 	popup._advanced_toggle.set_pressed_no_signal(true)
@@ -47,7 +47,7 @@ func _run() -> void:
 	popup._seed.text = "invalid"
 	popup._seed.text_changed.emit("invalid")
 	popup._request_generation()
-	assert(popup._draft.is_empty() and popup._status.visible)
+	assert(popup._draft.is_empty() and popup._status.visible and popup._confirm.disabled)
 	popup._seed.text = "-41"
 	popup._settings_form._fields["density"].get_line_edit().text = "0.3"
 	popup._settings_form._fields["max_traps"].get_line_edit().text = "12"
@@ -57,7 +57,7 @@ func _run() -> void:
 	popup._mode.select(1)
 	popup._request_generation()
 	await _wait(popup)
-	assert(not popup._draft.is_empty(), popup._status.text)
+	assert(not popup._draft.is_empty() and not popup._confirm.disabled, popup._status.text)
 	assert(popup._draft.replace_editor and popup._draft.replace_floor_ids == ["auto_trap"] and popup._draft.replace_door_ids == ["door_38"])
 	assert(popup._preview._retained.size() == 2 and popup._preview._replaced.size() == 2)
 	assert(popup._draft.placed_count > 0)
@@ -74,7 +74,7 @@ func _run() -> void:
 	assert(popup._draft == fixed)
 	DungeonPopulationSettingsForm.select_distribution(popup._settings_form._distribution, "uniform")
 	popup._settings_form._distribution.item_selected.emit(popup._settings_form._distribution.selected)
-	assert(popup._draft.is_empty() and popup._preview._added.is_empty())
+	assert(popup._draft.is_empty() and popup._preview._added.is_empty() and popup._confirm.disabled)
 	for id in popup._settings_form._trap_weights:
 		popup._settings_form._trap_weights[id].check.button_pressed = id == "door_crossbow"
 	for id in popup._settings_form._pattern_weights:
@@ -120,7 +120,7 @@ func _run() -> void:
 	assert(not popup._draft.is_empty())
 	source.display_name = "Изменённая карта"
 	assert(not popup._check_source())
-	assert(popup._draft.is_empty() and popup._preview.map_data == null and popup._another.disabled)
+	assert(popup._draft.is_empty() and popup._preview.map_data == null and popup._another.disabled and popup._confirm.disabled)
 	popup.hide()
 	await process_frame
 	editor.queue_free()

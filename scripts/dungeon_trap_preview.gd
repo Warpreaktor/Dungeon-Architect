@@ -20,7 +20,9 @@ func show_traps(source: DungeonMap, draft: Dictionary = {}) -> bool:
 	var retained := {}
 	var added := {}
 	var replaced := {}
-	var preview := source.copy_for_population()
+	var preview := DungeonTrapGenerationService.materialize_draft(source, draft)
+	if preview == null:
+		return false
 	var floor_ids: Array = draft.get("replace_floor_ids", [])
 	var door_ids: Array = draft.get("replace_door_ids", [])
 	for entity in source.entities:
@@ -33,17 +35,9 @@ func show_traps(source: DungeonMap, draft: Dictionary = {}) -> bool:
 			replaced[entity.id] = record
 		else:
 			retained[entity.id] = record
-	if not floor_ids.is_empty() or not door_ids.is_empty():
-		var removed := preview.remove_editor_traps()
-		if removed.floor_ids != floor_ids or removed.door_ids != door_ids:
-			return false
 	for placement: Dictionary in draft.get("floor_traps", []):
-		if not preview.place_generated_floor_trap(placement.trap_id, placement.cell, placement.id):
-			return false
 		added[placement.id] = placement.duplicate(true)
 	for placement: Dictionary in draft.get("door_traps", []):
-		if not preview.attach_door_trap(placement.door_id, placement.trap_id, DungeonTrapOrigin.EDITOR):
-			return false
 		added[placement.door_id] = placement.duplicate(true)
 	_retained = retained
 	_added = added

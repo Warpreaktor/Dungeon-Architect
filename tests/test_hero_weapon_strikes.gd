@@ -159,6 +159,11 @@ func _test_round_equipment_requirements(hero_id: String, ability_id: String, com
 	assert(not (view._target_outlines["enemy"] as Panel).visible)
 	assert((view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
 	assert(view._hero_chain.has(AbilityCatalog.UNARMED_ABILITY_ID))
+	var unarmed := AbilityCatalog.get_ability(AbilityCatalog.UNARMED_ABILITY_ID)
+	assert(unarmed.icon != null and unarmed.icon.resource_path == "res://assets/abilities/common/basic_strike.png")
+	assert(unarmed.icon != BattleAbilitySlot.ATTACK_ICON)
+	var unarmed_slot := view._sequence_slots.get_child(view._hero_chain.find(AbilityCatalog.UNARMED_ABILITY_ID)) as BattleAbilitySlot
+	assert(unarmed_slot._slot_icon.texture == unarmed.icon)
 	assert(actor.current_energy() == energy and state.get_enemy().health == hp)
 	assert(state.events.size() == event_count and state.round_turn_count == 0)
 	instance.durability = weapon.base_durability()

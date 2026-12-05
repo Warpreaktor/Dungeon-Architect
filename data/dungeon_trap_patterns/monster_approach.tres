@@ -8,3 +8,4 @@ pattern_id = "monster_approach"
 display_name = "На подходе к встрече"
 anchor_kind = "monster"
 allow_monster_combination = true
+complexity = 0.55

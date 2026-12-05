@@ -7,3 +7,4 @@ script = ExtResource("1")
 pattern_id = "door"
 display_name = "Дверная ловушка"
 placement = "door"
+complexity = 0.2

@@ -7,3 +7,4 @@ script = ExtResource("1")
 pattern_id = "corner"
 display_name = "За поворотом"
 corner_or_junction = true
+complexity = 0.3

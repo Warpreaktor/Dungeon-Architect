@@ -14,6 +14,7 @@ trap_min_distance = 8
 safe_after_combat_distance = 4
 monster_combination_probability = 0.05
 reward_guard_probability = 0.15
+door_guard_probability = 0.15
 max_consecutive_pattern_repeats = 1
 max_consecutive_type_repeats = 2
 trap_weight_overrides = Dictionary[String, float]({"spikes": 3.0, "stone_slab": 0.5, "door_crossbow": 0.5})

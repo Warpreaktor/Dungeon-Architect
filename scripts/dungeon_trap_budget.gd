@@ -192,6 +192,23 @@ func geometry() -> DungeonTrapGeometry:
 	return _geometry
 
 
+func parameters() -> DungeonTrapParameters:
+	return _parameters
+
+
+func history_distance() -> int:
+	return maxi(_rules.neighborhood_distance, int(_settings.trap_min_distance))
+
+
+func trap_entries() -> Dictionary:
+	return _traps.duplicate(true)
+
+
+func estimated_cost(trap_id: String, cell: Vector2i) -> float:
+	var trap := TrapCatalog.definition(trap_id)
+	return _cost_at(trap_id, cell, trap.hidden_by_default) if trap != null else -1.0
+
+
 func forecast() -> Dictionary:
 	return _forecast.duplicate(true)
 
@@ -252,24 +269,6 @@ func _region_totals(cells: Array[Vector2i]) -> Dictionary:
 		"encounter_count": encounter_count, "enemy_count": enemy_count}
 
 
-func _neighborhood(cell: Vector2i, distance: int, cancellation: GenerationCancellation) -> Dictionary:
-	var distances := {cell: 0}
-	var pending: Array[Vector2i] = [cell]
-	var head := 0
-	while head < pending.size():
-		if GenerationCancellation.requested(cancellation):
-			return {}
-		var current := pending[head]
-		head += 1
-		if distances[current] >= distance:
-			continue
-		for neighbor in _geometry.route_neighbors(current):
-			if not distances.has(neighbor):
-				distances[neighbor] = distances[current] + 1
-				pending.append(neighbor)
-	return distances
-
-
 func evaluate(trap_id: String, cell: Vector2i, allow_monster_combination: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return {"ok": false, "reason": "cancelled"}
@@ -281,7 +280,7 @@ func evaluate(trap_id: String, cell: Vector2i, allow_monster_combination: bool =
 	if _state_at(cell).is_empty():
 		return {"ok": false, "reason": "forecast_unreachable"}
 	var radius := maxi(_rules.neighborhood_distance, maxi(int(_settings.trap_min_distance), int(_settings.safe_after_combat_distance)))
-	var distances := _neighborhood(cell, radius, cancellation)
+	var distances := _geometry.route_distances(cell, radius, cancellation)
 	if distances.is_empty():
 		return {"ok": false, "reason": "cancelled"}
 	var local_cells: Array[Vector2i] = []

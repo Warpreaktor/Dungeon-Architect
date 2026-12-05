@@ -117,6 +117,24 @@ func route_neighbors(cell: Vector2i) -> Array[Vector2i]:
 	return _geometry.route_neighbors(cell) if _complete and (not _geometry.is_route_terminal(cell) or cell in _geometry.entrances()) else []
 
 
+func route_distances(cell: Vector2i, distance: int, cancellation: GenerationCancellation) -> Dictionary:
+	var distances := {cell: 0}
+	var pending: Array[Vector2i] = [cell]
+	var head := 0
+	while head < pending.size():
+		if GenerationCancellation.requested(cancellation):
+			return {}
+		var current := pending[head]
+		head += 1
+		if distances[current] >= distance:
+			continue
+		for neighbor in route_neighbors(current):
+			if not distances.has(neighbor):
+				distances[neighbor] = distances[current] + 1
+				pending.append(neighbor)
+	return distances
+
+
 func targets() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if _complete:
@@ -125,6 +143,17 @@ func targets() -> Array[Dictionary]:
 		for id in ids:
 			result.append(_targets[id].duplicate(true))
 	return result
+
+
+func reachable_doors() -> Dictionary:
+	var doors := {}
+	if _complete:
+		for entity in _map.entities:
+			if entity.type == "door" and not DungeonMap.is_secret_door(entity):
+				var cell := Vector2i(int(entity.x), int(entity.y))
+				if _geometry.cell_info(cell).get("reachable", false):
+					doors[cell] = str(entity.id)
+	return doors
 
 
 func _build(parameters: DungeonTrapParameters, protection_distance: int, cancellation: GenerationCancellation) -> void:

@@ -63,6 +63,10 @@ func candidates(pattern_id: String, cancellation: GenerationCancellation = null)
 func _matches_target(pattern: DungeonTrapPattern, target: Dictionary) -> bool:
 	if pattern.anchor_kind == "monster":
 		return target.kind == "monster"
+	return is_reward_target(target)
+
+
+static func is_reward_target(target: Dictionary) -> bool:
 	var source := DungeonRewardSourceCatalog.definition(target.source_id)
 	return source != null and source.entity_type != "monster" and not DungeonMap.is_exit({"type": source.entity_type})
 
@@ -144,7 +148,7 @@ func _proposal(pattern: DungeonTrapPattern, cells: Array[Vector2i], target_id: S
 	return {"pattern_id": pattern.pattern_id, "cells": cells, "target_id": target_id, "weight": _parameters.pattern_weight(pattern.pattern_id), "trap_count": pattern.trap_count}
 
 
-func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumberGenerator, cancellation: GenerationCancellation = null) -> Dictionary:
+func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumberGenerator, cancellation: GenerationCancellation = null, type_weight: Callable = Callable(), accept_group: Callable = Callable()) -> Dictionary:
 	if budget == null or budget.geometry() != _geometry or rng == null or GenerationCancellation.requested(cancellation):
 		return {}
 	var pattern := DungeonTrapPatternCatalog.definition(str(candidate.get("pattern_id", "")))
@@ -175,10 +179,10 @@ func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumber
 			result.approach_requirement = _geometry.approach_requirement(target.id, cells[0], cancellation)
 	if GenerationCancellation.requested(cancellation):
 		return {}
-	var first_ids := _weighted_order(_geometry.position_info(cells[0]).trap_ids, rng)
+	var first_ids := _weighted_order(_geometry.position_info(cells[0]).trap_ids, rng, cells[0], type_weight)
 	var second_ids: Array[String] = [""]
 	if cells.size() > 1:
-		second_ids = _weighted_order(_geometry.position_info(cells[1]).trap_ids, rng)
+		second_ids = _weighted_order(_geometry.position_info(cells[1]).trap_ids, rng, cells[1], type_weight)
 	for first in first_ids:
 		for second in second_ids:
 			if GenerationCancellation.requested(cancellation):
@@ -186,6 +190,8 @@ func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumber
 			var placements: Array[Dictionary] = [_placement(first, cells[0])]
 			if not second.is_empty():
 				placements.append(_placement(second, cells[1]))
+			if accept_group.is_valid() and not accept_group.call(placements):
+				continue
 			var evaluation := budget.evaluate_group(placements, pattern.allow_monster_combination, cancellation) if placements.size() > 1 else budget.evaluate(first, cells[0], pattern.allow_monster_combination, cancellation)
 			if evaluation.ok:
 				result.placements = placements
@@ -223,20 +229,23 @@ func _placement(trap_id: String, cell: Vector2i) -> Dictionary:
 	return {"trap_id": trap_id, "cell": cell, "door_id": _geometry.position_info(cell).door_id}
 
 
-func _weighted_order(ids: Array, rng: RandomNumberGenerator) -> Array[String]:
+func _weighted_order(ids: Array, rng: RandomNumberGenerator, cell: Vector2i, type_weight: Callable) -> Array[String]:
 	var pending: Array[String] = []
+	var weights := {}
 	for id in ids:
-		if _parameters.trap_weight(id) > 0.0:
+		var weight := _parameters.trap_weight(id) * (float(type_weight.call(id, cell)) if type_weight.is_valid() else 1.0)
+		if is_finite(weight) and weight > 0.0:
 			pending.append(id)
+			weights[id] = weight
 	var result: Array[String] = []
 	while not pending.is_empty():
 		var total := 0.0
 		for id in pending:
-			total += _parameters.trap_weight(id)
+			total += float(weights[id])
 		var roll := rng.randf() * total
 		var index := pending.size() - 1
 		for i in range(pending.size()):
-			roll -= _parameters.trap_weight(pending[i])
+			roll -= float(weights[pending[i]])
 			if roll < 0.0:
 				index = i
 				break

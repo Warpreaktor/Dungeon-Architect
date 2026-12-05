@@ -10,3 +10,4 @@ trap_count = 2
 pair_min_distance = 2
 pair_max_distance = 6
 default_weight = 0.0
+complexity = 0.75

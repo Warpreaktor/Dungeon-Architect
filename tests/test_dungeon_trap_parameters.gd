@@ -27,7 +27,7 @@ func _test_profiles() -> void:
 		assert(parameters.danger_budget(100.0) > previous_budget)
 		assert(profile.trap_min_distance <= previous_distance)
 		assert(parameters.allowed_pattern_ids().size() >= previous_patterns)
-		assert(profile.reward_guard_probability < 1.0)
+		assert(profile.reward_guard_probability < 1.0 and profile.door_guard_probability < 1.0)
 		assert(profile.entrance_protection_distance > 0)
 		assert(parameters.trap_target(0) == 0)
 		assert(parameters.danger_budget(0.0) == 0.0)
@@ -93,6 +93,9 @@ func _test_overrides_and_round_trip() -> void:
 	var parsed: Variant = JSON.parse_string(JSON.stringify(snapshot))
 	var restored := DungeonTrapParameters.restore(parsed)
 	assert(restored.ok and restored.parameters.to_dict() == snapshot)
+	var legacy := snapshot.duplicate(true)
+	legacy.settings.erase("door_guard_probability")
+	assert(DungeonTrapParameters.restore(legacy).parameters.to_dict() == snapshot)
 	overrides.trap_weights["spikes"] = 0
 	assert(parameters.trap_weight("spikes") == 2.0)
 	snapshot.settings.trap_weights["spikes"] = 0
@@ -112,7 +115,7 @@ func _test_invalid_settings() -> void:
 		{"danger_budget_multiplier": NAN}, {"danger_budget_multiplier": -1}, {"max_traps": 0.5},
 		{"trap_min_distance": -1}, {"safe_after_combat_distance": 2.5}, {"entrance_protection_distance": 1000000000},
 		{"max_consecutive_pattern_repeats": 0}, {"max_consecutive_type_repeats": 1.5},
-		{"monster_combination_probability": 1.1}, {"reward_guard_probability": -0.1},
+		{"monster_combination_probability": 1.1}, {"reward_guard_probability": -0.1}, {"door_guard_probability": 1.1},
 		{"distribution_id": "unknown"}, {"unknown_field": 0}, {"trap_weights": []},
 		{"trap_weights": {"unknown": 1}}, {"trap_weights": {SlidingPlates.TRIGGER: 1}},
 		{"trap_weights": {"spikes": -1}}, {"trap_weights": {"spikes": NAN}},

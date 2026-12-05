@@ -14,6 +14,7 @@ extends Resource
 @export_range(0, 256, 1, "or_greater") var safe_after_combat_distance: int
 @export_range(0.0, 1.0, 0.01) var monster_combination_probability: float
 @export_range(0.0, 1.0, 0.01) var reward_guard_probability: float
+@export_range(0.0, 1.0, 0.01) var door_guard_probability: float
 @export_range(1, 256, 1, "or_greater") var max_consecutive_pattern_repeats: int = 1
 @export_range(1, 256, 1, "or_greater") var max_consecutive_type_repeats: int = 1
 @export var trap_weight_overrides: Dictionary[String, float] = {}
@@ -42,6 +43,7 @@ func settings() -> Dictionary:
 		"safe_after_combat_distance": safe_after_combat_distance,
 		"monster_combination_probability": monster_combination_probability,
 		"reward_guard_probability": reward_guard_probability,
+		"door_guard_probability": door_guard_probability,
 		"max_consecutive_pattern_repeats": max_consecutive_pattern_repeats,
 		"max_consecutive_type_repeats": max_consecutive_type_repeats,
 		"trap_weights": weights,

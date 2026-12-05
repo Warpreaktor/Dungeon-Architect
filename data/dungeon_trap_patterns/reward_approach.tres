@@ -7,3 +7,4 @@ script = ExtResource("1")
 pattern_id = "reward_approach"
 display_name = "Приманка"
 anchor_kind = "reward"
+complexity = 0.35

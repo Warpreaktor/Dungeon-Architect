@@ -1,10 +1,10 @@
 class_name DungeonTrapParameters
 extends RefCounted
 
-const PROBABILITY_KEYS := ["density", "monster_combination_probability", "reward_guard_probability"]
+const PROBABILITY_KEYS := ["density", "monster_combination_probability", "reward_guard_probability", "door_guard_probability"]
 const DISTANCE_KEYS := ["entrance_protection_distance", "trap_min_distance", "safe_after_combat_distance"]
 const REPEAT_KEYS := ["max_consecutive_pattern_repeats", "max_consecutive_type_repeats"]
-const SETTING_KEYS := ["enabled", "distribution_id", "density", "danger_budget_multiplier", "max_traps", "entrance_protection_distance", "trap_min_distance", "safe_after_combat_distance", "monster_combination_probability", "reward_guard_probability", "max_consecutive_pattern_repeats", "max_consecutive_type_repeats", "trap_weights", "pattern_weights"]
+const SETTING_KEYS := ["enabled", "distribution_id", "density", "danger_budget_multiplier", "max_traps", "entrance_protection_distance", "trap_min_distance", "safe_after_combat_distance", "monster_combination_probability", "reward_guard_probability", "door_guard_probability", "max_consecutive_pattern_repeats", "max_consecutive_type_repeats", "trap_weights", "pattern_weights"]
 
 var _profile_id: String
 var _settings: Dictionary
@@ -117,7 +117,10 @@ static func restore(value: Variant) -> Dictionary:
 		return {"ok": false, "error": "invalid_trap_parameters"}
 	if DungeonTrapCatalog.definition(value.profile_id) == null:
 		return {"ok": false, "error": "invalid_profile"}
-	return _prepare_settings(value.profile_id, value.settings)
+	var settings: Dictionary = value.settings.duplicate(true)
+	if not settings.has("door_guard_probability"):
+		settings["door_guard_probability"] = DungeonTrapCatalog.definition(value.profile_id).door_guard_probability
+	return _prepare_settings(value.profile_id, settings)
 
 
 func trap_target(eligible_cell_count: int) -> int:

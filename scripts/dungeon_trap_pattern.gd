@@ -14,6 +14,7 @@ extends Resource
 @export_range(1, 16, 1) var pair_max_distance: int = 6
 @export_range(1, 16, 1) var pair_min_distance: int = 2
 @export_range(1, 16, 1) var pair_partner_limit: int = 4
+@export_range(0.0, 1.0, 0.01) var complexity: float = 0.0
 @export_range(0.0, 10.0, 0.1, "or_greater") var default_weight: float = 1.0
 
 
@@ -21,6 +22,8 @@ func is_valid() -> bool:
 	if not ResourceCatalog.is_valid_id(pattern_id) or display_name.strip_edges().is_empty():
 		return false
 	if anchor_kind not in ["cell", "reward", "monster"] or placement not in ["floor", "door"]:
+		return false
+	if not is_finite(complexity) or complexity < 0.0 or complexity > 1.0:
 		return false
 	if not is_finite(default_weight) or default_weight < 0.0 or trap_count < 0 or trap_count > 2:
 		return false

@@ -8,6 +8,7 @@ extends Resource
 @export var quality_curve: Curve
 @export_range(0.0, 1.0, 0.01) var difficulty_influence: float = 0.0
 @export_range(0.0, 1.0, 0.01) var population_quiet_depth: float = 0.0
+@export_range(0.0, 1.0, 0.01) var trap_quiet_depth: float = 0.0
 @export_range(0.0, 1.0, 0.01) var population_reward_affinity: float = 0.0
 
 
@@ -18,7 +19,7 @@ func validation_error() -> String:
 		return "invalid_quantity_curve"
 	if not _valid_curve(quality_curve):
 		return "invalid_quality_curve"
-	for value in [difficulty_influence, population_quiet_depth, population_reward_affinity]:
+	for value in [difficulty_influence, population_quiet_depth, trap_quiet_depth, population_reward_affinity]:
 		if not is_finite(value) or value < 0.0 or value > 1.0:
 			return "invalid_distribution_factor"
 	return ""

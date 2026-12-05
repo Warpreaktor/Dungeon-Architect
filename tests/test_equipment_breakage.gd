@@ -25,6 +25,7 @@ func _seed(chance: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	for seed in range(10000):
 		rng.seed = seed
+		BattleMath.RULES.hit_zones.choose_zone(rng)
 		if rng.randi_range(1, 100) <= chance:
 			return seed
 	assert(false)

@@ -102,6 +102,7 @@ func _test_battle() -> void:
 	var chance := ItemDurabilityService.wear_parameters(sword).x
 	for seed_value in range(10000):
 		rng.seed = seed_value
+		BattleMath.RULES.hit_zones.choose_zone(rng)
 		if rng.randi_range(1, 100) <= chance:
 			rng.seed = seed_value
 			break

@@ -25,6 +25,7 @@ func _seed_for_roll(low: int, high: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	for seed in range(10000):
 		rng.seed = seed
+		BattleMath.RULES.hit_zones.choose_zone(rng)
 		var roll := rng.randi_range(1, 100)
 		if roll >= low and roll <= high:
 			return seed

@@ -334,6 +334,10 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		var shield_instance := CharacterStats._slot_instance(target._hero_snapshot, "off_hand", shield_before)
 		if shield_instance != null:
 			result["shield_durability_max"] = ItemDurabilityService.maximum(ItemCatalog.get_item(shield_before), shield_instance)
+	if bool(result.physical_contact) and BattleMath.RULES.hit_zones != null:
+		var zone := BattleMath.RULES.hit_zones.choose_zone(rng)
+		if zone != null:
+			result["hit_zone_id"] = zone.zone_id
 	if not dodged:
 		var wear := target._equipment.wear_armor(target.last_armor_absorbed, rng)
 		if not wear.is_empty():

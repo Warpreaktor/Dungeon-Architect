@@ -1,6 +1,7 @@
 test_item_durability.gd
 test_weapon_wear.gd
 test_armor_wear.gd
+test_hit_zones.gd
 test_equipment_breakage.gd
 test_energy_action_costs.gd
 test_energy_fountain_editor.gd

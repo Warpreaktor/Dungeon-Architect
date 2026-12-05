@@ -15,15 +15,17 @@ func _run() -> void:
 	assert(plain.wear[0].chance == normal.x and not plain.wear[0].armored_contact)
 	var repeat := _attack(seed)
 	assert(plain.events == repeat.events and plain.rng_state == repeat.rng_state)
-	var three := _attack(seed, 3)
+	var three_seed := _seed_for_roll(1, mini(normal.x, armored.x), 3)
+	var three := _attack(three_seed, 3)
 	assert(three.hits.size() == 3 and three.wear.size() == 1 and three.wear[0].amount == normal.y)
-	assert(three.rng_state == plain.rng_state)
+	_assert_rng_draws(plain, seed)
+	_assert_rng_draws(three, three_seed)
 	var two_effects := _attack(seed, 1, "plain", true)
 	assert(two_effects.hits.size() == 2 and two_effects.wear.size() == 1)
-	var armor := _attack(seed, 3, "armor")
+	var armor := _attack(three_seed, 3, "armor")
 	assert(armor.hits[0].armor_absorbed > 0 and armor.wear[0].armored_contact)
 	assert(armor.wear.size() == 1 and armor.wear[0].chance == armored.x and armor.wear[0].amount == armored.y)
-	var shield := _attack(seed, 3, "shield")
+	var shield := _attack(three_seed, 3, "shield")
 	assert(shield.hits[0].shield_blocked > 0 and shield.hits[1].shield_blocked == 0)
 	assert(shield.wear.size() == 1 and shield.wear[0].armored_contact and shield.wear[0].amount == armored.y)
 	var naked_block := _attack(seed, 1, "unarmed_block")
@@ -47,7 +49,7 @@ func _run() -> void:
 	assert(immune.wear.is_empty())
 	var no_loss := _attack(_seed_for_roll(normal.x + 1, 100))
 	assert(no_loss.wear.size() == 1 and no_loss.wear[0].amount == 0)
-	var broken := _attack(seed, 3, "last_point")
+	var broken := _attack(three_seed, 3, "last_point")
 	assert(broken.wear[0].amount == 1 and broken.wear[0].durability_after == 0)
 	assert(broken.hits.size() == 3 and broken.hits[0].raw_damage == broken.hits[2].raw_damage)
 	assert(_attack(seed, 1, "broken").wear.is_empty())
@@ -61,15 +63,26 @@ func _run() -> void:
 	quit()
 
 
-func _seed_for_roll(low: int, high: int) -> int:
+func _seed_for_roll(low: int, high: int, hit_count: int = 1) -> int:
 	var rng := RandomNumberGenerator.new()
 	for seed in range(10000):
 		rng.seed = seed
+		for index in range(hit_count):
+			BattleMath.RULES.hit_zones.choose_zone(rng)
 		var roll := rng.randi_range(1, 100)
 		if roll >= low and roll <= high:
 			return seed
 	assert(false, "No matching seed")
 	return -1
+
+
+func _assert_rng_draws(result: Dictionary, seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	for hit in result.hits:
+		assert(hit.hit_zone_id == BattleMath.RULES.hit_zones.choose_zone(rng).zone_id)
+	assert(result.wear[0].roll == rng.randi_range(1, 100))
+	assert(result.rng_state == rng.state)
 
 
 func _session() -> GameSession:

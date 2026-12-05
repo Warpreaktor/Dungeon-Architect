@@ -47,6 +47,7 @@ func _play(step: float) -> Dictionary:
 	var chance := ItemDurabilityService.wear_parameters(ItemCatalog.get_item("sword")).x
 	for seed_value in range(10000):
 		state.rng.seed = seed_value
+		BattleMath.RULES.hit_zones.choose_zone(state.rng)
 		if state.rng.randi_range(1, 100) <= chance:
 			state.rng.seed = seed_value
 			break

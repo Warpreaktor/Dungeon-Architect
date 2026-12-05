@@ -7,3 +7,4 @@ extends Resource
 @export_range(0, 999, 1) var passive_armor_reduction_per_point: int = 1
 @export_range(0, 999, 1) var unarmed_block_armor: int
 @export_range(0, 1000, 1) var block_attack_bonus_percent: int
+@export var hit_zones: HitZoneProfile

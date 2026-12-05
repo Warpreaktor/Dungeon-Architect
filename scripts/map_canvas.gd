@@ -1110,7 +1110,7 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 			if kind == "door":
 				if LockCatalog.required_key(entity) != LockCatalog.UNLOCKED:
 					_draw_door_lock(origin, LockCatalog.required_key(entity))
-				if mode == "edit" or (game_session != null and game_session.is_door_trap_visible(entity)):
+				if mode in ["edit", "preview"] or (game_session != null and game_session.is_door_trap_visible(entity)):
 					_draw_door_trap_marker(origin, entity)
 		if mode in ["edit", "preview"] and DungeonMap.is_entity_hidden(entity):
 			has_hidden_entity = true

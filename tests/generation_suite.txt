@@ -65,3 +65,5 @@ test_dungeon_reward_application.gd
 test_dungeon_reward_session.gd
 
 test_terrain_styles.gd
+
+test_dungeon_trap_popup.gd

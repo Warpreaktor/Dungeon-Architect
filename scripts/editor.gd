@@ -19,6 +19,7 @@ const FILE_EXPORT := 5
 const GENERATOR_LAYOUT := 6
 const GENERATOR_POPULATE := 7
 const GENERATOR_FILL := 8
+const GENERATOR_TRAPS := 9
 const VIEW_REACHABILITY := 1
 const VIEW_GRID := 2
 const HERO_HUD_SCENE: PackedScene = preload("res://scenes/hero_hud.tscn")
@@ -228,6 +229,7 @@ const PREVIEW_WIDTH := 176
 const PREVIEW_HEIGHT := 116
 var _new_dialog: ConfirmationDialog
 var _generation_popup: DungeonGenerationPopup
+var _trap_generation_popup: DungeonTrapPopup
 var _reward_popup: DungeonRewardPopup
 var _reward_source_map: DungeonMap
 var _reward_source_shifted := false
@@ -350,6 +352,8 @@ func _build_interface() -> void:
 	generator_popup.add_icon_item(COMMAND_ICONS["dice"], "Заселить монстрами", GENERATOR_POPULATE)
 	generator_popup.add_icon_item(DungeonCanvas.CHEST_TEXTURE, "Наполнить объектами", GENERATOR_FILL)
 	generator_popup.set_item_icon_max_width(generator_popup.get_item_index(GENERATOR_FILL), COMMAND_ICONS["dice"].get_width())
+	generator_popup.add_icon_item(TrapCatalog.get_trap(TrapCatalog.DEFAULT_TRAP_ID).icon, "Расставить ловушки", GENERATOR_TRAPS)
+	generator_popup.set_item_icon_max_width(generator_popup.get_item_index(GENERATOR_TRAPS), COMMAND_ICONS["dice"].get_width())
 	generator_popup.id_pressed.connect(_on_generator_action_selected)
 	toolbar.add_child(_generator_menu)
 	_register_editor_control(_generator_menu)
@@ -1390,6 +1394,8 @@ func _on_generator_action_selected(id: int) -> void:
 			_request_population()
 		GENERATOR_FILL:
 			_request_rewards()
+		GENERATOR_TRAPS:
+			_request_traps()
 
 
 func _on_view_option_selected(id: int) -> void:
@@ -2442,6 +2448,22 @@ func _on_console_visibility_changed(opened: bool) -> void:
 
 func _set_console_from_game_menu(enabled: bool) -> void:
 	_floating_console.set_open(enabled)
+
+
+func _request_traps() -> void:
+	if is_play_mode or standalone_game or map_data == null:
+		return
+	if _trap_generation_popup == null:
+		_trap_generation_popup = DungeonTrapPopup.new()
+		add_child(_trap_generation_popup)
+	if _trap_generation_popup.visible:
+		return
+	_flush_pending_map_edits()
+	_trap_generation_popup.open(map_data, _trap_source_is_current.bind(map_data, map_data.sliding_plates_is_shifted()))
+
+
+func _trap_source_is_current(source_state: Dictionary, source_map: DungeonMap, shifted: bool) -> bool:
+	return not is_play_mode and not standalone_game and map_data != null and map_data == source_map and map_data.sliding_plates_is_shifted() == shifted and not _canvas.has_edit_stroke() and map_data.to_dict() == source_state
 
 
 func _request_rewards() -> void:
@@ -4352,7 +4374,7 @@ func _abort_combat() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if (is_instance_valid(_generation_popup) and _generation_popup.visible) or (is_instance_valid(_population_popup) and _population_popup.visible) or (is_instance_valid(_reward_popup) and _reward_popup.visible):
+	if (is_instance_valid(_generation_popup) and _generation_popup.visible) or (is_instance_valid(_population_popup) and _population_popup.visible) or (is_instance_valid(_reward_popup) and _reward_popup.visible) or (is_instance_valid(_trap_generation_popup) and _trap_generation_popup.visible):
 		return
 	if _trap_playback_active:
 		var skip: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]

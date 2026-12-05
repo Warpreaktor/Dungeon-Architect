@@ -6,6 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_test_interrupted_first_write_ownership()
 	var folder := "user://multislot_%d" % Time.get_ticks_usec()
 	var store := ProgressSaveStore.new(folder.path_join("saves"), folder.path_join("campaigns"))
 	var campaign := PlaythroughCategory.CAMPAIGN
@@ -143,3 +144,29 @@ func _write(path: String, content: String) -> void:
 	assert(file != null)
 	file.store_string(content)
 	file.close()
+
+
+func _test_interrupted_first_write_ownership() -> void:
+	var folder := "user://multislot_pending_%d" % Time.get_ticks_usec()
+	var store := ProgressSaveStore.new(folder)
+	var category := PlaythroughCategory.ADVENTURE
+	var run := GameSession.create_adventure(null, 52)
+	var snapshot := run.progress_snapshot()
+	store.prepare_metadata(snapshot, run, 1)
+	snapshot.save_order = int(Time.get_unix_time_from_system() * 1000) + 3600000
+	assert(DirAccess.make_dir_recursive_absolute(folder) == OK)
+	var temporary := store.slot_path(category, 1, ProgressSaveStore.TEMP_FILE)
+	_write(temporary, ProgressSaveStore.serialize_checked(snapshot))
+	var token := store.slot_token(category, 1)
+	assert(not token.is_empty())
+	assert(not store.save_game(run, {}, 2), "Interrupted first write already owns the expedition ID")
+	assert(store.slot_token(category, 1) == token and not store.slot_occupied(category, 2))
+	var neighbor := GameSession.create_adventure(null, 52)
+	assert(store.save_game(neighbor, {}, 2))
+	var restored := store.load_game({}, category, 1)
+	assert(restored != null and restored.expedition.expedition_id == run.expedition.expedition_id)
+	assert(not FileAccess.file_exists(temporary))
+	assert(store.latest_slot_id({}, category) == 2)
+	assert(store.save_game(restored, {}), store.last_error)
+	assert(store.latest_slot_id({}, category) == 1)
+	assert(not store.save_game(run, {}, 3))

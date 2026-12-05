@@ -55,6 +55,15 @@ class RunnerTests(unittest.TestCase):
         self.assertTrue(discovered <= configured, sorted(discovered - configured))
         self.assertTrue(configured <= {item.name for item in run_tests.discover(root, "")})
 
+    def test_saves_manifest_includes_all_save_and_expedition_tests(self):
+        root = Path(__file__).resolve().parents[2]
+        configured = run_tests.regression_tests(root, "saves")
+        discovered = {item.name for item in run_tests.discover(root, "")}
+        required = {name for name in discovered if name.startswith((
+            "test_stage5_", "test_progress_", "test_expedition_", "test_playthrough_"))}
+        self.assertTrue(required <= configured, sorted(required - configured))
+        self.assertTrue(configured <= discovered, sorted(configured - discovered))
+
     def test_user_data_is_isolated(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

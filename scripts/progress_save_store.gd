@@ -57,7 +57,8 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 		return false
 	if category == PlaythroughCategory.ADVENTURE:
 		for other_slot in range(FIRST_SLOT, slot_limit(category) + 1):
-			for filename in [SAVE_FILE, BACKUP_FILE]:
+			var candidates := [SAVE_FILE, BACKUP_FILE] if other_slot == slot_id else [SAVE_FILE, BACKUP_FILE, TEMP_FILE]
+			for filename in candidates:
 				var existing := _read_snapshot(slot_path(category, other_slot, filename))
 				if not _snapshot_matches_slot(existing, category, other_slot):
 					continue
@@ -468,7 +469,7 @@ func _order(snapshot: Dictionary, path: String) -> int:
 func _next_save_order(category: String) -> int:
 	var order := int(Time.get_unix_time_from_system() * 1000)
 	for slot_id in range(FIRST_SLOT, slot_limit(category) + 1):
-		for filename in [SAVE_FILE, BACKUP_FILE]:
+		for filename in [SAVE_FILE, BACKUP_FILE, TEMP_FILE]:
 			var path := slot_path(category, slot_id, filename)
 			var snapshot := _read_snapshot(path)
 			if _snapshot_matches_slot(snapshot, category, slot_id):

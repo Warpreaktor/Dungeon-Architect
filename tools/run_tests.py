@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=60.0, help="Timeout per test in seconds")
     parser.add_argument("--filter", default="", help="Part of test filename")
     parser.add_argument("--list", action="store_true", help="List selected tests without running them")
-    parser.add_argument("--suite", choices=("all", "group", "durability", "generation"), default="all",
+    parser.add_argument("--suite", choices=("all", "group", "durability", "generation", "saves"), default="all",
                         help="Select all tests or a regression suite")
     parser.add_argument("--check-order", action="store_true", help="Run again in reverse order")
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1],

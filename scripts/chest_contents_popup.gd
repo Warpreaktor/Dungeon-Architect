@@ -291,6 +291,7 @@ func configure(entity_id: String, contents: Array[String], gold_amount: int = 5,
 	_source = source.duplicate(true)
 	if _source.is_empty():
 		_source = {"type": "monster" if is_monster else "chest", "properties": {}}
+	%RewardTitle.visible = is_monster
 	_reward_level.visible = is_monster
 	_reward_level_dropdown.visible = not is_monster
 	var level_index := DungeonMap.loot_level(_source) - 1
@@ -413,6 +414,7 @@ func _on_item_toggled(_pressed: bool, item_id: String) -> void:
 
 
 func _refresh_enabled(_pressed: bool = false) -> void:
+	_reward_level.disabled = not _random_check.button_pressed
 	for item_id in _item_checks:
 		var check: CheckBox = _item_checks[item_id]
 		(_item_amounts[item_id] as SpinBox).editable = check.button_pressed

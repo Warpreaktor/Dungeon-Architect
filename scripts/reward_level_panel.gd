@@ -9,6 +9,12 @@ const PANEL_TEXTURE: Texture2D = preload("res://assets/ui/reward_level/panel.png
 const STAR_TEXTURE: Texture2D = preload("res://assets/ui/reward_level/star.png")
 const SLOT_CENTERS := [0.269, 0.5, 0.731]
 const STAR_SCALE := 0.61
+const DISABLED_MODULATE := Color(0.42, 0.42, 0.42, 1.0)
+
+var disabled: bool = false:
+	set(value):
+		disabled = value
+		_update_interaction()
 
 var _selected_level: int = 1
 var _hover_level: int = 0
@@ -18,11 +24,17 @@ var _touch_level: int = 0
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_PASS
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_update_interaction()
 	focus_mode = Control.FOCUS_NONE
 	mouse_exited.connect(_mouse_exited)
 	visibility_changed.connect(_reset_preview)
+
+
+func _update_interaction() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if disabled else Control.MOUSE_FILTER_PASS
+	mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
+	self_modulate = DISABLED_MODULATE if disabled else Color.WHITE
+	_reset_preview()
 
 
 func _get_minimum_size() -> Vector2:
@@ -40,6 +52,8 @@ func get_selected_id() -> int:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if disabled:
+		return
 	if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
 		var hovered := _level_at(event.position)
 		if hovered != _hover_level:
@@ -138,6 +152,8 @@ func _level_at(point: Vector2) -> int:
 
 
 func _set_level(level: int) -> void:
+	if disabled:
+		return
 	var normalized := clampi(level, 1, SLOT_COUNT)
 	if normalized == _selected_level:
 		return

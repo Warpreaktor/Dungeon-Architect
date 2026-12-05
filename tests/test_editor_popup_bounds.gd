@@ -33,8 +33,9 @@ func _run() -> void:
 		assert(button.position.x + button.size.x <= slots.size.x + 1.0)
 	assert(loot_scroll.is_ancestor_of(monster_popup._monster_party))
 	assert(not monster_popup._loot_preview.visible)
-	var fields: VBoxContainer = monster_popup._reward_level.get_parent()
-	var gap: float = monster_popup._hidden_check.position.y - monster_popup._reward_level.position.y - monster_popup._reward_level.size.y
+	var group: VBoxContainer = monster_popup.get_node("%RewardGroup")
+	var fields: VBoxContainer = group.get_parent()
+	var gap: float = monster_popup._hidden_check.position.y - group.position.y - group.size.y
 	assert(is_equal_approx(gap, float(fields.get_theme_constant("separation"))))
 	assert(loot_scroll.is_ancestor_of(monster_popup._rows))
 	assert(loot_scroll.get_v_scroll_bar().max_value > loot_scroll.get_v_scroll_bar().page)
@@ -132,9 +133,9 @@ func _check_monster_loot_controls(popup: ChestContentsPopup) -> void:
 	amount.get_line_edit().text = "3"
 	amount.apply()
 	popup._random_check.button_pressed = false
-	assert(not popup._loot_preview.visible and check.button_pressed and amount.editable)
+	assert(not popup._loot_preview.visible and check.button_pressed and amount.editable and popup._reward_level.disabled)
 	popup._random_check.button_pressed = true
-	assert(not popup._loot_preview.visible and amount.value == 3)
+	assert(not popup._loot_preview.visible and amount.value == 3 and not popup._reward_level.disabled)
 	popup.get_node("%SaveButton").pressed.emit()
 	assert(saved == [{"contents": ["key_red"], "random": true, "quantities": {"key_red": 3}, "level": 3}])
 	var reward: Dictionary = saved[0]

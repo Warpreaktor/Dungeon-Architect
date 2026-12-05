@@ -77,13 +77,31 @@ theme_override_constants/separation = 6
 [node name="PartySeparator" type="HSeparator" parent="ContentMargin/Content/LootScroll/Fields/MonsterParty"]
 layout_mode = 2
 
-[node name="RandomCheck" type="CheckBox" parent="ContentMargin/Content/LootScroll/Fields"]
+[node name="RewardGroup" type="VBoxContainer" parent="ContentMargin/Content/LootScroll/Fields"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 4
+
+[node name="RewardTitle" type="Label" parent="ContentMargin/Content/LootScroll/Fields/RewardGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Награда"
+
+[node name="RewardControls" type="HFlowContainer" parent="ContentMargin/Content/LootScroll/Fields/RewardGroup"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 4
+
+[node name="RandomCheck" type="CheckBox" parent="ContentMargin/Content/LootScroll/Fields/RewardGroup/RewardControls"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
 text = "Случайно"
 icon = ExtResource("2_dice")
 
-[node name="RewardLevel" type="Control" parent="ContentMargin/Content/LootScroll/Fields"]
+[node name="RewardLevel" type="Control" parent="ContentMargin/Content/LootScroll/Fields/RewardGroup/RewardControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 68)
 layout_mode = 2

@@ -3674,7 +3674,6 @@ func _save_progress() -> void:
 func _leave_from_game_system_menu() -> void:
 	if _is_adventure_game() and not game_session._adventure_safe_boundary():
 		return
-	_game_system_menu.dismiss()
 	_stop_play_mode()
 
 
@@ -3871,6 +3870,12 @@ func _stop_play_mode(return_to_menu: bool = true) -> void:
 	if _is_adventure_game() and not game_session._adventure_safe_boundary():
 		return
 	var adventure_session: GameSession = game_session if _is_adventure_game() else null
+	if adventure_session != null and adventure_session.save_slot_id() > 0:
+		var saved := _progress_save_store.finalize_adventure(adventure_session) if adventure_session.expedition.stage == ExpeditionState.RESULT else _progress_save_store.save_game(adventure_session, {})
+		if not saved:
+			_game_system_menu.show_save_error(_progress_save_store.last_error)
+			_game_notice.show_message(_progress_save_store.last_error)
+			return
 	_trap_playback_active = false
 	_clear_held_movement()
 	_pending_next_map = null
@@ -4326,6 +4331,8 @@ func _show_defeat_view(casualties: Array[HeroState]) -> void:
 	if standalone_game:
 		_victory_view.set_exit_text("В меню")
 	if game_session.is_party_defeated():
+		if _is_adventure_game() and game_session.save_slot_id() > 0 and not _progress_save_store.finalize_adventure(game_session):
+			_game_notice.show_message(_progress_save_store.last_error)
 		_victory_view.show_game_over(game_session.steps, casualties)
 	else:
 		_victory_view.retry_requested.connect(_continue_after_defeat)

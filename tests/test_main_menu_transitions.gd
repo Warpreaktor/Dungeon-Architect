@@ -71,13 +71,20 @@ func _run() -> void:
 	assert(menu._transitioning and menu._mode_actions.visible)
 	await create_timer(MainMenu.SCREEN_FADE_SECONDS * 0.45).timeout
 	assert(menu._mode_actions.visible and menu._curtain.color.a > 0.0 and menu._curtain.color.a < 1.0)
-	while not menu._library.visible:
+	while not menu._slots.visible:
 		await process_frame
 	assert(menu._transitioning and menu._curtain.color.a > 0.95)
+	await menu.transition_finished
+	menu._slots._primary.pressed.emit()
+	while not menu._library.visible:
+		await process_frame
 	assert(menu._library_mode == MainMenu.LIBRARY_CAMPAIGNS)
 	await menu.transition_finished
 	assert(not menu._curtain.visible and not menu._logo.visible)
 	back.pressed.emit()
+	await menu.transition_finished
+	assert(menu._slots.visible)
+	menu._slots._back.pressed.emit()
 	await menu.transition_finished
 	assert(menu._mode_actions.visible and menu._logo.visible)
 	mode_back.pressed.emit()
@@ -86,10 +93,14 @@ func _run() -> void:
 	adventure.pressed.emit()
 	await menu.transition_finished
 	assert(menu._mode_actions.visible and menu._selected_category == PlaythroughCategory.ADVENTURE)
-	assert(menu._continue_game_button.disabled and menu._load_game_button.disabled and new_game.disabled)
+	assert(menu._continue_game_button.disabled and menu._load_game_button.disabled and not new_game.disabled)
 	new_game.pressed.emit()
 	exit.pressed.emit()
-	assert(exits.is_empty() and not menu._library.visible and not menu._transitioning)
+	assert(exits.is_empty() and not menu._library.visible and menu._transitioning)
+	await menu.transition_finished
+	assert(menu._slots.visible)
+	menu._slots._back.pressed.emit()
+	await menu.transition_finished
 	mode_back.pressed.emit()
 	await menu.transition_finished
 	assert(menu._play_actions.visible)

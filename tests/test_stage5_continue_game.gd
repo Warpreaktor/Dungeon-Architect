@@ -48,6 +48,9 @@ func _run() -> void:
 	assert(menu._mode_actions.visible and menu._continue_game_button.disabled)
 	menu._new_game_button.pressed.emit()
 	await _wait_transition(menu)
+	assert(menu._slots.visible)
+	menu._slots._primary.pressed.emit()
+	await _wait_transition(menu)
 	assert(menu._library.visible and not menu._play_actions.visible)
 	assert(menu._library_mode == MainMenu.LIBRARY_CAMPAIGNS)
 	assert(menu._library_entries.size() == 1 + OfficialCampaignLibrary.load_definitions().size())
@@ -68,9 +71,14 @@ func _run() -> void:
 			assert(menu._hero_selection.selected_party() == ["volcha"])
 			assert(not menu._hero_selection._start_button.disabled)
 			var launched: Array = []
-			menu.game_requested.connect(func(_map: DungeonMap, ids: Array[String], _campaign: CampaignDefinition) -> void: launched.append(ids))
+			menu.continue_game_requested.connect(func(game: GameSession) -> void:
+				var ids: Array[String] = []
+				for member in game.party_members():
+					ids.append(member.definition.hero_id)
+				launched.append(ids))
 			menu._hero_selection._confirm_party()
 			assert(launched == [["volcha"]])
+			assert(store.delete_slot(PlaythroughCategory.CAMPAIGN, 1, store.slot_token(PlaythroughCategory.CAMPAIGN, 1)))
 			menu._hero_selection.back_requested.emit()
 			break
 	menu._select_library_index(0)
@@ -127,7 +135,11 @@ func _run() -> void:
 	assert(new_game != resumed[0] and new_game.steps == 0)
 	assert(store.load_game(maps).steps == 19)
 	menu._load_game_button.pressed.emit()
+	await _wait_transition(menu)
+	menu._slots._primary.pressed.emit()
 	assert(resumed.size() == 2 and resumed[1].steps == 19)
+	menu._slots._back.pressed.emit()
+	await _wait_transition(menu)
 	(menu.get_node("%ModeBackButton") as Button).pressed.emit()
 	await _wait_transition(menu)
 	(menu.get_node("%AdventureButton") as Button).pressed.emit()

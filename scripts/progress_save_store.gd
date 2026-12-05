@@ -5,6 +5,7 @@ const DEFAULT_DIRECTORY := "user://saves"
 const SAVE_FILE := "progress.json"
 const BACKUP_FILE := "progress.json.bak"
 const TEMP_FILE := "progress.json.tmp"
+const RESULTS_DIRECTORY := "results"
 const PROFILE_PATH := "res://data/playthrough_saves.tres"
 const FIRST_SLOT := 1
 const MAX_SAVE_ORDER := 9007199254740991
@@ -21,7 +22,7 @@ func _init(save_directory: String = DEFAULT_DIRECTORY, campaign_directory: Strin
 	profile = save_profile if save_profile != null else load(PROFILE_PATH) as PlaythroughSaveProfile
 
 
-func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0) -> bool:
+func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, replacement_token: String = "") -> bool:
 	last_error = ""
 	if session == null:
 		last_error = "Нет активного прохождения."
@@ -33,13 +34,17 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0) -
 	if not _valid_slot(category, slot_id) or session.is_editor_test or (bound_slot > 0 and bound_slot != slot_id):
 		last_error = "Недопустимый слот прохождения."
 		return false
-	if category == PlaythroughCategory.ADVENTURE and (session.expedition == null or session.expedition.stage == ExpeditionState.RESULT):
+	if category == PlaythroughCategory.ADVENTURE and (session.expedition == null or session.expedition.stage == ExpeditionState.RESULT or has_adventure_result(session.expedition.expedition_id)):
 		last_error = "Экспедицию нельзя сохранить для продолжения."
 		return false
 	var save_path := slot_path(category, slot_id)
 	var backup_path := slot_path(category, slot_id, BACKUP_FILE)
 	var temp_path := slot_path(category, slot_id, TEMP_FILE)
-	if bound_slot == 0 and slot_occupied(category, slot_id):
+	var replacing := not replacement_token.is_empty()
+	if replacing and (bound_slot != 0 or replacement_token != slot_token(category, slot_id)):
+		last_error = "Содержимое слота изменилось."
+		return false
+	if bound_slot == 0 and slot_occupied(category, slot_id) and not replacing:
 		last_error = "Слот уже занят."
 		return false
 	if category == PlaythroughCategory.ADVENTURE:
@@ -52,7 +57,7 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0) -
 				if not existing_expedition is Dictionary:
 					continue
 				var existing_id: String = str(existing_expedition.get("expedition_id", ""))
-				if (other_slot != slot_id and existing_id == session.expedition.expedition_id) or (other_slot == slot_id and (existing_id != session.expedition.expedition_id or existing_expedition.get("stage") == ExpeditionState.RESULT)):
+				if (other_slot != slot_id and existing_id == session.expedition.expedition_id) or (other_slot == slot_id and not replacing and (existing_id != session.expedition.expedition_id or existing_expedition.get("stage") == ExpeditionState.RESULT)):
 					last_error = "Экспедиция принадлежит другому сохранению."
 					return false
 	var campaigns: Dictionary = _load_campaigns(maps_by_id) if category == PlaythroughCategory.CAMPAIGN else {}
@@ -74,10 +79,10 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0) -
 	var backup_exists: bool = FileAccess.file_exists(backup_path)
 	var save_valid: bool = save_exists and _read_session(save_path, maps_by_id, category, slot_id) != null
 	var backup_valid: bool = backup_exists and _read_session(backup_path, maps_by_id, category, slot_id) != null
-	if (save_exists and not save_valid and _is_incompatible_save(save_path, maps_by_id, category, slot_id)) or (backup_exists and not backup_valid and _is_incompatible_save(backup_path, maps_by_id, category, slot_id)):
+	if not replacing and ((save_exists and not save_valid and _is_incompatible_save(save_path, maps_by_id, category, slot_id)) or (backup_exists and not backup_valid and _is_incompatible_save(backup_path, maps_by_id, category, slot_id))):
 		last_error = "Существующее сохранение несовместимо; перезапись отменена."
 		return false
-	if (save_exists or backup_exists) and not save_valid and not backup_valid:
+	if not replacing and (save_exists or backup_exists) and not save_valid and not backup_valid:
 		last_error = "Существующее сохранение повреждено или несовместимо; перезапись отменена."
 		return false
 	if not DirAccess.dir_exists_absolute(directory):
@@ -100,6 +105,19 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0) -
 	if _read_text(temp_path) != serialized or _read_session(temp_path, maps_by_id, category, slot_id) == null:
 		last_error = "Проверка записанного файла не пройдена."
 		return false
+
+	if replacing:
+		if backup_exists:
+			var cleanup_error := DirAccess.rename_absolute(backup_path, save_path) if backup_valid and not save_valid else DirAccess.remove_absolute(backup_path)
+			if cleanup_error != OK:
+				last_error = "Не удалось подготовить перезапись: %s" % error_string(cleanup_error)
+				return false
+		var replace_error := DirAccess.rename_absolute(temp_path, save_path)
+		if replace_error != OK:
+			last_error = "Не удалось заменить сохранение: %s" % error_string(replace_error)
+			return false
+		session._save_slot_id = slot_id
+		return true
 
 	if save_valid:
 		if backup_exists:
@@ -150,10 +168,149 @@ func slot_path(category: String, slot_id: int, filename: String = SAVE_FILE) -> 
 func slot_occupied(category: String, slot_id: int) -> bool:
 	if not _valid_slot(category, slot_id):
 		return false
+	if category == PlaythroughCategory.ADVENTURE:
+		_cleanup_finished_slot(slot_id)
 	for filename in [SAVE_FILE, BACKUP_FILE, TEMP_FILE]:
 		if FileAccess.file_exists(slot_path(category, slot_id, filename)):
 			return true
 	return false
+
+
+func adventure_result_path(expedition_id: String) -> String:
+	if not PlaythroughIdentity.is_valid(expedition_id, "expedition_"):
+		return ""
+	return directory.path_join(RESULTS_DIRECTORY).path_join(expedition_id + ".json")
+
+
+func has_adventure_result(expedition_id: String) -> bool:
+	var path := adventure_result_path(expedition_id)
+	if path.is_empty():
+		return false
+	var record := _read_snapshot(path)
+	return record.get("expedition_id") == expedition_id and record.get("stage") == ExpeditionState.RESULT and record.get("history") is Array and record.get("completed_count") == record.history.size()
+
+
+func _expedition_id_at(path: String, slot_id: int) -> String:
+	var snapshot := _read_snapshot(path)
+	if not _snapshot_matches_slot(snapshot, PlaythroughCategory.ADVENTURE, slot_id):
+		return ""
+	var state: Variant = snapshot.get("expedition")
+	return str(state.get("expedition_id", "")) if state is Dictionary else ""
+
+
+func _cleanup_finished_slot(slot_id: int) -> bool:
+	var finished := false
+	for filename in [SAVE_FILE, BACKUP_FILE, TEMP_FILE]:
+		var id := _expedition_id_at(slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename), slot_id)
+		if id.is_empty():
+			continue
+		if not has_adventure_result(id):
+			return false
+		finished = true
+	if not finished:
+		return false
+	for filename in [TEMP_FILE, BACKUP_FILE, SAVE_FILE]:
+		var path := slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename)
+		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
+			return false
+	return true
+
+
+func finalize_adventure(session: GameSession) -> bool:
+	last_error = ""
+	if session == null or session.playthrough_category() != PlaythroughCategory.ADVENTURE or session.expedition == null or session.expedition.stage != ExpeditionState.RESULT or not session.is_party_defeated() or not _valid_slot(PlaythroughCategory.ADVENTURE, session.save_slot_id()):
+		last_error = "Нет завершённой экспедиции."
+		return false
+	var state := session.expedition
+	var slot_id := session.save_slot_id()
+	var result_path := adventure_result_path(state.expedition_id)
+	if result_path.is_empty():
+		last_error = "Недопустимый ID экспедиции."
+		return false
+	if not has_adventure_result(state.expedition_id):
+		var found := false
+		for filename in [SAVE_FILE, BACKUP_FILE]:
+			var id := _expedition_id_at(slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename), slot_id)
+			if not id.is_empty() and id != state.expedition_id:
+				last_error = "Слот принадлежит другому прохождению."
+				return false
+			found = found or id == state.expedition_id
+		if not found or session.progress_snapshot().is_empty():
+			last_error = "Не удалось подтвердить завершённую экспедицию."
+			return false
+		var record := {"expedition_id": state.expedition_id, "stage": ExpeditionState.RESULT,
+			"seed": str(state.random.seed), "completed_count": state.completed_count, "history": state.history,
+			"ended_at": int(Time.get_unix_time_from_system()), "gold": session.gold, "steps": session.steps,
+			"selected_difficulty_id": state.selected_difficulty_id}
+		var error := DirAccess.make_dir_recursive_absolute(result_path.get_base_dir())
+		if error != OK:
+			last_error = "Не удалось создать папку результатов."
+			return false
+		var temporary := result_path + ".tmp"
+		var writer := FileAccess.open(temporary, FileAccess.WRITE)
+		if writer == null:
+			last_error = "Не удалось записать результат экспедиции."
+			return false
+		var serialized := JSON.stringify(record, "\t", true, true)
+		writer.store_string(serialized)
+		writer.flush()
+		error = writer.get_error()
+		writer = null
+		if error != OK or _read_text(temporary) != serialized or DirAccess.rename_absolute(temporary, result_path) != OK or not has_adventure_result(state.expedition_id):
+			last_error = "Не удалось подтвердить запись результата экспедиции."
+			return false
+	_cleanup_finished_slot(slot_id)
+	return true
+
+
+func slot_token(category: String, slot_id: int) -> String:
+	if not slot_occupied(category, slot_id):
+		return ""
+	var parts: PackedStringArray = []
+	for filename in [SAVE_FILE, BACKUP_FILE, TEMP_FILE]:
+		var path := slot_path(category, slot_id, filename)
+		parts.append(FileAccess.get_sha256(path) if FileAccess.file_exists(path) else "-")
+	return ":".join(parts).sha256_text()
+
+
+func delete_slot(category: String, slot_id: int, expected_token: String) -> bool:
+	last_error = ""
+	if expected_token.is_empty() or expected_token != slot_token(category, slot_id):
+		last_error = "Содержимое слота изменилось."
+		return false
+	for filename in [TEMP_FILE, BACKUP_FILE, SAVE_FILE]:
+		var path := slot_path(category, slot_id, filename)
+		if FileAccess.file_exists(path):
+			var error := DirAccess.remove_absolute(path)
+			if error != OK:
+				last_error = "Не удалось удалить сохранение: %s" % error_string(error)
+				return false
+	return true
+
+
+func list_slots(maps_by_id: Dictionary, category: String) -> Array[Dictionary]:
+	var slots: Array[Dictionary] = []
+	for slot_id in range(FIRST_SLOT, slot_limit(category) + 1):
+		var token := slot_token(category, slot_id)
+		var info := {"slot_id": slot_id, "token": token, "available": false}
+		var entry := _slot_entry(maps_by_id, category, slot_id)
+		if not entry.is_empty():
+			var session: GameSession = entry.session
+			var names: PackedStringArray = []
+			var hero_ids: Array[String] = []
+			for member in session.party_members():
+				if member.health > 0:
+					names.append(member.definition.display_name)
+					hero_ids.append(member.definition.hero_id)
+			var location := session.map_data
+			if location == null and session.expedition != null:
+				location = session.expedition.selected_map()
+			info.merge({"available": true, "order": entry.order, "heroes": names, "hero_ids": hero_ids,
+				"map_name": location.display_name if location != null else "",
+				"stage": session.expedition.stage if session.expedition != null else "",
+				"raid": session.expedition.next_raid_number if session.expedition != null else 0}, true)
+		slots.append(info)
+	return slots
 
 
 func first_free_slot(category: String) -> int:
@@ -197,7 +354,7 @@ func _slot_entry(maps_by_id: Dictionary, category: String, slot_id: int) -> Dict
 		var session := _restore_snapshot(snapshot, maps_by_id, category, slot_id)
 		if session == null:
 			continue
-		if category == PlaythroughCategory.ADVENTURE and session.expedition.stage == ExpeditionState.RESULT:
+		if category == PlaythroughCategory.ADVENTURE and (session.expedition.stage == ExpeditionState.RESULT or has_adventure_result(session.expedition.expedition_id)):
 			return {}
 		return {"session": session, "slot_id": slot_id, "order": _order(snapshot, path)}
 	return {}

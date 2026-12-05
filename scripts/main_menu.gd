@@ -101,6 +101,14 @@ var _entry_selected_style := StyleBoxFlat.new()
 var _entry_focus_style := StyleBoxFlat.new()
 var _audio_dialog: AcceptDialog
 var _transitioning := false
+var _slots: PlaythroughSlots
+var _slot_creating := false
+var _pending_slot: int = 0
+var _pending_slot_token: String = ""
+var _adventure_stage: MarginContainer
+var _adventure_stage_title: Label
+var _adventure_stage_back: Button
+var _adventure_stage_session: GameSession
 
 
 func _ready() -> void:
@@ -123,6 +131,7 @@ func _ready() -> void:
 	_hero_selection.party_chosen.connect(_launch_selected_party)
 	_hero_selection.back_requested.connect(_return_to_library)
 	_hero_selection.visibility_changed.connect(_update_selection_screen)
+	_build_slot_screens()
 	_setup_card_styles()
 	_configure_library_widgets()
 	_update_selection_screen()
@@ -256,7 +265,10 @@ func _animate_library_back() -> void:
 	if _transitioning or not _library.visible:
 		return
 	if _library_mode == LIBRARY_CAMPAIGNS:
-		await _fade_page(_open_mode_menu.bind(PlaythroughCategory.CAMPAIGN))
+		if _pending_slot > 0:
+			await _fade_page(_open_slots.bind(true))
+		else:
+			await _fade_page(_open_mode_menu.bind(PlaythroughCategory.CAMPAIGN))
 	else:
 		await _fade_page(_open_play_menu)
 
@@ -292,7 +304,7 @@ func _open_audio_settings() -> void:
 
 
 func _update_selection_screen() -> void:
-	$SafeArea.visible = not _hero_selection.visible
+	$SafeArea.visible = not _hero_selection.visible and not _slots.visible and not _adventure_stage.visible
 	_apply_menu_chrome()
 	_refresh_background_state()
 
@@ -542,6 +554,11 @@ func _open_mode_menu(category: String) -> void:
 	if not PlaythroughCategory.is_persistent(category):
 		return
 	_selected_category = category
+	_slots.hide()
+	_adventure_stage.hide()
+	_adventure_stage_session = null
+	_pending_slot = 0
+	_pending_slot_token = ""
 	_home.hide()
 	_play_actions.hide()
 	_library.hide()
@@ -549,6 +566,7 @@ func _open_mode_menu(category: String) -> void:
 	_home_error.hide()
 	_mode_title.text = "Кампания" if category == PlaythroughCategory.CAMPAIGN else "Случайное приключение"
 	_mode_actions.show()
+	_update_selection_screen()
 	_refresh_continue_action()
 	_apply_menu_chrome()
 	_refresh_background_state()
@@ -575,23 +593,137 @@ func _back_to_home() -> void:
 
 func _refresh_continue_action() -> void:
 	_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory) if _selected_category == PlaythroughCategory.CAMPAIGN else {}
-	var available: bool = _selected_category == PlaythroughCategory.CAMPAIGN and _save_store.has_valid_save(_maps_by_id, _selected_category)
+	var available: bool = _save_store.has_valid_save(_maps_by_id, _selected_category)
 	_continue_game_button.disabled = not available
-	_load_game_button.disabled = not available
-	_new_game_button.disabled = _selected_category != PlaythroughCategory.CAMPAIGN
+	_load_game_button.disabled = not available and not _has_occupied_slots()
+	_new_game_button.disabled = not _save_store.supports_category(_selected_category)
+
+
+func _has_occupied_slots() -> bool:
+	for slot_id in range(1, _save_store.slot_limit(_selected_category) + 1):
+		if _save_store.slot_occupied(_selected_category, slot_id):
+			return true
+	return false
+
+
+func _build_slot_screens() -> void:
+	_slots = PlaythroughSlots.new()
+	_slots.name = "PlaythroughSlots"
+	_slots.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_slots.hide()
+	add_child(_slots)
+	move_child(_slots, _curtain.get_index())
+	_slots.slot_chosen.connect(_slot_chosen)
+	_slots.slot_deleted.connect(_slot_deleted)
+	_slots.back_requested.connect(_slot_back)
+	_adventure_stage = MarginContainer.new()
+	_adventure_stage.name = "AdventureStage"
+	_adventure_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_adventure_stage.hide()
+	add_child(_adventure_stage)
+	move_child(_adventure_stage, _curtain.get_index())
+	var center := CenterContainer.new()
+	_adventure_stage.add_child(center)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+	var content := VBoxContainer.new()
+	panel.add_child(content)
+	_adventure_stage_title = Label.new()
+	_adventure_stage_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(_adventure_stage_title)
+	var back := Button.new()
+	back.text = "Назад"
+	back.custom_minimum_size.y = 48
+	back.pressed.connect(func() -> void: _open_mode_menu(PlaythroughCategory.ADVENTURE))
+	content.add_child(back)
+	_adventure_stage_back = back
 
 
 func _new_game() -> void:
 	if _transitioning or not _mode_actions.visible or _new_game_button.disabled:
 		return
-	if _selected_category == PlaythroughCategory.CAMPAIGN:
-		await _animate_library(LIBRARY_CAMPAIGNS)
+	await _fade_page(_open_slots.bind(true))
 
 
 func _load_saved_game() -> void:
-	if _load_game_button.disabled:
+	if _transitioning or not _mode_actions.visible or _load_game_button.disabled:
 		return
-	_continue_saved_game()
+	await _fade_page(_open_slots.bind(false))
+
+
+func _open_slots(creating: bool) -> void:
+	_slot_creating = creating
+	_pending_slot = 0
+	_pending_slot_token = ""
+	_mode_actions.hide()
+	_library.hide()
+	_hero_selection.hide()
+	_adventure_stage.hide()
+	_slots.show()
+	_update_selection_screen()
+	_refresh_slots()
+
+
+func _refresh_slots() -> void:
+	_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory) if _selected_category == PlaythroughCategory.CAMPAIGN else {}
+	_slots.configure(_selected_category, _slot_creating, _save_store.list_slots(_maps_by_id, _selected_category))
+
+
+func _slot_back() -> void:
+	if not _transitioning:
+		await _fade_page(_open_mode_menu.bind(_selected_category))
+
+
+func _slot_deleted(slot_id: int, token: String) -> void:
+	if _transitioning or not _slots.visible:
+		return
+	var deleted := _save_store.delete_slot(_selected_category, slot_id, token)
+	_refresh_slots()
+	if not deleted:
+		_slots.show_error(_save_store.last_error)
+
+
+func _slot_chosen(slot_id: int, token: String) -> void:
+	if _transitioning or not _slots.visible:
+		return
+	if not _slot_creating:
+		_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory) if _selected_category == PlaythroughCategory.CAMPAIGN else {}
+		var session := _save_store.load_game(_maps_by_id, _selected_category, slot_id)
+		if session == null:
+			_refresh_slots()
+			_slots.show_error(_save_store.last_error)
+			return
+		_resume_session(session)
+		return
+	if token != _save_store.slot_token(_selected_category, slot_id):
+		_refresh_slots()
+		_slots.show_error("Содержимое слота изменилось.")
+		return
+	if _selected_category == PlaythroughCategory.ADVENTURE:
+		var session := GameSession.create_adventure()
+		if session == null or not _save_store.save_game(session, {}, slot_id, token):
+			_slots.show_error(_save_store.last_error if session != null else "Не удалось создать экспедицию.")
+			return
+		_resume_session(session)
+	else:
+		_pending_slot = slot_id
+		_pending_slot_token = token
+		_slots.hide()
+		_safe_area.show()
+		await _fade_page(_open_library.bind(LIBRARY_CAMPAIGNS))
+
+
+func _resume_session(session: GameSession) -> void:
+	if session.playthrough_category() == PlaythroughCategory.ADVENTURE and not session.can_open_game_screen():
+		_adventure_stage_session = session
+		_mode_actions.hide()
+		_slots.hide()
+		_adventure_stage.show()
+		_adventure_stage_title.text = "%s\nПоход %d · Золото: %d" % [PlaythroughSlots.stage_name(session.expedition.stage), session.expedition.next_raid_number, session.gold]
+		_update_selection_screen()
+		_adventure_stage_back.grab_focus()
+	else:
+		continue_game_requested.emit(session)
 
 
 func _continue_saved_game() -> void:
@@ -607,7 +739,7 @@ func _continue_saved_game() -> void:
 		_resize_layout()
 		_focus_mode_action()
 		return
-	continue_game_requested.emit(session)
+	_resume_session(session)
 
 
 func _load_saved_maps() -> void:
@@ -882,7 +1014,19 @@ func _launch_selected_party(hero_ids: Array[String]) -> void:
 	if not mechanism_error.is_empty():
 		_show_changed_selection(mechanism_error)
 		return
-	game_requested.emit(starting_map, hero_ids.duplicate(), campaign)
+	if _pending_slot > 0:
+		var session := GameSession.start_for_party(starting_map, hero_ids)
+		if session == null or not session.set_campaign(campaign):
+			_show_changed_selection("Не удалось создать прохождение.")
+			return
+		if not _save_store.save_game(session, _maps_by_id, _pending_slot, _pending_slot_token):
+			_show_changed_selection(_save_store.last_error)
+			return
+		_pending_slot = 0
+		_pending_slot_token = ""
+		continue_game_requested.emit(session)
+	else:
+		game_requested.emit(starting_map, hero_ids.duplicate(), campaign)
 
 
 func _show_changed_selection(message: String) -> void:

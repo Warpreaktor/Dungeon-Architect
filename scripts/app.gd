@@ -50,14 +50,20 @@ func _open_game(data: DungeonMap, hero_ids: Array[String], campaign: CampaignDef
 
 
 func _open_resumed_game(session: GameSession) -> void:
-	if session == null or session.playthrough_category() != PlaythroughCategory.CAMPAIGN:
+	if session == null or not session.can_open_game_screen():
 		return
 	var game := EDITOR_SCENE.instantiate() as Control
 	if not game.call("configure_for_resume", session):
 		game.free()
 		return
 	game.connect("menu_requested", _open_menu)
+	if session.playthrough_category() == PlaythroughCategory.ADVENTURE:
+		game.connect("adventure_left", _return_from_adventure)
 	_show_screen(game)
+
+
+func _return_from_adventure(_session: GameSession) -> void:
+	_open_menu()
 
 
 func _quit_application() -> void:

@@ -64,7 +64,8 @@ func _test_creation_and_editing() -> void:
 	assert(loaded.map_ids == ["da510_second", "da510_third"])
 	assert(another_reader.campaign_for_map("da510_second", maps).campaign_id == first_id)
 	assert(another_reader.campaign_for_map("da510_first", maps) == null)
-	assert(loaded.to_dict() == JSON.parse_string(JSON.stringify(loaded.to_dict())))
+	var roundtrip := CampaignDefinition.from_dict(JSON.parse_string(JSON.stringify(loaded.to_dict())))
+	assert(roundtrip != null and roundtrip.to_dict() == loaded.to_dict())
 	for map_id in maps:
 		assert(JSON.stringify(maps[map_id].to_dict()) == source[map_id])
 

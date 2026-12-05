@@ -62,7 +62,7 @@ func _run() -> void:
 	assert(not library.detach_map(adventure.campaign_id, "second", maps))
 	assert(not library.detach_map(adventure.campaign_id, "first", maps))
 	var session: GameSession = GameSession.start_for(first)
-	assert(session != null and session.set_campaign(adventure))
+	assert(session != null and session.set_campaign(library.load_campaign(adventure.campaign_id, maps)))
 	for destination in [second, third, first]:
 		assert(session.move_by(1, 0))
 		assert(session.move_by(0, 1))

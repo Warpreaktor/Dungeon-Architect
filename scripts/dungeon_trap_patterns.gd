@@ -148,7 +148,7 @@ func _proposal(pattern: DungeonTrapPattern, cells: Array[Vector2i], target_id: S
 	return {"pattern_id": pattern.pattern_id, "cells": cells, "target_id": target_id, "weight": _parameters.pattern_weight(pattern.pattern_id), "trap_count": pattern.trap_count}
 
 
-func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumberGenerator, cancellation: GenerationCancellation = null, type_weight: Callable = Callable(), accept_group: Callable = Callable()) -> Dictionary:
+func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumberGenerator, cancellation: GenerationCancellation = null, type_weight: Callable = Callable(), accept_group: Callable = Callable(), rejections: Dictionary = {}) -> Dictionary:
 	if budget == null or budget.geometry() != _geometry or rng == null or GenerationCancellation.requested(cancellation):
 		return {}
 	var pattern := DungeonTrapPatternCatalog.definition(str(candidate.get("pattern_id", "")))
@@ -156,9 +156,11 @@ func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumber
 		return {}
 	var cells := _validated_cells(pattern, candidate, cancellation)
 	if cells.is_empty():
+		_reject(rejections, "invalid_pattern_cells")
 		return {}
 	for cell in cells:
 		if budget.is_trapped(cell) or budget.is_safe_reserved(cell):
+			_reject(rejections, "occupied_or_reserved")
 			return {}
 	var result := _proposal(pattern, cells, str(candidate.get("target_id", "")))
 	result["placements"] = []
@@ -172,6 +174,7 @@ func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumber
 			return {}
 		if pattern.trap_count == 0:
 			if budget.is_trapped(target.cell):
+				_reject(rejections, "occupied_approach")
 				return {}
 			result.safe_cells = cells
 			return result
@@ -183,6 +186,8 @@ func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumber
 	var second_ids: Array[String] = [""]
 	if cells.size() > 1:
 		second_ids = _weighted_order(_geometry.position_info(cells[1]).trap_ids, rng, cells[1], type_weight)
+	if first_ids.is_empty() or second_ids.is_empty():
+		_reject(rejections, "no_weighted_type")
 	for first in first_ids:
 		for second in second_ids:
 			if GenerationCancellation.requested(cancellation):
@@ -191,12 +196,14 @@ func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumber
 			if not second.is_empty():
 				placements.append(_placement(second, cells[1]))
 			if accept_group.is_valid() and not accept_group.call(placements):
+				_reject(rejections, "type_repeat_limit")
 				continue
 			var evaluation := budget.evaluate_group(placements, pattern.allow_monster_combination, cancellation) if placements.size() > 1 else budget.evaluate(first, cells[0], pattern.allow_monster_combination, cancellation)
 			if evaluation.ok:
 				result.placements = placements
 				result.cost = evaluation.cost
 				return result
+			_reject(rejections, str(evaluation.get("reason", "placement_failed")))
 	return {}
 
 
@@ -276,3 +283,7 @@ func reserve(resolved: Dictionary, budget: DungeonTrapBudget, cancellation: Gene
 			return {"ok": false, "reason": "invalid_pattern"}
 		placements.append(placement)
 	return budget.reserve_group(placements, pattern.allow_monster_combination, cancellation)
+
+
+static func _reject(counts: Dictionary, reason: String) -> void:
+	counts[reason] = int(counts.get(reason, 0)) + 1

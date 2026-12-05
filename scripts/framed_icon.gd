@@ -12,14 +12,27 @@ static func compose(art: Texture2D) -> Texture2D:
 	if _cache.has(art):
 		return _cache[art] as Texture2D
 
+	var image := compose_image(art)
+	if image == null:
+		return art
+	var texture := ImageTexture.create_from_image(image)
+	_cache[art] = texture
+	return texture
+
+
+static func compose_image(art: Texture2D) -> Image:
+	if art == null:
+		return null
 	var background: Image = FRAME.get_image()
 	var foreground: Image = art.get_image()
 	if background == null or foreground == null:
-		return art
+		return null
+	background = background.duplicate()
+	foreground = foreground.duplicate()
 	if background.is_compressed() and background.decompress() != OK:
-		return art
+		return null
 	if foreground.is_compressed() and foreground.decompress() != OK:
-		return art
+		return null
 	background.convert(Image.FORMAT_RGBA8)
 	foreground.convert(Image.FORMAT_RGBA8)
 	var size: Vector2i = background.get_size()
@@ -29,6 +42,4 @@ static func compose(art: Texture2D) -> Texture2D:
 		foreground.resize(maxi(1, fitted.x), maxi(1, fitted.y), Image.INTERPOLATE_LANCZOS)
 	var offset: Vector2i = (size - foreground.get_size()) / 2
 	background.blend_rect(foreground, Rect2i(Vector2i.ZERO, foreground.get_size()), offset)
-	var texture := ImageTexture.create_from_image(background)
-	_cache[art] = texture
-	return texture
+	return background

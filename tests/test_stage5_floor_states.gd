@@ -40,6 +40,7 @@ func _test_multiple_floors_and_revisits() -> void:
 	var door: Dictionary = _entity(first, Vector2i(4, 2), "door")
 	var monster: Dictionary = _entity(first, Vector2i(5, 2), "monster")
 	var stairs: Dictionary = _entity(first, Vector2i(6, 2), "stairs_down")
+	assert(first.set_exit_target(str(stairs["id"]), second.map_id))
 	assert(first.set_chest_contents(str(chest["id"]), ["key"], 5, false, false, {"key": 2}))
 	assert(first.set_chest_contents(str(stairs["id"]), ["gold"], 13, false, false, {"gold": 13}))
 	assert(second.place_entity("potion", 2, 2))

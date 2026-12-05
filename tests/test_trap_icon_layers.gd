@@ -16,7 +16,9 @@ func _run() -> void:
 		assert(art.get_pixel(art.get_width() - 1, art.get_height() - 1).a == 0.0)
 		assert(definition.icon != definition.icon_art)
 		assert(definition.icon == definition.icon)
-		var composite: Image = definition.icon.get_image()
+		var composite: Image = FramedIcon.compose_image(definition.icon_art)
+		if DisplayServer.get_name() != "headless":
+			assert(definition.icon.get_image().get_data() == composite.get_data())
 		assert(composite.get_size() == frame.get_size())
 		assert(composite.get_pixel(0, 0).is_equal_approx(frame.get_pixel(0, 0)))
 		var difference_found := false

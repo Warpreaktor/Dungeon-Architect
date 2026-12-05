@@ -20,6 +20,10 @@ var _doors: Dictionary = {}
 var _guarded_doors: Dictionary = {}
 var _reward_limit: int
 var _door_limit: int
+var _rejections: Dictionary = {}
+var _placement_rejections: Dictionary = {}
+var _candidate_count := 0
+var _accepted_count := 0
 
 
 static func create(budget: DungeonTrapBudget, seed_value: int, cancellation: GenerationCancellation = null) -> DungeonTrapRhythm:
@@ -79,9 +83,11 @@ func _prepare(cancellation: GenerationCancellation) -> bool:
 				return false
 			var depth := _candidate_depth(candidate)
 			if pattern.trap_count > 0 and (depth < _distribution.trap_quiet_depth or pattern.complexity > _distribution.quality_ceiling(depth)):
+				_reject("depth_or_complexity")
 				continue
 			var weight := _distribution.quantity_weight(depth)
 			if weight <= 0.0:
+				_reject("distribution_weight")
 				continue
 			candidate["rank"] = -log(maxf(_rng.randf(), 0.000000000001)) / weight
 			candidate["order"] = pool.size()
@@ -126,25 +132,29 @@ func _nearby(cell: Vector2i, cancellation: GenerationCancellation) -> Array[Dict
 	return result
 
 
-func _guard_allowed(candidate: Dictionary, pattern: DungeonTrapPattern) -> bool:
+func _guard_rejection(candidate: Dictionary, pattern: DungeonTrapPattern) -> String:
 	if pattern.trap_count == 0:
-		return not _guarded_rewards.has(candidate.target_id) and not _safe_rewards.has(candidate.target_id)
+		return "reward_already_classified" if _guarded_rewards.has(candidate.target_id) or _safe_rewards.has(candidate.target_id) else ""
 	var rewards := {}
 	var doors := {}
 	if pattern.anchor_kind == "reward":
 		if _safe_rewards.has(candidate.target_id) or _guarded_rewards.has(candidate.target_id):
-			return false
+			return "reward_already_classified"
 		rewards[candidate.target_id] = true
 	for cell in candidate.cells:
 		if _budget.is_trapped(cell) or _budget.is_safe_reserved(cell):
-			return false
+			return "occupied_or_reserved"
 		for id in _reward_at.get(cell, []):
 			if _safe_rewards.has(id) or _guarded_rewards.has(id):
-				return false
+				return "reward_already_classified"
 			rewards[id] = true
 		if _doors.has(cell):
 			doors[_doors[cell]] = true
-	return (rewards.is_empty() or _guarded_rewards.size() + rewards.size() <= _reward_limit) and (doors.is_empty() or _guarded_doors.size() + doors.size() <= _door_limit)
+	if not rewards.is_empty() and _guarded_rewards.size() + rewards.size() > _reward_limit:
+		return "reward_guard_limit"
+	if not doors.is_empty() and _guarded_doors.size() + doors.size() > _door_limit:
+		return "door_guard_limit"
+	return ""
 
 
 func _pick_pattern() -> String:
@@ -178,10 +188,14 @@ func next_pattern(cancellation: GenerationCancellation = null) -> Dictionary:
 		if id.is_empty():
 			break
 		var candidate: Dictionary = _pools[id].pop_back()
+		_candidate_count += 1
 		var pattern: DungeonTrapPattern = _definitions[id]
-		if not _guard_allowed(candidate, pattern):
+		var guard_rejection := _guard_rejection(candidate, pattern)
+		if not guard_rejection.is_empty():
+			_reject(guard_rejection)
 			continue
 		if pattern.allow_monster_combination and _rng.randf() >= float(_settings.monster_combination_probability):
+			_reject("monster_combination_probability")
 			continue
 		var histories := {}
 		var repeats := {}
@@ -193,9 +207,11 @@ func next_pattern(cancellation: GenerationCancellation = null) -> Dictionary:
 		if GenerationCancellation.requested(cancellation):
 			return {}
 		if repeats.size() >= int(_settings.max_consecutive_pattern_repeats):
+			_reject("pattern_repeat_limit")
 			continue
 		var preference := 1.0 / float(1 + repeats.size())
 		if _rng.randf() >= preference:
+			_reject("rhythm_weight")
 			continue
 		var type_weight := func(trap_id: String, cell: Vector2i) -> float:
 			var count := _type_repeats(trap_id, histories[cell])
@@ -212,11 +228,15 @@ func next_pattern(cancellation: GenerationCancellation = null) -> Dictionary:
 				if count >= int(_settings.max_consecutive_type_repeats):
 					return false
 			return true
-		var resolved := _patterns.resolve(candidate, _budget, _rng, cancellation, type_weight, accept_group)
+		var resolved := _patterns.resolve(candidate, _budget, _rng, cancellation, type_weight, accept_group, _placement_rejections)
 		if resolved.is_empty() or GenerationCancellation.requested(cancellation):
+			_reject("no_valid_placement")
 			continue
-		if not _patterns.reserve(resolved, _budget, cancellation).ok:
+		var reservation := _patterns.reserve(resolved, _budget, cancellation)
+		if not reservation.ok:
+			_reject(str(reservation.get("reason", "reservation_failed")))
 			continue
+		_accepted_count += 1
 		_sequence += 1
 		for placement in resolved.placements:
 			_record(placement.cell, id, placement.trap_id, _sequence)
@@ -250,3 +270,16 @@ func _relative_severity(trap_id: String, cell: Vector2i) -> float:
 
 func guard_summary() -> Dictionary:
 	return {"reward_limit": _reward_limit, "guarded_rewards": _guarded_rewards.keys(), "safe_rewards": _safe_rewards.keys(), "door_limit": _door_limit, "guarded_doors": _guarded_doors.keys()}
+
+
+func _reject(reason: String) -> void:
+	_rejections[reason] = int(_rejections.get(reason, 0)) + 1
+
+
+func diagnostic_summary() -> Dictionary:
+	var remaining := 0
+	for pool: Array in _pools.values():
+		remaining += pool.size()
+	return {"examined_candidates": _candidate_count, "accepted_candidates": _accepted_count,
+		"remaining_candidates": remaining, "candidate_rejections": _rejections.duplicate(true),
+		"placement_rejections": _placement_rejections.duplicate(true)}

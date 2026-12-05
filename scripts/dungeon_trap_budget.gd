@@ -12,6 +12,7 @@ var _forecast: Dictionary = {}
 var _route_states: Dictionary = {}
 var _forecast_stages: Dictionary = {}
 var _routes: Array[Dictionary] = []
+var _route_paths: Array = []
 var _routes_by_cell: Dictionary = {}
 var _area: Dictionary = {}
 var _encounters: Dictionary = {}
@@ -135,6 +136,7 @@ func _build(map_data: DungeonMap, baseline: GameSession, source: GameSession, pr
 				_routes_by_cell[cell] = []
 			_routes_by_cell[cell].append(route_id)
 		_routes.append(_region_totals(route))
+		_route_paths.append(route)
 	return not GenerationCancellation.requested(cancellation)
 
 
@@ -372,3 +374,36 @@ func _check_group(placements: Array[Dictionary], allow_monster_combination: bool
 		_reserved_count = before_count
 		_routes.assign(before_routes)
 	return result
+
+
+func diagnostic_summary() -> Dictionary:
+	var types := {}
+	var occupied_area := 0
+	for cell: Vector2i in _traps:
+		occupied_area += int(_area.has(cell))
+		for entry: Dictionary in _traps[cell]:
+			types[entry.trap_id] = int(types.get(entry.trap_id, 0)) + 1
+	var routes: Array[Dictionary] = []
+	for i in range(_route_paths.size()):
+		var path: Array = _route_paths[i]
+		var lengths: Array[int] = []
+		var coordinates: Array = []
+		var current := 0
+		for cell: Vector2i in path:
+			coordinates.append([cell.x, cell.y])
+			if _traps.has(cell) or _encounters.has(cell):
+				if current > 0:
+					lengths.append(current)
+				current = 0
+			else:
+				current += 1
+		if current > 0:
+			lengths.append(current)
+		var totals := _routes[i].duplicate(true)
+		totals["cells"] = coordinates
+		totals["quiet_segment_lengths"] = lengths
+		totals["combined_cost"] = float(totals.combat_cost) + float(totals.trap_cost)
+		routes.append(totals)
+	return {"eligible_cells": _area.size(), "trapped_eligible_cells": occupied_area,
+		"density": float(occupied_area) / float(_area.size()) if not _area.is_empty() else 0.0,
+		"all_type_counts": types, "routes": routes}

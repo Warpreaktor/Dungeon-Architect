@@ -11,7 +11,7 @@ static func prepare() -> void:
 		ResourceCatalog.warm(directory)
 
 
-static func generate(map_snapshot: DungeonMap, parameters: DungeonTrapParameters, seed_value: int, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, replace_editor: bool = false) -> Dictionary:
+static func generate(map_snapshot: DungeonMap, parameters: DungeonTrapParameters, seed_value: int, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, replace_editor: bool = false, collect_diagnostics: bool = false) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return _failure("cancelled", seed_value)
 	if map_snapshot == null or parameters == null or profile == null or not profile.is_valid():
@@ -102,7 +102,21 @@ static func generate(map_snapshot: DungeonMap, parameters: DungeonTrapParameters
 		return _failure(validation.error, seed_value)
 	if GenerationCancellation.requested(cancellation):
 		return _failure("cancelled", seed_value)
-	return {"ok": true, "seed": seed_value, "draft": draft, "validation": validation}
+	var result := {"ok": true, "seed": seed_value, "draft": draft, "validation": validation}
+	if collect_diagnostics:
+		var details := budget.diagnostic_summary()
+		details.merge(rhythm.diagnostic_summary())
+		var approaches: Array[Dictionary] = []
+		for pattern in patterns:
+			var definition := DungeonTrapPatternCatalog.definition(pattern.pattern_id)
+			if definition.anchor_kind != "reward" or pattern.placements.is_empty():
+				continue
+			var cell: Vector2i = pattern.cells[0]
+			approaches.append({"target_id": pattern.target_id, "cell": [cell.x, cell.y],
+				"requirement": pattern.approach_requirement, "pattern_id": pattern.pattern_id})
+		details["dangerous_approaches"] = approaches
+		result["diagnostics"] = details
+	return result
 
 
 static func validate_draft(map_snapshot: DungeonMap, parameters: DungeonTrapParameters, draft: Dictionary, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, replace_editor: bool = false) -> Dictionary:

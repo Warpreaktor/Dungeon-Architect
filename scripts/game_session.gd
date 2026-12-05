@@ -103,6 +103,7 @@ var _population_instances_by_floor: Dictionary = {}
 var _population_run_seed: int = 0
 var _reward_instances_by_floor: Dictionary = {}
 var _trap_layouts_by_floor: Dictionary = {}
+var _generation_reports_by_floor: Dictionary = {}
 var _monster_cells_by_floor: Dictionary = {}
 var _stairs_history: Array[Dictionary] = []
 var _pending_return_exit: Dictionary = {}
@@ -181,19 +182,23 @@ static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_m
 		if not generation_context.restore_party_state(test_loadout):
 			return null
 		generation_context._population_run_seed = session._population_run_seed
-	var population := generation_context._prepare_floor_population(session.map_data, spawn, cancellation, test_population_seed)
+	var report := generation_context._new_generation_report(session.map_data, spawn, 0) if editor_test else {}
+	var initial_seed: Variant = session._population_run_seed if editor_test else null
+	var population := generation_context._prepare_floor_population(session.map_data, spawn, cancellation, initial_seed, report)
 	if population.is_empty() or GenerationCancellation.requested(cancellation):
 		return null
-	var rewards := generation_context._prepare_floor_rewards(session.map_data, spawn, population, cancellation, 0)
+	var rewards := generation_context._prepare_floor_rewards(session.map_data, spawn, population, cancellation, 0, report)
 	if rewards.is_empty() or GenerationCancellation.requested(cancellation):
 		return null
-	var traps := generation_context._prepare_floor_traps(session.map_data, spawn, population, rewards, cancellation, 0)
+	var traps := generation_context._prepare_floor_traps(session.map_data, spawn, population, rewards, cancellation, 0, report)
 	if traps.is_empty() or GenerationCancellation.requested(cancellation):
 		return null
 	session.map_data = DungeonTrapSessionLayout.materialize(session.map_data, traps)
 	if session.map_data == null or GenerationCancellation.requested(cancellation):
 		return null
 	session._trap_layouts_by_floor[session.map_data.map_id] = traps
+	if not report.is_empty():
+		session._generation_reports_by_floor[session.map_data.map_id] = report
 	session._population_instances_by_floor[session.map_data.map_id] = population
 	session._reward_instances_by_floor[session.map_data.map_id] = rewards
 	session.player_pos = spawn
@@ -1487,27 +1492,29 @@ func enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null
 		return false
 	if is_completed and source_kind in ["stairs_down", "stairs_up", "portal"] and DungeonMap.exit_target_id(source_exit) != next_map.map_id:
 		return false
+	var depth := _stairs_history.size() + int(source_kind == "stairs_down")
+	var report := _new_generation_report(destination, arrival, depth) if is_editor_test and saved.is_empty() and not _generation_reports_by_floor.has(destination.map_id) else {}
 	var population: Dictionary = _population_instances_by_floor.get(destination.map_id, {})
 	if population.is_empty():
-		population = _prepare_floor_population(destination, arrival, cancellation) if saved.is_empty() else _empty_population(destination)
+		population = _prepare_floor_population(destination, arrival, cancellation, null, report) if saved.is_empty() else _empty_population(destination)
 	if population.is_empty() or GenerationCancellation.requested(cancellation):
 		return false
 	var rewards: Dictionary = _reward_instances_by_floor.get(destination.map_id, {})
 	if rewards.is_empty():
-		var depth := _stairs_history.size() + int(source_kind == "stairs_down")
-		rewards = _prepare_floor_rewards(destination, arrival, population, cancellation, depth) if saved.is_empty() else _empty_generated_rewards()
+		rewards = _prepare_floor_rewards(destination, arrival, population, cancellation, depth, report) if saved.is_empty() else _empty_generated_rewards()
 	if rewards.is_empty() or GenerationCancellation.requested(cancellation):
 		return false
 	var traps: Dictionary = _trap_layouts_by_floor.get(destination.map_id, {})
 	if traps.is_empty():
-		var depth := _stairs_history.size() + int(source_kind == "stairs_down")
-		traps = _prepare_floor_traps(destination, arrival, population, rewards, cancellation, depth) if saved.is_empty() else DungeonTrapSessionLayout.empty()
+		traps = _prepare_floor_traps(destination, arrival, population, rewards, cancellation, depth, report) if saved.is_empty() else DungeonTrapSessionLayout.empty()
 		if traps.is_empty() or GenerationCancellation.requested(cancellation):
 			return false
 		destination = DungeonTrapSessionLayout.materialize(destination, traps)
 		if destination == null or GenerationCancellation.requested(cancellation):
 			return false
 	_trap_layouts_by_floor[destination.map_id] = traps
+	if not report.is_empty():
+		_generation_reports_by_floor[destination.map_id] = report
 	_population_instances_by_floor[destination.map_id] = population
 	_reward_instances_by_floor[destination.map_id] = rewards
 	if map_data != null:
@@ -1714,11 +1721,12 @@ static func _empty_population(floor_map: DungeonMap) -> Dictionary:
 	return {"initialized": true, "instances": {}, "health": {}, "defeated_cells": {}, "cells": {}, "reserved_ids": reserved_ids, "next_serial": 0}
 
 
-func _prepare_floor_population(floor_map: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation, seed_override: Variant = null) -> Dictionary:
+func _prepare_floor_population(floor_map: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation, seed_override: Variant = null, report: Dictionary = {}) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return {}
 	var population := _empty_population(floor_map)
 	var configuration := floor_map.random_population_configuration()
+	var stage := _generation_stage(report, "monsters", DungeonPopulationService.ALGORITHM_VERSION, configuration.parameters.to_dict() if configuration.parameters != null else {})
 	if not configuration.enabled:
 		return population
 	var floor_seed := ("%d:%s" % [_population_run_seed, floor_map.map_id]).sha256_text().left(15).hex_to_int() if seed_override == null else int(seed_override)
@@ -1731,6 +1739,11 @@ func _prepare_floor_population(floor_map: DungeonMap, arrival: Vector2i, cancell
 		return {}
 	population["seed"] = str(floor_seed)
 	population["algorithm_version"] = DungeonPopulationService.ALGORITHM_VERSION
+	if not stage.is_empty():
+		_record_generation_result(stage, floor_seed, result)
+		if result.ok:
+			for key in ["planned_count", "placed_count", "retained_count"]:
+				stage[key] = result.draft[key]
 	if not result["ok"]:
 		push_warning("Population generation failed for %s: %s" % [floor_map.map_id, result["error"]])
 		return population
@@ -1746,11 +1759,12 @@ static func _empty_generated_rewards() -> Dictionary:
 	return {"initialized": true, "instances": {}, "cells": {}}
 
 
-func _prepare_floor_rewards(floor_map: DungeonMap, arrival: Vector2i, population: Dictionary, cancellation: GenerationCancellation, depth: int) -> Dictionary:
+func _prepare_floor_rewards(floor_map: DungeonMap, arrival: Vector2i, population: Dictionary, cancellation: GenerationCancellation, depth: int, report: Dictionary = {}) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return {}
 	var state := _empty_generated_rewards()
 	var raw: Variant = floor_map.metadata.get(DungeonTreasureConfiguration.METADATA_KEY)
+	var stage := _generation_stage(report, "rewards", DungeonRewardService.ALGORITHM_VERSION, raw if raw is Dictionary else {})
 	if not raw is Dictionary or raw.get("enabled") != true:
 		return state
 	var configuration := floor_map.random_treasure_configuration()
@@ -1760,14 +1774,17 @@ func _prepare_floor_rewards(floor_map: DungeonMap, arrival: Vector2i, population
 	var snapshot := DungeonFloorGenerationSnapshot.create(floor_map, population)
 	var population_configuration := floor_map.random_population_configuration()
 	var difficulty_id: String = population_configuration.parameters.to_dict().profile_id if population_configuration.parameters != null else DungeonPopulationCatalog.DEFAULT_PROFILE_ID
-	var floor_depth: Variant = floor_map.metadata.get("loot_depth", depth)
-	if not floor_depth is int and not floor_depth is float:
-		floor_depth = depth
-	var result := DungeonRewardService.generate(snapshot, configuration.parameters, seed_value, false, difficulty_id, configuration.distribution_id, self, DungeonHeroForecast.PROFILE, [arrival], [], cancellation, {"floor_depth": maxi(int(floor_depth), 0), "victories": loot_victories}, configuration.source_ids)
+	var floor_depth := _generation_depth(floor_map, depth)
+	var result := DungeonRewardService.generate(snapshot, configuration.parameters, seed_value, false, difficulty_id, configuration.distribution_id, self, DungeonHeroForecast.PROFILE, [arrival], [], cancellation, {"floor_depth": floor_depth, "victories": loot_victories}, configuration.source_ids)
 	if GenerationCancellation.requested(cancellation):
 		return {}
 	state["seed"] = str(seed_value)
 	state["algorithm_version"] = DungeonRewardService.ALGORITHM_VERSION
+	if not stage.is_empty():
+		_record_generation_result(stage, seed_value, result)
+		if result.ok:
+			stage["details"] = result.draft.diagnostics.duplicate(true)
+			stage["placed_count"] = result.draft.diagnostics.placed_count
 	if not result.ok:
 		push_warning("Reward generation failed for %s: %s" % [floor_map.map_id, result.error])
 		return state
@@ -1780,10 +1797,11 @@ func _prepare_floor_rewards(floor_map: DungeonMap, arrival: Vector2i, population
 	return state
 
 
-func _prepare_floor_traps(floor_map: DungeonMap, arrival: Vector2i, population: Dictionary, rewards: Dictionary, cancellation: GenerationCancellation, depth: int) -> Dictionary:
+func _prepare_floor_traps(floor_map: DungeonMap, arrival: Vector2i, population: Dictionary, rewards: Dictionary, cancellation: GenerationCancellation, depth: int, report: Dictionary = {}) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return {}
 	var raw: Variant = floor_map.metadata.get(DungeonTrapConfiguration.METADATA_KEY)
+	var stage := _generation_stage(report, "traps", DungeonTrapGenerationService.ALGORITHM_VERSION, raw if raw is Dictionary else {})
 	if not raw is Dictionary or raw.get("enabled") != true:
 		return DungeonTrapSessionLayout.empty()
 	var configuration := floor_map.random_trap_configuration()
@@ -1794,17 +1812,58 @@ func _prepare_floor_traps(floor_map: DungeonMap, arrival: Vector2i, population: 
 	var context := copy_for_forecast()
 	if context == null:
 		return {}
-	var floor_depth: Variant = floor_map.metadata.get("loot_depth", depth)
-	if not floor_depth is int and not floor_depth is float:
-		floor_depth = depth
-	context.map_data.metadata["loot_depth"] = maxi(int(floor_depth), 0)
-	var result := DungeonTrapGenerationService.generate(snapshot, configuration.parameters, seed_value, context, DungeonHeroForecast.PROFILE, [arrival], [], cancellation)
+	var floor_depth := _generation_depth(floor_map, depth)
+	context.map_data.metadata["loot_depth"] = floor_depth
+	var result := DungeonTrapGenerationService.generate(snapshot, configuration.parameters, seed_value, context, DungeonHeroForecast.PROFILE, [arrival], [], cancellation, false, not stage.is_empty())
 	if GenerationCancellation.requested(cancellation):
 		return {}
+	var layout := DungeonTrapSessionLayout.from_draft(result.get("draft", {}), seed_value)
+	if not stage.is_empty():
+		_record_generation_result(stage, seed_value, result)
+		if result.ok:
+			for key in ["planned_count", "placed_count", "pattern_counts", "type_counts", "area_counts", "guards", "budget", "stop_reason"]:
+				stage[key] = result.draft[key]
+			stage["combined_cost"] = float(result.draft.budget.combat_cost) + float(result.draft.budget.trap_cost)
+			stage["details"] = result.diagnostics
+			stage["layout"] = layout.duplicate(true)
 	if not result.ok:
 		push_warning("Trap generation failed for %s: %s" % [floor_map.map_id, result.error])
-		return DungeonTrapSessionLayout.from_draft({}, seed_value)
-	return DungeonTrapSessionLayout.from_draft(result.draft, seed_value)
+	return layout
+
+
+static func _generation_depth(floor_map: DungeonMap, depth: int) -> int:
+	var configured: Variant = floor_map.metadata.get("loot_depth", depth)
+	return maxi(int(configured), 0) if configured is int or configured is float else maxi(depth, 0)
+
+
+func _new_generation_report(floor_map: DungeonMap, arrival: Vector2i, depth: int) -> Dictionary:
+	var party_context := party_state_snapshot()
+	party_context.erase("random_seed")
+	party_context.erase("random_state")
+	return {"map_id": floor_map.map_id, "map_fingerprint": DungeonRewardService.snapshot_fingerprint(floor_map),
+		"run_seed": str(_population_run_seed), "entry": [arrival.x, arrival.y], "depth": depth, "loot_depth": _generation_depth(floor_map, depth),
+		"party": party_context, "stages": {}}
+
+
+static func _generation_stage(report: Dictionary, stage_id: String, version: int, settings: Dictionary) -> Dictionary:
+	if report.is_empty():
+		return {}
+	var stage := {"status": "disabled", "algorithm_version": version, "settings": settings.duplicate(true), "placed_count": 0}
+	report.stages[stage_id] = stage
+	return stage
+
+
+static func _record_generation_result(stage: Dictionary, seed_value: int, result: Dictionary) -> void:
+	stage["seed"] = str(seed_value)
+	stage["status"] = "ok" if result.ok else "failed"
+	if not result.ok:
+		stage["error"] = result.get("error", "unknown")
+
+
+func generation_report(floor_id: String) -> Dictionary:
+	if not is_editor_test:
+		return {}
+	return _generation_reports_by_floor.get(floor_id, {}).duplicate(true)
 
 
 func generated_trap_layout(floor_id: String) -> Dictionary:

@@ -48,7 +48,7 @@ func _test_campaign_start_and_links() -> void:
 	assert(loaded[adventure.campaign_id].map_ids.has(third.map_id))
 	assert(not loaded[adventure.campaign_id].map_ids.has(foreign.map_id))
 	var session: GameSession = GameSession.start_for(first)
-	assert(session != null and session.set_campaign(adventure))
+	assert(session != null and session.set_campaign(loaded[adventure.campaign_id]))
 	assert(session.campaign_id == adventure.campaign_id)
 	assert(session.is_map_in_campaign(third.map_id))
 	assert(not session.is_map_in_campaign(foreign.map_id))
@@ -64,8 +64,6 @@ func _test_campaign_start_and_links() -> void:
 	assert(test_session != null and test_session.campaign_id.is_empty())
 	for map_id in maps:
 		assert(JSON.stringify(maps[map_id].to_dict()) == original[map_id])
-	for campaign_id in loaded:
-		var path: String = directory.path_join(str(campaign_id) + CampaignLibrary.FILE_SUFFIX)
-		if FileAccess.file_exists(path):
-			assert(DirAccess.remove_absolute(path) == OK)
+	for filename in DirAccess.get_files_at(directory):
+		assert(DirAccess.remove_absolute(directory.path_join(filename)) == OK)
 	assert(DirAccess.remove_absolute(directory) == OK)

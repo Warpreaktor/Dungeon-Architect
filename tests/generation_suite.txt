@@ -71,3 +71,10 @@ test_dungeon_trap_popup.gd
 test_dungeon_trap_application.gd
 
 test_dungeon_trap_session.gd
+test_dungeon_trap_budget.gd
+test_dungeon_trap_geometry.gd
+test_dungeon_trap_patterns.gd
+test_dungeon_trap_rhythm.gd
+test_dungeon_trap_generation_service.gd
+test_dungeon_trap_parameters.gd
+test_dungeon_trap_origin.gd

@@ -261,6 +261,7 @@ func _test_editor() -> void:
 	assert(session.map_data != dungeon)
 	assert(not session.move_by(1, 0) and session.has_pending_trap_choice())
 	assert(session.resolve_pending_trap_choice("avoid"))
+	assert(session.has_pending_arrival() and session.complete_pending_arrival())
 	assert(session.trap_state(_at(session.map_data, 3, 2)) == "discharged")
 	assert(session.progress_snapshot().is_empty())
 	assert(_json(dungeon.to_dict()) == author_map)

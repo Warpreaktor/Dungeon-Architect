@@ -204,7 +204,10 @@ func diagnose_graph(maps_by_id: Dictionary) -> Array[Dictionary]:
 func _read_definition(path: String, expected_id: String) -> CampaignDefinition:
 	if not FileAccess.file_exists(path):
 		return null
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK:
+		return null
+	var parsed: Variant = json.data
 	var campaign: CampaignDefinition = CampaignDefinition.from_dict(parsed)
 	return campaign if campaign != null and campaign.campaign_id == expected_id else null
 
@@ -417,20 +420,12 @@ func _path(campaign_id: String, suffix: String) -> String:
 
 
 func _read_campaign(campaign_id: String, maps_by_id: Dictionary) -> CampaignDefinition:
-	var campaign: CampaignDefinition = _read_file(_path(campaign_id, FILE_SUFFIX), campaign_id, maps_by_id)
-	if campaign != null:
-		return campaign
-	return _read_file(_path(campaign_id, BACKUP_SUFFIX), campaign_id, maps_by_id)
+	var campaign := _read_definition(_path(campaign_id, FILE_SUFFIX), campaign_id)
+	if campaign == null:
+		campaign = _read_definition(_path(campaign_id, BACKUP_SUFFIX), campaign_id)
+	return campaign if campaign != null and campaign.has_valid_maps(maps_by_id) else null
 
 
 func _read_file(path: String, expected_id: String, maps_by_id: Dictionary) -> CampaignDefinition:
-	if not FileAccess.file_exists(path):
-		return null
-	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return null
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	var campaign: CampaignDefinition = CampaignDefinition.from_dict(parsed)
-	if campaign == null or campaign.campaign_id != expected_id or not campaign.has_valid_maps(maps_by_id):
-		return null
-	return campaign
+	var campaign := _read_definition(path, expected_id)
+	return campaign if campaign != null and campaign.has_valid_maps(maps_by_id) else null

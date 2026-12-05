@@ -227,6 +227,7 @@ var _unsaved_dialog: ConfirmationDialog
 var _pending_action: Callable
 var _log_console: RichTextLabel
 var _log_open: bool = false
+var _logged_generation_floors: Dictionary = {}
 const PREVIEW_WIDTH := 176
 const PREVIEW_HEIGHT := 116
 var _new_dialog: ConfirmationDialog
@@ -2452,6 +2453,33 @@ func _append_combat_log(message: String) -> void:
 	_log_console.append_text("[%s] %s\n" % [Time.get_time_string_from_system(), message])
 
 
+func _log_generation_report() -> void:
+	if standalone_game or game_session == null or not game_session.is_editor_test or _log_console == null:
+		return
+	var floor_id := game_session.map_data.map_id
+	if _logged_generation_floors.has(floor_id):
+		return
+	var report := game_session.generation_report(floor_id)
+	if report.is_empty():
+		return
+	_logged_generation_floors[floor_id] = true
+	var stages: Dictionary = report.stages
+	report.erase("stages")
+	_log_console.add_text("Генерация: %s, seed %s\n" % [floor_id, report.run_seed])
+	var monsters: Dictionary = stages.monsters
+	var rewards: Dictionary = stages.rewards
+	var traps: Dictionary = stages.traps
+	_log_console.add_text("Добавлено: встречи %d, награды %d, ловушки %d\n" % [monsters.placed_count, rewards.placed_count, traps.placed_count])
+	if traps.status == "ok":
+		var details: Dictionary = traps.details
+		_log_console.add_text("Плотность %.1f%% (%d/%d клеток), нагрузка боя %.3f, ловушек %.3f, суммарная %.3f\n" % [
+			details.density * 100.0, details.trapped_eligible_cells, details.eligible_cells,
+			traps.budget.combat_cost, traps.budget.trap_cost, traps.combined_cost])
+	_log_console.add_text(JSON.stringify(report, "", true, true) + "\n")
+	for stage_id in ["monsters", "rewards", "traps"]:
+		_log_console.add_text("%s: %s\n" % [stage_id, JSON.stringify(stages.get(stage_id, {}), "", true, true)])
+
+
 func _on_console_visibility_changed(opened: bool) -> void:
 	_log_open = opened
 	var config := ConfigFile.new()
@@ -3779,6 +3807,7 @@ func _start_play_mode() -> void:
 	_editor_camera_offset = _canvas.camera_offset
 	_editor_camera_zoom = _canvas.zoom
 	game_session = session
+	_logged_generation_floors.clear()
 	session.defer_cell_arrival = true
 	_inventory_view.dismiss()
 	_ground_loot_view.dismiss()
@@ -3802,6 +3831,7 @@ func _start_play_mode() -> void:
 	_refresh_stats()
 	if not standalone_game:
 		_set_status("Тест карты запущен. Прогресс временный.")
+		_log_generation_report()
 	if not session.last_event_message.is_empty():
 		_set_status(session.last_event_message)
 	_log_trigger_events()
@@ -4399,6 +4429,7 @@ func _enter_next_floor() -> void:
 	_log_events(result.triggers)
 	_show_next_game_message()
 	_set_status("Ты вошёл в «%s»." % game_session.map_data.display_name)
+	_log_generation_report()
 
 
 func _restart_test_after_victory() -> void:

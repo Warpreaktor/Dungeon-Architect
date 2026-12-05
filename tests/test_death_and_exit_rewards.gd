@@ -20,7 +20,7 @@ func _test_heroes_do_not_resurrect() -> void:
 	first.learned_ability_ids.append("test_ability")
 	first.bonus_action_slots = 1
 	first.strength += 2
-	first.gold = 17
+	session.gold = 17
 	assert(session._receive_item("shield", 2, [1, 2]) == 2)
 	var shield_instances := {}
 	for id: String in [session.equipment_instance_id("off_hand", first), session.inventory_instance_id(session.inventory_slot_ids().find("shield"))]:
@@ -30,8 +30,8 @@ func _test_heroes_do_not_resurrect() -> void:
 	var fallen: Array[HeroState] = session.record_casualties()
 	assert(fallen.size() == 1 and fallen[0] == first)
 	assert(session.fallen_heroes.size() == 1 and session.fallen_heroes[0] == first)
-	assert(first.gold == 0 and first.bonus_action_slots == 1)
-	assert(session.ground_container_at(session.player_pos)["loot"][0]["quantity"] == 17)
+	assert(session.gold == 17 and first.bonus_action_slots == 1)
+	assert(session.ground_loot_containers.is_empty())
 	for id in shield_instances:
 		assert(session.item_instance(id) != null and session.item_instance(id).durability == shield_instances[id])
 	assert(session.carried_items.get("shield", 0) == 2)
@@ -75,7 +75,7 @@ func _test_floor_rewards() -> void:
 	var session := GameSession.start_for(restored)
 	assert(session.move_by(1, 0))
 	assert(session.is_completed and session.next_map_id() == next_floor.map_id)
-	assert(session.hero.gold == 19 and session.keys == 2)
+	assert(session.gold == 19 and session.keys == 2)
 	assert(session.take_message_events().size() == 1)
 	assert(session.enter_map(next_floor))
 	assert(session.enter_map(restored))
@@ -83,5 +83,5 @@ func _test_floor_rewards() -> void:
 	assert(session.is_completed and not session.move_by(-1, 0))
 	assert(session.enter_map(next_floor) and session.enter_map(restored))
 	assert(session.move_by(1, 0))
-	assert(session.hero.gold == 19 and session.keys == 2)
+	assert(session.gold == 19 and session.keys == 2)
 	assert(session.take_message_events().is_empty())

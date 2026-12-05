@@ -35,7 +35,7 @@ func _test_portal_and_floor() -> void:
 	assert(dungeon.set_stairs_target(str(stairs["id"]), next_floor.map_id))
 	var session := _session(dungeon)
 	var chest_result: GameActionResult = session.execute(GameAction.move(Vector2i.DOWN))
-	assert(chest_result.accepted and session.is_chest_open(chest) and session.hero.gold == 13)
+	assert(chest_result.accepted and session.is_chest_open(chest) and session.gold == 13)
 	assert(chest_result.messages.size() == 1 and session.take_message_events().is_empty())
 	assert(session.execute(GameAction.move(Vector2i.UP)).accepted)
 	var portal: GameActionResult = session.execute(GameAction.move(Vector2i.RIGHT))
@@ -59,10 +59,10 @@ func _test_portal_and_floor() -> void:
 	assert(session.steps == steps + 2 and session.pending_interaction == null)
 	assert(session.execute(GameAction.move(Vector2i.RIGHT)).status == GameActionResult.Status.FLOOR_EXIT)
 	assert(session.execute(GameAction.enter_floor(next_floor)).accepted)
-	assert(session.map_data == next_floor and session.hero.gold == 13)
+	assert(session.map_data == next_floor and session.gold == 13)
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))
 	var restored: GameSession = GameSession.from_progress_snapshot(snapshot, {dungeon.map_id: dungeon, next_floor.map_id: next_floor})
-	assert(restored != null and restored.hero.gold == 13)
+	assert(restored != null and restored.gold == 13)
 	assert(restored.floor_state_snapshot(dungeon.map_id)["chests"].has(str(chest["id"])))
 
 
@@ -100,10 +100,10 @@ func _test_battle_completion(empty_reward: bool = false) -> void:
 			break
 	assert(completion != null and combat.is_victory)
 	assert(session.active_combat == null and not session.has_pending_encounter())
-	assert(session.is_entity_removed(monster) and session.hero.gold == expected_gold)
+	assert(session.is_entity_removed(monster) and session.gold == expected_gold)
 	assert(session.player_pos == Vector2i(3, 2) and session.loot_victories == 1)
 	assert(not session.execute(GameAction.battle_turn("enemy", ability)).accepted)
-	assert(session.hero.gold == expected_gold and session.loot_victories == 1)
+	assert(session.gold == expected_gold and session.loot_victories == 1)
 	if empty_reward:
 		assert(completion.messages.is_empty() and session.ground_loot_containers.is_empty())
 		var snapshot: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))
@@ -111,7 +111,7 @@ func _test_battle_completion(empty_reward: bool = false) -> void:
 		assert(restored != null and restored.is_entity_removed(monster))
 		assert(restored.execute(GameAction.move(Vector2i.LEFT)).accepted)
 		assert(restored.execute(GameAction.move(Vector2i.RIGHT)).accepted)
-		assert(restored.hero.gold == 0 and restored.loot_victories == 1)
+		assert(restored.gold == 0 and restored.loot_victories == 1)
 		assert(restored.ground_loot_containers.is_empty())
 	profile.no_drop_chance = original_chance
 

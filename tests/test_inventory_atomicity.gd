@@ -312,14 +312,16 @@ func _test_random_chest_overflow() -> void:
 	assert(session.map_data.place_entity("chest", 3, 2))
 	var chest: Dictionary = session.map_data.entities_at(3, 2)[0]
 	assert(DungeonMap.chest_is_random(chest))
-	var expected: Array[Dictionary] = LootProfileCatalog.for_source(chest).roll(rng, 0, 0)
-	var previous_gold: int = session.hero.gold
+	var context := session.reward_progression_at(Vector2i(3, 2))
+	var weight_filter := DungeonRewardProgression.eligible_weights.bind(float(context["quality_ceiling"])) if not context.is_empty() else Callable()
+	var expected := DungeonRewardPayload.from_entity(chest).roll(rng, session.loot_victories, session.loot_depth(), context, weight_filter)
+	var previous_gold: int = session.gold
 	assert(session.move_by(1, 0))
 	var container: Dictionary = session.ground_container_at(session.player_pos)
 	assert(container["loot"].size() == 2)
 	assert(container["loot"][0]["item_id"] == expected[0]["item_id"])
 	assert(container["loot"][0]["quantity"] == expected[0]["quantity"])
-	assert(session.hero.gold - previous_gold == int(expected[1]["quantity"]))
+	assert(session.gold - previous_gold == int(expected[1]["quantity"]))
 	assert(container["loot"][1]["item_id"] == expected[2]["item_id"])
 	assert(container["loot"][1]["quantity"] == expected[2]["quantity"])
 	assert(session.is_chest_open(chest))

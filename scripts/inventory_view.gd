@@ -159,7 +159,7 @@ func _select_member(member: HeroState) -> void:
 	_session.inventory_member = member
 	_reset_selection()
 	_rebuild_hero_selector()
-	_gold_label.text = "%d" % _selected_member.gold
+	_gold_label.text = "%d" % _session.gold
 	_mannequin.show_hero(_session)
 	_selected_index = _first_occupied_slot()
 	_update_selection()
@@ -224,7 +224,7 @@ func _refresh_contents() -> void:
 	_entries = _session.inventory_slot_ids()
 	_ensure_bag_slots(_entries.size())
 	_layout_body()
-	_gold_label.text = "%d" % _selected_member.gold
+	_gold_label.text = "%d" % _session.gold
 	_mannequin.show_hero(_session)
 	_restore_selection()
 	for index in range(_entries.size()):

@@ -95,16 +95,17 @@ func _test_several_deaths_across_floors() -> void:
 	assert(session.add_party_member("volcha"))
 	assert(session.add_party_member("petushan"))
 	var first_fallen: HeroState = session.hero
-	first_fallen.gold = 31
+	session.gold = 31
 	first_fallen.bonus_action_slots = 1
 	first_fallen.health = 0
 	assert(session.record_casualties() == [first_fallen])
 	assert(session.take_casualty_events() == [first_fallen])
-	var first_container: String = str(session.ground_container_at(session.player_pos)["id"])
+	assert(session.gold == 31 and session.ground_loot_containers.is_empty())
 	assert(session.enter_map(second))
 	assert(session.ground_loot_containers.is_empty())
 	var second_fallen: HeroState = session.hero
-	second_fallen.gold = 9
+	assert(session.gold == 31)
+	session.gold += 9
 	second_fallen.health = 0
 	assert(session.record_casualties() == [second_fallen])
 	assert(session.party.size() == 1 and not session.is_party_defeated())
@@ -113,10 +114,10 @@ func _test_several_deaths_across_floors() -> void:
 	assert(session.fallen_hero_locations[0]["map_id"] == first.map_id)
 	assert(session.fallen_hero_locations[1]["map_id"] == second.map_id)
 	assert(session.enter_map(first))
-	assert(session.ground_container_by_id(first_container)["loot"][0]["quantity"] == 31)
+	assert(session.gold == 40 and session.ground_loot_containers.is_empty())
 	assert(session.enter_map(second))
 	var last: HeroState = session.hero
-	last.gold = 12
+	session.gold += 12
 	last.health = 0
 	assert(session.record_casualties() == [last])
 	assert(session.is_party_defeated() and session.hero == null)
@@ -159,8 +160,7 @@ func _test_simultaneous_deaths_and_full_bag() -> void:
 	assert(session._receive_item("sword", 41) == 41)
 	assert(session.inventory_slot_ids().find("") == -1)
 	var members: Array[HeroState] = session.party_members()
-	members[0].gold = 10
-	members[1].gold = 20
+	session.gold = 30
 	members[0].health = 0
 	members[1].health = 0
 	assert(session.record_casualties() == members)

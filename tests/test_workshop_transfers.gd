@@ -131,11 +131,11 @@ func _run() -> void:
 	assert(session.party_state_snapshot() == before)
 	assert(session.developer_create_equipment("gold", {}, false).is_empty())
 	assert(session.party_state_snapshot() == before)
-	var gold_before := session.hero.gold
+	var gold_before := session.gold
 	var full_bag := session.inventory_slot_ids()
 	assert(session.developer_can_create_at("gold", {}, 3, "bag", 0))
 	assert(session.developer_create_at("gold", {}, 3, "bag", 0).get("received") == 3)
-	assert(session.hero.gold == gold_before + 3 and session.inventory_slot_ids() == full_bag)
+	assert(session.gold == gold_before + 3 and session.inventory_slot_ids() == full_bag)
 	before = session.party_state_snapshot()
 	var restored := _session()
 	assert(restored.restore_party_state(before))

@@ -175,14 +175,14 @@ func _test_discovery_precedes_chest() -> void:
 	assert(map_ref.set_chest_contents(str(chest["id"]), ["gold"], 10, false, false, {"gold": 10}))
 	var session: GameSession = GameSession.start_for(map_ref, "volcha")
 	session.hero.perception = TrapCatalog.from_entity(entity).detection_difficulty
-	var gold: int = session.hero.gold
+	var gold: int = session.gold
 	_assert_stopped(session, entity)
 	assert(not session.is_chest_open(chest))
-	assert(session.hero.gold == gold)
+	assert(session.gold == gold)
 	assert(not session.move_by(1, 0))
 	assert(session.resolve_pending_trap_choice("avoid"))
 	assert(session.is_chest_open(chest))
-	assert(session.hero.gold == gold + 10)
+	assert(session.gold == gold + 10)
 
 
 func _test_save_and_return() -> void:

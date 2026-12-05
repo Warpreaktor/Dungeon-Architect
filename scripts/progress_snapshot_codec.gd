@@ -1,7 +1,8 @@
 class_name ProgressSnapshotCodec
 extends RefCounted
 
-const FORMAT_VERSION: int = 8
+const FORMAT_VERSION: int = 9
+const TRAP_SETTINGS_FORMAT_VERSION: int = 8
 const TRAP_FORMAT_VERSION: int = 7
 const REWARD_FORMAT_VERSION: int = 6
 const POPULATION_FORMAT_VERSION: int = 5

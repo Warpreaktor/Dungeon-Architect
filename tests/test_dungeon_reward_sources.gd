@@ -141,11 +141,11 @@ func _test_session() -> void:
 	expected.append_array([_reward("key"), _reward("gold", 13), _reward("potion_health_small", 2)])
 	for i in range(expected.size()):
 		expected[i] = replay._materialize_reward(expected[i], replay.trap_random)
-	var initial_gold: int = session.hero.gold
+	var initial_gold: int = session.gold
 	assert(session.move_by(1, 0))
 	var events := session.take_message_events()
 	assert(events.size() == 1 and events[0].loot == expected)
-	assert(session.hero.gold == initial_gold + 13 and session.trap_random.state == replay.trap_random.state)
+	assert(session.gold == initial_gold + 13 and session.trap_random.state == replay.trap_random.state)
 	assert(session.is_chest_open(chest) and dungeon.to_dict() == before)
 	var state := session.trap_random.state
 	session._open_chest(chest)
@@ -155,7 +155,7 @@ func _test_session() -> void:
 	assert(restored != null and restored.is_chest_open(chest))
 	state = restored.trap_random.state
 	restored._open_chest(chest)
-	assert(restored.trap_random.state == state and restored.hero.gold == session.hero.gold)
+	assert(restored.trap_random.state == state and restored.gold == session.gold)
 	assert(dungeon.to_dict() == before)
 
 

@@ -94,7 +94,7 @@ func _test_multiple_floors_and_revisits() -> void:
 	assert(session.move_by(1, 0))
 	assert(session.is_completed)
 	assert(session.claimed_exit_rewards.has(str(stairs["id"])))
-	var exit_gold: int = members[0].gold
+	var exit_gold: int = session.gold
 	var inventory_before: Dictionary = session.carried_items.duplicate(true)
 	var steps_before: int = session.steps
 	assert(steps_before > initial_steps)
@@ -146,14 +146,14 @@ func _test_multiple_floors_and_revisits() -> void:
 	assert(session.hero == members[0])
 	assert(session.party_members() == members)
 	assert(session.carried_items.get("key", 0) == inventory_before.get("key", 0))
-	assert(members[0].gold == exit_gold)
+	assert(session.gold == exit_gold)
 	assert(session.move_by(1, 0))
 	assert(session.move_by(1, 0))
 	assert(session.move_by(1, 0))
 	assert(session.move_by(1, 0))
 	assert(not session.has_pending_encounter())
 	assert(int(session.carried_items.get("key", 0)) == int(inventory_before.get("key", 0)))
-	assert(members[0].gold == exit_gold)
+	assert(session.gold == exit_gold)
 	assert(session.enter_map(second))
 	assert(session.player_pos == Vector2i(2, 2))
 	assert(session.ground_container_by_id(container_id)["loot"][0]["quantity"] == 21)

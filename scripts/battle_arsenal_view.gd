@@ -163,7 +163,8 @@ func _refresh_profile() -> void:
 		values.append({"stat": "magic", "text": "Энергия  %s" % DescriptionTemplate.resource_amount(_actor.current_energy() if _read_only else _hero.energy, _actor.max_energy)})
 	if not _read_only:
 		values.append({"stat": "combat_slots", "text": "Боевые слоты  %d" % _hero.action_slot_capacity()})
-		values.append({"stat": "gold", "text": "Золото  %d" % _hero.gold})
+		if _session != null:
+			values.append({"stat": "gold", "text": "Золото  %d" % _session.gold})
 	var stats := GridContainer.new()
 	_profile_stats = stats
 	stats.columns = 1 if size.x < 440.0 else 2

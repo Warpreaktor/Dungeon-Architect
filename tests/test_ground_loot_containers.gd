@@ -23,7 +23,7 @@ func _test_survivors_keep_bag_and_gear() -> void:
 	assert(session.add_party_member("volcha"))
 	var fallen: HeroState = session.hero
 	var survivor: HeroState = session.party[1]
-	fallen.gold = 25
+	session.gold = 25
 	session._receive_item("sword", 1)
 	session._receive_item("shield", 1)
 	session._receive_item("potion", 2)
@@ -45,11 +45,7 @@ func _test_survivors_keep_bag_and_gear() -> void:
 	assert(session.inventory_slot_ids().has("sword"))
 	assert(session.inventory_slot_ids().has("shield"))
 	assert(session.hero.shield_durabilities["shield"] == [7])
-	var container: Dictionary = session.ground_container_at(session.player_pos)
-	assert(not container.is_empty())
-	assert(container["loot"].size() == 1 and container["loot"][0]["item_id"] == "gold")
-	assert(session.take_ground_loot(str(container["id"]), 0) == 25)
-	assert(survivor.gold == 25)
+	assert(session.gold == 25)
 	assert(session.ground_loot_containers.is_empty())
 
 
@@ -82,7 +78,7 @@ func _test_last_hero_drops_shared_bag() -> void:
 	var session := _session()
 	session._receive_item("potion", 3)
 	session._receive_item("warhammer", 1)
-	session.hero.gold = 12
+	session.gold = 12
 	var fallen: HeroState = session.hero
 	fallen.health = 0
 	assert(session.record_casualties().size() == 1)
@@ -100,9 +96,11 @@ func _test_last_hero_drops_shared_bag() -> void:
 func _test_floor_persistence_and_loot_removal() -> void:
 	var session := _session()
 	assert(session.add_party_member("volcha"))
-	session.hero.gold = 6
+	session.gold = 6
 	session.hero.health = 0
 	session.record_casualties()
+	assert(session.gold == 6 and session.ground_loot_containers.is_empty())
+	session._append_ground_loot(session.player_pos, [{"item_id": "gold", "quantity": 6}])
 	var container_id: String = str(session.ground_loot_containers[0]["id"])
 	var original: String = JSON.stringify(session.map_data.to_dict())
 	var original_map: DungeonMap = session.map_data
@@ -156,4 +154,4 @@ func _test_ground_snapshots() -> void:
 	assert(session.ground_container_by_id(id)["loot"] == [{"item_id": "gold", "quantity": 2}, {"item_id": "gold", "quantity": 2}])
 	assert(session.take_ground_loot(id, 0) == 2)
 	assert(session.take_ground_loot(id, 0) == 2)
-	assert(session.take_ground_loot(id, 0) == 0 and session.hero.gold == 4)
+	assert(session.take_ground_loot(id, 0) == 0 and session.gold == 4)

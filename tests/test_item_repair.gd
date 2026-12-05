@@ -142,7 +142,7 @@ func _test_session() -> void:
 	assert(session.party[1].current_shield_durability("shield") == instance.durability)
 	assert(session.item_instance(primary_id).to_dict() == primary_before)
 	assert(session.item_instance(spare_id).to_dict() == spare_before)
-	assert(session.hero.gold == int(before["active_heroes"][0]["gold"]))
+	assert(session.gold == int(before["gold"]))
 	var repaired := instance.to_dict()
 	assert(session.enter_map(other_map))
 	var maps := {map.map_id: map, other_map.map_id: other_map}

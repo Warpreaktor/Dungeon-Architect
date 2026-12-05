@@ -23,7 +23,7 @@ func _test_survivor_finishes_encounter() -> void:
 	var session: GameSession = _encounter()
 	var fallen: HeroState = session.party[0]
 	var survivor: HeroState = session.party[1]
-	fallen.gold = 17
+	session.gold = 17
 	assert(session._receive_item("shield", 1) == 1)
 	var monster: MonsterDefinition = session.pending_monster_definition()
 	var combat: CombatSession = CombatSession.new(monster, fallen, null, 4278, session.party)
@@ -54,26 +54,21 @@ func _test_survivor_finishes_encounter() -> void:
 	assert(session.fallen_hero_locations.size() == 1)
 	assert(session.fallen_hero_locations[0]["position"] == Vector2i(2, 2))
 	assert(session.fallen_hero_locations[0]["map_id"] == session.map_data.map_id)
-	assert(not session.ground_container_at(Vector2i(2, 2)).is_empty())
-	var dropped_gold: int = 0
-	for item in session.ground_container_at(Vector2i(2, 2))["loot"]:
-		if item["item_id"] == "gold":
-			dropped_gold += int(item["quantity"])
-	assert(dropped_gold == 17)
+	assert(session.gold >= 17)
+	assert(session.ground_container_at(Vector2i(2, 2)).is_empty())
 	assert(session.inventory_slot_ids().has("shield"))
 	assert(session.carried_items.get("shield", 0) == 1)
 	assert(fallen.equipped_shield_id.is_empty())
 	assert(not session.win_pending_encounter())
 	assert(session.fallen_heroes.size() == 1)
-	assert(session.ground_loot_containers.size() == 1)
+	assert(session.ground_loot_containers.is_empty())
 	assert(session.entities_at(3, 2).is_empty())
 
 
 func _test_last_hero_defeat() -> void:
 	var session: GameSession = _encounter()
 	var members: Array[HeroState] = session.party_members()
-	members[0].gold = 8
-	members[1].gold = 13
+	session.gold = 21
 	var combat: CombatSession = CombatSession.new(session.pending_monster_definition(), members[0], null, 4279, session.party)
 	var state: BattleState = combat.battle_state
 	state.get_participant("hero").receive_damage(9999)
@@ -93,7 +88,7 @@ func _test_last_hero_defeat() -> void:
 	for entry in session.ground_container_at(Vector2i(2, 2))["loot"]:
 		if entry["item_id"] == "gold":
 			gold += int(entry["quantity"])
-	assert(gold == 21)
+	assert(gold == 21 and session.gold == 0)
 	assert(not session.move_by(1, 0))
 	assert(not session.win_pending_encounter())
 	assert(session.entities_at(3, 2).size() == 1)

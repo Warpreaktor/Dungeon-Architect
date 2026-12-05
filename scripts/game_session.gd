@@ -15,6 +15,11 @@ const INVENTORY_SLOT_COUNT: int = 40
 var map_data: DungeonMap
 var campaign_id: String = ""
 var _playthrough_category: String = PlaythroughCategory.CAMPAIGN
+var expedition: ExpeditionState
+var adventure_profile: AdventureProfile
+var gold: int = 0:
+	set(value):
+		gold = maxi(value, 0)
 var _campaign_map_ids: Dictionary = {}
 var _party_rules := HeroPartyRules.new()
 var _party_start_map_id: String = ""
@@ -149,6 +154,22 @@ func _init(category: String = PlaythroughCategory.CAMPAIGN) -> void:
 	_bag_instance_ids.fill("")
 
 
+static func create_adventure(profile: AdventureProfile = null, seed_value: Variant = null) -> GameSession:
+	var settings := profile if profile != null else AdventureProfile.default_profile()
+	if settings == null or not settings.validation_error().is_empty():
+		return null
+	var state := ExpeditionState.create(seed_value)
+	if state == null:
+		return null
+	var session := GameSession.new(PlaythroughCategory.ADVENTURE)
+	session.expedition = state
+	session.adventure_profile = settings
+	session.gold = settings.starting_gold
+	session.trap_random.seed = state.random.seed
+	session._population_run_seed = state.random.seed
+	return session
+
+
 static func start_for(map_ref: DungeonMap, hero_id: String = HeroCatalog.DEFAULT_HERO_ID, open_map: bool = false, rng: RandomNumberGenerator = null, cancellation: GenerationCancellation = null) -> GameSession:
 	return start_for_party(map_ref, [hero_id], open_map, rng, false, cancellation)
 
@@ -278,6 +299,7 @@ func copy_for_forecast() -> GameSession:
 		copy.item_instances = result._item_instances
 		result.party.append(copy)
 	result.hero = result.party[party.find(hero)]
+	result.gold = gold
 	result.carried_items = carried_items.duplicate(true)
 	result._inventory_order = _inventory_order.duplicate()
 	result._bag_quantities = _bag_quantities.duplicate()
@@ -860,7 +882,7 @@ func record_casualties() -> Array[HeroState]:
 			if _is_shield(item_id):
 				bag_shields["equipment:%s" % slot_id] = survivor.current_shield_durability(item_id)
 	var ground: Array[Dictionary] = []
-	var death_gold: int = 0
+	var death_gold: int = gold if survivor == null and _playthrough_category != PlaythroughCategory.ADVENTURE else 0
 	var death_instances: Dictionary = {}
 	for member in casualties:
 		var equipped_at_death: Dictionary = {}
@@ -879,9 +901,6 @@ func record_casualties() -> Array[HeroState]:
 					if not death_instances.has(dead_item_id):
 						death_instances[dead_item_id] = []
 					death_instances[dead_item_id].append(dead_instance.to_dict())
-		var member_gold: int = member.gold
-		death_gold += member_gold
-		member.gold = 0
 		if survivor != null:
 			for slot_id in equipped_at_death:
 				var item_id: String = str(equipped_at_death[slot_id])
@@ -912,7 +931,7 @@ func record_casualties() -> Array[HeroState]:
 			"hero": member, "map_id": map_data.map_id,
 			"position": player_pos, "equipment_at_death": equipped_at_death,
 			"shield_durabilities_at_death": durability_at_death,
-			"gold_at_death": member_gold
+			"gold_at_death": 0
 		})
 		party.erase(member)
 	if survivor == null:
@@ -950,6 +969,7 @@ func record_casualties() -> Array[HeroState]:
 		for member in casualties:
 			member.shield_durabilities.clear()
 	if death_gold > 0:
+		gold = 0
 		ground.append({"item_id": "gold", "quantity": death_gold})
 	_inventory_order = bag
 	_bag_instance_ids = bag_instance_ids
@@ -999,7 +1019,7 @@ func take_ground_loot(container_id: String, entry_index: int) -> int:
 	var item: ItemDefinition = ItemCatalog.get_item(item_id)
 	var amount: int = _ground_loot_take_count(entry)
 	if item.category == ItemDefinition.Category.CURRENCY:
-		hero.gold += amount
+		gold += amount
 	elif item.stackable:
 		amount = _fill_stack_slots(_inventory_order, _bag_quantities, item, amount)
 		_update_carried_count(item_id, amount)
@@ -1062,6 +1082,12 @@ func abandon_pending_encounter() -> void:
 
 
 func add_party_member(hero_id: String) -> bool:
+	if _playthrough_category == PlaythroughCategory.ADVENTURE:
+		if expedition == null or adventure_profile == null or expedition.stage != ExpeditionState.HIRE or map_data != null or party.size() >= adventure_profile.max_party_size:
+			return false
+		for member in party:
+			if member.definition.hero_id == hero_id:
+				return false
 	if _party_rules.restricted:
 		var ids: Array[String] = [hero_id]
 		for member in party + fallen_heroes:
@@ -1202,6 +1228,7 @@ func party_state_snapshot() -> Dictionary:
 			"gold_at_death": int(location.get("gold_at_death", 0))
 		})
 	return {
+		"gold": gold,
 		"active_heroes": active,
 		"fallen_heroes": fallen,
 		"fallen_locations": locations,
@@ -1229,26 +1256,45 @@ func restore_party_state(snapshot: Dictionary) -> bool:
 		return false
 	var active_data: Array = snapshot["active_heroes"]
 	var fallen_data: Array = snapshot["fallen_heroes"]
-	if active_data.size() > MAX_PARTY_SIZE or (active_data.is_empty() and fallen_data.is_empty()):
+	if active_data.size() > MAX_PARTY_SIZE or (active_data.is_empty() and fallen_data.is_empty() and _playthrough_category != PlaythroughCategory.ADVENTURE):
 		return false
+	var shared_gold: Variant = snapshot.get("gold", 0)
+	if not ProgressSnapshotCodec._is_integer(shared_gold) or int(shared_gold) < 0:
+		return false
+	var restored_gold: int = int(shared_gold)
+	var seen_member_ids := {}
+	var seen_types := {}
 	var restored_party: Array[HeroState] = []
 	for active_snapshot in active_data:
 		if not (active_snapshot is Dictionary):
 			return false
 		var active_member: HeroState = HeroState.from_snapshot(active_snapshot)
-		if active_member == null or active_member.health <= 0:
+		if active_member == null or active_member.health <= 0 or seen_member_ids.has(active_member.instance_id):
 			return false
+		if _playthrough_category == PlaythroughCategory.ADVENTURE and seen_types.has(active_member.definition.hero_id):
+			return false
+		seen_types[active_member.definition.hero_id] = true
+		seen_member_ids[active_member.instance_id] = true
+		if snapshot.has("gold"):
+			if int(active_snapshot.get("gold", 0)) != 0:
+				return false
+		else:
+			var legacy_gold: int = int(active_snapshot.get("gold", 0))
+			if legacy_gold > 9223372036854775807 - restored_gold:
+				return false
+			restored_gold += legacy_gold
 		restored_party.append(active_member)
 	var restored_fallen: Array[HeroState] = []
 	for fallen_snapshot in fallen_data:
 		if not (fallen_snapshot is Dictionary):
 			return false
 		var fallen_member: HeroState = HeroState.from_snapshot(fallen_snapshot)
-		if fallen_member == null or fallen_member.health != 0 or fallen_member.gold != 0 or not fallen_member.equipped_instance_ids.is_empty():
+		if fallen_member == null or fallen_member.health != 0 or int(fallen_snapshot.get("gold", 0)) != 0 or not fallen_member.equipped_instance_ids.is_empty() or seen_member_ids.has(fallen_member.instance_id):
 			return false
 		for slot_id in EquipmentSlotRules.SLOT_IDS:
 			if not _member_equipment_id(fallen_member, slot_id).is_empty():
 				return false
+		seen_member_ids[fallen_member.instance_id] = true
 		restored_fallen.append(fallen_member)
 	if _party_rules.restricted:
 		var ids: Array[String] = []
@@ -1289,7 +1335,7 @@ func restore_party_state(snapshot: Dictionary) -> bool:
 			"shield_durabilities_at_death": location["shield_durabilities_at_death"].duplicate(true),
 			"gold_at_death": int(location.get("gold_at_death", 0))
 		})
-	var new_carried: Dictionary = snapshot["carried_items"]
+	var new_carried: Dictionary = snapshot["carried_items"].duplicate(true)
 	var new_slots: Array = snapshot["inventory_slots"]
 	var saved_quantities: Variant = snapshot.get("bag_quantities", [])
 	if snapshot.has("bag_quantities") and (not (saved_quantities is Array) or saved_quantities.size() != INVENTORY_SLOT_COUNT):
@@ -1397,6 +1443,7 @@ func restore_party_state(snapshot: Dictionary) -> bool:
 					return false
 				legacy_overflow.append({"item_id": item_id, "quantity": overflow})
 				new_carried[item_id] = int(new_carried[item_id]) - overflow
+	gold = restored_gold
 	party = restored_party
 	fallen_heroes = restored_fallen
 	fallen_hero_locations = restored_locations
@@ -1853,6 +1900,9 @@ func _new_generation_report(floor_map: DungeonMap, arrival: Vector2i, depth: int
 	var party_context := party_state_snapshot()
 	party_context.erase("random_seed")
 	party_context.erase("random_state")
+	for field in ["active_heroes", "fallen_heroes"]:
+		for member: Dictionary in party_context[field]:
+			member.erase("instance_id")
 	return {"map_id": floor_map.map_id, "map_fingerprint": DungeonRewardService.snapshot_fingerprint(floor_map),
 		"run_seed": str(_population_run_seed), "entry": [arrival.x, arrival.y], "depth": depth, "loot_depth": _generation_depth(floor_map, depth),
 		"party": party_context, "stages": {}}
@@ -3460,7 +3510,7 @@ func _receive_reward(reward: Dictionary, drop_cell: Vector2i) -> int:
 			seen[instance.instance_id] = true
 			instances.append(instance)
 	if item.category == ItemDefinition.Category.CURRENCY:
-		hero.gold += quantity
+		gold += quantity
 		return quantity
 	if item.stackable and item.category != ItemDefinition.Category.EQUIPMENT:
 		var added: int = _fill_stack_slots(_inventory_order, _bag_quantities, item, quantity)
@@ -3724,8 +3774,29 @@ func _claim_exit_reward(stairs: Dictionary) -> void:
 		_message_events.append({"text": "Награда за прохождение подземелья", "activation": "exit_reward", "loot": rewards})
 
 
+func _valid_adventure_context() -> bool:
+	if expedition == null or not campaign_id.is_empty() or not ExpeditionState.valid_stage(expedition.stage):
+		return false
+	if expedition.stage == ExpeditionState.RESULT:
+		if not is_party_defeated() or fallen_heroes.is_empty():
+			return false
+	elif expedition.stage != ExpeditionState.HIRE and is_party_defeated():
+		return false
+	elif expedition.stage == ExpeditionState.HIRE and party.is_empty() and (not fallen_heroes.is_empty() or expedition.completed_count > 0):
+		return false
+	if map_data == null:
+		return expedition.stage not in [ExpeditionState.EXPLORATION, ExpeditionState.CREDIT] and _floor_states.is_empty() and _stairs_history.is_empty() and not is_completed
+	return expedition.stage in [ExpeditionState.EXPLORATION, ExpeditionState.CREDIT, ExpeditionState.RESULT] and map_data.map_id == expedition.selected_map_id and _floor_states.is_empty() and _stairs_history.is_empty()
+
+
 func progress_snapshot() -> Dictionary:
-	if _playthrough_category != PlaythroughCategory.CAMPAIGN or map_data == null or is_party_defeated() or has_pending_encounter() or pending_interaction != null or is_completed or has_pending_arrival():
+	if has_pending_encounter() or pending_interaction != null or has_pending_arrival():
+		return {}
+	var adventure := _playthrough_category == PlaythroughCategory.ADVENTURE
+	if adventure:
+		if not _valid_adventure_context() or active_combat != null:
+			return {}
+	elif _playthrough_category != PlaythroughCategory.CAMPAIGN or map_data == null or is_party_defeated() or is_completed:
 		return {}
 	var party_data: Dictionary = party_state_snapshot()
 	if party_data.is_empty():
@@ -3753,7 +3824,7 @@ func progress_snapshot() -> Dictionary:
 		"version": ProgressSnapshotCodec.FORMAT_VERSION,
 		"playthrough_category": _playthrough_category,
 		"campaign_id": campaign_id,
-		"current_map_id": map_data.map_id,
+		"current_map_id": map_data.map_id if map_data != null else "",
 		"party": party_data,
 		"floors": floors_data,
 		"ground_loot_counter": _ground_loot_counter,
@@ -3761,7 +3832,10 @@ func progress_snapshot() -> Dictionary:
 		"monster_random": {"seed": str(_monster_rng.seed), "state": str(_monster_rng.state)} if _monster_rng_initialized else {},
 		"population_run_seed": str(_population_run_seed)
 	}
-	if campaign_id.is_empty() and not _party_start_map_id.is_empty():
+	if adventure:
+		result["expedition"] = expedition.to_snapshot()
+		result["is_completed"] = is_completed
+	elif campaign_id.is_empty() and not _party_start_map_id.is_empty():
 		result["party_start_map_id"] = _party_start_map_id
 	return result
 
@@ -3770,10 +3844,11 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	if not (snapshot is Dictionary) or not ProgressSnapshotCodec._is_integer(snapshot.get("version")):
 		return null
 	var category: Variant = snapshot.get("playthrough_category", PlaythroughCategory.CAMPAIGN)
-	if not category is String or category != PlaythroughCategory.CAMPAIGN:
+	if not category is String or not PlaythroughCategory.is_persistent(category):
 		return null
+	var adventure: bool = category == PlaythroughCategory.ADVENTURE
 	var version: int = int(snapshot["version"])
-	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
+	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.TRAP_SETTINGS_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
 		return null
 	if version == ProgressSnapshotCodec.LEGACY_FORMAT_VERSION and snapshot.has("campaign_id"):
 		return null
@@ -3781,14 +3856,37 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		return null
 	if version >= ProgressSnapshotCodec.ITEM_FORMAT_VERSION and not (snapshot.get("party") is Dictionary and snapshot["party"].has("item_instances")):
 		return null
+	if version >= ProgressSnapshotCodec.FORMAT_VERSION and not _valid_current_party_snapshot(snapshot.get("party")):
+		return null
+	var expedition_state: ExpeditionState
+	if adventure:
+		if version != ProgressSnapshotCodec.FORMAT_VERSION or snapshot.get("campaign_id") != "" or not snapshot.get("is_completed") is bool or snapshot.has("party_start_map_id"):
+			return null
+		expedition_state = ExpeditionState.from_snapshot(snapshot.get("expedition"))
+		if expedition_state == null:
+			return null
+	elif snapshot.has("expedition"):
+		return null
 	var monster_random: Variant = snapshot.get("monster_random", null if version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION else {})
 	if not ProgressSnapshotCodec.valid_monster_random(monster_random):
 		return null
 	if (version >= ProgressSnapshotCodec.POPULATION_FORMAT_VERSION or snapshot.has("population_run_seed")) and not ProgressSnapshotCodec.valid_random_integer(snapshot.get("population_run_seed")):
 		return null
-	var current_id: String = str(snapshot.get("current_map_id", ""))
-	var floors_data: Variant = snapshot.get("floors")
-	if current_id.is_empty() or not (floors_data is Dictionary) or not floors_data.has(current_id) or not (snapshot.get("party") is Dictionary):
+	if not snapshot.get("current_map_id") is String or not snapshot.get("floors") is Dictionary or not snapshot.get("party") is Dictionary:
+		return null
+	var current_id: String = snapshot["current_map_id"]
+	var floors_data: Dictionary = snapshot["floors"]
+	if adventure:
+		if not snapshot.get("stairs_history") is Array or not snapshot.stairs_history.is_empty():
+			return null
+		if current_id.is_empty():
+			return _restore_adventure_preparation(snapshot, expedition_state)
+		var selected := expedition_state.selected_map()
+		if selected == null or selected.map_id != current_id or floors_data.size() != 1:
+			return null
+		maps_by_id = {current_id: selected}
+		campaigns = {}
+	if current_id.is_empty() or not floors_data.has(current_id):
 		return null
 	var saved_campaign_id: String = str(snapshot.get("campaign_id", ""))
 	var owners: Dictionary = {}
@@ -3870,7 +3968,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 			return null
 		if bool(raw_floor.get("sliding_plates_shifted", false)) and runtime_map.switch_sliding_plates({}).is_empty():
 			return null
-		var floor_data: Dictionary = ProgressSnapshotCodec.decode_floor(raw_floor, runtime_map, version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, version >= ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, version >= ProgressSnapshotCodec.REWARD_FORMAT_VERSION, version >= ProgressSnapshotCodec.TRAP_FORMAT_VERSION, version >= ProgressSnapshotCodec.FORMAT_VERSION)
+		var floor_data: Dictionary = ProgressSnapshotCodec.decode_floor(raw_floor, runtime_map, version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, version >= ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, version >= ProgressSnapshotCodec.REWARD_FORMAT_VERSION, version >= ProgressSnapshotCodec.TRAP_FORMAT_VERSION, version >= ProgressSnapshotCodec.TRAP_SETTINGS_FORMAT_VERSION)
 		if floor_data.is_empty():
 			return null
 		runtime_map = DungeonTrapSessionLayout.materialize(runtime_map, floor_data.generated_traps)
@@ -3906,7 +4004,13 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 				var counter_text: String = container_id.trim_prefix("ground_")
 				if not counter_text.is_valid_int() or int(counter_text) > int(counter_value):
 					return null
-	var session := GameSession.new()
+	var session := GameSession.new(category)
+	if adventure:
+		session.expedition = expedition_state
+		session.adventure_profile = AdventureProfile.default_profile()
+		if session.adventure_profile == null:
+			return null
+		session.is_completed = snapshot.is_completed
 	var current: Dictionary = restored_floors[current_id]
 	session.map_data = current["map"]
 	var starting_id: String = current_id
@@ -3922,7 +4026,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	if starting_map == null:
 		return null
 	session._party_start_map_id = starting_id
-	session._party_rules = HeroPartyRules.from_metadata(starting_map.metadata)
+	session._party_rules = HeroPartyRules.new() if adventure else HeroPartyRules.from_metadata(starting_map.metadata)
 	if session._party_rules == null:
 		return null
 	session.player_pos = current["position"]
@@ -3990,8 +4094,39 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	session._refresh_visibility()
 	if not saved_campaign_id.is_empty() and not session.set_campaign(campaigns[saved_campaign_id]):
 		return null
+	if adventure and not session._valid_adventure_context():
+		return null
 	ItemCatalog.prepare()
 	LootProfileCatalog.prepare()
+	return session
+
+
+static func _valid_current_party_snapshot(data: Variant) -> bool:
+	if not data is Dictionary or not ProgressSnapshotCodec._is_integer(data.get("gold")) or int(data.gold) < 0:
+		return false
+	for field in ["active_heroes", "fallen_heroes"]:
+		if not data.get(field) is Array:
+			return false
+		for member in data[field]:
+			if not member is Dictionary or not PlaythroughIdentity.is_valid(member.get("instance_id"), "hero_") or member.has("gold"):
+				return false
+	return true
+
+
+static func _restore_adventure_preparation(snapshot: Dictionary, state: ExpeditionState) -> GameSession:
+	if not snapshot.floors.is_empty() or snapshot.is_completed or not ProgressSnapshotCodec._is_integer(snapshot.get("ground_loot_counter")) or int(snapshot.ground_loot_counter) < 0:
+		return null
+	var session := GameSession.new(PlaythroughCategory.ADVENTURE)
+	session.expedition = state
+	session.adventure_profile = AdventureProfile.default_profile()
+	if session.adventure_profile == null or not session.restore_party_state(snapshot.party) or not session._valid_adventure_context():
+		return null
+	session._ground_loot_counter = int(snapshot.ground_loot_counter)
+	session._population_run_seed = int(snapshot.population_run_seed)
+	if not snapshot.monster_random.is_empty():
+		session._monster_rng.seed = int(snapshot.monster_random.seed)
+		session._monster_rng.state = int(snapshot.monster_random.state)
+		session._monster_rng_initialized = true
 	return session
 
 
@@ -4205,7 +4340,7 @@ func developer_add_item(item_id: String, quantity: int = 1) -> Dictionary:
 	if item == null or quantity < 1 or quantity > 9999:
 		return {}
 	if item.category == ItemDefinition.Category.CURRENCY:
-		hero.gold += quantity
+		gold += quantity
 		return {"received": quantity, "instances": []}
 	if item.stackable:
 		var received: int = _fill_stack_slots(_inventory_order, _bag_quantities, item, quantity)

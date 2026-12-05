@@ -21,6 +21,9 @@ func save_game(session: GameSession, maps_by_id: Dictionary) -> bool:
 	if session == null:
 		last_error = "Нет активного прохождения."
 		return false
+	if session.playthrough_category() != PlaythroughCategory.CAMPAIGN:
+		last_error = "Текущее прохождение нельзя сохранить."
+		return false
 	var campaigns: Dictionary = _load_campaigns(maps_by_id)
 	if not campaign_library.last_error.is_empty():
 		last_error = campaign_library.last_error
@@ -132,7 +135,7 @@ func _decode_session(content: String, maps_by_id: Dictionary) -> GameSession:
 	if content.is_empty():
 		return null
 	var json := JSON.new()
-	if json.parse(content) != OK or not (json.data is Dictionary):
+	if json.parse(content) != OK or not (json.data is Dictionary) or json.data.get("playthrough_category", PlaythroughCategory.CAMPAIGN) != PlaythroughCategory.CAMPAIGN:
 		return null
 	var campaigns: Dictionary = _load_campaigns(maps_by_id)
 	if not campaign_library.last_error.is_empty():

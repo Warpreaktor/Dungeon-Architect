@@ -110,7 +110,7 @@ func _test_mixed_rewards() -> void:
 	assert(rewards[2] == {"item_id": "gold", "quantity": 7})
 	assert(rewards[3]["item_id"] == "ring_copper_wire" and rewards[3]["instances"].size() == 2)
 	assert(rewards[3]["instances"][0]["instance_id"] != rewards[3]["instances"][1]["instance_id"])
-	assert(session.hero.gold == int(random_rewards[0]["quantity"]) + 7)
+	assert(session.gold == int(random_rewards[0]["quantity"]) + 7)
 	assert(session.carried_items.get("key_red", 0) == 2)
 	var rng_state: int = session.trap_random.state
 	assert(rng_state == replay.trap_random.state)
@@ -301,14 +301,14 @@ func _test_profile_chest_and_persistence() -> void:
 	for reward in events[0]["loot"]:
 		assert(ItemCatalog.get_item(str(reward["item_id"])).category == ItemDefinition.Category.CONSUMABLE)
 	var before: Dictionary = session.carried_items.duplicate(true)
-	var gold: int = session.hero.gold
+	var gold: int = session.gold
 	assert(session.move_by(1, 0))
-	assert(session.hero.gold == gold + 19 and session.carried_items == before)
+	assert(session.gold == gold + 19 and session.carried_items == before)
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))
 	var loaded: GameSession = GameSession.from_progress_snapshot(snapshot, {restored_map.map_id: restored_map})
 	assert(loaded != null and loaded.loot_depth() == 2)
 	assert(loaded.move_by(-1, 0) and loaded.move_by(1, 0))
-	assert(loaded.hero.gold == gold + 19 and loaded.carried_items == before)
+	assert(loaded.gold == gold + 19 and loaded.carried_items == before)
 
 
 func _test_special_reward() -> void:
@@ -372,7 +372,7 @@ func _test_resolved_reward_replay() -> void:
 		assert(first.trap_random.state == replay.trap_random.state and first.trap_random.state == restored.trap_random.state)
 		assert(JSON.stringify(first.carried_items) == JSON.stringify(replay.carried_items))
 		assert(JSON.parse_string(JSON.stringify(first.carried_items)) == JSON.parse_string(JSON.stringify(restored.carried_items)))
-		assert(first.hero.gold == replay.hero.gold and first.hero.gold == restored.hero.gold)
+		assert(first.gold == replay.gold and first.gold == restored.gold)
 		var state_after_exit: int = first.trap_random.state
 		first._claim_exit_reward(stairs)
 		assert(first.take_message_events().is_empty() and first.trap_random.state == state_after_exit)
@@ -464,19 +464,19 @@ func _test_author_rewards_and_legacy_maps() -> void:
 	assert(rewards[0] == {"item_id": "gold", "quantity": 37})
 	assert(rewards[1] == {"item_id": "potion_health_medium", "quantity": 12})
 	assert(rewards[2]["item_id"] == "ring_copper_wire" and rewards[2]["instances"].size() == 2)
-	assert(session.hero.gold == 37 and session.carried_items["potion_health_medium"] == 12)
+	assert(session.gold == 37 and session.carried_items["potion_health_medium"] == 12)
 	assert(session.carried_items["ring_copper_wire"] == 2)
 	var before: int = session.trap_random.state
 	assert(session.move_by(1, 0) and session.is_chest_open(empty))
 	assert(session.move_by(1, 0) and session.is_chest_open(missing))
 	assert(session.take_message_events().is_empty() and session.trap_random.state == before)
-	assert(session.move_by(1, 0) and session.hero.gold == 56)
+	assert(session.move_by(1, 0) and session.gold == 56)
 	assert(session.take_message_events()[0]["loot"] == [{"item_id": "gold", "quantity": 19}])
 	for step in range(5):
 		assert(session.move_by(-1, 0))
 	for step in range(5):
 		assert(session.move_by(1, 0))
-	assert(session.hero.gold == 56 and session.keys == 2 and session.take_message_events().is_empty())
+	assert(session.gold == 56 and session.keys == 2 and session.take_message_events().is_empty())
 	assert(session.trap_random.state == before and JSON.parse_string(JSON.stringify(loaded.to_dict())) == JSON.parse_string(json))
 
 
@@ -520,12 +520,12 @@ func _test_encounter_rewards() -> void:
 	assert(rewards[2]["item_id"] == "gold")
 	assert(session.loot_victories == 1 and session.is_entity_removed(random))
 	assert(not session.win_pending_encounter(state))
-	var gold: int = session.hero.gold
+	var gold: int = session.gold
 	var rings: int = int(session.carried_items.get("ring_copper_wire", 0))
 	var potions: int = int(session.carried_items.get("potion_health_small", 0))
 	assert(not session.move_by(1, 0))
 	assert(session.win_pending_encounter())
-	assert(session.loot_victories == 2 and session.hero.gold == gold + 17)
+	assert(session.loot_victories == 2 and session.gold == gold + 17)
 	assert(session.carried_items["ring_copper_wire"] == rings + 2 and session.carried_items["potion_health_small"] == potions + 13)
 	var fixed_rewards: Array = session.take_message_events()[0]["loot"]
 	assert(fixed_rewards.size() == 3 and fixed_rewards[2]["instances"].size() == 2)
@@ -539,11 +539,11 @@ func _test_encounter_rewards() -> void:
 	var restored: GameSession = GameSession.from_progress_snapshot(snapshot, {loaded.map_id: loaded})
 	assert(restored != null)
 	var restored_rng: int = restored.trap_random.state
-	var restored_gold: int = restored.hero.gold
+	var restored_gold: int = restored.gold
 	for step in range(3):
 		assert(restored.move_by(-1, 0))
 	for step in range(3):
 		assert(restored.move_by(1, 0))
-	assert(restored.loot_victories == 3 and restored.hero.gold == restored_gold)
+	assert(restored.loot_victories == 3 and restored.gold == restored_gold)
 	assert(restored.trap_random.state == restored_rng and restored.take_message_events().is_empty())
 	assert(JSON.parse_string(JSON.stringify(loaded.to_dict())) == JSON.parse_string(json))

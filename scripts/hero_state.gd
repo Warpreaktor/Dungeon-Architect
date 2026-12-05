@@ -2,9 +2,9 @@ class_name HeroState
 extends RefCounted
 
 ## Характеристики одного героя в рамках игрового прохождения.
-## Не относятся к исходной карте и пока не сохраняются на диск.
 
 var definition: HeroDefinition
+var instance_id: String = PlaythroughIdentity.create("hero_")
 var max_health: int = 0
 var health: int = 0
 var energy: int = 0:
@@ -16,7 +16,6 @@ var perception: int = 0
 var known_traps_by_map: Dictionary = {}
 var base_defense: int = 0
 var defense: int = 0
-var gold: int = 0
 ## Общие способности, изученные в ходе приключения (не меняют HeroDefinition).
 var learned_ability_ids: Array[String] = []
 ## Подготовленный арсенал героя для следующих сражений.
@@ -410,7 +409,7 @@ func copy_for_battle() -> HeroState:
 	copy.perception = perception
 	copy.base_defense = base_defense
 	copy.defense = defense
-	copy.gold = gold
+	copy.instance_id = instance_id
 	copy.learned_ability_ids = learned_ability_ids.duplicate()
 	copy.saved_action_slots = get_saved_action_slots()
 	copy.bonus_action_slots = bonus_action_slots
@@ -482,6 +481,7 @@ func sync_equipped_shield_instance() -> void:
 func to_snapshot() -> Dictionary:
 	return {
 		"hero_id": definition.hero_id,
+		"instance_id": instance_id,
 		"max_health": max_health,
 		"health": health,
 		"energy": energy,
@@ -490,7 +490,6 @@ func to_snapshot() -> Dictionary:
 		"perception": perception,
 		"known_traps_by_map": known_traps_by_map.duplicate(true),
 		"base_defense": base_defense,
-		"gold": gold,
 		"learned_ability_ids": learned_ability_ids.duplicate(),
 		"saved_action_slots": get_saved_action_slots(),
 		"bonus_action_slots": bonus_action_slots,
@@ -516,7 +515,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 	if not HeroCatalog.has(hero_id):
 		return null
 	var required_numbers: Array[String] = [
-		"max_health", "health", "strength", "agility", "base_defense", "gold",
+		"max_health", "health", "strength", "agility", "base_defense",
 		"bonus_action_slots", "strength_bonus", "strength_phases", "vitality_percent",
 		"vitality_phases", "vision_bonus", "vision_phases", "potion_phase_progress"
 	]
@@ -529,7 +528,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 		return null
 	if int(data["max_health"]) <= 0 or int(data["health"]) < 0:
 		return null
-	if int(data["gold"]) < 0 or int(data["strength_phases"]) < 0 or int(data["vitality_phases"]) < 0 or int(data["vision_phases"]) < 0:
+	if (data.has("gold") and ((typeof(data["gold"]) not in [TYPE_INT, TYPE_FLOAT] or float(data["gold"]) != float(int(data["gold"]))) or int(data["gold"]) < 0)) or int(data["strength_phases"]) < 0 or int(data["vitality_phases"]) < 0 or int(data["vision_phases"]) < 0:
 		return null
 	if int(data["bonus_action_slots"]) < 0 or int(data["potion_phase_progress"]) < 0:
 		return null
@@ -560,7 +559,10 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 	result.agility = int(data["agility"])
 	result.perception = int(data.get("perception", result.definition.perception))
 	result.base_defense = int(data["base_defense"])
-	result.gold = int(data["gold"])
+	if data.has("instance_id"):
+		if not PlaythroughIdentity.is_valid(data["instance_id"], "hero_"):
+			return null
+		result.instance_id = data["instance_id"]
 	result.bonus_action_slots = int(data["bonus_action_slots"])
 	var learned: Array[String] = []
 	for learned_id_raw in data["learned_ability_ids"]:

@@ -69,7 +69,7 @@ func _test_casualty_and_floor_roundtrip() -> void:
 	assert(session.enter_map(second))
 	assert(session._receive_reward(reward, session.player_pos) == 0)
 	assert(session.ground_loot_containers.is_empty())
-	fallen.gold = 12
+	session.gold = 12
 	session.inventory_member = fallen
 	fallen.health = 0
 	assert(session.record_casualties() == [fallen])
@@ -80,7 +80,7 @@ func _test_casualty_and_floor_roundtrip() -> void:
 	assert(session.carried_items[stack_id] == capacity)
 	assert(session.item_instance(fallen_id) == null and session.item_instance(sword_id) == null)
 	var death_ground: Dictionary = session.ground_container_at(session.player_pos)
-	assert(death_ground["loot"].size() == 3)
+	assert(death_ground["loot"].size() == 2 and session.gold == 12)
 	assert(session.floor_state_snapshot(first.map_id)["ground_loot"][0] == original_ground)
 	_assert_unique_ownership(session)
 	var snapshot: Dictionary = _json(session.progress_snapshot())
@@ -106,7 +106,7 @@ func _test_casualty_and_floor_roundtrip() -> void:
 	assert(restored.take_ground_loot(str(death_ground["id"]), 0) == 1)
 	assert(restored.item_instance(fallen_id).durability == 3)
 	assert(restored.item_instance(sword_id) != null)
-	assert(restored.take_ground_loot(str(death_ground["id"]), 0) == 12)
+	assert(restored.gold == 12)
 	assert(restored.ground_loot_containers.is_empty())
 	_assert_unique_ownership(restored)
 	var continued := GameSession.from_progress_snapshot(_json(restored.progress_snapshot()), maps)
@@ -164,14 +164,14 @@ func _test_pending_rewards_and_lethal_step() -> void:
 	assert(fallen.apply_overworld_status("bleeding", "Кровотечение", 3, 1, 1))
 	var result: GameActionResult = session.execute(GameAction.move(Vector2i.RIGHT))
 	assert(result.accepted and result.moved and result.casualties == [fallen])
-	assert(session.party.size() == 1 and fallen.gold == 0)
-	assert(session.hero.gold == 9 and session.is_chest_open(chest))
+	assert(session.party.size() == 1 and fallen.health == 0)
+	assert(session.gold == 9 and session.is_chest_open(chest))
 	assert(session.ground_loot_containers.is_empty())
 	assert(not session.progress_snapshot().is_empty())
 	assert(session.enter_map(second))
 	assert(session.enter_map(first))
 	assert(session.execute(GameAction.move(Vector2i.RIGHT)).accepted)
-	assert(session.hero.gold == 9)
+	assert(session.gold == 9)
 	var doomed := GameSession.start_for(first)
 	doomed.hero.health = 1
 	assert(doomed.hero.apply_overworld_status("bleeding", "Кровотечение", 3, 1, 1))

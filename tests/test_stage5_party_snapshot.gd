@@ -47,7 +47,7 @@ func _test_two_heroes_and_shared_inventory() -> void:
 	assert(source.transfer_inventory_item("bag", remaining_shield, "bag", 39))
 	assert(source.inventory_shield_durability(39) == 11)
 	second.health -= 6
-	second.gold = 41
+	source.gold = 41
 	second.bonus_action_slots = 1
 	second.learned_ability_ids.append("hunter_shot")
 	second.saved_action_slots = ["hunter_shot", "", "volcha_wolf_lunge", ""]
@@ -74,7 +74,7 @@ func _test_two_heroes_and_shared_inventory() -> void:
 	assert(restored.party[0].definition == first.definition)
 	assert(restored.party[1].definition == second.definition)
 	assert(restored.party[1].health == second.health)
-	assert(restored.party[1].gold == 41)
+	assert(restored.gold == 41)
 	assert(restored.party[1].learned_ability_ids == ["hunter_shot"])
 	assert(restored.party[1].get_saved_action_slots() == ["hunter_shot", "", "volcha_wolf_lunge", ""])
 	assert(_round_trip(restored.party[1].overworld_statuses) == _round_trip(second.overworld_statuses))
@@ -99,7 +99,7 @@ func _test_fallen_hero_and_defeat() -> void:
 	var source: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
 	assert(source._receive_item("shield", 1, [5]) == 1)
 	var fallen: HeroState = source.party[0]
-	fallen.gold = 23
+	source.gold = 23
 	fallen.bonus_action_slots = 1
 	fallen.learned_ability_ids.append("hunter_shot")
 	fallen.health = 0
@@ -120,7 +120,8 @@ func _test_fallen_hero_and_defeat() -> void:
 	assert(restored.fallen_hero_locations[0]["map_id"] == original_location["map_id"])
 	assert(restored.fallen_hero_locations[0]["equipment_at_death"] == original_location["equipment_at_death"])
 	assert(_round_trip(restored.fallen_hero_locations[0]["shield_durabilities_at_death"]) == _round_trip(original_location["shield_durabilities_at_death"]))
-	assert(restored.fallen_hero_locations[0]["gold_at_death"] == 23)
+	assert(restored.fallen_hero_locations[0]["gold_at_death"] == 0)
+	assert(restored.gold == 23 and source.ground_loot_containers.is_empty())
 	assert(restored.party[0].health > 0)
 	assert(restored.carried_items == source.carried_items)
 	assert(restored.inventory_slot_ids() == source.inventory_slot_ids())

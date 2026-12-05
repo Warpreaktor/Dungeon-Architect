@@ -1,0 +1,322 @@
+class_name DungeonTrapBudget
+extends RefCounted
+
+const RULES: DungeonTrapBudgetRules = preload("res://data/dungeon_trap_budget_rules.tres")
+
+var _geometry: DungeonTrapGeometry
+var _parameters: DungeonTrapParameters
+var _settings: Dictionary
+var _rules: DungeonTrapBudgetRules
+var _initial: Dictionary
+var _forecast: Dictionary = {}
+var _route_states: Dictionary = {}
+var _forecast_stages: Dictionary = {}
+var _routes: Array[Dictionary] = []
+var _routes_by_cell: Dictionary = {}
+var _area: Dictionary = {}
+var _encounters: Dictionary = {}
+var _traps: Dictionary = {}
+var _estimates: Dictionary = {}
+var _target: int
+var _total_combat := 0.0
+var _total_traps := 0.0
+var _existing_count := 0
+var _reserved_count := 0
+var _total_budget := 0.0
+
+
+static func create(map_data: DungeonMap, parameters: DungeonTrapParameters, seed_value: int = 0, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entries: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, rules: DungeonTrapBudgetRules = RULES, combat_rules: DungeonCombatLoadRules = DungeonCombatLoad.RULES) -> DungeonTrapBudget:
+	if map_data == null or parameters == null or rules == null or not rules.is_valid() or combat_rules == null or not combat_rules.is_valid() or GenerationCancellation.requested(cancellation):
+		return null
+	var baseline := DungeonHeroForecast.prepare_baseline(source, profile)
+	if baseline == null:
+		return null
+	var keys := {}
+	for id in LockCatalog.LOCK_IDS:
+		keys[id] = int(baseline.carried_items.get(id, 0))
+	var snapshot := map_data.copy_for_population()
+	var result := DungeonTrapBudget.new()
+	result._geometry = DungeonTrapGeometry.analyze(snapshot, parameters, entries, reserved_cells, keys, cancellation)
+	if not result._geometry.is_complete():
+		return null
+	result._parameters = parameters
+	result._settings = parameters.to_dict().settings
+	result._rules = rules.duplicate() as DungeonTrapBudgetRules
+	result._initial = DungeonHeroForecast.snapshot(baseline)
+	for cell in result._geometry.area_cells():
+		result._area[cell] = true
+	result._target = parameters.trap_target(result._area.size())
+	result._total_budget = parameters.danger_budget(result._target * rules.reference_per_trap)
+	if result._target < 0 or result._total_budget < 0.0:
+		return null
+	if not result._build(snapshot, baseline, source, profile, keys, seed_value, combat_rules, cancellation):
+		return null
+	return result
+
+
+func _build(map_data: DungeonMap, baseline: GameSession, source: GameSession, profile: DungeonHeroForecastProfile, keys: Dictionary, seed_value: int, combat_rules: DungeonCombatLoadRules, cancellation: GenerationCancellation) -> bool:
+	var progression := DungeonProgression.analyze(map_data, _geometry.entrances(), keys, cancellation)
+	if not progression.is_complete():
+		return false
+	var reward_progression := DungeonRewardProgression.analyze(map_data, {}, cancellation, keys, _geometry.entrances())
+	if not reward_progression.is_complete():
+		return false
+	var victories := source.loot_victories if source != null else 0
+	var floor_depth := source.loot_depth() if source != null else maxi(int(map_data.metadata.get("loot_depth", 0)), 0)
+	var rewards := DungeonExplorationBalance._existing_rewards(map_data, reward_progression, seed_value, victories, floor_depth, cancellation)
+	var main_routes := progression.main_routes()
+	for route_variant in main_routes:
+		var route: Array[Vector2i] = []
+		route.assign(route_variant)
+		if route.is_empty() or not DungeonReachability.route_is_traversable(map_data, route, keys):
+			continue
+		# Один репрезентативный маршрут; для остальных областей используется начальный резерв.
+		_forecast = DungeonExplorationBalance._forecast(map_data, route, rewards, source, profile, seed_value, combat_rules, cancellation, keys)
+		if _forecast.is_empty():
+			return false
+		_index_route(route)
+		break
+	if GenerationCancellation.requested(cancellation):
+		return false
+	var load := DungeonCombatLoad.create(map_data, baseline.party, seed_value, combat_rules, cancellation)
+	if load == null:
+		return false
+	for id in TrapCatalog.list_ids():
+		var trap := TrapCatalog.definition(id)
+		if not DungeonTrapCatalog.supports_definition(trap):
+			continue
+		for hidden in [false, true]:
+			var estimate := DungeonTrapDanger.estimate(trap, baseline, hidden, cancellation)
+			if estimate.is_empty():
+				return false
+			_estimates[[id, hidden]] = estimate
+	for entity in map_data.entities:
+		if GenerationCancellation.requested(cancellation):
+			return false
+		var cell := Vector2i(int(entity.x), int(entity.y))
+		if entity.type == "monster" and progression.is_reachable(cell):
+			var estimate := load.estimate_encounter(str(entity.id), cancellation)
+			if estimate.is_empty():
+				return false
+			var state := _state_at(cell)
+			var stage: Dictionary = _forecast_stages.get(cell, {})
+			var encounter_count := 0
+			for occupant in map_data.entities_at(cell.x, cell.y):
+				encounter_count += int(occupant.type == "monster")
+			var pressure := _combat_pressure(estimate, state, stage if encounter_count == 1 else {})
+			var entry := {"id": str(entity.id), "cost": pressure * _rules.combat_weight, "pressure": pressure, "enemy_count": estimate.enemy_count}
+			if not _encounters.has(cell):
+				_encounters[cell] = []
+			_encounters[cell].append(entry)
+			_total_combat += float(entry.cost)
+		var trap := TrapCatalog.from_door(entity) if entity.type == "door" else TrapCatalog.from_entity(entity)
+		if trap == null:
+			continue
+		var hidden: bool = TrapCatalog.settings(entity).get("hidden", trap.hidden_by_default)
+		var cost := _cost_at(trap.trap_id, cell, hidden)
+		if not _traps.has(cell):
+			_traps[cell] = []
+		_traps[cell].append({"trap_id": trap.trap_id, "cost": cost, "existing": true})
+		_existing_count += 1
+		_total_traps += cost
+	for route_variant in main_routes:
+		if GenerationCancellation.requested(cancellation):
+			return false
+		var route: Array[Vector2i] = []
+		route.assign(route_variant)
+		var route_id := _routes.size()
+		var seen := {}
+		for cell in route:
+			if seen.has(cell):
+				continue
+			seen[cell] = true
+			if not _routes_by_cell.has(cell):
+				_routes_by_cell[cell] = []
+			_routes_by_cell[cell].append(route_id)
+		_routes.append(_region_totals(route))
+	return not GenerationCancellation.requested(cancellation)
+
+
+func _index_route(route: Array[Vector2i]) -> void:
+	for stage in _forecast.stages:
+		if not _forecast_stages.has(stage.cell):
+			_forecast_stages[stage.cell] = stage
+	var state: Dictionary = _initial
+	for cell in route:
+		if _route_states.has(cell):
+			continue
+		if _forecast_stages.has(cell):
+			var stage: Dictionary = _forecast_stages[cell]
+			_route_states[cell] = stage.before if not stage.before.is_empty() else state
+			state = stage.after if not stage.after.is_empty() else {}
+		else:
+			_route_states[cell] = state
+
+
+func _state_at(cell: Vector2i) -> Dictionary:
+	return _route_states.get(cell, _initial)
+
+
+func _combat_pressure(estimate: Dictionary, state: Dictionary, stage: Dictionary) -> float:
+	if int(stage.get("reached", 0)) > 0 and int(stage.get("minimum_damage", 0)) > 0:
+		var forecast_load := {"expected": stage.expected_load, "minimum_damage": stage.minimum_damage}
+		var pressure := DungeonExplorationBalance.resource_pressure(forecast_load, state)
+		return maxf(float(pressure.pressure), 1.0 - float(stage.conditional_completion_probability))
+	var pressure := DungeonExplorationBalance.resource_pressure(estimate, state)
+	var failure := 1.0 - float(estimate.victories) / float(estimate.samples)
+	return maxf(float(pressure.pressure), failure)
+
+
+func _effect_cost(effect: Dictionary, state: Dictionary) -> float:
+	var health := float(state.get("health", 0.0)) + float(state.get("healing_reserve", 0.0))
+	var durability := float(state.get("durability", 0.0))
+	var heroes := float(state.get("living_heroes", 0.0))
+	return _rules.health_weight * DungeonExplorationBalance._ratio(float(effect.hp_loss), health) \
+		+ _rules.durability_weight * DungeonExplorationBalance._ratio(float(effect.durability_loss), durability) \
+		+ _rules.casualty_weight * DungeonExplorationBalance._ratio(float(effect.casualties), heroes)
+
+
+func _cost_at(trap_id: String, cell: Vector2i, hidden: bool) -> float:
+	var estimate: Dictionary = _estimates.get([trap_id, hidden], {})
+	if estimate.is_empty():
+		return _rules.unsupported_trap_cost
+	var state := _state_at(cell)
+	var cost := _effect_cost(estimate.crossing, state)
+	for option in estimate.disarm_options:
+		cost = minf(cost, _effect_cost(option.expected, state))
+	return maxf(cost, _rules.minimum_trap_cost)
+
+
+func geometry() -> DungeonTrapGeometry:
+	return _geometry
+
+
+func forecast() -> Dictionary:
+	return _forecast.duplicate(true)
+
+
+func estimate_type(trap_id: String, hidden: bool = true) -> Dictionary:
+	return _estimates.get([trap_id, hidden], {}).duplicate(true)
+
+
+func summary() -> Dictionary:
+	return {"target_count": _target, "existing_count": _existing_count, "reserved_count": _reserved_count,
+		"remaining_count": maxi(_target - _existing_count - _reserved_count, 0), "budget": _total_budget, "combat_cost": _total_combat,
+		"trap_cost": _total_traps, "remaining_budget": maxf(_total_budget - _total_combat - _total_traps, 0.0),
+		"over_budget": maxf(_total_combat + _total_traps - _total_budget, 0.0)}
+
+
+func region_budget(cells: Array[Vector2i]) -> Dictionary:
+	return _with_remaining(_region_totals(cells))
+
+
+func route_budgets_at(cell: Vector2i) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for route_id in _routes_by_cell.get(cell, []):
+		var totals := _with_remaining(_routes[route_id])
+		totals["route_id"] = route_id
+		result.append(totals)
+	return result
+
+
+func _with_remaining(totals: Dictionary) -> Dictionary:
+	var result := totals.duplicate()
+	result["remaining_budget"] = minf(maxf(float(result.budget) - float(result.combat_cost) - float(result.trap_cost), 0.0), summary().remaining_budget)
+	return result
+
+
+func _region_totals(cells: Array[Vector2i]) -> Dictionary:
+	var seen := {}
+	var area_count := 0
+	var combat_cost := 0.0
+	var trap_cost := 0.0
+	var trap_count := 0
+	var encounter_count := 0
+	var enemy_count := 0
+	for cell in cells:
+		if seen.has(cell):
+			continue
+		seen[cell] = true
+		area_count += int(_area.has(cell))
+		for encounter in _encounters.get(cell, []):
+			combat_cost += float(encounter.cost)
+			encounter_count += 1
+			enemy_count += int(encounter.enemy_count)
+		for entry in _traps.get(cell, []):
+			trap_cost += float(entry.cost)
+			trap_count += 1
+	var reference := maxf(_rules.local_reference, area_count * float(_settings.density) * _rules.reference_per_trap) if not cells.is_empty() else 0.0
+	var budget := _parameters.danger_budget(reference)
+	return {"budget": budget, "combat_cost": combat_cost, "trap_cost": trap_cost, "trap_count": trap_count,
+		"encounter_count": encounter_count, "enemy_count": enemy_count}
+
+
+func _neighborhood(cell: Vector2i, distance: int, cancellation: GenerationCancellation) -> Dictionary:
+	var distances := {cell: 0}
+	var pending: Array[Vector2i] = [cell]
+	var head := 0
+	while head < pending.size():
+		if GenerationCancellation.requested(cancellation):
+			return {}
+		var current := pending[head]
+		head += 1
+		if distances[current] >= distance:
+			continue
+		for neighbor in _geometry.route_neighbors(current):
+			if not distances.has(neighbor):
+				distances[neighbor] = distances[current] + 1
+				pending.append(neighbor)
+	return distances
+
+
+func evaluate(trap_id: String, cell: Vector2i, allow_monster_combination: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
+	if GenerationCancellation.requested(cancellation):
+		return {"ok": false, "reason": "cancelled"}
+	if not _geometry.can_place(trap_id, cell) or _traps.has(cell):
+		return {"ok": false, "reason": "invalid_position"}
+	var global := summary()
+	if global.remaining_count <= 0:
+		return {"ok": false, "reason": "count_limit"}
+	if _state_at(cell).is_empty():
+		return {"ok": false, "reason": "forecast_unreachable"}
+	var radius := maxi(_rules.neighborhood_distance, maxi(int(_settings.trap_min_distance), int(_settings.safe_after_combat_distance)))
+	var distances := _neighborhood(cell, radius, cancellation)
+	if distances.is_empty():
+		return {"ok": false, "reason": "cancelled"}
+	var local_cells: Array[Vector2i] = []
+	for nearby in distances:
+		var distance: int = distances[nearby]
+		if distance <= _rules.neighborhood_distance:
+			local_cells.append(nearby)
+		if distance < int(_settings.trap_min_distance) and _traps.has(nearby):
+			return {"ok": false, "reason": "trap_spacing"}
+		if distance <= int(_settings.safe_after_combat_distance):
+			for encounter in _encounters.get(nearby, []):
+				if float(encounter.pressure) >= _rules.heavy_combat_threshold:
+					return {"ok": false, "reason": "heavy_combat_buffer"}
+				if not allow_monster_combination or float(_settings.monster_combination_probability) <= 0.0:
+					return {"ok": false, "reason": "combat_buffer"}
+	var local := region_budget(local_cells)
+	var cost := _cost_at(trap_id, cell, TrapCatalog.definition(trap_id).hidden_by_default)
+	var routes := route_budgets_at(cell)
+	var reason := ""
+	if cost > float(local.remaining_budget):
+		reason = "danger_budget"
+	elif routes.any(func(route: Dictionary) -> bool: return cost > float(route.remaining_budget)):
+		reason = "route_budget"
+	return {"ok": reason.is_empty(), "reason": reason, "cost": cost,
+		"local": local, "global": global, "routes": routes, "depth": _geometry.cell_info(cell).depth}
+
+
+func reserve(trap_id: String, cell: Vector2i, allow_monster_combination: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
+	var result := evaluate(trap_id, cell, allow_monster_combination, cancellation)
+	if GenerationCancellation.requested(cancellation):
+		return {"ok": false, "reason": "cancelled"}
+	if result.ok:
+		_traps[cell] = [{"trap_id": trap_id, "cost": result.cost, "existing": false}]
+		_total_traps += float(result.cost)
+		_reserved_count += 1
+		for route_id in _routes_by_cell.get(cell, []):
+			_routes[route_id].trap_cost += float(result.cost)
+			_routes[route_id].trap_count += 1
+	return result

@@ -53,9 +53,25 @@ func avoidance_stat_label() -> String:
 	return str(CharacterStats.COMPARISON_LABELS.get(avoidance_stat, avoidance_stat))
 
 
+func can_detect(member: HeroState) -> bool:
+	return member.health > 0 and member.effective_perception() >= detection_difficulty
+
+
 func check(member: HeroState, rng: RandomNumberGenerator, disarming: bool = false, bonus: int = 0) -> bool:
+	return check_roll(member, rng.randi_range(1, check_die_sides), disarming, bonus)
+
+
+func check_roll(member: HeroState, roll: int, disarming: bool = false, bonus: int = 0) -> bool:
 	var stat: String = disarm_stat if disarming else avoidance_stat
 	var difficulty: int = disarm_difficulty if disarming else avoidance_difficulty
 	var effective: int = int(CharacterStats.hero_values(member).get(stat, 0))
-	var roll: int = rng.randi_range(1, check_die_sides)
-	return (not disarming or roll > 1) and roll + effective + bonus >= difficulty
+	return roll >= 1 and roll <= check_die_sides and (not disarming or roll > 1) and roll + effective + bonus >= difficulty
+
+
+func check_probability(member: HeroState, disarming: bool = false, bonus: int = 0) -> float:
+	if check_die_sides < 1:
+		return 0.0
+	var successes := 0
+	for roll in range(1, check_die_sides + 1):
+		successes += int(check_roll(member, roll, disarming, bonus))
+	return float(successes) / check_die_sides

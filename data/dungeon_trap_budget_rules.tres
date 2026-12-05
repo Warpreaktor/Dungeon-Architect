@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DungeonTrapBudgetRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeon_trap_budget_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+reference_per_trap = 0.6
+local_reference = 1.6
+neighborhood_distance = 8
+minimum_trap_cost = 0.08
+health_weight = 1.0
+durability_weight = 1.0
+casualty_weight = 2.0
+combat_weight = 0.45
+heavy_combat_threshold = 0.5
+unsupported_trap_cost = 1.0

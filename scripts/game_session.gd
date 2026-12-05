@@ -2277,7 +2277,7 @@ func _discover_trap(entity: Dictionary, trap: TrapDefinition, hidden: bool) -> b
 	if trap_id.is_empty():
 		return false
 	for member in party:
-		if member.health <= 0 or is_trap_known_by(entity, member) or member.effective_perception() < trap.detection_difficulty:
+		if is_trap_known_by(entity, member) or not trap.can_detect(member):
 			continue
 		if not member.known_traps_by_map.has(map_data.map_id):
 			member.known_traps_by_map[map_data.map_id] = {}

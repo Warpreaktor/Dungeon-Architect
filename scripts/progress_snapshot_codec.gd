@@ -1,7 +1,8 @@
 class_name ProgressSnapshotCodec
 extends RefCounted
 
-const FORMAT_VERSION: int = 6
+const FORMAT_VERSION: int = 7
+const REWARD_FORMAT_VERSION: int = 6
 const POPULATION_FORMAT_VERSION: int = 5
 const MOVEMENT_FORMAT_VERSION: int = 4
 const ITEM_FORMAT_VERSION: int = 3
@@ -30,7 +31,7 @@ static func _signature_data(map_ref: DungeonMap, include_wander: bool) -> Dictio
 		"width": map_ref.width,
 		"height": map_ref.height,
 		"terrain": map_ref.terrain,
-		"entities": map_ref.entities
+		"entities": DungeonTrapOrigin.without_session(map_ref.entities)
 	}
 	if include_wander and not map_ref.monster_no_wander_cells().is_empty():
 		data["monster_no_wander_cells"] = map_ref.monster_no_wander_cells()
@@ -68,6 +69,8 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 		result["population"] = state["population"].duplicate(true)
 	if state.has("generated_rewards"):
 		result["generated_rewards"] = state["generated_rewards"].duplicate(true)
+	if state.has("generated_traps"):
+		result["generated_traps"] = state["generated_traps"].duplicate(true)
 	for field in FLOOR_FLAGS:
 		result[field] = state.get(field, {}).duplicate(true)
 	result["energy_sources"] = state.get("energy_sources", {}).duplicate(true)
@@ -79,7 +82,7 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 	return result
 
 
-static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: bool = false, require_population: bool = false, require_rewards: bool = false) -> Dictionary:
+static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: bool = false, require_population: bool = false, require_rewards: bool = false, require_traps: bool = false) -> Dictionary:
 	if not (data is Dictionary) or map_ref == null or str(data.get("map_id", "")) != map_ref.map_id:
 		return {}
 	var trigger_id: String = map_ref.sliding_plates_trigger_id()
@@ -188,6 +191,12 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 	if rewards.is_empty():
 		return {}
 	restored["generated_rewards"] = rewards
+	if require_traps and not data.has("generated_traps"):
+		return {}
+	var traps := DungeonTrapSessionLayout.restore(data.get("generated_traps", DungeonTrapSessionLayout.empty()), map_ref, population, rewards)
+	if traps.is_empty():
+		return {}
+	restored["generated_traps"] = traps
 	if require_movement or not population["instances"].is_empty() or data.has("monster_movement") or data.has("monster_tick"):
 		var movement: Variant = data.get("monster_movement")
 		var tick: Variant = data.get("monster_tick")

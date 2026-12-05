@@ -163,7 +163,12 @@ func _test_floor_return() -> void:
 	assert(session.enter_map(map))
 	assert(session.is_trap_disarmed(door))
 	assert(session.is_entity_removed(door))
+	assert(session.player_pos == map.find_entity_position("player_spawn"))
+	var health := session.hero.health
+	assert(session.move_by(1, 0))
+	assert(session.player_pos == Vector2i(2, 2))
 	assert(session.move_by(-1, 0))
 	assert(session.move_by(1, 0))
+	assert(session.hero.health == health)
 	assert(not session.has_pending_door_trap())
 	assert(session.take_message_events().is_empty())

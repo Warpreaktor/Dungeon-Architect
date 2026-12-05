@@ -96,6 +96,18 @@ func set_random_treasure_configuration(enabled: bool, parameters: DungeonTreasur
 	return true
 
 
+func random_trap_configuration() -> DungeonTrapConfiguration:
+	return DungeonTrapConfiguration.from_metadata(metadata)
+
+
+func set_random_trap_configuration(enabled: bool, parameters: DungeonTrapParameters) -> bool:
+	var value := DungeonTrapConfiguration.encode(enabled, parameters)
+	if value.is_empty() or metadata.get(DungeonTrapConfiguration.METADATA_KEY) == value:
+		return false
+	metadata[DungeonTrapConfiguration.METADATA_KEY] = value
+	return true
+
+
 func contains(x: int, y: int) -> bool:
 	return x >= 0 and x < width and y >= 0 and y < height
 

@@ -94,11 +94,13 @@ func _test_two_door_traps_and_floor_return() -> void:
 	assert(session.is_entity_removed(first))
 	assert(session.is_entity_removed(second))
 	assert(not session.has_pending_door_trap())
-	assert(session.move_by(-1, 0))
-	assert(session.move_by(-1, 0))
-	assert(session.move_by(-1, 0))
-	assert(session.move_by(1, 0))
-	assert(not session.has_pending_door_trap())
+	assert(session.player_pos == map.find_entity_position("player_spawn"))
+	var health := session.hero.health
+	for x in range(2, 5):
+		assert(session.move_by(1, 0))
+		assert(session.player_pos == Vector2i(x, 2))
+		assert(not session.has_pending_door_trap())
+	assert(session.hero.health == health)
 	assert(session.take_message_events().is_empty())
 	assert(JSON.stringify(map.to_dict()) == original_json)
 

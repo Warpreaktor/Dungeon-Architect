@@ -135,6 +135,7 @@ var _settings_tabs: TabContainer
 var _console_check: CheckBox
 var _developer_check: CheckBox
 var _party_rules_panel: EditorPartyRulesPanel
+var _trap_settings_panel: EditorTrapPanel
 var _treasure_settings_panel: EditorTreasurePanel
 var _population_settings_panel: EditorPopulationPanel
 var _population_settings_source: DungeonMap
@@ -877,6 +878,10 @@ func _create_dialogs() -> void:
 	_treasure_settings_panel.name = "RandomTreasureSettings"
 	map_properties.add_child(_treasure_settings_panel)
 	_treasure_settings_panel.configuration_applied.connect(_on_random_treasure_configuration_applied)
+	_trap_settings_panel = EditorTrapPanel.new()
+	_trap_settings_panel.name = "RandomTrapSettings"
+	map_properties.add_child(_trap_settings_panel)
+	_trap_settings_panel.configuration_applied.connect(_on_random_trap_configuration_applied)
 
 	_test_hero_panel = EditorTestHeroPanel.new()
 	_test_hero_panel.name = "Тестирование"
@@ -1483,6 +1488,7 @@ func _refresh_population_settings() -> void:
 	_population_settings_source = map_data
 	_population_settings_panel.show_configuration(map_data.random_population_configuration())
 	_treasure_settings_panel.show_configuration(map_data.random_treasure_configuration())
+	_trap_settings_panel.show_configuration(map_data.random_trap_configuration())
 	_map_properties_scroll.scroll_vertical = 0
 
 
@@ -2307,6 +2313,14 @@ func _on_random_treasure_configuration_applied(enabled: bool, parameters: Dungeo
 		return
 	_canvas.finish_edit_stroke()
 	if map_data.set_random_treasure_configuration(enabled, parameters, distribution_id, source_ids):
+		_autosave_map()
+
+
+func _on_random_trap_configuration_applied(enabled: bool, parameters: DungeonTrapParameters) -> void:
+	if is_play_mode or standalone_game or map_data == null or map_data != _population_settings_source or not _settings_dialog.visible:
+		return
+	_canvas.finish_edit_stroke()
+	if map_data.set_random_trap_configuration(enabled, parameters):
 		_autosave_map()
 
 

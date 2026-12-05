@@ -102,6 +102,7 @@ var _monster_entities_by_floor: Dictionary = {}
 var _population_instances_by_floor: Dictionary = {}
 var _population_run_seed: int = 0
 var _reward_instances_by_floor: Dictionary = {}
+var _trap_layouts_by_floor: Dictionary = {}
 var _monster_cells_by_floor: Dictionary = {}
 var _stairs_history: Array[Dictionary] = []
 var _pending_return_exit: Dictionary = {}
@@ -186,6 +187,13 @@ static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_m
 	var rewards := generation_context._prepare_floor_rewards(session.map_data, spawn, population, cancellation, 0)
 	if rewards.is_empty() or GenerationCancellation.requested(cancellation):
 		return null
+	var traps := generation_context._prepare_floor_traps(session.map_data, spawn, population, rewards, cancellation, 0)
+	if traps.is_empty() or GenerationCancellation.requested(cancellation):
+		return null
+	session.map_data = DungeonTrapSessionLayout.materialize(session.map_data, traps)
+	if session.map_data == null or GenerationCancellation.requested(cancellation):
+		return null
+	session._trap_layouts_by_floor[session.map_data.map_id] = traps
 	session._population_instances_by_floor[session.map_data.map_id] = population
 	session._reward_instances_by_floor[session.map_data.map_id] = rewards
 	session.player_pos = spawn
@@ -1109,6 +1117,7 @@ func _capture_floor_state() -> Dictionary:
 		"monster_movement": _capture_monster_states(),
 		"population": _capture_population(),
 		"generated_rewards": _capture_generated_rewards(),
+		"generated_traps": _trap_layouts_by_floor.get(map_data.map_id, DungeonTrapSessionLayout.empty()).duplicate(true),
 		"monster_tick": _monster_tick_accumulator,
 		"ground_loot": _ground_loot_containers.duplicate(true),
 		"exit_rewards": claimed_exit_rewards.duplicate(true),
@@ -1489,6 +1498,16 @@ func enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null
 		rewards = _prepare_floor_rewards(destination, arrival, population, cancellation, depth) if saved.is_empty() else _empty_generated_rewards()
 	if rewards.is_empty() or GenerationCancellation.requested(cancellation):
 		return false
+	var traps: Dictionary = _trap_layouts_by_floor.get(destination.map_id, {})
+	if traps.is_empty():
+		var depth := _stairs_history.size() + int(source_kind == "stairs_down")
+		traps = _prepare_floor_traps(destination, arrival, population, rewards, cancellation, depth) if saved.is_empty() else DungeonTrapSessionLayout.empty()
+		if traps.is_empty() or GenerationCancellation.requested(cancellation):
+			return false
+		destination = DungeonTrapSessionLayout.materialize(destination, traps)
+		if destination == null or GenerationCancellation.requested(cancellation):
+			return false
+	_trap_layouts_by_floor[destination.map_id] = traps
 	_population_instances_by_floor[destination.map_id] = population
 	_reward_instances_by_floor[destination.map_id] = rewards
 	if map_data != null:
@@ -1738,13 +1757,7 @@ func _prepare_floor_rewards(floor_map: DungeonMap, arrival: Vector2i, population
 	if not configuration.enabled:
 		return state
 	var seed_value := ("%d:%s:rewards" % [_population_run_seed, floor_map.map_id]).sha256_text().left(15).hex_to_int()
-	var snapshot := floor_map.copy_for_population()
-	var entities := snapshot.entities
-	for entity: Dictionary in population.get("instances", {}).values():
-		var copy := entity.duplicate(true)
-		copy.properties.erase(MonsterPopulationOrigin.KEY)
-		entities.append(copy)
-	snapshot.entities = entities
+	var snapshot := DungeonFloorGenerationSnapshot.create(floor_map, population)
 	var population_configuration := floor_map.random_population_configuration()
 	var difficulty_id: String = population_configuration.parameters.to_dict().profile_id if population_configuration.parameters != null else DungeonPopulationCatalog.DEFAULT_PROFILE_ID
 	var floor_depth: Variant = floor_map.metadata.get("loot_depth", depth)
@@ -1765,6 +1778,37 @@ func _prepare_floor_rewards(floor_map: DungeonMap, arrival: Vector2i, population
 		state.instances[entity.id] = entity
 		state.cells[placement.cell] = entity.id
 	return state
+
+
+func _prepare_floor_traps(floor_map: DungeonMap, arrival: Vector2i, population: Dictionary, rewards: Dictionary, cancellation: GenerationCancellation, depth: int) -> Dictionary:
+	if GenerationCancellation.requested(cancellation):
+		return {}
+	var raw: Variant = floor_map.metadata.get(DungeonTrapConfiguration.METADATA_KEY)
+	if not raw is Dictionary or raw.get("enabled") != true:
+		return DungeonTrapSessionLayout.empty()
+	var configuration := floor_map.random_trap_configuration()
+	if not configuration.enabled or not configuration.parameters.to_dict().settings.enabled:
+		return DungeonTrapSessionLayout.empty()
+	var seed_value := ("%d:%s:traps" % [_population_run_seed, floor_map.map_id]).sha256_text().left(15).hex_to_int()
+	var snapshot := DungeonFloorGenerationSnapshot.create(floor_map, population, rewards)
+	var context := copy_for_forecast()
+	if context == null:
+		return {}
+	var floor_depth: Variant = floor_map.metadata.get("loot_depth", depth)
+	if not floor_depth is int and not floor_depth is float:
+		floor_depth = depth
+	context.map_data.metadata["loot_depth"] = maxi(int(floor_depth), 0)
+	var result := DungeonTrapGenerationService.generate(snapshot, configuration.parameters, seed_value, context, DungeonHeroForecast.PROFILE, [arrival], [], cancellation)
+	if GenerationCancellation.requested(cancellation):
+		return {}
+	if not result.ok:
+		push_warning("Trap generation failed for %s: %s" % [floor_map.map_id, result.error])
+		return DungeonTrapSessionLayout.from_draft({}, seed_value)
+	return DungeonTrapSessionLayout.from_draft(result.draft, seed_value)
+
+
+func generated_trap_layout(floor_id: String) -> Dictionary:
+	return _trap_layouts_by_floor.get(floor_id, {}).duplicate(true)
 
 
 func generated_reward_instances(floor_id: String) -> Dictionary:
@@ -3653,7 +3697,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	if not (snapshot is Dictionary) or not ProgressSnapshotCodec._is_integer(snapshot.get("version")):
 		return null
 	var version: int = int(snapshot["version"])
-	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
+	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
 		return null
 	if version == ProgressSnapshotCodec.LEGACY_FORMAT_VERSION and snapshot.has("campaign_id"):
 		return null
@@ -3750,8 +3794,11 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 			return null
 		if bool(raw_floor.get("sliding_plates_shifted", false)) and runtime_map.switch_sliding_plates({}).is_empty():
 			return null
-		var floor_data: Dictionary = ProgressSnapshotCodec.decode_floor(raw_floor, runtime_map, version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, version >= ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, version >= ProgressSnapshotCodec.FORMAT_VERSION)
+		var floor_data: Dictionary = ProgressSnapshotCodec.decode_floor(raw_floor, runtime_map, version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, version >= ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, version >= ProgressSnapshotCodec.REWARD_FORMAT_VERSION, version >= ProgressSnapshotCodec.FORMAT_VERSION)
 		if floor_data.is_empty():
+			return null
+		runtime_map = DungeonTrapSessionLayout.materialize(runtime_map, floor_data.generated_traps)
+		if runtime_map == null:
 			return null
 		floor_data["map"] = runtime_map
 		restored_floors[raw_map_id] = floor_data
@@ -3839,6 +3886,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	session._population_run_seed = int(snapshot.get("population_run_seed", str(session.trap_random.seed)))
 	for floor_id in restored_floors:
 		var floor: Dictionary = restored_floors[floor_id]
+		session._trap_layouts_by_floor[floor_id] = floor.generated_traps
 		session._population_instances_by_floor[floor_id] = _restore_population(floor["map"], floor.get("population", {}))
 		session._reward_instances_by_floor[floor_id] = _restore_generated_rewards(floor["generated_rewards"])
 	session._floor_states = restored_floors.duplicate()

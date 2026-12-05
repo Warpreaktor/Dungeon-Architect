@@ -15,6 +15,7 @@ const INVENTORY_SLOT_COUNT: int = 40
 var map_data: DungeonMap
 var campaign_id: String = ""
 var _playthrough_category: String = PlaythroughCategory.CAMPAIGN
+var _save_slot_id: int = 0
 var expedition: ExpeditionState
 var adventure_profile: AdventureProfile
 var gold: int = 0:
@@ -141,6 +142,10 @@ func _publish_interaction(event: Dictionary) -> void:
 
 func playthrough_category() -> String:
 	return _playthrough_category
+
+
+func save_slot_id() -> int:
+	return _save_slot_id
 
 
 func can_open_game_screen() -> bool:

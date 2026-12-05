@@ -241,10 +241,11 @@ func _test_incompatible_save_is_not_overwritten() -> void:
 	assert(store.load_game(changed_maps) == null)
 	assert(not store.last_error.is_empty())
 	assert(not store.has_valid_save(changed_maps))
-	assert(not store.save_game(GameSession.start_for(changed), changed_maps))
+	assert(not store.save_game(session, changed_maps))
+	assert(not store.save_game(GameSession.start_for(changed), changed_maps, ProgressSaveStore.FIRST_SLOT))
 	assert(FileAccess.get_file_as_string(path) == saved_text)
 	assert(store.load_game(maps) != null)
-	assert(not store.save_game(GameSession.start_for(_map("compatibility_other_map")), maps))
+	assert(not store.save_game(GameSession.start_for(_map("compatibility_other_map")), maps, ProgressSaveStore.FIRST_SLOT))
 	assert(FileAccess.get_file_as_string(path) == saved_text)
 
 	assert(DirAccess.remove_absolute(path) == OK)

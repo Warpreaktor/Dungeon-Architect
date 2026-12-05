@@ -575,7 +575,7 @@ func _back_to_home() -> void:
 
 func _refresh_continue_action() -> void:
 	_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory) if _selected_category == PlaythroughCategory.CAMPAIGN else {}
-	var available: bool = _save_store.has_valid_save(_maps_by_id, _selected_category)
+	var available: bool = _selected_category == PlaythroughCategory.CAMPAIGN and _save_store.has_valid_save(_maps_by_id, _selected_category)
 	_continue_game_button.disabled = not available
 	_load_game_button.disabled = not available
 	_new_game_button.disabled = _selected_category != PlaythroughCategory.CAMPAIGN

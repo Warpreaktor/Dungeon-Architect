@@ -272,14 +272,16 @@ func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0) -> int:
 	last_physical_contact = raw > 0
 	# Пробитие обходит пассивную броню и активный блок.
 	var pierced: int = ceili(float(raw) * clampf(armor_pierce_fraction, 0.0, 1.0))
-	var armor_after_base: int = raw - pierced
+	var non_piercing: int = raw - pierced
+	var armor_after_base: int = non_piercing
 	last_armor_absorbed = BattleMath.passive_armor_absorption(armor_after_base, effective_defense())
 	armor_after_base -= last_armor_absorbed
 	var requested_block: int = mini(armor_after_base, block_armor)
 	var absorption: Dictionary = _equipment.absorb(equipped_shield_id, armor_after_base, requested_block)
 	var blocked: int = int(absorption["blocked"])
 	last_shield_blocked = int(absorption["shield_blocked"])
-	last_armor_contact = raw > pierced and (last_shield_blocked == 0 or last_shield_blocked < armor_after_base)
+	var fully_blocked_by_shield: bool = last_shield_blocked > 0 and last_shield_blocked >= armor_after_base
+	last_armor_contact = non_piercing > 0 and not fully_blocked_by_shield
 	last_shield_broken = str(absorption["broken"])
 	# Показываем поглощение и монстру без физического щита.
 	last_block_absorbed = blocked

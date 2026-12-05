@@ -16,6 +16,9 @@ func _run() -> void:
 	_test_all_slots(wear)
 	_test_mixed_block(seed, wear)
 	_test_multihit(wear)
+	_test_protection_matrix(seed, wear)
+	_test_periodic_damage(seed, wear)
+	_test_combined_wear(wear)
 	print("Armor wear: targeted slots, deterministic contact, snapshot and trap OK")
 	quit()
 
@@ -299,3 +302,182 @@ func _test_multihit(wear: int) -> void:
 	assert(rng.state == probe.state)
 	target.commit_hero_result(session.hero)
 	assert(body.durability == body_before - body_loss and head.durability == head_before - head_loss)
+
+
+func _test_protection_matrix(seed: int, wear: int) -> void:
+	var reference := BattleParticipant.from_hero(_session(true, true).hero)
+	var armor := BattleMath.passive_armor_absorption(10000, reference.effective_defense())
+	reference.prepare_block(2)
+	var shield := reference.block_armor
+	assert(armor > 0 and shield > 0)
+	var melee := AbilityDefinition.DamageDelivery.MELEE
+	var ranged := AbilityDefinition.DamageDelivery.RANGED
+	var magic := AbilityDefinition.DamageDelivery.MAGIC
+	# name, raw, barrier, pierce, block, shield equipped, delivery, physical contact, armor contact, miss
+	var cases := [
+		["passive_absorption", 1, 0, 0.0, false, true, melee, true, true, false],
+		["idle_shield", armor + 1, 0, 0.0, false, true, melee, true, true, false],
+		["ranged", armor + 1, 0, 0.0, false, true, ranged, true, true, false],
+		["ranged_shield", armor + 1, 0, 0.0, true, true, ranged, true, false, false],
+		["magic", armor + 1, 0, 0.0, false, true, magic, false, false, false],
+		["magic_shield", armor + 1, 0, 0.0, true, true, magic, false, false, false],
+		["full_barrier", armor + shield + 1, armor + shield + 1, 0.0, true, true, melee, false, false, false],
+		["partial_barrier", armor + 3, 2, 0.0, false, true, melee, true, true, false],
+		["partial_barrier_shield", armor + 3, 2, 0.0, true, true, melee, true, false, false],
+		["zero", 0, 0, 0.0, true, true, melee, false, false, false],
+		["full_pierce", armor + 1, 0, 1.0, true, true, melee, true, false, false],
+		["rounded_full_pierce", 1, 0, 0.5, true, true, melee, true, false, false],
+		["partial_pierce", 2 * (armor + 1), 0, 0.5, false, true, melee, true, true, false],
+		["partial_pierce_passive", 2, 0, 0.5, true, true, melee, true, true, false],
+		["pierced_hp_full_shield", 2 * (armor + 1), 0, 0.5, true, true, melee, true, false, false],
+		["pierced_hp_partial_shield", 2 * (armor + shield + 1), 0, 0.5, true, true, melee, true, true, false],
+		["full_shield", armor + 1, 0, 0.0, true, true, melee, true, false, false],
+		["partial_shield", armor + shield + 1, 0, 0.0, true, true, melee, true, true, false],
+		["passive_before_shield", 1, 0, 0.0, true, true, melee, true, true, false],
+		["unarmed_block", armor + 1, 0, 0.0, true, false, melee, true, true, false],
+		["dodge", armor + shield + 1, 2, 0.0, true, true, melee, false, false, true],
+	]
+	for row in cases:
+		var label: String = row[0]
+		var session := _session(true, row[5])
+		var target := BattleParticipant.from_hero(session.hero)
+		var actor := BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"), "enemy")
+		actor.accuracy_bonus = -100 if row[9] else 100
+		target.base_dodge_percent = 100 if row[9] else 0
+		target.energy_barrier_hp = row[2]
+		if row[4]:
+			target.prepare_block(2)
+		var block_before := target.block_armor
+		var hp_before := target.health
+		var body := session.item_instance(session.equipment_instance_id("body"))
+		var head := session.item_instance(session.equipment_instance_id("head"))
+		var body_before := body.durability
+		var head_before := head.durability
+		var shield_id := session.equipment_instance_id("off_hand")
+		var shield_instance := session.item_instance(shield_id)
+		var shield_before := shield_instance.durability if shield_instance != null else -1
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed
+		var probe := RandomNumberGenerator.new()
+		probe.seed = seed
+		var hit := AbilityExecutor.apply_damage(actor, target, row[1], "test_protection", rng, row[3], 0, row[6], row[9])
+		assert(hit.dodged == row[9], label)
+		assert(hit.physical_contact == row[7] and hit.armor_contact == row[8], label)
+		assert(hit.has("hit_zone_id") == row[7] and hit.has("armor_wear") == row[8], label)
+		if row[9]:
+			probe.randf()
+		elif row[7]:
+			assert(hit.hit_zone_id == BattleMath.RULES.hit_zones.choose_zone(probe).zone_id, label)
+		assert(rng.state == probe.state, label)
+		var after_barrier: int = 0 if row[9] else maxi(int(row[1]) - int(row[2]), 0)
+		var pierced := ceili(float(after_barrier) * float(row[3]))
+		var absorbed := mini(after_barrier - pierced, armor)
+		var shield_incoming := after_barrier - pierced - absorbed
+		var blocked := mini(shield_incoming, block_before)
+		var shield_blocked := blocked if row[5] else 0
+		var hp_loss := after_barrier - absorbed - blocked
+		assert(hit.armor_absorbed == absorbed and hit.block_absorbed == blocked and hit.shield_blocked == shield_blocked, label)
+		assert(hit.damage == hp_loss and hit.hp_damage == mini(hp_before, hp_loss), label)
+		assert(target.energy_barrier_hp == (int(row[2]) if row[9] else maxi(int(row[2]) - int(row[1]), 0)), label)
+		if row[8]:
+			assert(hit.armor_wear.instance_id == body.instance_id and hit.armor_wear.amount == wear, label)
+		assert(body.durability == body_before and head.durability == head_before, label)
+		target.commit_hero_result(session.hero)
+		target.commit_hero_result(session.hero)
+		assert(body.durability == body_before - (wear if row[8] else 0) and head.durability == head_before, label)
+		if shield_instance != null:
+			var expected_shield := maxi(shield_before - (shield_incoming if shield_blocked > 0 else 0), 0)
+			assert(shield_instance.durability == expected_shield, label)
+			assert(hit.shield_durability_after == expected_shield, label)
+	print("Armor protection matrix: %d cases OK" % cases.size())
+
+
+func _test_periodic_damage(seed: int, wear: int) -> void:
+	var session := _session(true, true)
+	var target := BattleParticipant.from_hero(session.hero)
+	var body := session.item_instance(session.equipment_instance_id("body"))
+	var shield := session.item_instance(session.equipment_instance_id("off_hand"))
+	var before := body.durability
+	var shield_before := shield.durability
+	assert(_attack(target, seed, 1).armor_wear.amount == wear)
+	# A previous contact must not leak into missed or periodic damage events.
+	var miss := _attack(target, seed, 1, 0.0, true)
+	assert(miss.dodged and not miss.armor_contact and not miss.has("armor_wear"))
+	target.prepare_block(2)
+	var block_before := target.block_armor
+	var health_before := target.health
+	for id in ["test_bleeding", "test_poison"]:
+		var effect := AbilityEffectDefinition.new()
+		effect.kind = AbilityEffectDefinition.Kind.APPLY_STATUS
+		effect.status_id = id
+		effect.status_clock = AbilityEffectDefinition.Clock.OWNER_PHASE
+		effect.duration_ticks = 2
+		effect.tick_damage = 1
+		target.apply_status(effect, 0)
+	var events := target.owner_phase_status_damage_events(target.participant_id)
+	assert(events.size() == 2 and target.health == health_before - 2)
+	for event in events:
+		assert(event.type == "status_tick" and not event.has("armor_wear") and not event.has("hit_zone_id"))
+	assert(target.block_armor == block_before)
+	target.commit_hero_result(session.hero)
+	target.commit_hero_result(session.hero)
+	assert(body.durability == before - wear and shield.durability == shield_before)
+
+
+func _test_combined_wear(wear: int) -> void:
+	var source := _session(false)
+	assert(source._receive_item("sword", 1) == 1)
+	if source.hero.equipped_weapon_id != "sword":
+		assert(source.equip_item("sword"))
+	var weapon := source.item_instance(source.equipment_instance_id("main_hand"))
+	var weapon_before := weapon.durability
+	var destination := _session(true, true)
+	var body := destination.item_instance(destination.equipment_instance_id("body"))
+	var shield := destination.item_instance(destination.equipment_instance_id("off_hand"))
+	var body_before := body.durability
+	var shield_before := shield.durability
+	var actor := BattleParticipant.from_hero(source.hero, "hero")
+	var target := BattleParticipant.from_hero(destination.hero, "enemy")
+	target.team_id = "enemies"
+	actor.accuracy_bonus = 100
+	target.base_dodge_percent = 0
+	target.prepare_block(2)
+	var ability := AbilityDefinition.new()
+	ability.ability_id = "test_combined_wear"
+	ability.display_name = "Удар"
+	ability.damage_source = AbilityDefinition.DamageSource.WEAPON
+	var effect := AbilityEffectDefinition.new()
+	effect.amount = BattleMath.passive_armor_absorption(10000, target.effective_defense()) + target.block_armor + 1
+	effect.hit_count = 2
+	ability.effects = [effect]
+	actor.personal_ability_ids.append(ability.ability_id)
+	var parameters := ItemDurabilityService.wear_parameters(ItemCatalog.get_item("sword"), true)
+	var probe := RandomNumberGenerator.new()
+	var seed := -1
+	for candidate in range(10000):
+		probe.seed = candidate
+		var all_torso := true
+		for index in range(effect.hit_count):
+			all_torso = BattleMath.RULES.hit_zones.choose_zone(probe).zone_id == "torso" and all_torso
+		if all_torso and probe.randi_range(1, 100) <= parameters.x:
+			seed = candidate
+			break
+	assert(seed >= 0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var result := AbilityExecutor.execute_definition(BattleContext.new({"hero": actor, "enemy": target}, rng), "hero", "enemy", ability)
+	assert(result.success)
+	var hits: Array = result.events.filter(func(event: Dictionary) -> bool: return event.type == "attack")
+	var weapon_wear: Array = result.events.filter(func(event: Dictionary) -> bool: return event.type == "weapon_wear")
+	assert(hits.size() == effect.hit_count and weapon_wear.size() == 1)
+	assert(hits[0].shield_blocked > 0 and hits[0].shield_broken == shield.item_id and hits[1].shield_blocked == 0)
+	for hit in hits:
+		assert(hit.armor_contact and hit.armor_wear.instance_id == body.instance_id and hit.armor_wear.amount == wear)
+	assert(weapon_wear[0].instance_id == weapon.instance_id and weapon_wear[0].amount == parameters.y)
+	assert(rng.state == probe.state)
+	for index in range(2):
+		actor.commit_hero_result(source.hero)
+		target.commit_hero_result(destination.hero)
+	assert(weapon.durability == weapon_before - parameters.y)
+	assert(body.durability == body_before - effect.hit_count * wear)
+	assert(shield_before > 0 and shield.durability == 0)

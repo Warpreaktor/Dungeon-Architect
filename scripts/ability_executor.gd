@@ -312,6 +312,7 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 	if guard_triggered:
 		target.fury_guard_armed = false
 	var shield_durability_after: int = 0 if not dodged and not target.last_shield_broken.is_empty() else target.shield_durability(shield_before)
+	var physical_contact: bool = not dodged and delivery != AbilityDefinition.DamageDelivery.MAGIC and target.last_physical_contact
 	var result := {"type": "attack", "actor_id": actor.participant_id, "target_id": target.participant_id,
 		"ability_id": ability_id, "raw_damage": raw, "damage": taken,
 		"hp_damage": maxi(hp_before - target.health, 0), "fury_guard_triggered": guard_triggered,
@@ -320,7 +321,8 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		"dodge_after": target.dodge_percent(),
 		"effective_dodge_after": target.dodge_chance_against(actor),
 		"accuracy_after": target.accuracy_percent(),
-		"physical_contact": not dodged and delivery != AbilityDefinition.DamageDelivery.MAGIC and target.last_physical_contact,
+		"physical_contact": physical_contact,
+		"armor_contact": physical_contact and target.last_armor_contact,
 		"armor_absorbed": 0 if dodged else target.last_armor_absorbed,
 		"was_blocking": was_blocking, "armor_damaged": not dodged and target.last_shield_blocked > 0,
 		"blocked": 0 if dodged else maxi(raw - taken, 0), "hp_after": target.health,
@@ -339,7 +341,7 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		zone = BattleMath.RULES.hit_zones.choose_zone(rng)
 		if zone != null:
 			result["hit_zone_id"] = zone.zone_id
-	if zone != null and target.last_armor_contact:
+	if zone != null and bool(result.armor_contact):
 		var wear := target._equipment.wear_armor(zone)
 		if not wear.is_empty():
 			result["armor_wear"] = wear

@@ -22,3 +22,4 @@ trigger_visual = "spike_burst"
 overworld_status_interval_steps = 4
 disarm_on_trigger = true
 blocks_path = false
+generation_placement_supported = true

@@ -22,3 +22,4 @@ avoidance_stat = "agility"
 direct_damage = 8
 disarm_on_trigger = true
 blocks_path = false
+generation_placement_supported = true

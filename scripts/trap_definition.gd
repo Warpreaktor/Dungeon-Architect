@@ -30,6 +30,8 @@ var icon: Texture2D:
 @export_range(1, 999, 1) var overworld_status_interval_steps: int = 4
 @export var disarm_on_trigger: bool = true
 @export var blocks_path: bool = false
+@export var generation_placement_supported: bool = false
+@export_range(0.0, 100.0, 0.01, "or_greater") var generation_weight: float = 1.0
 
 
 func can_attach_to(kind: String) -> bool:

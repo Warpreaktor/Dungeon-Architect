@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DungeonTrapProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeon_trap_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+profile_id = "sapper_nightmare"
+display_name = "Кошмар сапёра"
+sort_order = 3
+density = 0.075
+danger_budget_multiplier = 1.35
+entrance_protection_distance = 4
+trap_min_distance = 3
+safe_after_combat_distance = 2
+monster_combination_probability = 0.35
+reward_guard_probability = 0.6
+max_consecutive_pattern_repeats = 2
+max_consecutive_type_repeats = 3
+trap_weight_overrides = Dictionary[String, float]({"spikes": 1.0, "stone_slab": 3.0, "door_crossbow": 2.0})
+pattern_weights = Dictionary[String, float]({"corridor_single": 2.0, "reward_approach": 3.0, "door": 3.0, "corner": 3.0, "monster_approach": 3.0, "retreat_route": 2.0, "double_trap": 2.0, "safe_approach": 2.0})

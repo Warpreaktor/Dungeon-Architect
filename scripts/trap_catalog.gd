@@ -3,36 +3,57 @@ extends RefCounted
 
 const DEFAULT_TRAP_ID := "spikes"
 const LEGACY_OVERRIDE_FIELDS := ["detection_difficulty", "avoidance_difficulty", "disarm_difficulty", "avoidance_stat", "initial_state"]
-const DEFINITIONS := {
-	"spikes": preload("res://traps/spikes.tres"),
-	"stone_slab": preload("res://traps/stone_slab.tres"),
-	"door_crossbow": preload("res://traps/door_crossbow.tres"),
-	SlidingPlates.TRIGGER: preload("res://traps/sliding_plates.tres")
-}
+const DIRECTORY := "res://traps"
+
+static var _definitions: Dictionary = {}
+static var _loaded: bool = false
+
+
+static func _ensure_loaded() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	var duplicates := {}
+	for resource_id in ResourceCatalog.list_ids(DIRECTORY):
+		var trap := ResourceCatalog.load_by_id(DIRECTORY, resource_id) as TrapDefinition
+		if trap == null or not ResourceCatalog.is_valid_id(trap.trap_id):
+			continue
+		if _definitions.has(trap.trap_id) or duplicates.has(trap.trap_id):
+			_definitions.erase(trap.trap_id)
+			duplicates[trap.trap_id] = true
+			push_warning("Duplicate trap ID: %s" % trap.trap_id)
+			continue
+		_definitions[trap.trap_id] = trap
 
 
 static func list_ids(placement: String = "", include_dedicated: bool = true) -> Array[String]:
+	_ensure_loaded()
 	var ids: Array[String] = []
-	for trap_id in DEFINITIONS:
-		var trap: TrapDefinition = DEFINITIONS[trap_id] as TrapDefinition
+	for trap_id in _definitions:
+		var trap: TrapDefinition = _definitions[trap_id]
 		if not include_dedicated and trap_id == SlidingPlates.TRIGGER:
 			continue
 		if placement.is_empty() or trap.can_attach_to(placement):
-			ids.append(str(trap_id))
+			ids.append(trap_id)
 	ids.sort()
 	return ids
 
 
 static func has(trap_id: String) -> bool:
-	return DEFINITIONS.has(trap_id)
+	return definition(trap_id) != null
+
+
+static func definition(trap_id: String) -> TrapDefinition:
+	_ensure_loaded()
+	return _definitions.get(trap_id) as TrapDefinition
 
 
 static func resolve_id(trap_id: String) -> String:
-	return trap_id if DEFINITIONS.has(trap_id) else DEFAULT_TRAP_ID
+	return trap_id if has(trap_id) else DEFAULT_TRAP_ID
 
 
 static func get_trap(trap_id: String) -> TrapDefinition:
-	return DEFINITIONS[resolve_id(trap_id)] as TrapDefinition
+	return definition(resolve_id(trap_id))
 
 
 static func settings(entity: Dictionary) -> Dictionary:

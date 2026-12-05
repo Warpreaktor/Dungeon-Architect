@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DungeonTrapProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeon_trap_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+profile_id = "cunning_traps"
+display_name = "Хитрые западни"
+sort_order = 1
+density = 0.03
+danger_budget_multiplier = 0.65
+entrance_protection_distance = 5
+trap_min_distance = 6
+safe_after_combat_distance = 3
+monster_combination_probability = 0.12
+reward_guard_probability = 0.3
+max_consecutive_pattern_repeats = 1
+max_consecutive_type_repeats = 2
+trap_weight_overrides = Dictionary[String, float]({"spikes": 2.0, "stone_slab": 1.0, "door_crossbow": 1.0})
+pattern_weights = Dictionary[String, float]({"corridor_single": 4.0, "reward_approach": 3.0, "door": 2.0, "corner": 2.0, "monster_approach": 1.0, "retreat_route": 0.5, "double_trap": 0.0, "safe_approach": 4.0})

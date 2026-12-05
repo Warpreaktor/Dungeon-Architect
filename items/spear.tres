@@ -15,6 +15,7 @@ icon = ExtResource("2_icon")
 category = 3
 stackable = false
 equipment_slot = 1
+weapon_type_id = "one_handed_polearm"
 weapon_damage = 2
 monster_attack_icon = ExtResource("9_attack_icon")
 durability_profile = ExtResource("durability_profile")

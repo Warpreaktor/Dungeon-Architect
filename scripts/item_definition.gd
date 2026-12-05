@@ -21,6 +21,8 @@ enum ConsumableEffect { NONE, HEAL, ATTACK, RESIST, VISION }
 ## Собственный урон оружия, без скрытой атаки персонажа.
 @export_range(0, 999, 1) var weapon_damage: int = 0
 @export var weapon_kind: WeaponKind = WeaponKind.MELEE
+@export var weapon_type_id: String = ""
+@export var weapon_traits: PackedStringArray = []
 @export var monster_attack_icon: Texture2D
 @export var defense_bonus: int = 0
 @export var armor_bonus: int = 0
@@ -37,6 +39,27 @@ enum ConsumableEffect { NONE, HEAL, ATTACK, RESIST, VISION }
 @export var consumable_effect: ConsumableEffect = ConsumableEffect.NONE
 @export_range(0, 9999, 1) var effect_value: int = 0
 @export_range(0, 9999, 1) var effect_duration_phases: int = 0
+
+
+func weapon_compatibility_tags() -> PackedStringArray:
+	if equipment_slot != EquipmentSlot.WEAPON or weapon_type_id.is_empty():
+		return PackedStringArray()
+	var tags := PackedStringArray(["two_handed" if two_handed else "one_handed",
+		"ranged" if weapon_kind == WeaponKind.RANGED else "melee"])
+	for extra_tag in weapon_traits:
+		if not extra_tag.is_empty() and extra_tag not in ["one_handed", "two_handed", "melee", "ranged"] and not tags.has(extra_tag):
+			tags.append(extra_tag)
+	return tags
+
+
+func has_weapon_tags(required_tags: PackedStringArray) -> bool:
+	if equipment_slot != EquipmentSlot.WEAPON or weapon_type_id.is_empty():
+		return false
+	var tags := weapon_compatibility_tags()
+	for tag in required_tags:
+		if not tags.has(tag):
+			return false
+	return true
 
 
 func base_durability() -> int:

@@ -16,6 +16,7 @@ const SLOT_ITEMS: Dictionary = {
 
 
 func _initialize() -> void:
+	_test_weapon_compatibility()
 	_test_all_slots_and_instances()
 	_test_party_ownership_and_restore()
 	_test_two_handed_and_full_bag()
@@ -164,3 +165,44 @@ func _test_two_handed_and_full_bag() -> void:
 	assert(not full.unequip_equipment_slot("off_hand"))
 	assert(full.party_state_snapshot() == before)
 	_assert_integrity(full)
+
+
+func _test_weapon_compatibility() -> void:
+	var workshop := WorkshopItemCatalog.new()
+	workshop.load_items()
+	var category := WorkshopItemCatalog.slot_category(ItemDefinition.EquipmentSlot.WEAPON)
+	var one_handed := workshop.matching(category, WorkshopItemCatalog.WEAPON_ONE_HANDED, "")
+	var two_handed := workshop.matching(category, WorkshopItemCatalog.WEAPON_TWO_HANDED, "")
+	var ranged := workshop.matching(category, WorkshopItemCatalog.WEAPON_RANGED, "")
+	for item_id in ItemCatalog.all_ids():
+		var item := ItemCatalog.get_item(item_id)
+		if item.equipment_slot != ItemDefinition.EquipmentSlot.WEAPON:
+			assert(item.weapon_compatibility_tags().is_empty())
+			continue
+		assert(not item.weapon_type_id.is_empty(), item_id)
+		var tags := item.weapon_compatibility_tags()
+		assert(tags.has("two_handed") == item.two_handed)
+		assert(tags.has("one_handed") != item.two_handed)
+		assert(tags.has("ranged") == (item.weapon_kind == ItemDefinition.WeaponKind.RANGED))
+		assert(tags.has("melee") == (item.weapon_kind == ItemDefinition.WeaponKind.MELEE))
+		assert(not tags.has("heavy_melee") or (tags.has("melee") and tags.has("two_handed")))
+		assert(not tags.has("short") or (tags.has("melee") and tags.has("one_handed")))
+		assert((item in one_handed) == (tags.has("one_handed") and tags.has("melee")))
+		assert((item in two_handed) == (tags.has("two_handed") and tags.has("melee")))
+		assert((item in ranged) == tags.has("ranged"))
+		var instance := ItemInstance.create("test:" + item_id, item)
+		var restored := ItemInstance.from_dict(instance.to_dict())
+		assert(restored != null and restored.item_id == item_id)
+		assert(ItemCatalog.get_item(restored.item_id).weapon_compatibility_tags() == tags)
+	assert(ItemCatalog.get_item("dagger").has_weapon_tags(PackedStringArray(["melee", "short", "one_handed"])))
+	assert(not ItemCatalog.get_item("sword").has_weapon_tags(PackedStringArray(["short"])))
+	assert(ItemCatalog.get_item("burolom_drill").has_weapon_tags(PackedStringArray(["heavy_melee", "two_handed"])))
+	var legacy := ItemDefinition.new()
+	legacy.equipment_slot = ItemDefinition.EquipmentSlot.WEAPON
+	assert(not legacy.has_weapon_tags(PackedStringArray(["melee"])))
+	legacy.weapon_type_id = "short_blade"
+	legacy.weapon_traits = PackedStringArray(["short", "two_handed", "ranged"])
+	assert(legacy.has_weapon_tags(PackedStringArray(["short", "melee", "one_handed"])))
+	assert(not legacy.has_weapon_tags(PackedStringArray(["two_handed"])))
+	assert(not legacy.has_weapon_tags(PackedStringArray(["ranged"])))
+	print("Weapon compatibility catalog: OK")

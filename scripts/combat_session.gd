@@ -1,6 +1,8 @@
 class_name CombatSession
 extends RefCounted
 
+signal item_durability_changed(instance_id: String)
+
 ## Совместимый фасад существующего боя. Расчёт теперь выполняет BattleState;
 ## Объединяет данные боевого ядра с постоянным состоянием героя.
 var enemy_definition: MonsterDefinition:
@@ -110,8 +112,12 @@ func play_round_turn(target_id: String = "", ability_id: String = "") -> Diction
 
 
 func sync_hero_results() -> void:
+	var changed: Dictionary = {}
 	for participant_id in battle_state.hero_ids():
 		var fighter: BattleParticipant = battle_state.get_participant(participant_id)
 		var member: HeroState = hero_sources.get(participant_id) as HeroState
 		if fighter != null and member != null:
-			fighter.commit_hero_result(member)
+			for instance_id in fighter.commit_hero_result(member):
+				changed[instance_id] = true
+	for instance_id in changed:
+		item_durability_changed.emit(str(instance_id))

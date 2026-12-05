@@ -60,7 +60,15 @@ var shown_messages: Dictionary = {} # Авторские сообщения по
 var _message_events: Array[Dictionary] = []
 var _trigger_events: Array[Dictionary] = [] # События последнего хода для игрового контроллера.
 var last_event_message: String = ""
-var active_combat: CombatSession
+var active_combat: CombatSession:
+	set(value):
+		if active_combat == value:
+			return
+		if active_combat != null:
+			active_combat.item_durability_changed.disconnect(item_durability_changed.emit)
+		active_combat = value
+		if active_combat != null:
+			active_combat.item_durability_changed.connect(item_durability_changed.emit)
 var encounter_monster_id: String = ""
 var encounter_target := Vector2i(-1, -1)
 var debug_open_map: bool = false # Только для теста редактора, никогда не сериализуется.

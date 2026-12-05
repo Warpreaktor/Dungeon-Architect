@@ -181,7 +181,10 @@ func _apply_wear(instances: Dictionary, instance: ItemInstance, item: ItemDefini
 		"durability_max": ItemDurabilityService.maximum(item, instance)}
 
 
-func commit_durability_wear(destination: HeroState) -> void:
+func commit_durability_wear(destination: HeroState) -> Array[String]:
+	var changed: Array[String] = []
 	for instance_id in _pending_durability_wear:
-		ItemDurabilityService.damage(destination.item_instances, str(instance_id), int(_pending_durability_wear[instance_id]))
+		if ItemDurabilityService.damage(destination.item_instances, str(instance_id), int(_pending_durability_wear[instance_id])) > 0:
+			changed.append(str(instance_id))
 	_pending_durability_wear.clear()
+	return changed

@@ -8,6 +8,8 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_weapon_breakage()
 	_test_armor_breakage()
+	_test_armor_repair_lifecycle()
+	_test_combat_durability_notifications()
 	_test_shield_breakage()
 	_test_monster_weapon()
 	print("Equipment breakage: OK")
@@ -183,3 +185,121 @@ func _test_monster_weapon() -> void:
 	assert(not actor.has_serviceable_weapon() and actor.weapon_damage(ItemDefinition.WeaponKind.MELEE) == 0)
 	assert(AbilityCatalog.knows_ability(actor, AbilityCatalog.UNARMED_ABILITY_ID))
 	assert(not AbilityCatalog.can_prepare(actor, MonsterWeaponStrike.ability_id("sword")))
+
+
+func _test_armor_repair_lifecycle() -> void:
+	var session := _session()
+	var hero := session.hero
+	var baseline := CharacterStats.hero_values(hero)
+	var item := ItemCatalog.get_item("armor_iron_cuirass")
+	var reward := session._materialize_reward({"item_id": item.item_id, "quantity": 1}, session.trap_random)
+	var draft := ItemInstance.from_dict(reward.instances[0])
+	var options := {"quality_id": "masterwork", "rarity": ItemInstance.Rarity.RARE,
+		"affix_ids": ["vigor", "warding"], "modifiers": {
+			"health_bonus": ItemMagicCatalog.affix("vigor").maximum_value,
+			"armor_bonus": ItemMagicCatalog.affix("warding").maximum_value}}
+	var enchanted := draft.configured_copy(options, true)
+	assert(enchanted != null)
+	reward.instances[0] = enchanted.to_dict()
+	assert(session._receive_reward(reward, session.player_pos) == 1)
+	var id := session.equipment_instance_id("body")
+	var armor := session.item_instance(id)
+	assert(armor.to_dict() == enchanted.to_dict())
+	assert(session._receive_item(item.item_id, 1) == 1)
+	var other := session.party[1]
+	session.inventory_member = other
+	assert(session.transfer_inventory_item("bag", session.inventory_slot_ids().find(item.item_id), "equipment", "body"))
+	var other_id := session.equipment_instance_id("body", other)
+	var other_before := session.item_instance(other_id).to_dict()
+	var full_stats := CharacterStats.hero_values(hero)
+	assert(full_stats.defense > baseline.defense and full_stats.max_health > baseline.max_health)
+	assert(session.damage_item_durability(id, armor.durability - 1) > 0)
+	hero.health = hero.effective_max_health()
+	var combat := CombatSession.for_encounter([MonsterCatalog.get_monster("skeleton")], hero, 42, session.party)
+	session.active_combat = combat
+	var fighter := combat.battle_state.get_hero()
+	var attacker := combat.battle_state.get_enemy()
+	var changed: Array[String] = []
+	session.item_durability_changed.connect(func(instance_id: String) -> void:
+		changed.append(instance_id)
+		assert(hero.defense == CharacterStats.hero_base_defense(hero))
+		assert(hero.health <= hero.effective_max_health()))
+	var rng := RandomNumberGenerator.new()
+	for seed_value in range(10000):
+		rng.seed = seed_value
+		if BattleMath.RULES.hit_zones.choose_zone(rng).zone_id == "torso":
+			rng.seed = seed_value
+			break
+	var hit := AbilityExecutor.apply_damage(attacker, fighter, 1, "basic_strike", rng, 0.0, 0, AbilityDefinition.DamageDelivery.MELEE, false)
+	assert(hit.armor_absorbed == 1 and hit.armor_wear.durability_after == 0)
+	assert(fighter.max_health == baseline.max_health and fighter.effective_defense() == baseline.defense)
+	assert(armor.durability == 1 and changed.is_empty())
+	combat.sync_hero_results()
+	combat.sync_hero_results()
+	assert(changed == [id] and armor.durability == 0)
+	assert(CharacterStats.hero_values(hero) == baseline and session.equipment_instance_id("body", hero) == id)
+	assert(session.item_instance(other_id).to_dict() == other_before)
+	session.active_combat = null
+	var first := session.map_data
+	var second := DungeonMap.create_blank(8, 8)
+	second.map_id = "equipment_repair_floor"
+	assert(second.place_entity("player_spawn", 2, 2))
+	assert(session.enter_map(second))
+	var maps := {first.map_id: first, second.map_id: second}
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))
+	var loaded := GameSession.from_progress_snapshot(saved, maps)
+	assert(loaded != null and loaded.equipment_instance_id("body", loaded.hero) == id)
+	var broken := loaded.item_instance(id)
+	assert(JSON.parse_string(JSON.stringify(broken.to_dict())) == JSON.parse_string(JSON.stringify(armor.to_dict())))
+	assert(CharacterStats.hero_values(loaded.hero) == baseline)
+	var preview := loaded.preview_item_repair(id)
+	assert(preview.status == ItemDurabilityService.RepairStatus.AVAILABLE)
+	assert(loaded.repair_item_durability(id) == preview.restored)
+	assert(broken.durability == preview.target_maximum and broken.durability_limit == preview.target_maximum)
+	assert(CharacterStats.hero_values(loaded.hero) == full_stats and loaded.hero.health == baseline.max_health)
+	assert(loaded.item_instance(other_id).to_dict() == other_before)
+	var repaired := broken.to_dict()
+	assert(loaded.enter_map(first))
+	saved = JSON.parse_string(JSON.stringify(loaded.progress_snapshot()))
+	loaded = GameSession.from_progress_snapshot(saved, maps)
+	assert(loaded != null and loaded.item_instance(id).to_dict() == repaired)
+	var trap := loaded.damage_equipped_armor(loaded.hero, preview.target_maximum)
+	assert(trap.instance_id == id and trap.durability_after == 0)
+	assert(CharacterStats.hero_values(loaded.hero) == baseline)
+	assert(loaded.item_instance(other_id).to_dict() == other_before)
+
+
+func _test_combat_durability_notifications() -> void:
+	var session := _session()
+	assert(session._receive_item("shield", 1, [1]) == 1)
+	assert(session._receive_item("sword", 1) == 1)
+	var shield_id := session.equipment_instance_id("off_hand")
+	var weapon_id := session.equipment_instance_id("main_hand")
+	var weapon := session.item_instance(weapon_id)
+	var definition := ItemCatalog.get_item(weapon.item_id)
+	var changed: Array[String] = []
+	session.item_durability_changed.connect(func(instance_id: String) -> void: changed.append(instance_id))
+	var combat := CombatSession.for_encounter([MonsterCatalog.get_monster("skeleton")], session.hero, 41, session.party)
+	session.active_combat = combat
+	var fighter := combat.battle_state.get_hero()
+	var attacker := combat.battle_state.get_enemy()
+	fighter.prepare_block(BattleMath.RULES.unarmed_block_armor)
+	var hit := AbilityExecutor.apply_damage(attacker, fighter, fighter.block_armor + 1, "basic_strike", null, 0.0, 0, AbilityDefinition.DamageDelivery.MELEE, false)
+	assert(hit.shield_durability_after == 0)
+	var rng := RandomNumberGenerator.new()
+	for seed_value in range(10000):
+		rng.seed = seed_value
+		if rng.randi_range(1, 100) <= ItemDurabilityService.wear_parameters(definition).x:
+			rng.seed = seed_value
+			break
+	var wear := fighter._equipment.wear_weapon(definition.item_id, definition.weapon_kind, false, rng)
+	assert(wear.amount > 0 and changed.is_empty())
+	combat.sync_hero_results()
+	assert(changed.size() == 2 and changed.has(shield_id) and changed.has(weapon_id))
+	assert(session.item_instance(shield_id).durability == 0 and weapon.durability == wear.durability_after)
+	combat.sync_hero_results()
+	assert(changed.size() == 2)
+	session.active_combat = null
+	combat.item_durability_changed.emit(shield_id)
+	assert(changed.size() == 2)
+	assert(session.repair_item_durability(shield_id) > 0 and changed.size() == 3 and changed.back() == shield_id)

@@ -493,7 +493,8 @@ func is_alive() -> bool:
 	return health > 0
 
 
-func commit_hero_result(destination: HeroState) -> void:
+func commit_hero_result(destination: HeroState) -> Array[String]:
+	var changed: Array[String] = []
 	if destination != null and _hero_snapshot != null:
 		var persistent: Dictionary = statuses.duplicate(true)
 		for status_id in persistent.keys():
@@ -501,5 +502,11 @@ func commit_hero_result(destination: HeroState) -> void:
 				persistent.erase(status_id)
 		_hero_snapshot.overworld_statuses = persistent
 		_hero_snapshot.energy = current_energy()
-		_equipment.commit_durability_wear(destination)
+		var shield_id := str(_hero_snapshot.equipped_instance_ids.get("off_hand", ""))
+		var shield := destination.item_instances.get(shield_id) as ItemInstance
+		var before := shield.durability if shield != null else -1
+		changed = _equipment.commit_durability_wear(destination)
 		destination.apply_battle_result(_hero_snapshot)
+		if shield != null and shield.durability != before and not changed.has(shield_id):
+			changed.append(shield_id)
+	return changed

@@ -9,7 +9,13 @@ var _active_screen: Control
 
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false
 	_open_menu()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+		_quit_application()
 
 
 func _show_screen(screen: Control) -> void:
@@ -67,6 +73,8 @@ func _return_from_adventure(_session: GameSession) -> void:
 
 
 func _quit_application() -> void:
+	if is_instance_valid(_active_screen) and _active_screen.has_method("save_before_exit") and not _active_screen.call("save_before_exit"):
+		return
 	var audio: GameAudioManager = GameAudioManager.instance(get_tree())
 	if audio != null:
 		audio.stop_music(0.0)

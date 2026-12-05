@@ -15,6 +15,8 @@ var campaign_library: CampaignLibrary
 var last_error: String = ""
 var profile: PlaythroughSaveProfile
 
+static var _active_writers: Dictionary = {}
+
 
 func _init(save_directory: String = DEFAULT_DIRECTORY, campaign_directory: String = CampaignLibrary.DIRECTORY, save_profile: PlaythroughSaveProfile = null) -> void:
 	directory = save_directory
@@ -22,7 +24,7 @@ func _init(save_directory: String = DEFAULT_DIRECTORY, campaign_directory: Strin
 	profile = save_profile if save_profile != null else load(PROFILE_PATH) as PlaythroughSaveProfile
 
 
-func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, replacement_token: String = "") -> bool:
+func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, replacement_token: String = "", prepared: Dictionary = {}) -> bool:
 	last_error = ""
 	if session == null:
 		last_error = "Нет активного прохождения."
@@ -40,6 +42,10 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 	var save_path := slot_path(category, slot_id)
 	var backup_path := slot_path(category, slot_id, BACKUP_FILE)
 	var temp_path := slot_path(category, slot_id, TEMP_FILE)
+	var writer_owner := int(prepared.get("owner", 0))
+	if _writer_owner(temp_path) != writer_owner or (writer_owner != 0 and prepared.get("path") != temp_path):
+		last_error = "Сохранение уже записывается или слот изменился."
+		return false
 	var replacing := not replacement_token.is_empty()
 	if replacing and (bound_slot != 0 or replacement_token != slot_token(category, slot_id)):
 		last_error = "Содержимое слота изменилось."
@@ -64,7 +70,7 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 	if category == PlaythroughCategory.CAMPAIGN and not campaign_library.last_error.is_empty():
 		last_error = campaign_library.last_error
 		return false
-	var snapshot: Dictionary = session.progress_snapshot()
+	var snapshot: Dictionary = session.progress_snapshot() if prepared.is_empty() else prepared.snapshot
 	if snapshot.is_empty() or GameSession.from_progress_snapshot(snapshot, maps_by_id, campaigns) == null:
 		last_error = "Текущее прохождение нельзя сохранить."
 		return false
@@ -91,17 +97,10 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 			last_error = "Не удалось создать папку сохранений: %s" % error_string(mkdir_error)
 			return false
 
-	var writer: FileAccess = FileAccess.open(temp_path, FileAccess.WRITE)
-	if writer == null:
-		last_error = "Не удалось открыть временный файл: %s" % error_string(FileAccess.get_open_error())
-		return false
-	writer.store_string(serialized)
-	writer.flush()
-	var write_error: int = writer.get_error()
-	writer = null
-	if write_error != OK:
-		last_error = "Не удалось записать прохождение: %s" % error_string(write_error)
-		return false
+	if prepared.is_empty():
+		last_error = write_temporary(temp_path, serialized)
+		if not last_error.is_empty():
+			return false
 	if _read_text(temp_path) != serialized or _read_session(temp_path, maps_by_id, category, slot_id) == null:
 		last_error = "Проверка записанного файла не пройдена."
 		return false
@@ -199,6 +198,8 @@ func _expedition_id_at(path: String, slot_id: int) -> String:
 
 
 func _cleanup_finished_slot(slot_id: int) -> bool:
+	if _writer_owner(slot_path(PlaythroughCategory.ADVENTURE, slot_id, TEMP_FILE)) != 0:
+		return false
 	var finished := false
 	for filename in [SAVE_FILE, BACKUP_FILE, TEMP_FILE]:
 		var id := _expedition_id_at(slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename), slot_id)
@@ -223,6 +224,9 @@ func finalize_adventure(session: GameSession) -> bool:
 		return false
 	var state := session.expedition
 	var slot_id := session.save_slot_id()
+	if _writer_owner(slot_path(PlaythroughCategory.ADVENTURE, slot_id, TEMP_FILE)) != 0:
+		last_error = "Сохранение уже записывается."
+		return false
 	var result_path := adventure_result_path(state.expedition_id)
 	if result_path.is_empty():
 		last_error = "Недопустимый ID экспедиции."
@@ -275,6 +279,9 @@ func slot_token(category: String, slot_id: int) -> String:
 
 func delete_slot(category: String, slot_id: int, expected_token: String) -> bool:
 	last_error = ""
+	if _writer_owner(slot_path(category, slot_id, TEMP_FILE)) != 0:
+		last_error = "Сохранение уже записывается."
+		return false
 	if expected_token.is_empty() or expected_token != slot_token(category, slot_id):
 		last_error = "Содержимое слота изменилось."
 		return false

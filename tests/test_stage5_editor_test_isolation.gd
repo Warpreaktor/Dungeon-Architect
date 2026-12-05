@@ -62,13 +62,12 @@ func _run() -> void:
 	assert(trial.progress_snapshot().is_empty())
 	assert(not store.save_game(trial, maps))
 	assert(FileAccess.get_file_as_string(save_path) == save_bytes)
-	assert(not editor.call("_can_save_progress"))
 	editor.call("_open_game_system_menu")
 	var test_menu: GameSystemMenu = editor.get("_game_system_menu") as GameSystemMenu
-	assert(not test_menu._save_button.visible)
+	assert(test_menu.get_node_or_null("%SaveButton") == null)
 	assert(test_menu._open_map_button.visible)
-	editor.call("_save_progress")
-	assert(test_menu._save_error.visible)
+	editor.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	assert(not test_menu._save_error.visible)
 	editor.call("_close_game_system_menu")
 
 	trial.map_data.entities[0]["properties"]["test_only"] = true
@@ -134,7 +133,8 @@ func _run() -> void:
 	assert(live_session != null and not live_session.is_editor_test)
 	gameplay.call("_open_game_system_menu")
 	var game_menu: GameSystemMenu = gameplay.get("_game_system_menu") as GameSystemMenu
-	assert(game_menu._save_button.visible)
+	assert(game_menu.get_node_or_null("%SaveButton") == null)
+	assert(game_menu._leave_button.text == "Сохранить и выйти")
 	assert(not game_menu._open_map_button.visible)
 	gameplay.call("_set_test_open_map", true)
 	assert(not live_session.debug_open_map)

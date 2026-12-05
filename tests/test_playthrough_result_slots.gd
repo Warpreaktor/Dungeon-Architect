@@ -33,10 +33,16 @@ func _run() -> void:
 	var active_copy := store.load_game({}, category, 1)
 	assert(active_copy != null)
 	assert(not store.finalize_adventure(run))
+	run.enable_autosave(store, {}, true)
+	run.gold += 17
+	assert(run.checkpoint() and run._autosave._worker != null)
 	run.hero.health = 0
 	run.record_casualties()
 	assert(run.expedition.stage == ExpeditionState.RESULT)
-	assert(store.finalize_adventure(run), store.last_error)
+	assert(run.checkpoint(), run._autosave.last_error)
+	assert(run._autosave._worker == null and run._autosave._pending.is_empty())
+	run.poll_autosave()
+	assert(not FileAccess.file_exists(store.slot_path(category, 1, ProgressSaveStore.TEMP_FILE)))
 	var id := run.expedition.expedition_id
 	assert(store.has_adventure_result(id))
 	assert(not store.slot_occupied(category, 1) and store.first_free_slot(category) == 1)

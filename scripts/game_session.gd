@@ -133,15 +133,31 @@ func execute(action: GameAction) -> GameActionResult:
 	return GameActionResolver.execute(self, action)
 
 
-func enable_autosave(store: ProgressSaveStore, maps: Dictionary) -> void:
+func enable_autosave(store: ProgressSaveStore, maps: Dictionary, asynchronous: bool = false) -> void:
 	if PlaythroughCategory.is_persistent(_playthrough_category) and _save_slot_id > 0:
-		_autosave = ProgressAutosave.new(store, maps)
+		_autosave = ProgressAutosave.new(store, maps, asynchronous)
 
 
 func checkpoint() -> bool:
 	if _autosave == null:
 		return false
 	var saved := _autosave.checkpoint(self)
+	if not saved and not _autosave.last_error.is_empty():
+		autosave_failed.emit(_autosave.last_error)
+	return saved
+
+
+func poll_autosave() -> void:
+	if _autosave != null and not _autosave.poll(self):
+		autosave_failed.emit(_autosave.last_error)
+
+
+func flush_autosave() -> bool:
+	if _autosave == null:
+		return false
+	if has_pending_arrival():
+		_checkpoint_after_arrival = true
+	var saved := _autosave.flush(self)
 	if not saved and not _autosave.last_error.is_empty():
 		autosave_failed.emit(_autosave.last_error)
 	return saved

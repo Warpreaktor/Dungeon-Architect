@@ -31,7 +31,6 @@ func _run() -> void:
 	assert(profile.save_profile.slot_limit(PlaythroughCategory.ADVENTURE) == 9)
 	assert(profile.save_profile.slot_limit(PlaythroughCategory.EDITOR_TEST) == 0)
 	assert(profile.save_profile.slot_limit("unknown") == 0)
-	assert(profile.save_profile.autosave_interval_seconds == 180)
 	_test_custom_profile(profile, hero_ids)
 	print("Adventure profile OK")
 	quit()
@@ -53,7 +52,6 @@ func _test_custom_profile(profile: AdventureProfile, hero_ids: Array[String]) ->
 	custom.save_profile = PlaythroughSaveProfile.new()
 	custom.save_profile.campaign_slots = 3
 	custom.save_profile.adventure_slots = 7
-	custom.save_profile.autosave_interval_seconds = 90
 	assert(custom.validation_error().is_empty())
 	assert(custom.hire_price(hero_ids[0]) == 210)
 	for id in hero_ids.slice(1):
@@ -69,7 +67,6 @@ func _test_custom_profile(profile: AdventureProfile, hero_ids: Array[String]) ->
 	assert(reloaded.hire_price(hero_ids[0]) == 210)
 	assert(reloaded.size_profile.maximum_size == Vector2i(40, 50))
 	assert(reloaded.difficulty_settings.level_count == 6)
-	assert(reloaded.save_profile.autosave_interval_seconds == 90)
 	assert(profile.hire_price(hero_ids[0]) == profile.default_hire_price)
 	assert(profile.hero_hire_prices.is_empty())
 	assert(profile.size_profile.minimum_size == Vector2i(8, 8))
@@ -96,5 +93,5 @@ func _test_custom_profile(profile: AdventureProfile, hero_ids: Array[String]) ->
 	custom.shop_profile = null
 	assert(custom.validation_error() == "missing_shop_profile")
 	custom.shop_profile = profile.shop_profile
-	custom.save_profile.autosave_interval_seconds = 0
+	custom.save_profile.campaign_slots = 0
 	assert(custom.validation_error() == "invalid_save_profile")

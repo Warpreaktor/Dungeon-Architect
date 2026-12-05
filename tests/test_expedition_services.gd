@@ -133,6 +133,7 @@ func _test_shared_screen() -> void:
 	var screen := scene.instantiate()
 	assert(not screen.configure_for_resume(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
+	assert(store.save_game(session, {}, 1), store.last_error)
 	assert(screen.configure_for_resume(session))
 	screen._editor_maps_directory = map_dir
 	screen._progress_maps_directory = map_dir
@@ -148,21 +149,38 @@ func _test_shared_screen() -> void:
 	assert(screen.game_session == session and screen.is_play_mode and screen.standalone_game)
 	assert(screen.game_session.map_data.get_terrain(5, 5) == "floor")
 	assert(screen._find_linked_map(campaign_map.map_id) == null)
-	assert(not screen._can_save_progress())
+	assert(screen._game_system_menu.get_node_or_null("%SaveButton") == null)
 	session.defer_cell_arrival = false
 	assert(session.execute(GameAction.move(Vector2i.DOWN)).status == GameActionResult.Status.BATTLE_STARTED)
 	screen._open_game_system_menu()
-	assert(screen._game_system_menu._leave_button.disabled)
-	screen._leave_from_game_system_menu()
-	screen._stop_play_mode()
-	assert(screen.game_session == session and returned.is_empty() and session.active_combat != null)
-	screen._close_game_system_menu()
+	assert(not screen._game_system_menu._leave_button.disabled)
+	var slot_id := session.save_slot_id()
+	screen._game_system_menu._leave_button.pressed.emit()
+	assert(returned.size() == 1 and returned[0] == session and screen.game_session == null)
+	var saved_battle := store.load_game({}, PlaythroughCategory.ADVENTURE, slot_id)
+	assert(saved_battle != null and saved_battle.active_combat != null)
+	screen.queue_free()
+	await process_frame
+	session = saved_battle
+	screen = scene.instantiate()
+	assert(screen.configure_for_resume(session))
+	screen._editor_maps_directory = map_dir
+	screen._progress_maps_directory = map_dir
+	screen._progress_save_store = store
+	screen.adventure_left.connect(func(value: GameSession) -> void: returned.append(value))
+	screen.menu_requested.connect(func() -> void: campaign_returns.append(true))
+	root.add_child(screen)
+	await process_frame
+	await process_frame
+	await process_frame
+	assert(screen.game_session == session and session.active_combat != null)
+	screen._abort_combat()
+	session.defer_cell_arrival = false
 	session.win_pending_encounter()
 	session.take_message_events()
 	assert(session.move_by(0, -1))
 	screen._open_game_system_menu()
-	assert(not screen._game_system_menu._save_button.visible)
-	screen._save_progress()
+	assert(screen._game_system_menu._leave_button.text == "Сохранить и выйти")
 	screen._close_game_system_menu()
 	screen._save_internal()
 	screen._autosave_map()
@@ -174,7 +192,7 @@ func _test_shared_screen() -> void:
 	assert(FileAccess.get_file_as_bytes(store.directory.path_join(ProgressSaveStore.SAVE_FILE)) == saved_bytes)
 	assert(SavedMapLibrary.load_all(map_dir).size() == 1)
 	screen._stop_play_mode()
-	assert(returned.size() == 1 and returned[0] == session and campaign_returns.is_empty())
+	assert(returned.size() == 2 and returned[1] == session and campaign_returns.is_empty())
 	screen.queue_free()
 	await process_frame
 	var resume := scene.instantiate()
@@ -189,7 +207,7 @@ func _test_shared_screen() -> void:
 	resume._show_victory_view()
 	assert(resume._victory_view._retry_button.text == "Продолжить")
 	resume._victory_view.retry_requested.emit()
-	assert(returned.size() == 2 and returned[1] == session)
+	assert(returned.size() == 3 and returned[2] == session)
 	assert(session.expedition.stage == ExpeditionState.CREDIT and session.expedition.completed_count == 1)
 	assert(not session.can_open_game_screen())
 	resume.queue_free()

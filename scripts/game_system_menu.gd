@@ -2,14 +2,12 @@ class_name GameSystemMenu
 extends CanvasLayer
 
 signal continue_requested
-signal save_requested
 signal leave_requested
 signal test_open_map_changed(enabled: bool)
 signal console_changed(enabled: bool)
 
 @onready var _card: PanelContainer = %Card
 @onready var _continue_button: Button = %ContinueButton
-@onready var _save_button: Button = %SaveButton
 @onready var _save_error: Label = %SaveError
 @onready var _leave_button: Button = %LeaveButton
 @onready var _test_settings_button: Button = %TestSettingsButton
@@ -21,7 +19,6 @@ var _console_button: CheckButton
 
 func _ready() -> void:
 	_continue_button.pressed.connect(_on_continue_pressed)
-	_save_button.pressed.connect(func() -> void: save_requested.emit())
 	_leave_button.pressed.connect(_on_leave_pressed)
 	_test_settings_button.pressed.connect(_open_settings)
 	_build_settings_popup()
@@ -65,11 +62,9 @@ func _build_settings_popup() -> void:
 	column.add_child(audio_controls)
 
 
-func open_for(standalone: bool, open_map: bool = false, console_open: bool = false, can_save: bool = false, show_save: bool = true, can_leave: bool = true) -> void:
-	_leave_button.text = "Главное меню" if standalone else "Выйти в редактор"
+func open_for(standalone: bool, open_map: bool = false, console_open: bool = false, can_leave: bool = true) -> void:
+	_leave_button.text = "Сохранить и выйти" if standalone else "Выйти в редактор"
 	_leave_button.disabled = not can_leave
-	_save_button.visible = standalone and show_save
-	_save_button.disabled = not can_save
 	_save_error.hide()
 	_open_map_button.visible = not standalone
 	_open_map_button.set_pressed_no_signal(open_map)

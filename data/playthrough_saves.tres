@@ -6,4 +6,3 @@
 script = ExtResource("1")
 campaign_slots = 8
 adventure_slots = 9
-autosave_interval_seconds = 180

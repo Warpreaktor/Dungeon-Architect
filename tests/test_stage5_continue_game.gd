@@ -163,18 +163,20 @@ func _run() -> void:
 	assert(game_session.steps == 19)
 	game.call("_open_game_system_menu")
 	var system_menu: GameSystemMenu = game.get("_game_system_menu") as GameSystemMenu
-	assert(system_menu._save_button.visible and not system_menu._save_button.disabled)
-	game.set("_combat_active", true)
-	assert(not game.call("_can_save_progress"))
-	game.set("_combat_active", false)
+	assert(system_menu.get_node_or_null("%SaveButton") == null)
+	assert(system_menu._leave_button.text == "Сохранить и выйти")
+	var left: Array[bool] = []
+	game.menu_requested.connect(func() -> void: left.append(true))
 	game_session.steps = 27
-	system_menu.save_requested.emit()
-	assert(not system_menu.visible)
-	assert(store.load_game(maps).steps == 27)
-	game.set("_progress_maps_directory", _root_dir.path_join("missing"))
-	game.call("_open_game_system_menu")
-	system_menu.save_requested.emit()
-	assert(system_menu._save_error.visible)
+	# Refuse to leave while the current slot cannot be written.
+	var previous_directory := store.directory
+	store.directory = maps_dir.path_join(dungeon.map_id + ".json")
+	system_menu._leave_button.pressed.emit()
+	assert(system_menu._save_error.visible and game.game_session == game_session and left.is_empty())
+	store.directory = previous_directory
+	assert(store.load_game(maps).steps == 19)
+	system_menu._leave_button.pressed.emit()
+	assert(not system_menu.visible and game.game_session == null and left.size() == 1)
 	assert(store.load_game(maps).steps == 27)
 	game.queue_free()
 	await process_frame
@@ -189,8 +191,8 @@ func _run() -> void:
 	assert(not test_editor.get("standalone_game"))
 	test_editor.call("_open_game_system_menu")
 	var test_menu: GameSystemMenu = test_editor.get("_game_system_menu") as GameSystemMenu
-	assert(not test_menu._save_button.visible)
-	test_editor.call("_save_progress")
+	assert(test_menu.get_node_or_null("%SaveButton") == null)
+	test_editor.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	assert(store.load_game(maps).steps == 27)
 	test_editor.queue_free()
 	await process_frame

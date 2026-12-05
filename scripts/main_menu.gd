@@ -556,6 +556,8 @@ func _open_mode_menu(category: String) -> void:
 	_selected_category = category
 	_slots.hide()
 	_adventure_stage.hide()
+	if _adventure_stage_session != null and _adventure_stage_session.autosave_failed.is_connected(_on_stage_save_failed):
+		_adventure_stage_session.autosave_failed.disconnect(_on_stage_save_failed)
 	_adventure_stage_session = null
 	_pending_slot = 0
 	_pending_slot_token = ""
@@ -632,9 +634,9 @@ func _build_slot_screens() -> void:
 	_adventure_stage_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(_adventure_stage_title)
 	var back := Button.new()
-	back.text = "Назад"
+	back.text = "Сохранить и выйти"
 	back.custom_minimum_size.y = 48
-	back.pressed.connect(func() -> void: _open_mode_menu(PlaythroughCategory.ADVENTURE))
+	back.pressed.connect(_leave_adventure_stage)
 	content.add_child(back)
 	_adventure_stage_back = back
 
@@ -714,17 +716,56 @@ func _slot_chosen(slot_id: int, token: String) -> void:
 
 
 func _resume_session(session: GameSession) -> void:
-	session.enable_autosave(_save_store, _maps_by_id if session.playthrough_category() == PlaythroughCategory.CAMPAIGN else {})
+	session.enable_autosave(_save_store, _maps_by_id if session.playthrough_category() == PlaythroughCategory.CAMPAIGN else {}, true)
 	if session.playthrough_category() == PlaythroughCategory.ADVENTURE and not session.can_open_game_screen():
 		_adventure_stage_session = session
+		if not session.autosave_failed.is_connected(_on_stage_save_failed):
+			session.autosave_failed.connect(_on_stage_save_failed)
 		_mode_actions.hide()
 		_slots.hide()
 		_adventure_stage.show()
-		_adventure_stage_title.text = "%s\nПоход %d · Золото: %d" % [PlaythroughSlots.stage_name(session.expedition.stage), session.expedition.next_raid_number, session.gold]
+		_refresh_adventure_stage_title()
 		_update_selection_screen()
 		_adventure_stage_back.grab_focus()
 	else:
 		continue_game_requested.emit(session)
+
+
+func _process(_delta: float) -> void:
+	if _adventure_stage_session != null:
+		_adventure_stage_session.poll_autosave()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and is_node_ready():
+		save_before_exit()
+
+
+func save_before_exit() -> bool:
+	if _adventure_stage_session == null:
+		return true
+	if _adventure_stage_session.flush_autosave():
+		_refresh_adventure_stage_title()
+		return true
+	_on_stage_save_failed(_adventure_stage_session._autosave.last_error)
+	return false
+
+
+func _refresh_adventure_stage_title() -> void:
+	var session := _adventure_stage_session
+	if session != null:
+		_adventure_stage_title.text = "%s\nПоход %d · Золото: %d" % [PlaythroughSlots.stage_name(session.expedition.stage), session.expedition.next_raid_number, session.gold]
+
+
+func _on_stage_save_failed(message: String) -> void:
+	_refresh_adventure_stage_title()
+	_adventure_stage_title.text += "\n" + message
+
+
+func _leave_adventure_stage() -> void:
+	if save_before_exit():
+		_open_mode_menu(PlaythroughCategory.ADVENTURE)
+		_back_to_home()
 
 
 func _continue_saved_game() -> void:
@@ -996,7 +1037,11 @@ func _launch_selected_party(hero_ids: Array[String]) -> void:
 				if not mechanism_error.is_empty():
 					_show_changed_selection(mechanism_error)
 					return
-				game_requested.emit(dungeon, hero_ids.duplicate(), null)
+				var session := GameSession.start_for_party(dungeon, hero_ids)
+				if session == null or not _save_store.save_game(session, _maps_by_id):
+					_show_changed_selection(_save_store.last_error if session != null else "Не удалось создать прохождение.")
+					return
+				_resume_session(session)
 				return
 		_show_changed_selection("Карта больше не доступна в разделе «Свои карты». Выбери её заново.")
 		return
@@ -1015,20 +1060,16 @@ func _launch_selected_party(hero_ids: Array[String]) -> void:
 	if not mechanism_error.is_empty():
 		_show_changed_selection(mechanism_error)
 		return
-	if _pending_slot > 0:
-		var session := GameSession.start_for_party(starting_map, hero_ids)
-		if session == null or not session.set_campaign(campaign):
-			_show_changed_selection("Не удалось создать прохождение.")
-			return
-		if not _save_store.save_game(session, _maps_by_id, _pending_slot, _pending_slot_token):
-			_show_changed_selection(_save_store.last_error)
-			return
-		_pending_slot = 0
-		_pending_slot_token = ""
-		_resume_session(session)
-	else:
-		game_requested.emit(starting_map, hero_ids.duplicate(), campaign)
-
+	var session := GameSession.start_for_party(starting_map, hero_ids)
+	if session == null or not session.set_campaign(campaign):
+		_show_changed_selection("Не удалось создать прохождение.")
+		return
+	if not _save_store.save_game(session, _maps_by_id, _pending_slot, _pending_slot_token):
+		_show_changed_selection(_save_store.last_error)
+		return
+	_pending_slot = 0
+	_pending_slot_token = ""
+	_resume_session(session)
 
 func _show_changed_selection(message: String) -> void:
 	_hero_selection.visible = false

@@ -3,11 +3,10 @@ extends Resource
 
 @export_range(1, 100, 1, "or_greater") var campaign_slots: int
 @export_range(1, 100, 1, "or_greater") var adventure_slots: int
-@export_range(1, 3600, 1, "or_greater") var autosave_interval_seconds: int
 
 
 func is_valid() -> bool:
-	return campaign_slots > 0 and adventure_slots > 0 and autosave_interval_seconds > 0
+	return campaign_slots > 0 and adventure_slots > 0
 
 
 func slot_limit(category: String) -> int:

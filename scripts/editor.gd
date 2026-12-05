@@ -524,7 +524,6 @@ func _build_interface() -> void:
 	add_child(_map_screen)
 	_game_system_menu = GAME_SYSTEM_MENU_SCENE.instantiate() as GameSystemMenu
 	_game_system_menu.continue_requested.connect(_close_game_system_menu)
-	_game_system_menu.save_requested.connect(_save_progress)
 	_game_system_menu.leave_requested.connect(_leave_from_game_system_menu)
 	_game_system_menu.test_open_map_changed.connect(_set_test_open_map)
 	_game_system_menu.console_changed.connect(_set_console_from_game_menu)
@@ -1322,6 +1321,8 @@ func _advance_held_move() -> void:
 
 
 func _process(_delta: float) -> void:
+	if game_session != null:
+		game_session.poll_autosave()
 	_advance_held_move()
 
 
@@ -2370,8 +2371,40 @@ func _flush_pending_map_edits() -> void:
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready():
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and is_node_ready():
+		_clear_held_movement()
+		save_before_exit()
+
+
+func save_before_exit() -> bool:
+	if not standalone_game:
 		_flush_pending_map_edits()
+		return true
+	if not is_play_mode or game_session == null:
+		return true
+	if game_session.is_party_defeated() and not _is_adventure_game():
+		return true
+	if game_session.has_pending_encounter() and game_session.active_combat == null:
+		var result := GameActionResolver.monster_encounter(game_session)
+		_present_action_result(game_session, result)
+	if game_session._autosave == null:
+		if game_session.has_pending_arrival():
+			game_session._checkpoint_after_arrival = true
+		var maps := SavedMapLibrary.load_for_game(_progress_maps_directory)
+		if not _progress_save_store.save_game(game_session, maps):
+			_on_autosave_failed(_progress_save_store.last_error)
+			_game_system_menu.show_save_error(_progress_save_store.last_error)
+			return false
+		game_session.enable_autosave(_progress_save_store, maps, true)
+		game_session.autosave_failed.connect(_on_autosave_failed)
+	if not game_session.flush_autosave():
+		var message := game_session._autosave.last_error
+		if message.is_empty():
+			message = "Сохранение сейчас недоступно."
+		_game_system_menu.show_save_error(message)
+		_game_notice.show_message(message)
+		return false
+	return true
 
 
 func _on_edit_action_committed(before: Dictionary, after: Dictionary) -> void:
@@ -3629,7 +3662,7 @@ func _open_game_system_menu() -> void:
 		return
 	_game_command_bar.visible = false
 	_dpad.visible = false
-	_game_system_menu.open_for(standalone_game, game_session.debug_open_map, _floating_console.is_open(), _can_save_progress(), not _is_adventure_game(), not _is_adventure_game() or game_session._adventure_safe_boundary())
+	_game_system_menu.open_for(standalone_game, game_session.debug_open_map, _floating_console.is_open())
 
 
 func _close_game_system_menu() -> void:
@@ -3648,35 +3681,7 @@ func _is_adventure_game() -> bool:
 	return game_session != null and game_session.playthrough_category() == PlaythroughCategory.ADVENTURE
 
 
-func _can_save_progress() -> bool:
-	if _is_adventure_game():
-		return false
-	if _canvas.is_player_moving() or _trap_playback_active or not standalone_game or not is_play_mode or game_session == null:
-		return false
-	if _combat_active or _victory_view != null or game_session.is_party_defeated():
-		return false
-	return not game_session.progress_snapshot().is_empty()
-
-
-func _save_progress() -> void:
-	if not _can_save_progress():
-		_game_system_menu.show_save_error("Сохранение сейчас недоступно.")
-		return
-	var maps: Dictionary = SavedMapLibrary.load_for_game(_progress_maps_directory)
-	if not _progress_save_store.save_game(game_session, maps):
-		_game_system_menu.show_save_error(_progress_save_store.last_error)
-		return
-	if game_session._autosave == null:
-		game_session.enable_autosave(_progress_save_store, maps)
-		game_session.autosave_failed.connect(_on_autosave_failed)
-	_close_game_system_menu()
-	_game_notice.show_message("Прохождение сохранено")
-	_set_status("Прохождение сохранено.")
-
-
 func _leave_from_game_system_menu() -> void:
-	if _is_adventure_game() and not game_session._adventure_safe_boundary():
-		return
 	_stop_play_mode()
 
 
@@ -3831,7 +3836,7 @@ func _start_play_mode() -> void:
 	game_session = session
 	if standalone_game and session.save_slot_id() > 0:
 		if session._autosave == null:
-			session.enable_autosave(_progress_save_store, {} if _is_adventure_game() else SavedMapLibrary.load_for_game(_progress_maps_directory))
+			session.enable_autosave(_progress_save_store, {} if _is_adventure_game() else SavedMapLibrary.load_for_game(_progress_maps_directory), true)
 		session.autosave_failed.connect(_on_autosave_failed)
 	_logged_generation_floors.clear()
 	session.defer_cell_arrival = true
@@ -3891,15 +3896,9 @@ func _center_game_camera_after_layout() -> void:
 
 
 func _stop_play_mode(return_to_menu: bool = true) -> void:
-	if _is_adventure_game() and not game_session._adventure_safe_boundary():
+	if standalone_game and return_to_menu and not save_before_exit():
 		return
 	var adventure_session: GameSession = game_session if _is_adventure_game() else null
-	if adventure_session != null and adventure_session.save_slot_id() > 0:
-		var saved := _progress_save_store.finalize_adventure(adventure_session) if adventure_session.expedition.stage == ExpeditionState.RESULT else _progress_save_store.save_game(adventure_session, {})
-		if not saved:
-			_game_system_menu.show_save_error(_progress_save_store.last_error)
-			_game_notice.show_message(_progress_save_store.last_error)
-			return
 	_trap_playback_active = false
 	_clear_held_movement()
 	_pending_next_map = null
@@ -4353,10 +4352,10 @@ func _show_defeat_view(casualties: Array[HeroState]) -> void:
 	add_child(_victory_view)
 	_victory_view.editor_requested.connect(_stop_play_mode)
 	if standalone_game:
-		_victory_view.set_exit_text("В меню")
+		_victory_view.set_exit_text("В меню" if game_session.is_party_defeated() else "Сохранить и выйти")
 	if game_session.is_party_defeated():
-		if _is_adventure_game() and game_session.save_slot_id() > 0 and not _progress_save_store.finalize_adventure(game_session):
-			_game_notice.show_message(_progress_save_store.last_error)
+		if _is_adventure_game() and game_session.save_slot_id() > 0 and not game_session.flush_autosave():
+			_game_notice.show_message(game_session._autosave.last_error)
 		_victory_view.show_game_over(game_session.steps, casualties)
 	else:
 		_victory_view.retry_requested.connect(_continue_after_defeat)
@@ -4446,7 +4445,7 @@ func _show_victory_view() -> void:
 		_victory_view.retry_requested.connect(_restart_test_after_victory)
 	_victory_view.editor_requested.connect(_stop_play_mode)
 	if standalone_game:
-		_victory_view.set_exit_text("В меню")
+		_victory_view.set_exit_text("В меню" if game_session.is_party_defeated() else "Сохранить и выйти")
 	if _pending_next_map != null:
 		_victory_view.show_floor_transition(game_session.steps, _pending_next_map.display_name)
 		_set_status("Следующий уровень: %s." % _pending_next_map.display_name)
@@ -4504,7 +4503,31 @@ func _finish_adventure_raid() -> void:
 func _restart_test_after_victory() -> void:
 	if _is_adventure_game():
 		return
-	_stop_play_mode(false)
+	if standalone_game:
+		if not save_before_exit():
+			return
+		var store := game_session._autosave.store
+		var maps := game_session._autosave.maps
+		var start_map := maps.get(game_session._party_start_map_id) as DungeonMap
+		var heroes: Array[String] = []
+		for member in game_session.party + game_session.fallen_heroes:
+			if not heroes.has(member.definition.hero_id):
+				heroes.append(member.definition.hero_id)
+		var next := GameSession.start_for_party(start_map, heroes) if start_map != null else null
+		if next != null and not game_session.campaign_id.is_empty():
+			var campaign := store.campaign_library.load_for_game(maps).get(game_session.campaign_id) as CampaignDefinition
+			if not next.set_campaign(campaign):
+				next = null
+		if next == null or not store.save_game(next, maps):
+			_on_autosave_failed(store.last_error if next != null else "Не удалось начать новое прохождение.")
+			return
+		next.enable_autosave(store, maps, true)
+		_stop_play_mode(false)
+		_set_map(start_map)
+		_startup_game_session = next
+		_startup_campaign = null
+	else:
+		_stop_play_mode(false)
 	_start_play_mode()
 
 

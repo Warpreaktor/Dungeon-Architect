@@ -20,6 +20,9 @@ var map_data: DungeonMap
 var campaign_id: String = ""
 var _playthrough_category: String = PlaythroughCategory.CAMPAIGN
 var _save_slot_id: int = 0
+var _save_storage_id := ""
+var _save_order := 0
+var _save_digest := ""
 var expedition: ExpeditionState
 var adventure_profile: AdventureProfile
 var gold: int = 0:

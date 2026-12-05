@@ -9,6 +9,8 @@ const RESULTS_DIRECTORY := "results"
 const PROFILE_PATH := "res://data/playthrough_saves.tres"
 const FIRST_SLOT := 1
 const MAX_SAVE_ORDER := 9007199254740991
+const DIGEST_PREFIX := '{"storage_digest":"'
+const STORAGE_ID_PREFIX := "save_"
 
 var directory: String
 var campaign_library: CampaignLibrary
@@ -36,7 +38,7 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 	if not _valid_slot(category, slot_id) or session.is_editor_test or (bound_slot > 0 and bound_slot != slot_id):
 		last_error = "Недопустимый слот прохождения."
 		return false
-	if category == PlaythroughCategory.ADVENTURE and (session.expedition == null or session.expedition.stage == ExpeditionState.RESULT or has_adventure_result(session.expedition.expedition_id)):
+	if category == PlaythroughCategory.ADVENTURE and (session.expedition == null or session.expedition.stage == ExpeditionState.RESULT or _result_blocks_resume(session.expedition.expedition_id)):
 		last_error = "Экспедицию нельзя сохранить для продолжения."
 		return false
 	var save_path := slot_path(category, slot_id)
@@ -74,10 +76,15 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 	if snapshot.is_empty() or GameSession.from_progress_snapshot(snapshot, maps_by_id, campaigns) == null:
 		last_error = "Текущее прохождение нельзя сохранить."
 		return false
-	snapshot["save_slot_id"] = slot_id
-	snapshot["save_order"] = _next_save_order(category)
-	var serialized: String = JSON.stringify(snapshot, "\t", true, true)
-	if _decode_session(serialized, maps_by_id, category, slot_id) == null:
+	var serialized: String = prepared.get("json", "")
+	if prepared.is_empty():
+		prepare_metadata(snapshot, session, slot_id)
+		serialized = serialize_checked(snapshot)
+	elif writer_owner == 0 or serialized.is_empty():
+		last_error = "Недопустимый снимок прохождения."
+		return false
+	var stored := _read_checked(serialized)
+	if not PlaythroughIdentity.is_valid(stored.get("storage_id"), STORAGE_ID_PREFIX) or stored.get("storage_id") != snapshot.get("storage_id") or stored.get("save_order") != snapshot.get("save_order") or _decode_session(serialized, maps_by_id, category, slot_id) == null:
 		last_error = "Не удалось проверить данные прохождения."
 		return false
 
@@ -85,6 +92,19 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 	var backup_exists: bool = FileAccess.file_exists(backup_path)
 	var save_valid: bool = save_exists and _read_session(save_path, maps_by_id, category, slot_id) != null
 	var backup_valid: bool = backup_exists and _read_session(backup_path, maps_by_id, category, slot_id) != null
+	if bound_slot > 0:
+		var existing_path := save_path if save_valid else backup_path if backup_valid else ""
+		if not existing_path.is_empty():
+			var existing := _read_snapshot(existing_path)
+			if not _current_revision(session, existing, existing_path, save_valid):
+				last_error = "Сохранение устарело; слот уже изменился."
+				return false
+		elif not save_exists and not backup_exists:
+			last_error = "Слот больше не принадлежит прохождению."
+			return false
+	if bound_slot > 0 and not prepared.is_empty() and (int(snapshot.get("save_order", 0)) <= session._save_order or (str(snapshot.get("storage_id", "")) != session._save_storage_id and not session._save_storage_id.is_empty())):
+		last_error = "Снимок относится к другому прохождению."
+		return false
 	if not replacing and ((save_exists and not save_valid and _is_incompatible_save(save_path, maps_by_id, category, slot_id)) or (backup_exists and not backup_valid and _is_incompatible_save(backup_path, maps_by_id, category, slot_id))):
 		last_error = "Существующее сохранение несовместимо; перезапись отменена."
 		return false
@@ -107,41 +127,113 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 
 	if replacing:
 		if backup_exists:
-			var cleanup_error := DirAccess.rename_absolute(backup_path, save_path) if backup_valid and not save_valid else DirAccess.remove_absolute(backup_path)
+			var cleanup_error := _rename_file(backup_path, save_path) if backup_valid and not save_valid else DirAccess.remove_absolute(backup_path)
 			if cleanup_error != OK:
 				last_error = "Не удалось подготовить перезапись: %s" % error_string(cleanup_error)
 				return false
-		var replace_error := DirAccess.rename_absolute(temp_path, save_path)
+		var replace_error := _rename_file(temp_path, save_path)
 		if replace_error != OK:
 			last_error = "Не удалось заменить сохранение: %s" % error_string(replace_error)
 			return false
-		session._save_slot_id = slot_id
+		_bind_saved(session, slot_id, stored, save_path)
 		return true
 
 	if save_valid:
-		if backup_exists:
-			var remove_error: int = DirAccess.remove_absolute(backup_path)
-			if remove_error != OK:
-				last_error = "Не удалось обновить резервную копию: %s" % error_string(remove_error)
-				return false
-		var backup_error: int = DirAccess.rename_absolute(save_path, backup_path)
+		var backup_error: int = _rename_file(save_path, backup_path)
 		if backup_error != OK:
 			last_error = "Не удалось защитить предыдущее сохранение: %s" % error_string(backup_error)
 			return false
-	elif save_exists:
-		var remove_error: int = DirAccess.remove_absolute(save_path)
-		if remove_error != OK:
-			last_error = "Не удалось заменить повреждённый файл: %s" % error_string(remove_error)
-			return false
-
-	var promote_error: int = DirAccess.rename_absolute(temp_path, save_path)
+	var promote_error: int = _rename_file(temp_path, save_path)
 	if promote_error != OK:
-		if save_valid and not FileAccess.file_exists(save_path):
-			DirAccess.rename_absolute(backup_path, save_path)
 		last_error = "Не удалось завершить сохранение: %s" % error_string(promote_error)
 		return false
-	session._save_slot_id = slot_id
+	_bind_saved(session, slot_id, stored, save_path)
 	return true
+
+
+func _rename_file(source: String, destination: String) -> Error:
+	return DirAccess.rename_absolute(source, destination)
+
+
+func prepare_metadata(snapshot: Dictionary, session: GameSession, slot_id: int) -> void:
+	snapshot["save_slot_id"] = slot_id
+	snapshot["save_order"] = maxi(_next_save_order(session.playthrough_category()), session._save_order + 1)
+	snapshot["storage_id"] = session._save_storage_id if not session._save_storage_id.is_empty() else PlaythroughIdentity.create(STORAGE_ID_PREFIX)
+
+
+func _bind_saved(session: GameSession, slot_id: int, snapshot: Dictionary, path: String) -> void:
+	session._save_slot_id = slot_id
+	session._save_storage_id = str(snapshot.get("storage_id", ""))
+	session._save_order = _order(snapshot, path)
+	session._save_digest = _snapshot_digest(snapshot, path)
+
+
+func _snapshot_digest(snapshot: Dictionary, path: String) -> String:
+	return str(snapshot.storage_digest) if snapshot.has("storage_digest") else FileAccess.get_sha256(path)
+
+
+func _current_revision(session: GameSession, snapshot: Dictionary, path: String, primary: bool) -> bool:
+	var storage_id := str(snapshot.get("storage_id", ""))
+	if not storage_id.is_empty() and storage_id != session._save_storage_id:
+		return false
+	var order := _order(snapshot, path)
+	if order > session._save_order or (primary and order != session._save_order):
+		return false
+	return order < session._save_order or _snapshot_digest(snapshot, path) == session._save_digest
+
+
+static func serialize_checked(snapshot: Dictionary) -> String:
+	var payload := JSON.stringify(snapshot, "\t", true, true)
+	return DIGEST_PREFIX + payload.sha256_text() + '",' + payload.substr(1)
+
+
+static func _read_checked(content: String) -> Dictionary:
+	var json := JSON.new()
+	if json.parse(content) != OK or not json.data is Dictionary:
+		return {}
+	var snapshot: Dictionary = json.data
+	if not snapshot.has("storage_digest"):
+		return {} if snapshot.has("storage_id") or snapshot.has("record_version") else snapshot
+	if not content.begins_with(DIGEST_PREFIX):
+		return {}
+	var digest := str(snapshot.storage_digest)
+	var prefix := DIGEST_PREFIX + digest + '",'
+	if digest.length() != 64 or not content.begins_with(prefix) or ("{" + content.substr(prefix.length())).sha256_text() != digest:
+		return {}
+	return snapshot
+
+
+static func _writer_key(path: String) -> String:
+	return ProjectSettings.globalize_path(path).simplify_path()
+
+
+static func _writer_owner(path: String) -> int:
+	return int(_active_writers.get(_writer_key(path), 0))
+
+
+static func reserve_writer(path: String, owner: int) -> bool:
+	if path.is_empty() or owner == 0 or _writer_owner(path) != 0:
+		return false
+	_active_writers[_writer_key(path)] = owner
+	return true
+
+
+static func release_writer(path: String, owner: int) -> void:
+	if _writer_owner(path) == owner:
+		_active_writers.erase(_writer_key(path))
+
+
+static func write_temporary(path: String, serialized: String) -> String:
+	var writer := FileAccess.open(path, FileAccess.WRITE)
+	if writer == null:
+		return "Не удалось открыть временный файл: %s" % error_string(FileAccess.get_open_error())
+	var written := writer.store_string(serialized)
+	writer.flush()
+	var error := writer.get_error()
+	writer.close()
+	if not written and error == OK:
+		error = ERR_FILE_CANT_WRITE
+	return "" if error == OK else "Не удалось записать прохождение: %s" % error_string(error)
 
 
 func supports_category(category: String) -> bool:
@@ -169,9 +261,17 @@ func slot_occupied(category: String, slot_id: int) -> bool:
 		return false
 	if category == PlaythroughCategory.ADVENTURE:
 		_cleanup_finished_slot(slot_id)
-	for filename in [SAVE_FILE, BACKUP_FILE, TEMP_FILE]:
+	for filename in [SAVE_FILE, BACKUP_FILE]:
 		if FileAccess.file_exists(slot_path(category, slot_id, filename)):
 			return true
+	var temp := slot_path(category, slot_id, TEMP_FILE)
+	if _writer_owner(temp) != 0:
+		return true
+	if FileAccess.file_exists(temp):
+		var snapshot := _read_snapshot(temp)
+		if not snapshot.is_empty():
+			return true
+		return DirAccess.remove_absolute(temp) != OK
 	return false
 
 
@@ -185,8 +285,25 @@ func has_adventure_result(expedition_id: String) -> bool:
 	var path := adventure_result_path(expedition_id)
 	if path.is_empty():
 		return false
-	var record := _read_snapshot(path)
-	return record.get("expedition_id") == expedition_id and record.get("stage") == ExpeditionState.RESULT and record.get("history") is Array and record.get("completed_count") == record.history.size()
+	if _valid_result(_read_snapshot(path), expedition_id):
+		return true
+	var temporary := path + ".tmp"
+	var pending := _read_snapshot(temporary)
+	return pending.has("storage_digest") and _valid_result(pending, expedition_id) and _rename_file(temporary, path) == OK and _valid_result(_read_snapshot(path), expedition_id)
+
+
+func _valid_result(record: Dictionary, expedition_id: String) -> bool:
+	return (not record.has("record_version") or record.get("record_version") == 1) and record.get("expedition_id") == expedition_id and record.get("stage") == ExpeditionState.RESULT and record.get("history") is Array and record.get("completed_count") == record.history.size()
+
+
+func _result_blocks_resume(expedition_id: String) -> bool:
+	var path := adventure_result_path(expedition_id)
+	if path.is_empty():
+		return false
+	if has_adventure_result(expedition_id) or FileAccess.file_exists(path):
+		return true
+	var pending := _read_snapshot(path + ".tmp")
+	return pending.has("storage_digest") and _valid_result(pending, expedition_id)
 
 
 func _expedition_id_at(path: String, slot_id: int) -> String:
@@ -201,14 +318,23 @@ func _cleanup_finished_slot(slot_id: int) -> bool:
 	if _writer_owner(slot_path(PlaythroughCategory.ADVENTURE, slot_id, TEMP_FILE)) != 0:
 		return false
 	var finished := false
+	var active := false
+	var finished_paths: Array[String] = []
 	for filename in [SAVE_FILE, BACKUP_FILE, TEMP_FILE]:
 		var id := _expedition_id_at(slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename), slot_id)
 		if id.is_empty():
 			continue
 		if not has_adventure_result(id):
-			return false
+			active = true
+			continue
 		finished = true
+		finished_paths.append(slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename))
 	if not finished:
+		return false
+	if active:
+		for path in finished_paths:
+			if DirAccess.remove_absolute(path) != OK:
+				return false
 		return false
 	for filename in [TEMP_FILE, BACKUP_FILE, SAVE_FILE]:
 		var path := slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename)
@@ -242,7 +368,15 @@ func finalize_adventure(session: GameSession) -> bool:
 		if not found or session.progress_snapshot().is_empty():
 			last_error = "Не удалось подтвердить завершённую экспедицию."
 			return false
-		var record := {"expedition_id": state.expedition_id, "stage": ExpeditionState.RESULT,
+		for filename in [SAVE_FILE, BACKUP_FILE]:
+			var path := slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename)
+			var snapshot := _read_snapshot(path)
+			if _snapshot_matches_slot(snapshot, PlaythroughCategory.ADVENTURE, slot_id):
+				if not _current_revision(session, snapshot, path, filename == SAVE_FILE):
+					last_error = "Сохранение устарело; результат не записан."
+					return false
+				break
+		var record := {"record_version": 1, "expedition_id": state.expedition_id, "stage": ExpeditionState.RESULT,
 			"seed": str(state.random.seed), "completed_count": state.completed_count, "history": state.history,
 			"ended_at": int(Time.get_unix_time_from_system()), "gold": session.gold, "steps": session.steps,
 			"selected_difficulty_id": state.selected_difficulty_id}
@@ -251,16 +385,9 @@ func finalize_adventure(session: GameSession) -> bool:
 			last_error = "Не удалось создать папку результатов."
 			return false
 		var temporary := result_path + ".tmp"
-		var writer := FileAccess.open(temporary, FileAccess.WRITE)
-		if writer == null:
-			last_error = "Не удалось записать результат экспедиции."
-			return false
-		var serialized := JSON.stringify(record, "\t", true, true)
-		writer.store_string(serialized)
-		writer.flush()
-		error = writer.get_error()
-		writer = null
-		if error != OK or _read_text(temporary) != serialized or DirAccess.rename_absolute(temporary, result_path) != OK or not has_adventure_result(state.expedition_id):
+		var serialized := serialize_checked(record)
+		last_error = write_temporary(temporary, serialized)
+		if not last_error.is_empty() or _read_text(temporary) != serialized or not _valid_result(_read_snapshot(temporary), state.expedition_id) or _rename_file(temporary, result_path) != OK or not has_adventure_result(state.expedition_id):
 			last_error = "Не удалось подтвердить запись результата экспедиции."
 			return false
 	_cleanup_finished_slot(slot_id)
@@ -298,9 +425,9 @@ func delete_slot(category: String, slot_id: int, expected_token: String) -> bool
 func list_slots(maps_by_id: Dictionary, category: String) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = []
 	for slot_id in range(FIRST_SLOT, slot_limit(category) + 1):
+		var entry := _slot_entry(maps_by_id, category, slot_id)
 		var token := slot_token(category, slot_id)
 		var info := {"slot_id": slot_id, "token": token, "available": false}
-		var entry := _slot_entry(maps_by_id, category, slot_id)
 		if not entry.is_empty():
 			var session: GameSession = entry.session
 			var names: PackedStringArray = []
@@ -328,10 +455,7 @@ func first_free_slot(category: String) -> int:
 
 
 func _read_snapshot(path: String) -> Dictionary:
-	var json := JSON.new()
-	if json.parse(_read_text(path)) != OK or not json.data is Dictionary:
-		return {}
-	return json.data
+	return _read_checked(_read_text(path))
 
 
 func _order(snapshot: Dictionary, path: String) -> int:
@@ -349,23 +473,43 @@ func _next_save_order(category: String) -> int:
 			var snapshot := _read_snapshot(path)
 			if _snapshot_matches_slot(snapshot, category, slot_id):
 				order = maxi(order, _order(snapshot, path) + 1)
-	return order
+	return mini(order, MAX_SAVE_ORDER - 1)
 
 
 func _slot_entry(maps_by_id: Dictionary, category: String, slot_id: int) -> Dictionary:
 	if not _valid_slot(category, slot_id):
 		return {}
+	if category == PlaythroughCategory.ADVENTURE:
+		_cleanup_finished_slot(slot_id)
+	var primary := slot_path(category, slot_id)
+	var temporary := slot_path(category, slot_id, TEMP_FILE)
+	var can_recover := _writer_owner(temporary) == 0
+	var incompatible := false
 	for filename in [SAVE_FILE, BACKUP_FILE]:
 		var path := slot_path(category, slot_id, filename)
 		var snapshot := _read_snapshot(path)
 		var session := _restore_snapshot(snapshot, maps_by_id, category, slot_id)
 		if session == null:
+			incompatible = incompatible or not snapshot.is_empty()
 			continue
-		if category == PlaythroughCategory.ADVENTURE and (session.expedition.stage == ExpeditionState.RESULT or has_adventure_result(session.expedition.expedition_id)):
+		if category == PlaythroughCategory.ADVENTURE and (session.expedition.stage == ExpeditionState.RESULT or _result_blocks_resume(session.expedition.expedition_id)):
 			return {}
-		return {"session": session, "slot_id": slot_id, "order": _order(snapshot, path)}
-	return {}
-
+		if can_recover and FileAccess.file_exists(temporary):
+			DirAccess.remove_absolute(temporary)
+		_bind_saved(session, slot_id, snapshot, path)
+		return {"session": session, "slot_id": slot_id, "order": session._save_order}
+	if not can_recover or incompatible:
+		return {}
+	var pending := _read_snapshot(temporary)
+	if not pending.has("storage_digest"):
+		return {}
+	var session := _restore_snapshot(pending, maps_by_id, category, slot_id)
+	if session == null or (category == PlaythroughCategory.ADVENTURE and (session.expedition.stage == ExpeditionState.RESULT or _result_blocks_resume(session.expedition.expedition_id))):
+		return {}
+	if _rename_file(temporary, primary) != OK:
+		return {}
+	_bind_saved(session, slot_id, pending, primary)
+	return {"session": session, "slot_id": slot_id, "order": session._save_order}
 
 func _latest_entry(maps_by_id: Dictionary, category: String) -> Dictionary:
 	var latest: Dictionary = {}
@@ -423,10 +567,7 @@ func _read_text(path: String) -> String:
 func _decode_session(content: String, maps_by_id: Dictionary, category: String, slot_id: int) -> GameSession:
 	if content.is_empty():
 		return null
-	var json := JSON.new()
-	if json.parse(content) != OK or not json.data is Dictionary:
-		return null
-	return _restore_snapshot(json.data, maps_by_id, category, slot_id)
+	return _restore_snapshot(_read_checked(content), maps_by_id, category, slot_id)
 
 
 func _valid_save_order(value: Variant) -> bool:
@@ -434,7 +575,7 @@ func _valid_save_order(value: Variant) -> bool:
 
 
 func _snapshot_matches_slot(snapshot: Dictionary, category: String, slot_id: int) -> bool:
-	if snapshot.is_empty() or snapshot.get("playthrough_category", PlaythroughCategory.CAMPAIGN) != category:
+	if snapshot.is_empty() or snapshot.get("playthrough_category", PlaythroughCategory.CAMPAIGN) != category or (snapshot.has("storage_id") != snapshot.has("storage_digest")) or (snapshot.has("storage_id") and not PlaythroughIdentity.is_valid(snapshot.storage_id, STORAGE_ID_PREFIX)):
 		return false
 	if not snapshot.has("save_slot_id") and not snapshot.has("save_order"):
 		return category == PlaythroughCategory.CAMPAIGN and slot_id == FIRST_SLOT
@@ -455,6 +596,5 @@ func _load_campaigns(maps_by_id: Dictionary) -> Dictionary:
 
 
 func _is_incompatible_save(path: String, maps_by_id: Dictionary, category: String, slot_id: int) -> bool:
-	var content := _read_text(path)
-	var json := JSON.new()
-	return json.parse(content) == OK and json.data is Dictionary and _decode_session(content, maps_by_id, category, slot_id) == null
+	var snapshot := _read_snapshot(path)
+	return not snapshot.is_empty() and _restore_snapshot(snapshot, maps_by_id, category, slot_id) == null

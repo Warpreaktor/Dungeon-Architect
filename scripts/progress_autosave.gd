@@ -34,6 +34,92 @@ func checkpoint(session: GameSession) -> bool:
 	if session.is_party_defeated() and session.expedition == null:
 		_discard_work()
 		return false
+	if not _asynchronous:
+		return _report(store.save_game(session, maps))
+	var snapshot := session.progress_snapshot()
+	if snapshot.is_empty():
+		last_error = "Текущее прохождение нельзя сохранить."
+		return false
+	_pending = snapshot.duplicate(true)
+	_blocked = false
+	return poll(session)
+
+
+func poll(session: GameSession) -> bool:
+	if _blocked:
+		return true
+	if _worker != null:
+		if _worker.is_alive():
+			return true
+		if not _finish_work(session):
+			return false
+	if _pending.is_empty():
+		return true
+	var snapshot := _pending
+	_pending = {}
+	if snapshot == _last_saved and not _last_saved_hash.is_empty():
+		var path := store.slot_path(session.playthrough_category(), session.save_slot_id())
+		if FileAccess.file_exists(path) and FileAccess.get_sha256(path) == _last_saved_hash:
+			last_error = ""
+			return true
+	return _start_work(session, snapshot)
+
+
+func flush(session: GameSession) -> bool:
+	if not _asynchronous or (session.expedition != null and session.expedition.stage == ExpeditionState.RESULT):
+		return checkpoint(session)
+	if session.is_party_defeated() and session.expedition == null:
+		_discard_work()
+		return true
+	var snapshot := session.progress_snapshot()
+	if snapshot.is_empty():
+		last_error = "Текущее прохождение нельзя сохранить."
+		return false
+	_pending = snapshot.duplicate(true)
+	_blocked = false
+	if _worker != null and not _finish_work(session):
+		return false
+	if not poll(session):
+		return false
+	return _finish_work(session) if _worker != null else true
+
+
+func _start_work(session: GameSession, snapshot: Dictionary) -> bool:
+	var path := store.slot_path(session.playthrough_category(), session.save_slot_id(), ProgressSaveStore.TEMP_FILE)
+	var owner := get_instance_id()
+	if not ProgressSaveStore.reserve_writer(path, owner):
+		_pending = snapshot
+		_blocked = true
+		last_error = "Сохранение уже записывается."
+		return false
+	_writer_path = path
+	_in_flight = snapshot
+	var prepared := snapshot.duplicate(true)
+	store.prepare_metadata(prepared, session, session.save_slot_id())
+	_worker = Thread.new()
+	if _worker.start(ProgressAutosave._serialize.bind(prepared, path, owner)) != OK:
+		_worker = null
+		_release_writer()
+		_in_flight = {}
+		_pending = snapshot
+		_blocked = true
+		last_error = "Не удалось запустить сохранение."
+		return false
+	return true
+
+
+static func _serialize(snapshot: Dictionary, path: String, owner: int) -> Dictionary:
+	var serialized := ProgressSaveStore.serialize_checked(snapshot)
+	return {"snapshot": snapshot, "json": serialized, "path": path, "owner": owner,
+		"error": ProgressSaveStore.write_temporary(path, serialized)}
+
+
+func _finish_work(session: GameSession) -> bool:
+	var prepared: Dictionary = _worker.wait_to_finish()
+	_worker = null
+	var saved := false
+	if not str(prepared.error).is_empty():
+		last_error = prepared.error
 	else:
 		saved = store.save_game(session, maps, 0, "", prepared)
 		last_error = "" if saved else store.last_error

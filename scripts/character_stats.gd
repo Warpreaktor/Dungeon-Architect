@@ -42,13 +42,7 @@ static func equipment_values(ids: Array[String]) -> Dictionary:
 
 
 static func _slot_item_id(hero: Variant, slot_id: String) -> String:
-	match slot_id:
-		"main_hand":
-			return str(hero.equipped_weapon_id)
-		"off_hand":
-			return str(hero.equipped_shield_id)
-		_:
-			return str(hero.equipped_accessories.get(slot_id, ""))
+	return EquipmentSlotRules.equipped_item_id(hero, slot_id)
 
 
 static func _slot_instance(hero: Variant, slot_id: String, item_id: String) -> ItemInstance:

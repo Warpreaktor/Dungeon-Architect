@@ -175,6 +175,10 @@ func equip_shield(item: ItemDefinition) -> void:
 		equip_item(item)
 
 
+func critical_equipment() -> Array[Dictionary]:
+	return ItemDurabilityService.critical_equipment(self)
+
+
 func equipment_bonus(property_name: String) -> int:
 	return CharacterStats.equipment_bonus(self, property_name)
 

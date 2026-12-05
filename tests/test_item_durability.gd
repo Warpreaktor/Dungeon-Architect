@@ -7,6 +7,8 @@ func _initialize() -> void:
 	_test_migration()
 	_test_session()
 	_test_progress_roundtrip()
+	_test_critical_equipment()
+	_test_critical_boundaries()
 	print("Item durability: OK")
 	quit()
 
@@ -160,3 +162,133 @@ func _test_progress_roundtrip() -> void:
 	assert(migrated.item_instance(armor_id).durability == migrated.item_instance(armor_id).stat("max_durability"))
 	assert(migrated.item_instance(weapon_id).durability == migrated.item_instance(weapon_id).stat("max_durability"))
 	assert(migrated.item_instance(shield_id).durability == 3)
+	assert(migrated.hero.critical_equipment().is_empty())
+
+
+func _critical_slots(hero: HeroState) -> Array[String]:
+	var slots: Array[String] = []
+	for record in hero.critical_equipment():
+		slots.append(record.slot_id)
+	return slots
+
+
+func _test_critical_equipment() -> void:
+	var map := DungeonMap.create_blank(8, 8)
+	map.map_id = "critical_equipment_roundtrip"
+	assert(map.place_entity("player_spawn", 2, 2))
+	var session := GameSession.start_for_party(map, ["petushan", "volcha", "burolom", "luma"])
+	var hero := session.party[0]
+	var companion := session.party[1]
+	assert(ItemDurabilityService.critical_equipment(null).is_empty())
+	for member in session.party:
+		assert(member.critical_equipment().is_empty())
+	var items := {"main_hand": "sword", "off_hand": "shield", "head": "helmet_iron_shishak",
+		"body": "armor_iron_cuirass", "gloves": "gloves_cloth_wraps", "boots": "boots_bast_shoes", "belt": "belt_rope"}
+	assert(session._receive_item("ring_wooden", 1) == 1)
+	assert(session._receive_item("amulet_river_pebble", 1) == 1)
+	for slot_id in items:
+		assert(session._receive_item(items[slot_id], 1) == 1)
+		assert(not session.equipment_instance_id(slot_id, hero).is_empty())
+	assert(hero.critical_equipment().is_empty())
+	assert(session._receive_item("sword", 3) == 3)
+	var spare_index := session.inventory_slot_ids().find("sword")
+	var spare_id := session.inventory_instance_id(spare_index)
+	assert(session.damage_item_durability(spare_id, session.item_instance(spare_id).durability) > 0)
+	assert(hero.critical_equipment().is_empty())
+	session.inventory_member = companion
+	assert(session.transfer_inventory_item("bag", spare_index, "equipment", "main_hand"))
+	assert(_critical_slots(companion) == ["main_hand"] and hero.critical_equipment().is_empty())
+	for slot_id in items:
+		var instance_id := session.equipment_instance_id(slot_id, hero)
+		var instance := session.item_instance(instance_id)
+		var boundary := ceili(float(instance.stat("max_durability")) * ItemDurabilityService.RULES.critical_percent / 100.0)
+		assert(boundary > 0 and instance.durability > boundary)
+		assert(session.damage_item_durability(instance_id, instance.durability - boundary) > 0)
+		assert(not _critical_slots(hero).has(slot_id))
+		assert(session.damage_item_durability(instance_id, 1) == 1)
+		assert(_critical_slots(hero).has(slot_id))
+	var records := hero.critical_equipment()
+	assert(records.size() == items.size())
+	for record in records:
+		var instance := session.item_instance(record.instance_id)
+		assert(record.item_id == items[record.slot_id] and record.instance_id == session.equipment_instance_id(record.slot_id, hero))
+		assert(record.durability == instance.durability and record.maximum == instance.stat("max_durability"))
+	var before := session.party_state_snapshot()
+	assert(hero.critical_equipment() == records and session.party_state_snapshot() == before)
+	records[0].durability = -123
+	assert(hero.critical_equipment()[0].durability >= 0)
+	assert(session.party[2].critical_equipment().is_empty() and session.party[3].critical_equipment().is_empty())
+	session.inventory_member = hero
+	var sword_id := session.equipment_instance_id("main_hand", hero)
+	assert(session.damage_item_durability(sword_id, session.item_instance(sword_id).durability) > 0)
+	assert(_critical_slots(hero).has("main_hand"))
+	var fresh_index := session.inventory_slot_ids().find("sword")
+	assert(session.transfer_inventory_item("bag", fresh_index, "equipment", "main_hand"))
+	assert(not _critical_slots(hero).has("main_hand") and session.inventory_instance_id(fresh_index) == sword_id)
+	assert(session.repair_item_durability(sword_id) > 0)
+	var body_id := session.equipment_instance_id("body", hero)
+	var armor := session.item_instance(body_id)
+	for i in range(5):
+		if armor.durability > 0:
+			assert(session.damage_item_durability(body_id, armor.durability) > 0)
+		assert(_critical_slots(hero).has("body"))
+		assert(session.repair_item_durability(body_id) > 0)
+		assert(not _critical_slots(hero).has("body"))
+	assert(armor.durability_limit == 35)
+	assert(session.damage_item_durability(body_id, armor.durability - 7) > 0)
+	assert(not _critical_slots(hero).has("body"))
+	assert(session.damage_item_durability(body_id, 1) == 1)
+	assert(_critical_slots(hero).has("body"))
+	assert(session.unequip_equipment_slot("body"))
+	assert(not _critical_slots(hero).has("body"))
+	assert(session.equip_item("armor_iron_cuirass") and _critical_slots(hero).has("body"))
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))
+	var loaded := GameSession.from_progress_snapshot(saved, {map.map_id: map})
+	assert(loaded != null)
+	for index in range(session.party.size()):
+		assert(loaded.party[index].critical_equipment() == session.party[index].critical_equipment())
+	assert(loaded.repair_item_durability(body_id) > 0)
+	assert(not _critical_slots(loaded.party[0]).has("body"))
+	assert(_critical_slots(loaded.party[1]) == ["main_hand"])
+
+
+func _test_critical_boundaries() -> void:
+	var armor := ItemCatalog.get_item("armor_iron_cuirass")
+	var instance := ItemInstance.create("critical", armor)
+	var rules: EquipmentDurabilityRules = ItemDurabilityService.RULES
+	var threshold: int = rules.critical_percent
+	assert(threshold == 20)
+	var masterwork := instance.configured_copy({"quality_id": "masterwork", "rarity": ItemInstance.Rarity.COMMON, "affix_ids": [], "modifiers": {}}, true)
+	assert(masterwork != null and masterwork.durability > instance.durability)
+	var quality_limit := masterwork.durability
+	masterwork.durability = ceili(float(quality_limit) * threshold / 100.0) - 1
+	assert(ItemDurabilityService.is_critical(masterwork, armor))
+	masterwork.durability += 1
+	assert(not ItemDurabilityService.is_critical(masterwork, armor))
+	instance.durability_limit = 5
+	instance.durability = 1
+	assert(not ItemDurabilityService.is_critical(instance, armor))
+	rules.critical_percent = 21
+	assert(ItemDurabilityService.is_critical(instance, armor))
+	rules.critical_percent = threshold
+	instance.durability_limit = 0
+	instance.durability = 0
+	assert(ItemDurabilityService.is_critical(instance, armor))
+	assert(not ItemDurabilityService.is_critical(instance, ItemCatalog.get_item("sword")))
+	assert(not ItemDurabilityService.is_critical(null, armor))
+	assert(not ItemDurabilityService.is_critical(instance, null))
+	for id in ["ring_wooden", "amulet_river_pebble", "burolom_drill"]:
+		var item := ItemCatalog.get_item(id)
+		var untracked := ItemInstance.create(id, item)
+		assert(untracked.durability == 0 and not ItemDurabilityService.is_critical(untracked, item))
+	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	hero.item_instances[instance.instance_id] = instance
+	hero.equipped_instance_ids["body"] = instance.instance_id
+	assert(hero.critical_equipment().is_empty())
+	hero.equipped_accessories["body"] = armor.item_id
+	assert(_critical_slots(hero) == ["body"])
+	hero.equipped_accessories["body"] = "armor_chain_shirt"
+	assert(hero.critical_equipment().is_empty())
+	hero.equipped_accessories["body"] = armor.item_id
+	hero.equipped_instance_ids["body"] = "missing"
+	assert(hero.critical_equipment().is_empty())

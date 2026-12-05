@@ -703,15 +703,7 @@ func party_members() -> Array[HeroState]:
 
 
 func _member_equipment_id(member: HeroState, slot_id: String) -> String:
-	if member == null:
-		return ""
-	match slot_id:
-		"main_hand":
-			return member.equipped_weapon_id
-		"off_hand":
-			return member.equipped_shield_id
-		_:
-			return str(member.equipped_accessories.get(slot_id, ""))
+	return EquipmentSlotRules.equipped_item_id(member, slot_id)
 
 
 func _clear_member_equipment(member: HeroState) -> void:

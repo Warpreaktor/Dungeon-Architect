@@ -214,6 +214,8 @@ func _test_armor_repair_lifecycle() -> void:
 	var full_stats := CharacterStats.hero_values(hero)
 	assert(full_stats.defense > baseline.defense and full_stats.max_health > baseline.max_health)
 	assert(session.damage_item_durability(id, armor.durability - 1) > 0)
+	assert(hero.critical_equipment().size() == 1 and hero.critical_equipment()[0].durability == 1)
+	assert(other.critical_equipment().is_empty())
 	hero.health = hero.effective_max_health()
 	var combat := CombatSession.for_encounter([MonsterCatalog.get_monster("skeleton")], hero, 42, session.party)
 	session.active_combat = combat
@@ -237,6 +239,7 @@ func _test_armor_repair_lifecycle() -> void:
 	combat.sync_hero_results()
 	combat.sync_hero_results()
 	assert(changed == [id] and armor.durability == 0)
+	assert(hero.critical_equipment().size() == 1 and hero.critical_equipment()[0].durability == 0)
 	assert(CharacterStats.hero_values(hero) == baseline and session.equipment_instance_id("body", hero) == id)
 	assert(session.item_instance(other_id).to_dict() == other_before)
 	session.active_combat = null
@@ -254,7 +257,9 @@ func _test_armor_repair_lifecycle() -> void:
 	assert(CharacterStats.hero_values(loaded.hero) == baseline)
 	var preview := loaded.preview_item_repair(id)
 	assert(preview.status == ItemDurabilityService.RepairStatus.AVAILABLE)
+	assert(loaded.hero.critical_equipment() == hero.critical_equipment())
 	assert(loaded.repair_item_durability(id) == preview.restored)
+	assert(loaded.hero.critical_equipment().is_empty())
 	assert(broken.durability == preview.target_maximum and broken.durability_limit == preview.target_maximum)
 	assert(CharacterStats.hero_values(loaded.hero) == full_stats and loaded.hero.health == baseline.max_health)
 	assert(loaded.item_instance(other_id).to_dict() == other_before)

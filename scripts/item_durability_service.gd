@@ -1,6 +1,8 @@
 class_name ItemDurabilityService
 extends RefCounted
 
+const RULES: EquipmentDurabilityRules = preload("res://data/durability/rules.tres")
+
 enum RepairStatus { AVAILABLE, NOT_FOUND, NOT_TRACKED, NOT_REPAIRABLE, INVALID_POLICY, EXHAUSTED, FULL, NO_GAIN }
 
 
@@ -61,6 +63,33 @@ static func reconfigure(instance: ItemInstance, item: ItemDefinition, current: i
 
 static func is_broken(instance: ItemInstance, item: ItemDefinition) -> bool:
 	return instance != null and tracks(item) and instance.durability <= 0
+
+
+static func is_critical(instance: ItemInstance, item: ItemDefinition) -> bool:
+	if instance == null or not tracks(item) or instance.item_id != item.item_id:
+		return false
+	var limit := maximum(item, instance)
+	var rules: EquipmentDurabilityRules = RULES
+	return is_broken(instance, item) or instance.durability * 100 < limit * rules.critical_percent
+
+
+static func critical_equipment(hero: Variant) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if hero == null:
+		return result
+	for slot_id in EquipmentSlotRules.SLOT_IDS:
+		if slot_id not in ["main_hand", "off_hand"] and not EquipmentSlotIds.ARMOR_WEAR_SLOT_IDS.has(slot_id):
+			continue
+		var instance_id := str(hero.equipped_instance_ids.get(slot_id, ""))
+		var instance := hero.item_instances.get(instance_id) as ItemInstance
+		if instance == null or instance_id.is_empty() or instance.instance_id != instance_id:
+			continue
+		var item := ItemCatalog.get_item(instance.item_id)
+		if instance.item_id != EquipmentSlotRules.equipped_item_id(hero, slot_id) or not EquipmentSlotRules.accepts(slot_id, item) or not is_critical(instance, item):
+			continue
+		result.append({"slot_id": slot_id, "instance_id": instance_id, "item_id": instance.item_id,
+			"durability": instance.durability, "maximum": maximum(item, instance)})
+	return result
 
 
 static func wear_parameters(item: ItemDefinition, armored_contact: bool = false) -> Vector2i:

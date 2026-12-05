@@ -1220,8 +1220,11 @@ func abandon_pending_encounter() -> void:
 
 
 func add_party_member(hero_id: String) -> bool:
-	if _playthrough_category == PlaythroughCategory.ADVENTURE:
+	var adventure := _playthrough_category == PlaythroughCategory.ADVENTURE
+	if adventure:
 		if expedition == null or adventure_profile == null or expedition.stage != ExpeditionState.HIRE or map_data != null or party.size() >= adventure_profile.max_party_size:
+			return false
+		if not adventure_profile.is_hero_available(hero_id):
 			return false
 		for member in party:
 			if member.definition.hero_id == hero_id:
@@ -1236,7 +1239,7 @@ func add_party_member(hero_id: String) -> bool:
 		return false
 	if party.size() >= MAX_PARTY_SIZE or (party.is_empty() and not fallen_heroes.is_empty()):
 		return false
-	var member := HeroState.new(HeroCatalog.get_hero(hero_id))
+	var member := HeroState.new(HeroCatalog.get_hero(hero_id), not adventure)
 	party.append(member)
 	_register_member_instances(member)
 	if not member.equipped_weapon_id.is_empty():

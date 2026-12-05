@@ -6,6 +6,7 @@ const DEFAULT_PATH := "res://data/adventure/default.tres"
 @export_range(0, 999999, 1, "or_greater") var starting_gold: int
 @export_range(0, 999999, 1, "or_greater") var default_hire_price: int
 @export var hero_hire_prices: Dictionary[String, int] = {}
+@export var unavailable_hero_ids: Array[String] = []
 @export var max_party_size: int
 @export_range(1, 32, 1, "or_greater") var offer_count: int
 @export var size_profile: AdventureSizeProfile
@@ -17,6 +18,18 @@ const DEFAULT_PATH := "res://data/adventure/default.tres"
 static func default_profile() -> AdventureProfile:
 	var profile := load(DEFAULT_PATH) as AdventureProfile
 	return profile if profile != null and profile.validation_error().is_empty() else null
+
+
+func available_hero_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for hero_id in HeroCatalog.list_ids():
+		if is_hero_available(hero_id):
+			ids.append(hero_id)
+	return ids
+
+
+func is_hero_available(hero_id: String) -> bool:
+	return HeroCatalog.has(hero_id) and not unavailable_hero_ids.has(hero_id)
 
 
 func hire_price(hero_id: String) -> int:
@@ -31,6 +44,13 @@ func validation_error() -> String:
 	for hero_id in hero_hire_prices:
 		if not HeroCatalog.has(hero_id) or hero_hire_prices[hero_id] < 0:
 			return "invalid_hire_price"
+	var seen: Dictionary[String, bool] = {}
+	for hero_id in unavailable_hero_ids:
+		if not HeroCatalog.has(hero_id) or seen.has(hero_id):
+			return "invalid_hero_availability"
+		seen[hero_id] = true
+	if available_hero_ids().is_empty():
+		return "no_available_heroes"
 	if max_party_size < 1 or max_party_size > HeroPartyRules.MAX_PARTY_SIZE:
 		return "invalid_party_size"
 	if offer_count < 1:

@@ -45,7 +45,7 @@ var _potion_phase_progress: int = 0
 
 
 
-func _init(hero_definition: HeroDefinition = null) -> void:
+func _init(hero_definition: HeroDefinition = null, with_starting_equipment: bool = true) -> void:
 	definition = hero_definition if hero_definition != null else HeroCatalog.get_hero(HeroCatalog.DEFAULT_HERO_ID)
 	max_health = definition.max_health
 	health = max_health
@@ -54,7 +54,7 @@ func _init(hero_definition: HeroDefinition = null) -> void:
 	agility = definition.agility
 	perception = definition.perception
 	base_defense = definition.base_defense
-	equipped_weapon_id = definition.starting_weapon_id
+	equipped_weapon_id = definition.starting_weapon_id if with_starting_equipment else ""
 	_recalculate_equipment_stats()
 	for ability_id in definition.personal_ability_ids:
 		if saved_action_slots.size() >= action_slot_capacity():

@@ -29,6 +29,8 @@ func validation_error() -> String:
 func settings() -> Dictionary:
 	var weights := DungeonTrapCatalog.default_trap_weights()
 	weights.merge(trap_weight_overrides, true)
+	var patterns := DungeonTrapPatternCatalog.default_weights()
+	patterns.merge(pattern_weights, true)
 	return {
 		"enabled": enabled,
 		"distribution_id": distribution_id,
@@ -43,5 +45,5 @@ func settings() -> Dictionary:
 		"max_consecutive_pattern_repeats": max_consecutive_pattern_repeats,
 		"max_consecutive_type_repeats": max_consecutive_type_repeats,
 		"trap_weights": weights,
-		"pattern_weights": pattern_weights.duplicate(),
+		"pattern_weights": patterns,
 	}

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DungeonTrapPattern" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeon_trap_pattern.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+pattern_id = "monster_approach"
+display_name = "На подходе к встрече"
+anchor_kind = "monster"
+allow_monster_combination = true

@@ -16,6 +16,7 @@ var _routes_by_cell: Dictionary = {}
 var _area: Dictionary = {}
 var _encounters: Dictionary = {}
 var _traps: Dictionary = {}
+var _safe_cells: Dictionary = {}
 var _estimates: Dictionary = {}
 var _target: int
 var _total_combat := 0.0
@@ -272,7 +273,7 @@ func _neighborhood(cell: Vector2i, distance: int, cancellation: GenerationCancel
 func evaluate(trap_id: String, cell: Vector2i, allow_monster_combination: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return {"ok": false, "reason": "cancelled"}
-	if not _geometry.can_place(trap_id, cell) or _traps.has(cell):
+	if not _geometry.can_place(trap_id, cell) or _traps.has(cell) or _safe_cells.has(cell):
 		return {"ok": false, "reason": "invalid_position"}
 	var global := summary()
 	if global.remaining_count <= 0:
@@ -319,4 +320,56 @@ func reserve(trap_id: String, cell: Vector2i, allow_monster_combination: bool = 
 		for route_id in _routes_by_cell.get(cell, []):
 			_routes[route_id].trap_cost += float(result.cost)
 			_routes[route_id].trap_count += 1
+	return result
+
+
+func is_trapped(cell: Vector2i) -> bool:
+	return _traps.has(cell)
+
+
+func is_safe_reserved(cell: Vector2i) -> bool:
+	return _safe_cells.has(cell)
+
+
+func reserve_safe_approach(cell: Vector2i) -> bool:
+	if _traps.has(cell) or _safe_cells.has(cell) or _geometry.position_info(cell).is_empty():
+		return false
+	_safe_cells[cell] = true
+	return true
+
+
+func evaluate_group(placements: Array[Dictionary], allow_monster_combination: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
+	return _check_group(placements, allow_monster_combination, false, cancellation)
+
+
+func reserve_group(placements: Array[Dictionary], allow_monster_combination: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
+	return _check_group(placements, allow_monster_combination, true, cancellation)
+
+
+func _check_group(placements: Array[Dictionary], allow_monster_combination: bool, commit: bool, cancellation: GenerationCancellation) -> Dictionary:
+	var before_total := _total_traps
+	var before_count := _reserved_count
+	var before_routes := _routes.duplicate(true)
+	var accepted: Array[Vector2i] = []
+	var result := {"ok": true, "cost": 0.0, "reason": ""}
+	if placements.is_empty():
+		return {"ok": false, "reason": "empty_group"}
+	for placement in placements:
+		if not placement.get("trap_id") is String or not placement.get("cell") is Vector2i:
+			result = {"ok": false, "reason": "invalid_placement"}
+			break
+		var evaluated := reserve(placement.trap_id, placement.cell, allow_monster_combination, cancellation)
+		if not evaluated.ok:
+			result = evaluated
+			break
+		accepted.append(placement.cell)
+		result.cost += float(evaluated.cost)
+	if GenerationCancellation.requested(cancellation):
+		result = {"ok": false, "reason": "cancelled"}
+	if not commit or not result.ok:
+		for cell in accepted:
+			_traps.erase(cell)
+		_total_traps = before_total
+		_reserved_count = before_count
+		_routes.assign(before_routes)
 	return result

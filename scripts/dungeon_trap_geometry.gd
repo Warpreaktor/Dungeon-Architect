@@ -54,6 +54,13 @@ func area_cells() -> Array[Vector2i]:
 	return cells
 
 
+func position_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if _complete:
+		cells.assign(_positions.keys())
+	return cells
+
+
 func candidates(trap_id: String) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if _complete:

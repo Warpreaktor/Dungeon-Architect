@@ -73,6 +73,8 @@ static func _valid_weights(weights: Variant, trap_weights: bool) -> bool:
 			return false
 		if trap_weights and not DungeonTrapCatalog.is_eligible(id):
 			return false
+		if not trap_weights and DungeonTrapPatternCatalog.definition(id) == null:
+			return false
 		if not _number(weights[id]) or weights[id] < 0.0:
 			return false
 		total += float(weights[id])
@@ -121,7 +123,7 @@ static func restore(value: Variant) -> Dictionary:
 func trap_target(eligible_cell_count: int) -> int:
 	if eligible_cell_count < 0 or eligible_cell_count > DungeonMap.MAX_SIZE * DungeonMap.MAX_SIZE:
 		return -1
-	if not _settings.enabled or allowed_trap_ids().is_empty() or allowed_pattern_ids().is_empty():
+	if not _settings.enabled or allowed_trap_ids().is_empty() or not allowed_pattern_ids().any(func(id: String) -> bool: return DungeonTrapPatternCatalog.definition(id).trap_count > 0):
 		return 0
 	var target := roundi(float(eligible_cell_count) * float(_settings.density))
 	return mini(target, int(_settings.max_traps)) if _settings.max_traps >= 0 else target

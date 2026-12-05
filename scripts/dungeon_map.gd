@@ -37,7 +37,7 @@ var entities: Array:
 	get:
 		return _entities.duplicate()
 	set(value):
-		_entities = value.filter(func(entity: Dictionary) -> bool: return MonsterPopulationOrigin.of(entity) != MonsterPopulationOrigin.SESSION)
+		_entities = DungeonTrapOrigin.without_session(value.filter(func(entity: Dictionary) -> bool: return MonsterPopulationOrigin.of(entity) != MonsterPopulationOrigin.SESSION))
 		_rebuild_entity_index()
 var metadata: Dictionary = {"theme": DEFAULT_THEME}
 var _monster_no_wander_cells: Dictionary = {}
@@ -688,17 +688,31 @@ static func door_trap_message(door: Dictionary) -> String:
 	return str(attachment.get("message", TrapCatalog.get_trap(trap_id).trigger_message))
 
 
-func attach_door_trap(door_id: String, trap_id: String) -> bool:
+func place_generated_floor_trap(trap_id: String, cell: Vector2i, entity_id: String) -> bool:
+	var definition := TrapCatalog.definition(trap_id)
+	if not DungeonTrapCatalog.supports_definition(definition) or not definition.can_attach_to("floor") or entity_id.is_empty() or not entities_at(cell.x, cell.y).is_empty():
+		return false
+	if not place_entity("trap", cell.x, cell.y, {"trap_id": trap_id}, entity_id):
+		return false
+	_entities.back()["properties"] = DungeonTrapOrigin.properties_for(trap_id, DungeonTrapOrigin.EDITOR)
+	return true
+
+
+func attach_door_trap(door_id: String, trap_id: String, origin: String = DungeonTrapOrigin.AUTHOR) -> bool:
+	if origin not in [DungeonTrapOrigin.AUTHOR, DungeonTrapOrigin.EDITOR]:
+		return false
+	if origin == DungeonTrapOrigin.EDITOR and not DungeonTrapCatalog.is_eligible(trap_id):
+		return false
 	if not TrapCatalog.has(trap_id) or not TrapCatalog.get_trap(trap_id).can_attach_to("door"):
 		return false
 	for entity in _entities:
 		if str(entity.get("id", "")) != door_id or str(entity.get("type", "")) != "door":
 			continue
 		var properties: Dictionary = entity.get("properties", {})
-		if properties.has("trap"):
+		if properties.has("trap") or (origin == DungeonTrapOrigin.EDITOR and is_secret_door(entity)):
 			return false
 		var updated: Dictionary = properties.duplicate(true)
-		updated["trap"] = {"trap_id": trap_id}
+		updated["trap"] = DungeonTrapOrigin.properties_for(trap_id, origin)
 		entity["properties"] = updated
 		return true
 	return false
@@ -727,6 +741,7 @@ func set_trap_configuration(entity_id: String, settings: Dictionary) -> bool:
 		if door:
 			properties["trap"] = target
 		entity["properties"] = properties
+		DungeonTrapOrigin.protect(entity)
 		return true
 	return false
 
@@ -750,6 +765,7 @@ func set_door_trap_message(door_id: String, message: String) -> bool:
 			attachment["message"] = clean_message
 		properties["trap"] = attachment
 		entity["properties"] = properties
+		DungeonTrapOrigin.protect(entity)
 		return true
 	return false
 
@@ -766,6 +782,29 @@ func remove_door_trap(door_id: String) -> bool:
 		entity["properties"] = updated
 		return true
 	return false
+
+
+func remove_editor_traps() -> Dictionary:
+	var floor_ids: Array[String] = []
+	var door_ids: Array[String] = []
+	var retained: Array = []
+	for entity: Dictionary in _entities:
+		if DungeonTrapOrigin.is_replaceable(entity):
+			if entity.get("type") == "trap":
+				floor_ids.append(entity.id)
+				continue
+			if entity.get("type") == "door":
+				door_ids.append(entity.id)
+				var properties: Dictionary = entity.properties.duplicate(true)
+				properties.erase("trap")
+				entity["properties"] = properties
+		retained.append(entity)
+	if not floor_ids.is_empty():
+		_entities = retained
+		_rebuild_entity_index()
+	floor_ids.sort()
+	door_ids.sort()
+	return {"floor_ids": floor_ids, "door_ids": door_ids}
 
 
 ## Описание добычи принадлежит карте; старая форма reward продолжает читаться.
@@ -1295,6 +1334,7 @@ func move_existing(kind: String, entity_id: String, source: Vector2i, target: Ve
 	moving["y"] = target.y
 	MonsterPopulationOrigin.protect(moving)
 	DungeonRewardSourceOrigin.protect(moving)
+	DungeonTrapOrigin.protect(moving)
 	if not bound_message.is_empty():
 		bound_message["x"] = target.x
 		bound_message["y"] = target.y
@@ -1380,7 +1420,7 @@ func to_dict() -> Dictionary:
 		"width": width,
 		"height": height,
 		"terrain": terrain,
-		"entities": entities,
+		"entities": DungeonTrapOrigin.without_session(entities),
 		"metadata": metadata.duplicate(true),
 		"connections": [] # Зарезервировано для объединения карт в подземелье.
 	}
@@ -1486,6 +1526,8 @@ static func from_dict(value: Variant) -> DungeonMap:
 			else:
 				properties["variant"] = variant
 		var entity := {"id": entity_id, "type": kind, "x": x, "y": y, "properties": properties}
+		if DungeonTrapOrigin.of(entity) == DungeonTrapOrigin.SESSION:
+			return null
 		if kind == "chest" and (DungeonRewardSourceOrigin.of(entity) == DungeonRewardSourceOrigin.SESSION or not DungeonRewardPayload.stored_instances_valid(entity)):
 			return null
 		result._append_entity(entity)

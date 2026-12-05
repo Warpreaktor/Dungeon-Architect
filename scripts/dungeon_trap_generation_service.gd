@@ -1,7 +1,7 @@
 class_name DungeonTrapGenerationService
 extends RefCounted
 
-const ALGORITHM_VERSION := 1
+const ALGORITHM_VERSION := 2
 
 
 static func prepare() -> void:
@@ -11,7 +11,7 @@ static func prepare() -> void:
 		ResourceCatalog.warm(directory)
 
 
-static func generate(map_snapshot: DungeonMap, parameters: DungeonTrapParameters, seed_value: int, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null) -> Dictionary:
+static func generate(map_snapshot: DungeonMap, parameters: DungeonTrapParameters, seed_value: int, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, replace_editor: bool = false) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return _failure("cancelled", seed_value)
 	if map_snapshot == null or parameters == null or profile == null or not profile.is_valid():
@@ -36,6 +36,9 @@ static func generate(map_snapshot: DungeonMap, parameters: DungeonTrapParameters
 	for cell in reserved_cells:
 		if not snapshot.contains(cell.x, cell.y):
 			return _failure("invalid_reserved_cells", seed_value)
+	var replaced := {"floor_ids": [], "door_ids": []}
+	if replace_editor and parameters.to_dict().settings.enabled:
+		replaced = snapshot.remove_editor_traps()
 	var budget := DungeonTrapBudget.create(snapshot, parameters, _stream_seed(seed_value, "forecast"), source, profile, entry_cells, reserved_cells, cancellation)
 	if budget == null:
 		return _failure("cancelled" if GenerationCancellation.requested(cancellation) else "budget_unavailable", seed_value)
@@ -88,6 +91,7 @@ static func generate(map_snapshot: DungeonMap, parameters: DungeonTrapParameters
 	var draft := {
 		"algorithm_version": ALGORITHM_VERSION, "seed": seed_value, "map_fingerprint": fingerprint,
 		"parameters": parameters.to_dict(), "entry_cells": entry_cells.duplicate(), "reserved_cells": reserved_cells.duplicate(),
+		"replace_editor": replace_editor, "replace_floor_ids": replaced.floor_ids, "replace_door_ids": replaced.door_ids,
 		"planned_count": initial.remaining_count, "placed_count": placed, "floor_traps": floor_traps, "door_traps": door_traps,
 		"patterns": patterns, "safe_cells": safe_cells, "pattern_counts": pattern_counts, "type_counts": type_counts,
 		"area_counts": areas, "guards": rhythm.guard_summary(), "budget": summary,
@@ -101,16 +105,16 @@ static func generate(map_snapshot: DungeonMap, parameters: DungeonTrapParameters
 	return {"ok": true, "seed": seed_value, "draft": draft, "validation": validation}
 
 
-static func validate_draft(map_snapshot: DungeonMap, parameters: DungeonTrapParameters, draft: Dictionary, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null) -> Dictionary:
+static func validate_draft(map_snapshot: DungeonMap, parameters: DungeonTrapParameters, draft: Dictionary, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, replace_editor: bool = false) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return _invalid("cancelled")
 	if map_snapshot == null or draft.get("algorithm_version") != ALGORITHM_VERSION or not draft.get("seed") is int:
 		return _invalid("invalid_version_or_seed")
 	if draft.get("map_fingerprint") != DungeonRewardService.snapshot_fingerprint(map_snapshot):
 		return _invalid("stale_map")
-	if parameters == null or draft.get("parameters") != parameters.to_dict() or draft.get("entry_cells") != entry_cells or draft.get("reserved_cells") != reserved_cells:
+	if parameters == null or draft.get("parameters") != parameters.to_dict() or draft.get("entry_cells") != entry_cells or draft.get("reserved_cells") != reserved_cells or draft.get("replace_editor") != replace_editor:
 		return _invalid("invalid_or_stale_settings")
-	var regenerated := generate(map_snapshot, parameters, draft.seed, source, profile, entry_cells, reserved_cells, cancellation)
+	var regenerated := generate(map_snapshot, parameters, draft.seed, source, profile, entry_cells, reserved_cells, cancellation, replace_editor)
 	if not regenerated.ok:
 		return regenerated.validation
 	if regenerated.draft != draft:
@@ -136,10 +140,10 @@ static func _validate_placement(snapshot: DungeonMap, geometry: DungeonTrapGeome
 			return _invalid("invalid_position")
 		occupied[cell] = true
 		if placement.door_id.is_empty():
-			if not copy.entities_at(cell.x, cell.y).is_empty() or copy.has_entity_id(placement.id) or not copy.place_entity("trap", cell.x, cell.y, {"trap_id": placement.trap_id}, placement.id):
+			if not copy.entities_at(cell.x, cell.y).is_empty() or copy.has_entity_id(placement.id) or not copy.place_generated_floor_trap(placement.trap_id, cell, placement.id):
 				return _invalid("floor_conflict")
 		else:
-			if placement.door_id != geometry.position_info(cell).door_id or not copy.attach_door_trap(placement.door_id, placement.trap_id):
+			if placement.door_id != geometry.position_info(cell).door_id or not copy.attach_door_trap(placement.door_id, placement.trap_id, DungeonTrapOrigin.EDITOR):
 				return _invalid("door_conflict")
 	if draft.placed_count > 0:
 		var baseline := DungeonHeroForecast.prepare_baseline(source, profile)

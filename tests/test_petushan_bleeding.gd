@@ -6,6 +6,7 @@ const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.g
 func _initialize() -> void:
 	assert(AbilityCatalog.validate_catalog().is_empty())
 	var hero := HeroState.new(UnlockedHeroFixture.definition("petushan"))
+	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	var state := BattleState.begin(MonsterCatalog.get_monster("hunter"), hero)
 	var actor: BattleParticipant = state.get_hero()
 	var target: BattleParticipant = state.get_enemy()

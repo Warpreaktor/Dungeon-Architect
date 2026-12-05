@@ -110,6 +110,7 @@ func _initialize() -> void:
 	assert(victory.flow.completed_ticks == 1)
 
 	var wounded := HeroState.new(UnlockedHeroFixture.definition("petushan"))
+	assert(wounded.equip_item(ItemCatalog.get_item("dagger")))
 	wounded.health = 1
 	assert(wounded.apply_overworld_status("bleeding", "Кровотечение", 1, 3, wounded.exploration_phase_length()))
 	var fatal := BattleState.begin(MonsterCatalog.get_monster("skeleton"), wounded, 445566)

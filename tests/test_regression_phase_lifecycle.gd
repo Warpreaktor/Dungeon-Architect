@@ -6,6 +6,7 @@ const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.g
 func _initialize() -> void:
 	var definition: HeroDefinition = UnlockedHeroFixture.definition("petushan")
 	var hero := HeroState.new(definition)
+	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	var duration: int = 3
 	assert(hero.apply_overworld_status("bleeding", "Кровотечение", 1, duration, hero.exploration_phase_length()))
 	for index in range(hero.exploration_phase_length() - 1):
@@ -24,6 +25,7 @@ func _initialize() -> void:
 	var battle_again := BattleState.begin(enemy, hero, 1427)
 	assert(int(battle_again.get_hero().statuses["bleeding"]["ticks"]) == before)
 	var nearly_dead := HeroState.new(definition)
+	assert(nearly_dead.equip_item(ItemCatalog.get_item("dagger")))
 	assert(nearly_dead.apply_overworld_status("bleeding", "Кровотечение", 1, duration, nearly_dead.exploration_phase_length()))
 	nearly_dead.health = 1
 	var fatal := BattleState.begin(enemy, nearly_dead, 1427)

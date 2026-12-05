@@ -87,13 +87,14 @@ func _verify() -> void:
 			assert(not card._slot_number.visible)
 	assert(found)
 	profile.queue_free()
-	_test_round_equipment_requirements("volcha", "volcha_wolf_lunge", "dagger")
-	_test_round_equipment_requirements("burolom", "burolom_control_pass", "warhammer")
+	_test_round_equipment_requirements("volcha", "volcha_wolf_lunge", "dagger", "sword")
+	_test_round_equipment_requirements("burolom", "burolom_control_pass", "warhammer", "sword")
+	_test_round_equipment_requirements("petushan", "petushan_peck_while_hot", "dagger", "warhammer")
 	_test_spark_round_equipment()
 	quit()
 
 
-func _test_round_equipment_requirements(hero_id: String, ability_id: String, compatible_weapon_id: String) -> void:
+func _test_round_equipment_requirements(hero_id: String, ability_id: String, compatible_weapon_id: String, incompatible_weapon_id: String) -> void:
 	var ability := AbilityCatalog.get_ability(ability_id)
 	assert(ability.damage_source == AbilityDefinition.DamageSource.WEAPON)
 	assert(ability.requirements.size() == 1)
@@ -128,7 +129,7 @@ func _test_round_equipment_requirements(hero_id: String, ability_id: String, com
 	assert(index >= 0 and not (view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
 	view._on_slot_selected(index)
 	assert(view._selected_round_ability_id == ability.ability_id)
-	assert(hero.equip_item(ItemCatalog.get_item("sword")))
+	assert(hero.equip_item(ItemCatalog.get_item(incompatible_weapon_id)))
 	actor.sync_consumable_from_hero(hero)
 	view._refresh_chain_slots()
 	assert(view._selected_round_ability_id.is_empty())

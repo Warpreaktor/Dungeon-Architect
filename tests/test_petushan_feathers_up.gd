@@ -12,8 +12,10 @@ func _initialize() -> void:
 	quit()
 
 
-func _fighters(hero_health: int = -1) -> BattleContext:
+func _fighters(hero_health: int = -1, weapon_id: String = "") -> BattleContext:
 	var source := HeroState.new(UnlockedHeroFixture.definition("petushan"))
+	if not weapon_id.is_empty():
+		assert(source.equip_item(ItemCatalog.get_item(weapon_id)))
 	if hero_health >= 0:
 		source.health = hero_health
 	var hero := BattleParticipant.from_hero(source)
@@ -27,7 +29,7 @@ func _events_of(outcome: Dictionary, kind: String) -> Array:
 
 
 func _check_catalog() -> void:
-	var context := _fighters()
+	var context := _fighters(-1, "dagger")
 	var hero := context.get_participant("hero")
 	var expected: Array[String] = ["petushan_peck_while_hot", "petushan_not_in_brow_but_eye",
 		"petushan_spur_under_rib", "petushan_feathers_up", "petushan_rooster_whirlwind",

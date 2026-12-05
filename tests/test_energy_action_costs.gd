@@ -37,7 +37,7 @@ func _context(actor: BattleParticipant, enemy: BattleParticipant) -> BattleConte
 func _test_hero(id: String) -> void:
 	var definition := HeroCatalog.get_hero(id)
 	var hero := HeroState.new(definition)
-	if id == "volcha":
+	if id in ["volcha", "petushan"]:
 		assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	var actor := BattleParticipant.from_hero(hero)
 	actor.action_chain = hero.get_saved_action_slots()

@@ -11,6 +11,7 @@ func _initialize() -> void:
 	assert(first == ["a", "b", "a"])
 
 	var hero := HeroState.new(UnlockedHeroFixture.definition("petushan"))
+	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	hero.learned_ability_ids.append("basic_strike")
 	hero.max_health = 500
 	hero.health = 500

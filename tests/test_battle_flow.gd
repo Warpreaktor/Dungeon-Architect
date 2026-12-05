@@ -26,6 +26,7 @@ func _initialize() -> void:
 	# Подготовленные приёмы реально исполняются внутри фаз, бонус блока
 	# сохраняется до следующей атаки даже после границы фазы.
 	var hero := HeroState.new(UnlockedHeroFixture.definition("petushan"))
+	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	hero.learned_ability_ids.append_array(["guard", "basic_strike"])
 	var enemy: MonsterDefinition = MonsterCatalog.get_monster("lobar")
 	var battle := BattleState.begin(enemy, hero)
@@ -71,6 +72,7 @@ func _initialize() -> void:
 			attacks += 1
 	assert(attacks == 1)
 	var wounded := HeroState.new(UnlockedHeroFixture.definition("petushan"))
+	assert(wounded.equip_item(ItemCatalog.get_item("dagger")))
 	assert(wounded.apply_overworld_status("bleeding", "Кровотечение", 1, 3, wounded.exploration_phase_length()))
 	for step in range(wounded.exploration_phase_length() - 1):
 		assert(wounded.advance_overworld_statuses().is_empty())

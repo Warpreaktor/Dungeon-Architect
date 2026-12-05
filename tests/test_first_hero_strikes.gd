@@ -9,6 +9,7 @@ func _verify() -> void:
 	_test_wolf_lunge()
 	_test_wolf_weapon_requirement()
 	_test_peck()
+	_test_peck_weapon_requirement()
 	_test_control_pass()
 	_test_control_pass_weapon_requirement()
 	_test_wandering_spark()
@@ -81,18 +82,85 @@ func _test_wolf_lunge() -> void:
 
 
 func _test_peck() -> void:
-	var actor := _hero("petushan")
-	actor.strength = 16
-	var target := _enemy()
+	var source := HeroState.new(HeroCatalog.get_hero("petushan"))
+	assert(source.equip_item(ItemCatalog.get_item("dagger")))
+	var actor := BattleParticipant.from_hero(source)
+	actor.strength = 14
 	var ability := AbilityCatalog.get_ability(actor.personal_ability_ids[0])
 	assert(ability.get_description().contains("50%") and ability.get_description().contains("25%"))
-	target.health = 51
-	assert(_preview(actor, target) == 8)
-	target.health = 50
-	assert(_preview(actor, target) == 8)
-	target.health = 49
-	assert(_preview(actor, target) == 10)
-	assert(_strike(actor, target).hp_damage == 10)
+	for hp in [51, 50, 49]:
+		var target := _enemy()
+		target.health = hp
+		var expected: int = 10 if hp < 50 else 8
+		assert(_preview(actor, target) == expected)
+		assert(_strike(actor, target).raw_damage == expected)
+		assert(target.health == hp - expected)
+	var odd := _enemy()
+	odd.max_health = 101
+	odd.health = 51
+	assert(_preview(actor, odd) == 8)
+	odd.health = 50
+	assert(_preview(actor, odd) == 10)
+
+
+func _test_peck_weapon_requirement() -> void:
+	var ability := AbilityCatalog.get_ability("petushan_peck_while_hot")
+	assert(ability.damage_source == AbilityDefinition.DamageSource.WEAPON)
+	assert(ability.get_description().contains("одноручное оружие"))
+	var source := HeroState.new(HeroCatalog.get_hero("petushan"))
+	var saved := source.get_saved_action_slots()
+	var weapons: Array[String] = ["", "dagger", "sword", "hatchet", "battle_axe", "mace", "flail", "pickaxe", "spear", "greatsword", "halberd", "warhammer", "burolom_drill"]
+	for id in weapons:
+		if not source.equipped_weapon_id.is_empty():
+			assert(source.unequip_item(source.equipped_weapon_id))
+		var weapon := ItemCatalog.get_item(id) if not id.is_empty() else null
+		if weapon != null:
+			assert(source.equip_item(weapon))
+		var actor := BattleParticipant.from_hero(source)
+		var target := _enemy()
+		var allowed: bool = weapon != null and not weapon.two_handed
+		assert(ability.requirements_met(actor) == allowed, id)
+		assert(AbilityCatalog.can_prepare(actor, ability.ability_id) == allowed, id)
+		assert(source.get_saved_action_slots() == saved)
+		if allowed:
+			var ordinary := AbilityCatalog.get_ability(MonsterWeaponStrike.ability_id(id))
+			assert(_preview(actor, target) == AbilityExecutor.preview_damage(actor, ordinary, ordinary.effects[0], target))
+			_strike(actor, target)
+		else:
+			var energy := actor.current_energy()
+			var hp := target.health
+			var result := AbilityExecutor.execute(BattleContext.new({"hero": actor, "enemy": target}), "hero", "enemy", ability.ability_id)
+			assert(not result.success and result.events.is_empty())
+			assert(actor.current_energy() == energy and target.health == hp)
+	var dagger := ItemCatalog.get_item("dagger")
+	assert(source.equip_item(dagger))
+	var shield := ItemCatalog.get_item("shield")
+	source.register_shield(shield)
+	assert(source.equip_item(shield))
+	var instance := ItemInstance.create("peck_dagger", dagger)
+	source.item_instances[instance.instance_id] = instance
+	source.equipped_instance_ids["main_hand"] = instance.instance_id
+	assert(ability.requirements_met(BattleParticipant.from_hero(source)))
+	instance.durability = 0
+	var broken := BattleParticipant.from_hero(source)
+	var target := _enemy()
+	var energy := broken.current_energy()
+	assert(not ability.requirements_met(broken))
+	var result := AbilityExecutor.execute(BattleContext.new({"hero": broken, "enemy": target}), "hero", "enemy", ability.ability_id)
+	assert(not result.success and result.events.is_empty())
+	assert(broken.current_energy() == energy and target.health == target.max_health)
+	instance.durability = dagger.base_durability()
+	assert(ability.requirements_met(BattleParticipant.from_hero(source)))
+	var cache: Dictionary = ResourceCatalog._resources_by_directory[ItemCatalog.ITEM_DIRECTORY]
+	var knife := dagger.duplicate(true) as ItemDefinition
+	knife.item_id = "test_peck_knife"
+	cache[knife.item_id] = knife
+	var new_source := HeroState.new(HeroCatalog.get_hero("petushan"))
+	assert(new_source.equip_item(knife))
+	var new_actor := BattleParticipant.from_hero(new_source)
+	assert(ability.requirements_met(new_actor))
+	assert(_strike(new_actor, _enemy()).raw_damage == new_actor.melee_attack())
+	cache.erase(knife.item_id)
 
 
 func _test_control_pass() -> void:
@@ -169,7 +237,7 @@ func _test_equipment() -> void:
 			assert(session.equip_item("warhammer"))
 		var heavy := BattleParticipant.from_hero(source)
 		assert(_preview(heavy) == damage if id == "luma" else _preview(heavy) > damage)
-		if id not in ["volcha", "luma"]:
+		if id not in ["volcha", "luma", "petushan"]:
 			assert(_strike(heavy, _enemy()).raw_damage == _preview(heavy))
 		else:
 			assert(not ability.requirements_met(heavy))

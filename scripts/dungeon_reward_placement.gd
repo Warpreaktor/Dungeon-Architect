@@ -12,7 +12,7 @@ static func select(map_data: DungeonMap, parameters: DungeonTreasureParameters, 
 	var difficulty := DungeonRouteDifficulty.analyze(map_data, entry_cells, initial_keys, cancellation)
 	if not difficulty.is_complete():
 		return _failure("cancelled" if GenerationCancellation.requested(cancellation) else "incomplete_progression")
-	var secret_access := _nonsecret_access(map_data, difficulty.entrances(), initial_keys, cancellation)
+	var secret_access := DungeonReachability.nonsecret_access(map_data, difficulty.entrances(), initial_keys, cancellation)
 	if not secret_access.ok:
 		return _failure("cancelled" if GenerationCancellation.requested(cancellation) else "incomplete_secret_access")
 	var reserved := _reserved(map_data, reserved_cells)
@@ -186,20 +186,6 @@ static func sources_for_slot(slot: Dictionary, sources: Array[DungeonRewardSourc
 static func _placement_sources(source_ids: Array[String] = []) -> Array[DungeonRewardSourceDefinition]:
 	return DungeonRewardSourceCatalog.placement_sources().filter(func(source: DungeonRewardSourceDefinition) -> bool:
 		return source.entity_type in DungeonMap.ENTITY_TYPES and (source_ids.is_empty() or source.source_id in source_ids))
-
-
-static func _nonsecret_access(map_data: DungeonMap, entrances: Array[Vector2i], initial_keys: Dictionary, cancellation: GenerationCancellation) -> Dictionary:
-	var excluded := {}
-	for door in map_data.secret_doors():
-		excluded[Vector2i(int(door.x), int(door.y))] = true
-	var cells := {}
-	if not excluded.is_empty():
-		for entrance in entrances:
-			var result := DungeonReachability.reachable_avoiding(map_data, entrance, excluded, initial_keys, cancellation)
-			if not result.complete:
-				return {"ok": false}
-			cells.merge(result.reachable)
-	return {"ok": true, "has_secrets": not excluded.is_empty(), "cells": cells}
 
 
 static func _reserved(map_data: DungeonMap, reserved_cells: Array[Vector2i]) -> Dictionary:

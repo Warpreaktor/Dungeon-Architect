@@ -69,7 +69,7 @@ static func route_is_traversable(map_data: DungeonMap, route: Array[Vector2i], i
 	return true
 
 
-static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: bool, initial_state: Dictionary = {}, watch_cell: Vector2i = Vector2i(-1, -1), limit: int = STATE_LIMIT, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null, measure_routes: bool = false, route_target: Vector2i = Vector2i(-1, -1), region_visitor: Callable = Callable(), excluded_cells: Dictionary = {}) -> Dictionary:
+static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: bool, initial_state: Dictionary = {}, watch_cell: Vector2i = Vector2i(-1, -1), limit: int = STATE_LIMIT, stop_at_stairs: bool = false, cancellation: GenerationCancellation = null, measure_routes: bool = false, route_target: Vector2i = Vector2i(-1, -1), region_visitor: Callable = Callable(), excluded_cells: Dictionary = {}, state_visitor: Callable = Callable()) -> Dictionary:
 	var entities_by_cell: Dictionary = {}
 	for entity in map_data.entities:
 		var pos := Vector2i(int(entity["x"]), int(entity["y"]))
@@ -127,6 +127,8 @@ static func _explore(map_data: DungeonMap, start: Vector2i, with_conditions: boo
 		if seen.has(fingerprint):
 			continue
 		seen[fingerprint] = true
+		if state_visitor.is_valid():
+			state_visitor.call(start, reachable, entities_by_cell, state)
 		if region_visitor.is_valid() and not region_visitor.call(start, reachable, entities_by_cell):
 			return {"cells": overall, "complete": false, "watched": watched, "expansions": expansions}
 		if measure_routes:
@@ -291,3 +293,35 @@ static func switching_escape(before: Dictionary, target: DungeonMap, trigger: Ve
 		if not can_exit:
 			return {"safe": false, "complete": bool(after["complete"])}
 	return {"safe": not before["watched"].is_empty(), "complete": bool(before["complete"])}
+
+
+static func nonsecret_access(map_data: DungeonMap, entrances: Array[Vector2i], initial_keys: Dictionary, cancellation: GenerationCancellation) -> Dictionary:
+	var excluded := {}
+	for door in map_data.secret_doors():
+		excluded[Vector2i(int(door.x), int(door.y))] = true
+	var cells := {}
+	if not excluded.is_empty():
+		for entrance in entrances:
+			var result := DungeonReachability.reachable_avoiding(map_data, entrance, excluded, initial_keys, cancellation)
+			if not result.complete:
+				return {"ok": false}
+			cells.merge(result.reachable)
+	return {"ok": true, "has_secrets": not excluded.is_empty(), "cells": cells}
+
+
+static func approaches_to(map_data: DungeonMap, start: Vector2i, target: Vector2i, initial_keys: Dictionary = {}, cancellation: GenerationCancellation = null) -> Dictionary:
+	if start == target:
+		return {"complete": not GenerationCancellation.requested(cancellation), "cells": []}
+	var approaches := {}
+	var visitor := func(origin: Vector2i, reachable: Dictionary, entities_by_cell: Dictionary, state: Dictionary) -> void:
+		for entity in entities_by_cell.get(target, []):
+			if entity.type == "door" and not state.opened.has(entity.id) and not LockCatalog.can_open(entity, state.keys):
+				return
+		for direction: Vector2i in DIRECTIONS:
+			var cell := target + direction
+			if reachable.has(cell) and target in route_neighbors(map_data, cell, origin, entities_by_cell):
+				approaches[cell] = true
+	var initial_state := {"opened": {}, "claimed": {}, "keys": initial_keys}
+	var result := _explore(map_data, start, true, initial_state, Vector2i(-1, -1), STATE_LIMIT, true, cancellation, false, Vector2i(-1, -1), Callable(), {target: true}, visitor)
+	var complete: bool = result.complete and not GenerationCancellation.requested(cancellation)
+	return {"complete": complete, "cells": approaches.keys() if complete else []}

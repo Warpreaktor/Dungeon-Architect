@@ -32,16 +32,17 @@ var _cancellation: GenerationCancellation
 
 
 static func analyze(map_data: DungeonMap, parameters: DungeonPopulationParameters, additional_entrances: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], initial_keys: Dictionary = {}, cancellation: GenerationCancellation = null) -> DungeonPopulationGeometry:
+	var settings: Dictionary = parameters.to_dict().get("settings", {}) if parameters != null else {}
+	return analyze_with_protection(map_data, int(settings.get("entrance_protection_distance", -1)), additional_entrances, reserved_cells, initial_keys, cancellation)
+
+
+static func analyze_with_protection(map_data: DungeonMap, protection_distance: int, additional_entrances: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], initial_keys: Dictionary = {}, cancellation: GenerationCancellation = null) -> DungeonPopulationGeometry:
 	var result := DungeonPopulationGeometry.new()
-	if map_data == null or parameters == null:
-		result._complete = false
-		return result
-	var settings: Dictionary = parameters.to_dict().get("settings", {})
-	if settings.is_empty():
+	if map_data == null or protection_distance < 0:
 		result._complete = false
 		return result
 	result._cancellation = cancellation
-	result._build(map_data, int(settings["entrance_protection_distance"]), additional_entrances, reserved_cells, initial_keys)
+	result._build(map_data, protection_distance, additional_entrances, reserved_cells, initial_keys)
 	result._abort_requested()
 	result._cancellation = null
 	return result

@@ -199,6 +199,14 @@ func adventure_back(expected_revision: int, target: String) -> bool:
 	return ExpeditionFlow.back(self, expected_revision, target)
 
 
+func adventure_publish_shop(expected_revision: int, stock: Array) -> bool:
+	return ExpeditionFlow.publish_shop(self, expected_revision, stock)
+
+
+func adventure_publish_generation(expected_revision: int, result: Dictionary) -> bool:
+	return ExpeditionFlow.publish_generation(self, expected_revision, result)
+
+
 func adventure_begin_exploration(expected_revision: int, cancellation: GenerationCancellation = null) -> bool:
 	return ExpeditionFlow.begin_exploration(self, expected_revision, cancellation)
 
@@ -1616,7 +1624,7 @@ func enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null
 	return _enter_map(next_map, cancellation)
 
 
-func _enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null) -> bool:
+func _enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null, prepared_override: Dictionary = {}) -> bool:
 	if GenerationCancellation.requested(cancellation):
 		return false
 	if has_pending_encounter() or pending_interaction != null or is_party_defeated() or next_map == null or next_map.map_id.is_empty():
@@ -1647,8 +1655,8 @@ func _enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = nul
 		return false
 	var depth := _stairs_history.size() + int(source_kind == "stairs_down")
 	var report := _new_generation_report(destination, arrival, depth) if is_editor_test and saved.is_empty() and not _generation_reports_by_floor.has(destination.map_id) else {}
-	var prepared := _prepare_floor_content(destination, arrival, cancellation, depth, not saved.is_empty(), null, report)
-	if prepared.is_empty():
+	var prepared := _prepare_floor_content(destination, arrival, cancellation, depth, not saved.is_empty(), null, report) if prepared_override.is_empty() else prepared_override
+	if prepared.is_empty() or GenerationCancellation.requested(cancellation):
 		return false
 	destination = prepared.map
 	_store_floor_content(prepared, report)
@@ -1851,6 +1859,13 @@ func is_entity_removed(entity: Dictionary) -> bool:
 	return removed_entities.has(str(entity.get("id", "")))
 
 
+static func _floor_generation_seed(run_seed: int, floor_id: String, domain: String = "") -> int:
+	var input := "%d:%s" % [run_seed, floor_id]
+	if not domain.is_empty():
+		input += ":" + domain
+	return input.sha256_text().left(15).hex_to_int()
+
+
 static func _empty_population(floor_map: DungeonMap) -> Dictionary:
 	var reserved_ids := {}
 	for entity in floor_map.entities:
@@ -1897,7 +1912,7 @@ func _prepare_floor_population(floor_map: DungeonMap, arrival: Vector2i, cancell
 	var stage := _generation_stage(report, "monsters", DungeonPopulationService.ALGORITHM_VERSION, configuration.parameters.to_dict() if configuration.parameters != null else {})
 	if not configuration.enabled:
 		return population
-	var floor_seed := ("%d:%s" % [_population_run_seed, floor_map.map_id]).sha256_text().left(15).hex_to_int() if seed_override == null else int(seed_override)
+	var floor_seed := _floor_generation_seed(_population_run_seed, floor_map.map_id) if seed_override == null else int(seed_override)
 	var initial_keys := {}
 	for key_id in LockCatalog.LOCK_IDS:
 		if carried_items.has(key_id):
@@ -1938,7 +1953,7 @@ func _prepare_floor_rewards(floor_map: DungeonMap, arrival: Vector2i, population
 	var configuration := floor_map.random_treasure_configuration()
 	if not configuration.enabled:
 		return state
-	var seed_value := ("%d:%s:rewards" % [_population_run_seed, floor_map.map_id]).sha256_text().left(15).hex_to_int()
+	var seed_value := _floor_generation_seed(_population_run_seed, floor_map.map_id, "rewards")
 	var snapshot := DungeonFloorGenerationSnapshot.create(floor_map, population)
 	var population_configuration := floor_map.random_population_configuration()
 	var difficulty_id: String = population_configuration.parameters.to_dict().profile_id if population_configuration.parameters != null else DungeonPopulationCatalog.DEFAULT_PROFILE_ID
@@ -1975,7 +1990,7 @@ func _prepare_floor_traps(floor_map: DungeonMap, arrival: Vector2i, population: 
 	var configuration := floor_map.random_trap_configuration()
 	if not configuration.enabled or not configuration.parameters.to_dict().settings.enabled:
 		return DungeonTrapSessionLayout.empty()
-	var seed_value := ("%d:%s:traps" % [_population_run_seed, floor_map.map_id]).sha256_text().left(15).hex_to_int()
+	var seed_value := _floor_generation_seed(_population_run_seed, floor_map.map_id, "traps")
 	var snapshot := DungeonFloorGenerationSnapshot.create(floor_map, population, rewards)
 	var context := copy_for_forecast()
 	if context == null:
@@ -3888,6 +3903,10 @@ func _claim_exit_reward(stairs: Dictionary) -> void:
 func _valid_adventure_context() -> bool:
 	if expedition == null or not campaign_id.is_empty() or not ExpeditionState.valid_stage(expedition.stage):
 		return false
+	if not ExpeditionFlow._shop_disjoint(self, expedition.shop_snapshot()):
+		return false
+	if not expedition._generation.is_empty() and int(expedition._generation.seed) != _population_run_seed:
+		return false
 	if expedition.stage == ExpeditionState.RESULT:
 		if not is_party_defeated() or fallen_heroes.is_empty():
 			return false
@@ -4232,7 +4251,7 @@ static func _restore_adventure_preparation(snapshot: Dictionary, state: Expediti
 	var session := GameSession.new(PlaythroughCategory.ADVENTURE)
 	session.expedition = state
 	session.adventure_profile = AdventureProfile.default_profile()
-	if session.adventure_profile == null or not session.restore_party_state(snapshot.party) or not session._valid_adventure_context():
+	if session.adventure_profile == null or not session.restore_party_state(snapshot.party):
 		return null
 	session._ground_loot_counter = int(snapshot.ground_loot_counter)
 	session._population_run_seed = int(snapshot.population_run_seed)
@@ -4240,6 +4259,12 @@ static func _restore_adventure_preparation(snapshot: Dictionary, state: Expediti
 		session._monster_rng.seed = int(snapshot.monster_random.seed)
 		session._monster_rng.state = int(snapshot.monster_random.state)
 		session._monster_rng_initialized = true
+	if not snapshot.expedition.has("offer_request") and state.stage == ExpeditionState.OFFERS:
+		state._ensure_offer_request(session.adventure_profile)
+	if not snapshot.expedition.has("generation") and not state.selected_map_id.is_empty():
+		state._generation = ExpeditionPreparation.create(session, state.selected_map(), state.selected_difficulty_id)
+	if (state.stage == ExpeditionState.PREPARATION and state._generation.is_empty()) or not session._valid_adventure_context():
+		return null
 	return session
 
 

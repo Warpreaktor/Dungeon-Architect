@@ -19,6 +19,9 @@ var revision: int:
 	get:
 		return _revision
 var _offers: Array[Dictionary] = []
+var _offer_request: Dictionary = {}
+var _generation: Dictionary = {}
+var _shop: Dictionary = {}
 var random := RandomNumberGenerator.new()
 var _selected_difficulty_id: String = ""
 var selected_difficulty_id: String:
@@ -62,6 +65,8 @@ func _set_selection(map_ref: DungeonMap, difficulty_id: String) -> bool:
 	var data := map_ref.to_dict().duplicate(true)
 	if _decode_map(data) == null:
 		return false
+	if selected_map_id != map_ref.map_id or selected_difficulty_id != difficulty_id:
+		_generation.clear()
 	_selected_map = data
 	_selected_difficulty_id = difficulty_id
 	return true
@@ -74,10 +79,75 @@ func selected_map() -> DungeonMap:
 func _clear_selection() -> void:
 	_selected_map.clear()
 	_selected_difficulty_id = ""
+	_generation.clear()
 
 
 func next_offers_seed() -> int:
-	return ("%d:offers:%d" % [random.seed, next_raid_number]).sha256_text().left(15).hex_to_int()
+	return _raid_seed("offers", next_raid_number)
+
+
+func offer_request() -> Dictionary:
+	return _offer_request.duplicate(true)
+
+
+func _ensure_offer_request(profile: AdventureProfile) -> void:
+	if _offer_request.is_empty():
+		_offer_request = {"seed": str(next_offers_seed()), "count": profile.offer_count,
+			"min_size": [profile.size_profile.minimum_size.x, profile.size_profile.minimum_size.y],
+			"max_size": [profile.size_profile.maximum_size.x, profile.size_profile.maximum_size.y]}
+
+
+func _restore_offer_request(raw: Variant) -> bool:
+	if not raw is Dictionary:
+		return false
+	if raw.is_empty():
+		return true
+	if not ProgressSnapshotCodec.valid_random_integer(raw.get("seed")) or int(raw.seed) != _cycle_seed("offers") or not ProgressSnapshotCodec._is_integer(raw.get("count")) or raw.count < 1:
+		return false
+	for key in ["min_size", "max_size"]:
+		if not raw.get(key) is Array or raw[key].size() != 2:
+			return false
+		for value in raw[key]:
+			if not ProgressSnapshotCodec._is_integer(value) or value < 3 or value > DungeonMap.MAX_SIZE:
+				return false
+	for axis in range(2):
+		if raw.min_size[axis] > raw.max_size[axis]:
+			return false
+	if not _offers.is_empty() and _offers.size() != int(raw.count):
+		return false
+	for offer in _offers:
+		if not _request_accepts_map(_decode_map(offer), raw):
+			return false
+	_offer_request = raw.duplicate(true)
+	return true
+
+
+static func _request_accepts_map(map_ref: DungeonMap, request: Dictionary) -> bool:
+	return map_ref != null and map_ref.width >= request.min_size[0] and map_ref.height >= request.min_size[1] and map_ref.width <= request.max_size[0] and map_ref.height <= request.max_size[1]
+
+
+func _cycle_seed(domain: String) -> int:
+	var raid := completed_count if stage == CREDIT else next_raid_number
+	return _raid_seed(domain, raid)
+
+
+func _raid_seed(domain: String, raid: int) -> int:
+	return ("%d:%s:%d" % [random.seed, domain, raid]).sha256_text().left(15).hex_to_int()
+
+
+func shop_seed() -> int:
+	return _cycle_seed("shop")
+
+
+func shop_snapshot() -> Dictionary:
+	return _shop.duplicate(true) if not _shop.is_empty() else ExpeditionShopState.empty(shop_seed())
+
+
+func generation_request() -> Dictionary:
+	if _generation.is_empty():
+		return {}
+	return {"job": _generation.duplicate(true), "map": _selected_map.duplicate(true),
+		"difficulty_id": selected_difficulty_id, "raid_number": next_raid_number}
 
 
 func offers() -> Array[Dictionary]:
@@ -137,6 +207,8 @@ func _next_raid() -> bool:
 	if _stage != CREDIT or not _transition(HIRE):
 		return false
 	_offers.clear()
+	_offer_request.clear()
+	_shop.clear()
 	_clear_selection()
 	return true
 
@@ -147,6 +219,9 @@ func to_snapshot() -> Dictionary:
 		"stage": stage,
 		"revision": revision,
 		"offers": offers(),
+		"offer_request": offer_request(),
+		"generation": _generation.duplicate(true),
+		"shop": shop_snapshot(),
 		"seed": str(random.seed),
 		"random_state": str(random.state),
 		"completed_count": completed_count,
@@ -203,7 +278,7 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 			return null
 	else:
 		var selected := _decode_map(raw.selected_map)
-		if selected == null or raw.selected_difficulty_id.strip_edges().is_empty() or not seen_offers.has(selected.map_id):
+		if selected == null or raw.selected_difficulty_id.strip_edges().is_empty() or not seen_offers.has(selected.map_id) or ExpeditionPreparation._signature(selected.to_dict()) != ExpeditionPreparation._signature(result.offered_map(selected.map_id).to_dict()):
 			return null
 		result._selected_map = raw.selected_map.duplicate(true)
 		result._selected_difficulty_id = raw.selected_difficulty_id
@@ -211,6 +286,24 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 			if result._history.is_empty() or result._history.back().map_id != selected.map_id or result._history.back().difficulty_id != result.selected_difficulty_id:
 				return null
 		elif seen_maps.has(selected.map_id):
+			return null
+
+	if not result._restore_offer_request(raw.get("offer_request", {})) or (raw.has("offer_request") and result.stage == OFFERS and result._offer_request.is_empty()):
+		return null
+	var raw_shop: Variant = raw.get("shop", ExpeditionShopState.empty(result.shop_seed()))
+	result._shop = ExpeditionShopState.restore(raw_shop, result.shop_seed())
+	if result._shop.is_empty() or (result._shop.initialized and result._selected_map.is_empty()):
+		return null
+	var raw_generation: Variant = raw.get("generation", {})
+	if not raw_generation is Dictionary:
+		return null
+	if raw.has("generation") and result.stage in [HIRE, SELECTION, PREPARATION] and not result._selected_map.is_empty() and raw_generation.is_empty():
+		return null
+	if not raw_generation.is_empty():
+		if result.stage not in [HIRE, SELECTION, PREPARATION]:
+			return null
+		result._generation = ExpeditionPreparation.restore(raw_generation, result.selected_map(), result.selected_difficulty_id, result.next_raid_number)
+		if result._generation.is_empty():
 			return null
 	return result
 

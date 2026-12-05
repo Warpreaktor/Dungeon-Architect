@@ -9,14 +9,19 @@ static func _command(session: GameSession, expected_revision: int, required_stag
 static func finish_hiring(session: GameSession, expected_revision: int) -> bool:
 	if not _command(session, expected_revision, ExpeditionState.HIRE) or session.is_party_defeated() or session.map_data != null:
 		return false
+	if session.expedition.offers().is_empty():
+		session.expedition._ensure_offer_request(session.adventure_profile)
 	return session.expedition._transition(ExpeditionState.OFFERS if session.expedition.offers().is_empty() else ExpeditionState.SELECTION)
 
 
 static func publish_offers(session: GameSession, expected_revision: int, maps: Array[DungeonMap]) -> bool:
-	if not _command(session, expected_revision, ExpeditionState.OFFERS) or session.adventure_profile == null or maps.size() != session.adventure_profile.offer_count:
+	if not _command(session, expected_revision, ExpeditionState.OFFERS) or session.adventure_profile == null:
+		return false
+	var request := session.expedition.offer_request()
+	if request.is_empty() or maps.size() != int(request.count):
 		return false
 	for map_ref in maps:
-		if map_ref == null or not session.adventure_profile.size_profile.accepts_size(Vector2i(map_ref.width, map_ref.height)):
+		if not ExpeditionState._request_accepts_map(map_ref, request):
 			return false
 	return session.expedition._publish_offers(maps)
 
@@ -26,6 +31,8 @@ static func confirm_selection(session: GameSession, expected_revision: int, map_
 		return false
 	if not session.expedition._set_selection(session.expedition.offered_map(map_id), difficulty_id):
 		return false
+	if session.expedition._generation.is_empty():
+		session.expedition._generation = ExpeditionPreparation.create(session, session.expedition.selected_map(), difficulty_id)
 	return session.expedition._transition(ExpeditionState.PREPARATION)
 
 
@@ -39,15 +46,55 @@ static func back(session: GameSession, expected_revision: int, target: String) -
 	return false
 
 
+static func publish_shop(session: GameSession, expected_revision: int, stock: Array) -> bool:
+	if not _command(session, expected_revision, ExpeditionState.PREPARATION) or session.expedition.shop_snapshot().initialized:
+		return false
+	var shop := ExpeditionShopState.restore({"seed": str(session.expedition.shop_seed()), "initialized": true, "stock": stock}, session.expedition.shop_seed())
+	if shop.is_empty() or not _shop_disjoint(session, shop):
+		return false
+	session.expedition._shop = shop
+	return true
+
+
+static func _shop_disjoint(session: GameSession, shop: Dictionary) -> bool:
+	for entry: Dictionary in shop.stock:
+		for instance: Dictionary in entry.instances:
+			if session.item_instance(instance.instance_id) != null:
+				return false
+	return true
+
+
+static func publish_generation(session: GameSession, expected_revision: int, result: Dictionary) -> bool:
+	if not _command(session, expected_revision, ExpeditionState.PREPARATION):
+		return false
+	var job := session.expedition._generation
+	if job.get("status") != ExpeditionPreparation.PENDING or job.get("id") != result.get("job_id") or result.get("input_signature") != ExpeditionPreparation.input_signature(job) or not result.get("content") is Dictionary:
+		return false
+	var content := ExpeditionPreparation.decode_content(result.content, session.expedition.selected_map(), int(job.seed))
+	if content.is_empty():
+		return false
+	job["status"] = ExpeditionPreparation.READY
+	job["result"] = ExpeditionPreparation.encode_content(content)
+	return true
+
+
 static func begin_exploration(session: GameSession, expected_revision: int, cancellation: GenerationCancellation = null) -> bool:
-	if not _command(session, expected_revision, ExpeditionState.PREPARATION) or session.map_data != null or session.is_party_defeated():
+	if not _command(session, expected_revision, ExpeditionState.PREPARATION) or session.map_data != null or session.is_party_defeated() or GenerationCancellation.requested(cancellation):
 		return false
 	var selected := session.expedition.selected_map()
 	if selected == null:
 		return false
-	var entered := session._enter_map(selected, cancellation)
-	if not entered:
+	var job := session.expedition._generation
+	var prepared := {}
+	if job.get("status") == ExpeditionPreparation.READY:
+		prepared = ExpeditionPreparation.decode_content(job.result, selected, int(job.seed))
+	elif job.get("status") == ExpeditionPreparation.PENDING:
+		var result := ExpeditionPreparation.compute(session.expedition.generation_request(), cancellation)
+		if not result.is_empty():
+			prepared = ExpeditionPreparation.decode_content(result.content, selected, int(job.seed))
+	if prepared.is_empty() or not session._enter_map(selected, cancellation, prepared):
 		return false
+	session.expedition._generation.clear()
 	return session.expedition._transition(ExpeditionState.EXPLORATION)
 
 

@@ -83,3 +83,5 @@ test_dungeon_trap_acceptance_corridors.gd
 test_dungeon_trap_acceptance_rooms.gd
 test_dungeon_trap_acceptance_secrets.gd
 test_dungeon_trap_acceptance_arena.gd
+
+test_expedition_stage_snapshots.gd

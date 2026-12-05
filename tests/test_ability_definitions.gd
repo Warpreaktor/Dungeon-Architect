@@ -22,6 +22,7 @@ func _initialize() -> void:
 	assert(not AbilityCatalog.validate_definitions(invalid).is_empty())
 
 	var wolf := HeroState.new(HeroCatalog.get_hero("volcha"))
+	assert(wolf.equip_item(ItemCatalog.get_item("dagger")))
 	var rooster := HeroState.new(HeroCatalog.get_hero("petushan"))
 	var hunter: MonsterDefinition = MonsterCatalog.get_monster("hunter")
 	var battle: BattleState = BattleState.begin(hunter, wolf)

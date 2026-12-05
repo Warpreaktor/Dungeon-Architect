@@ -61,3 +61,34 @@ static func choose_intermission(definition: MonsterDefinition, participant: Batt
 		if action.priority == highest:
 			candidates.append(action)
 	return candidates[rng.randi_range(0, candidates.size() - 1)] if not candidates.is_empty() else null
+
+
+static func uses_round_selection(definition: MonsterDefinition) -> bool:
+	return definition != null and not definition.ai_basic_ability_id.is_empty()
+
+
+static func choose_round_action(definition: MonsterDefinition, context: BattleContext, actor_id: String) -> Dictionary:
+	if not uses_round_selection(definition) or context == null or context.rng == null:
+		return {}
+	var actor: BattleParticipant = context.get_participant(actor_id)
+	if actor == null or not actor.is_alive():
+		return {}
+	var candidates: Array[String] = []
+	for ability_id in MonsterWeaponStrike.replace_default_card(definition, actor, AbilityCatalog.known_ability_ids(actor)):
+		if not candidates.has(ability_id) and AbilityCatalog.can_prepare(actor, ability_id):
+			candidates.append(ability_id)
+	var attempted: Array[String] = []
+	if not candidates.is_empty():
+		attempted.append(candidates[context.rng.randi_range(0, candidates.size() - 1)])
+	var fallback_ids: Array[String] = [definition.ai_basic_ability_id, definition.ai_rest_ability_id]
+	for ability_id in MonsterWeaponStrike.replace_default_card(definition, actor, fallback_ids):
+		if not ability_id.is_empty() and not attempted.has(ability_id):
+			attempted.append(ability_id)
+	for ability_id in attempted:
+		if not AbilityCatalog.can_prepare(actor, ability_id):
+			continue
+		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
+		var target_id: String = context.choose_target_id(actor_id, ability)
+		if not target_id.is_empty():
+			return {"ability_id": ability_id, "target_id": target_id}
+	return {}

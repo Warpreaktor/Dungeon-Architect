@@ -195,7 +195,7 @@ func start_round_combat() -> Dictionary:
 		var actor: BattleParticipant = get_participant(actor_id)
 		if actor == null or not actor.is_alive():
 			continue
-		if actor.action_chain.is_empty():
+		if actor.action_chain.is_empty() and not MonsterAiPlanner.uses_round_selection(enemy_definition_for(actor_id)):
 			return {"success": false, "reason": "Нет приёмов противника"}
 	round_combat_active = true
 	round_number = 0
@@ -280,6 +280,8 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 	var ability_id: String = selected_ability_id
 	var slot_index: int = -1
 	var skipped: bool = false
+	var enemy_target_id: String = ""
+	var dynamic_enemy: bool = not is_hero and MonsterAiPlanner.uses_round_selection(enemy_definition_for(actor_id))
 	if is_hero:
 		if ability_id.is_empty():
 			if AbilityCatalog.has_round_action(actor, create_context()):
@@ -293,6 +295,11 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 			if not create_context().target_ids(actor_id, ability).has(selected_target_id):
 				return {"success": false, "reason": "Выберите допустимую цель", "events": []}
 			slot_index = AbilityCatalog.round_hero_ability_ids(actor).find(ability_id)
+	elif dynamic_enemy:
+		var decision: Dictionary = MonsterAiPlanner.choose_round_action(enemy_definition_for(actor_id), create_context(), actor_id)
+		skipped = decision.is_empty()
+		ability_id = str(decision.get("ability_id", ""))
+		enemy_target_id = str(decision.get("target_id", ""))
 	else:
 		if actor.action_chain.is_empty():
 			return {"success": false, "reason": "Нет приёмов противника", "events": []}
@@ -332,7 +339,9 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 		var target_id: String = selected_target_id
 		if not is_hero:
 			var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
-			if ability != null and ability.validation_error().is_empty() and ability.unavailable_reason(actor).is_empty() and AbilityCatalog.knows_ability(actor, ability_id):
+			if dynamic_enemy:
+				target_id = enemy_target_id
+			elif ability != null and ability.validation_error().is_empty() and ability.unavailable_reason(actor).is_empty() and AbilityCatalog.knows_ability(actor, ability_id):
 				target_id = create_context().choose_target_id(actor_id, ability)
 			if not target_id.is_empty():
 				events.append({"type": "enemy_target_selected", "actor_id": actor_id,
@@ -342,7 +351,7 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 			events.append({"type": "failed", "actor_id": actor_id, "ability_id": ability_id,
 				"slot_index": slot_index, "tick": tick,
 				"reason": outcome.get("reason", "Недоступно")})
-	if not is_hero and actor.action_cursor == 0:
+	if not is_hero and not dynamic_enemy and actor.action_cursor == 0:
 		events.append({"type": "cycle_completed", "actor_id": actor_id, "tick": tick})
 	_prepared_turn_actor = ""
 	if not (is_victory or is_defeat):

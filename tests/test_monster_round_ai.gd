@@ -22,7 +22,10 @@ func _initialize() -> void:
 	_check_modifier_effect_validation()
 	_check_modifier_memory_and_execution()
 	_check_modifier_skip()
-	print("Monster round AI: random actions, effect semantics, policies, modifiers, memory, fallback and round execution OK")
+	_check_catalog_migration()
+	_check_catalog_weapon_fallback()
+	_check_catalog_group_rounds()
+	print("Monster round AI: random actions, effect semantics, policies, modifiers, memory, catalog migration and round execution OK")
 	quit()
 
 
@@ -693,3 +696,115 @@ func _check_modifier_skip() -> void:
 	assert(battle.get_enemy().ai_memory.action_count == 0)
 	assert(not battle.get_enemy().ai_memory.data.trace.has("skip:before"))
 	assert(not battle.get_enemy().ai_memory.data.trace.has("skip:after"))
+
+
+func _check_catalog_migration() -> void:
+	for monster_id in MonsterCatalog.list_ids():
+		var definition := MonsterCatalog.definition(monster_id)
+		if MonsterCatalog.is_exclusive_encounter(definition) or MonsterCatalog.is_bond_companion(monster_id):
+			assert(not MonsterAiPlanner.uses_round_selection(definition), monster_id)
+			continue
+		assert(definition.ai_policy != null and MonsterAiPlanner.uses_round_selection(definition), monster_id)
+		var basic := definition.ai_policy.basic_ability_id
+		assert(definition.personal_ability_ids.has(basic), monster_id)
+		var battle := _battle(definition, 4275)
+		var actor := battle.get_enemy()
+		var expected := MonsterWeaponStrike.replace_default_card(definition, actor, [basic])[0]
+		assert(AbilityCatalog.can_prepare(actor, expected), monster_id)
+		actor.action_chain.clear()
+		var seen: Dictionary = {}
+		var targets: Dictionary = {}
+		for i in range(160):
+			var context := battle.create_context()
+			var decision := MonsterAiPlanner.choose_round_action(definition, context, battle.enemy_id)
+			assert(not decision.is_empty(), monster_id)
+			assert(AbilityCatalog.can_prepare(actor, decision.ability_id), monster_id)
+			assert(MonsterAiPlanner.useful_target_ids(context, battle.enemy_id, AbilityCatalog.get_ability(decision.ability_id)).has(decision.target_id), monster_id)
+			seen[decision.ability_id] = true
+			if decision.target_id in battle.hero_ids():
+				targets[decision.target_id] = true
+		assert(seen.has(expected) and targets.size() == battle.hero_ids().size(), monster_id)
+		for ability_id in MonsterWeaponStrike.replace_default_card(definition, actor, definition.personal_ability_ids):
+			if AbilityCatalog.can_prepare(actor, ability_id) and not MonsterAiPlanner.useful_target_ids(battle.create_context(), battle.enemy_id, AbilityCatalog.get_ability(ability_id)).is_empty():
+				assert(seen.has(ability_id), "%s: %s" % [monster_id, ability_id])
+		actor.resource_amounts["energy"] = 0
+		battle.get_participant("hero_2").health = 0
+		for i in range(20):
+			var decision := MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id)
+			assert(not decision.is_empty(), monster_id)
+			assert(AbilityCatalog.get_ability(decision.ability_id).resource_cost("energy") == 0, monster_id)
+			assert(decision.target_id != "hero_2", monster_id)
+
+
+func _check_catalog_weapon_fallback() -> void:
+	for monster_id in MonsterCatalog.list_ids():
+		var source := MonsterCatalog.definition(monster_id)
+		if not MonsterAiPlanner.uses_round_selection(source) or source.weapon_replaced_ability_id.is_empty():
+			continue
+		var definition := source.duplicate(true) as MonsterDefinition
+		definition.weapon_spawn_chance_percent = 100
+		assert(definition.ai_policy.basic_ability_id == definition.weapon_replaced_ability_id)
+		var battle := _battle(definition, 42)
+		var actor := battle.get_enemy()
+		var strike := AbilityCatalog.equipped_weapon_ability_id(actor)
+		assert(not strike.is_empty())
+		for ability_id in AbilityCatalog.known_ability_ids(actor):
+			definition.ai_policy.ability_rules.append(_policy_rule(ability_id, 0.0))
+		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == strike)
+		var instances := actor._equipment.durability_instances()
+		assert(not instances.is_empty())
+		ItemDurabilityService.set_current(instances[0], ItemCatalog.get_item(instances[0].item_id), 0)
+		assert(not actor.has_serviceable_weapon())
+		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == definition.weapon_replaced_ability_id)
+		actor.equipped_weapon_id = ""
+		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == definition.weapon_replaced_ability_id)
+
+
+func _check_catalog_group_rounds() -> void:
+	var definitions: Array[MonsterDefinition] = []
+	for monster_id in MonsterCatalog.list_ids():
+		var definition := MonsterCatalog.definition(monster_id)
+		if MonsterAiPlanner.uses_round_selection(definition):
+			definitions.append(definition)
+	var heroes: Array[HeroState] = []
+	for hero_id in HeroCatalog.list_ids():
+		var hero_definition := HeroCatalog.get_hero(hero_id).duplicate(true) as HeroDefinition
+		hero_definition.max_health = 999
+		heroes.append(HeroState.new(hero_definition))
+	for start in range(0, definitions.size(), MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS):
+		var members := definitions.slice(start, start + MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS)
+		var battle := BattleState.begin_for_encounter(members, heroes, 4275)
+		assert(battle != null)
+		for actor_id in battle.hero_ids() + battle.enemy_ids():
+			var actor := battle.get_participant(actor_id)
+			if actor_id in battle.enemy_ids():
+				actor.max_health = 1000
+				actor._base_max_health = 1000
+				actor.health = 1000
+				actor.action_chain.clear()
+		assert(battle.start_round_combat().success)
+		for round_index in range(2):
+			var seen: Dictionary = {}
+			for i in range(battle.hero_ids().size() + battle.enemy_ids().size()):
+				var actor_id := battle.prepare_next_round()
+				assert(not actor_id.is_empty() and not seen.has(actor_id))
+				seen[actor_id] = true
+				var actor := battle.get_participant(actor_id)
+				var result: Dictionary
+				if actor_id in battle.hero_ids():
+					var selected: String = ""
+					var target: String = ""
+					for ability_id in AbilityCatalog.round_hero_ability_ids(actor):
+						if AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty():
+							target = battle.create_context().default_target_id(actor_id, AbilityCatalog.get_ability(ability_id))
+							if not target.is_empty():
+								selected = ability_id
+								break
+					result = battle.run_round_turn(target, selected)
+				else:
+					result = battle.run_round_turn()
+					assert(actor.ai_memory.action_count == round_index + 1)
+					assert(actor.ai_memory.last_result.get("success", false))
+					assert(result.events.any(func(event: Dictionary) -> bool: return event.get("type") == "enemy_target_selected"))
+				assert(result.success and not result.events.any(func(event: Dictionary) -> bool: return event.get("type") == "failed"))
+			assert(seen.size() == battle.hero_ids().size() + battle.enemy_ids().size())

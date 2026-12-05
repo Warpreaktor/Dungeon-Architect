@@ -216,11 +216,14 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 
 
 static func _decode_map(data: Dictionary) -> DungeonMap:
-	if not data.get("id") is String or data.id.is_empty():
+	if not data.get("id") is String or data.id.is_empty() or OfficialCampaignLibrary.is_official_id(data.id):
 		return null
 	var map_ref := DungeonMap.from_dict(data.duplicate(true))
 	if map_ref == null or map_ref.map_id != data.id or not DungeonMap.valid_arrival_cell(map_ref, map_ref.find_entity_position("player_spawn")):
 		return null
+	for entity in map_ref.entities:
+		if not DungeonMap.exit_target_id(entity).is_empty():
+			return null
 	return map_ref
 
 

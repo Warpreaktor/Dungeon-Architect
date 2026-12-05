@@ -65,9 +65,10 @@ func _build_settings_popup() -> void:
 	column.add_child(audio_controls)
 
 
-func open_for(standalone: bool, open_map: bool = false, console_open: bool = false, can_save: bool = false) -> void:
+func open_for(standalone: bool, open_map: bool = false, console_open: bool = false, can_save: bool = false, show_save: bool = true, can_leave: bool = true) -> void:
 	_leave_button.text = "Главное меню" if standalone else "Выйти в редактор"
-	_save_button.visible = standalone
+	_leave_button.disabled = not can_leave
+	_save_button.visible = standalone and show_save
 	_save_button.disabled = not can_save
 	_save_error.hide()
 	_open_map_button.visible = not standalone
@@ -114,4 +115,5 @@ func _on_continue_pressed() -> void:
 
 
 func _on_leave_pressed() -> void:
-	leave_requested.emit()
+	if not _leave_button.disabled:
+		leave_requested.emit()

@@ -1,6 +1,7 @@
 extends Control
 
 signal menu_requested
+signal adventure_left(session: GameSession)
 signal trap_draft_confirmed(source_state: Dictionary, parameters: DungeonTrapParameters, draft: Dictionary, replace_editor: bool)
 signal reward_draft_confirmed(source_state: Dictionary, parameters: DungeonTreasureParameters, draft: Dictionary, replace_editor: bool)
 
@@ -264,12 +265,13 @@ func configure_for_game(data: DungeonMap, hero_ids: Array[String], campaign: Cam
 	_startup_campaign = campaign
 
 
-func configure_for_resume(session: GameSession) -> void:
-	if session == null or session.map_data == null:
-		return
+func configure_for_resume(session: GameSession) -> bool:
+	if session == null or not session.can_open_game_screen() or is_node_ready():
+		return false
 	standalone_game = true
 	_startup_game_map = session.map_data
 	_startup_game_session = session
+	return true
 
 
 func _ready() -> void:
@@ -1380,6 +1382,8 @@ func _separator() -> VSeparator:
 
 
 func _on_file_action_selected(id: int) -> void:
+	if (standalone_game or is_play_mode) and id != FILE_HOME:
+		return
 	match id:
 		FILE_HOME:
 			_request_return_to_menu()
@@ -2021,6 +2025,8 @@ func _unlink_selected_exit() -> void:
 
 
 func _find_linked_map(map_id: String) -> DungeonMap:
+	if _is_adventure_game():
+		return null
 	if standalone_game:
 		return SavedMapLibrary.load_for_game(_progress_maps_directory).get(map_id) as DungeonMap
 	if not _official_source_path.is_empty():
@@ -2792,6 +2798,8 @@ func _write_map(path: String) -> bool:
 
 
 func _write_map_data(saved: DungeonMap, path: String, create_only: bool = false) -> bool:
+	if standalone_game or is_play_mode or saved == null:
+		return false
 	if OfficialCampaignLibrary.is_official_id(saved.map_id) or (OfficialCampaignLibrary.is_packaged_path(path) and (saved.map_id.is_empty() or OfficialCampaignLibrary.editable_source_id(path) != saved.map_id)):
 		_set_status("Официальные карты доступны только для прохождения.")
 		return false
@@ -2867,6 +2875,8 @@ func _current_map_save_path() -> String:
 
 
 func _persist_current_map(manual: bool = false) -> void:
+	if standalone_game or is_play_mode or map_data == null:
+		return
 	_name_autosave_timer.stop()
 	_clear_save_feedback()
 	if _official_source_path.is_empty() and not _ensure_maps_dir():
@@ -3577,20 +3587,22 @@ func _write_saved_map(saved: DungeonMap, path: String) -> bool:
 
 
 func _show_export() -> void:
-	if is_play_mode:
+	if is_play_mode or standalone_game:
 		return
 	_export_dialog.current_file = map_data.map_id + ".json"
 	_export_dialog.popup_centered_ratio(0.8)
 
 
 func _export_to_path(path: String) -> void:
+	if standalone_game or is_play_mode:
+		return
 	_flush_pending_map_edits()
 	if _write_map(path):
 		_set_status("Экспортировано: " + path)
 
 
 func _show_import() -> void:
-	if is_play_mode:
+	if is_play_mode or standalone_game:
 		return
 	_import_dialog.popup_centered_ratio(0.8)
 
@@ -3617,7 +3629,7 @@ func _open_game_system_menu() -> void:
 		return
 	_game_command_bar.visible = false
 	_dpad.visible = false
-	_game_system_menu.open_for(standalone_game, game_session.debug_open_map, _floating_console.is_open(), _can_save_progress())
+	_game_system_menu.open_for(standalone_game, game_session.debug_open_map, _floating_console.is_open(), _can_save_progress(), not _is_adventure_game(), not _is_adventure_game() or game_session._adventure_safe_boundary())
 
 
 func _close_game_system_menu() -> void:
@@ -3632,7 +3644,13 @@ func _close_game_system_menu() -> void:
 		_canvas.grab_focus()
 
 
+func _is_adventure_game() -> bool:
+	return game_session != null and game_session.playthrough_category() == PlaythroughCategory.ADVENTURE
+
+
 func _can_save_progress() -> bool:
+	if _is_adventure_game():
+		return false
 	if _canvas.is_player_moving() or _trap_playback_active or not standalone_game or not is_play_mode or game_session == null:
 		return false
 	if _combat_active or _victory_view != null or game_session.is_party_defeated():
@@ -3654,6 +3672,8 @@ func _save_progress() -> void:
 
 
 func _leave_from_game_system_menu() -> void:
+	if _is_adventure_game() and not game_session._adventure_safe_boundary():
+		return
 	_game_system_menu.dismiss()
 	_stop_play_mode()
 
@@ -3836,6 +3856,8 @@ func _start_play_mode() -> void:
 		_set_status(session.last_event_message)
 	_log_trigger_events()
 	_collect_game_messages()
+	if _is_adventure_game() and session.is_completed and not _game_dialogue.visible:
+		_show_victory_view()
 
 
 func _center_game_camera_after_layout() -> void:
@@ -3846,6 +3868,9 @@ func _center_game_camera_after_layout() -> void:
 
 
 func _stop_play_mode(return_to_menu: bool = true) -> void:
+	if _is_adventure_game() and not game_session._adventure_safe_boundary():
+		return
+	var adventure_session: GameSession = game_session if _is_adventure_game() else null
 	_trap_playback_active = false
 	_clear_held_movement()
 	_pending_next_map = null
@@ -3874,7 +3899,10 @@ func _stop_play_mode(return_to_menu: bool = true) -> void:
 	_update_mode_ui()
 	_refresh_stats()
 	_schedule_reachability_refresh()
-	if standalone_game and return_to_menu:
+	if adventure_session != null:
+		adventure_session.defer_cell_arrival = false
+		adventure_left.emit(adventure_session)
+	elif standalone_game and return_to_menu:
 		menu_requested.emit()
 	else:
 		_set_status("Возврат в редактор. Карта не изменена.")
@@ -4379,7 +4407,9 @@ func _show_victory_view() -> void:
 	_game_notice.clear()
 	_victory_view = VICTORY_VIEW_SCENE.instantiate() as VictoryView
 	add_child(_victory_view)
-	if _pending_next_map != null:
+	if _is_adventure_game():
+		_victory_view.retry_requested.connect(_finish_adventure_raid)
+	elif _pending_next_map != null:
 		_victory_view.retry_requested.connect(_enter_next_floor)
 	else:
 		_victory_view.retry_requested.connect(_restart_test_after_victory)
@@ -4391,6 +4421,8 @@ func _show_victory_view() -> void:
 		_set_status("Следующий уровень: %s." % _pending_next_map.display_name)
 	else:
 		_victory_view.show_result(game_session.steps)
+		if _is_adventure_game():
+			_victory_view.set_retry_text("Продолжить")
 		_set_status("Приключение завершено: выход найден.")
 
 func _enter_next_floor() -> void:
@@ -4432,7 +4464,15 @@ func _enter_next_floor() -> void:
 	_log_generation_report()
 
 
+func _finish_adventure_raid() -> void:
+	if not _is_adventure_game() or not game_session.adventure_credit_exit(game_session.expedition.revision):
+		return
+	_stop_play_mode()
+
+
 func _restart_test_after_victory() -> void:
+	if _is_adventure_game():
+		return
 	_stop_play_mode(false)
 	_start_play_mode()
 

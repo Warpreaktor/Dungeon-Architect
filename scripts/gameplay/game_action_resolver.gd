@@ -8,6 +8,12 @@ static func execute(session: GameSession, action: GameAction) -> GameActionResul
 	result.position = session.player_pos
 	if action == null:
 		return result
+	if session.playthrough_category() == PlaythroughCategory.ADVENTURE:
+		if session.expedition == null:
+			return result
+		if session.expedition.stage != ExpeditionState.EXPLORATION:
+			if session.expedition.stage not in [ExpeditionState.HIRE, ExpeditionState.PREPARATION] or action.kind not in [GameAction.Kind.USE_ITEM, GameAction.Kind.TRANSFER_ITEM, GameAction.Kind.SAVE_ARSENAL]:
+				return result
 	if action.kind in [GameAction.Kind.BATTLE_PREPARE, GameAction.Kind.BATTLE_NEXT, GameAction.Kind.BATTLE_TURN, GameAction.Kind.BATTLE_MANUAL_PREPARE, GameAction.Kind.BATTLE_MANUAL_TICK, GameAction.Kind.BATTLE_ITEM]:
 		return _execute_battle(session, action, result)
 	if session.is_party_defeated() or session.has_pending_encounter() or session.has_pending_arrival():

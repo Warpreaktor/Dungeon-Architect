@@ -17,7 +17,6 @@ var campaign_id: String = ""
 var _playthrough_category: String = PlaythroughCategory.CAMPAIGN
 var expedition: ExpeditionState
 var adventure_profile: AdventureProfile
-var _starting_adventure := false
 var gold: int = 0:
 	set(value):
 		gold = maxi(value, 0)
@@ -144,6 +143,14 @@ func playthrough_category() -> String:
 	return _playthrough_category
 
 
+func can_open_game_screen() -> bool:
+	if map_data == null or is_editor_test:
+		return false
+	if _playthrough_category == PlaythroughCategory.ADVENTURE:
+		return expedition != null and expedition.stage == ExpeditionState.EXPLORATION and _valid_adventure_context() and _adventure_safe_boundary()
+	return _playthrough_category == PlaythroughCategory.CAMPAIGN
+
+
 func _init(category: String = PlaythroughCategory.CAMPAIGN) -> void:
 	assert(PlaythroughCategory.is_valid(category))
 	_playthrough_category = category
@@ -171,73 +178,32 @@ static func create_adventure(profile: AdventureProfile = null, seed_value: Varia
 	return session
 
 
-func _adventure_command(expected_revision: int, required_stage: String) -> bool:
-	return _playthrough_category == PlaythroughCategory.ADVENTURE and expedition != null and expedition.revision == expected_revision and expedition.stage == required_stage
-
-
 func adventure_finish_hiring(expected_revision: int) -> bool:
-	if not _adventure_command(expected_revision, ExpeditionState.HIRE) or is_party_defeated() or map_data != null:
-		return false
-	return expedition._transition(ExpeditionState.OFFERS if expedition.offers().is_empty() else ExpeditionState.SELECTION)
+	return ExpeditionFlow.finish_hiring(self, expected_revision)
 
 
 func adventure_publish_offers(expected_revision: int, maps: Array[DungeonMap]) -> bool:
-	if not _adventure_command(expected_revision, ExpeditionState.OFFERS) or adventure_profile == null or maps.size() != adventure_profile.offer_count:
-		return false
-	for map_ref in maps:
-		if map_ref == null or not adventure_profile.size_profile.accepts_size(Vector2i(map_ref.width, map_ref.height)):
-			return false
-	return expedition._publish_offers(maps)
+	return ExpeditionFlow.publish_offers(self, expected_revision, maps)
 
 
 func adventure_confirm_selection(expected_revision: int, map_id: String, difficulty_id: String) -> bool:
-	if not _adventure_command(expected_revision, ExpeditionState.SELECTION):
-		return false
-	if not expedition._set_selection(expedition.offered_map(map_id), difficulty_id):
-		return false
-	return expedition._transition(ExpeditionState.PREPARATION)
+	return ExpeditionFlow.confirm_selection(self, expected_revision, map_id, difficulty_id)
 
 
 func adventure_back(expected_revision: int, target: String) -> bool:
-	if _playthrough_category != PlaythroughCategory.ADVENTURE or expedition == null or expedition.revision != expected_revision or map_data != null:
-		return false
-	if target == ExpeditionState.HIRE and expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION, ExpeditionState.PREPARATION]:
-		return expedition._transition(target)
-	if target == ExpeditionState.SELECTION and expedition.stage == ExpeditionState.PREPARATION:
-		return expedition._transition(target)
-	return false
+	return ExpeditionFlow.back(self, expected_revision, target)
 
 
 func adventure_begin_exploration(expected_revision: int, cancellation: GenerationCancellation = null) -> bool:
-	if not _adventure_command(expected_revision, ExpeditionState.PREPARATION) or map_data != null or is_party_defeated():
-		return false
-	var selected := expedition.selected_map()
-	if selected == null:
-		return false
-	_starting_adventure = true
-	var entered := enter_map(selected, cancellation)
-	_starting_adventure = false
-	if not entered:
-		return false
-	return expedition._transition(ExpeditionState.EXPLORATION)
+	return ExpeditionFlow.begin_exploration(self, expected_revision, cancellation)
 
 
 func adventure_credit_exit(expected_revision: int, statistics: Dictionary = {}) -> bool:
-	if not _adventure_command(expected_revision, ExpeditionState.EXPLORATION) or is_party_defeated() or not _adventure_safe_boundary() or not is_completed or map_data == null or map_data.map_id != expedition.selected_map_id:
-		return false
-	var exit := current_exit()
-	if exit.is_empty() or not DungeonMap.exit_target_id(exit).is_empty():
-		return false
-	return expedition._credit(statistics)
+	return ExpeditionFlow.credit_exit(self, expected_revision, statistics)
 
 
 func adventure_next_raid(expected_revision: int) -> bool:
-	if not _adventure_command(expected_revision, ExpeditionState.CREDIT) or not _adventure_safe_boundary() or is_party_defeated():
-		return false
-	if not expedition._next_raid():
-		return false
-	_clear_adventure_world()
-	return true
+	return ExpeditionFlow.next_raid(self, expected_revision)
 
 
 func _adventure_safe_boundary() -> bool:
@@ -342,23 +308,11 @@ static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_m
 		generation_context._population_run_seed = session._population_run_seed
 	var report := generation_context._new_generation_report(session.map_data, spawn, 0) if editor_test else {}
 	var initial_seed: Variant = session._population_run_seed if editor_test else null
-	var population := generation_context._prepare_floor_population(session.map_data, spawn, cancellation, initial_seed, report)
-	if population.is_empty() or GenerationCancellation.requested(cancellation):
+	var prepared := generation_context._prepare_floor_content(session.map_data, spawn, cancellation, 0, false, initial_seed, report)
+	if prepared.is_empty():
 		return null
-	var rewards := generation_context._prepare_floor_rewards(session.map_data, spawn, population, cancellation, 0, report)
-	if rewards.is_empty() or GenerationCancellation.requested(cancellation):
-		return null
-	var traps := generation_context._prepare_floor_traps(session.map_data, spawn, population, rewards, cancellation, 0, report)
-	if traps.is_empty() or GenerationCancellation.requested(cancellation):
-		return null
-	session.map_data = DungeonTrapSessionLayout.materialize(session.map_data, traps)
-	if session.map_data == null or GenerationCancellation.requested(cancellation):
-		return null
-	session._trap_layouts_by_floor[session.map_data.map_id] = traps
-	if not report.is_empty():
-		session._generation_reports_by_floor[session.map_data.map_id] = report
-	session._population_instances_by_floor[session.map_data.map_id] = population
-	session._reward_instances_by_floor[session.map_data.map_id] = rewards
+	session.map_data = prepared.map
+	session._store_floor_content(prepared, report)
 	session.player_pos = spawn
 	session.debug_open_map = open_map
 	session._init_masks()
@@ -439,7 +393,7 @@ func copy_for_forecast() -> GameSession:
 
 
 func set_campaign(campaign: CampaignDefinition) -> bool:
-	if campaign == null or map_data == null or not campaign.map_ids.has(map_data.map_id):
+	if _playthrough_category == PlaythroughCategory.ADVENTURE or campaign == null or map_data == null or not campaign.map_ids.has(map_data.map_id):
 		return false
 	var allowed: Dictionary = {}
 	for map_id in campaign.map_ids:
@@ -450,6 +404,8 @@ func set_campaign(campaign: CampaignDefinition) -> bool:
 
 
 func is_map_in_campaign(map_id: String) -> bool:
+	if _playthrough_category == PlaythroughCategory.ADVENTURE:
+		return false
 	return _campaign_map_ids.has(map_id) if not campaign_id.is_empty() else not OfficialCampaignLibrary.is_official_id(map_id)
 
 
@@ -1650,11 +1606,15 @@ func _valid_snapshot_inventory(counts: Dictionary, bag: Array, members: Array[He
 
 
 func enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null) -> bool:
-	if _playthrough_category == PlaythroughCategory.ADVENTURE and not _starting_adventure:
+	if _playthrough_category == PlaythroughCategory.ADVENTURE or next_map == null or not is_map_in_campaign(next_map.map_id):
 		return false
+	return _enter_map(next_map, cancellation)
+
+
+func _enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null) -> bool:
 	if GenerationCancellation.requested(cancellation):
 		return false
-	if has_pending_encounter() or pending_interaction != null or is_party_defeated() or next_map == null or next_map.map_id.is_empty() or not is_map_in_campaign(next_map.map_id):
+	if has_pending_encounter() or pending_interaction != null or is_party_defeated() or next_map == null or next_map.map_id.is_empty():
 		return false
 	var source_exit: Dictionary = current_exit()
 	var source_id: String = map_data.map_id if map_data != null else ""
@@ -1682,29 +1642,11 @@ func enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null
 		return false
 	var depth := _stairs_history.size() + int(source_kind == "stairs_down")
 	var report := _new_generation_report(destination, arrival, depth) if is_editor_test and saved.is_empty() and not _generation_reports_by_floor.has(destination.map_id) else {}
-	var population: Dictionary = _population_instances_by_floor.get(destination.map_id, {})
-	if population.is_empty():
-		population = _prepare_floor_population(destination, arrival, cancellation, null, report) if saved.is_empty() else _empty_population(destination)
-	if population.is_empty() or GenerationCancellation.requested(cancellation):
+	var prepared := _prepare_floor_content(destination, arrival, cancellation, depth, not saved.is_empty(), null, report)
+	if prepared.is_empty():
 		return false
-	var rewards: Dictionary = _reward_instances_by_floor.get(destination.map_id, {})
-	if rewards.is_empty():
-		rewards = _prepare_floor_rewards(destination, arrival, population, cancellation, depth, report) if saved.is_empty() else _empty_generated_rewards()
-	if rewards.is_empty() or GenerationCancellation.requested(cancellation):
-		return false
-	var traps: Dictionary = _trap_layouts_by_floor.get(destination.map_id, {})
-	if traps.is_empty():
-		traps = _prepare_floor_traps(destination, arrival, population, rewards, cancellation, depth, report) if saved.is_empty() else DungeonTrapSessionLayout.empty()
-		if traps.is_empty() or GenerationCancellation.requested(cancellation):
-			return false
-		destination = DungeonTrapSessionLayout.materialize(destination, traps)
-		if destination == null or GenerationCancellation.requested(cancellation):
-			return false
-	_trap_layouts_by_floor[destination.map_id] = traps
-	if not report.is_empty():
-		_generation_reports_by_floor[destination.map_id] = report
-	_population_instances_by_floor[destination.map_id] = population
-	_reward_instances_by_floor[destination.map_id] = rewards
+	destination = prepared.map
+	_store_floor_content(prepared, report)
 	if map_data != null:
 		var current: Dictionary = _capture_floor_state()
 		current["map"] = map_data
@@ -1909,6 +1851,37 @@ static func _empty_population(floor_map: DungeonMap) -> Dictionary:
 	for entity in floor_map.entities:
 		reserved_ids[str(entity["id"])] = true
 	return {"initialized": true, "instances": {}, "health": {}, "defeated_cells": {}, "cells": {}, "reserved_ids": reserved_ids, "next_serial": 0}
+
+
+func _prepare_floor_content(destination: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation, depth: int, visited: bool, seed_override: Variant = null, report: Dictionary = {}) -> Dictionary:
+	var population: Dictionary = _population_instances_by_floor.get(destination.map_id, {})
+	if population.is_empty():
+		population = _prepare_floor_population(destination, arrival, cancellation, seed_override, report) if not visited else _empty_population(destination)
+	if population.is_empty() or GenerationCancellation.requested(cancellation):
+		return {}
+	var rewards: Dictionary = _reward_instances_by_floor.get(destination.map_id, {})
+	if rewards.is_empty():
+		rewards = _prepare_floor_rewards(destination, arrival, population, cancellation, depth, report) if not visited else _empty_generated_rewards()
+	if rewards.is_empty() or GenerationCancellation.requested(cancellation):
+		return {}
+	var traps: Dictionary = _trap_layouts_by_floor.get(destination.map_id, {})
+	if traps.is_empty():
+		traps = _prepare_floor_traps(destination, arrival, population, rewards, cancellation, depth, report) if not visited else DungeonTrapSessionLayout.empty()
+		if traps.is_empty() or GenerationCancellation.requested(cancellation):
+			return {}
+		destination = DungeonTrapSessionLayout.materialize(destination, traps)
+		if destination == null or GenerationCancellation.requested(cancellation):
+			return {}
+	return {"map": destination, "population": population, "rewards": rewards, "traps": traps}
+
+
+func _store_floor_content(prepared: Dictionary, report: Dictionary) -> void:
+	var floor_id: String = prepared.map.map_id
+	_trap_layouts_by_floor[floor_id] = prepared.traps
+	_population_instances_by_floor[floor_id] = prepared.population
+	_reward_instances_by_floor[floor_id] = prepared.rewards
+	if not report.is_empty():
+		_generation_reports_by_floor[floor_id] = report
 
 
 func _prepare_floor_population(floor_map: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation, seed_override: Variant = null, report: Dictionary = {}) -> Dictionary:
@@ -3648,7 +3621,7 @@ func _receive_reward(reward: Dictionary, drop_cell: Vector2i) -> int:
 		var added: int = _fill_stack_slots(_inventory_order, _bag_quantities, item, quantity)
 		if added > 0:
 			_update_carried_count(item_id, added)
-		if added < quantity:
+		if added < quantity and map_data != null:
 			_append_ground_loot(drop_cell, [{"item_id": item_id, "quantity": quantity - added}])
 		return added
 	var bag: Array[String] = inventory_slot_ids()
@@ -3683,7 +3656,7 @@ func _receive_reward(reward: Dictionary, drop_cell: Vector2i) -> int:
 		keys = int(carried_items.get("key", 0))
 		potions = int(carried_items.get("potion", 0))
 	var overflow: int = quantity - received
-	if overflow > 0:
+	if overflow > 0 and map_data != null:
 		var entry: Dictionary = {"item_id": item_id, "quantity": overflow}
 		if is_shield:
 			entry["durabilities"] = overflow_durabilities
@@ -3790,7 +3763,8 @@ func use_item(item_id: String, recipient: HeroState = null, bag_index: int = -1)
 	var result: Dictionary = chosen.apply_potion(item)
 	if bool(result.get("used", false)):
 		_remove_carried_item(item_id, 1, bag_index)
-		_refresh_visibility()
+		if map_data != null:
+			_refresh_visibility()
 	return result
 
 

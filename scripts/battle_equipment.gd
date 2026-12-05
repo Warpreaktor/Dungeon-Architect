@@ -128,14 +128,16 @@ func wear_weapon(equipped_id: String, weapon_kind: int, armored_contact: bool, r
 	return result
 
 
-func wear_armor(zone: HitZoneDefinition) -> Dictionary:
+func wear_armor(zone: HitZoneDefinition, damage_override: int = -1) -> Dictionary:
 	if zone == null:
 		return {}
 	var instance := ItemDurabilityService.equipped_armor_instance(_hero, zone.equipment_slot_id)
 	if instance == null:
 		return {}
 	var item := ItemCatalog.get_item(instance.item_id)
-	var amount: int = item.durability_profile.wear_damage if item.durability_profile != null else 0
+	var amount: int = damage_override
+	if amount == -1:
+		amount = item.durability_profile.wear_damage if item.durability_profile != null else 0
 	if amount <= 0:
 		return {}
 	var result := _apply_wear(_hero.item_instances, instance, item, amount)

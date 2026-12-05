@@ -19,6 +19,8 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export_range(0.0, 10.0, 0.01) var first_slot_multiplier: float = 0.0
 ## Доля урона, проходящая сквозь активный блок и будущую броню.
 @export_range(0.0, 1.0, 0.01) var armor_pierce_fraction: float = 0.0
+@export var hit_zones_override: HitZoneProfile
+@export_range(-1, 1000000, 1) var armor_wear_damage_override: int = -1
 @export_range(0.0, 10.0, 0.01) var vs_block_multiplier: float = 0.0
 @export_range(0.0, 10.0, 0.01) var vs_protected_multiplier: float = 0.0
 @export_range(0.0, 10.0, 0.01) var vs_undead_multiplier: float = 0.0
@@ -132,6 +134,14 @@ func stack_description() -> String:
 func validation_error() -> String:
 	if amount < 0 or duration_ticks < 0 or hit_count <= 0 or damage_multiplier < 0.0 or tick_damage < 0:
 		return "Отрицательные параметры эффекта"
+	if armor_wear_damage_override < -1 or armor_wear_damage_override > 1000000:
+		return "Некорректная величина износа брони"
+	if kind != Kind.DAMAGE and (hit_zones_override != null or armor_wear_damage_override != -1):
+		return "Настройки износа брони требуют атакующего эффекта"
+	if hit_zones_override != null:
+		var zone_error := hit_zones_override.validation_error()
+		if not zone_error.is_empty():
+			return zone_error
 	if kind == Kind.DRAIN_ENERGY and energy_floor < 0:
 		return "Некорректная нижняя граница Энергии"
 	if kind < Kind.DAMAGE or kind > Kind.HP_COST:

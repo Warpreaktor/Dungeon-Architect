@@ -19,6 +19,10 @@ func _run() -> void:
 	_test_protection_matrix(seed, wear)
 	_test_periodic_damage(seed, wear)
 	_test_combined_wear(wear)
+	_test_effect_overrides(seed, wear)
+	_test_override_rejection()
+	_test_area_overrides(wear)
+	_test_multihit_override_resource()
 	print("Armor wear: targeted slots, deterministic contact, snapshot and trap OK")
 	quit()
 
@@ -481,3 +485,203 @@ func _test_combined_wear(wear: int) -> void:
 	assert(weapon.durability == weapon_before - parameters.y)
 	assert(body.durability == body_before - effect.hit_count * wear)
 	assert(shield_before > 0 and shield.durability == 0)
+
+
+func _single_zone_profile(zone_id: String) -> HitZoneProfile:
+	var profile := HitZoneProfile.new()
+	profile.zones.append(BattleMath.RULES.hit_zones.zone_for_id(zone_id).duplicate() as HitZoneDefinition)
+	return profile
+
+
+func _test_effect_overrides(seed: int, wear: int) -> void:
+	var head_profile := _single_zone_profile("head")
+	var empty_profile := _single_zone_profile("legs")
+	var cases := [
+		[null, -1, "torso", wear],
+		[head_profile, -1, "head", wear],
+		[null, wear + 2, "torso", wear + 2],
+		[head_profile, wear + 2, "head", wear + 2],
+		[head_profile, 0, "head", 0],
+		[empty_profile, wear + 2, "legs", 0],
+	]
+	for row in cases:
+		var session := _session()
+		var target := BattleParticipant.from_hero(session.hero)
+		var actor := BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"), "enemy")
+		actor.accuracy_bonus = 100
+		target.base_dodge_percent = 0
+		var effect := AbilityEffectDefinition.new()
+		effect.amount = 1
+		effect.hit_zones_override = row[0]
+		effect.armor_wear_damage_override = row[1]
+		var ability := AbilityDefinition.new()
+		ability.ability_id = "test_override"
+		ability.display_name = "Удар"
+		ability.description = "Износ: {effect_0_armor_wear_damage_override}"
+		ability.effects = [effect]
+		actor.personal_ability_ids.append(ability.ability_id)
+		assert(ability.validation_error().is_empty())
+		assert(ability.get_description() == "Износ: %d" % row[1])
+		var body := session.item_instance(session.equipment_instance_id("body"))
+		var head := session.item_instance(session.equipment_instance_id("head"))
+		var body_before := body.durability
+		var head_before := head.durability
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed
+		var probe := RandomNumberGenerator.new()
+		probe.seed = seed
+		var profile: HitZoneProfile = row[0] if row[0] != null else BattleMath.RULES.hit_zones
+		assert(profile.choose_zone(probe).zone_id == row[2])
+		var result := AbilityExecutor.execute_definition(BattleContext.new({"enemy": actor, "hero": target}, rng), "enemy", "hero", ability)
+		assert(result.success)
+		var hits: Array = result.events.filter(func(event: Dictionary) -> bool: return event.type == "attack")
+		assert(hits.size() == 1 and hits[0].hit_zone_id == row[2] and hits[0].armor_contact)
+		assert(hits[0].raw_damage == AbilityExecutor.preview_damage(actor, ability, effect, target))
+		assert(hits[0].has("armor_wear") == (int(row[3]) > 0))
+		if int(row[3]) > 0:
+			assert(hits[0].armor_wear.amount == row[3])
+		assert(rng.state == probe.state)
+		target.commit_hero_result(session.hero)
+		target.commit_hero_result(session.hero)
+		assert(body.durability == body_before - (int(row[3]) if row[2] == "torso" else 0))
+		assert(head.durability == head_before - (int(row[3]) if row[2] == "head" else 0))
+
+	var session := _session(true, true)
+	var target := BattleParticipant.from_hero(session.hero)
+	var actor := BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"), "enemy")
+	var effect := AbilityEffectDefinition.new()
+	effect.hit_zones_override = head_profile
+	effect.armor_wear_damage_override = wear + 2
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var armor := BattleMath.passive_armor_absorption(10000, target.effective_defense())
+	target.prepare_block(2)
+	var hit := AbilityExecutor.apply_damage(actor, target, armor + 1, "test", rng, 0.0, 0, AbilityDefinition.DamageDelivery.MELEE, false, effect)
+	assert(hit.hit_zone_id == "head" and hit.shield_blocked == 1 and not hit.has("armor_wear"))
+	var magic := AbilityExecutor.apply_damage(actor, target, 1, "test", rng, 0.0, 0, AbilityDefinition.DamageDelivery.MAGIC, false, effect)
+	assert(not magic.has("armor_wear") and not magic.has("hit_zone_id"))
+	var piercing := AbilityExecutor.apply_damage(actor, target, 1, "test", rng, 1.0, 0, AbilityDefinition.DamageDelivery.RANGED, false, effect)
+	assert(piercing.hit_zone_id == "head" and not piercing.has("armor_wear"))
+	target.energy_barrier_hp = 1
+	var barrier := AbilityExecutor.apply_damage(actor, target, 1, "test", rng, 0.0, 0, AbilityDefinition.DamageDelivery.MELEE, false, effect)
+	assert(not barrier.has("hit_zone_id") and not barrier.has("armor_wear"))
+	var head := session.item_instance(session.equipment_instance_id("head"))
+	var before := head.durability
+	target.commit_hero_result(session.hero)
+	assert(head.durability == before)
+
+
+func _test_override_rejection() -> void:
+	var session := _session()
+	var actor := BattleParticipant.from_hero(session.hero)
+	var target := BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"))
+	var effect := AbilityEffectDefinition.new()
+	var ability := AbilityDefinition.new()
+	ability.ability_id = "invalid_wear"
+	ability.display_name = "Удар"
+	ability.effects = [effect]
+	ability.resource_costs = {"energy": 1}
+	actor.personal_ability_ids.append(ability.ability_id)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4284
+	var initial_state := rng.state
+	var energy := actor.current_energy()
+	var hp := target.health
+	var context := BattleContext.new({"hero": actor, "enemy": target}, rng)
+	for value in [-2, 1000001]:
+		effect.armor_wear_damage_override = value
+		assert(not ability.validation_error().is_empty())
+		assert(not AbilityExecutor.execute_definition(context, "hero", "enemy", ability).success)
+	effect.armor_wear_damage_override = -1
+	effect.hit_zones_override = HitZoneProfile.new()
+	assert(not ability.validation_error().is_empty())
+	assert(not AbilityExecutor.execute_definition(context, "hero", "enemy", ability).success)
+	effect.hit_zones_override = _single_zone_profile("head")
+	effect.kind = AbilityEffectDefinition.Kind.HEAL
+	assert(not ability.validation_error().is_empty())
+	assert(not AbilityExecutor.execute_definition(context, "hero", "enemy", ability).success)
+	assert(actor.current_energy() == energy and target.health == hp and rng.state == initial_state)
+
+
+func _test_area_overrides(wear: int) -> void:
+	var actor := BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"), "enemy")
+	actor.accuracy_bonus = 100
+	var first := _session()
+	var second := _session()
+	var target_a := BattleParticipant.from_hero(first.hero, "a")
+	var target_b := BattleParticipant.from_hero(second.hero, "b")
+	target_a.base_dodge_percent = 0
+	target_b.base_dodge_percent = 0
+	var effect := AbilityEffectDefinition.new()
+	effect.amount = 1
+	effect.hit_zones_override = _single_zone_profile("head")
+	effect.armor_wear_damage_override = wear + 1
+	var torso_effect := AbilityEffectDefinition.new()
+	torso_effect.amount = 1
+	torso_effect.hit_zones_override = _single_zone_profile("torso")
+	var ability := AbilityDefinition.new()
+	ability.ability_id = "test_area_override"
+	ability.display_name = "Удар"
+	ability.affects_all_enemies = true
+	ability.effects = [effect, torso_effect]
+	actor.personal_ability_ids.append(ability.ability_id)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4284
+	var result := AbilityExecutor.execute_definition(BattleContext.new({"enemy": actor, "a": target_a, "b": target_b}, rng), "enemy", "a", ability)
+	assert(result.success)
+	var hits: Array = result.events.filter(func(event: Dictionary) -> bool: return event.type == "attack")
+	assert(hits.size() == 4)
+	for index in range(hits.size()):
+		assert(hits[index].hit_zone_id == ("head" if index % 2 == 0 else "torso"))
+		assert(hits[index].armor_wear.amount == (wear + 1 if index % 2 == 0 else wear))
+	for session: GameSession in [first, second]:
+		var target := target_a if session == first else target_b
+		var head := session.item_instance(session.equipment_instance_id("head"))
+		var body := session.item_instance(session.equipment_instance_id("body"))
+		var head_before: int = head.durability
+		var body_before: int = body.durability
+		target.commit_hero_result(session.hero)
+		assert(head.durability == head_before - wear - 1 and body.durability == body_before - wear)
+
+
+func _test_multihit_override_resource() -> void:
+	var ability := AbilityDefinition.new()
+	ability.ability_id = "test_override_multihit"
+	ability.display_name = "Удар"
+	var effect := AbilityEffectDefinition.new()
+	effect.amount = 1
+	effect.hit_count = 3
+	effect.hit_zones_override = _single_zone_profile("head")
+	effect.armor_wear_damage_override = 3
+	ability.effects = [effect]
+	var path := "user://test_armor_override_%d.tres" % OS.get_process_id()
+	assert(ResourceSaver.save(ability, path) == OK)
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as AbilityDefinition
+	assert(DirAccess.remove_absolute(path) == OK)
+	assert(loaded != null and loaded.validation_error().is_empty())
+	assert(loaded.effects[0].armor_wear_damage_override == effect.armor_wear_damage_override)
+	assert(loaded.effects[0].hit_zones_override.zone_for_id("head").equipment_slot_id == "head")
+	var session := _session()
+	var head := session.item_instance(session.equipment_instance_id("head"))
+	var body := session.item_instance(session.equipment_instance_id("body"))
+	var body_before := body.durability
+	head.durability = effect.armor_wear_damage_override + 1
+	var actor := BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"), "enemy")
+	actor.accuracy_bonus = 100
+	actor.personal_ability_ids.append(loaded.ability_id)
+	var target := BattleParticipant.from_hero(session.hero)
+	target.base_dodge_percent = 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4284
+	var result := AbilityExecutor.execute_definition(BattleContext.new({"enemy": actor, "hero": target}, rng), "enemy", "hero", loaded)
+	assert(result.success)
+	var hits: Array = result.events.filter(func(event: Dictionary) -> bool: return event.type == "attack")
+	assert(hits.size() == effect.hit_count)
+	for hit in hits:
+		assert(hit.hit_zone_id == "head")
+	assert(hits[0].armor_wear.amount == effect.armor_wear_damage_override and hits[0].armor_wear.durability_after == 1)
+	assert(hits[1].armor_wear.amount == 1 and hits[1].armor_wear.durability_after == 0)
+	assert(not hits[2].has("armor_wear"))
+	target.commit_hero_result(session.hero)
+	target.commit_hero_result(session.hero)
+	assert(head.durability == 0 and body.durability == body_before)

@@ -119,7 +119,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 						recipient.block_armor = 0
 					var incoming_stances: Dictionary = recipient.statuses.duplicate()
 					last_hit = apply_damage(actor, recipient, raw_damage, ability_id, context.rng,
-						attack_pierce(actor, effect), accuracy_offset, ability.damage_delivery)
+						attack_pierce(actor, effect), accuracy_offset, ability.damage_delivery, true, effect)
 					if protector != null and recipient == protector:
 						recipient.block_armor = saved_block
 					last_hit["hit_index"] = hit_index
@@ -287,7 +287,7 @@ static func attack_pierce(actor: BattleParticipant, effect: AbilityEffectDefinit
 	return clampf(effect.armor_pierce_fraction + float(actor.status_modifier(AbilityEffectDefinition.Stat.ARMOR_PIERCE_PERCENT)) / float(BattleMath.PERCENT_SCALE), 0.0, 1.0)
 
 
-static func apply_damage(actor: BattleParticipant, target: BattleParticipant, amount: int, ability_id: String = "", rng: RandomNumberGenerator = null, armor_pierce_fraction: float = 0.0, accuracy_offset_percent: int = 0, delivery: int = AbilityDefinition.DamageDelivery.MELEE, allow_dodge: bool = true) -> Dictionary:
+static func apply_damage(actor: BattleParticipant, target: BattleParticipant, amount: int, ability_id: String = "", rng: RandomNumberGenerator = null, armor_pierce_fraction: float = 0.0, accuracy_offset_percent: int = 0, delivery: int = AbilityDefinition.DamageDelivery.MELEE, allow_dodge: bool = true, effect: AbilityEffectDefinition = null) -> Dictionary:
 	var raw: int = maxi(amount, 0)
 	# Снимок делаем непосредственно в момент удара. В конце фазы HP и
 	# прочность уже могут быть другими после следующих действий.
@@ -337,12 +337,13 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		if shield_instance != null:
 			result["shield_durability_max"] = ItemDurabilityService.maximum(ItemCatalog.get_item(shield_before), shield_instance)
 	var zone: HitZoneDefinition
-	if bool(result.physical_contact) and BattleMath.RULES.hit_zones != null:
-		zone = BattleMath.RULES.hit_zones.choose_zone(rng)
+	var profile := effect.hit_zones_override if effect != null and effect.hit_zones_override != null else BattleMath.RULES.hit_zones
+	if bool(result.physical_contact) and profile != null:
+		zone = profile.choose_zone(rng)
 		if zone != null:
 			result["hit_zone_id"] = zone.zone_id
 	if zone != null and bool(result.armor_contact):
-		var wear := target._equipment.wear_armor(zone)
+		var wear := target._equipment.wear_armor(zone, effect.armor_wear_damage_override if effect != null else -1)
 		if not wear.is_empty():
 			result["armor_wear"] = wear
 			if int(wear.amount) > 0 and int(wear.durability_after) == 0:

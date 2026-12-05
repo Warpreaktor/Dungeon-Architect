@@ -87,15 +87,16 @@ func _verify() -> void:
 			assert(not card._slot_number.visible)
 	assert(found)
 	profile.queue_free()
-	_test_round_equipment_requirements()
+	_test_round_equipment_requirements("volcha", "volcha_wolf_lunge", "dagger")
+	_test_round_equipment_requirements("burolom", "burolom_control_pass", "warhammer")
 	quit()
 
 
-func _test_round_equipment_requirements() -> void:
-	var ability := AbilityCatalog.get_ability("volcha_wolf_lunge")
+func _test_round_equipment_requirements(hero_id: String, ability_id: String, compatible_weapon_id: String) -> void:
+	var ability := AbilityCatalog.get_ability(ability_id)
 	assert(ability.damage_source == AbilityDefinition.DamageSource.WEAPON)
 	assert(ability.requirements.size() == 1)
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero(hero_id))
 	hero.agility = 100
 	if not hero.equipped_weapon_id.is_empty():
 		assert(hero.unequip_item(hero.equipped_weapon_id))
@@ -119,7 +120,7 @@ func _test_round_equipment_requirements() -> void:
 	assert(not state.execute_ability("hero", "enemy", ability.ability_id).success)
 	assert(state.events.size() == event_count and state.round_turn_count == 0)
 	assert(actor.current_energy() == energy and state.get_enemy().health == hp)
-	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
+	assert(hero.equip_item(ItemCatalog.get_item(compatible_weapon_id)))
 	actor.sync_consumable_from_hero(hero)
 	view._refresh_chain_slots()
 	index = view._hero_chain.find(ability.ability_id)
@@ -132,7 +133,7 @@ func _test_round_equipment_requirements() -> void:
 	assert(view._selected_round_ability_id.is_empty())
 	assert((view._sequence_slots.get_child(index) as BattleAbilitySlot).disabled)
 	assert(actor.action_chain == saved and hero.get_saved_action_slots() == saved)
-	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
+	assert(hero.equip_item(ItemCatalog.get_item(compatible_weapon_id)))
 	actor.sync_consumable_from_hero(hero)
 	assert(state.run_round_turn("enemy", ability.ability_id).success)
 	assert(actor.current_energy() == energy - ability.resource_cost("energy", actor))

@@ -10,6 +10,7 @@ func _verify() -> void:
 	_test_wolf_weapon_requirement()
 	_test_peck()
 	_test_control_pass()
+	_test_control_pass_weapon_requirement()
 	_test_wandering_spark()
 	_test_equipment()
 	_test_damage_sources()
@@ -111,7 +112,10 @@ func _test_control_pass() -> void:
 	assert(_preview(actor, guarded) == 7)
 	guarded.prepare_block(2)
 	assert(_preview(actor, guarded) == 12)
-	assert(_strike(actor, guarded).shield_blocked > 0)
+	guarded.defense = 2
+	assert(_preview(actor, guarded) == 12)
+	var hit := _strike(actor, guarded)
+	assert(hit.raw_damage == 12 and hit.shield_blocked > 0 and hit.armor_absorbed == 2)
 
 
 func _test_wandering_spark() -> void:
@@ -150,7 +154,7 @@ func _test_equipment() -> void:
 		var damage := _preview(armed)
 		assert(damage == baseline if id == "luma" else damage > baseline, id)
 		assert(BattleAbilityTooltip.describe(ability, armed).contains("Урон: %d" % damage))
-		if id != "volcha":
+		if id not in ["volcha", "burolom"]:
 			assert(_strike(armed, _enemy()).raw_damage == damage)
 		else:
 			assert(not ability.requirements_met(armed))
@@ -306,3 +310,59 @@ func _test_wolf_weapon_requirement() -> void:
 	alternative.weapon_type_id = "magic_staff"
 	assert(not ability.requirements_met(BattleParticipant.from_hero(alternate_source)))
 	cache[sword.item_id] = sword
+
+
+func _test_control_pass_weapon_requirement() -> void:
+	var ability := AbilityCatalog.get_ability("burolom_control_pass")
+	assert(ability.damage_source == AbilityDefinition.DamageSource.WEAPON)
+	assert(ability.get_description().contains("двуручное оружие"))
+	var source := HeroState.new(HeroCatalog.get_hero("burolom"))
+	var compatible := ["burolom_drill", "greatsword", "halberd", "warhammer"]
+	assert(ability.requirements_met(BattleParticipant.from_hero(source)))
+	for weapon_id in ["", "dagger", "sword", "mace", "spear"] + compatible:
+		if not source.equipped_weapon_id.is_empty():
+			assert(source.unequip_item(source.equipped_weapon_id))
+		if not weapon_id.is_empty():
+			assert(source.equip_item(ItemCatalog.get_item(weapon_id)))
+		var actor := BattleParticipant.from_hero(source)
+		var target := _enemy()
+		var allowed: bool = weapon_id in compatible
+		assert(ability.requirements_met(actor) == allowed, weapon_id)
+		var energy := actor.current_energy()
+		var hp := target.health
+		if allowed:
+			var power := actor.melee_attack_value()
+			assert(_preview(actor, target) == floori(power * ability.effects[0].damage_multiplier))
+			target.defense = 2
+			assert(_preview(actor, target) == floori(power * ability.effects[0].vs_protected_multiplier))
+			assert(_strike(actor, target).raw_damage == floori(power * ability.effects[0].vs_protected_multiplier))
+		else:
+			var result := AbilityExecutor.execute(BattleContext.new({"hero": actor, "enemy": target}), "hero", "enemy", ability.ability_id)
+			assert(not result.success and result.events.is_empty())
+			assert(actor.current_energy() == energy and target.health == hp)
+	var hammer := ItemCatalog.get_item("warhammer")
+	var instance := ItemInstance.create("control_pass_hammer", hammer)
+	instance.durability = 0
+	source.item_instances[instance.instance_id] = instance
+	source.equipped_instance_ids["main_hand"] = instance.instance_id
+	assert(not ability.requirements_met(BattleParticipant.from_hero(source)))
+	instance.durability = hammer.base_durability()
+	var repaired := BattleParticipant.from_hero(source)
+	assert(ability.requirements_met(repaired))
+	repaired.equipped_shield_id = "shield"
+	assert(not ability.requirements_met(repaired))
+	var cache: Dictionary = ResourceCatalog._resources_by_directory[ItemCatalog.ITEM_DIRECTORY]
+	var alternative := hammer.duplicate(true) as ItemDefinition
+	cache[hammer.item_id] = alternative
+	alternative.weapon_type_id = "magic_staff"
+	alternative.weapon_traits = ["magic_focus"]
+	var staff_actor := BattleParticipant.from_hero(source)
+	assert(not ability.requirements_met(staff_actor))
+	var ordinary := AbilityCatalog.get_ability(MonsterWeaponStrike.ability_id(hammer.item_id))
+	assert(ordinary.requirements_met(staff_actor))
+	for kind in ["ranged_bow", "ranged_crossbow"]:
+		alternative.weapon_type_id = kind
+		alternative.weapon_traits = []
+		alternative.weapon_kind = ItemDefinition.WeaponKind.RANGED
+		assert(not ability.requirements_met(BattleParticipant.from_hero(source)))
+	cache[hammer.item_id] = hammer

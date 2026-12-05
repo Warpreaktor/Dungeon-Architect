@@ -2,7 +2,7 @@ extends SceneTree
 
 ## DA-4.08: базовый блок, разрушение щита, недоступный приём, резервирование.
 func _initialize() -> void:
-	# Без щита блок всегда работает и выдаёт +25%.
+	# Изученный блок доступен без щита.
 	var wolf := HeroState.new(HeroCatalog.get_hero("petushan"))
 	wolf.learned_ability_ids.append_array(["guard", "basic_strike"])
 	var battle := BattleState.begin(MonsterCatalog.get_monster("lobar"), wolf)
@@ -30,11 +30,15 @@ func _initialize() -> void:
 	assert(impact.block_absorbed == 5 and impact.shield_blocked == 5)
 	assert(impact.damage == 3 and impact.shield_broken == "spiked_shield")
 	assert(protected.equipped_shield_id == "spiked_shield" and not protected.has_serviceable_shield())
+	assert(not shield_battle.execute_ability("hero", "hero", "guard").success)
+	assert(protected.block_armor == 0 and protected.block_attack_bonus_percent == 25)
+	# Изученный блок остаётся доступен независимо от состояния экипировки.
+	protected.learned_ability_ids.append("guard")
 	assert(shield_battle.execute_ability("hero", "hero", "guard").success)
-	assert(protected.block_armor == 2 and protected.block_attack_bonus_percent == 50)
+	assert(protected.block_armor == BattleMath.RULES.unarmed_block_armor and protected.block_attack_bonus_percent == 2 * BattleMath.RULES.block_attack_bonus_percent)
 
 	# Прочность уходит на полную силу удара по щиту, а не только на 5
-	# поглощённых HP. Блок без щита после разрушения не исчезает.
+	# поглощённых HP.
 	var shield2 := HeroState.new(HeroCatalog.get_hero("petushan"))
 	shield2.register_shield(item)
 	assert(shield2.equip_item(item))
@@ -46,7 +50,7 @@ func _initialize() -> void:
 	assert(hit.shield_blocked == 5 and hit.damage == 2)
 	assert(defender._hero_snapshot.current_shield_durability(item.item_id) == initial - 7)
 
-	# Даже если в старых данных есть базовая защита, она не применяется.
+	# Пассивная броня поглощает урон до активного блока.
 	var armored := HeroState.new(HeroCatalog.get_hero("petushan"))
 	armored.base_defense = 3
 	armored.register_shield(item)
@@ -56,8 +60,10 @@ func _initialize() -> void:
 	assert(capped.execute_ability("hero", "hero", "guard").success)
 	var capped_hit: Dictionary = AbilityExecutor.apply_damage(capped.get_enemy(), capped_actor, 10)
 	assert(capped_hit.block_absorbed == item.defense_bonus)
-	assert(capped_hit.damage == 10 - item.defense_bonus)
-	assert(capped_actor._hero_snapshot.current_shield_durability(item.item_id) == item.max_durability - 10)
+	var absorbed: int = BattleMath.passive_armor_absorption(10, capped_actor.effective_defense())
+	assert(capped_hit.armor_absorbed == absorbed)
+	assert(capped_hit.damage == 10 - absorbed - item.defense_bonus)
+	assert(capped_actor._hero_snapshot.current_shield_durability(item.item_id) == item.max_durability - (10 - absorbed))
 
 	# Несколько эффектов оплачиваются единожды, не хватает запаса —
 	# ни HP, ни эффекты и ни ресурсы не меняются.
@@ -93,9 +99,14 @@ func _initialize() -> void:
 	assert(not paid.validation_error().is_empty())
 
 	# Устаревшая способность в готовой цепочке не срывает всю фазу.
-	var invalid_ability_battle := BattleState.begin(MonsterCatalog.get_monster("lobar"), wolf)
+	wolf.max_health = 500
+	wolf.health = 500
+	var durable_enemy := MonsterCatalog.get_monster("lobar").duplicate() as MonsterDefinition
+	durable_enemy.max_health = 500
+	var invalid_ability_battle := BattleState.begin(durable_enemy, wolf, 112233)
+	invalid_ability_battle.get_enemy().action_chain = ["guard", "basic_strike"]
 	assert(BattlePhaseTestDriver.run_phase(invalid_ability_battle, ["guard", "basic_strike", "guard"], ["guard", "basic_strike"]).success)
-	invalid_ability_battle.get_hero().personal_ability_ids.erase("basic_strike")
+	invalid_ability_battle.get_hero().learned_ability_ids.erase("guard")
 	var sequence: Dictionary = BattlePhaseTestDriver.run_phase(invalid_ability_battle, ["guard", "basic_strike", "guard"], ["guard", "basic_strike"])
 	assert(sequence.success)
 	var saw_failure: bool = false
@@ -104,12 +115,13 @@ func _initialize() -> void:
 			saw_failure = true
 	assert(saw_failure)
 	assert(invalid_ability_battle.flow.stage == BattleFlow.Stage.BETWEEN_PHASES)
-	assert(invalid_ability_battle.get_hero().block_attack_bonus_percent >= 50)
+	assert(invalid_ability_battle.get_hero().block_attack_bonus_percent == 0)
 
 	assert(not invalid_ability_battle.configure_hero_chain(["guard", "guard", "guard"]).success)
 	assert(invalid_ability_battle.get_hero().action_chain == ["guard", "basic_strike", "guard"])
 
-	var reorder_battle := BattleState.begin(MonsterCatalog.get_monster("lobar"), wolf)
+	var reorder_battle := BattleState.begin(durable_enemy, wolf, 112233)
+	reorder_battle.get_enemy().action_chain = ["guard", "basic_strike"]
 	var original: Array[String] = ["guard", "basic_strike", "guard"]
 	assert(BattlePhaseTestDriver.run_phase(reorder_battle, original, ["guard", "basic_strike"]).success)
 	var reordered: Array[String] = ["guard", "guard", "basic_strike"]

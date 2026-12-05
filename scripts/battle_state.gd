@@ -721,7 +721,7 @@ func configure_hero_chain(actions: Array[String]) -> Dictionary:
 
 
 func prepare_manual_combat(actions: Array[String]) -> Dictionary:
-	if round_combat_active or flow.stage != BattleFlow.Stage.PREPARATION or flow.phase_number != 0:
+	if manual_combat_active or round_combat_active or flow.stage != BattleFlow.Stage.PREPARATION or flow.phase_number != 0:
 		return {"success": false, "reason": "Подготовка уже завершена"}
 	for actor_id in enemy_ids():
 		var actor: BattleParticipant = get_participant(actor_id)

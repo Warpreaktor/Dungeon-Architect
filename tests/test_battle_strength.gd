@@ -23,8 +23,9 @@ func _initialize() -> void:
 	var enemy: BattleParticipant = state.get_enemy()
 	var strike: AbilityDefinition = AbilityCatalog.get_ability("basic_strike")
 	assert(AbilityExecutor.preview_damage(actor, strike, strike.effects[0]) == floori(float(rooster.strength) * 0.5 + 1))
-	var strike: Dictionary = state.execute_ability("hero", "enemy", "basic_strike")
-	assert(strike.success and strike.events[0].damage == maxi(floori(actor.melee_attack_value() + 1) - enemy.defense, 0))
+	actor.accuracy_bonus = BattleMath.PERCENT_SCALE
+	var hit: Dictionary = state.execute_ability("hero", "enemy", "basic_strike")
+	assert(hit.success and hit.events[0].damage == maxi(floori(actor.melee_attack_value() + 1) - BattleMath.passive_armor_absorption(floori(actor.melee_attack_value() + 1), enemy.effective_defense()), 0))
 	var shot_definition: AbilityDefinition = AbilityCatalog.get_ability("hunter_shot")
 	assert(shot_definition.damage_delivery == AbilityDefinition.DamageDelivery.RANGED)
 	assert(AbilityExecutor.preview_damage(enemy, shot_definition, shot_definition.effects[0]) == floori(float(enemy.agility) * 0.5 + 2))
@@ -37,6 +38,7 @@ func _initialize() -> void:
 	var fractional: BattleState = BattleState.begin(MonsterCatalog.get_monster("kadavr"), rooster)
 	var f: BattleParticipant = fractional.get_hero()
 	f.strength = 5
+	f.learned_ability_ids.append("guard")
 	assert(fractional.execute_ability("hero", "hero", "guard").success)
 	assert(AbilityExecutor.preview_damage(f, strike, strike.effects[0]) == 4)
 	quit()

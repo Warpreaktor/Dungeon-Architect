@@ -2,6 +2,10 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	call_deferred("_verify")
+
+
+func _verify() -> void:
 	var definition: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
 	var hero := HeroState.new()
 	var combat := CombatSession.new(definition, hero, definition, 1234)

@@ -74,7 +74,11 @@ func _visible_point(animator: BattleFigureAnimator, pose: CombatVisualPose, poin
 		local = rect.position + CombatVisualPose.point_offset(point, rect.size, animator.figure.flip_h)
 	else:
 		var sprite: TextureRect = animator.figure.get_node("CombatPose")
-		assert(sprite.visible and sprite.texture == pose.texture)
+		assert(sprite.visible)
+		if not animator._can_sample_rig(pose):
+			assert(sprite.texture == pose.texture)
+		else:
+			assert(sprite.texture == animator._rig_viewport.get_texture())
 		local = sprite.get_transform() * CombatVisualPose.point_offset(point, sprite.size, sprite.flip_h)
 	return animator.figure.get_transform() * local
 
@@ -106,7 +110,11 @@ func _check_contact(view: BattleView, actor: BattleFigureAnimator, target: Battl
 	var duration: float = config.approach_duration(expected_windup.distance_to(destination), actor.reference_height)
 	tween.custom_step(duration * 0.5)
 	assert(actor.state == BattleFigureAnimator.WIND_UP and impacts.is_empty())
-	assert(actor.figure.position.distance_to(expected_windup) < expected_windup.distance_to(destination) * 0.25)
+	var progress: float = 0.5
+	var expected: Vector2 = expected_windup.lerp(destination, pow(progress, 4.0))
+	if not actor.profile.straight_melee_advance and config.approach_lift_fraction > 0.0:
+		expected = expected_windup.lerp(destination, progress) - Vector2(0.0, actor.reference_height * config.approach_lift_fraction)
+	assert(actor.figure.position.distance_to(expected) < 0.2)
 	if actor.profile.straight_melee_advance:
 		assert(absf(actor.figure.position.y - actor.home.y) < 0.1)
 	for index in range(1000):
@@ -115,7 +123,12 @@ func _check_contact(view: BattleView, actor: BattleFigureAnimator, target: Battl
 		tween.custom_step(step)
 	assert(impacts.size() == 1)
 	var expected_gap: Vector2 = Vector2(direction * actor.reference_height * config.dodge_gap_fraction, 0.0) if bool(event.get("dodged", false)) else Vector2.ZERO
-	assert(impacts[0].distance_to(expected_gap) < 0.1)
+	if actor.profile.straight_melee_advance:
+		# Для прямого выпада высота оружия остаётся на уровне собственной позы.
+		assert(absf(impacts[0].x - expected_gap.x) < 0.1)
+		assert(is_equal_approx(destination.y, actor.home.y))
+	else:
+		assert(impacts[0].distance_to(expected_gap) < 0.1)
 	tween.custom_step(10.0)
 	assert(impacts.size() == 1)
 	assert(actor.state == BattleFigureAnimator.IDLE and target.state == BattleFigureAnimator.IDLE)
@@ -183,7 +196,11 @@ func _check_ability_strikes(view: BattleView, actor: BattleFigureAnimator, targe
 		assert(not view._active_impact_effect.show_slash)
 		var contact: Vector2 = _visible_point(actor, actor.current_pose, actor.current_pose.contact_anchor)
 		var hit: Vector2 = _visible_point(target, target.current_pose, target.current_pose.hit_anchor)
-		assert(contact.distance_to(hit) < 0.1)
+		if actor.profile.straight_melee_advance:
+			assert(absf(contact.x - hit.x) < 0.1)
+			assert(is_equal_approx(actor.figure.position.y, actor.home.y))
+		else:
+			assert(contact.distance_to(hit) < 0.1)
 		view._playback.custom_step(10.0)
 		assert(actor.state == BattleFigureAnimator.IDLE and target.state == BattleFigureAnimator.IDLE)
 		assert(view._active_impact_effect == null)

@@ -4,7 +4,12 @@ extends SceneTree
 func _initialize() -> void:
 	var hero := HeroState.new(HeroCatalog.get_hero("petushan"))
 	var monster: MonsterDefinition = MonsterCatalog.get_monster("lobar")
-	var state := BattleState.begin(monster, hero)
+	hero.learned_ability_ids.append("guard")
+	hero.max_health = 500
+	hero.health = 500
+	monster = monster.duplicate() as MonsterDefinition
+	monster.max_health = 500
+	var state := BattleState.begin(monster, hero, 112233)
 	var hero_chain: Array[String] = ["basic_strike", "guard", "basic_strike"]
 	var enemy_chain: Array[String] = ["guard", "basic_strike"]
 	state.get_enemy().action_chain = enemy_chain.duplicate()

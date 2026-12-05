@@ -9,6 +9,8 @@ func _fighter(id: String, team: String, agility: int = 0) -> BattleParticipant:
 	actor.health = actor.max_health
 	actor.agility = agility
 	actor.personal_ability_ids = ["basic_strike", "guard"]
+	actor.max_energy = 100
+	actor.resource_amounts["energy"] = actor.max_energy
 	return actor
 
 
@@ -102,7 +104,7 @@ func _initialize() -> void:
 			found_first_tick = true
 		elif found_first_tick and str(event.get("type", "")) == "action_start":
 			first_tick_actors.append(str(event.get("actor_id", "")))
-	assert(first_tick_actors == [h.participant_id, e.participant_id])
+	assert(first_tick_actors == [h.participant_id, s.participant_id])
 
 	var lethal := BattleState.new()
 	var victim: BattleParticipant = _fighter(lethal.hero_id, "heroes")

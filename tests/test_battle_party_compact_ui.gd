@@ -26,9 +26,12 @@ func _verify() -> void:
 	var party: Array[HeroState] = []
 	for hero_id in ["volcha", "petushan", "burolom", "luma"]:
 		party.append(HeroState.new(HeroCatalog.get_hero(hero_id)))
+	party[0].agility = 100
 	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), party[0], null, 7742, party)
 	view.begin(combat, party[0])
 	await process_frame
+	await process_frame
+	assert(combat.battle_state.next_round_actor_id() == "hero")
 	assert(view._turn_frame_overlays.has("hero"))
 	assert((view._turn_frame_overlays["hero"] as Control).visible)
 	assert(view._turn_frame_overlays.has("enemy"))

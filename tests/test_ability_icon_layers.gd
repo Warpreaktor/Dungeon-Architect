@@ -55,7 +55,7 @@ func _check() -> void:
 	assert(icon.texture == art and icon._frame.texture == null and not icon._frame.visible)
 	assert(icon._background.texture == null and not icon._background.visible)
 	icon.set_locked(true)
-	assert(icon._lock_overlay.visible and icon._lock_overlay.modulate == Color.WHITE)
+	assert(icon._lock_overlay.visible and icon._lock_overlay.modulate.is_equal_approx(Color(1.0, 1.0, 1.0, 0.88)))
 	assert(icon._lock_overlay.anchor_right == 1.0 and icon._lock_overlay.anchor_bottom == 1.0)
 	assert(icon.self_modulate != Color.WHITE and icon.modulate == Color.WHITE)
 	icon.configure(art)

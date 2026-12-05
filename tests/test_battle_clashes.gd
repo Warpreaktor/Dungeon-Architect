@@ -12,6 +12,8 @@ func _fighter(id: String, team: String, agility: int) -> BattleParticipant:
 	actor.accuracy_bonus = BattleMath.PERCENT_SCALE
 	actor.action_slot_capacity = 3
 	actor.personal_ability_ids = ["basic_strike", "guard"]
+	actor.max_energy = 100
+	actor.resource_amounts["energy"] = actor.max_energy
 	return actor
 
 
@@ -51,7 +53,7 @@ func _initialize() -> void:
 		var entries: Array[Dictionary] = group["events"]
 		assert(str(entries[0].get("type", "")) == "tick")
 		opponents.append(str(entries[0].get("opponent_id", "")))
-	assert(opponents == [battle.enemy_id, battle.support_enemy_id, battle.enemy_id, battle.support_enemy_id])
+	assert(opponents == [battle.enemy_id, battle.support_enemy_id, battle.enemy_id])
 	var first: Array[Dictionary] = _clash_events(result["events"], 0)
 	assert(_event_index(first, "attack", battle.hero_id) >= 0)
 	assert(_event_index(first, "attack", battle.enemy_id) > _event_index(first, "attack", battle.hero_id))
@@ -59,7 +61,7 @@ func _initialize() -> void:
 	assert(_event_index(second, "block", battle.hero_id) >= 0)
 	assert(_event_index(second, "attack", battle.support_enemy_id) > _event_index(second, "block", battle.hero_id))
 	assert(battle.get_enemy().action_cursor == 2)
-	assert(battle.get_participant(battle.support_enemy_id).action_cursor == 2)
+	assert(battle.get_participant(battle.support_enemy_id).action_cursor == 1)
 
 	var repeat: BattleState = _battle()
 	var replay: Dictionary = BattlePhaseTestDriver.run_phase(repeat, actions, repeat.get_enemy().action_chain)

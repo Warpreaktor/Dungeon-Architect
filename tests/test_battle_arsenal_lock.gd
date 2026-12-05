@@ -15,9 +15,10 @@ func _initialize() -> void:
 	hero.learned_ability_ids.append("basic_strike")
 	hero.max_health = 500
 	hero.health = 500
-	var battle := BattleState.begin(MonsterCatalog.get_monster("skeleton"), hero, 112233)
-	battle.get_enemy().max_health = 500
-	battle.get_enemy().health = 500
+	var monster := MonsterCatalog.get_monster("skeleton").duplicate() as MonsterDefinition
+	monster.max_health = 500
+	var battle := BattleState.begin(monster, hero, 112233)
+	battle.get_enemy().action_chain = ["basic_strike"]
 	var selected: Array[String] = ["basic_strike", "petushan_peck_while_hot", "basic_strike"]
 	var reordered: Array[String] = ["petushan_peck_while_hot", "basic_strike", "basic_strike"]
 	var replacement: Array[String] = ["basic_strike", "petushan_peck_while_hot", "petushan_not_in_brow_but_eye"]

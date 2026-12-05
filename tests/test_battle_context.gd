@@ -73,7 +73,7 @@ func _initialize() -> void:
 	assert(battle.create_context().target_error("knight", "goblin", strike).is_empty())
 	strike.maximum_range = AbilityDefinition.UNLIMITED_RANGE
 	assert(AbilityCatalog.validate_catalog().is_empty())
-	assert(AbilityCatalog.all_ability_ids().has("petushan_spur_under_rib"))
+	assert(AbilityCatalog.list_ids().has("petushan_spur_under_rib"))
 
 	var combat_hero := HeroState.new(HeroCatalog.get_hero("petushan"))
 	assert(combat_hero.max_health == combat_hero.definition.max_health)

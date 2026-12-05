@@ -14,6 +14,9 @@ func _actor(id: String, team: String, agility: int) -> BattleParticipant:
 	actor.accuracy_bonus = 100
 	actor.action_slot_capacity = 3
 	actor.personal_ability_ids = ["basic_strike", "guard"]
+	actor.energy_enabled = team == "heroes"
+	actor.max_energy = 100
+	actor.resource_amounts["energy"] = actor.max_energy
 	return actor
 
 
@@ -43,7 +46,11 @@ func _initialize() -> void:
 	assert(battle.manual_available_slots() == [0, 1, 2])
 	var preview: Dictionary = battle.manual_next_enemy_step()
 	assert(preview.actor_id == "enemy" and preview.action_id == "basic_strike")
-	assert(not battle.prepare_manual_combat(prepared).success)
+	var prepared_rng: int = battle.rng.state
+	var prepared_events: Array[Dictionary] = battle.events.duplicate(true)
+	assert(not battle.prepare_manual_combat(["guard", "basic_strike", "guard"]).success)
+	assert(battle.get_hero().action_chain == prepared and battle.manual_available_slots() == [0, 1, 2])
+	assert(battle.rng.state == prepared_rng and battle.events == prepared_events)
 	assert(not battle.run_manual_tick(0, "hero").success)
 	assert(battle.flow.stage == BattleFlow.Stage.PREPARATION)
 	var first: Dictionary = battle.run_manual_tick(1, "hero")

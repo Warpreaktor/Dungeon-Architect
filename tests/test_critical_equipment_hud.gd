@@ -134,13 +134,52 @@ func _run() -> void:
 	assert(_shown(slot) == ["body"])
 	assert(loaded.repair_item_durability(body_id) > 0)
 	assert(_shown(slot).is_empty() and not slot._critical_grid.visible)
-	editor._stop_play_mode(false)
+	var crowded := await _check_full_party_layout(editor, hud, map)
 	assert(not loaded.item_durability_changed.is_connected(hud._on_durability_changed))
+	editor._stop_play_mode(false)
+	assert(not crowded.item_durability_changed.is_connected(hud._on_durability_changed))
 	editor.queue_free()
 	await process_frame
 	storage.cleanup()
 	print("Critical equipment HUD: seven slots, four heroes, layout, inventory, repair, battle and resume OK")
 	quit()
+
+
+func _check_full_party_layout(editor: Control, hud: HeroHUD, map: DungeonMap) -> GameSession:
+	var session := GameSession.start_for_party(map, ["petushan", "volcha", "burolom", "luma"])
+	assert(session != null)
+	for slot_id in ITEMS:
+		var item_id: String = ITEMS[slot_id]
+		assert(session._receive_item(item_id, session.party.size()) == session.party.size())
+		for member in session.party:
+			session.inventory_member = member
+			if session.equipment_item_id(slot_id) != item_id:
+				assert(session.transfer_inventory_item("bag", session.inventory_slot_ids().find(item_id), "equipment", slot_id), "%s: %s" % [member.definition.hero_id, slot_id])
+		session.inventory_member = null
+	hud.set_session(session)
+	for member in session.party:
+		for slot_id in ITEMS:
+			var id := session.equipment_instance_id(slot_id, member)
+			assert(session.damage_item_durability(id, session.item_instance(id).durability) > 0)
+		member.apply_overworld_status("bleeding", "Кровотечение", 2, 2, 4)
+	hud.set_session(session)
+	for dimensions in [Vector2i(1280, 800), Vector2i(1024, 600), Vector2i(800, 520)]:
+		root.size = dimensions
+		await _settle_layout()
+		assert(root.get_visible_rect().grow(1.0).encloses(hud.get_global_rect()))
+		for slot in hud._slots:
+			assert(_shown(slot).size() == ITEMS.size())
+			assert(slot._badges.get_child_count() == 1)
+		_check_layout(editor, hud)
+	for index in range(session.party.size()):
+		var member := session.party[index]
+		for slot_id in ITEMS:
+			var id := session.equipment_instance_id(slot_id, member)
+			assert(session.repair_item_durability(id) > 0)
+		assert(_shown(hud._slots[index]).is_empty())
+		for other in range(index + 1, session.party.size()):
+			assert(_shown(hud._slots[other]).size() == ITEMS.size())
+	return session
 
 
 func _shown(slot: PartyPortraitSlot) -> Array[String]:

@@ -1352,8 +1352,9 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 		var kind: String = str(event.get("type", ""))
 		var actor_id: String = str(event.get("actor_id", ""))
 		var ability_id: String = str(event.get("ability_id", ""))
+		var announces: bool = _is_enemy_action(event)
 		if kind in ["attack", "counter"]:
-			if not announced.has(actor_id) or announced[actor_id] != ability_id:
+			if announces and (not announced.has(actor_id) or announced[actor_id] != ability_id):
 				_queue_action_emblem(event)
 				announced[actor_id] = ability_id
 			_queue_single_attack(event)
@@ -1361,8 +1362,9 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 		else:
 			_playback.tween_callback(_display_phase_event.bind(event))
 			if kind in ["tick", "turn"]:
-				_playback.tween_interval(clash_tick_seconds)
-			elif kind == "action_start":
+				if kind == "tick" or announces:
+					_playback.tween_interval(clash_tick_seconds)
+			elif kind == "action_start" and announces:
 				var failed: bool = group_events.any(func(result: Dictionary) -> bool:
 					return result.get("type") == "failed" and result.get("actor_id") == actor_id and result.get("ability_id") == ability_id)
 				if not failed:
@@ -1370,11 +1372,22 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 					announced[actor_id] = ability_id
 				else:
 					_playback.tween_interval(clash_action_start_seconds)
-	if not has_attack:
+	if not has_attack and group_events.any(func(event: Dictionary) -> bool:
+		return event.get("type", "") not in ["round_started", "round_finished", "turn", "tick", "cycle_completed", "enemy_chain_changed"]):
 		_playback.tween_interval(clash_idle_seconds)
 
 
+func _is_enemy_action(event: Dictionary) -> bool:
+	if _combat == null:
+		return false
+	var actor_id: String = str(event.get("actor_id", ""))
+	var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
+	return actor != null and actor.team_id == "enemies" and actor_id not in _combat.battle_state.hero_ids()
+
+
 func _queue_action_emblem(event: Dictionary) -> void:
+	if not _is_enemy_action(event):
+		return
 	_playback.tween_callback(_show_clash_ability.bind(event))
 	_playback.tween_method(_advance_action_emblem, 0.0, 1.0, action_emblem_seconds).set_trans(Tween.TRANS_LINEAR)
 	_playback.tween_callback(_clear_action_emblem)
@@ -1485,6 +1498,8 @@ func _end_attack_impact() -> void:
 
 
 func _show_clash_ability(event: Dictionary) -> void:
+	if not _is_enemy_action(event):
+		return
 	_clear_action_emblem()
 	if not is_instance_valid(_impact_layer):
 		return

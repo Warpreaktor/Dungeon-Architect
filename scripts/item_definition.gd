@@ -40,9 +40,19 @@ enum ConsumableEffect { NONE, HEAL, ATTACK, RESIST, VISION }
 @export_range(0, 9999, 1) var effect_value: int = 0
 @export_range(0, 9999, 1) var effect_duration_phases: int = 0
 
+static var _reported_unclassified_weapons: Dictionary = {}
+
 
 func weapon_compatibility_tags() -> PackedStringArray:
-	if equipment_slot != EquipmentSlot.WEAPON or weapon_type_id.is_empty():
+	if equipment_slot != EquipmentSlot.WEAPON:
+		return PackedStringArray()
+	if weapon_type_id.strip_edges().is_empty():
+		var diagnostic_id: String = item_id if not item_id.is_empty() else resource_path
+		if diagnostic_id.is_empty():
+			diagnostic_id = "<без ID>"
+		if not _reported_unclassified_weapons.has(diagnostic_id):
+			_reported_unclassified_weapons[diagnostic_id] = true
+			push_warning("Оружие без категории: %s. Требования по признакам оружия недоступны." % diagnostic_id)
 		return PackedStringArray()
 	var tags := PackedStringArray(["two_handed" if two_handed else "one_handed",
 		"ranged" if weapon_kind == WeaponKind.RANGED else "melee"])
@@ -53,9 +63,9 @@ func weapon_compatibility_tags() -> PackedStringArray:
 
 
 func has_weapon_tags(required_tags: PackedStringArray) -> bool:
-	if equipment_slot != EquipmentSlot.WEAPON or weapon_type_id.is_empty():
-		return false
 	var tags := weapon_compatibility_tags()
+	if tags.is_empty():
+		return false
 	for tag in required_tags:
 		if not tags.has(tag):
 			return false

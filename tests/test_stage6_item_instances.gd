@@ -4,6 +4,8 @@ extends SceneTree
 func _initialize() -> void:
 	_test_identity_and_quality()
 	_test_roundtrip_and_legacy()
+	_test_legacy_weapon_map_and_arsenal()
+	_test_unclassified_weapon()
 	_test_casualty_and_ground_identity()
 	_test_selected_member_consumable()
 	_test_invalid_identity()

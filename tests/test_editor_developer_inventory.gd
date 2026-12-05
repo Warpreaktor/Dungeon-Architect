@@ -5,6 +5,7 @@ func _initialize() -> void:
 	_test_runtime_gate()
 	_test_instance_properties_and_snapshot()
 	_test_item_constraints()
+	_test_weapon_compatibility_in_loadout()
 	print("Editor developer inventory: access, item instances and snapshot OK")
 	quit()
 

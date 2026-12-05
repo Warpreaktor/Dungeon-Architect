@@ -87,8 +87,14 @@ icon = ExtResource("2_dice")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
-size_flags_horizontal = 8
+size_flags_horizontal = 4
 script = ExtResource("3_reward_panel")
+
+[node name="RewardLevelDropdown" type="OptionButton" parent="ContentMargin/Content/LootScroll/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+visible = false
 
 [node name="LootPreview" type="Label" parent="ContentMargin/Content/LootScroll/Fields"]
 unique_name_in_owner = true

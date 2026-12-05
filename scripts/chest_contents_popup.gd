@@ -7,7 +7,8 @@ signal monster_configuration_changed(entity_id: String, party: Array[String], co
 
 @onready var _title: Label = %Title
 @onready var _random_check: CheckBox = %RandomCheck
-@onready var _reward_level = %RewardLevel
+@onready var _reward_level: RewardLevelPanel = %RewardLevel
+@onready var _reward_level_dropdown: OptionButton = %RewardLevelDropdown
 @onready var _loot_preview: Label = %LootPreview
 @onready var _hidden_check: CheckBox = %HiddenCheck
 @onready var _rows: VBoxContainer = %LootRows
@@ -61,6 +62,9 @@ func _ready() -> void:
 	%KeyboardDoneButton.visible = false
 	_random_check.toggled.connect(_refresh_enabled)
 	_reward_level.item_selected.connect(func(_index: int) -> void: _refresh_preview())
+	for level in range(1, LootProfile.REWARD_LEVELS.size() + 1):
+		_reward_level_dropdown.add_item("Уровень награды %d" % level, level)
+	_reward_level_dropdown.item_selected.connect(func(_index: int) -> void: _refresh_preview())
 	_build_monster_slots()
 	_build_item_rows()
 	_hidden_hold_timer = Timer.new()
@@ -287,7 +291,11 @@ func configure(entity_id: String, contents: Array[String], gold_amount: int = 5,
 	_source = source.duplicate(true)
 	if _source.is_empty():
 		_source = {"type": "monster" if is_monster else "chest", "properties": {}}
-	_reward_level.select(DungeonMap.loot_level(_source) - 1)
+	_reward_level.visible = is_monster
+	_reward_level_dropdown.visible = not is_monster
+	var level_index := DungeonMap.loot_level(_source) - 1
+	_reward_level.select(level_index)
+	_reward_level_dropdown.select(level_index)
 	_title.text = "Настройки монстров" if is_monster else ("Содержимое сундука" if DungeonMap.chest_variant(_source) == "chest" else DungeonMap.chest_variant_name(DungeonMap.chest_variant(_source)))
 	_monster_party.visible = is_monster
 	if is_monster:
@@ -412,7 +420,7 @@ func _refresh_enabled(_pressed: bool = false) -> void:
 
 
 func reward_level() -> int:
-	return LootProfile.normalize_level(_reward_level.get_selected_id())
+	return LootProfile.normalize_level(_reward_level.get_selected_id() if _editing_monster else _reward_level_dropdown.get_selected_id())
 
 
 func _preview_source() -> Dictionary:

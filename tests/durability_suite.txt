@@ -14,3 +14,4 @@ test_inventory_atomicity.gd
 test_party_shared_inventory.gd
 test_workshop_persistence.gd
 test_game_actions.gd
+test_critical_equipment_hud.gd

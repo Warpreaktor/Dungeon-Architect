@@ -1695,9 +1695,8 @@ func _refresh_stats() -> void:
 
 
 func _update_hero_hud() -> void:
-	if not is_play_mode or game_session == null:
-		return
-	_hero_hud.set_party(game_session.party_members())
+	if _hero_hud != null:
+		_hero_hud.set_session(game_session if is_play_mode else null)
 
 
 func _on_party_status_info_requested(title: String, description: String) -> void:

@@ -6,6 +6,38 @@ signal character_requested(member: HeroState)
 
 @onready var _party_row: HBoxContainer = $PartyRow
 var _slots: Array[PartyPortraitSlot] = []
+var _session: GameSession
+
+
+func _ready() -> void:
+	minimum_size_changed.connect(reset_size)
+
+
+func set_session(session: GameSession) -> void:
+	if _session != session:
+		if _session != null:
+			_session.item_durability_changed.disconnect(_on_durability_changed)
+		_session = session
+		if _session != null:
+			_session.item_durability_changed.connect(_on_durability_changed)
+	_refresh_party()
+
+
+func _refresh_party() -> void:
+	var members: Array[HeroState] = []
+	if _session != null:
+		members = _session.party_members()
+	set_party(members)
+
+
+func _on_durability_changed(_instance_id: String) -> void:
+	_refresh_party()
+
+
+func _exit_tree() -> void:
+	if _session != null:
+		_session.item_durability_changed.disconnect(_on_durability_changed)
+		_session = null
 
 
 func set_hero(hero: HeroState) -> void:
@@ -29,7 +61,7 @@ func set_party(members: Array[HeroState]) -> void:
 		if i < count:
 			_slots[i].display_member(members[i])
 		else:
-			_slots[i].hide()
+			_slots[i].display_member(null)
 
 
 func flash_hero(member_index: int) -> void:

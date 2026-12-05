@@ -12,6 +12,17 @@ const SLOT_SPACING: int = 4
 const BADGE_SPACING: int = 2
 const HEALTH_FONT_SIZE: int = 13
 const STATUS_MAX_ICONS: int = 4
+const CRITICAL_COLUMNS: int = 4
+const CRITICAL_ICON_SIDE: float = (PORTRAIT_SIDE - (CRITICAL_COLUMNS - 1) * BADGE_SPACING) / CRITICAL_COLUMNS
+const CRITICAL_TEXTURES: Dictionary = {
+	"main_hand": preload("res://assets/hud/durability/weapon.png"),
+	"off_hand": preload("res://assets/hud/durability/shield.png"),
+	"head": preload("res://assets/hud/durability/head.png"),
+	"body": preload("res://assets/hud/durability/body.png"),
+	"gloves": preload("res://assets/hud/durability/gloves.png"),
+	"boots": preload("res://assets/hud/durability/boots.png"),
+	"belt": preload("res://assets/hud/durability/belt.png")
+}
 const HIT_IN_SECONDS: float = 0.13
 const HIT_OUT_SECONDS: float = 0.24
 const HIT_COLOR: Color = Color(1.0, 0.25, 0.25, 1.0)
@@ -37,6 +48,8 @@ const BADGE_BORDER_WIDTH: int = 1
 
 var _portrait: TextureRect
 var _badges: HBoxContainer
+var _critical_grid: GridContainer
+var _critical_icons: Dictionary = {}
 var _health: Label
 var _energy: Label
 var _health_bar: ProgressBar
@@ -96,6 +109,27 @@ func _ready() -> void:
 	_energy.add_theme_color_override("font_color", Color("#66c9e8"))
 	add_child(_energy)
 
+	_critical_grid = GridContainer.new()
+	_critical_grid.name = "CriticalEquipment"
+	_critical_grid.columns = CRITICAL_COLUMNS
+	_critical_grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_critical_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_critical_grid.add_theme_constant_override("h_separation", BADGE_SPACING)
+	_critical_grid.add_theme_constant_override("v_separation", BADGE_SPACING)
+	add_child(_critical_grid)
+	for slot_id in CRITICAL_TEXTURES:
+		var icon := TextureRect.new()
+		icon.name = slot_id
+		icon.texture = CRITICAL_TEXTURES[slot_id]
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2.ONE * CRITICAL_ICON_SIDE
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.hide()
+		_critical_grid.add_child(icon)
+		_critical_icons[slot_id] = icon
+	_critical_grid.hide()
+
 	_badges = HBoxContainer.new()
 	_badges.custom_minimum_size = Vector2(PORTRAIT_SIDE, BADGE_SIDE)
 	_badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -131,6 +165,7 @@ func _badge_style() -> StyleBoxFlat:
 func display_member(member: HeroState) -> void:
 	_member = member
 	if member == null:
+		_update_critical_equipment(null)
 		visible = false
 		return
 	visible = true
@@ -147,7 +182,21 @@ func display_member(member: HeroState) -> void:
 	_normal_tint = Color(0.55, 0.55, 0.55) if member.health <= 0 else Color.WHITE
 	if _hit_tween == null or not _hit_tween.is_running():
 		_portrait.modulate = _normal_tint
+	_update_critical_equipment(member)
 	_update_badges(member)
+
+
+func _update_critical_equipment(member: HeroState) -> void:
+	var slots: Dictionary = {}
+	if member != null:
+		for record in member.critical_equipment():
+			slots[str(record["slot_id"])] = true
+	var has_critical := false
+	for slot_id in _critical_icons:
+		var icon: TextureRect = _critical_icons[slot_id]
+		icon.visible = slots.has(slot_id)
+		has_critical = has_critical or icon.visible
+	_critical_grid.visible = has_critical
 
 
 func flash_damage() -> void:

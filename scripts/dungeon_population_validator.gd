@@ -34,6 +34,8 @@ static func validate(budget: Dictionary, parameters: DungeonPopulationParameters
 	if not encounters.is_empty():
 		DungeonPopulationPlacement.update_distances(geometry, existing, minimum, distances, cancellation)
 	var count := 0
+	var danger_remaining: float = budget.get("danger_budget", -1.0)
+	var danger_costs: Dictionary = budget.get("danger_costs", {})
 	for index in range(encounters.size()):
 		if GenerationCancellation.requested(cancellation):
 			return failure("cancelled")
@@ -58,6 +60,11 @@ static func validate(budget: Dictionary, parameters: DungeonPopulationParameters
 			party.append(member)
 		if not selector.accept_encounter(geometry.cell_info(cell)["kind"], party):
 			return failure("invalid_species_or_group", index)
+		if danger_remaining >= 0.0:
+			for member in party:
+				danger_remaining -= float(danger_costs.get(member, 0))
+			if danger_remaining < -0.000001:
+				return failure("exceeded_danger_budget", index)
 		count += party.size()
 		if count > int(budget["new_count"]):
 			return failure("exceeded_budget", index)

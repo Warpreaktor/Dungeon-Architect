@@ -1,6 +1,8 @@
 class_name DungeonPopulationParameters
 extends RefCounted
 
+const OPTIONAL_SETTINGS := ["local_quality_floor", "danger_per_cell", "group_size_weights"]
+
 var _profile_id: String
 var _settings: Dictionary
 
@@ -11,7 +13,7 @@ static func prepare(profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFIL
 		return {"ok": false, "error": "invalid_profile"}
 	var settings := profile.settings()
 	for key in overrides:
-		if not settings.has(key):
+		if not settings.has(key) and key not in OPTIONAL_SETTINGS:
 			return {"ok": false, "error": "unknown_setting"}
 		settings[key] = overrides[key]
 	var error := validate_settings(settings)
@@ -39,6 +41,22 @@ static func validate_settings(settings: Dictionary) -> String:
 			return "invalid_distance"
 	if not _integer_in_range(settings.get("max_group_size"), 1, MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS):
 		return "invalid_group_size"
+	var quality_floor: Variant = settings.get("local_quality_floor", 0.0)
+	var danger_per_cell: Variant = settings.get("danger_per_cell", -1.0)
+	if not _number(quality_floor) or quality_floor < 0.0 or quality_floor > 1.0:
+		return "invalid_quality_floor"
+	if not _number(danger_per_cell) or danger_per_cell < -1.0 or (danger_per_cell < 0.0 and danger_per_cell != -1.0):
+		return "invalid_danger_budget"
+	var group_weights: Variant = settings.get("group_size_weights", {})
+	if not group_weights is Dictionary:
+		return "invalid_group_weights"
+	var total_group_weight := 0.0
+	for size in group_weights:
+		if not size is String or not size.is_valid_int() or not _integer_in_range(int(size), 2, MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS) or str(int(size)) != size or not _number(group_weights[size]) or group_weights[size] < 0.0:
+			return "invalid_group_weights"
+		total_group_weight += float(group_weights[size])
+	if not is_finite(total_group_weight):
+		return "invalid_group_weights"
 	var capacity := DungeonMap.MAX_SIZE * DungeonMap.MAX_SIZE
 	if not _integer_in_range(settings.get("max_monsters"), -1, capacity):
 		return "invalid_monster_limit"
@@ -92,6 +110,16 @@ static func _normalize(settings: Dictionary) -> Dictionary:
 	for id in ids:
 		limits[id] = int(settings["monster_limits"][id])
 	normalized["monster_limits"] = limits
+	for key in ["local_quality_floor", "danger_per_cell"]:
+		if settings.has(key):
+			normalized[key] = float(settings[key])
+	if settings.has("group_size_weights"):
+		var group_weights := {}
+		ids = settings.group_size_weights.keys()
+		ids.sort()
+		for size in ids:
+			group_weights[size] = float(settings.group_size_weights[size])
+		normalized["group_size_weights"] = group_weights
 	return normalized
 
 

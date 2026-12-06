@@ -70,6 +70,18 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 	if float(settings["encounter_density"]) >= 0.0:
 		target_encounters = mini(target, ceili(encounter_area * float(settings["encounter_density"])))
 		new_encounters = mini(new_encounters, maxi(0, target_encounters - retained_encounters))
+	var danger_budget := -1.0
+	var danger_costs := {}
+	if float(settings.get("danger_per_cell", -1.0)) >= 0.0:
+		var ids: Array = settings.monster_weights.keys()
+		for id in counts:
+			if id not in ids:
+				ids.append(id)
+		danger_costs = DungeonRouteDifficulty.species_difficulties(ids)
+		danger_budget = area_count * float(settings.danger_per_cell)
+		for id in counts:
+			danger_budget -= float(danger_costs.get(id, 0)) * int(counts[id])
+		danger_budget = maxf(0.0, danger_budget)
 	var encounter_capacity := new_encounters + mini(new_encounters, group_slots) * (group_size - 1)
 	return {
 		"ok": true,
@@ -89,6 +101,8 @@ static func calculate(map_data: DungeonMap, parameters: DungeonPopulationParamet
 		"replaced_count": replaced_count,
 		"replace_ids": replace_ids,
 		"capacity": capacity,
+		"danger_budget": danger_budget,
+		"danger_costs": danger_costs,
 		"new_count": mini(maxi(0, target - retained_count), mini(capacity, encounter_capacity))
 	}
 

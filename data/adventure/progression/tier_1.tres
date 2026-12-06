@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AdventureProgressionTier" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_progression_tier.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/dungeon_hero_forecast_profile.gd" id="2"]
+
+[sub_resource type="Resource" id="Forecast"]
+script = ExtResource("2")
+hero_ids = Array[String](["volcha"])
+
+[resource]
+script = ExtResource("1")
+tier_id = "tier_1"
+first_raid = 1
+local_quality_floor = 0.00
+population_density_multiplier = 1.00
+danger_per_cell = 30.00
+group_probability_bonus = 0.00
+group_size_bonus = 0
+group_size_weights = Dictionary[String, float]({"2": 1.0, "3": 0.25, "4": 0.10})
+rank_weights = Dictionary[int, float]({0: 1.0, 1: 0.00})
+species_weights = Dictionary[String, float]({"skeleton": 1.50, "lobar": 0.40, "giant_crab": 0.60})
+treasure_budget_multiplier = 1.00
+trap_budget_multiplier = 1.00
+reward_depth = 0
+reward_victories = 0
+assortment_tier_id = "tier_1"
+boss_weights = Dictionary[String, float]({"rabbit_symbiont": 1.0})
+forecast = SubResource("Forecast")

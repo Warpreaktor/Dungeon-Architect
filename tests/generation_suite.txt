@@ -98,3 +98,7 @@ test_adventure_theme_zones.gd
 test_adventure_names.gd
 
 test_adventure_decoration_persistence.gd
+
+test_adventure_difficulty_profile.gd
+
+test_adventure_progression.gd

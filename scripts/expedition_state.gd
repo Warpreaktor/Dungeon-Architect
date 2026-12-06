@@ -21,6 +21,7 @@ var revision: int:
 var _offers: Array[Dictionary] = []
 var _offer_request: Dictionary = {}
 var _generation: Dictionary = {}
+var _active_progression: Dictionary = {}
 var _shop: Dictionary = {}
 var random := RandomNumberGenerator.new()
 var _selected_difficulty_id: String = ""
@@ -84,6 +85,11 @@ func _clear_selection() -> void:
 	_selected_map = {}
 	_selected_difficulty_id = ""
 	_generation.clear()
+	_active_progression.clear()
+
+
+func active_progression() -> Dictionary:
+	return _active_progression.duplicate(true)
 
 
 func next_offers_seed() -> int:
@@ -288,7 +294,7 @@ func _next_raid() -> bool:
 
 
 func to_snapshot() -> Dictionary:
-	return {
+	var result := {
 		"expedition_id": expedition_id,
 		"stage": stage,
 		"revision": revision,
@@ -304,6 +310,9 @@ func to_snapshot() -> Dictionary:
 		"selected_difficulty_id": selected_difficulty_id,
 		"history": history
 	}
+	if not _active_progression.is_empty():
+		result["active_progression"] = active_progression()
+	return result
 
 
 static func from_snapshot(raw: Variant) -> ExpeditionState:
@@ -391,6 +400,10 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 		result._generation = ExpeditionPreparation.restore(raw_generation, result.selected_map(), result.selected_difficulty_id, result.next_raid_number)
 		if result._generation.is_empty():
 			return null
+	if raw.has("active_progression"):
+		if result.stage not in [EXPLORATION, CREDIT, RESULT] or not raw.active_progression is Dictionary or not ExpeditionPreparation.valid_progression(raw.active_progression):
+			return null
+		result._active_progression = ExpeditionPreparation.normalize_progression(raw.active_progression)
 	if result._selection_locked():
 		result._retain_selected_offer()
 	return result

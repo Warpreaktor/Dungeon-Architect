@@ -2,10 +2,12 @@ class_name DungeonPopulationDistribution
 extends RefCounted
 
 var _spatial: DungeonSpatialDistribution
+var _quality_floor := 0.0
 
 
 static func analyze(map_data: DungeonMap, geometry: DungeonPopulationGeometry, settings: Dictionary, initial_keys: Dictionary, cancellation: GenerationCancellation = null) -> DungeonPopulationDistribution:
 	var result := DungeonPopulationDistribution.new()
+	result._quality_floor = float(settings.get("local_quality_floor", 0.0))
 	var profile := DungeonDistributionCatalog.definition(settings["distribution_id"])
 	if profile == null or GenerationCancellation.requested(cancellation):
 		return result
@@ -65,7 +67,10 @@ func quantity_share_at(cell: Vector2i) -> float:
 
 
 func quality_at(cell: Vector2i) -> float:
-	return _spatial.quality_ceiling_at(cell) if is_complete() else -1.0
+	if not is_complete():
+		return -1.0
+	var quality := _spatial.quality_ceiling_at(cell)
+	return lerpf(_quality_floor, 1.0, quality) if quality >= 0.0 else -1.0
 
 
 func group_limit_at(cell: Vector2i, max_size: int) -> int:

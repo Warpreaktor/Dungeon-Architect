@@ -13,6 +13,7 @@ const MAX_OFFER_COUNT := 32
 @export var size_profile: AdventureSizeProfile
 @export var offer_profile: AdventureOfferProfile
 @export var difficulty_settings: AdventureDifficultySettings
+@export var progression_profile: AdventureProgressionProfile
 @export var shop_profile: AdventureShopProfile
 @export var save_profile: PlaythroughSaveProfile
 
@@ -63,6 +64,8 @@ func validation_error() -> String:
 		return "invalid_offer_profile"
 	if difficulty_settings == null or not difficulty_settings.is_valid():
 		return "invalid_difficulty_settings"
+	if progression_profile == null or not progression_profile.is_valid():
+		return "invalid_progression_profile"
 	if shop_profile == null:
 		return "missing_shop_profile"
 	if save_profile == null or not save_profile.is_valid():

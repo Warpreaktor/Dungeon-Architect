@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AdventureProgressionTier" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_progression_tier.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/dungeon_hero_forecast_profile.gd" id="2"]
+
+[sub_resource type="Resource" id="Forecast"]
+script = ExtResource("2")
+hero_ids = Array[String](["volcha", "petushan", "burolom"])
+starting_rewards = Array[Dictionary]([{"item_id": "armor_militia_brigandine", "quantity": 3}, {"item_id": "helmet_infantry_sallet", "quantity": 3}])
+
+[resource]
+script = ExtResource("1")
+tier_id = "tier_6"
+first_raid = 41
+local_quality_floor = 0.40
+population_density_multiplier = 1.60
+danger_per_cell = 80.00
+group_probability_bonus = 0.45
+group_size_bonus = 2
+group_size_weights = Dictionary[String, float]({"2": 1.0, "3": 1.25, "4": 0.85})
+rank_weights = Dictionary[int, float]({0: 1.0, 1: 0.60})
+species_weights = Dictionary[String, float]({"skeleton": 0.75, "lobar": 1.30, "giant_crab": 1.20})
+treasure_budget_multiplier = 1.75
+trap_budget_multiplier = 1.50
+reward_depth = 5
+reward_victories = 40
+assortment_tier_id = "tier_6"
+boss_weights = Dictionary[String, float]({"rabbit_symbiont": 1.0, "kadavr": 1.25})
+forecast = SubResource("Forecast")

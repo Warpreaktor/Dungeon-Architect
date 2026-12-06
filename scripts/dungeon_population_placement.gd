@@ -15,6 +15,8 @@ static func place(budget: Dictionary, parameters: DungeonPopulationParameters, s
 	rng.seed = seed_value
 	var selector := DungeonPopulationSpeciesSelector.create(parameters, rng.randi(), budget["retained_by_type"])
 	var remaining: int = budget["new_count"]
+	var danger_remaining: float = budget.get("danger_budget", -1.0)
+	var danger_costs: Dictionary = budget.get("danger_costs", {})
 	var encounters: Array[Dictionary] = []
 	var occupied := {}
 	var existing := geometry.monster_cells()
@@ -41,12 +43,15 @@ static func place(budget: Dictionary, parameters: DungeonPopulationParameters, s
 		var group_limit := mini(remaining, distribution.group_limit_at(cell, int(settings["max_group_size"])))
 		var requested := 1
 		if supports_group_at(geometry, cell) and group_limit > 1 and rng.randf() < float(settings["group_probability"]) * quality:
-			requested = rng.randi_range(2, group_limit)
-		var party := selector.draw_encounter(kind, requested, quality)
+			requested = draw_group_size(rng, group_limit, settings.get("group_size_weights", {}))
+		var party := selector.draw_encounter(kind, requested, quality, danger_remaining, danger_costs)
 		if party.is_empty():
 			continue
 		encounters.append({"cell": cell, "party": party})
 		remaining -= party.size()
+		if danger_remaining >= 0.0:
+			for id in party:
+				danger_remaining -= float(danger_costs.get(id, 0))
 		occupied[cell] = true
 		update_distances(geometry, [cell], minimum_distance, distances, cancellation)
 	if GenerationCancellation.requested(cancellation):
@@ -57,6 +62,22 @@ static func place(budget: Dictionary, parameters: DungeonPopulationParameters, s
 		"planned_count": budget["new_count"],
 		"placed_count": int(budget["new_count"]) - remaining
 	}
+
+
+static func draw_group_size(rng: RandomNumberGenerator, limit: int, weights: Dictionary) -> int:
+	if weights.is_empty():
+		return rng.randi_range(2, limit)
+	var total := 0.0
+	for size in range(2, limit + 1):
+		total += float(weights.get(str(size), 0.0))
+	if total <= 0.0:
+		return 1
+	var roll := rng.randf() * total
+	for size in range(2, limit + 1):
+		roll -= float(weights.get(str(size), 0.0))
+		if roll < 0.0:
+			return size
+	return 1
 
 
 static func can_place(geometry: DungeonPopulationGeometry, cell: Vector2i, occupied: Dictionary, distances: Dictionary) -> bool:

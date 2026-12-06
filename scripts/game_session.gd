@@ -122,6 +122,7 @@ var _monster_profiles_by_floor: Dictionary = {}
 var _monster_entities_by_floor: Dictionary = {}
 var _population_instances_by_floor: Dictionary = {}
 var _population_run_seed: int = 0
+var _generation_forecast_profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE
 var _reward_instances_by_floor: Dictionary = {}
 var _trap_layouts_by_floor: Dictionary = {}
 var _generation_reports_by_floor: Dictionary = {}
@@ -1928,11 +1929,13 @@ static func _empty_population(floor_map: DungeonMap) -> Dictionary:
 	return {"initialized": true, "instances": {}, "health": {}, "defeated_cells": {}, "cells": {}, "reserved_ids": reserved_ids, "next_serial": 0}
 
 
-func _prepare_floor_content(destination: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation, depth: int, visited: bool, seed_override: Variant = null, report: Dictionary = {}) -> Dictionary:
+func _prepare_floor_content(destination: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation, depth: int, visited: bool, seed_override: Variant = null, report: Dictionary = {}, boss_id: String = "") -> Dictionary:
 	var population: Dictionary = _population_instances_by_floor.get(destination.map_id, {})
 	if population.is_empty():
 		population = _prepare_floor_population(destination, arrival, cancellation, seed_override, report) if not visited else _empty_population(destination)
 	if population.is_empty() or GenerationCancellation.requested(cancellation):
+		return {}
+	if not boss_id.is_empty() and not AdventureBossEncounter.add(population, destination, boss_id, _floor_generation_seed(_population_run_seed, destination.map_id, "boss")):
 		return {}
 	var rewards: Dictionary = _reward_instances_by_floor.get(destination.map_id, {})
 	if rewards.is_empty():
@@ -2013,7 +2016,7 @@ func _prepare_floor_rewards(floor_map: DungeonMap, arrival: Vector2i, population
 	var population_configuration := floor_map.random_population_configuration()
 	var difficulty_id: String = population_configuration.parameters.to_dict().profile_id if population_configuration.parameters != null else DungeonPopulationCatalog.DEFAULT_PROFILE_ID
 	var floor_depth := _generation_depth(floor_map, depth)
-	var result := DungeonRewardService.generate(snapshot, configuration.parameters, seed_value, false, difficulty_id, configuration.distribution_id, self, DungeonHeroForecast.PROFILE, [arrival], [], cancellation, {"floor_depth": floor_depth, "victories": loot_victories}, configuration.source_ids)
+	var result := DungeonRewardService.generate(snapshot, configuration.parameters, seed_value, false, difficulty_id, configuration.distribution_id, self, _generation_forecast_profile, [arrival], [], cancellation, {"floor_depth": floor_depth, "victories": loot_victories}, configuration.source_ids)
 	if GenerationCancellation.requested(cancellation):
 		return {}
 	state["seed"] = str(seed_value)
@@ -3402,6 +3405,8 @@ func _finish_cell_arrival(target: Vector2i, opened_door_id: String, accepted: Ar
 		}
 		is_completed = true
 	elif not stairs.is_empty():
+		if not _adventure_boss_defeated():
+			return false
 		_claim_exit_reward(stairs)
 		is_completed = true
 	else:
@@ -3593,10 +3598,16 @@ func _advance_movement_effects() -> void:
 
 
 func loot_depth() -> int:
+	if expedition != null and not expedition._active_progression.is_empty():
+		return int(expedition._active_progression.reward_depth)
 	var configured: Variant = map_data.metadata.get("loot_depth", null) if map_data != null else null
 	if typeof(configured) in [TYPE_INT, TYPE_FLOAT]:
 		return maxi(int(configured), 0)
 	return _stairs_history.size()
+
+
+func _loot_progress_victories() -> int:
+	return int(expedition._active_progression.reward_victories) if expedition != null and not expedition._active_progression.is_empty() else loot_victories
 
 
 func reward_progression_at(cell: Vector2i) -> Dictionary:
@@ -3613,14 +3624,14 @@ func _resolve_source_rewards(source: Dictionary) -> Array[Dictionary]:
 		return []
 	var context := reward_progression_at(Vector2i(int(source.get("x", -1)), int(source.get("y", -1)))) if payload.random_mode else {}
 	var weight_filter := DungeonRewardProgression.eligible_weights.bind(float(context["quality_ceiling"])) if not context.is_empty() else Callable()
-	var rewards := payload.roll(trap_random, loot_victories, loot_depth(), context, weight_filter)
+	var rewards := payload.roll(trap_random, _loot_progress_victories(), loot_depth(), context, weight_filter)
 	for index in range(rewards.size()):
 		rewards[index] = _materialize_reward(rewards[index], trap_random)
 	return rewards
 
 
 func _materialize_reward(reward: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
-	return DungeonRewardPayload.materialize(reward, rng, ItemCatalog.LOOT_TABLE.stage_for_victories(loot_victories), _allocate_item_instance)
+	return DungeonRewardPayload.materialize(reward, rng, ItemCatalog.LOOT_TABLE.stage_for_victories(_loot_progress_victories()), _allocate_item_instance)
 
 
 func _open_chest(chest: Dictionary) -> void:
@@ -3955,6 +3966,15 @@ func _claim_exit_reward(stairs: Dictionary) -> void:
 		_message_events.append({"text": "Награда за прохождение подземелья", "activation": "exit_reward", "loot": rewards})
 
 
+func _adventure_boss_defeated() -> bool:
+	if expedition == null or expedition._active_progression.is_empty() or str(expedition._active_progression.boss_id).is_empty():
+		return true
+	if map_data == null:
+		return false
+	var id := AdventureBossEncounter.entity_id(_floor_generation_seed(_population_run_seed, map_data.map_id, "boss"))
+	return _population_instances_by_floor.get(map_data.map_id, {}).get("instances", {}).has(id) and removed_entities.has(id)
+
+
 func _valid_adventure_context() -> bool:
 	if expedition == null or not campaign_id.is_empty() or not ExpeditionState.valid_stage(expedition.stage):
 		return false
@@ -3971,6 +3991,11 @@ func _valid_adventure_context() -> bool:
 		return false
 	if map_data == null:
 		return expedition.stage not in [ExpeditionState.EXPLORATION, ExpeditionState.CREDIT, ExpeditionState.RESULT] and _floor_states.is_empty() and _stairs_history.is_empty() and not is_completed
+	if not expedition._active_progression.is_empty():
+		var population: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
+		var boss_seed := _floor_generation_seed(_population_run_seed, map_data.map_id, "boss")
+		if not AdventureBossEncounter.matches(population, map_data, expedition._active_progression.boss_id, boss_seed) or (is_completed and not _adventure_boss_defeated()):
+			return false
 	if expedition.stage == ExpeditionState.CREDIT and (not is_completed or current_exit().is_empty() or not next_map_id().is_empty()):
 		return false
 	return expedition.stage in [ExpeditionState.EXPLORATION, ExpeditionState.CREDIT, ExpeditionState.RESULT] and map_data.map_id == expedition.selected_map_id and _floor_states.is_empty() and _stairs_history.is_empty()

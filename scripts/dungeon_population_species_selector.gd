@@ -40,17 +40,23 @@ func available_weights(cell_kind: String) -> Dictionary:
 	return _eligible_weights(cell_kind, [])
 
 
-func draw_encounter(cell_kind: String, requested_size: int = 1, quality: float = 1.0) -> Array[String]:
+func draw_encounter(cell_kind: String, requested_size: int = 1, quality: float = 1.0, danger_budget: float = -1.0, danger_costs: Dictionary = {}) -> Array[String]:
 	var party: Array[String] = []
 	if requested_size <= 0:
 		return party
 	var size := mini(requested_size, _max_group_size) if cell_kind == DungeonPopulationGeometry.ROOM else 1
 	for index in range(size):
 		var weights := _eligible_weights(cell_kind, party)
+		if danger_budget >= 0.0:
+			for id in weights.keys():
+				if float(danger_costs.get(id, 0)) > danger_budget:
+					weights.erase(id)
 		if weights.is_empty():
 			break
 		var monster_id := _draw(_quality_weights(weights, quality))
 		party.append(monster_id)
+		if danger_budget >= 0.0:
+			danger_budget -= float(danger_costs.get(monster_id, 0))
 		if not DungeonPopulationCatalog.supports_group(_definitions[monster_id]):
 			break
 	_record(party)

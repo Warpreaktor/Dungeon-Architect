@@ -12,7 +12,7 @@ static func for_entity(entity: Dictionary, map: DungeonMap) -> MonsterGroupMovem
 	for monster_id in DungeonMap.monster_party_ids(entity):
 		definitions.append(MonsterCatalog.get_monster(monster_id))
 	var result := for_definitions(definitions, map)
-	if DungeonMap.is_entity_hidden(entity):
+	if DungeonMap.is_entity_hidden(entity) or AdventureBossEncounter.is_guard(entity, map):
 		result.radius = 0
 	return result
 

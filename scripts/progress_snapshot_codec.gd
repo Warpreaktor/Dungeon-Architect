@@ -353,7 +353,7 @@ static func _decode_population(raw: Variant, map_ref: DungeonMap, removed: Dicti
 		if not _valid_cell([entity.get("x"), entity.get("y")], map_ref):
 			return {}
 		var cell := Vector2i(int(entity["x"]), int(entity["y"]))
-		if occupied.has(cell) or not map_ref.can_place_population_monster_at(cell):
+		if occupied.has(cell) or (not map_ref.can_place_population_monster_at(cell) and not AdventureBossEncounter.is_guard(entity, map_ref)):
 			return {}
 		var properties: Dictionary = entity["properties"]
 		if MonsterPopulationOrigin.of(entity) != MonsterPopulationOrigin.SESSION or not properties.get("monster_id") is String or not properties.get("monster_ids", []) is Array:

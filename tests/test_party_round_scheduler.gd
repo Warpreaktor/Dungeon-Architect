@@ -80,6 +80,17 @@ func _initialize() -> void:
 	assert(bool(last_dead_turn["round_finished"]))
 	assert(_turn(dead)["actor_id"] == "hero")
 
+	var delayed: BattleState = _setup()
+	delayed.get_participant("enemy_support").health = 0
+	delayed.get_participant("enemy").health = 1
+	delayed.get_participant("hero").energy_delayed_attacks["enemy"] = {"turns": 1, "damage": 1000, "ability_id": "luma_star_birth"}
+	assert(delayed.start_round_combat().success)
+	assert(delayed.prepare_next_round().is_empty())
+	assert(delayed.is_victory and not delayed.round_combat_active)
+	assert(delayed.round_turn_count == 0)
+	var final_events := delayed.events.size()
+	assert(delayed.prepare_next_round().is_empty() and delayed.events.size() == final_events)
+
 	var first: BattleState = _setup()
 	var second: BattleState = _setup()
 	assert(bool(first.start_round_combat().get("success", false)))

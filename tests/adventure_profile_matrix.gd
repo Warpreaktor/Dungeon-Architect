@@ -12,8 +12,8 @@ func _map(size: Vector2i, architecture: String, seed_value: int) -> DungeonMap:
 	return dungeon
 
 
-func _session(profile: AdventureProfile, difficulty_id: String, raid: int, full: bool) -> GameSession:
-	var session := GameSession.create_adventure(profile, 9007199254740993, difficulty_id)
+func _session(profile: AdventureProfile, difficulty_id: String, raid: int, full: bool, seed_value: int = 9007199254740993) -> GameSession:
+	var session := GameSession.create_adventure(profile, seed_value, difficulty_id)
 	assert(session != null)
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	if full:
@@ -51,7 +51,9 @@ func _inspect(content: Dictionary, job: Dictionary, map_ref: DungeonMap) -> Dict
 	var population: Dictionary = content.population
 	var boss_seed := GameSession._floor_generation_seed(int(job.seed), map_ref.map_id, "boss")
 	assert(AdventureBossEncounter.matches(population, map_ref, job.progression.boss_id, boss_seed))
-	var stats := {"monsters": 0, "encounters": 0, "danger": 0.0, "early": 0.0, "reward_value": 0.0, "reward_sources": 0, "traps": 0, "bosses": 0}
+	var stats := {"monsters": 0, "encounters": 0, "danger": 0.0, "early": 0.0, "reward_value": 0.0, "reward_sources": 0, "traps": 0, "bosses": 0, "area": geometry.area_cells().size(), "early_cells": 0, "late": 0.0, "mandatory_danger": 0.0, "species": {}, "group_sizes": {}}
+	for cell in geometry.area_cells():
+		stats.early_cells += int(geometry.depth_at(cell) <= 0.5)
 	var occupied := {}
 	for entity: Dictionary in population.instances.values():
 		var cell := Vector2i(int(entity.x), int(entity.y))
@@ -62,16 +64,24 @@ func _inspect(content: Dictionary, job: Dictionary, map_ref: DungeonMap) -> Dict
 			assert(MonsterGroupMovement.for_entity(entity, map_ref).radius == 0)
 			continue
 		assert(geometry.is_candidate(cell) and distribution.quality_at(cell) >= float(settings.local_quality_floor) - 0.00001)
+		assert(not geometry.cell_info(cell).entrance_protected)
 		var party := DungeonMap.monster_party_ids(entity)
 		assert(party.size() <= distribution.group_limit_at(cell, settings.max_group_size))
 		stats.encounters += 1
 		stats.monsters += party.size()
+		var group_key := str(party.size())
+		stats.group_sizes[group_key] = int(stats.group_sizes.get(group_key, 0)) + 1
 		for id in party:
 			assert(not AdventureBossEncounter.is_boss_id(id) and float(settings.monster_weights.get(id, 0.0)) > 0.0)
 			var cost := float(budget.danger_costs[id])
 			stats.danger += cost
+			stats.species[id] = int(stats.species.get(id, 0)) + 1
+			if geometry.cell_info(cell).get("mandatory_route", false):
+				stats.mandatory_danger += cost
 			if geometry.depth_at(cell) <= 0.5:
 				stats.early += cost
+			else:
+				stats.late += cost
 	assert(stats.monsters <= budget.new_count and stats.encounters <= budget.new_encounters)
 	assert(stats.danger <= budget.danger_budget + 0.00001)
 	for entity: Dictionary in content.rewards.instances.values():
@@ -88,9 +98,25 @@ func _inspect(content: Dictionary, job: Dictionary, map_ref: DungeonMap) -> Dict
 	return stats
 
 
-func _case(profile: AdventureProfile, difficulty: AdventureDifficultyProfile, tier: AdventureProgressionTier, raid: int, map_ref: DungeonMap) -> Dictionary:
-	var solo := _session(profile, difficulty.difficulty_id, raid, false)
-	var full := _session(profile, difficulty.difficulty_id, raid, true)
+func _compute_population(job: Dictionary, map_ref: DungeonMap) -> Dictionary:
+	var context := GameSession.new(PlaythroughCategory.ADVENTURE)
+	assert(context.restore_party_state(job.party))
+	context._population_run_seed = int(job.seed)
+	var destination := map_ref.copy_for_population().copy_for_play()
+	destination.metadata.merge(job.difficulty_configuration.duplicate(true), true)
+	var population := context._prepare_floor_population(destination, destination.find_entity_position("player_spawn"), null)
+	assert(not population.is_empty())
+	var boss_id: String = job.progression.boss_id
+	if not boss_id.is_empty():
+		assert(AdventureBossEncounter.add(population, destination, boss_id, GameSession._floor_generation_seed(int(job.seed), map_ref.map_id, "boss")))
+	var content := ExpeditionPreparation._encode_layers({"population": population, "rewards": GameSession._empty_generated_rewards(), "traps": DungeonTrapSessionLayout.empty()})
+	assert(DungeonFloorContentService.validate(map_ref, content, job.difficulty_configuration).ok)
+	return {"content": content}
+
+
+func _case(profile: AdventureProfile, difficulty: AdventureDifficultyProfile, tier: AdventureProgressionTier, raid: int, map_ref: DungeonMap, seed_value: int = 9007199254740993, population_only: bool = false) -> Dictionary:
+	var solo := _session(profile, difficulty.difficulty_id, raid, false, seed_value)
+	var full := _session(profile, difficulty.difficulty_id, raid, true, seed_value)
 	var source := map_ref.to_dict()
 	var solo_before := solo.party_state_snapshot()
 	var full_before := full.party_state_snapshot()
@@ -103,13 +129,20 @@ func _case(profile: AdventureProfile, difficulty: AdventureDifficultyProfile, ti
 	assert(first.party == second.party and first.difficulty_configuration == second.difficulty_configuration, label)
 	assert(AdventureDifficultyProfile.restore_configuration(_roundtrip(tier.configuration(difficulty))) == first.difficulty_configuration, label)
 	assert(first.progression.boss_id.is_empty() == (raid % profile.progression_profile.boss_interval != 0), label)
-	var original := _compute(first)
-	var repeated := _compute(_roundtrip(second))
+	var original := _compute_population(first, map_ref) if population_only else _compute(first)
+	var repeated := _compute_population(_roundtrip(second), map_ref) if population_only else _compute(_roundtrip(second))
 	assert(not original.is_empty() and not repeated.is_empty(), label)
-	assert(original.content == repeated.content, label)
-	assert(not ExpeditionPreparation.decode_content(_roundtrip(original.content), map_ref, int(first.seed), first.progression).is_empty(), label)
+	assert(ExpeditionPreparation._signature(original.content) == ExpeditionPreparation._signature(repeated.content), label)
+	if not population_only:
+		assert(not ExpeditionPreparation.decode_job_content(first, _roundtrip(original.content), map_ref).is_empty(), label)
+	assert(int(original.content.get("attempt", 0)) < DungeonFloorContentService.MAX_ATTEMPTS, label)
 	assert(map_ref.to_dict() == source and solo.party_state_snapshot() == solo_before and full.party_state_snapshot() == full_before, label)
 	var stats := _inspect(original.content, first, map_ref)
+	if population_only:
+		for field in ["reward_value", "reward_sources", "traps"]:
+			stats.erase(field)
+	stats["attempts"] = int(original.content.get("attempt", 0)) + 1
+	stats["content_hash"] = ExpeditionPreparation._signature(original.content)
 	print(label, ": ", stats)
 	return stats
 

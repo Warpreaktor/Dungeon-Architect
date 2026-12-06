@@ -238,6 +238,10 @@ func prepare_next_round() -> String:
 		var actor: BattleParticipant = get_participant(actor_id)
 		events.append_array(EnergyAbilityResolver.at_turn_start(create_context(), actor))
 		update_outcome()
+		if is_victory or is_defeat:
+			_prepared_turn_actor = ""
+			round_combat_active = false
+			return ""
 		if actor.is_alive():
 			return actor_id
 		round_cursor = round_order.find(actor_id) + 1

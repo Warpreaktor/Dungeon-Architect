@@ -1,6 +1,8 @@
 class_name DungeonFloorContentService
 extends RefCounted
 
+const MAX_ATTEMPTS := 32
+
 
 static func attempt_seed(seed_value: int, map_id: String, attempt: int) -> int:
 	if attempt == 0:
@@ -14,8 +16,9 @@ static func generate(map_ref: DungeonMap, seed_value: int, build_attempt: Callab
 		if not GenerationCancellation.requested(cancellation):
 			push_warning("Floor content input %s: %s" % [map_ref.map_id if map_ref != null else "", baseline.error])
 		return {}
-	var attempt := 0
-	while not GenerationCancellation.requested(cancellation):
+	for attempt in range(MAX_ATTEMPTS):
+		if GenerationCancellation.requested(cancellation):
+			return {}
 		var result: Dictionary = build_attempt.call(attempt_seed(seed_value, map_ref.map_id, attempt), attempt)
 		if GenerationCancellation.requested(cancellation):
 			return {}
@@ -23,7 +26,6 @@ static func generate(map_ref: DungeonMap, seed_value: int, build_attempt: Callab
 			return result.content
 		if attempt == 0 or ((attempt + 1) & attempt) == 0:
 			push_warning("Floor content %s, attempt %d: %s" % [map_ref.map_id, attempt + 1, result.get("error", "invalid_content")])
-		attempt += 1
 	return {}
 
 

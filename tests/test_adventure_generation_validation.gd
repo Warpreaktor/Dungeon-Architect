@@ -127,6 +127,14 @@ func _test_retry() -> void:
 			cancel.cancel()
 		return {"ok": false, "error": "forced_validation_failure"}, cancel)
 	assert(cancelled.is_empty() and failed == [0, 1, 2, 3, 4, 5])
+	var exhausted: Array[int] = []
+	var exhausted_result := DungeonFloorContentService.generate(map_ref, int(job.seed), func(seed_value: int, attempt: int) -> Dictionary:
+		assert(seed_value == DungeonFloorContentService.attempt_seed(int(job.seed), map_ref.map_id, attempt))
+		exhausted.append(attempt)
+		return {"ok": false, "error": "forced_validation_failure"})
+	assert(exhausted_result.is_empty() and exhausted.size() == DungeonFloorContentService.MAX_ATTEMPTS)
+	assert(exhausted.front() == 0 and exhausted.back() == DungeonFloorContentService.MAX_ATTEMPTS - 1)
+	assert(ExpeditionPreparation._signature(session.progress_snapshot()) == before)
 	var published := {"job_id": job.id, "expedition_id": job.expedition_id, "raid_number": job.raid_number,
 		"map_id": job.map_id, "input_signature": job.input_hash, "content": raw}
 	assert(session.adventure_publish_generation(session.expedition.revision, published))

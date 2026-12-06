@@ -29,9 +29,11 @@ def discover(root: Path, pattern: str) -> list[Path]:
                   if pattern.lower() in path.name.lower())
 
 
-def run_test(godot: str, root: Path, path: Path, timeout: float) -> tuple[str, float, str]:
+def run_test(godot: str, root: Path, path: Path, timeout: float, user_args: list[str] | None = None) -> tuple[str, float, str]:
     relative = path.relative_to(root).as_posix()
     command = [godot, "--headless", "--audio-driver", "Dummy", "--path", str(root), "--script", f"res://{relative}"]
+    if user_args:
+        command.extend(["--", *user_args])
     start = time.monotonic()
     try:
         with tempfile.TemporaryDirectory(prefix="da-test-") as directory:
@@ -58,8 +60,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN", "godot"),
                         help="Godot executable (or GODOT_BIN environment variable)")
     parser.add_argument("--timeout", type=float, default=None,
-                        help="Timeout per test in seconds (default: 60, atomic recovery: 180, background generation: 600)")
+                        help="Timeout per test in seconds (default: 60, atomic recovery and expedition cycles: 180, background generation: 600, generation matrix: 1800)")
     parser.add_argument("--filter", default="", help="Part of test filename")
+    parser.add_argument("--population-only", action="store_true", help="Run only geometry and monster layers in adventure generation matrix tests")
+    parser.add_argument("--verbose", action="store_true", help="Show successful test output")
     parser.add_argument("--list", action="store_true", help="List selected tests without running them")
     parser.add_argument("--suite", choices=("all", "group", "durability", "generation", "saves", "economy", "background_generation"), default="all",
                         help="Select all tests or a regression suite")
@@ -103,11 +107,14 @@ def main(argv: list[str] | None = None) -> int:
             default_timeout = (600.0 if path.name.startswith("test_adventure_background_") else
                                180.0 if path.name == "test_progress_atomic_recovery.gd" else 60.0)
             timeout = args.timeout if args.timeout is not None else default_timeout
-            status, duration, output = run_test(godot, root, path, timeout)
+            user_args = ["--population-only"] if args.population_only and path.name.startswith("test_adventure_generation_matrix_") else []
+            status, duration, output = run_test(godot, root, path, timeout, user_args)
             name = path.relative_to(root).as_posix()
             results.append((name, status, duration, output))
             print(f"[{status:7}] {name} ({duration:.2f}s)", flush=True)
-            if status != "PASS":
+            if args.verbose and status == "PASS":
+                print(output.rstrip(), flush=True)
+            elif status != "PASS":
                 for line in output.rstrip().splitlines()[-25:]:
                     print(f"    {line}", flush=True)
     passed = sum(status == "PASS" for _, status, _, _ in results)

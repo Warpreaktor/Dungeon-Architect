@@ -29,6 +29,7 @@ func _test_geometry() -> void:
 	var stone := _profile(["stone_dungeon"])
 	var ruined := _profile(["ruined_dungeon"])
 	var count := 0
+	var changed_names := 0
 	for size in [Vector2i(8, 8), Vector2i(9, 8), Vector2i(32, 24), Vector2i(64, 64)]:
 		for seed_value in [0, 73, 901]:
 			var request := _request(seed_value, size)
@@ -45,14 +46,18 @@ func _test_geometry() -> void:
 				var bv: Dictionary = second.variants[index]
 				var am: DungeonMap = a.maps[index]
 				var bm: DungeonMap = b.maps[index]
-				assert(av.generation == bv.generation and av.name == bv.name)
+				assert(av.generation == bv.generation)
+				assert(am.display_name == av.name and bm.display_name == bv.name)
+				if av.name != bv.name:
+					changed_names += 1
 				assert(am.terrain == bm.terrain and am.entities == bm.entities)
 				assert(am.terrain_styles() != bm.terrain_styles())
 				assert(DungeonGenerationValidator.validate_skeleton(am).ok and DungeonGenerationValidator.validate_skeleton(bm).ok)
 				_assert_materials(av, am)
 				_assert_materials(bv, bm)
 				count += 1
-	print("Theme topology comparisons: ", count)
+	assert(changed_names > 0)
+	print("Theme topology comparisons: ", count, "; changed names: ", changed_names)
 
 
 func _test_selection() -> void:

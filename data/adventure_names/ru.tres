@@ -1,0 +1,101 @@
+[gd_resource type="Resource" script_class="AdventureNameLexicon" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_name_lexicon.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+locale = "ru"
+places = Array[Dictionary]([
+{"id": "catacombs", "text": "катакомбы", "agreement": "pl", "tags": ["burial"], "architecture_ids": ["catacombs"]},
+{"id": "crypt", "text": "крипта", "agreement": "f", "tags": ["burial"], "architecture_ids": ["catacombs"]},
+{"id": "tomb", "text": "склеп", "agreement": "m", "tags": ["burial"], "architecture_ids": ["catacombs"]},
+{"id": "halls", "text": "чертоги", "agreement": "pl", "tags": ["ancient"], "architecture_ids": ["catacombs", "interweaving"]},
+{"id": "ruins", "text": "руины", "agreement": "pl", "tags": ["ruined"]},
+{"id": "dungeon", "text": "подземелье", "agreement": "n"},
+{"id": "chambers", "text": "залы", "agreement": "pl", "tags": ["stone"], "architecture_ids": ["catacombs", "interweaving"]},
+{"id": "shelter", "text": "убежище", "agreement": "n", "tags": ["abandoned"]},
+{"id": "labyrinth", "text": "лабиринт", "agreement": "m", "tags": ["interweaving"]},
+{"id": "passages", "text": "переходы", "agreement": "pl", "tags": ["passage", "interweaving"]},
+{"id": "galleries", "text": "галереи", "agreement": "pl", "tags": ["paved", "passage"], "architecture_ids": ["catacombs", "interweaving"]},
+{"id": "vault", "text": "хранилище", "agreement": "n", "tags": ["paved"], "architecture_ids": ["catacombs", "interweaving"]},
+{"id": "burrows", "text": "норы", "agreement": "pl", "tags": ["burrows"], "architecture_ids": ["burrows"]},
+{"id": "tunnels", "text": "тоннели", "agreement": "pl", "tags": ["burrows"]},
+{"id": "lair", "text": "логово", "agreement": "n", "tags": ["burrows"], "architecture_ids": ["burrows"]},
+{"id": "caves", "text": "пещеры", "agreement": "pl", "tags": ["burrows"], "architecture_ids": ["burrows"]},
+{"id": "depths", "text": "глубины", "agreement": "pl"},
+{"id": "corridors", "text": "коридоры", "agreement": "pl", "tags": ["interweaving", "passage"]},
+{"id": "crossroads", "text": "перекрёстки", "agreement": "pl", "tags": ["interweaving"], "architecture_ids": ["interweaving"]},
+{"id": "sanctuary", "text": "святилище", "agreement": "n", "tags": ["ancient", "burial"], "architecture_ids": ["catacombs", "interweaving"]},
+{"id": "grotto", "text": "грот", "agreement": "m", "tags": ["burrows", "stone"], "architecture_ids": ["burrows"]},
+{"id": "hideout", "text": "укрытие", "agreement": "n"}
+])
+adjectives = Array[Dictionary]([
+{"id": "adj_ancient", "forms": {"m": "древний", "f": "древняя", "n": "древнее", "pl": "древние"}, "tags": ["ancient"]},
+{"id": "adj_ruined", "forms": {"m": "разрушенный", "f": "разрушенная", "n": "разрушенное", "pl": "разрушенные"}, "tags": ["ruined"]},
+{"id": "adj_abandoned", "forms": {"m": "заброшенный", "f": "заброшенная", "n": "заброшенное", "pl": "заброшенные"}, "tags": ["abandoned"]},
+{"id": "adj_forgotten", "forms": {"m": "забытый", "f": "забытая", "n": "забытое", "pl": "забытые"}, "tags": ["ancient", "abandoned"]},
+{"id": "adj_dark", "forms": {"m": "мрачный", "f": "мрачная", "n": "мрачное", "pl": "мрачные"}},
+{"id": "adj_silent", "forms": {"m": "безмолвный", "f": "безмолвная", "n": "безмолвное", "pl": "безмолвные"}, "tags": ["burial"]},
+{"id": "adj_hidden", "forms": {"m": "потаённый", "f": "потаённая", "n": "потаённое", "pl": "потаённые"}},
+{"id": "adj_lower", "forms": {"m": "нижний", "f": "нижняя", "n": "нижнее", "pl": "нижние"}},
+{"id": "adj_stone", "forms": {"m": "каменный", "f": "каменная", "n": "каменное", "pl": "каменные"}, "tags": ["stone"]},
+{"id": "adj_dusty", "forms": {"m": "пыльный", "f": "пыльная", "n": "пыльное", "pl": "пыльные"}, "tags": ["abandoned"]},
+{"id": "adj_cracked", "forms": {"m": "расколотый", "f": "расколотая", "n": "расколотое", "pl": "расколотые"}, "tags": ["ruined"]},
+{"id": "adj_winding", "forms": {"m": "извилистый", "f": "извилистая", "n": "извилистое", "pl": "извилистые"}, "tags": ["burrows", "interweaving"]},
+{"id": "adj_tangled", "forms": {"m": "запутанный", "f": "запутанная", "n": "запутанное", "pl": "запутанные"}, "tags": ["interweaving"]},
+{"id": "adj_deep", "forms": {"m": "глубокий", "f": "глубокая", "n": "глубокое", "pl": "глубокие"}, "tags": ["burrows"]},
+{"id": "adj_cold", "forms": {"m": "холодный", "f": "холодная", "n": "холодное", "pl": "холодные"}},
+{"id": "adj_lost", "forms": {"m": "потерянный", "f": "потерянная", "n": "потерянное", "pl": "потерянные"}},
+{"id": "adj_sealed", "forms": {"m": "запечатанный", "f": "запечатанная", "n": "запечатанное", "pl": "запечатанные"}, "tags": ["burial", "paved"]},
+{"id": "adj_secret", "forms": {"m": "тайный", "f": "тайная", "n": "тайное", "pl": "тайные"}},
+{"id": "adj_remote", "forms": {"m": "дальний", "f": "дальняя", "n": "дальнее", "pl": "дальние"}},
+{"id": "adj_echoing", "forms": {"m": "гулкий", "f": "гулкая", "n": "гулкое", "pl": "гулкие"}, "tags": ["passage", "paved"]}
+])
+motifs = Array[Dictionary]([
+{"id": "forgotten_king", "text": "забытого короля", "tags": ["ancient", "burial"]},
+{"id": "ancient_keeper", "text": "древнего смотрителя", "tags": ["ancient"]},
+{"id": "stone_heart", "text": "каменного сердца", "tags": ["stone"]},
+{"id": "silent_spirits", "text": "безмолвных духов", "tags": ["burial"]},
+{"id": "broken_crown", "text": "разбитой короны", "tags": ["ruined"]},
+{"id": "extinguished_torches", "text": "погасших факелов", "tags": ["abandoned"]},
+{"id": "lost_names", "text": "потерянных имён", "tags": ["abandoned"]},
+{"id": "last_guard", "text": "последнего стража", "tags": ["ruined"]},
+{"id": "silver_key", "text": "серебряного ключа", "tags": ["paved"]},
+{"id": "seven_seals", "text": "семи печатей", "tags": ["paved", "burial"]},
+{"id": "secret_order", "text": "тайного ордена", "tags": ["paved"]},
+{"id": "eternal_whisper", "text": "вечного шёпота", "tags": ["passage"]},
+{"id": "black_flame", "text": "чёрного пламени"},
+{"id": "moonstone", "text": "лунного камня"},
+{"id": "dormant_dragon", "text": "спящего дракона", "tags": ["burrows"]},
+{"id": "crimson_moon", "text": "алой луны"},
+{"id": "iron_shadows", "text": "железных теней"},
+{"id": "eternal_echo", "text": "вечного эха", "tags": ["burrows", "interweaving"]},
+{"id": "vanished_paths", "text": "исчезнувших троп", "tags": ["interweaving"]},
+{"id": "nameless", "text": "безымянного странника"},
+{"id": "night", "text": "долгой ночи"},
+{"id": "ash", "text": "седого пепла", "tags": ["ruined"]},
+{"id": "distant_steps", "text": "далёких шагов", "tags": ["passage"]},
+{"id": "shadows", "text": "беспокойных теней"}
+])
+locations = Array[Dictionary]([
+{"id": "old_fortress", "text": "старой крепости", "tags": ["ancient", "ruined"]},
+{"id": "fallen_citadel", "text": "павшей цитадели", "tags": ["ruined"]},
+{"id": "northern_reach", "text": "Северного предела"},
+{"id": "forgotten_kingdom", "text": "забытого царства", "tags": ["ancient"]},
+{"id": "black_ridge", "text": "Чёрного кряжа", "tags": ["burrows", "stone"]},
+{"id": "grey_hills", "text": "Серых холмов", "tags": ["burrows"]},
+{"id": "old_quarter", "text": "старого квартала", "tags": ["paved", "passage"]},
+{"id": "lower_city", "text": "нижнего города", "tags": ["paved", "interweaving"]},
+{"id": "distant_frontier", "text": "дальнего рубежа"},
+{"id": "silent_valley", "text": "Безмолвной долины"},
+{"id": "lost_tower", "text": "потерянной башни", "tags": ["abandoned"]},
+{"id": "ancient_necropolis", "text": "древнего некрополя", "tags": ["burial"]}
+])
+templates = Array[Dictionary]([
+{"pattern": "{adjective} {place}", "weight": 5},
+{"pattern": "{place} {motif}", "weight": 5},
+{"pattern": "{place} {location}", "weight": 3}
+])
+tag_bonus = 2
+theme_word_bonus = 3
+duplicate_pattern = "{name} ({number})"

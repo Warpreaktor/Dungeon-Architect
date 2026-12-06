@@ -9,7 +9,7 @@ static func prepare(request: Dictionary, expedition_id: String, raid_number: int
 	if variants.is_empty():
 		return {}
 	var inputs: Array[Dictionary] = []
-	var names := AdventureOfferParameters.names_for_request(request)
+	var legacy_names: Array[String] = []
 	for index in range(variants.size()):
 		var variant := AdventureOfferParameters.resolve_materials(variants[index])
 		if variant.is_empty():
@@ -17,7 +17,10 @@ static func prepare(request: Dictionary, expedition_id: String, raid_number: int
 		var restored := DungeonGenerationParameters.restore(variant.generation)
 		if not restored.ok:
 			return {}
-		inputs.append({"parameters": restored.parameters, "name": variant.get("name", names[index]),
+		if not variant.has("name") and legacy_names.is_empty():
+			legacy_names = AdventureOfferParameters.legacy_names_for_request(request)
+		var name: String = variant.name if variant.has("name") else legacy_names[index]
+		inputs.append({"parameters": restored.parameters, "name": name,
 			"floor_style_id": variant.floor_style_id, "wall_style_id": variant.wall_style_id,
 			"theme_id": variant.get("theme_id", ""), "zone_palette": variant.get("zone_palette", [])})
 	return {"expedition_id": expedition_id, "raid_number": raid_number, "revision": revision,

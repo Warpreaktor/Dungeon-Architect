@@ -36,13 +36,15 @@ func _run() -> void:
 		names[variant.name] = true
 	assert(_session(9007199254740993).expedition.offer_request() == request)
 	var other := _session(73)
-	assert(AdventureOfferParameters.names_for_request(other.expedition.offer_request()) != AdventureOfferParameters.names_for_request(request))
+	assert(other.expedition.offer_request().variants.map(func(variant: Dictionary) -> String: return variant.name) != variants.map(func(variant: Dictionary) -> String: return variant.name))
 	var restricted := session.adventure_profile.offer_profile.duplicate() as AdventureOfferProfile
 	restricted.architecture_ids = [restricted.architecture_ids[0]]
 	restricted.theme_ids = [AdventureThemeCatalog.DEFAULT_ID]
 	var restricted_variants := AdventureOfferParameters.choose(request, restricted)
+	assert(restricted_variants.size() == variants.size())
 	for index in range(variants.size()):
-		assert(restricted_variants[index].name == variants[index].name)
+		assert(not restricted_variants[index].name.is_empty())
+		assert(restricted_variants[index].generation.seed == variants[index].generation.seed)
 	var folder := "user://offer_passport_%d" % Time.get_ticks_usec()
 	var store := ProgressSaveStore.new(folder.path_join("saves"), folder.path_join("campaigns"))
 	session = _roundtrip(store, session)

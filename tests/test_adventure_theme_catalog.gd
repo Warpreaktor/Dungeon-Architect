@@ -23,7 +23,7 @@ func _test_catalog() -> void:
 		assert(theme != null and theme.theme_id == id and theme.is_valid())
 		if not theme.enabled:
 			continue
-		assert(not theme.semantic_tags.is_empty() and not theme.name_places.is_empty() and not theme.name_epithets.is_empty())
+		assert(not theme.semantic_tags.is_empty() and not theme.name_word_ids.is_empty())
 		assert(theme.available_material_sets().size() == theme.material_sets.size())
 		for materials in theme.available_material_sets():
 			assert(materials.weight > 0)
@@ -71,15 +71,14 @@ func _test_resource_roundtrip() -> void:
 	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as AdventureThemeDefinition
 	assert(restored != null and restored.is_valid() and restored.weight == 7)
 	assert(restored.available_material_sets().size() == theme.material_sets.size())
-	assert(restored.semantic_tags == theme.semantic_tags and restored.name_places == theme.name_places and restored.name_epithets == theme.name_epithets)
+	assert(restored.semantic_tags == theme.semantic_tags and restored.name_word_ids == theme.name_word_ids)
 	restored.material_sets[0].floor_style_id = "missing_floor"
 	assert(restored.is_valid() and restored.available_material_sets().size() == 1)
 	restored.material_sets[1].wall_style_id = "crypt_floor"
 	assert(restored.available_material_sets().is_empty())
 	restored.enabled = false
 	restored.material_sets.clear()
-	restored.name_places.clear()
-	restored.name_epithets.clear()
+	restored.name_word_ids.clear()
 	assert(restored.is_valid() and restored.available_material_sets().is_empty())
 	restored.enabled = true
 	assert(not restored.is_valid())

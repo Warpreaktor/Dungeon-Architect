@@ -70,7 +70,7 @@ static func choose(request: Dictionary, profile: AdventureOfferProfile) -> Array
 	return variants
 
 
-static func names_for_request(request: Dictionary) -> Array[String]:
+static func legacy_names_for_request(request: Dictionary) -> Array[String]:
 	var names: Array[String] = []
 	if not valid_request(request):
 		return names

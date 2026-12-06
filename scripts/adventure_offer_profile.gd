@@ -3,6 +3,7 @@ extends Resource
 
 @export var architecture_ids: Array[String] = []
 @export var theme_ids: Array[String] = []
+@export var name_locale: String = AdventureNameGenerator.DEFAULT_LOCALE
 @export_range(1, 4096, 1) var multi_zone_min_area: int = 1
 @export_range(1, 4096, 1) var zone_area_per_extra: int = 1
 @export_range(1, AdventureThemeZones.MAX_ZONES, 1) var max_zones: int = 1

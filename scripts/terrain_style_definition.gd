@@ -7,6 +7,7 @@ extends Resource
 @export var tile_set: TileSet
 @export var icon_tile: Vector2i = Vector2i.ZERO
 @export var sort_order: int
+@export var semantic_tags: Array[String] = []
 
 
 func atlas() -> TileSetAtlasSource:

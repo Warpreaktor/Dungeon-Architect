@@ -1,0 +1,101 @@
+[gd_resource type="Resource" script_class="AdventureNameLexicon" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_name_lexicon.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+locale = "en"
+places = Array[Dictionary]([
+{"id": "catacombs", "text": "catacombs", "agreement": "pl", "tags": ["burial"], "architecture_ids": ["catacombs"]},
+{"id": "crypt", "text": "crypt", "agreement": "f", "tags": ["burial"], "architecture_ids": ["catacombs"]},
+{"id": "tomb", "text": "tomb", "agreement": "m", "tags": ["burial"], "architecture_ids": ["catacombs"]},
+{"id": "halls", "text": "halls", "agreement": "pl", "tags": ["ancient"], "architecture_ids": ["catacombs", "interweaving"]},
+{"id": "ruins", "text": "ruins", "agreement": "pl", "tags": ["ruined"]},
+{"id": "dungeon", "text": "dungeon", "agreement": "n"},
+{"id": "chambers", "text": "chambers", "agreement": "pl", "tags": ["stone"], "architecture_ids": ["catacombs", "interweaving"]},
+{"id": "shelter", "text": "refuge", "agreement": "n", "tags": ["abandoned"]},
+{"id": "labyrinth", "text": "labyrinth", "agreement": "m", "tags": ["interweaving"]},
+{"id": "passages", "text": "passages", "agreement": "pl", "tags": ["passage", "interweaving"]},
+{"id": "galleries", "text": "galleries", "agreement": "pl", "tags": ["paved", "passage"], "architecture_ids": ["catacombs", "interweaving"]},
+{"id": "vault", "text": "vault", "agreement": "n", "tags": ["paved"], "architecture_ids": ["catacombs", "interweaving"]},
+{"id": "burrows", "text": "burrows", "agreement": "pl", "tags": ["burrows"], "architecture_ids": ["burrows"]},
+{"id": "tunnels", "text": "tunnels", "agreement": "pl", "tags": ["burrows"]},
+{"id": "lair", "text": "lair", "agreement": "n", "tags": ["burrows"], "architecture_ids": ["burrows"]},
+{"id": "caves", "text": "caves", "agreement": "pl", "tags": ["burrows"], "architecture_ids": ["burrows"]},
+{"id": "depths", "text": "depths", "agreement": "pl"},
+{"id": "corridors", "text": "corridors", "agreement": "pl", "tags": ["interweaving", "passage"]},
+{"id": "crossroads", "text": "crossroads", "agreement": "pl", "tags": ["interweaving"], "architecture_ids": ["interweaving"]},
+{"id": "sanctuary", "text": "sanctuary", "agreement": "n", "tags": ["ancient", "burial"], "architecture_ids": ["catacombs", "interweaving"]},
+{"id": "grotto", "text": "grotto", "agreement": "m", "tags": ["burrows", "stone"], "architecture_ids": ["burrows"]},
+{"id": "hideout", "text": "hideout", "agreement": "n"}
+])
+adjectives = Array[Dictionary]([
+{"id": "adj_ancient", "forms": {"default": "ancient"}, "tags": ["ancient"]},
+{"id": "adj_ruined", "forms": {"default": "ruined"}, "tags": ["ruined"]},
+{"id": "adj_abandoned", "forms": {"default": "abandoned"}, "tags": ["abandoned"]},
+{"id": "adj_forgotten", "forms": {"default": "forgotten"}, "tags": ["ancient", "abandoned"]},
+{"id": "adj_dark", "forms": {"default": "gloomy"}},
+{"id": "adj_silent", "forms": {"default": "silent"}, "tags": ["burial"]},
+{"id": "adj_hidden", "forms": {"default": "hidden"}},
+{"id": "adj_lower", "forms": {"default": "lower"}},
+{"id": "adj_stone", "forms": {"default": "stone"}, "tags": ["stone"]},
+{"id": "adj_dusty", "forms": {"default": "dusty"}, "tags": ["abandoned"]},
+{"id": "adj_cracked", "forms": {"default": "fractured"}, "tags": ["ruined"]},
+{"id": "adj_winding", "forms": {"default": "winding"}, "tags": ["burrows", "interweaving"]},
+{"id": "adj_tangled", "forms": {"default": "tangled"}, "tags": ["interweaving"]},
+{"id": "adj_deep", "forms": {"default": "deep"}, "tags": ["burrows"]},
+{"id": "adj_cold", "forms": {"default": "cold"}},
+{"id": "adj_lost", "forms": {"default": "lost"}},
+{"id": "adj_sealed", "forms": {"default": "sealed"}, "tags": ["burial", "paved"]},
+{"id": "adj_secret", "forms": {"default": "secret"}},
+{"id": "adj_remote", "forms": {"default": "distant"}},
+{"id": "adj_echoing", "forms": {"default": "echoing"}, "tags": ["passage", "paved"]}
+])
+motifs = Array[Dictionary]([
+{"id": "forgotten_king", "text": "the forgotten king", "tags": ["ancient", "burial"]},
+{"id": "ancient_keeper", "text": "the ancient keeper", "tags": ["ancient"]},
+{"id": "stone_heart", "text": "the stone heart", "tags": ["stone"]},
+{"id": "silent_spirits", "text": "silent spirits", "tags": ["burial"]},
+{"id": "broken_crown", "text": "the broken crown", "tags": ["ruined"]},
+{"id": "extinguished_torches", "text": "extinguished torches", "tags": ["abandoned"]},
+{"id": "lost_names", "text": "lost names", "tags": ["abandoned"]},
+{"id": "last_guard", "text": "the last sentinel", "tags": ["ruined"]},
+{"id": "silver_key", "text": "the silver key", "tags": ["paved"]},
+{"id": "seven_seals", "text": "seven seals", "tags": ["paved", "burial"]},
+{"id": "secret_order", "text": "the secret order", "tags": ["paved"]},
+{"id": "eternal_whisper", "text": "the eternal whisper", "tags": ["passage"]},
+{"id": "black_flame", "text": "the black flame"},
+{"id": "moonstone", "text": "the moonstone"},
+{"id": "dormant_dragon", "text": "the sleeping dragon", "tags": ["burrows"]},
+{"id": "crimson_moon", "text": "the crimson moon"},
+{"id": "iron_shadows", "text": "iron shadows"},
+{"id": "eternal_echo", "text": "the eternal echo", "tags": ["burrows", "interweaving"]},
+{"id": "vanished_paths", "text": "vanished paths", "tags": ["interweaving"]},
+{"id": "nameless", "text": "the nameless wanderer"},
+{"id": "night", "text": "the long night"},
+{"id": "ash", "text": "grey ash", "tags": ["ruined"]},
+{"id": "distant_steps", "text": "distant footsteps", "tags": ["passage"]},
+{"id": "shadows", "text": "restless shadows"}
+])
+locations = Array[Dictionary]([
+{"id": "old_fortress", "text": "the old fortress", "tags": ["ancient", "ruined"]},
+{"id": "fallen_citadel", "text": "the fallen citadel", "tags": ["ruined"]},
+{"id": "northern_reach", "text": "the Northern Reach"},
+{"id": "forgotten_kingdom", "text": "the forgotten kingdom", "tags": ["ancient"]},
+{"id": "black_ridge", "text": "Black Ridge", "tags": ["burrows", "stone"]},
+{"id": "grey_hills", "text": "the Grey Hills", "tags": ["burrows"]},
+{"id": "old_quarter", "text": "the old quarter", "tags": ["paved", "passage"]},
+{"id": "lower_city", "text": "the lower city", "tags": ["paved", "interweaving"]},
+{"id": "distant_frontier", "text": "the distant frontier"},
+{"id": "silent_valley", "text": "Silent Valley"},
+{"id": "lost_tower", "text": "the lost tower", "tags": ["abandoned"]},
+{"id": "ancient_necropolis", "text": "the ancient necropolis", "tags": ["burial"]}
+])
+templates = Array[Dictionary]([
+{"pattern": "{adjective} {place}", "weight": 5},
+{"pattern": "{place} of {motif}", "weight": 5},
+{"pattern": "{place} of {location}", "weight": 3}
+])
+tag_bonus = 2
+theme_word_bonus = 3
+duplicate_pattern = "{name} ({number})"

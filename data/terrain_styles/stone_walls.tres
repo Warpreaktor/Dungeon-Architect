@@ -8,6 +8,7 @@ script = ExtResource("1")
 style_id = "stone_walls"
 terrain_kind = "wall"
 display_name = "Древняя каменная стена"
+semantic_tags = Array[String](["stone", "ancient"])
 tile_set = ExtResource("2")
 icon_tile = Vector2i(3, 3)
 sort_order = 0

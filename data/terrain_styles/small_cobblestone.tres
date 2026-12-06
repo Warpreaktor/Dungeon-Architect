@@ -8,6 +8,7 @@ script = ExtResource("1")
 style_id = "small_cobblestone"
 terrain_kind = "floor"
 display_name = "Мелкая брусчатка"
+semantic_tags = Array[String](["stone", "paved"])
 tile_set = ExtResource("2")
 icon_tile = Vector2i(0, 0)
 sort_order = 1

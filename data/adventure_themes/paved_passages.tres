@@ -16,5 +16,4 @@ weight = 2
 architecture_ids = Array[String](["catacombs", "interweaving"])
 material_sets = Array[ExtResource("2")]([SubResource("PavedStone")])
 semantic_tags = Array[String](["stone", "paved", "passage"])
-name_places = Array[String](["Лабиринт", "Переходы", "Галереи", "Хранилище"])
-name_epithets = Array[String](["серебряного ключа", "семи печатей", "тайного ордена", "вечного шёпота"])
+name_word_ids = Array[String](["labyrinth", "passages", "galleries", "vault", "silver_key", "seven_seals", "secret_order", "eternal_whisper"])

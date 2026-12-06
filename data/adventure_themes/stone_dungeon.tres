@@ -15,5 +15,4 @@ display_name = "Древняя кладка"
 weight = 3
 material_sets = Array[ExtResource("2")]([SubResource("StoneMasonry")])
 semantic_tags = Array[String](["stone", "ancient", "burial"])
-name_places = Array[String](["Катакомбы", "Крипта", "Склеп", "Чертоги"])
-name_epithets = Array[String](["забытого короля", "древнего смотрителя", "каменного сердца", "безмолвных духов"])
+name_word_ids = Array[String](["catacombs", "crypt", "tomb", "halls", "forgotten_king", "ancient_keeper", "stone_heart", "silent_spirits"])

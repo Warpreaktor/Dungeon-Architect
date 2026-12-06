@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 architecture_ids = Array[String](["burrows", "catacombs", "interweaving"])
+name_locale = "ru"
 multi_zone_min_area = 1024
 zone_area_per_extra = 1024
 max_zones = 3

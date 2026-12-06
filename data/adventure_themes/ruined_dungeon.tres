@@ -21,5 +21,4 @@ display_name = "Разрушенные подземелья"
 weight = 2
 material_sets = Array[ExtResource("2")]([SubResource("RuinedMasonry"), SubResource("RuinedPavement")])
 semantic_tags = Array[String](["stone", "ruined", "abandoned"])
-name_places = Array[String](["Руины", "Подземелье", "Залы", "Убежище"])
-name_epithets = Array[String](["разбитой короны", "погасших факелов", "потерянных имён", "последнего стража"])
+name_word_ids = Array[String](["ruins", "dungeon", "chambers", "shelter", "broken_crown", "extinguished_torches", "lost_names", "last_guard"])

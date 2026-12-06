@@ -8,18 +8,15 @@ extends Resource
 @export var architecture_ids: Array[String] = []
 @export var material_sets: Array[AdventureThemeMaterials] = []
 @export var semantic_tags: Array[String] = []
-@export var name_places: Array[String] = []
-@export var name_epithets: Array[String] = []
+@export var name_word_ids: Array[String] = []
 
 
 func is_valid() -> bool:
 	if not ResourceCatalog.is_valid_id(theme_id) or display_name.strip_edges().is_empty() or weight <= 0:
 		return false
-	if not _valid_ids(architecture_ids) or not _valid_ids(semantic_tags):
+	if not _valid_ids(architecture_ids) or not _valid_ids(semantic_tags) or not _valid_ids(name_word_ids):
 		return false
-	if not _valid_words(name_places) or not _valid_words(name_epithets):
-		return false
-	if enabled and (material_sets.is_empty() or name_places.is_empty() or name_epithets.is_empty()):
+	if enabled and material_sets.is_empty():
 		return false
 	var seen := {}
 	for materials in material_sets:
@@ -52,14 +49,4 @@ static func _valid_ids(ids: Array[String]) -> bool:
 		if not ResourceCatalog.is_valid_id(id) or seen.has(id):
 			return false
 		seen[id] = true
-	return true
-
-
-static func _valid_words(words: Array[String]) -> bool:
-	var seen := {}
-	for word in words:
-		var normalized := word.strip_edges().to_lower()
-		if normalized.is_empty() or seen.has(normalized):
-			return false
-		seen[normalized] = true
 	return true

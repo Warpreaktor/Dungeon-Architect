@@ -134,3 +134,5 @@ test_adventure_exit_confirmation.gd
 
 test_adventure_raid_statistics.gd
 test_adventure_raid_results.gd
+
+test_adventure_history_compaction.gd

@@ -34,7 +34,7 @@ func present(raid_number: int, summary: Dictionary, map_ref: DungeonMap) -> void
 	_clear(_awards_grid)
 	_heading.text = "Лабиринт пройден · Поход %d" % raid_number
 	var valid := AdventureRaidStatistics.valid_summary(summary)
-	_map_name.text = str(summary.map_name) if valid else (map_ref.display_name if map_ref != null else "")
+	_map_name.text = str(summary.get("map_name", map_ref.display_name if map_ref != null else ""))
 	if valid:
 		_metric("Размер лабиринта", "%d × %d" % [summary.width, summary.height])
 		_metric("Исследовано клеток", str(int(summary.explored_cells)))
@@ -45,6 +45,8 @@ func present(raid_number: int, summary: Dictionary, map_ref: DungeonMap) -> void
 		if awards != null:
 			for award in awards.evaluate(summary):
 				_add_award(award)
+	elif ProgressSnapshotCodec._is_integer(summary.get("width")) and ProgressSnapshotCodec._is_integer(summary.get("height")) and int(summary.width) > 0 and int(summary.height) > 0:
+		_metric("Размер лабиринта", "%d × %d" % [summary.width, summary.height])
 	elif map_ref != null:
 		_metric("Размер лабиринта", "%d × %d" % [map_ref.width, map_ref.height])
 	_partial.visible = not valid or bool(summary.get("partial", false))

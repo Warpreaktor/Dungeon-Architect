@@ -183,7 +183,7 @@ func _test_changed_selection() -> void:
 	assert(session.move_by(1, 0) and session.is_completed)
 	assert(session.adventure_credit_exit(session.expedition.revision))
 	var saved := GameSession.from_progress_snapshot(session.progress_snapshot(), {})
-	assert(saved != null and saved.expedition.shop_snapshot().initialized)
+	assert(saved != null and saved.expedition.is_compact_credit() and not saved.expedition.shop_snapshot().initialized)
 	var seed := saved.expedition.shop_seed()
 	assert(saved.adventure_next_raid(saved.expedition.revision))
 	assert(not saved.expedition.shop_snapshot().initialized and saved.expedition.shop_seed() != seed)

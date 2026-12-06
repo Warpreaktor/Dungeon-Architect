@@ -170,15 +170,19 @@ func _run() -> void:
 		assert(session.execute(GameAction.move(Vector2i.LEFT)).accepted)
 	assert(session.can_confirm_adventure_exit())
 	var before_party := session.party_state_snapshot()
-	var before_credit := _canonical(before_party)
+	var tier_id := str(session.expedition.active_progression().tier_id)
 	var revision := session.expedition.revision
 	assert(session.adventure_credit_exit(revision, {"gold_found": 9999}))
 	assert(not session.adventure_credit_exit(revision))
 	var summary := session.adventure_raid_summary()
 	assert(summary.gold_found == before_gold - original_gold and summary.gold_found != 9999)
 	assert(summary.heroes_lost == 1 and summary.heroes[other_id].fallen and not summary.heroes[hero_id].fallen)
-	assert(summary.tier_id == session.expedition.active_progression().tier_id and summary.explored_cells > 0)
-	assert(_canonical(session.party_state_snapshot()) == before_credit)
+	assert(summary.tier_id == tier_id and summary.explored_cells > 0)
+	assert(session.fallen_heroes.is_empty() and session.fallen_hero_locations.is_empty())
+	var after_credit := before_party.duplicate(true)
+	after_credit.fallen_heroes = []
+	after_credit.fallen_locations = []
+	assert(_canonical(session.party_state_snapshot()) == _canonical(after_credit))
 	session = _roundtrip(session)
 	assert(_canonical(session.adventure_raid_summary()) == _canonical(summary))
 	var corrupt := session.progress_snapshot()

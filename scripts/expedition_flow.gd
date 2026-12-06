@@ -197,7 +197,10 @@ static func begin_exploration(session: GameSession, expected_revision: int, canc
 static func credit_exit(session: GameSession, expected_revision: int, _statistics: Dictionary = {}) -> bool:
 	if not _command(session, expected_revision, ExpeditionState.EXPLORATION) or not session.can_confirm_adventure_exit():
 		return false
-	return session.expedition._credit(session.adventure_raid_summary())
+	if not session.expedition._credit(session.adventure_raid_summary()):
+		return false
+	session._compact_credited_world()
+	return true
 
 
 static func next_raid(session: GameSession, expected_revision: int) -> bool:

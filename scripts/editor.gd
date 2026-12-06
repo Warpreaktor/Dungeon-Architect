@@ -4514,6 +4514,8 @@ func _finish_adventure_raid(view: VictoryView, session: GameSession) -> void:
 		return
 	if session.expedition.stage != ExpeditionState.CREDIT and not session.adventure_credit_exit(session.expedition.revision):
 		return
+	_canvas.set_game_session(null)
+	_canvas.hide()
 	view.show_adventure_credited(session.steps)
 	_stop_play_mode(true, true)
 

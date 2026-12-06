@@ -110,7 +110,7 @@ func _run() -> void:
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.move_by(1, 0) and session.is_completed)
 	assert(session.adventure_credit_exit(session.expedition.revision))
-	assert(_canonical(session.expedition.shop_snapshot()) == expected)
+	assert(not session.expedition.shop_snapshot().initialized and session.expedition.shop_snapshot().buyback.is_empty())
 	assert(session.adventure_next_raid(session.expedition.revision))
 	assert(not session.expedition.shop_snapshot().initialized and session.expedition.shop_snapshot().buyback.is_empty())
 	assert(session.expedition.shop_seed() != seed)

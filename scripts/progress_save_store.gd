@@ -507,10 +507,12 @@ func list_slots(maps_by_id: Dictionary, category: String) -> Array[Dictionary]:
 			var location := session.map_data
 			if location == null and session.expedition != null:
 				location = session.expedition.selected_map()
+			var credited := session.expedition != null and session.expedition.stage == ExpeditionState.CREDIT
+			var map_name := str(session.adventure_raid_summary().get("map_name", "")) if credited else (location.display_name if location != null else "")
 			info.merge({"available": true, "order": entry.order, "heroes": names, "hero_ids": hero_ids,
-				"map_name": location.display_name if location != null else "",
+				"map_name": map_name,
 				"stage": session.expedition.stage if session.expedition != null else "",
-				"raid": session.expedition.next_raid_number if session.expedition != null else 0}, true)
+				"raid": (session.expedition.completed_count if credited else session.expedition.next_raid_number) if session.expedition != null else 0}, true)
 		slots.append(info)
 	return slots
 

@@ -138,7 +138,7 @@ func _set_selection(map_ref: DungeonMap, difficulty_id: String) -> bool:
 
 
 func selected_map() -> DungeonMap:
-	return _decode_map(_selected_map) if not _selected_map.is_empty() else null
+	return _decode_map(_selected_map) if _selected_map.has("width") else null
 
 
 func _clear_selection() -> void:
@@ -345,6 +345,32 @@ func _credit(statistics: Dictionary) -> bool:
 	return true
 
 
+func _compact_credit() -> void:
+	var record: Dictionary = _history.back()
+	var statistics: Dictionary = record.statistics
+	if not statistics.has("version") and _selected_map.has("width"):
+		var passport := AdventureOfferPassport.describe(_selected_map)
+		if passport.is_empty():
+			passport = AdventureOfferPassport.describe_legacy(_selected_map)
+		statistics["map_name"] = str(_selected_map.get("name", ""))
+		statistics["width"] = int(_selected_map.width)
+		statistics["height"] = int(_selected_map.height)
+		statistics["theme_id"] = str(passport.get("theme_id", DungeonMap.DEFAULT_THEME))
+		statistics["architecture_id"] = str(passport.get("architecture_id", ""))
+		statistics["tier_id"] = str(_active_progression.get("tier_id", ""))
+	_selected_map = {"id": record.map_id}
+	_offers.clear()
+	_offer_request.clear()
+	_shop.clear()
+	_generation.clear()
+	_active_progression.clear()
+	_raid_statistics.clear()
+
+
+func is_compact_credit() -> bool:
+	return stage == CREDIT and not _history.is_empty() and _selected_map == {"id": _history.back().map_id} and selected_difficulty_id == _history.back().difficulty_id and _offers.is_empty() and _offer_request.is_empty() and _generation.is_empty() and _shop.is_empty() and _active_progression.is_empty() and _raid_statistics.is_empty()
+
+
 func raid_statistics() -> Dictionary:
 	return _raid_statistics.duplicate(true)
 
@@ -415,6 +441,22 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 			return null
 		seen_maps[record.map_id] = true
 		result._history.append({"raid_number": int(record.raid_number), "map_id": record.map_id, "difficulty_id": record.difficulty_id, "statistics": record.statistics.duplicate(true)})
+	if result.stage == CREDIT and raw.offers.is_empty():
+		if result._history.is_empty() or raw.selected_map != {"id": result._history.back().map_id} or raw.selected_difficulty_id != result._history.back().difficulty_id:
+			return null
+		if raw.get("offer_request", {}) != {} or raw.get("generation", {}) != {} or raw.has("active_progression") or raw.has("raid_statistics"):
+			return null
+		var shop := ExpeditionShopState.restore(raw.get("shop", ExpeditionShopState.empty(result.shop_seed())), result.shop_seed())
+		if shop.is_empty() or shop.initialized:
+			return null
+		result._selected_map = raw.selected_map.duplicate(true)
+		result._selected_difficulty_id = raw.selected_difficulty_id
+		if settings == null:
+			var profile := AdventureProfile.default_profile()
+			if profile == null:
+				return null
+			settings = profile.difficulty_settings
+		return result if result.is_compact_credit() and result._restore_difficulty(raw, settings) else null
 	var seen_offers := {}
 	for offer in raw.offers:
 		if not offer is Dictionary:

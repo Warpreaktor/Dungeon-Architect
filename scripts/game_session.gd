@@ -302,11 +302,11 @@ func _active_raid_statistics() -> Dictionary:
 
 
 func adventure_raid_summary() -> Dictionary:
-	if expedition == null or map_data == null:
+	if expedition == null:
 		return {}
 	if expedition.stage == ExpeditionState.CREDIT:
 		return expedition._history.back().statistics.duplicate(true)
-	if expedition.stage not in [ExpeditionState.EXPLORATION, ExpeditionState.RESULT]:
+	if map_data == null or expedition.stage not in [ExpeditionState.EXPLORATION, ExpeditionState.RESULT]:
 		return {}
 	var data := expedition._raid_statistics
 	if data.is_empty():
@@ -338,8 +338,25 @@ func adventure_can_suspend() -> bool:
 	return _playthrough_category == PlaythroughCategory.ADVENTURE and not progress_snapshot().is_empty()
 
 
+func _compact_credited_world() -> void:
+	expedition._compact_credit()
+	_clear_adventure_world()
+	is_completed = true
+
+
 func _clear_adventure_world() -> void:
 	map_data = null
+	_party_start_map_id = ""
+	_pending_arrival.clear()
+	_encounter_arrival.clear()
+	_revealed_before_debug_open_map.clear()
+	_visible_bounds = Rect2i()
+	_debug_visibility_applied = false
+	_secret_discovered_this_action = false
+	last_move_detected_trap = false
+	_checkpoint_after_arrival = false
+	_player_step_elapsed = 0.0
+	_monster_tick_accumulator = 0.0
 	player_pos = Vector2i(-1, -1)
 	is_completed = false
 	_floor_states.clear()
@@ -1898,7 +1915,7 @@ func known_map(map_id: String) -> DungeonMap:
 func current_exit() -> Dictionary:
 	if not _pending_return_exit.is_empty():
 		return _pending_return_exit.duplicate(true)
-	if not is_completed:
+	if not is_completed or map_data == null:
 		return {}
 	var stairs: Dictionary = _find_active_entity(player_pos, "stairs_down")
 	if not stairs.is_empty():
@@ -4075,6 +4092,8 @@ func _valid_adventure_context() -> bool:
 	elif expedition.stage == ExpeditionState.HIRE and party.is_empty() and (not fallen_heroes.is_empty() or expedition.completed_count > 0):
 		return false
 	if map_data == null:
+		if expedition.stage == ExpeditionState.CREDIT:
+			return expedition.is_compact_credit() and is_completed and _floor_states.is_empty() and _stairs_history.is_empty() and fallen_heroes.is_empty() and fallen_hero_locations.is_empty() and _adventure_safe_boundary()
 		return expedition.stage not in [ExpeditionState.EXPLORATION, ExpeditionState.CREDIT, ExpeditionState.RESULT] and _floor_states.is_empty() and _stairs_history.is_empty() and not is_completed
 	if not expedition._active_progression.is_empty():
 		var population: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
@@ -4438,6 +4457,8 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 					return null
 	if adventure and (not session._valid_adventure_context() or session.is_completed != snapshot.is_completed):
 		return null
+	if adventure and expedition_state.stage == ExpeditionState.CREDIT:
+		session._compact_credited_world()
 	ItemCatalog.prepare()
 	LootProfileCatalog.prepare()
 	return session
@@ -4456,9 +4477,11 @@ static func _valid_current_party_snapshot(data: Variant) -> bool:
 
 
 static func _restore_adventure_preparation(snapshot: Dictionary, state: ExpeditionState) -> GameSession:
-	if not snapshot.floors.is_empty() or snapshot.is_completed or not ProgressSnapshotCodec._is_integer(snapshot.get("ground_loot_counter")) or int(snapshot.ground_loot_counter) < 0:
+	var credited := state.is_compact_credit()
+	if not snapshot.floors.is_empty() or snapshot.is_completed != credited or not ProgressSnapshotCodec._is_integer(snapshot.get("ground_loot_counter")) or int(snapshot.ground_loot_counter) < 0:
 		return null
 	var session := GameSession.new(PlaythroughCategory.ADVENTURE)
+	session.is_completed = credited
 	session.expedition = state
 	session.adventure_profile = AdventureProfile.default_profile()
 	if session.adventure_profile == null or not session.restore_party_state(snapshot.party):
@@ -4471,7 +4494,7 @@ static func _restore_adventure_preparation(snapshot: Dictionary, state: Expediti
 		session._monster_rng_initialized = true
 	if state.stage == ExpeditionState.OFFERS and not state._ensure_offer_request(session.adventure_profile):
 		return null
-	if not snapshot.expedition.has("generation") and not state.selected_map_id.is_empty():
+	if not credited and not snapshot.expedition.has("generation") and not state.selected_map_id.is_empty():
 		state._generation = ExpeditionPreparation.create(session, state.selected_map(), state.selected_difficulty_id)
 	if (state.stage == ExpeditionState.PREPARATION and state._generation.is_empty()) or not session._valid_adventure_context():
 		return null

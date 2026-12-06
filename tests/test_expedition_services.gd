@@ -218,7 +218,7 @@ func _test_shared_screen() -> void:
 	session.defer_cell_arrival = false
 	assert(session.execute(GameAction.move(Vector2i.RIGHT)).accepted and session.is_completed)
 	resume._show_victory_view()
-	assert(resume._victory_view._retry_button.text == "Продолжить")
+	assert(resume._victory_view.is_exit_confirmation and resume._victory_view._retry_button.text == "Покинуть")
 	resume._victory_view.retry_requested.emit()
 	assert(returned.size() == 3 and returned[2] == session)
 	assert(session.expedition.stage == ExpeditionState.CREDIT and session.expedition.completed_count == 1)

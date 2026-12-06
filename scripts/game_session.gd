@@ -286,6 +286,17 @@ func adventure_begin_exploration(expected_revision: int, cancellation: Generatio
 	return _checkpoint_transition(ExpeditionFlow.begin_exploration(self, expected_revision, cancellation))
 
 
+func can_confirm_adventure_exit() -> bool:
+	return _playthrough_category == PlaythroughCategory.ADVENTURE and expedition != null and expedition.stage == ExpeditionState.EXPLORATION and not is_party_defeated() and _adventure_safe_boundary() and is_completed and _adventure_terminal_exit_available()
+
+
+func _adventure_terminal_exit_available() -> bool:
+	if expedition == null or map_data == null or map_data.map_id != expedition.selected_map_id or not _adventure_boss_defeated():
+		return false
+	var stairs := _find_active_entity(player_pos, "stairs_down")
+	return not stairs.is_empty() and DungeonMap.exit_target_id(stairs).is_empty()
+
+
 func adventure_credit_exit(expected_revision: int, statistics: Dictionary = {}) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.credit_exit(self, expected_revision, statistics))
 
@@ -3433,9 +3444,12 @@ func _finish_cell_arrival(target: Vector2i, opened_door_id: String, accepted: Ar
 		}
 		is_completed = true
 	elif not stairs.is_empty():
-		if not _adventure_boss_defeated():
-			return false
-		_claim_exit_reward(stairs)
+		if _playthrough_category == PlaythroughCategory.ADVENTURE:
+			if not _adventure_terminal_exit_available():
+				_append_event_message("Выход пока недоступен.")
+				return true
+		else:
+			_claim_exit_reward(stairs)
 		is_completed = true
 	else:
 		_request_portal_choice(target)
@@ -4042,7 +4056,9 @@ func _valid_adventure_context() -> bool:
 		var boss_seed := _floor_generation_seed(_population_run_seed, map_data.map_id, "boss")
 		if not AdventureBossEncounter.matches(population, map_data, expedition._active_progression.boss_id, boss_seed) or (is_completed and not _adventure_boss_defeated()):
 			return false
-	if expedition.stage == ExpeditionState.CREDIT and (not is_completed or current_exit().is_empty() or not next_map_id().is_empty()):
+	if is_completed and not _adventure_terminal_exit_available():
+		return false
+	if expedition.stage == ExpeditionState.CREDIT and not is_completed:
 		return false
 	return expedition.stage in [ExpeditionState.EXPLORATION, ExpeditionState.CREDIT, ExpeditionState.RESULT] and map_data.map_id == expedition.selected_map_id and _floor_states.is_empty() and _stairs_history.is_empty()
 

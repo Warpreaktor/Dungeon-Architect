@@ -192,12 +192,7 @@ static func begin_exploration(session: GameSession, expected_revision: int, canc
 
 
 static func credit_exit(session: GameSession, expected_revision: int, statistics: Dictionary = {}) -> bool:
-	if not _command(session, expected_revision, ExpeditionState.EXPLORATION) or session.is_party_defeated() or not session._adventure_safe_boundary() or not session.is_completed or session.map_data == null or session.map_data.map_id != session.expedition.selected_map_id:
-		return false
-	if not session._adventure_boss_defeated():
-		return false
-	var exit := session.current_exit()
-	if exit.is_empty() or not DungeonMap.exit_target_id(exit).is_empty():
+	if not _command(session, expected_revision, ExpeditionState.EXPLORATION) or not session.can_confirm_adventure_exit():
 		return false
 	return session.expedition._credit(statistics)
 

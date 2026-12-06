@@ -7,6 +7,7 @@ signal retry_requested
 signal editor_requested
 
 var is_party_defeat: bool = false
+var is_exit_confirmation: bool = false
 
 @onready var _veil: ColorRect = %Veil
 @onready var _card: PanelContainer = %Card
@@ -37,6 +38,28 @@ func _ready() -> void:
 
 func show_result(step_count: int) -> void:
 	_steps_label.text = "Ходов сделано: %d" % step_count
+
+
+func show_adventure_exit_confirmation() -> void:
+	is_exit_confirmation = true
+	_eyebrow.hide()
+	_title.text = "ВЫХОД НАЙДЕН"
+	_description.text = "Покинуть лабиринт и продолжить приключение?"
+	_steps_label.hide()
+	_emblem.custom_minimum_size = Vector2(64, 64)
+	_retry_button.text = "Покинуть"
+	_editor_button.text = "Остаться"
+	_editor_button.grab_focus()
+
+
+func show_adventure_credited(step_count: int) -> void:
+	is_exit_confirmation = false
+	_title.text = "ЛАБИРИНТ ПРОЙДЕН"
+	_description.text = "Путь через лабиринт остался позади."
+	_steps_label.show()
+	show_result(step_count)
+	_retry_button.text = "Продолжить"
+	_editor_button.text = "Сохранить и выйти"
 
 
 ## Завершение этажа: оставляем единый экран, но меняем действие кнопки.

@@ -14,3 +14,5 @@ test_expedition_stage_snapshots.gd
 test_adventure_shop_balance.gd
 
 test_adventure_launch.gd
+
+test_adventure_exit_confirmation.gd

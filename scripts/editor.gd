@@ -4411,6 +4411,9 @@ func _campaign_transition_allowed(map_id: String) -> bool:
 func _show_victory_view() -> void:
 	if not is_play_mode or game_session == null or _victory_view != null or _game_dialogue.visible:
 		return
+	if _is_adventure_game() and not game_session.can_confirm_adventure_exit() and game_session.expedition.stage != ExpeditionState.CREDIT:
+		return
+	_clear_held_movement()
 	_pending_next_map = null
 	var target_id: String = game_session.next_map_id()
 	if not target_id.is_empty():
@@ -4442,7 +4445,14 @@ func _show_victory_view() -> void:
 	_victory_view = VICTORY_VIEW_SCENE.instantiate() as VictoryView
 	add_child(_victory_view)
 	if _is_adventure_game():
-		_victory_view.retry_requested.connect(_finish_adventure_raid)
+		_victory_view.retry_requested.connect(_finish_adventure_raid.bind(_victory_view, game_session))
+		_victory_view.editor_requested.connect(_leave_adventure_exit_view.bind(_victory_view, game_session))
+		if game_session.expedition.stage == ExpeditionState.CREDIT:
+			_victory_view.show_adventure_credited(game_session.steps)
+		else:
+			_victory_view.show_adventure_exit_confirmation()
+			_set_status("Выход найден.")
+		return
 	elif _pending_next_map != null:
 		_victory_view.retry_requested.connect(_enter_next_floor)
 	else:
@@ -4455,8 +4465,6 @@ func _show_victory_view() -> void:
 		_set_status("Следующий уровень: %s." % _pending_next_map.display_name)
 	else:
 		_victory_view.show_result(game_session.steps)
-		if _is_adventure_game():
-			_victory_view.set_retry_text("Продолжить")
 		_set_status("Приключение завершено: выход найден.")
 
 func _enter_next_floor() -> void:
@@ -4498,12 +4506,32 @@ func _enter_next_floor() -> void:
 	_log_generation_report()
 
 
-func _finish_adventure_raid() -> void:
-	if not _is_adventure_game():
+func _finish_adventure_raid(view: VictoryView, session: GameSession) -> void:
+	if not is_play_mode or _victory_view != view or game_session != session or not _is_adventure_game():
 		return
-	if game_session.expedition.stage != ExpeditionState.CREDIT and not game_session.adventure_credit_exit(game_session.expedition.revision):
+	if session.expedition.stage != ExpeditionState.CREDIT and not session.adventure_credit_exit(session.expedition.revision):
 		return
+	view.show_adventure_credited(session.steps)
 	_stop_play_mode(true, true)
+
+
+func _leave_adventure_exit_view(view: VictoryView, session: GameSession) -> void:
+	if not is_play_mode or _victory_view != view or game_session != session or not _is_adventure_game():
+		return
+	if session.expedition.stage == ExpeditionState.CREDIT:
+		_stop_play_mode()
+		return
+	if not view.is_exit_confirmation or not session.execute(GameAction.cancel_exit()).accepted:
+		return
+	_clear_held_movement()
+	_remove_victory_view()
+	_update_mode_ui()
+	_refresh_stats()
+	_refresh_map_overlays()
+	_canvas.grab_focus()
+	var ground := session.ground_container_at(session.player_pos)
+	if not ground.is_empty():
+		_open_ground_loot(str(ground["id"]))
 
 
 func _restart_test_after_victory() -> void:
@@ -4626,6 +4654,8 @@ func _input(event: InputEvent) -> void:
 				if event.keycode == KEY_ESCAPE:
 					if _victory_view.is_party_defeat:
 						_continue_after_defeat()
+					elif _victory_view.is_exit_confirmation:
+						_leave_adventure_exit_view(_victory_view, game_session)
 					else:
 						_stop_play_mode()
 					get_viewport().set_input_as_handled()

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AdventureRaidAwards" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_raid_awards.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nominations = Array[Dictionary]([{
+"counter": "damage_dealt", "title": "Мощь подземелья", "description": "Нанесено урона"
+}, {
+"counter": "dodges", "title": "Неуловимый", "description": "Успешных уклонений"
+}, {
+"counter": "kills", "title": "Коллекционер черепов", "description": "Добито противников"
+}, {
+"counter": "block_absorbed", "title": "Ходячая крепость", "description": "Поглощено урона блоком"
+}, {
+"counter": "damage_taken", "title": "Любимец неприятностей", "description": "Получено урона"
+}, {
+"counter": "traps_disarmed", "title": "Сапёр по призванию", "description": "Обезврежено ловушек"
+}, {
+"counter": "potions_used", "title": "Зельезависимый", "description": "Использовано зелий"
+}, {
+"counter": "misses", "title": "Пустая трата Энергии", "description": "Промахов"
+}])

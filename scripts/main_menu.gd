@@ -108,6 +108,7 @@ var _pending_slot_token: String = ""
 var _adventure_stage: MarginContainer
 var _shop_view: InventoryView
 var _adventure_loading: AdventureLoadingScreen
+var _adventure_results: AdventureRaidResults
 var _adventure_stage_title: Label
 var _adventure_stage_panel: PanelContainer
 var _adventure_offer_selection: AdventureOfferSelection
@@ -159,6 +160,10 @@ func _ready() -> void:
 	_adventure_loading = preload("res://scenes/adventure_loading_screen.tscn").instantiate() as AdventureLoadingScreen
 	_adventure_loading.back_requested.connect(_return_from_adventure_loading)
 	add_child(_adventure_loading)
+	_adventure_results = preload("res://scenes/adventure_raid_results.tscn").instantiate() as AdventureRaidResults
+	_adventure_results.continue_requested.connect(_continue_adventure_results)
+	_adventure_results.leave_requested.connect(_leave_adventure_stage)
+	add_child(_adventure_results)
 	_setup_card_styles()
 	_adventure_stage_panel.add_theme_stylebox_override("panel", _panel_style)
 	_configure_library_widgets()
@@ -332,7 +337,7 @@ func _open_audio_settings() -> void:
 
 
 func _update_selection_screen() -> void:
-	$SafeArea.visible = not _hero_selection.visible and not _slots.visible and not _adventure_stage.visible
+	$SafeArea.visible = not _hero_selection.visible and not _slots.visible and not _adventure_stage.visible and (_adventure_results == null or not _adventure_results.visible)
 	_apply_menu_chrome()
 	_refresh_background_state()
 
@@ -806,6 +811,8 @@ func resume_credited_adventure(session: GameSession) -> void:
 
 
 func _detach_adventure_stage_session() -> void:
+	if _adventure_results != null:
+		_adventure_results.hide()
 	_cancel_adventure_generation()
 	_cancel_offer_geometry()
 	if _shop_view != null:
@@ -838,14 +845,15 @@ func _show_adventure_stage() -> void:
 		_shop_view.dismiss()
 	if session.expedition.stage == ExpeditionState.PREPARATION and not session.expedition.shop_snapshot().initialized:
 		session.adventure_ensure_shop(session.expedition.revision)
-	if session.expedition.stage == ExpeditionState.CREDIT and session.flush_autosave():
-		session.adventure_next_raid(session.expedition.revision)
-		session.flush_autosave()
 	_home.hide()
 	_play_actions.hide()
 	_mode_actions.hide()
 	_library.hide()
 	_slots.hide()
+	if session.expedition.stage == ExpeditionState.CREDIT:
+		_show_adventure_results(session)
+		return
+	_adventure_results.hide()
 	var choosing_difficulty := _choosing_adventure_difficulty()
 	var choosing := not choosing_difficulty and session.expedition.stage == ExpeditionState.SELECTION
 	_adventure_difficulty_picker.visible = choosing_difficulty
@@ -898,6 +906,33 @@ func _show_adventure_stage() -> void:
 	_update_selection_screen()
 	if session._autosave != null and not session._autosave.last_error.is_empty():
 		_on_stage_save_failed(session._autosave.last_error)
+
+
+func _show_adventure_results(session: GameSession) -> void:
+	_cancel_adventure_generation()
+	_cancel_offer_geometry()
+	_adventure_stage.hide()
+	_hero_selection.hide()
+	_hero_selection.clear_adventure()
+	_adventure_results.present(session.expedition.completed_count, session.adventure_raid_summary(), session.map_data)
+	_update_selection_screen()
+	if not session.flush_autosave():
+		_on_stage_save_failed(session._autosave.last_error)
+
+
+func _continue_adventure_results() -> void:
+	var session := _adventure_stage_session
+	if session == null or not _adventure_results.visible or session.expedition.stage not in [ExpeditionState.CREDIT, ExpeditionState.HIRE]:
+		return
+	if not session.flush_autosave():
+		return
+	if session.expedition.stage == ExpeditionState.CREDIT:
+		if not session.adventure_next_raid(session.expedition.revision):
+			return
+		if not session.flush_autosave():
+			return
+	_adventure_results.hide()
+	_show_adventure_stage()
 
 
 func _choosing_adventure_difficulty() -> bool:
@@ -1102,7 +1137,7 @@ func _return_to_hiring() -> void:
 	var session := _adventure_stage_session
 	if session == null:
 		return
-	if session.expedition.stage == ExpeditionState.CREDIT or session.adventure_back(session.expedition.revision, ExpeditionState.HIRE):
+	if session.adventure_back(session.expedition.revision, ExpeditionState.HIRE):
 		_show_adventure_stage()
 
 
@@ -1228,6 +1263,9 @@ func _refresh_adventure_stage_title() -> void:
 
 
 func _on_stage_save_failed(message: String) -> void:
+	if _adventure_results != null and _adventure_results.visible:
+		_adventure_results.show_error(message)
+		return
 	if _shop_view != null and _shop_view.visible:
 		_shop_view.show_shop_error(message)
 		return

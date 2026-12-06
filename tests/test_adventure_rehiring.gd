@@ -109,6 +109,17 @@ func _run() -> void:
 	menu = app._active_screen as MainMenu
 	assert(menu != null)
 	await menu.transition_finished
+	assert(menu._adventure_results.visible and not menu._hero_selection.visible)
+	assert(session.expedition.stage == ExpeditionState.CREDIT and session.expedition.completed_count == 1)
+	assert(store.load_game({}, category, 1).expedition.stage == ExpeditionState.CREDIT)
+	store.directory = blocker
+	menu._adventure_results._continue.pressed.emit()
+	assert(menu._adventure_results.visible and menu._adventure_results._error.visible)
+	assert(session.expedition.stage == ExpeditionState.CREDIT and session.expedition.completed_count == 1)
+	store.directory = directory
+	menu._adventure_results._continue.pressed.emit()
+	menu._adventure_results._continue.pressed.emit()
+	assert(not menu._adventure_results.visible)
 	_assert_hiring(menu, session, 2)
 	assert(_canonical(original.to_snapshot()) == survivor_snapshot and session.gold == gold)
 	assert(session.item_instance(shield_id).durability == 5)
@@ -154,6 +165,16 @@ func _run() -> void:
 	menu._continue_saved_game()
 	var restored := menu._adventure_stage_session
 	assert(restored != session)
+	assert(menu._adventure_results.visible and not menu._hero_selection.visible)
+	assert(restored.expedition.stage == ExpeditionState.CREDIT and restored.expedition.completed_count == 2)
+	assert(_canonical(restored.adventure_raid_summary()) == _canonical(session.adventure_raid_summary()))
+	menu._adventure_results._leave.pressed.emit()
+	assert(menu._home.visible and not menu._adventure_results.visible)
+	menu._open_mode_menu(category)
+	menu._continue_saved_game()
+	restored = menu._adventure_stage_session
+	assert(menu._adventure_results.visible and restored.expedition.stage == ExpeditionState.CREDIT)
+	menu._adventure_results._continue.pressed.emit()
 	_assert_hiring(menu, restored, 3)
 	assert(restored.expedition.completed_count == 2 and restored.expedition.history.size() == 2)
 	assert(restored.expedition.expedition_id == expedition_id and restored.expedition.random.seed == seed)

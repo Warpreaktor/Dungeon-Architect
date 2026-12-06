@@ -116,7 +116,7 @@ func _run() -> void:
 	var saved := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
 	assert(saved != null and saved.gold == session.gold and saved.hero.instance_id == instance_id)
 	await _click(picker._start_button, true)
-	assert(session.expedition.stage == ExpeditionState.OFFERS and menu._adventure_stage.visible and not picker.visible)
+	assert(session.expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION] and menu._adventure_stage.visible and not picker.visible)
 	var request := session.expedition.offer_request()
 	menu._adventure_hire_back.pressed.emit()
 	assert(picker.visible and session.expedition.stage == ExpeditionState.HIRE and picker.selected_party() == [ids[0], ids[1]])
@@ -129,6 +129,19 @@ func _run() -> void:
 	await _settle()
 	assert(picker.visible and picker.selected_party() == [ids[0], ids[1]])
 	assert(menu._adventure_stage_session.hero.instance_id == instance_id)
+	var resumed := menu._adventure_stage_session
+	picker._confirm_party()
+	var deadline := Time.get_ticks_msec() + 10000
+	while resumed.expedition.stage == ExpeditionState.OFFERS and Time.get_ticks_msec() < deadline:
+		await process_frame
+	assert(resumed.expedition.stage == ExpeditionState.SELECTION)
+	assert(resumed.expedition.offers().size() == resumed.adventure_profile.offer_count)
+	assert(menu._offer_thread == null and menu._offer_job.is_empty())
+	assert(resumed.expedition.offer_request() == request)
+	assert(resumed.flush_autosave())
+	var with_offers := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
+	assert(with_offers != null and JSON.stringify(ProgressSnapshotCodec._normalize_signature_numbers(with_offers.expedition.offers()), "", true, true) == JSON.stringify(ProgressSnapshotCodec._normalize_signature_numbers(resumed.expedition.offers()), "", true, true))
+	assert(SavedMapLibrary.load_all(menu._maps_directory).is_empty())
 	menu._leave_adventure_stage()
 	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
 	profile.starting_gold = 210

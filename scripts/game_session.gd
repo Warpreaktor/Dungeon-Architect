@@ -234,6 +234,14 @@ func adventure_finish_hiring(expected_revision: int) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.finish_hiring(self, expected_revision))
 
 
+func adventure_offer_geometry_job() -> Dictionary:
+	return ExpeditionFlow.offer_geometry_job(self)
+
+
+func adventure_publish_offer_geometry(result: Dictionary) -> bool:
+	return _checkpoint_transition(ExpeditionFlow.publish_offer_geometry(self, result))
+
+
 func adventure_publish_offers(expected_revision: int, maps: Array[DungeonMap]) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.publish_offers(self, expected_revision, maps))
 

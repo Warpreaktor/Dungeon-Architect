@@ -110,6 +110,11 @@ var _adventure_stage_title: Label
 var _adventure_stage_back: Button
 var _adventure_hire_back: Button
 var _adventure_stage_session: GameSession
+var _offer_thread: Thread
+var _offer_cancellation: DungeonGenerationService.Cancellation
+var _offer_job: Dictionary = {}
+var _offer_retry: Button
+var _offer_error: String = ""
 
 
 func _ready() -> void:
@@ -556,6 +561,7 @@ func _open_mode_menu(category: String) -> void:
 	if not PlaythroughCategory.is_persistent(category):
 		return
 	_selected_category = category
+	_cancel_offer_geometry()
 	_slots.hide()
 	_adventure_stage.hide()
 	if _adventure_stage_session != null and _adventure_stage_session.autosave_failed.is_connected(_on_stage_save_failed):
@@ -635,7 +641,14 @@ func _build_slot_screens() -> void:
 	panel.add_child(content)
 	_adventure_stage_title = Label.new()
 	_adventure_stage_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_adventure_stage_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(_adventure_stage_title)
+	_offer_retry = Button.new()
+	_offer_retry.text = "Повторить"
+	_offer_retry.custom_minimum_size.y = 48
+	_offer_retry.hide()
+	_offer_retry.pressed.connect(_start_offer_geometry)
+	content.add_child(_offer_retry)
 	var back := Button.new()
 	back.text = "Сохранить и выйти"
 	back.custom_minimum_size.y = 48
@@ -768,6 +781,10 @@ func _show_adventure_stage() -> void:
 		_adventure_hire_back.visible = session.expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION, ExpeditionState.PREPARATION, ExpeditionState.CREDIT]
 		_refresh_adventure_stage_title()
 		_adventure_stage_back.grab_focus()
+	if session.expedition.stage == ExpeditionState.OFFERS:
+		_start_offer_geometry()
+	else:
+		_cancel_offer_geometry()
 	_update_selection_screen()
 	if session._autosave != null and not session._autosave.last_error.is_empty():
 		_on_stage_save_failed(session._autosave.last_error)
@@ -789,8 +806,75 @@ func _on_hero_selection_back() -> void:
 
 
 func _process(_delta: float) -> void:
+	_poll_offer_geometry()
 	if _adventure_stage_session != null:
 		_adventure_stage_session.poll_autosave()
+
+
+func _start_offer_geometry() -> void:
+	var session := _adventure_stage_session
+	if session == null or session.expedition.stage != ExpeditionState.OFFERS or _offer_thread != null:
+		return
+	_offer_error = ""
+	_offer_retry.hide()
+	_offer_job = session.adventure_offer_geometry_job()
+	if _offer_job.is_empty():
+		_show_offer_error("Недопустимые параметры генерации.")
+		return
+	_offer_cancellation = DungeonGenerationService.Cancellation.new()
+	_offer_thread = Thread.new()
+	var error := _offer_thread.start(AdventureGeometryAdapter.generate.bind(_offer_job, _offer_cancellation))
+	if error != OK:
+		_offer_thread = null
+		_offer_cancellation = null
+		_offer_job = {}
+		_show_offer_error("Не удалось запустить генерацию.")
+		return
+	_refresh_adventure_stage_title()
+
+
+func _cancel_offer_geometry() -> void:
+	if _offer_cancellation != null:
+		_offer_cancellation.cancel()
+	_offer_error = ""
+	_offer_retry.hide()
+
+
+func _poll_offer_geometry() -> void:
+	if _offer_thread == null or _offer_thread.is_alive():
+		return
+	var result: Dictionary = _offer_thread.wait_to_finish()
+	var job := _offer_job
+	var cancelled := GenerationCancellation.requested(_offer_cancellation)
+	_offer_thread = null
+	_offer_cancellation = null
+	_offer_job = {}
+	var session := _adventure_stage_session
+	if session == null or session.expedition.stage != ExpeditionState.OFFERS:
+		return
+	if cancelled or job.expedition_id != session.expedition.expedition_id or job.revision != session.expedition.revision:
+		_start_offer_geometry()
+		return
+	if session.adventure_publish_offer_geometry(result):
+		_show_adventure_stage()
+	else:
+		_show_offer_error(str(result.get("message", "Не удалось создать лабиринт.")))
+
+
+func _show_offer_error(message: String) -> void:
+	_offer_error = message
+	_offer_retry.show()
+	_refresh_adventure_stage_title()
+
+
+func _exit_tree() -> void:
+	if _offer_cancellation != null:
+		_offer_cancellation.cancel()
+	if _offer_thread != null:
+		_offer_thread.wait_to_finish()
+		_offer_thread = null
+	_offer_cancellation = null
+	_offer_job = {}
 
 
 func _notification(what: int) -> void:
@@ -813,6 +897,11 @@ func _refresh_adventure_stage_title() -> void:
 	var session := _adventure_stage_session
 	if session != null:
 		_adventure_stage_title.text = "%s\nПоход %d · Золото: %d" % [PlaythroughSlots.stage_name(session.expedition.stage), session.expedition.next_raid_number, session.gold]
+		if session.expedition.stage == ExpeditionState.OFFERS:
+			if not _offer_error.is_empty():
+				_adventure_stage_title.text += "\n" + _offer_error
+			elif _offer_thread != null:
+				_adventure_stage_title.text += "\nГенерация…"
 
 
 func _on_stage_save_failed(message: String) -> void:

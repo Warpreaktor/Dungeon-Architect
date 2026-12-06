@@ -36,7 +36,25 @@ static func finish_hiring(session: GameSession, expected_revision: int) -> bool:
 	return session.expedition._transition(ExpeditionState.SELECTION if session.expedition.has_offers() else ExpeditionState.OFFERS)
 
 
-static func publish_offers(session: GameSession, expected_revision: int, maps: Array[DungeonMap]) -> bool:
+static func offer_geometry_job(session: GameSession) -> Dictionary:
+	if session == null or session.expedition == null or not _command(session, session.expedition.revision, ExpeditionState.OFFERS):
+		return {}
+	var state := session.expedition
+	return AdventureGeometryAdapter.prepare(state.offer_request(), state.expedition_id, state.next_raid_number, state.revision)
+
+
+static func publish_offer_geometry(session: GameSession, result: Dictionary) -> bool:
+	if session == null or session.expedition == null or not result.get("ok", false):
+		return false
+	var state := session.expedition
+	if result.get("expedition_id") != state.expedition_id or result.get("raid_number") != state.next_raid_number or result.get("revision") != state.revision or result.get("request") != state.offer_request():
+		return false
+	if not result.get("maps") is Array[DungeonMap]:
+		return false
+	return publish_offers(session, state.revision, result.maps, true)
+
+
+static func publish_offers(session: GameSession, expected_revision: int, maps: Array[DungeonMap], require_passport: bool = false) -> bool:
 	if not _command(session, expected_revision, ExpeditionState.OFFERS) or session.adventure_profile == null:
 		return false
 	var request := session.expedition.offer_request()

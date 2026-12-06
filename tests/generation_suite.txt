@@ -85,3 +85,8 @@ test_dungeon_trap_acceptance_secrets.gd
 test_dungeon_trap_acceptance_arena.gd
 
 test_expedition_stage_snapshots.gd
+
+test_adventure_size_progression.gd
+
+test_adventure_offer_parameters.gd
+test_adventure_geometry_adapter.gd

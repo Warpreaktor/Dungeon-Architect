@@ -15,8 +15,9 @@ func _run() -> void:
 		"inferno": ["inferno", "dragon_hoard", "sapper_nightmare"],
 	}
 	var previous_density := -1.0
-	var previous_reward_density := -1.0
-	var previous_reward_budget := -1.0
+	var previous_reward_density := INF
+	var previous_reward_budget := INF
+	var previous_guarded := -1.0
 	var previous_trap_density := -1.0
 	for difficulty_id in expected:
 		var profile := settings.profile(difficulty_id)
@@ -31,8 +32,10 @@ func _run() -> void:
 		var trap := traps.parameters.to_dict()
 		assert([pop.profile_id, loot.profile_id, trap.profile_id] == expected[difficulty_id])
 		assert(pop.settings.density > previous_density)
-		assert(loot.settings.source_density > previous_reward_density)
-		assert(loot.settings.budget_multiplier > previous_reward_budget)
+		assert(loot.settings.source_density < previous_reward_density)
+		assert(loot.settings.budget_multiplier < previous_reward_budget)
+		assert(loot.settings.guarded_probability > previous_guarded)
+		previous_guarded = loot.settings.guarded_probability
 		assert(trap.settings.density > previous_trap_density)
 		previous_density = pop.settings.density
 		previous_reward_density = loot.settings.source_density

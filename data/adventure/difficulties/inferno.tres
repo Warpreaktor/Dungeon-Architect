@@ -9,3 +9,4 @@ display_name = "Преисподняя"
 population_profile_id = "inferno"
 treasure_profile_id = "dragon_hoard"
 trap_profile_id = "sapper_nightmare"
+treasure_overrides = {"source_density": 0.06, "budget_multiplier": 1.25, "guarded_probability": 0.55, "category_weights": {"currency": 4.0, "consumable": 1.0, "equipment": 1.0}}

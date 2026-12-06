@@ -9,3 +9,4 @@ display_name = "Тихий спуск"
 population_profile_id = "rustles"
 treasure_profile_id = "crumbs"
 trap_profile_id = "creaking_floorboards"
+treasure_overrides = {"source_density": 0.15, "budget_multiplier": 2.8, "guarded_probability": 0.0, "category_weights": {"currency": 45.0, "consumable": 3.0, "equipment": 1.0}}

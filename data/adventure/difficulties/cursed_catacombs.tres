@@ -9,3 +9,4 @@ display_name = "Проклятые катакомбы"
 population_profile_id = "infested"
 treasure_profile_id = "treasury"
 trap_profile_id = "toothed_dungeon"
+treasure_overrides = {"source_density": 0.075, "budget_multiplier": 1.5, "guarded_probability": 0.4, "category_weights": {"currency": 8.0, "consumable": 1.0, "equipment": 1.0}}

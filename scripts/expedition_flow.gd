@@ -70,8 +70,12 @@ static func publish_offers(session: GameSession, expected_revision: int, maps: A
 		if require_passport or map_ref.metadata.has(AdventureOfferPassport.METADATA_KEY):
 			if index >= variants.size():
 				return false
+			var snapshot := map_ref.to_dict()
+			var expected_id := AdventureOfferPassport.offer_id(state.expedition_id, state.next_raid_number, index)
+			if AdventureOfferPassport.matches_variant(snapshot, variants[index], expected_id):
+				continue
 			var resolved := AdventureOfferParameters.resolve_materials(variants[index])
-			if resolved.is_empty() or not AdventureOfferPassport.matches_variant(map_ref.to_dict(), resolved, AdventureOfferPassport.offer_id(state.expedition_id, state.next_raid_number, index)):
+			if resolved.is_empty() or not AdventureOfferPassport.matches_variant(snapshot, resolved, expected_id):
 				return false
 			resolved_variants[index] = resolved
 	if not state._publish_offers(maps):

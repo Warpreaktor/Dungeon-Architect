@@ -53,3 +53,5 @@ test_adventure_offer_acceptance.gd
 test_adventure_theme_selection.gd
 
 test_adventure_theme_zones.gd
+
+test_adventure_decoration_persistence.gd

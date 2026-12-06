@@ -94,3 +94,7 @@ test_adventure_geometry_adapter.gd
 test_adventure_theme_catalog.gd
 
 test_adventure_theme_zones.gd
+
+test_adventure_names.gd
+
+test_adventure_decoration_persistence.gd

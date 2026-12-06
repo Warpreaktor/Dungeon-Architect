@@ -78,7 +78,7 @@ static func matches_variant(snapshot: Dictionary, variant: Dictionary, expected_
 		return false
 	for kind in ["floor", "wall"]:
 		var key: String = kind + "_style_id"
-		if passport[key] != variant.get(key) and (variant.has("theme_id") or passport[key] != TerrainStyleCatalog.resolve_id(kind, variant.get(key, ""))):
+		if passport[key] != variant.get(key):
 			return false
 	return AdventureThemeZones.matches_palette(snapshot.metadata.get(AdventureThemeZones.METADATA_KEY), variant)
 
@@ -90,7 +90,9 @@ static func matches_materials(dungeon: DungeonMap, variant: Dictionary) -> bool:
 		return true
 	for y in range(dungeon.height):
 		for x in range(dungeon.width):
-			var kind := dungeon.get_terrain(x, y)
-			if dungeon.terrain_style_at(kind, Vector2i(x, y)) != variant.get(kind + "_style_id"):
+			var cell := Vector2i(x, y)
+			if dungeon.terrain_style_at("floor", cell, true) != variant.get("floor_style_id"):
+				return false
+			if dungeon.get_terrain(x, y) == "wall" and dungeon.terrain_style_at("wall", cell, true) != variant.get("wall_style_id"):
 				return false
 	return true

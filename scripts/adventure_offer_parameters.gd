@@ -10,10 +10,6 @@ static func choose(request: Dictionary, profile: AdventureOfferProfile) -> Array
 	rng.seed = int(request.seed)
 	var architecture_rng := RandomNumberGenerator.new()
 	architecture_rng.seed = _domain_seed(request.seed, "architecture")
-	var theme_rng := RandomNumberGenerator.new()
-	theme_rng.seed = _domain_seed(request.seed, "theme")
-	var material_rng := RandomNumberGenerator.new()
-	material_rng.seed = _domain_seed(request.seed, "style")
 	var profiles: Dictionary[String, DungeonGenerationProfile] = {}
 	var themes_by_architecture := {}
 	for id in profile.architecture_ids:
@@ -34,7 +30,10 @@ static func choose(request: Dictionary, profile: AdventureOfferProfile) -> Array
 	var remaining_sizes := sizes.duplicate()
 	var used_architectures := {}
 	var shapes := {}
-	var names := names_for_request(request)
+	var lexicon := AdventureNameGenerator.lexicon_for(profile.name_locale)
+	if lexicon == null:
+		return []
+	var used_names := {}
 	for index in range(int(request.count)):
 		if remaining_sizes.is_empty():
 			remaining_sizes = sizes.duplicate()
@@ -51,7 +50,8 @@ static func choose(request: Dictionary, profile: AdventureOfferProfile) -> Array
 		var candidates := unused if not unused.is_empty() else compatible
 		var architecture := candidates[architecture_rng.randi_range(0, candidates.size() - 1)]
 		used_architectures[architecture] = true
-		var style := AdventureThemeCatalog.choose_materials(themes_by_architecture[architecture], theme_rng, material_rng)
+		var style := AdventureThemeCatalog.choose_materials(themes_by_architecture[architecture],
+			_offer_rng(request.seed, "theme", index), _offer_rng(request.seed, "style", index))
 		if style.is_empty():
 			return []
 		var seed_value := _domain_seed(request.seed, "geometry:%d" % index)
@@ -60,7 +60,12 @@ static func choose(request: Dictionary, profile: AdventureOfferProfile) -> Array
 			return []
 		var parameters: DungeonGenerationParameters = prepared.parameters
 		style["generation"] = parameters.to_dict()
-		style["name"] = names[index]
+		var context := AdventureNameGenerator.context_for(architecture, style)
+		var name := AdventureNameGenerator.generate(lexicon, context, _offer_rng(request.seed, "names", index), used_names)
+		if name.is_empty():
+			return []
+		style["name"] = name
+		used_names[name] = true
 		var zone_count := profile.zone_count(size)
 		if zone_count > 1:
 			var palette := AdventureThemeZones.palette_for(style, themes_by_architecture[architecture], zone_count, _domain_seed(request.seed, "zones:%d" % index))
@@ -90,6 +95,12 @@ static func legacy_names_for_request(request: Dictionary) -> Array[String]:
 
 static func _domain_seed(seed_value: String, domain: String) -> int:
 	return ("%s:%s" % [seed_value, domain]).sha256_text().left(15).hex_to_int()
+
+
+static func _offer_rng(seed_value: String, domain: String, index: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _domain_seed(seed_value, "%s:%d" % [domain, index])
+	return rng
 
 
 static func valid_request(request: Dictionary) -> bool:

@@ -1477,7 +1477,7 @@ static func from_dict(value: Variant) -> DungeonMap:
 				return null
 			new_row.append(tile)
 		result.terrain.append(new_row)
-	var preserve_style_ids: bool = AdventureOfferPassport.is_sealed(value) and value.metadata[AdventureOfferPassport.METADATA_KEY] is Dictionary and value.metadata[AdventureOfferPassport.METADATA_KEY].has("theme_id")
+	var preserve_style_ids: bool = AdventureOfferPassport.is_sealed(value) and value.metadata[AdventureOfferPassport.METADATA_KEY] is Dictionary
 	if not result.restore_terrain_styles(value.get("terrain_styles", []), preserve_style_ids):
 		return null
 	var seen_ids: Dictionary = {}
@@ -1560,7 +1560,7 @@ static func from_dict(value: Variant) -> DungeonMap:
 	var raw_metadata: Variant = value.get("metadata", {"theme": DEFAULT_THEME})
 	if typeof(raw_metadata) == TYPE_DICTIONARY:
 		result.metadata = raw_metadata.duplicate(true)
-		if result.metadata.has(DungeonGenerationParameters.METADATA_KEY):
+		if not preserve_style_ids and result.metadata.has(DungeonGenerationParameters.METADATA_KEY):
 			var generation: Variant = result.metadata[DungeonGenerationParameters.METADATA_KEY]
 			var restored := DungeonGenerationParameters.restore(generation)
 			if restored["ok"]:

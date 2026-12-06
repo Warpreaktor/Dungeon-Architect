@@ -57,7 +57,7 @@ func _test_lock() -> void:
 	assert(session.adventure_confirm_selection(state.revision, "first_a"))
 	var first_job: Dictionary = state.generation_request().job
 	assert(first_job.difficulty_id == state.difficulty_id and first_job.has("difficulty_configuration"))
-	assert(session.adventure_publish_shop(state.revision, [{"id": "p", "item_id": "potion", "price": 5, "remaining": 1, "instances": []}]))
+	assert(state.shop_snapshot().initialized)
 	var shop := state.shop_snapshot()
 	assert(session.adventure_back(state.revision, ExpeditionState.SELECTION))
 	assert(not session.adventure_confirm_difficulty(state.revision, "inferno"))

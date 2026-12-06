@@ -269,14 +269,13 @@ func adventure_shop_assortment() -> Dictionary:
 func adventure_generate_shop_stock() -> Dictionary:
 	if expedition == null or expedition.stage != ExpeditionState.PREPARATION:
 		return {}
-	var saved := expedition.shop_snapshot()
-	if saved.initialized:
-		return saved
-	return AdventureShopGenerator.generate(adventure_shop_assortment(), expedition.shop_seed())
+	if not expedition.shop_snapshot().initialized and not adventure_ensure_shop(expedition.revision):
+		return {}
+	return expedition.shop_snapshot()
 
 
-func adventure_publish_shop(expected_revision: int, stock: Array) -> bool:
-	return _checkpoint_transition(ExpeditionFlow.publish_shop(self, expected_revision, stock))
+func adventure_ensure_shop(expected_revision: int) -> bool:
+	return _checkpoint_transition(ExpeditionFlow.ensure_shop(self, expected_revision))
 
 
 func adventure_publish_generation(expected_revision: int, result: Dictionary) -> bool:

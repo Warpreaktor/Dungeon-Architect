@@ -810,6 +810,8 @@ func _show_adventure_stage() -> void:
 	var session := _adventure_stage_session
 	if session == null:
 		return
+	if session.expedition.stage == ExpeditionState.PREPARATION and not session.expedition.shop_snapshot().initialized:
+		session.adventure_ensure_shop(session.expedition.revision)
 	if session.expedition.stage == ExpeditionState.CREDIT and session.flush_autosave():
 		session.adventure_next_raid(session.expedition.revision)
 		session.flush_autosave()

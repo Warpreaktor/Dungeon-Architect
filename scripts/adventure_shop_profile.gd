@@ -3,6 +3,7 @@ extends Resource
 
 @export var guarantee_health_potions: bool
 @export var guarantee_energy_potions: bool
+@export var price_context: TradePriceContext
 @export var tiers: Array[AdventureShopTier] = []
 
 
@@ -52,7 +53,7 @@ func assortment_for_raid(progression: AdventureProgressionProfile, raid_number: 
 
 
 func is_valid(progression: AdventureProgressionProfile) -> bool:
-	if progression == null or progression.tiers.is_empty() or tiers.is_empty():
+	if progression == null or progression.tiers.is_empty() or tiers.is_empty() or (price_context != null and not price_context.is_valid(ItemPriceService.RULES)):
 		return false
 	var seen := {}
 	for tier in tiers:

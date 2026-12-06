@@ -82,21 +82,19 @@ func _run() -> void:
 	var old := _legacy_restore(session)
 	assert(old.expedition.generation_request().job.status == ExpeditionPreparation.PENDING)
 	assert(old.expedition.generation_request().job.seed == pending.job.seed)
-	var shield := ItemInstance.create("shop_shield_a", ItemCatalog.get_item("shield"), 5)
-	assert(shield != null)
-	var stock := [{"id": "potions", "item_id": "potion", "price": 7, "remaining": 3, "instances": []},
-		{"id": "shield", "item_id": "shield", "price": 19, "remaining": 1, "instances": [shield.to_dict()]}]
-	assert(session.adventure_publish_shop(session.expedition.revision, stock))
-	assert(not session.adventure_publish_shop(session.expedition.revision, stock))
-	stock[0].price = 1
-	assert(session.expedition.shop_snapshot().stock[0].price == 7)
 	var shop := session.expedition.shop_snapshot()
-	assert(ExpeditionShopState.after_purchase(shop, "potions", 4).is_empty())
-	assert(session._receive_item("potion", 1) == 1)
-	session.gold -= shop.stock[0].price
-	session.expedition._shop = ExpeditionShopState.after_purchase(shop, "potions", 1)
+	assert(shop.initialized and not session.adventure_ensure_shop(session.expedition.revision))
+	var potion: Dictionary = shop.stock[0]
+	assert(ExpeditionShopState.after_purchase(shop, potion.id, potion.remaining + 1).is_empty())
+	var price: int = potion.price
+	potion.price = 1
+	assert(session.expedition.shop_snapshot().stock[0].price == price)
+	shop = session.expedition.shop_snapshot()
+	assert(session._receive_item(potion.item_id, 1) == 1)
+	session.gold -= price
+	session.expedition._shop = ExpeditionShopState.after_purchase(shop, potion.id, 1)
 	session.hero.health -= 4
-	assert(session.execute(GameAction.use_item("potion", session.hero, session.inventory_slot_ids().find("potion"))).accepted)
+	assert(session.execute(GameAction.use_item(potion.item_id, session.hero, session.inventory_slot_ids().find(potion.item_id))).accepted)
 	assert(session._receive_item("shield", 1, [5]) == 1)
 	var shield_index := session.inventory_slot_ids().find("shield")
 	if shield_index >= 0:
@@ -169,7 +167,8 @@ func _test_changed_selection() -> void:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	assert(session.adventure_publish_offers(session.expedition.revision, [_blank("a"), _blank("b"), _blank("c")]))
 	assert(session.adventure_confirm_selection(session.expedition.revision, "a"))
-	assert(session.adventure_publish_shop(session.expedition.revision, [{"id": "p", "item_id": "potion", "price": 5, "remaining": 1, "instances": []}]))
+	var original_shop := session.expedition.shop_snapshot()
+	assert(original_shop.initialized)
 	var old_result := ExpeditionPreparation.compute(session.expedition.generation_request())
 	var old_id: String = old_result.job_id
 	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
@@ -177,7 +176,7 @@ func _test_changed_selection() -> void:
 	assert(session.adventure_confirm_selection(session.expedition.revision, "b"))
 	assert(session.expedition.generation_request().job.id != old_id)
 	assert(not session.adventure_publish_generation(session.expedition.revision, old_result))
-	assert(session.expedition.shop_snapshot().stock[0].price == 5)
+	assert(session.expedition.shop_snapshot() == original_shop)
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.move_by(1, 0) and session.is_completed)
 	assert(session.adventure_credit_exit(session.expedition.revision))

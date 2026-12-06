@@ -145,12 +145,12 @@ func _child(folder: String, command: String) -> bool:
 		"select":
 			assert(session.adventure_confirm_selection(revision, "restart_1_0"))
 		"shop":
-			var stock := [{"id": "potions", "item_id": "potion", "price": 7, "remaining": 3, "instances": []}]
-			assert(session.adventure_publish_shop(revision, stock))
 			var shop := session.expedition.shop_snapshot()
-			assert(session._receive_item("potion", 1) == 1)
+			assert(shop.initialized)
+			var potion: Dictionary = shop.stock[0]
+			assert(session._receive_item(potion.item_id, 1) == 1)
 			session.gold -= shop.stock[0].price
-			session.expedition._shop = ExpeditionShopState.after_purchase(shop, "potions", 1)
+			session.expedition._shop = ExpeditionShopState.after_purchase(shop, potion.id, 1)
 			assert(session._receive_item("shield", 1, [5]) == 1)
 			session.hero.health -= 4
 			assert(session.checkpoint())

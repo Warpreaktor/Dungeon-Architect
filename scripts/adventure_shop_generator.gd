@@ -43,7 +43,8 @@ static func generate(assortment: Dictionary, seed_value: int, context: TradePric
 		var id: String = str(_draw(pools[category], rng))
 		if not _append_offer(stock, remaining, id, assortment, rng, seed_value, context):
 			return {}
-	return {"seed": str(seed_value), "initialized": true, "stock": stock}
+	var pricing := context if context != null else TradePriceContext.new()
+	return {"seed": str(seed_value), "initialized": true, "stock": stock, "buyback": [], "price_context": pricing.to_snapshot()}
 
 
 static func _required_effects(assortment: Dictionary) -> Array[int]:

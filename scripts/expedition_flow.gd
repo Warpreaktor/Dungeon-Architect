@@ -108,9 +108,11 @@ static func confirm_selection(session: GameSession, expected_revision: int, map_
 		job = ExpeditionPreparation.create(session, offered, difficulty_id)
 		if job.is_empty():
 			return false
-	if not state._set_selection(offered, difficulty_id):
+	var shop := _prepared_shop(session)
+	if shop.is_empty() or not state._set_selection(offered, difficulty_id):
 		return false
 	state._generation = job
+	state._shop = shop
 	return state._transition(ExpeditionState.PREPARATION)
 
 
@@ -124,21 +126,31 @@ static func back(session: GameSession, expected_revision: int, target: String) -
 	return false
 
 
-static func publish_shop(session: GameSession, expected_revision: int, stock: Array) -> bool:
-	if not _command(session, expected_revision, ExpeditionState.PREPARATION) or session.expedition.shop_snapshot().initialized:
+static func _prepared_shop(session: GameSession) -> Dictionary:
+	var state := session.expedition
+	var shop := state.shop_snapshot()
+	if not shop.initialized:
+		shop = AdventureShopGenerator.generate(session.adventure_shop_assortment(), state.shop_seed(), session.adventure_profile.shop_profile.price_context)
+		shop = ExpeditionShopState.restore(shop, state.shop_seed())
+	return shop if not shop.is_empty() and _shop_disjoint(session, shop) else {}
+
+
+static func ensure_shop(session: GameSession, expected_revision: int) -> bool:
+	if not _command(session, expected_revision, ExpeditionState.PREPARATION) or session.expedition.selected_map_id.is_empty() or session.expedition.shop_snapshot().initialized:
 		return false
-	var shop := ExpeditionShopState.restore({"seed": str(session.expedition.shop_seed()), "initialized": true, "stock": stock}, session.expedition.shop_seed())
-	if shop.is_empty() or not _shop_disjoint(session, shop):
+	var shop := _prepared_shop(session)
+	if shop.is_empty():
 		return false
 	session.expedition._shop = shop
 	return true
 
 
 static func _shop_disjoint(session: GameSession, shop: Dictionary) -> bool:
-	for entry: Dictionary in shop.stock:
-		for instance: Dictionary in entry.instances:
-			if session.item_instance(instance.instance_id) != null:
-				return false
+	for section in ["stock", "buyback"]:
+		for entry: Dictionary in shop.get(section, []):
+			for instance: Dictionary in entry.instances:
+				if session.item_instance(instance.instance_id) != null:
+					return false
 	return true
 
 

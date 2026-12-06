@@ -327,8 +327,8 @@ func offered_map(map_id: String) -> DungeonMap:
 
 func _transition(target: String) -> bool:
 	var allowed := {
-		HIRE: [OFFERS, SELECTION], OFFERS: [HIRE, SELECTION],
-		SELECTION: [HIRE, PREPARATION], PREPARATION: [HIRE, SELECTION, EXPLORATION],
+		HIRE: [OFFERS, SELECTION], OFFERS: [SELECTION],
+		SELECTION: [PREPARATION], PREPARATION: [SELECTION, EXPLORATION],
 		EXPLORATION: [CREDIT, RESULT], CREDIT: [HIRE], RESULT: []
 	}
 	if not target in allowed[_stage]:

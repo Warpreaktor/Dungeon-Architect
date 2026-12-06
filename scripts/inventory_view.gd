@@ -6,7 +6,6 @@ signal item_use_requested(item_id: String, bag_index: int)
 signal equipment_changed
 signal shop_back_requested
 signal shop_start_requested
-signal shop_hire_requested
 
 @onready var _card: PanelContainer = %Card
 @onready var _columns: Control = %Columns
@@ -967,7 +966,7 @@ func _build_shop_controls() -> void:
 	_shop_footer = HFlowContainer.new()
 	_shop_footer.name = "ShopNavigation"
 	_card.get_node("Margins/Content").add_child(_shop_footer)
-	for entry in [["К найму героев", shop_hire_requested], ["К выбору лабиринта", shop_back_requested], ["В подземелье", shop_start_requested]]:
+	for entry in [["К выбору лабиринта", shop_back_requested], ["В подземелье", shop_start_requested]]:
 		var button := Button.new()
 		button.text = entry[0]
 		button.custom_minimum_size.y = 40

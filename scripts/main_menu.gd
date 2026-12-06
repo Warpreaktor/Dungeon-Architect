@@ -119,7 +119,6 @@ var _adventure_difficulty_save_pending := false
 var _adventure_continue: Button
 var _adventure_selection_back: Button
 var _adventure_stage_back: Button
-var _adventure_hire_back: Button
 var _adventure_stage_session: GameSession
 var _offer_thread: Thread
 var _content_worker := ExpeditionGenerationWorker.new()
@@ -157,7 +156,6 @@ func _ready() -> void:
 	_shop_view = preload("res://scenes/inventory_view.tscn").instantiate() as InventoryView
 	_shop_view.closed.connect(_leave_adventure_stage)
 	_shop_view.shop_back_requested.connect(_return_to_adventure_selection)
-	_shop_view.shop_hire_requested.connect(_return_to_hiring)
 	_shop_view.shop_start_requested.connect(_start_adventure_from_shop)
 	add_child(_shop_view)
 	_adventure_loading = preload("res://scenes/adventure_loading_screen.tscn").instantiate() as AdventureLoadingScreen
@@ -740,12 +738,6 @@ func _build_slot_screens() -> void:
 	back.pressed.connect(_leave_adventure_stage)
 	actions.add_child(back)
 	_adventure_stage_back = back
-	_adventure_hire_back = Button.new()
-	_adventure_hire_back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_adventure_hire_back.text = "К найму героев"
-	_adventure_hire_back.custom_minimum_size.y = 48
-	_adventure_hire_back.pressed.connect(_return_to_hiring)
-	actions.add_child(_adventure_hire_back)
 	_adventure_selection_back = Button.new()
 	_adventure_selection_back.text = "К выбору лабиринта"
 	_adventure_selection_back.custom_minimum_size.y = 48
@@ -924,7 +916,6 @@ func _show_adventure_stage() -> void:
 		_hero_selection.hide()
 		_hero_selection.clear_adventure()
 		_adventure_stage.show()
-		_adventure_hire_back.visible = not choosing_difficulty and session.expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION, ExpeditionState.PREPARATION, ExpeditionState.CREDIT]
 		_refresh_adventure_stage_title()
 		if choosing_difficulty:
 			_adventure_difficulty_picker.grab_focus()
@@ -1173,14 +1164,6 @@ func _poll_adventure_generation() -> void:
 func _return_to_adventure_selection() -> void:
 	var session := _adventure_stage_session
 	if session != null and session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION):
-		_show_adventure_stage()
-
-
-func _return_to_hiring() -> void:
-	var session := _adventure_stage_session
-	if session == null:
-		return
-	if session.adventure_back(session.expedition.revision, ExpeditionState.HIRE):
 		_show_adventure_stage()
 
 

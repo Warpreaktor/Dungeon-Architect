@@ -59,6 +59,8 @@ func _launch_raid(menu: MainMenu) -> Control:
 	var session := menu._adventure_stage_session
 	assert(session.expedition.stage == ExpeditionState.HIRE and menu._hero_selection.visible)
 	menu._hero_selection._start_button.pressed.emit()
+	assert(menu._hero_selection._hire_confirmation.visible and session.expedition.stage == ExpeditionState.HIRE)
+	menu._hero_selection._hire_confirmation.get_ok_button().pressed.emit()
 	assert(await _until(func() -> bool: return session.expedition.stage == ExpeditionState.SELECTION))
 	await _settle()
 	assert(menu._adventure_offer_selection.visible)

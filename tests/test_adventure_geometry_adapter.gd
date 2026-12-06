@@ -93,9 +93,11 @@ func _test_publication() -> void:
 	assert(not other.adventure_publish_offer_geometry(result))
 	assert(other.expedition.offers().is_empty())
 	var gold_before := session.gold
-	assert(session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
-	assert(session.adventure_finish_hiring(session.expedition.revision))
-	assert(not session.adventure_publish_offer_geometry(result))
+	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
+	assert(not session.adventure_finish_hiring(session.expedition.revision))
+	var stale := result.duplicate()
+	stale.revision = session.expedition.revision - 1
+	assert(not session.adventure_publish_offer_geometry(stale))
 	assert(session.expedition.offers().is_empty())
 	assert(session.expedition.offer_request() == job.request)
 	var restored := _roundtrip(session)
@@ -111,8 +113,8 @@ func _test_publication() -> void:
 	var selected := _roundtrip(restored)
 	assert(selected != null and _canonical(selected.expedition.offers()) == _canonical(restored.expedition.offers()))
 	assert(selected.adventure_offer_geometry_job().is_empty())
-	assert(selected.adventure_back(selected.expedition.revision, ExpeditionState.HIRE))
-	assert(selected.adventure_finish_hiring(selected.expedition.revision))
+	assert(not selected.adventure_back(selected.expedition.revision, ExpeditionState.HIRE))
+	assert(not selected.adventure_finish_hiring(selected.expedition.revision))
 	assert(selected.expedition.stage == ExpeditionState.SELECTION and selected.adventure_offer_geometry_job().is_empty())
 	assert(_canonical(selected.expedition.offers()) == _canonical(restored.expedition.offers()))
 

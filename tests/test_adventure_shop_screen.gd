@@ -101,6 +101,8 @@ func _run() -> void:
 	view.open_shop(session)
 	await _settle()
 	assert(view.visible and view._shop_mode and view._shop_shelf.visible)
+	assert(view._shop_footer.get_child_count() == 2)
+	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
 	var shop := session.expedition.shop_snapshot()
 	assert(view._shop_shelf._tiles.size() == shop.stock.size())
 	var potion: Dictionary

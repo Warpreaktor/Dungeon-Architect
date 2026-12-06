@@ -175,8 +175,8 @@ func _test_persistence() -> void:
 	assert(store.save_game(session, {}, 1), store.last_error)
 	session = store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
 	assert(session != null and _canonical(session.expedition.offers()) == fixed)
-	assert(session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
-	assert(session.adventure_finish_hiring(session.expedition.revision))
+	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
+	assert(not session.adventure_finish_hiring(session.expedition.revision))
 	assert(session.adventure_offer_geometry_job().is_empty() and _canonical(session.expedition.offers()) == fixed)
 	var selected_id: String = session.expedition.offer_passports()[0].id
 	assert(session.adventure_confirm_selection(session.expedition.revision, selected_id))

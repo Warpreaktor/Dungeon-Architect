@@ -24,6 +24,8 @@ func _offers(session: GameSession) -> Array[DungeonMap]:
 
 func _enter_raid(session: GameSession, picker: HeroSelection) -> void:
 	picker._confirm_party()
+	assert(picker._hire_confirmation.visible and session.expedition.stage == ExpeditionState.HIRE)
+	picker._hire_confirmation.get_ok_button().pressed.emit()
 	assert(session.expedition.stage == ExpeditionState.OFFERS)
 	var maps := _offers(session)
 	assert(session.adventure_publish_offers(session.expedition.revision, maps))

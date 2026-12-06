@@ -31,7 +31,7 @@ func _click(button: Button, touch: bool = false) -> void:
 
 func _assert_layout(menu: MainMenu, picker: AdventureOfferSelection, expected_columns: int) -> void:
 	var bounds := Rect2(Vector2.ZERO, menu.size).grow(1)
-	for node in [menu._adventure_stage_title, picker._difficulty, picker._scroll, menu._adventure_stage_back, menu._adventure_hire_back]:
+	for node in [menu._adventure_stage_title, picker._difficulty, picker._scroll, menu._adventure_stage_back]:
 		assert(bounds.encloses(node.get_global_rect()), "%s outside %s: %s" % [node.name, bounds, node.get_global_rect()])
 	assert(picker._grid.columns == expected_columns, str(picker._grid.columns))
 	assert(picker._scroll.size.y >= 48)
@@ -111,6 +111,7 @@ func _run() -> void:
 	menu._shop_view.shop_back_requested.emit()
 	assert(not menu._shop_view.visible)
 	assert(session.expedition.shop_snapshot() == shop_before)
+	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
 	assert(session.expedition.stage == ExpeditionState.SELECTION)
 	await _settle()
 	assert(picker.selected_map_id == passports[2].id and picker._buttons[passports[2].id].button_pressed)
@@ -122,10 +123,10 @@ func _run() -> void:
 	await _settle()
 	assert(picker.selected_map_id == passports[2].id and picker._difficulty.text == "Сложность: " + difficulty.display_name)
 	assert(menu._adventure_stage_session.expedition.offer_passports() == passports)
-	menu._adventure_hire_back.pressed.emit()
-	assert(menu._hero_selection.visible and not picker.is_visible_in_tree())
+	assert(not menu._adventure_stage_session.adventure_back(menu._adventure_stage_session.expedition.revision, ExpeditionState.HIRE))
+	assert(not menu._hero_selection.visible and picker.is_visible_in_tree())
 	var hiring_session := menu._adventure_stage_session
-	assert(hiring_session.expedition.stage == ExpeditionState.HIRE)
+	assert(hiring_session.expedition.stage == ExpeditionState.SELECTION)
 	var audio := GameAudioManager.instance(self)
 	if audio != null:
 		audio.stop_music(0.0)
@@ -133,7 +134,7 @@ func _run() -> void:
 	await process_frame
 	assert(not hiring_session._autosave.has_pending_write())
 	var saved := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
-	assert(saved != null and saved.expedition.stage == ExpeditionState.HIRE)
+	assert(saved != null and saved.expedition.stage == ExpeditionState.SELECTION)
 	assert(saved.expedition.expedition_id == hiring_session.expedition.expedition_id)
 	print("Adventure offer screen: passport fields, responsive cards, keyboard/mouse/touch, saved selection, read-only difficulty and navigation OK")
 	quit()

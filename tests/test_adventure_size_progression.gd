@@ -125,9 +125,9 @@ func _test_expedition() -> void:
 		var bounds := small.adventure_profile.size_profile.range_for_completed(completed)
 		assert(request.min_size == [bounds.min_size.x, bounds.min_size.y])
 		assert(request.max_size == [bounds.max_size.x, bounds.max_size.y])
-		assert(small.adventure_back(small.expedition.revision, ExpeditionState.HIRE))
+		assert(not small.adventure_back(small.expedition.revision, ExpeditionState.HIRE))
 		small = _roundtrip(small)
-		assert(small.adventure_finish_hiring(small.expedition.revision))
+		assert(not small.adventure_finish_hiring(small.expedition.revision))
 		assert(small.expedition.offer_request() == request)
 		_finish_raid(small, false)
 		_finish_raid(large, true)
@@ -143,15 +143,15 @@ func _test_frozen_request() -> void:
 	snapshot.expedition.offer_request.max_size = [64, 64]
 	var legacy := GameSession.from_progress_snapshot(snapshot, {})
 	assert(legacy != null and legacy.expedition.offer_request().max_size == [64, 64])
-	assert(legacy.adventure_back(legacy.expedition.revision, ExpeditionState.HIRE))
-	assert(legacy.adventure_finish_hiring(legacy.expedition.revision))
+	assert(not legacy.adventure_back(legacy.expedition.revision, ExpeditionState.HIRE))
+	assert(not legacy.adventure_finish_hiring(legacy.expedition.revision))
 	assert(legacy.expedition.offer_request().max_size == [64, 64])
 	var profile := session.adventure_profile.duplicate() as AdventureProfile
 	profile.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
 	profile.size_profile.steps = []
 	session.adventure_profile = profile
-	assert(session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
-	assert(session.adventure_finish_hiring(session.expedition.revision))
+	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
+	assert(not session.adventure_finish_hiring(session.expedition.revision))
 	assert(session.expedition.offer_request() == original)
 	assert(_roundtrip(session).expedition.offer_request() == original)
 

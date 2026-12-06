@@ -17,9 +17,11 @@ signal hiring_finished
 
 @onready var _hire_budget: Label = %HireBudget
 @onready var _hire_error: Label = %HireError
-@onready var _hire_exit_button: Button = %HireExitButton
+@onready var _hire_exit_button: StoneMenuButton = %HireExitButton
 
 var _adventure: GameSession
+var _hire_confirmation: ConfirmationDialog
+var _hire_confirmation_revision := -1
 var _party_rules := HeroPartyRules.new()
 var _selected_ids: Array[String] = []
 var _heroes: Dictionary = {}
@@ -65,6 +67,19 @@ func _ready() -> void:
 	_start_button.pressed.connect(_confirm_party)
 	_back_button.pressed.connect(func() -> void: back_requested.emit())
 	_hire_exit_button.pressed.connect(func() -> void: back_requested.emit())
+	_hire_confirmation = ConfirmationDialog.new()
+	_hire_confirmation.title = "Подтверждение"
+	_hire_confirmation.dialog_text = "Подтверждаете состав отряда?"
+	_hire_confirmation.ok_button_text = "Да"
+	_hire_confirmation.cancel_button_text = "Нет"
+	_hire_confirmation.exclusive = true
+	_hire_confirmation.confirmed.connect(_confirm_hiring)
+	_hire_confirmation.canceled.connect(_cancel_hiring_confirmation)
+	var dialog_theme := Theme.new()
+	dialog_theme.set_constant("buttons_min_width", "AcceptDialog", 76)
+	dialog_theme.set_constant("buttons_min_height", "AcceptDialog", int(StoneMenuButton.MIN_TOUCH_HEIGHT))
+	_hire_confirmation.theme = dialog_theme
+	add_child(_hire_confirmation)
 	resized.connect(_adapt_layout)
 	_left_column.resized.connect(_adapt_party_row)
 	get_viewport().size_changed.connect(_adapt_layout)
@@ -89,6 +104,7 @@ func set_heroes(heroes: Array[HeroDefinition]) -> void:
 
 
 func configure_party_rules(rules: HeroPartyRules) -> void:
+	_cancel_hiring_confirmation()
 	var was_adventure := _adventure != null
 	_adventure = null
 	_hire_budget.hide()
@@ -107,6 +123,7 @@ func configure_party_rules(rules: HeroPartyRules) -> void:
 
 
 func configure_adventure(session: GameSession) -> void:
+	_cancel_hiring_confirmation()
 	_adventure = session
 	_party_rules = HeroPartyRules.new()
 	_catalog.set_party_rules(_party_rules)
@@ -319,7 +336,7 @@ func _cancel_gesture() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_node_ready() or not is_visible_in_tree():
+	if not is_node_ready() or not is_visible_in_tree() or _hire_confirmation.visible:
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and _gesture != Gesture.NONE:
 		if _gesture == Gesture.DRAG:
@@ -435,9 +452,11 @@ func _adapt_party_row() -> void:
 		if _left_column.size.x > 0.0:
 			width = minf(width, _left_column.size.x)
 	var start_width: float = clampf(width * 0.22, 112.0, 160.0)
+	if _adventure != null:
+		start_width = minf(start_width, maxf(112.0, floorf(minf(size.y, get_viewport_rect().size.y) * 0.31)))
 	_start_button.custom_minimum_size = Vector2(start_width, _start_button.height_for_width(start_width))
 	_back_button.custom_minimum_size = Vector2(start_width, _back_button.height_for_width(start_width))
-	_hire_exit_button.custom_minimum_size.x = start_width
+	_hire_exit_button.custom_minimum_size = Vector2(start_width, _hire_exit_button.height_for_width(start_width))
 	var gap: int = _party_row.get_theme_constant("separation")
 	var slot_gap: int = _party_bar.row.get_theme_constant("separation")
 	var slots: int = _party_capacity()
@@ -569,6 +588,7 @@ func _notification(what: int) -> void:
 
 func _on_visibility_changed() -> void:
 	if not is_visible_in_tree():
+		_cancel_hiring_confirmation()
 		_clear_flights()
 		_ignore_emulated_mouse = false
 		_pending_focus.stop()
@@ -612,14 +632,29 @@ func reset_selection() -> void:
 
 func _confirm_party() -> void:
 	if _adventure != null:
-		if _gesture == Gesture.DRAG:
+		if _gesture == Gesture.DRAG or _start_button.disabled or _hire_confirmation.visible or not is_visible_in_tree():
 			return
-		if _adventure.adventure_finish_hiring(_adventure.expedition.revision):
-			hiring_finished.emit()
+		_clear_flights()
+		_pending_focus.stop()
+		_hire_confirmation_revision = _adventure.expedition.revision
+		_hire_confirmation.popup_centered()
 		return
 	if _gesture == Gesture.DRAG or not _party_rules.accepts_party(_selected_ids):
 		return
 	party_chosen.emit(selected_party())
+
+
+func _cancel_hiring_confirmation() -> void:
+	_hire_confirmation_revision = -1
+	if is_instance_valid(_hire_confirmation):
+		_hire_confirmation.hide()
+
+
+func _confirm_hiring() -> void:
+	var revision := _hire_confirmation_revision
+	_cancel_hiring_confirmation()
+	if revision >= 0 and _adventure != null and is_visible_in_tree() and _adventure.adventure_finish_hiring(revision):
+		hiring_finished.emit()
 
 
 func focus_first() -> void:

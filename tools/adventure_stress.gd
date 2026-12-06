@@ -200,7 +200,7 @@ func _cycle(session: GameSession, number: int) -> Dictionary:
 		return {}
 	menu._show_adventure_stage()
 	if cancel:
-		menu._return_to_hiring()
+		menu._leave_adventure_stage()
 		if not await _until(func() -> bool: return menu._offer_thread == null):
 			return {}
 		if session.expedition.has_offers() or not menu._offer_job.is_empty():
@@ -208,10 +208,10 @@ func _cycle(session: GameSession, number: int) -> Dictionary:
 			return {}
 		measurements["geometry_cancel"] = _end(start)
 		start = _begin("geometry")
-		if not session.adventure_finish_hiring(session.expedition.revision):
-			_fail("Cannot restart geometry")
+		if session.expedition.stage != ExpeditionState.OFFERS or menu._adventure_stage_session != null:
+			_fail("Cancelled geometry changed confirmed roster")
 			return {}
-		menu._show_adventure_stage()
+		menu._resume_session(session)
 	if not await _until(func() -> bool: return session.expedition.stage == ExpeditionState.SELECTION):
 		return {}
 	measurements["geometry"] = _end(start)

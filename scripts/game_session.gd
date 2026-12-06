@@ -4627,6 +4627,11 @@ static func _restore_adventure_preparation(snapshot: Dictionary, state: Expediti
 		state._generation = ExpeditionPreparation.create(session, state.selected_map(), state.selected_difficulty_id)
 	if (state.stage == ExpeditionState.PREPARATION and state._generation.is_empty()) or not session._valid_adventure_context():
 		return null
+	if state.stage == ExpeditionState.HIRE and (state.has_offers() or not state.offer_request().is_empty()):
+		if session.is_party_defeated() or not state._transition(ExpeditionState.SELECTION if state.has_offers() else ExpeditionState.OFFERS):
+			return null
+		if state.stage == ExpeditionState.OFFERS and not state._ensure_offer_request(session.adventure_profile):
+			return null
 	return session
 
 

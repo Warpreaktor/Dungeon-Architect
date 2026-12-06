@@ -153,8 +153,6 @@ static func confirm_selection(session: GameSession, expected_revision: int, map_
 static func back(session: GameSession, expected_revision: int, target: String) -> bool:
 	if session == null or session.playthrough_category() != PlaythroughCategory.ADVENTURE or session.expedition == null or session.expedition.revision != expected_revision or session.expedition.needs_difficulty() or session.map_data != null:
 		return false
-	if target == ExpeditionState.HIRE and session.expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION, ExpeditionState.PREPARATION]:
-		return session.expedition._transition(target)
 	if target == ExpeditionState.SELECTION and session.expedition.stage == ExpeditionState.PREPARATION:
 		return session.expedition._transition(target)
 	return false

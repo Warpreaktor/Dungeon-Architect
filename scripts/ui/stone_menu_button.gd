@@ -145,9 +145,13 @@ func _layout_artwork() -> void:
 
 func _fit_caption(drawn_size: Vector2) -> void:
 	var font: Font = get_theme_font("font")
-	var natural_width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _caption_font_size).x
+	var lines := text.split("\n")
+	var natural_width := 0.0
+	for line in lines:
+		natural_width = maxf(natural_width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, _caption_font_size).x)
 	var usable_width: float = drawn_size.x * 0.64 - 4.0
-	var scale_factor: float = minf(1.0, minf(usable_width / maxf(1.0, natural_width), drawn_size.y * 0.30 / float(_caption_font_size)))
+	var height_ratio := 0.30 if lines.size() == 1 else 0.52
+	var scale_factor: float = minf(1.0, minf(usable_width / maxf(1.0, natural_width), drawn_size.y * height_ratio / float(_caption_font_size * lines.size())))
 	var caption_size: int = maxi(1, floori(_caption_font_size * scale_factor))
 	if get_theme_font_size("font_size") != caption_size:
 		add_theme_font_size_override("font_size", caption_size)

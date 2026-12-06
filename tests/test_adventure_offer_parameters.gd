@@ -146,8 +146,8 @@ func _test_frozen_request(profile: AdventureProfile) -> void:
 	custom.offer_profile.theme_ids = [AdventureThemeCatalog.DEFAULT_ID]
 	custom.offer_count = 1
 	restored.adventure_profile = custom
-	assert(restored.adventure_back(restored.expedition.revision, ExpeditionState.HIRE))
-	assert(restored.adventure_finish_hiring(restored.expedition.revision))
+	assert(not restored.adventure_back(restored.expedition.revision, ExpeditionState.HIRE))
+	assert(not restored.adventure_finish_hiring(restored.expedition.revision))
 	assert(restored.expedition.offer_request() == request)
 	for key in ["seed", "width", "profile_id"]:
 		var broken := snapshot.duplicate(true)

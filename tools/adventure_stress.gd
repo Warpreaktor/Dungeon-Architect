@@ -228,16 +228,16 @@ func _cycle(session: GameSession, number: int) -> Dictionary:
 	measurements["shop_open"] = _end(start)
 	start = _begin("content")
 	if cancel:
-		menu._return_to_adventure_selection()
+		var selected_id := session.expedition.selected_map_id
+		menu._leave_adventure_stage()
 		if not await _until(func() -> bool: return not menu._content_worker.is_running()):
 			return {}
-		if session.expedition.stage != ExpeditionState.SELECTION:
-			_fail("Cancelled content changed stage")
+		if session.expedition.stage != ExpeditionState.PREPARATION or session.expedition.selected_map_id != selected_id:
+			_fail("Cancelled content changed selected map")
 			return {}
 		measurements["content_cancel"] = _end(start)
 		start = _begin("shop_reopen")
-		menu._adventure_offer_selection._select(offers[1].id)
-		menu._confirm_adventure_choice()
+		menu._resume_session(session)
 		measurements["shop_reopen"] = _end(start)
 		start = _begin("content")
 	# Exercise the real shop controls while the worker is active.

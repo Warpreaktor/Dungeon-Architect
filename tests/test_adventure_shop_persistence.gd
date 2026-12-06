@@ -13,7 +13,7 @@ func _offers(session: GameSession, prefix: String) -> void:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(3):
-		var map_ref := DungeonMap.create_blank(8, 8)
+		var map_ref := DungeonMap.create_blank(10, 10)
 		map_ref.map_id = prefix + str(index)
 		assert(map_ref.place_entity("player_spawn", 2, 2))
 		assert(map_ref.place_entity("stairs_down", 3, 2))
@@ -92,12 +92,11 @@ func _run() -> void:
 	session = store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
 	item.base_price = base_price
 	assert(session != null and _canonical(session.expedition.shop_snapshot()) == expected)
-	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
-	assert(session.adventure_confirm_selection(session.expedition.revision, "first_1"))
+	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
+	assert(not session.adventure_confirm_selection(session.expedition.revision, "first_1"))
 	assert(_canonical(session.expedition.shop_snapshot()) == expected)
 	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
-	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
-	assert(session.adventure_confirm_selection(session.expedition.revision, "first_0"))
+	assert(session.expedition.selected_map_id == "first_0")
 	assert(_canonical(session.expedition.shop_snapshot()) == expected)
 	var snapshot := session.progress_snapshot()
 	snapshot.expedition.shop.price_context.category_buy_percent["invalid"] = 80

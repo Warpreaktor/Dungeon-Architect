@@ -13,7 +13,7 @@ func _session(difficulty: String = "quiet_descent") -> GameSession:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(3):
-		var map_ref := DungeonMap.create_blank(8, 8)
+		var map_ref := DungeonMap.create_blank(10, 10)
 		map_ref.map_id = "rest_%d" % index
 		assert(map_ref.place_entity("player_spawn", 2, 2))
 		assert(map_ref.place_entity("stairs_down", 3, 2))
@@ -87,9 +87,9 @@ func _test_rest() -> void:
 	member.energy = 1
 	_reject(session, quote)
 	var fresh := ShopTradeService.rest_quote(session, member.instance_id)
-	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
-	_reject(session, fresh)
-	assert(session.adventure_confirm_selection(session.expedition.revision, "rest_1"))
+	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
+	assert(not session.adventure_confirm_selection(session.expedition.revision, "rest_1"))
+	assert(session.adventure_confirm_departure(session.expedition.revision))
 	_reject(session, fresh)
 
 

@@ -143,3 +143,5 @@ test_adventure_generation_matrix_cursed_catacombs.gd
 test_adventure_generation_matrix_inferno.gd
 test_adventure_generation_matrix_quiet_descent.gd
 test_adventure_generation_matrix_unfriendly_depths.gd
+
+test_adventure_starting_population.gd

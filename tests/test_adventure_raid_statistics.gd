@@ -21,7 +21,7 @@ func _start_raid(session: GameSession, with_contents: bool) -> void:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(session.adventure_profile.offer_count):
-		var dungeon := DungeonMap.create_blank(8, 8)
+		var dungeon := DungeonMap.create_blank(10, 10)
 		dungeon.map_id = "statistics_%d_%d" % [session.expedition.next_raid_number, index]
 		assert(dungeon.place_entity("player_spawn", 2, 2))
 		assert(dungeon.place_entity("stairs_down", 3, 2))
@@ -180,7 +180,7 @@ func _run() -> void:
 	assert(summary.heroes_lost == 1 and summary.heroes[other_id].fallen and not summary.heroes[hero_id].fallen)
 	assert(summary.tier_id == tier_id and summary.explored_cells > 0)
 	var aggregate := session.adventure_statistics()
-	assert(aggregate.completed_count == 1 and aggregate.completed_area == 64)
+	assert(aggregate.completed_count == 1 and aggregate.completed_area == 100)
 	assert(aggregate.gold_found == summary.gold_found and aggregate.monsters_defeated == summary.monsters_defeated)
 	assert(aggregate.heroes[other_id].fallen and aggregate.heroes[other_id].raids_completed == 0)
 	assert(aggregate.heroes[hero_id].raids_completed == 1 and aggregate.achievement_ids.has("first_raid"))
@@ -210,7 +210,7 @@ func _run() -> void:
 	assert(session.adventure_credit_exit(session.expedition.revision))
 	assert(session.adventure_raid_summary().steps == 1 and session.adventure_raid_summary().monsters_defeated == 0)
 	var totals := session.adventure_statistics()
-	assert(totals.completed_count == 2 and totals.completed_area == 128 and totals.gold_found == summary.gold_found)
+	assert(totals.completed_count == 2 and totals.completed_area == 200 and totals.gold_found == summary.gold_found)
 	assert(totals.heroes[hero_id].raids_completed == 2 and totals.heroes[other_id].raids_participated == 1)
 	assert(totals.achievement_ids.has("pacifist") and not totals.achievement_ids.has("no_losses"))
 	assert(_canonical(session.expedition.history[0].statistics) == _canonical(summary))

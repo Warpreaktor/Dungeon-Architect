@@ -9,7 +9,7 @@ static func _shop(session: GameSession) -> Dictionary:
 		return {}
 	if session.expedition == null:
 		return session._merchant_shop.duplicate(true) if session.merchant_shop_open and session.pending_interaction == null and not session._merchant_at_player().is_empty() else {}
-	if session.expedition.stage != ExpeditionState.PREPARATION or session.expedition.needs_difficulty() or session.map_data != null:
+	if session.expedition.stage != ExpeditionState.PREPARATION or session.expedition.departure_confirmed or session.expedition.needs_difficulty() or session.map_data != null:
 		return {}
 	var shop := session.expedition.shop_snapshot()
 	return shop if shop.initialized else {}

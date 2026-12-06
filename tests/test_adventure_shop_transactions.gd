@@ -13,7 +13,7 @@ func _session() -> GameSession:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(3):
-		var map_ref := DungeonMap.create_blank(8, 8)
+		var map_ref := DungeonMap.create_blank(10, 10)
 		map_ref.map_id = "trade_%d" % index
 		assert(map_ref.place_entity("player_spawn", 2, 2))
 		assert(map_ref.place_entity("stairs_down", 3, 2))
@@ -92,9 +92,9 @@ func _test_purchase_and_replay() -> void:
 	_rejected_buy(session, back)
 	assert(session.gold < gold)
 	var stale := ShopTradeService.buy_quote(session, "stock", offer.id)
-	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
-	_rejected_buy(session, stale)
-	assert(session.adventure_confirm_selection(session.expedition.revision, "trade_1"))
+	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
+	assert(not session.adventure_confirm_selection(session.expedition.revision, "trade_1"))
+	assert(session.adventure_confirm_departure(session.expedition.revision))
 	_rejected_buy(session, stale)
 
 

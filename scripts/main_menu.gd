@@ -116,9 +116,8 @@ var _adventure_offer_selection: AdventureOfferSelection
 var _adventure_name: LineEdit
 var _adventure_difficulty_picker: OptionButton
 var _adventure_difficulty_save_pending := false
-var _adventure_continue: Button
-var _adventure_selection_back: Button
-var _adventure_stage_back: Button
+var _adventure_continue: StoneMenuButton
+var _adventure_stage_back: StoneMenuButton
 var _adventure_stage_session: GameSession
 var _offer_thread: Thread
 var _content_worker := ExpeditionGenerationWorker.new()
@@ -155,11 +154,11 @@ func _ready() -> void:
 	_build_slot_screens()
 	_shop_view = preload("res://scenes/inventory_view.tscn").instantiate() as InventoryView
 	_shop_view.closed.connect(_leave_adventure_stage)
-	_shop_view.shop_back_requested.connect(_return_to_adventure_selection)
 	_shop_view.shop_start_requested.connect(_start_adventure_from_shop)
 	add_child(_shop_view)
 	_adventure_loading = preload("res://scenes/adventure_loading_screen.tscn").instantiate() as AdventureLoadingScreen
-	_adventure_loading.back_requested.connect(_return_from_adventure_loading)
+	_adventure_loading.back_requested.connect(_leave_adventure_stage)
+	_adventure_loading.retry_requested.connect(_resume_adventure_departure)
 	add_child(_adventure_loading)
 	_adventure_results = preload("res://scenes/adventure_raid_results.tscn").instantiate() as AdventureRaidResults
 	_adventure_results.continue_requested.connect(_continue_adventure_results)
@@ -438,6 +437,10 @@ func _resize_layout() -> void:
 		return
 	_layout_ambience()
 	var available: Vector2 = size
+	if is_instance_valid(_adventure_stage_back):
+		var action_width := clampf(minf((available.x - 80.0) / 2.0, available.y * 0.31), 112.0, 180.0)
+		for button in [_adventure_stage_back, _adventure_continue]:
+			button.custom_minimum_size = Vector2(action_width, button.height_for_width(action_width))
 	var compact_records_menu := _mode_actions.visible and _selected_category == PlaythroughCategory.ADVENTURE and available.y < 480.0
 	_mode_actions.add_theme_constant_override("separation", 4 if compact_records_menu else 12)
 	_mode_title.add_theme_font_size_override("font_size", 17 if compact_records_menu else 22)
@@ -727,29 +730,16 @@ func _build_slot_screens() -> void:
 	_offer_retry.hide()
 	_offer_retry.pressed.connect(_start_offer_geometry)
 	content.add_child(_offer_retry)
-	var actions := HFlowContainer.new()
-	actions.add_theme_constant_override("h_separation", 8)
-	actions.add_theme_constant_override("v_separation", 8)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 8)
 	content.add_child(actions)
-	var back := Button.new()
-	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	back.text = "Сохранить и выйти"
-	back.custom_minimum_size.y = 48
-	back.pressed.connect(_leave_adventure_stage)
-	actions.add_child(back)
-	_adventure_stage_back = back
-	_adventure_selection_back = Button.new()
-	_adventure_selection_back.text = "К выбору лабиринта"
-	_adventure_selection_back.custom_minimum_size.y = 48
-	_adventure_selection_back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_adventure_selection_back.pressed.connect(_return_to_adventure_selection)
-	_adventure_selection_back.hide()
-	actions.add_child(_adventure_selection_back)
-	_adventure_continue = Button.new()
+	_adventure_stage_back = StoneMenuButton.adventure_action("Сохранить\nи выйти")
+	_adventure_stage_back.name = "AdventureSaveExit"
+	_adventure_stage_back.pressed.connect(_leave_adventure_stage)
+	actions.add_child(_adventure_stage_back)
+	_adventure_continue = StoneMenuButton.adventure_action("Далее")
 	_adventure_continue.name = "AdventureContinue"
-	_adventure_continue.text = "Далее"
-	_adventure_continue.custom_minimum_size.y = 48
-	_adventure_continue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_adventure_continue.pressed.connect(_confirm_adventure_choice)
 	_adventure_continue.hide()
 	actions.add_child(_adventure_continue)
@@ -889,8 +879,7 @@ func _show_adventure_stage() -> void:
 	_adventure_name.visible = choosing_difficulty
 	_adventure_difficulty_picker.visible = choosing_difficulty
 	_adventure_continue.visible = choosing or choosing_difficulty
-	_adventure_selection_back.visible = not choosing_difficulty and session.expedition.stage == ExpeditionState.PREPARATION
-	_adventure_stage_back.text = "Назад" if _pending_slot > 0 else "Сохранить и выйти"
+	_adventure_stage_back.text = "Назад" if _pending_slot > 0 else "Сохранить\nи выйти"
 	if choosing_difficulty:
 		_configure_adventure_difficulty(session)
 	_adventure_offer_selection.visible = choosing
@@ -925,8 +914,12 @@ func _show_adventure_stage() -> void:
 			_adventure_stage_back.grab_focus()
 	_update_adventure_continue()
 	if session.expedition.stage == ExpeditionState.PREPARATION and session.expedition.shop_snapshot().initialized:
-		_shop_view.open_shop(session)
-		_start_adventure_generation()
+		if session.expedition.departure_confirmed:
+			_show_adventure_loading()
+			_resume_adventure_departure()
+		else:
+			_shop_view.open_shop(session)
+			_start_adventure_generation()
 	else:
 		_cancel_adventure_generation()
 	if session.expedition.stage == ExpeditionState.OFFERS and not choosing_difficulty:
@@ -1022,6 +1015,17 @@ func _confirm_adventure_choice() -> void:
 func _start_adventure_from_shop() -> void:
 	if _adventure_launch_requested or not _shop_view.visible:
 		return
+	var session := _adventure_stage_session
+	if session == null or not session.adventure_confirm_departure(session.expedition.revision):
+		return
+	_show_adventure_loading()
+	_resume_adventure_departure()
+
+
+func _resume_adventure_departure() -> void:
+	if _adventure_launch_requested or not _adventure_loading.visible or _adventure_stage_session == null or not _adventure_stage_session.expedition.departure_confirmed:
+		return
+	_adventure_loading.show_loading()
 	_adventure_launch_scope = _current_launch_scope()
 	_adventure_launch_requested = not _adventure_launch_scope.is_empty()
 	if not _adventure_launch_requested:
@@ -1042,11 +1046,6 @@ func _show_adventure_loading() -> void:
 	_shop_view.dismiss()
 	_adventure_stage.hide()
 	_adventure_loading.show_loading()
-
-
-func _return_from_adventure_loading() -> void:
-	if _adventure_loading.visible and _adventure_stage_session != null:
-		_show_adventure_stage()
 
 
 func _current_launch_scope() -> Dictionary:
@@ -1106,10 +1105,15 @@ func _fail_adventure_launch(message: String) -> void:
 	_clear_adventure_launch()
 	var session := _adventure_stage_session
 	if session != null and session.expedition.stage == ExpeditionState.PREPARATION:
-		if not _shop_view.visible:
-			_adventure_stage.show()
-			_shop_view.open_shop(session)
-		_shop_view.show_shop_error(message if not message.is_empty() else "Не удалось подготовить лабиринт.")
+		var error := message if not message.is_empty() else "Не удалось подготовить лабиринт."
+		if session.expedition.departure_confirmed:
+			_show_adventure_loading()
+			_adventure_loading.show_error(error)
+		else:
+			if not _shop_view.visible:
+				_adventure_stage.show()
+				_shop_view.open_shop(session)
+			_shop_view.show_shop_error(error)
 
 
 func _start_adventure_generation() -> void:
@@ -1159,12 +1163,6 @@ func _poll_adventure_generation() -> void:
 		return
 	if not session.adventure_publish_generation(scope.revision, completion.result, completion.verification):
 		_fail_adventure_launch("Не удалось подготовить лабиринт.")
-
-
-func _return_to_adventure_selection() -> void:
-	var session := _adventure_stage_session
-	if session != null and session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION):
-		_show_adventure_stage()
 
 
 func _on_hero_selection_back() -> void:
@@ -1293,6 +1291,11 @@ func _refresh_adventure_stage_title() -> void:
 
 
 func _on_stage_save_failed(message: String) -> void:
+	if _adventure_loading != null and _adventure_loading.visible:
+		_clear_adventure_launch()
+		_show_adventure_loading()
+		_adventure_loading.show_error(message)
+		return
 	if _adventure_results != null and _adventure_results.visible:
 		_adventure_results.show_error(message)
 		return
@@ -1314,7 +1317,7 @@ func _leave_adventure_stage() -> void:
 	if save_before_exit():
 		_open_mode_menu(PlaythroughCategory.ADVENTURE)
 		_back_to_home()
-	elif _adventure_stage_session != null and _adventure_stage_session.expedition.stage == ExpeditionState.PREPARATION:
+	elif _adventure_stage_session != null and _adventure_stage_session.expedition.stage == ExpeditionState.PREPARATION and not _adventure_stage_session.expedition.departure_confirmed:
 		_shop_view.open_shop(_adventure_stage_session)
 		if _adventure_stage_session._autosave != null:
 			_shop_view.show_shop_error(_adventure_stage_session._autosave.last_error)

@@ -120,11 +120,10 @@ func _test_compaction(size: int) -> void:
 	var migrated := GameSession.from_progress_snapshot(legacy, {})
 	assert(migrated != null and _canonical(migrated.progress_snapshot()) == _canonical(saved))
 	session = _roundtrip(session)
-	assert(session != null and session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
+	assert(session != null and not session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
 	assert(_canonical(session.expedition.offers()) == _canonical(all_offers))
-	assert(session.adventure_confirm_selection(session.expedition.revision, all_offers[1].id))
-	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
-	assert(session.adventure_confirm_selection(session.expedition.revision, chosen.id))
+	assert(not session.adventure_confirm_selection(session.expedition.revision, all_offers[1].id))
+	assert(session.expedition.selected_map_id == chosen.id)
 	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	var compact := session.progress_snapshot()
@@ -139,7 +138,7 @@ func _test_compaction(size: int) -> void:
 	assert(_canonical(migrated.expedition.selected_map().to_dict()) == _canonical(chosen))
 	assert(JSON.stringify(compact.expedition).length() < JSON.stringify(legacy.expedition).length())
 	assert(not migrated.adventure_back(migrated.expedition.revision, ExpeditionState.SELECTION))
-	print("Offer compaction ", size, "x", size, ": reversible preparation, single geometry, legacy migration and exact restoration OK; bytes ", JSON.stringify(legacy.expedition).length(), " -> ", JSON.stringify(compact.expedition).length())
+	print("Offer compaction ", size, "x", size, ": locked preparation, single geometry, legacy migration and exact restoration OK; bytes ", JSON.stringify(legacy.expedition).length(), " -> ", JSON.stringify(compact.expedition).length())
 
 
 func _large_batch(seed_value: int) -> int:

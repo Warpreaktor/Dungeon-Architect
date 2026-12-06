@@ -3898,8 +3898,12 @@ func _resume_pending_arrival(session: GameSession) -> void:
 
 
 func _center_game_camera_after_layout() -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
+	for frame in range(2):
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	if is_play_mode and game_session != null:
 		_canvas.center_on_cell(game_session.player_pos)
 

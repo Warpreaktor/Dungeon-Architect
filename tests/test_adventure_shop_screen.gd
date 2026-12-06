@@ -88,7 +88,7 @@ func _run() -> void:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(3):
-		var map_ref := DungeonMap.create_blank(8, 8)
+		var map_ref := DungeonMap.create_blank(10, 10)
 		map_ref.map_id = "shop_screen_%d" % index
 		assert(map_ref.place_entity("player_spawn", 2, 2))
 		assert(map_ref.place_entity("stairs_down", 3, 2))

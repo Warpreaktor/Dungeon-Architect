@@ -296,6 +296,10 @@ func adventure_publish_generation(expected_revision: int, result: Dictionary, ve
 	return _checkpoint_transition(ExpeditionFlow.publish_generation(self, expected_revision, result, verification))
 
 
+func adventure_confirm_departure(expected_revision: int) -> bool:
+	return _checkpoint_transition(ExpeditionFlow.confirm_departure(self, expected_revision))
+
+
 func adventure_begin_exploration(expected_revision: int, cancellation: GenerationCancellation = null) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.begin_exploration(self, expected_revision, cancellation))
 
@@ -4631,6 +4635,9 @@ static func _restore_adventure_preparation(snapshot: Dictionary, state: Expediti
 		if session.is_party_defeated() or not state._transition(ExpeditionState.SELECTION if state.has_offers() else ExpeditionState.OFFERS):
 			return null
 		if state.stage == ExpeditionState.OFFERS and not state._ensure_offer_request(session.adventure_profile):
+			return null
+	if state.stage == ExpeditionState.SELECTION and not state.selected_map_id.is_empty():
+		if state._generation.is_empty() or not state._transition(ExpeditionState.PREPARATION):
 			return null
 	return session
 

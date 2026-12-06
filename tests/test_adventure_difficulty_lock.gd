@@ -21,7 +21,7 @@ func _legacy(session: GameSession) -> Dictionary:
 
 
 func _map(id: String) -> DungeonMap:
-	var result := DungeonMap.create_blank(8, 8)
+	var result := DungeonMap.create_blank(10, 10)
 	result.map_id = id
 	assert(result.place_entity("player_spawn", 2, 2))
 	assert(result.place_entity("stairs_down", 3, 2))
@@ -59,11 +59,11 @@ func _test_lock() -> void:
 	assert(first_job.difficulty_id == state.difficulty_id and first_job.has("difficulty_configuration"))
 	assert(state.shop_snapshot().initialized)
 	var shop := state.shop_snapshot()
-	assert(session.adventure_back(state.revision, ExpeditionState.SELECTION))
+	assert(not session.adventure_back(state.revision, ExpeditionState.SELECTION))
 	assert(not session.adventure_confirm_difficulty(state.revision, "inferno"))
 	assert(not session.adventure_confirm_selection(state.revision, "first_b", "inferno"))
-	assert(session.adventure_confirm_selection(state.revision, "first_b"))
-	assert(state.generation_request().job.id != first_job.id)
+	assert(not session.adventure_confirm_selection(state.revision, "first_b"))
+	assert(state.generation_request().job.id == first_job.id)
 	assert(state.generation_request().job.seed == first_job.seed)
 	assert(state.offers() == offers and state.shop_snapshot() == shop)
 	var invalid := session.progress_snapshot()
@@ -74,8 +74,8 @@ func _test_lock() -> void:
 	assert(session.adventure_publish_generation(state.revision, ready))
 	assert(not session.adventure_back(state.revision, ExpeditionState.HIRE))
 	assert(not session.adventure_confirm_difficulty(state.revision, "inferno"))
-	assert(session.adventure_back(state.revision, ExpeditionState.SELECTION))
-	assert(session.adventure_confirm_selection(state.revision, "first_b"))
+	assert(not session.adventure_back(state.revision, ExpeditionState.SELECTION))
+	assert(not session.adventure_confirm_selection(state.revision, "first_b"))
 	assert(state.generation_request().job.status == ExpeditionPreparation.READY)
 	session = _roundtrip(session)
 	state = session.expedition

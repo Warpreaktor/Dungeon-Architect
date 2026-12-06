@@ -33,6 +33,10 @@ var _generation: Dictionary = {}
 var _active_progression: Dictionary = {}
 var _shop: Dictionary = {}
 var _pending_hires: Dictionary = {}
+var _departure_confirmed := false
+var departure_confirmed: bool:
+	get:
+		return _departure_confirmed
 var random := RandomNumberGenerator.new()
 var _difficulty_id: String = ""
 var difficulty_id: String:
@@ -328,7 +332,7 @@ func offered_map(map_id: String) -> DungeonMap:
 func _transition(target: String) -> bool:
 	var allowed := {
 		HIRE: [OFFERS, SELECTION], OFFERS: [SELECTION],
-		SELECTION: [PREPARATION], PREPARATION: [SELECTION, EXPLORATION],
+		SELECTION: [PREPARATION], PREPARATION: [EXPLORATION],
 		EXPLORATION: [CREDIT, RESULT], CREDIT: [HIRE], RESULT: []
 	}
 	if not target in allowed[_stage]:
@@ -336,6 +340,8 @@ func _transition(target: String) -> bool:
 	if _stage == HIRE:
 		_pending_hires.clear()
 	_stage = target
+	if target != PREPARATION:
+		_departure_confirmed = false
 	_revision += 1
 	return true
 
@@ -445,6 +451,8 @@ func to_snapshot() -> Dictionary:
 		"history": history,
 		"statistics_context": _statistics_context.duplicate(true)
 	}
+	if _departure_confirmed:
+		result["departure_confirmed"] = true
 	if not _raid_statistics.is_empty():
 		result["raid_statistics"] = raid_statistics()
 	if not _active_progression.is_empty():
@@ -515,6 +523,10 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 	result._expedition_name = name
 	result._started_at = int(start)
 	result._stage = raw.stage
+	var departure: Variant = raw.get("departure_confirmed", false)
+	if not departure is bool or (departure and result.stage != PREPARATION):
+		return null
+	result._departure_confirmed = departure
 	var pending: Variant = raw.get("pending_hires", {})
 	if not pending is Dictionary or (result.stage != HIRE and not pending.is_empty()) or pending.size() > HeroPartyRules.MAX_PARTY_SIZE:
 		return null
@@ -606,7 +618,7 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 		return null
 	var raw_shop: Variant = raw.get("shop", ExpeditionShopState.empty(result.shop_seed()))
 	result._shop = ExpeditionShopState.restore(raw_shop, result.shop_seed())
-	if result._shop.is_empty() or (result._shop.initialized and result._selected_map.is_empty()):
+	if result._shop.is_empty() or (result._shop.initialized and result._selected_map.is_empty()) or (result.departure_confirmed and not result._shop.initialized):
 		return null
 	var raw_generation: Variant = raw.get("generation", {})
 	if not raw_generation is Dictionary:

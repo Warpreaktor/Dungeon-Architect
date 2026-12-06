@@ -16,8 +16,8 @@ func _step(count: int, lower: Vector2i, upper: Vector2i) -> AdventureSizeStep:
 func _test_ranges(profile: AdventureSizeProfile) -> void:
 	assert(profile.is_valid())
 	assert(profile.range_for_completed(-1).is_empty())
-	assert(profile.range_for_completed(0) == {"min_size": Vector2i(8, 8), "max_size": Vector2i(8, 8)})
-	assert(profile.range_for_completed(1) == {"min_size": Vector2i(8, 8), "max_size": Vector2i(9, 9)})
+	assert(profile.range_for_completed(0) == {"min_size": Vector2i(10, 10), "max_size": Vector2i(10, 10)})
+	assert(profile.range_for_completed(1) == {"min_size": Vector2i(10, 10), "max_size": Vector2i(11, 11)})
 	var previous := profile.range_for_completed(0)
 	for completed in range(1, 1000):
 		var bounds := profile.range_for_completed(completed)

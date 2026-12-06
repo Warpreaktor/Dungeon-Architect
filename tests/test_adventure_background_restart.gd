@@ -135,6 +135,9 @@ func _child(phase: String, directory: String, forced: bool = false) -> void:
 		assert(not expected.is_empty() and ExpeditionPreparation._signature(expected.content) == ExpeditionPreparation._signature(ready.job.result))
 		var gold := session.gold
 		menu._start_adventure_from_shop()
+		var launch_deadline := Time.get_ticks_msec() + 30000
+		while session.expedition.stage == ExpeditionState.PREPARATION and Time.get_ticks_msec() < launch_deadline:
+			await process_frame
 		assert(session.expedition.stage == ExpeditionState.EXPLORATION and session.map_data != null)
 		assert(app._active_screen != menu and session.gold == gold)
 	else:

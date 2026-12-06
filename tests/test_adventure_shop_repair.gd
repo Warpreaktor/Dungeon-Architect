@@ -13,7 +13,7 @@ func _session(difficulty: String = "quiet_descent") -> GameSession:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(3):
-		var map_ref := DungeonMap.create_blank(8, 8)
+		var map_ref := DungeonMap.create_blank(10, 10)
 		map_ref.map_id = "repair_%d" % index
 		assert(map_ref.place_entity("player_spawn", 2, 2))
 		assert(map_ref.place_entity("stairs_down", 3, 2))
@@ -158,9 +158,9 @@ func _test_repair() -> void:
 	assert(ShopTradeService.repair_quote(session, ids.armor).available)
 	assert(ShopTradeService.repair(session, ShopTradeService.repair_quote(session, ids.armor)))
 	var stale := ShopTradeService.repair_quote(session, ids.primary_shield)
-	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
-	_reject(session, stale)
-	assert(session.adventure_confirm_selection(session.expedition.revision, "repair_1"))
+	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
+	assert(not session.adventure_confirm_selection(session.expedition.revision, "repair_1"))
+	assert(session.adventure_confirm_departure(session.expedition.revision))
 	_reject(session, stale)
 
 

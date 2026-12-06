@@ -17,7 +17,7 @@ func _run() -> void:
 	assert(run.adventure_finish_hiring(run.expedition.revision))
 	var offers: Array[DungeonMap] = []
 	for index in range(run.adventure_profile.offer_count):
-		var dungeon := DungeonMap.create_blank(8, 8)
+		var dungeon := DungeonMap.create_blank(10, 10)
 		dungeon.map_id = "result_offer_%d" % index
 		assert(dungeon.place_entity("player_spawn", 2, 2))
 		assert(dungeon.place_entity("stairs_down", 6, 6))

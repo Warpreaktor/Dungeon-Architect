@@ -52,7 +52,7 @@ func _initialize() -> void:
 
 
 func _map() -> DungeonMap:
-	var dungeon := DungeonMap.create_blank(8, 8)
+	var dungeon := DungeonMap.create_blank(10, 10)
 	dungeon.map_id = "atomic_floor"
 	assert(dungeon.place_entity("player_spawn", 2, 2))
 	return dungeon

@@ -2,23 +2,27 @@ class_name AdventureLoadingScreen
 extends Control
 
 signal back_requested
+signal retry_requested
 
 @export var messages: AdventureLoadingMessages
 @onready var _status: Label = %Status
 @onready var _timer: Timer = %MessageTimer
 @onready var _back: Button = %Back
+@onready var _retry: Button = %Retry
 var _message_index := 0
 
 
 func _ready() -> void:
 	_back.pressed.connect(func() -> void: back_requested.emit())
+	_retry.pressed.connect(func() -> void: retry_requested.emit())
 	_timer.timeout.connect(_next_message)
 	hide_loading()
 
 
 func show_loading() -> void:
-	if visible:
+	if visible and not _retry.visible:
 		return
+	_retry.hide()
 	_message_index = 0
 	_update_message()
 	show()
@@ -27,8 +31,16 @@ func show_loading() -> void:
 	_back.grab_focus()
 
 
+func show_error(message: String) -> void:
+	_timer.stop()
+	_status.text = message
+	_retry.show()
+	_retry.grab_focus()
+
+
 func hide_loading() -> void:
 	_timer.stop()
+	_retry.hide()
 	hide()
 
 

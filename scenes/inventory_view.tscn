@@ -286,3 +286,35 @@ visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
+
+[node name="PriceFooter" type="VBoxContainer" parent="ItemTooltip/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+mouse_filter = 2
+
+[node name="PriceSeparator" type="HSeparator" parent="ItemTooltip/Content/PriceFooter"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PriceRow" type="HBoxContainer" parent="ItemTooltip/Content/PriceFooter"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 6
+mouse_filter = 2
+
+[node name="PriceGold" type="TextureRect" parent="ItemTooltip/Content/PriceFooter/PriceRow"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("stat_gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TradePrice" type="Label" parent="ItemTooltip/Content/PriceFooter/PriceRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.97, 0.81, 0.44, 1)
+theme_override_font_sizes/font_size = 20

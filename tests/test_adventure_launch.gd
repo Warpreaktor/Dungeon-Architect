@@ -113,6 +113,9 @@ func _run() -> void:
 	var shop := _canonical(session.expedition.shop_snapshot())
 	var selected := _canonical(session.expedition.selected_map().to_dict())
 	menu._start_adventure_from_shop()
+	var launch_deadline := Time.get_ticks_msec() + 30000
+	while session.expedition.stage == ExpeditionState.PREPARATION and Time.get_ticks_msec() < launch_deadline:
+		await process_frame
 	var screen: Control = app._active_screen
 	assert(screen != menu and screen.game_session == session and screen.is_play_mode and screen.standalone_game)
 	screen.set_physics_process(false)

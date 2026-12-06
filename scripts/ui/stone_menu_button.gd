@@ -33,6 +33,22 @@ var _ash_burn := 0.0
 var _ash_scatter := 0.0
 
 
+static func adventure_action(caption: String) -> StoneMenuButton:
+	var button := StoneMenuButton.new()
+	button.text = caption
+	button.artwork = preload("res://assets/ui/adventure_button.png")
+	button.fit_caption = true
+	button.frame_points = PackedVector2Array([Vector2(0.15, 0.17), Vector2(0.24, 0.17), Vector2(0.34, 0.17), Vector2(0.43, 0.16), Vector2(0.5, 0.06), Vector2(0.57, 0.16), Vector2(0.66, 0.17), Vector2(0.76, 0.17), Vector2(0.85, 0.17), Vector2(0.04, 0.5), Vector2(0.96, 0.5), Vector2(0.15, 0.83), Vector2(0.34, 0.83), Vector2(0.5, 0.94), Vector2(0.66, 0.83), Vector2(0.85, 0.83)])
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Georgia", "Times New Roman", "Noto Serif", "DejaVu Serif", "serif"])
+	font.font_weight = 700
+	button.add_theme_font_override("font", font)
+	button.add_theme_font_size_override("font_size", 22)
+	button.custom_minimum_size = Vector2(112, button.height_for_width(112))
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return button
+
+
 func _ready() -> void:
 	_caption_font_size = get_theme_font_size("font_size")
 	var empty := StyleBoxEmpty.new()

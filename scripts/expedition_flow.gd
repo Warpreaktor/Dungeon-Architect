@@ -150,12 +150,15 @@ static func confirm_selection(session: GameSession, expected_revision: int, map_
 	return state._transition(ExpeditionState.PREPARATION)
 
 
-static func back(session: GameSession, expected_revision: int, target: String) -> bool:
-	if session == null or session.playthrough_category() != PlaythroughCategory.ADVENTURE or session.expedition == null or session.expedition.revision != expected_revision or session.expedition.needs_difficulty() or session.map_data != null:
-		return false
-	if target == ExpeditionState.SELECTION and session.expedition.stage == ExpeditionState.PREPARATION:
-		return session.expedition._transition(target)
+static func back(_session: GameSession, _expected_revision: int, _target: String) -> bool:
 	return false
+
+
+static func confirm_departure(session: GameSession, expected_revision: int) -> bool:
+	if not _command(session, expected_revision, ExpeditionState.PREPARATION) or session.expedition.departure_confirmed or session.is_party_defeated() or session.map_data != null or not session.expedition.shop_snapshot().initialized or session.expedition._generation.is_empty():
+		return false
+	session.expedition._departure_confirmed = true
+	return true
 
 
 static func _prepared_shop(session: GameSession) -> Dictionary:

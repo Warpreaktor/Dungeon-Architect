@@ -19,7 +19,7 @@ func _canonical(data: Variant) -> String:
 
 
 func _map(id: String) -> DungeonMap:
-	var dungeon := DungeonMap.create_blank(8, 8)
+	var dungeon := DungeonMap.create_blank(10, 10)
 	dungeon.map_id = id
 	assert(dungeon.place_entity("player_spawn", 2, 2))
 	assert(dungeon.place_entity("stairs_down", 3, 2))
@@ -160,8 +160,8 @@ func _child(folder: String, command: String) -> bool:
 			var job := _canonical(session.expedition.generation_request())
 			var party := _canonical(session.party_state_snapshot())
 			assert(not session.adventure_back(revision, ExpeditionState.HIRE))
-			assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
-			assert(session.adventure_confirm_selection(session.expedition.revision, "restart_1_0"))
+			assert(not session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
+			assert(not session.adventure_confirm_selection(session.expedition.revision, "restart_1_0"))
 			assert(_canonical(session.expedition.offers()) == offers and _canonical(session.expedition.shop_snapshot()) == shop)
 			assert(_canonical(session.expedition.generation_request()) == job and _canonical(session.party_state_snapshot()) == party)
 		"prepare":

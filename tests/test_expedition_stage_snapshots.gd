@@ -22,7 +22,7 @@ func _roundtrip(session: GameSession) -> GameSession:
 
 
 func _blank(id: String) -> DungeonMap:
-	var map_ref := DungeonMap.create_blank(8, 8)
+	var map_ref := DungeonMap.create_blank(10, 10)
 	map_ref.map_id = id
 	assert(map_ref.place_entity("player_spawn", 2, 2))
 	assert(map_ref.place_entity("stairs_down", 3, 2))
@@ -125,15 +125,15 @@ func _run() -> void:
 	var old_return := session.progress_snapshot()
 	old_return.expedition.stage = ExpeditionState.HIRE
 	var locked := GameSession.from_progress_snapshot(old_return, {})
-	assert(locked != null and locked.expedition.stage == ExpeditionState.SELECTION)
+	assert(locked != null and locked.expedition.stage == ExpeditionState.PREPARATION)
 	assert(_canonical(locked.party_state_snapshot()) == current_party)
 	assert(_canonical(locked.expedition.shop_snapshot()) == expected_shop)
 	assert(_canonical(locked.expedition.generation_request().job.result) == _canonical(computed.content))
 	var revision := session.expedition.revision
-	assert(session.adventure_back(revision, ExpeditionState.SELECTION))
+	assert(not session.adventure_back(revision, ExpeditionState.SELECTION))
 	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
 	assert(not session.adventure_finish_hiring(session.expedition.revision))
-	assert(session.adventure_confirm_selection(session.expedition.revision, map_ref.map_id))
+	assert(not session.adventure_confirm_selection(session.expedition.revision, map_ref.map_id))
 	assert(_canonical(session.expedition.generation_request().job.result) == _canonical(computed.content))
 	assert(_canonical(session.expedition.shop_snapshot()) == expected_shop and _canonical(session.expedition.offers()) == offers)
 	var invalid := session.progress_snapshot()
@@ -179,11 +179,11 @@ func _test_changed_selection() -> void:
 	assert(original_shop.initialized)
 	var old_result := ExpeditionPreparation.compute(session.expedition.generation_request())
 	var old_id: String = old_result.job_id
-	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
+	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
 	assert(not session.adventure_confirm_selection(session.expedition.revision, "b", "quiet_descent"))
-	assert(session.adventure_confirm_selection(session.expedition.revision, "b"))
-	assert(session.expedition.generation_request().job.id != old_id)
-	assert(not session.adventure_publish_generation(session.expedition.revision, old_result))
+	assert(not session.adventure_confirm_selection(session.expedition.revision, "b"))
+	assert(session.expedition.generation_request().job.id == old_id)
+	assert(session.adventure_publish_generation(session.expedition.revision, old_result))
 	assert(session.expedition.shop_snapshot() == original_shop)
 	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))

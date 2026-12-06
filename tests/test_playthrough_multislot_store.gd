@@ -16,7 +16,7 @@ func _run() -> void:
 	assert(store.slot_path("../bad", 1).is_empty() and store.slot_path(campaign, 9).is_empty())
 	assert(store.slot_path(adventure, 1, "../escape").is_empty())
 	assert(store.first_free_slot(campaign) == 1 and store.first_free_slot(adventure) == 1)
-	var dungeon := DungeonMap.create_blank(8, 8)
+	var dungeon := DungeonMap.create_blank(10, 10)
 	dungeon.map_id = "multislot_map"
 	assert(dungeon.place_entity("player_spawn", 2, 2))
 	assert(dungeon.place_entity("stairs_down", 6, 6))

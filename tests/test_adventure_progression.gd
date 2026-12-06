@@ -90,7 +90,7 @@ func _test_population_growth(profile: AdventureProfile) -> void:
 
 
 func _map(id: String) -> DungeonMap:
-	var result := DungeonMap.create_blank(8, 8)
+	var result := DungeonMap.create_blank(10, 10)
 	result.map_id = id
 	assert(result.place_entity("player_spawn", 2, 2))
 	assert(result.place_entity("stairs_down", 3, 2))

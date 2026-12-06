@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _map(id: String, has_rewards: bool) -> DungeonMap:
-	var dungeon := DungeonMap.create_blank(8, 8)
+	var dungeon := DungeonMap.create_blank(10, 10)
 	dungeon.map_id = id
 	assert(dungeon.place_entity("player_spawn", 2, 2))
 	assert(dungeon.place_entity("stairs_down", 3, 2, {}, "exit"))

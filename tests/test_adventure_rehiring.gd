@@ -12,7 +12,7 @@ func _canonical(value: Variant) -> String:
 func _offers(session: GameSession) -> Array[DungeonMap]:
 	var maps: Array[DungeonMap] = []
 	for index in range(session.adventure_profile.offer_count):
-		var dungeon := DungeonMap.create_blank(8, 8)
+		var dungeon := DungeonMap.create_blank(10, 10)
 		dungeon.map_id = "rehire_%d_%d" % [session.expedition.next_raid_number, index]
 		assert(dungeon.place_entity("player_spawn", 2, 2))
 		assert(dungeon.place_entity("stairs_down", 3, 2))

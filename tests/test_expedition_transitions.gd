@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _map(id: String) -> DungeonMap:
-	var map_ref := DungeonMap.create_blank(8, 8)
+	var map_ref := DungeonMap.create_blank(10, 10)
 	map_ref.map_id = id
 	assert(map_ref.place_entity("player_spawn", 2, 2))
 	assert(map_ref.place_entity("stairs_down", 3, 2))
@@ -64,16 +64,16 @@ func _run() -> void:
 	session.gold -= 20
 	assert(session._receive_item("potion", 1) == 1)
 	session = _restore(session)
-	assert(session.adventure_back(first_preparation, ExpeditionState.SELECTION))
+	assert(not session.adventure_back(first_preparation, ExpeditionState.SELECTION))
 	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
 	assert(not session.adventure_finish_hiring(session.expedition.revision))
-	assert(session.expedition.stage == ExpeditionState.SELECTION)
+	assert(session.expedition.stage == ExpeditionState.PREPARATION)
 	assert(_snapshot(session).expedition.offers == offers and session.expedition.selected_map_id == "raid_1_a")
 	assert(not session.adventure_confirm_selection(session.expedition.revision, "raid_1_b", "inferno"))
-	assert(session.adventure_confirm_selection(session.expedition.revision, "raid_1_b"))
+	assert(not session.adventure_confirm_selection(session.expedition.revision, "raid_1_b"))
 	assert(session.expedition.selected_difficulty_id == "quiet_descent")
 	before = _snapshot(session)
-	assert(not session.adventure_begin_exploration(first_preparation))
+	assert(not session.adventure_begin_exploration(first_preparation - 1))
 	assert(not session.enter_map(maps[2]))
 	var cancel := GenerationCancellation.new()
 	cancel.cancel()
@@ -92,7 +92,7 @@ func _run() -> void:
 	var credit_request := session.expedition.revision
 	assert(session.adventure_credit_exit(credit_request, {"steps": session.steps}))
 	assert(not session.adventure_credit_exit(credit_request))
-	assert(session.expedition.completed_count == 1 and session.expedition.history[0].map_id == "raid_1_b")
+	assert(session.expedition.completed_count == 1 and session.expedition.history[0].map_id == "raid_1_a")
 	assert(session.expedition.history[0].difficulty_id == "quiet_descent")
 	assert(session.expedition.next_raid_number == 2)
 	assert(session.expedition.next_offers_seed() != first_seed)

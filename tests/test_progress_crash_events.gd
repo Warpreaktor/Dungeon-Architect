@@ -33,7 +33,7 @@ func _maps(folder: String) -> Dictionary:
 
 
 func _map(id: String) -> DungeonMap:
-	var dungeon := DungeonMap.create_blank(8, 8)
+	var dungeon := DungeonMap.create_blank(10, 10)
 	dungeon.map_id = id
 	assert(dungeon.place_entity("player_spawn", 2, 2))
 	return dungeon

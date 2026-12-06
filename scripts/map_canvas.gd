@@ -304,8 +304,12 @@ func set_game_session(value: GameSession) -> void:
 # Дожидаемся размеров контейнера: при первой загрузке прежний deferred fit
 # иногда выполнялся до окончательной раскладки интерфейса.
 func _fit_after_layout() -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
+	for frame in range(2):
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	if mode == "edit":
 		fit_to_view()
 

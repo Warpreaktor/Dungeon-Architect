@@ -105,6 +105,9 @@ func _run() -> void:
 	menu._resume_session(session)
 	assert(menu._shop_view.visible and not menu._content_worker.is_running())
 	menu._start_adventure_from_shop()
+	var launch_deadline := Time.get_ticks_msec() + 30000
+	while session.expedition.stage == ExpeditionState.PREPARATION and Time.get_ticks_msec() < launch_deadline:
+		await process_frame
 	assert(launched.size() == 1 and launched[0] == session and session.expedition.stage == ExpeditionState.EXPLORATION)
 	assert(session.map_data != null and session.gold == party_after.gold)
 	menu._start_adventure_from_shop()
@@ -127,7 +130,7 @@ func _test_quick_start(menu: MainMenu) -> void:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(3):
-		var map_ref := DungeonMap.create_blank(8, 8)
+		var map_ref := DungeonMap.create_blank(10, 10)
 		map_ref.map_id = "quick_worker_%d" % index
 		assert(map_ref.place_entity("player_spawn", 1, 1, {}, "entry"))
 		assert(map_ref.place_entity("stairs_down", 6, 6, {}, "exit"))

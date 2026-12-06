@@ -4,7 +4,6 @@ extends CanvasLayer
 signal closed
 signal item_use_requested(item_id: String, bag_index: int)
 signal equipment_changed
-signal shop_back_requested
 signal shop_start_requested
 
 @onready var _card: PanelContainer = %Card
@@ -26,6 +25,8 @@ signal shop_start_requested
 @onready var _item_name: Label = %ItemName
 @onready var _item_description: RichTextLabel = %ItemDescription
 @onready var _item_properties: Label = %ItemProperties
+@onready var _price_footer: VBoxContainer = %PriceFooter
+@onready var _trade_price: Label = %TradePrice
 @onready var _equip_target: OptionButton = %EquipTarget
 @onready var _equip_button: Button = %EquipButton
 @onready var _unequip_button: Button = %UnequipButton
@@ -45,7 +46,9 @@ var _shop_drag_last_y := 0.0
 var _inventory_content: VBoxContainer
 var _columns_index := 0
 var _selector_index := 0
-var _shop_start: Button
+var _shop_start: StoneMenuButton
+var _shop_exit: StoneMenuButton
+var _shop_confirmation: ConfirmationDialog
 var _shop_error: Label
 var _shop_offer_source: Control
 var _shop_hero_context: HeroState
@@ -120,7 +123,7 @@ func open_shop(session: GameSession) -> void:
 
 
 func _open_inventory(session: GameSession, shop_mode: bool) -> void:
-	if session == null or session.hero == null:
+	if session == null or session.hero == null or (shop_mode and session.expedition != null and session.expedition.departure_confirmed):
 		return
 	if not is_node_ready():
 		_open_inventory.call_deferred(session, shop_mode)
@@ -136,6 +139,7 @@ func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 	_set_shop_layout(shop_mode)
 	_shop_shelf.visible = shop_mode
 	_shop_footer.visible = shop_mode and session.expedition != null
+	_close_button.visible = not _shop_footer.visible
 	show_shop_error("")
 	_close_button.text = ("Сохранить и выйти" if session.expedition != null else "Выйти") if shop_mode else "Закрыть"
 	for slot: EquipmentSlotControl in _mannequin.slots.values():
@@ -158,7 +162,10 @@ func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 	_layout_body()
 	set_process_input(true)
 	set_process(_shop_mode)
-	_close_button.grab_focus()
+	if _shop_footer.visible:
+		_shop_start.grab_focus()
+	else:
+		_close_button.grab_focus()
 
 
 
@@ -403,6 +410,7 @@ func _clear_item_info() -> void:
 	_item_description.text = ""
 	_item_properties.text = ""
 	_item_properties.hide()
+	_price_footer.hide()
 	_comparison_text = ""
 	_item_comparison.text = ""
 	_item_comparison.hide()
@@ -483,6 +491,7 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 	_update_equipment_actions(item, instance, bag_index, equipped_slot)
 	_use_button.visible = bag_index >= 0 and item.category == ItemDefinition.Category.CONSUMABLE
 	_use_feedback.text = ""
+	_price_footer.hide()
 	var details := PackedStringArray()
 	if item.stackable and bag_index >= 0:
 		details.append("Количество: %d / %d" % [_session.inventory_slot_quantity(bag_index), item.stack_limit()])
@@ -491,7 +500,7 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 	if _shop_mode and (bag_index >= 0 or not equipped_slot.is_empty()):
 		var sale := ShopTradeService.sell_quote(_session, "bag" if bag_index >= 0 else "equipment", bag_index if bag_index >= 0 else equipped_slot)
 		if sale.get("available", false):
-			details.append("Продажа: %d монет" % sale.price)
+			_show_trade_price(sale.price)
 		elif not sale.is_empty():
 			details.append(str(sale.reason))
 	_item_properties.text = "\n".join(details)
@@ -617,6 +626,9 @@ func show_equipment_result(item_id: String, message: String = "") -> void:
 func _resize_card() -> void:
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	if _shop_mode:
+		var action_width := clampf(minf((viewport_size.x - 56.0) / 2.0, viewport_size.y * 0.31), 112.0, 180.0)
+		for button in [_shop_exit, _shop_start]:
+			button.custom_minimum_size = Vector2(action_width, button.height_for_width(action_width))
 		_card.custom_minimum_size = Vector2(maxf(1.0, viewport_size.x - 16.0), maxf(1.0, viewport_size.y - 16.0))
 		_resize_shop_scroll()
 		_layout_body()
@@ -911,6 +923,8 @@ func close_by_player() -> void:
 
 
 func dismiss() -> void:
+	if is_instance_valid(_shop_confirmation):
+		_shop_confirmation.hide()
 	_hide_item_tooltip()
 	_cancel_drag()
 	hide()
@@ -923,6 +937,7 @@ func dismiss() -> void:
 	_set_shop_layout(false)
 	_shop_shelf.hide()
 	_shop_footer.hide()
+	_close_button.show()
 	show_shop_error("")
 	for slot: EquipmentSlotControl in _mannequin.slots.values():
 		slot.double_action_enabled = false
@@ -966,15 +981,29 @@ func _build_shop_controls() -> void:
 	_shop_footer = HFlowContainer.new()
 	_shop_footer.name = "ShopNavigation"
 	_card.get_node("Margins/Content").add_child(_shop_footer)
-	for entry in [["К выбору лабиринта", shop_back_requested], ["В подземелье", shop_start_requested]]:
-		var button := Button.new()
-		button.text = entry[0]
-		button.custom_minimum_size.y = 40
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var action: Signal = entry[1]
-		button.pressed.connect(func() -> void: action.emit())
-		_shop_footer.add_child(button)
-		_shop_start = button
+	_shop_footer.alignment = FlowContainer.ALIGNMENT_CENTER
+	_shop_exit = StoneMenuButton.adventure_action("Сохранить\nи выйти")
+	_shop_exit.name = "ShopSaveExit"
+	_shop_exit.pressed.connect(close_by_player)
+	_shop_footer.add_child(_shop_exit)
+	_shop_start = StoneMenuButton.adventure_action("Далее")
+	_shop_start.name = "ShopContinue"
+	_shop_start.pressed.connect(_confirm_shop_departure)
+	_shop_footer.add_child(_shop_start)
+	_shop_confirmation = ConfirmationDialog.new()
+	_shop_confirmation.title = "Подтверждение"
+	_shop_confirmation.dialog_text = "Вы ничего не забыли?"
+	_shop_confirmation.ok_button_text = "Да"
+	_shop_confirmation.cancel_button_text = "Нет"
+	_shop_confirmation.exclusive = true
+	var dialog_theme := Theme.new()
+	dialog_theme.set_constant("buttons_min_width", "AcceptDialog", 76)
+	dialog_theme.set_constant("buttons_min_height", "AcceptDialog", int(StoneMenuButton.MIN_TOUCH_HEIGHT))
+	_shop_confirmation.theme = dialog_theme
+	_shop_confirmation.confirmed.connect(func() -> void:
+		if visible and _shop_mode and _session != null and _session.expedition != null and not _shop_start.disabled:
+			shop_start_requested.emit())
+	add_child(_shop_confirmation)
 	_shop_footer.hide()
 	for slot: EquipmentSlotControl in _mannequin.slots.values():
 		slot.double_activated.connect(func(id: String) -> void:
@@ -982,6 +1011,18 @@ func _build_shop_controls() -> void:
 				_sell_item("equipment", id)
 			else:
 				_select_equipped(id))
+
+
+func _confirm_shop_departure() -> void:
+	if visible and _shop_mode and _session != null and _session.expedition != null and not _shop_start.disabled and not _shop_confirmation.visible:
+		_hide_item_tooltip()
+		_shop_confirmation.popup_centered()
+
+
+func _show_trade_price(price: int) -> void:
+	_trade_price.text = str(price)
+	_price_footer.show()
+	_queue_tooltip_layout()
 
 
 func show_shop_error(message: String) -> void:
@@ -1250,7 +1291,8 @@ func _inspect_offer(section: String, offer_id: String) -> void:
 	_item_name.text = ItemMagicCatalog.display_name(item, instance)
 	_item_name.add_theme_color_override("font_color", ItemMagicCatalog.display_color(instance))
 	_item_description.text = item.get_description(instance, true)
-	_item_properties.text = "Цена: %d монет\nВ наличии: %d" % [quote.price, quote.remaining]
+	_item_properties.text = "В наличии: %d" % quote.remaining
+	_show_trade_price(quote.price)
 	if not quote.available:
 		_item_properties.text += "\n" + quote.reason
 	_item_properties.show()

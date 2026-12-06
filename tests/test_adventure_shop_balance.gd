@@ -15,7 +15,7 @@ func _session(difficulty: String, seed_value: int, context: TradePriceContext = 
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(profile.offer_count):
-		var map_ref := DungeonMap.create_blank(8, 8)
+		var map_ref := DungeonMap.create_blank(10, 10)
 		map_ref.map_id = "balance_%d" % index
 		assert(map_ref.place_entity("player_spawn", 2, 2))
 		assert(map_ref.place_entity("stairs_down", 3, 2))
@@ -184,7 +184,8 @@ func _test_tooltip() -> void:
 	for frame in range(5):
 		await process_frame
 	view._inspect_offer("stock", offer.id)
-	assert(view._item_tooltip.visible)
+	assert(view._item_tooltip.visible and view._price_footer.visible)
+	assert(view._trade_price.text == str(offer.price) and not view._item_properties.text.contains("Цена:"))
 	session.gold = 0
 	for frame in range(5):
 		await process_frame
@@ -203,7 +204,9 @@ func _test_tooltip() -> void:
 	session.gold += 1
 	for frame in range(5):
 		await process_frame
-	assert(view._item_tooltip.visible and view._item_properties.text.contains("Продажа:"))
+	assert(view._item_tooltip.visible and view._price_footer.visible)
+	assert(view._trade_price.text == str(ShopTradeService.sell_quote(session, "bag", slot).price))
+	assert(not view._item_properties.text.contains("Продажа:"))
 	var rest_price := session.adventure_profile.shop_profile.rest_price
 	session.hero.health -= 1
 	session.gold = rest_price

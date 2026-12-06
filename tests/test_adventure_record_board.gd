@@ -34,6 +34,12 @@ func _run() -> void:
 	var kills := _record(difficulty, 2, 16, 50)
 	var tie := _record(difficulty, 2, 16, 50)
 	var worse := _record(difficulty, 2, 16, 49)
+	if kills.expedition_id < tie.expedition_id:
+		kills.ended_at = 1800000000
+		tie.ended_at = 1600000000
+	else:
+		kills.ended_at = 1600000000
+		tie.ended_at = 1800000000
 	for record in [best, area, kills, tie, worse]:
 		_write(store, record)
 	for index in range(32):
@@ -50,6 +56,10 @@ func _run() -> void:
 	assert(ranked.size() == 37 and ranked[0].expedition_id == best.expedition_id and ranked[1].expedition_id == area.expedition_id)
 	assert(ranked[2].place == 3 and ranked[3].place == 3 and ranked[4].place == 5)
 	assert(ranked[4].expedition_id == worse.expedition_id and ranked[2].expedition_id < ranked[3].expedition_id)
+	assert(AdventureRecordRanking.compare(ranked[2], ranked[3]) == 0)
+	assert(ranked[2].ended_at > ranked[3].ended_at)
+	rows.reverse()
+	assert(AdventureRecordRanking.category(rows, difficulty) == ranked)
 	assert(not rows[0].has("place"))
 	assert(AdventureRecordRanking.category(rows, "")[0].place == 0)
 	var menu := load("res://scenes/main_menu.tscn").instantiate() as MainMenu

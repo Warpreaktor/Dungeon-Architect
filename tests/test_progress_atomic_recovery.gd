@@ -17,11 +17,24 @@ class CrashStore extends ProgressSaveStore:
 			_stop()
 		return error
 
+	func _publish_terminal_record(slot_id: int, record: Dictionary) -> bool:
+		if phase == "intent_written_result":
+			_stop()
+		return super._publish_terminal_record(slot_id, record)
+
+	func _remove_file(path: String) -> Error:
+		var step := "intent" if path.ends_with(TEMP_FILE) else "backup" if path.ends_with(BACKUP_FILE) else "primary" if path.ends_with(SAVE_FILE) else ""
+		if phase == "before_remove_%s_result" % step:
+			_stop()
+		var error := super._remove_file(path)
+		if error == OK and phase == "after_remove_%s_result" % step:
+			_stop()
+		return error
+
 	func _stop() -> void:
-		var writer := FileAccess.open(marker, FileAccess.WRITE)
-		assert(writer != null)
-		writer.store_string(phase)
-		writer.close()
+		var temporary := marker + ".tmp"
+		assert(ProgressSaveStore.write_temporary(temporary, phase).is_empty())
+		assert(DirAccess.rename_absolute(temporary, marker) == OK)
 		OS.delay_msec(30000)
 
 
@@ -83,7 +96,9 @@ func _run() -> void:
 	_test_failed_publication(folder.path_join("failure"))
 	_test_result_recovery(folder.path_join("result_integrity"))
 	if OS.has_feature("linux") or OS.has_feature("windows") or OS.has_feature("macos"):
-		for phase in ["before_backup", "after_backup", "after_publish", "first_publish", "replace_before", "replace_after", "before_result", "after_result"]:
+		for phase in ["before_backup", "after_backup", "after_publish", "first_publish", "replace_before", "replace_after", "intent_written_result", "before_result", "after_result",
+			"before_remove_intent_result", "after_remove_intent_result", "before_remove_backup_result",
+			"after_remove_backup_result", "before_remove_primary_result", "after_remove_primary_result"]:
 			_test_kill(folder.path_join(phase), phase)
 	print("Atomic saves: integrity, revision ownership, failed writes and process interruptions OK")
 	quit()
@@ -185,6 +200,13 @@ func _test_result_recovery(folder: String) -> void:
 	var record := FileAccess.get_file_as_string(result_path)
 	_write(primary, before)
 	_write(backup, previous)
+	var malformed_legacy := {"record_version": 1, "expedition_id": id, "stage": ExpeditionState.RESULT,
+		"completed_count": 1, "history": [{"raid_number": 2, "map_id": "invalid", "difficulty_id": "quiet_descent", "statistics": {}}]}
+	_write(result_path, ProgressSaveStore.serialize_checked(malformed_legacy))
+	assert(not store.has_adventure_result(id))
+	assert(store.load_adventure_result(id).is_empty())
+	assert(store.load_game({}, ADVENTURE, 1) == null)
+	assert(FileAccess.get_file_as_string(primary) == before and FileAccess.get_file_as_string(backup) == previous)
 	_write(result_path, "corrupted result")
 	assert(not store.has_adventure_result(id))
 	assert(store.load_game({}, ADVENTURE, 1) == null)
@@ -228,13 +250,24 @@ func _test_kill(folder: String, phase: String) -> void:
 		OS.delay_msec(10)
 	var reached := FileAccess.get_file_as_string(marker) == phase if FileAccess.file_exists(marker) else false
 	var killed := OS.kill(pid)
-	assert(reached and killed == OK, "Crash phase not reached: %s" % phase)
+	assert(reached and killed == OK, "Crash phase not reached: %s (marker=%s, kill=%s)" % [phase, reached, killed])
 	var reopened := _store(folder)
 	if result_phase:
 		assert(reopened.load_game({}, ADVENTURE, 1) == null)
 		assert(reopened.has_adventure_result(initial))
 		assert(not reopened.slot_occupied(ADVENTURE, 1))
 		assert(reopened.first_free_slot(ADVENTURE) == 1)
+		for filename in [ProgressSaveStore.SAVE_FILE, ProgressSaveStore.BACKUP_FILE, ProgressSaveStore.TEMP_FILE]:
+			assert(not FileAccess.file_exists(reopened.slot_path(ADVENTURE, 1, filename)), phase)
+		var record_path := reopened.adventure_result_path(initial)
+		var record_bytes := FileAccess.get_file_as_string(record_path)
+		var records := reopened.list_adventure_results()
+		assert(records.size() == 1 and records[0].expedition_id == initial, phase)
+		var details := reopened.load_adventure_result(initial)
+		assert(details.statistics.achievement_ids.has("first_defeat") and details.statistics.heroes_lost == 1, phase)
+		assert(reopened.save_game(GameSession.create_adventure(null, 998, "inferno"), {}, 1))
+		assert(reopened.load_game({}, ADVENTURE, 1).expedition.expedition_id != initial)
+		assert(FileAccess.get_file_as_string(record_path) == record_bytes)
 	else:
 		var restored := reopened.load_game(maps, CAMPAIGN, 1)
 		assert(restored != null, phase)

@@ -180,6 +180,10 @@ func _rename_file(source: String, destination: String) -> Error:
 	return DirAccess.rename_absolute(source, destination)
 
 
+func _remove_file(path: String) -> Error:
+	return DirAccess.remove_absolute(path)
+
+
 func prepare_metadata(snapshot: Dictionary, session: GameSession, slot_id: int) -> void:
 	snapshot["save_slot_id"] = slot_id
 	snapshot["save_order"] = maxi(_next_save_order(session.playthrough_category()), session._save_order + 1)
@@ -320,15 +324,15 @@ func has_adventure_result(expedition_id: String) -> bool:
 func _valid_result(record: Dictionary, expedition_id: String) -> bool:
 	if not PlaythroughIdentity.is_valid(expedition_id, "expedition_") or record.get("expedition_id") != expedition_id or record.get("stage") != ExpeditionState.RESULT or not record.get("history") is Array or record.get("completed_count") != record.history.size():
 		return false
+	var history: Variant = ExpeditionState.restore_history(record.history)
+	if history == null:
+		return false
 	var version: Variant = record.get("record_version", 1)
 	if version == 1:
 		return true
 	if version != RESULT_VERSION or not record.has("storage_digest") or record.get("result") != "defeat" or not ExpeditionState.valid_name(record.get("expedition_name")):
 		return false
 	if not AdventureRaidStatistics._counter(record.get("started_at")) or not AdventureRaidStatistics._counter(record.get("ended_at")) or not record.get("legacy_difficulty") is bool or not record.get("difficulty_id") is String or not record.get("selected_difficulty_id") is String:
-		return false
-	var history: Variant = ExpeditionState.restore_history(record.history)
-	if history == null:
 		return false
 	if record.legacy_difficulty:
 		if not record.difficulty_id.is_empty():
@@ -520,12 +524,12 @@ func _cleanup_finished_slot(slot_id: int) -> bool:
 		return false
 	if active:
 		for path in finished_paths:
-			if DirAccess.remove_absolute(path) != OK:
+			if _remove_file(path) != OK:
 				return false
 		return false
 	for filename in [TEMP_FILE, BACKUP_FILE, SAVE_FILE]:
 		var path := slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename)
-		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
+		if FileAccess.file_exists(path) and _remove_file(path) != OK:
 			return false
 	return true
 

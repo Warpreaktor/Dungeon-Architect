@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN", "godot"),
                         help="Godot executable (or GODOT_BIN environment variable)")
     parser.add_argument("--timeout", type=float, default=None,
-                        help="Timeout per test in seconds (default: 60, background generation: 600)")
+                        help="Timeout per test in seconds (default: 60, atomic recovery: 180, background generation: 600)")
     parser.add_argument("--filter", default="", help="Part of test filename")
     parser.add_argument("--list", action="store_true", help="List selected tests without running them")
     parser.add_argument("--suite", choices=("all", "group", "durability", "generation", "saves", "economy", "background_generation"), default="all",
@@ -100,7 +100,9 @@ def main(argv: list[str] | None = None) -> int:
         if len(runs) > 1:
             print(f"\nRun {pass_index}/{len(runs)} ({'forward' if pass_index == 1 else 'reverse'})", flush=True)
         for path in batch:
-            timeout = args.timeout if args.timeout is not None else (600.0 if path.name.startswith("test_adventure_background_") else 60.0)
+            default_timeout = (600.0 if path.name.startswith("test_adventure_background_") else
+                               180.0 if path.name == "test_progress_atomic_recovery.gd" else 60.0)
+            timeout = args.timeout if args.timeout is not None else default_timeout
             status, duration, output = run_test(godot, root, path, timeout)
             name = path.relative_to(root).as_posix()
             results.append((name, status, duration, output))

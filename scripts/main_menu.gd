@@ -109,6 +109,10 @@ var _adventure_stage: MarginContainer
 var _adventure_stage_title: Label
 var _adventure_stage_panel: PanelContainer
 var _adventure_offer_selection: AdventureOfferSelection
+var _adventure_difficulty_picker: OptionButton
+var _adventure_difficulty_save_pending := false
+var _adventure_continue: Button
+var _adventure_selection_back: Button
 var _adventure_stage_back: Button
 var _adventure_hire_back: Button
 var _adventure_stage_session: GameSession
@@ -570,6 +574,7 @@ func _open_mode_menu(category: String) -> void:
 	if _adventure_stage_session != null and _adventure_stage_session.autosave_failed.is_connected(_on_stage_save_failed):
 		_adventure_stage_session.autosave_failed.disconnect(_on_stage_save_failed)
 	_adventure_stage_session = null
+	_adventure_difficulty_save_pending = false
 	_hero_selection.clear_adventure()
 	_pending_slot = 0
 	_pending_slot_token = ""
@@ -652,10 +657,18 @@ func _build_slot_screens() -> void:
 	_adventure_stage_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_adventure_stage_title.add_theme_font_size_override("font_size", 18)
 	content.add_child(_adventure_stage_title)
+	_adventure_difficulty_picker = OptionButton.new()
+	_adventure_difficulty_picker.name = "DifficultyPicker"
+	_adventure_difficulty_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_adventure_difficulty_picker.custom_minimum_size.y = 48
+	_adventure_difficulty_picker.item_selected.connect(_update_adventure_continue.unbind(1))
+	_adventure_difficulty_picker.hide()
+	content.add_child(_adventure_difficulty_picker)
 	_adventure_offer_selection = AdventureOfferSelection.new()
 	_adventure_offer_selection.name = "OfferSelection"
 	_adventure_offer_selection.hide()
 	content.add_child(_adventure_offer_selection)
+	_adventure_offer_selection.selection_changed.connect(_update_adventure_continue.unbind(1))
 	_offer_retry = Button.new()
 	_offer_retry.text = "Повторить"
 	_offer_retry.custom_minimum_size.y = 48
@@ -679,6 +692,21 @@ func _build_slot_screens() -> void:
 	_adventure_hire_back.custom_minimum_size.y = 48
 	_adventure_hire_back.pressed.connect(_return_to_hiring)
 	actions.add_child(_adventure_hire_back)
+	_adventure_selection_back = Button.new()
+	_adventure_selection_back.text = "К выбору лабиринта"
+	_adventure_selection_back.custom_minimum_size.y = 48
+	_adventure_selection_back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_adventure_selection_back.pressed.connect(_return_to_adventure_selection)
+	_adventure_selection_back.hide()
+	actions.add_child(_adventure_selection_back)
+	_adventure_continue = Button.new()
+	_adventure_continue.name = "AdventureContinue"
+	_adventure_continue.text = "Далее"
+	_adventure_continue.custom_minimum_size.y = 48
+	_adventure_continue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_adventure_continue.pressed.connect(_confirm_adventure_choice)
+	_adventure_continue.hide()
+	actions.add_child(_adventure_continue)
 
 
 func _new_game() -> void:
@@ -743,9 +771,11 @@ func _slot_chosen(slot_id: int, token: String) -> void:
 		return
 	if _selected_category == PlaythroughCategory.ADVENTURE:
 		var session := GameSession.create_adventure()
-		if session == null or not _save_store.save_game(session, {}, slot_id, token):
-			_slots.show_error(_save_store.last_error if session != null else "Не удалось создать экспедицию.")
+		if session == null:
+			_slots.show_error("Не удалось создать экспедицию.")
 			return
+		_pending_slot = slot_id
+		_pending_slot_token = token
 		_resume_session(session)
 	else:
 		_pending_slot = slot_id
@@ -788,7 +818,14 @@ func _show_adventure_stage() -> void:
 	_mode_actions.hide()
 	_library.hide()
 	_slots.hide()
-	var choosing := session.expedition.stage == ExpeditionState.SELECTION
+	var choosing_difficulty := _choosing_adventure_difficulty()
+	var choosing := not choosing_difficulty and session.expedition.stage == ExpeditionState.SELECTION
+	_adventure_difficulty_picker.visible = choosing_difficulty
+	_adventure_continue.visible = choosing or choosing_difficulty
+	_adventure_selection_back.visible = not choosing_difficulty and session.expedition.stage == ExpeditionState.PREPARATION
+	_adventure_stage_back.text = "Назад" if _pending_slot > 0 else "Сохранить и выйти"
+	if choosing_difficulty:
+		_configure_adventure_difficulty(session)
 	_adventure_offer_selection.visible = choosing
 	_adventure_stage_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if choosing else Control.SIZE_SHRINK_CENTER
 	_adventure_stage_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if choosing else Control.SIZE_SHRINK_CENTER
@@ -797,13 +834,13 @@ func _show_adventure_stage() -> void:
 		focus_style.draw_center = false
 		focus_style.shadow_size = 0
 		focus_style.border_color = Color(0.48, 0.73, 0.85)
-		_adventure_offer_selection.configure(session.expedition.offer_passports(), session.expedition.selected_difficulty_id,
+		_adventure_offer_selection.configure(session.expedition.offer_passports(), session.expedition.difficulty_id,
 			session.adventure_profile.difficulty_settings, session.expedition.selected_map_id,
 			{"normal": _entry_style, "hover": _entry_hover_style, "pressed": _entry_selected_style,
 				"hover_pressed": _entry_selected_style, "focus": focus_style})
 	else:
 		_adventure_offer_selection.clear()
-	if session.expedition.stage == ExpeditionState.HIRE:
+	if session.expedition.stage == ExpeditionState.HIRE and not choosing_difficulty:
 		_adventure_stage.hide()
 		_hero_selection.configure_adventure(session)
 		_hero_selection.show()
@@ -812,19 +849,78 @@ func _show_adventure_stage() -> void:
 		_hero_selection.hide()
 		_hero_selection.clear_adventure()
 		_adventure_stage.show()
-		_adventure_hire_back.visible = session.expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION, ExpeditionState.PREPARATION, ExpeditionState.CREDIT]
+		_adventure_hire_back.visible = not choosing_difficulty and session.expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION, ExpeditionState.PREPARATION, ExpeditionState.CREDIT]
 		_refresh_adventure_stage_title()
-		if choosing:
+		if choosing_difficulty:
+			_adventure_difficulty_picker.grab_focus()
+		elif choosing:
 			_adventure_offer_selection.focus_selection()
 		else:
 			_adventure_stage_back.grab_focus()
-	if session.expedition.stage == ExpeditionState.OFFERS:
+	_update_adventure_continue()
+	if session.expedition.stage == ExpeditionState.OFFERS and not choosing_difficulty:
 		_start_offer_geometry()
 	else:
 		_cancel_offer_geometry()
 	_update_selection_screen()
 	if session._autosave != null and not session._autosave.last_error.is_empty():
 		_on_stage_save_failed(session._autosave.last_error)
+
+
+func _choosing_adventure_difficulty() -> bool:
+	return _adventure_stage_session != null and (_pending_slot > 0 or _adventure_difficulty_save_pending or _adventure_stage_session.expedition.needs_difficulty())
+
+
+func _configure_adventure_difficulty(session: GameSession) -> void:
+	_adventure_difficulty_picker.clear()
+	_adventure_difficulty_picker.add_item("Выбрать сложность")
+	_adventure_difficulty_picker.set_item_disabled(0, true)
+	var selected := 0
+	for profile in session.adventure_profile.difficulty_settings.profiles:
+		_adventure_difficulty_picker.add_item(profile.display_name)
+		var index := _adventure_difficulty_picker.item_count - 1
+		_adventure_difficulty_picker.set_item_metadata(index, profile.difficulty_id)
+		if profile.difficulty_id == session.expedition.difficulty_id:
+			selected = index
+	_adventure_difficulty_picker.select(selected)
+	_adventure_difficulty_picker.disabled = not session.expedition.needs_difficulty()
+
+
+func _update_adventure_continue() -> void:
+	_adventure_continue.disabled = (_adventure_difficulty_picker.selected <= 0 if _choosing_adventure_difficulty() else _adventure_offer_selection.selected_map_id.is_empty())
+
+
+func _confirm_adventure_choice() -> void:
+	var session := _adventure_stage_session
+	if session == null or _adventure_continue.disabled or not _adventure_continue.visible:
+		return
+	if _choosing_adventure_difficulty():
+		var id: String = _adventure_difficulty_picker.get_item_metadata(_adventure_difficulty_picker.selected)
+		if session.expedition.needs_difficulty() and not session.adventure_confirm_difficulty(session.expedition.revision, id):
+			return
+		_adventure_difficulty_picker.disabled = true
+		_adventure_difficulty_save_pending = true
+		if _pending_slot > 0:
+			if not _save_store.save_game(session, {}, _pending_slot, _pending_slot_token):
+				_on_stage_save_failed(_save_store.last_error)
+				return
+			_pending_slot = 0
+			_pending_slot_token = ""
+			session.enable_autosave(_save_store, {}, true)
+		elif not session.flush_autosave():
+			return
+		_adventure_difficulty_save_pending = false
+	elif not session.adventure_confirm_selection(session.expedition.revision, _adventure_offer_selection.selected_map_id):
+		_refresh_adventure_stage_title()
+		_adventure_stage_title.text += "\nНе удалось подтвердить лабиринт."
+		return
+	_show_adventure_stage()
+
+
+func _return_to_adventure_selection() -> void:
+	var session := _adventure_stage_session
+	if session != null and session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION):
+		_show_adventure_stage()
 
 
 func _return_to_hiring() -> void:
@@ -920,7 +1016,7 @@ func _notification(what: int) -> void:
 
 
 func save_before_exit() -> bool:
-	if _adventure_stage_session == null:
+	if _adventure_stage_session == null or _pending_slot > 0:
 		return true
 	if _adventure_stage_session.flush_autosave():
 		_hero_selection.show_save_error("")
@@ -933,7 +1029,15 @@ func save_before_exit() -> bool:
 func _refresh_adventure_stage_title() -> void:
 	var session := _adventure_stage_session
 	if session != null:
+		if _choosing_adventure_difficulty():
+			_adventure_stage_title.text = "Сложность экспедиции"
+			return
 		_adventure_stage_title.text = "%s\nПоход %d · Золото: %d" % [PlaythroughSlots.stage_name(session.expedition.stage), session.expedition.next_raid_number, session.gold]
+		if session.expedition.stage == ExpeditionState.PREPARATION:
+			var difficulty := session.adventure_profile.difficulty_settings.profile(session.expedition.difficulty_id)
+			var selected := session.expedition.selected_map()
+			if selected != null and difficulty != null:
+				_adventure_stage_title.text += "\n%s · %s" % [selected.display_name, difficulty.display_name]
 		if session.expedition.stage == ExpeditionState.OFFERS:
 			if not _offer_error.is_empty():
 				_adventure_stage_title.text += "\n" + _offer_error
@@ -950,6 +1054,10 @@ func _on_stage_save_failed(message: String) -> void:
 
 
 func _leave_adventure_stage() -> void:
+	if _pending_slot > 0:
+		_open_mode_menu(PlaythroughCategory.ADVENTURE)
+		_open_slots(true)
+		return
 	if save_before_exit():
 		_open_mode_menu(PlaythroughCategory.ADVENTURE)
 		_back_to_home()

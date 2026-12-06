@@ -10,7 +10,7 @@ func _canonical(value: Variant) -> String:
 
 
 func _session(seed_value: int) -> GameSession:
-	var session := GameSession.create_adventure(null, seed_value)
+	var session := GameSession.create_adventure(null, seed_value, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	return session
@@ -104,14 +104,14 @@ func _test_compaction(size: int) -> void:
 	profile.size_profile = AdventureSizeProfile.new()
 	profile.size_profile.minimum_size = Vector2i(size, size)
 	profile.size_profile.maximum_size = Vector2i(size, size)
-	var session := GameSession.create_adventure(profile, 17)
+	var session := GameSession.create_adventure(profile, 17, "quiet_descent")
 	assert(session != null and session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var generated := AdventureGeometryAdapter.generate(session.adventure_offer_geometry_job())
 	assert(generated.ok and session.adventure_publish_offer_geometry(generated))
 	var all_offers := session.expedition.offers()
 	var chosen: Dictionary = all_offers[2]
-	assert(session.adventure_confirm_selection(session.expedition.revision, chosen.id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, chosen.id))
 	var saved := session.progress_snapshot()
 	assert(saved.expedition.selected_map == {"id": chosen.id})
 	assert(saved.expedition.offers.size() == 3)
@@ -122,9 +122,9 @@ func _test_compaction(size: int) -> void:
 	session = _roundtrip(session)
 	assert(session != null and session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
 	assert(_canonical(session.expedition.offers()) == _canonical(all_offers))
-	assert(session.adventure_confirm_selection(session.expedition.revision, all_offers[1].id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, all_offers[1].id))
 	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
-	assert(session.adventure_confirm_selection(session.expedition.revision, chosen.id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, chosen.id))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	var compact := session.progress_snapshot()
 	assert(compact.expedition.offers.size() == 1 and compact.expedition.offers[0].id == chosen.id)

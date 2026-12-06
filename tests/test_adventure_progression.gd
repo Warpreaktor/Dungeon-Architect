@@ -106,13 +106,13 @@ func _generated_map() -> DungeonMap:
 	return result
 
 
-func _session(profile: AdventureProfile, heroes: Array[String], raid_number: int) -> GameSession:
-	var session := GameSession.create_adventure(profile, 42)
+func _session(profile: AdventureProfile, heroes: Array[String], raid_number: int, difficulty_id: String = "inferno") -> GameSession:
+	var session := GameSession.create_adventure(profile, 42, difficulty_id)
 	session.gold = 1000
 	for id in heroes:
 		assert(session.add_party_member(id))
 	for index in range(1, raid_number):
-		session.expedition._history.append({"raid_number": index, "map_id": "old_%d" % index, "difficulty_id": "inferno", "statistics": {}})
+		session.expedition._history.append({"raid_number": index, "map_id": "old_%d" % index, "difficulty_id": session.expedition.difficulty_id, "statistics": {}})
 	return session
 
 
@@ -165,7 +165,7 @@ func _test_boss_cycle(profile: AdventureProfile) -> void:
 	var custom := profile.duplicate() as AdventureProfile
 	custom.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
 	custom.size_profile.steps = []
-	var session := _session(custom, ["volcha"], 1)
+	var session := _session(custom, ["volcha"], 1, "quiet_descent")
 	for raid in range(1, 4):
 		assert(session.adventure_finish_hiring(session.expedition.revision))
 		var maps: Array[DungeonMap] = [_map("raid_%d_a" % raid), _map("raid_%d_b" % raid), _map("raid_%d_c" % raid)]

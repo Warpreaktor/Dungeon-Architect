@@ -62,7 +62,7 @@ func _run() -> void:
 	assert(store.slot_token(category, 2) == other_token)
 	assert(not FileAccess.file_exists(store.slot_path(category, 1, ProgressSaveStore.TEMP_FILE)))
 
-	var adventure := GameSession.create_adventure(null, 42)
+	var adventure := GameSession.create_adventure(null, 42, "quiet_descent")
 	assert(store.save_game(adventure, {}, 1))
 	var menu: MainMenu = (load("res://scenes/main_menu.tscn") as PackedScene).instantiate()
 	menu._save_store = store

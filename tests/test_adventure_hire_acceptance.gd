@@ -63,7 +63,7 @@ func _begin_raid(session: GameSession, reward: int) -> void:
 		assert(dungeon.set_chest_contents(dungeon.entities_at(2, 3)[0].id, ["gold"], reward))
 		offers.append(dungeon)
 	assert(session.adventure_publish_offers(session.expedition.revision, offers))
-	assert(session.adventure_confirm_selection(session.expedition.revision, offers[0].map_id, "easy"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, offers[0].map_id))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	session.defer_cell_arrival = false
 	var before := session.gold
@@ -87,7 +87,7 @@ func _test_roster(order: Array[String], seed_value: int) -> void:
 	var profile := AdventureProfile.default_profile()
 	var category := PlaythroughCategory.ADVENTURE
 	var store := ProgressSaveStore.new("user://hire_acceptance_%d" % seed_value)
-	var session := GameSession.create_adventure(null, seed_value)
+	var session := GameSession.create_adventure(null, seed_value, "quiet_descent")
 	var expedition_id := session.expedition.expedition_id
 	assert(store.save_game(session, {}, 1))
 	session.enable_autosave(store, {})
@@ -173,7 +173,7 @@ func _test_roster(order: Array[String], seed_value: int) -> void:
 func _test_full_bag() -> void:
 	var ids := HeroCatalog.list_ids()
 	var store := ProgressSaveStore.new("user://hire_acceptance_full_bag")
-	var session := GameSession.create_adventure(null, 18359)
+	var session := GameSession.create_adventure(null, 18359, "quiet_descent")
 	assert(store.save_game(session, {}, 1))
 	session.enable_autosave(store, {})
 	session = _hire(session, store, ids[0])

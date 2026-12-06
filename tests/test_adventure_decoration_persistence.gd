@@ -14,7 +14,7 @@ func _roundtrip(session: GameSession) -> GameSession:
 
 
 func _session(profile: AdventureProfile = null) -> GameSession:
-	var session := GameSession.create_adventure(profile, 9007199254740993)
+	var session := GameSession.create_adventure(profile, 9007199254740993, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	return session
@@ -128,7 +128,7 @@ func _test_catalog_update() -> void:
 	assert(restored.display_name == first.display_name)
 	assert(restored.terrain_styles() == first.terrain_styles())
 	assert(WallTiles.atlas_for_cell(restored, Vector2i.ZERO) == WallTiles.atlas())
-	assert(session.adventure_confirm_selection(session.expedition.revision, first.map_id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, first.map_id))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.map_data.display_name == first.display_name and session.map_data.terrain_styles() == first.terrain_styles())
 	session = _roundtrip(session)
@@ -166,7 +166,7 @@ func _test_legacy_and_author_map() -> void:
 	session = _roundtrip(session)
 	assert(session != null and _canonical(session.expedition.offers()) == fixed)
 	var selected_id: String = session.expedition.offer_passports()[0].id
-	assert(session.adventure_confirm_selection(session.expedition.revision, selected_id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, selected_id))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.map_data.terrain_style_at("wall", Vector2i.ZERO) == original.style_id)
 	session = _roundtrip(session)

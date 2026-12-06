@@ -54,7 +54,7 @@ func _write(path: String, value: String) -> void:
 
 
 func _ready_to_die(store: ProgressSaveStore) -> GameSession:
-	var run := GameSession.create_adventure(null, 333)
+	var run := GameSession.create_adventure(null, 333, "quiet_descent")
 	assert(store.save_game(run, {}, 1))
 	assert(run.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	assert(run.adventure_finish_hiring(run.expedition.revision))
@@ -64,7 +64,7 @@ func _ready_to_die(store: ProgressSaveStore) -> GameSession:
 		dungeon.map_id = "atomic_offer_%d" % index
 		offers.append(dungeon)
 	assert(run.adventure_publish_offers(run.expedition.revision, offers))
-	assert(run.adventure_confirm_selection(run.expedition.revision, offers[0].map_id, "easy"))
+	assert(run.adventure_confirm_selection(run.expedition.revision, offers[0].map_id))
 	assert(run.adventure_begin_exploration(run.expedition.revision))
 	assert(store.save_game(run, {}), store.last_error)
 	return run
@@ -212,7 +212,7 @@ func _test_kill(folder: String, phase: String) -> void:
 	var other := GameSession.start_for(dungeon)
 	other.gold = 55
 	assert(store.save_game(other, maps, 2))
-	var other_run := GameSession.create_adventure(null, 555)
+	var other_run := GameSession.create_adventure(null, 555, "quiet_descent")
 	assert(store.save_game(other_run, {}, 2))
 	var campaign_token := store.slot_token(CAMPAIGN, 2)
 	var adventure_token := store.slot_token(ADVENTURE, 2)

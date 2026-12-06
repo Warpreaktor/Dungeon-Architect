@@ -22,11 +22,11 @@ func _run() -> void:
 	var maps := SavedMapLibrary.load_for_game(maps_dir)
 	var campaign_session := GameSession.start_for(map)
 	assert(store.save_game(campaign_session, maps, 2), store.last_error)
-	var first := GameSession.create_adventure(null, 123)
+	var first := GameSession.create_adventure(null, 123, "quiet_descent")
 	assert(store.save_game(first, {}, 1), store.last_error)
 	first.gold += 17
 	assert(store.save_game(first, {}), store.last_error)
-	var last := GameSession.create_adventure(null, 456)
+	var last := GameSession.create_adventure(null, 456, "quiet_descent")
 	assert(store.save_game(last, {}, 9), store.last_error)
 	var other_token := store.slot_token(adventure, 9)
 	var campaign_token := store.slot_token(campaign, 2)
@@ -36,7 +36,7 @@ func _run() -> void:
 	assert(entries[0].raid == 1 and entries[0].stage == ExpeditionState.HIRE)
 	assert(entries[1].token.is_empty() and not entries[1].available)
 	assert(not store.delete_slot(adventure, 1, "stale"))
-	assert(not store.save_game(GameSession.create_adventure(), {}, 1, "stale"))
+	assert(not store.save_game(GameSession.create_adventure(null, null, "quiet_descent"), {}, 1, "stale"))
 	var menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate()
 	menu._maps_directory = maps_dir
 	menu._save_store = store
@@ -75,6 +75,16 @@ func _run() -> void:
 	menu._slots._primary.pressed.emit()
 	menu._slots._confirm.hide()
 	menu._slots._confirm.confirmed.emit()
+	assert(store.slot_token(adventure, 1) == old_token)
+	assert(menu._adventure_stage_session.expedition.needs_difficulty())
+	assert(menu._adventure_continue.disabled)
+	menu._leave_adventure_stage()
+	assert(store.slot_token(adventure, 1) == old_token)
+	menu._slots._select(0)
+	menu._slots._primary.pressed.emit()
+	menu._slots._confirm.hide()
+	menu._slots._confirm.confirmed.emit()
+	_choose_difficulty(menu)
 	var replaced := store.load_game({}, adventure, 1)
 	assert(replaced != null and replaced.expedition.expedition_id != first.expedition.expedition_id)
 	assert(replaced.gold == replaced.adventure_profile.starting_gold and replaced.party_members().is_empty())
@@ -86,6 +96,9 @@ func _run() -> void:
 	await process_frame
 	Input.emulate_mouse_from_touch = true
 	await _touch_tap(menu._slots._primary)
+	assert(menu._adventure_stage_session.save_slot_id() == 0)
+	assert(not store.slot_occupied(adventure, 2))
+	_choose_difficulty(menu)
 	assert(menu._adventure_stage_session.save_slot_id() == 2)
 	assert(store.load_game({}, adventure, 2).party_members().is_empty())
 	menu._open_mode_menu(adventure)
@@ -108,7 +121,7 @@ func _run() -> void:
 	assert(menu._slots._entries[1].map_name == map.display_name)
 	for slot_id in range(1, store.slot_limit(adventure) + 1):
 		if not store.slot_occupied(adventure, slot_id):
-			assert(store.save_game(GameSession.create_adventure(), {}, slot_id))
+			assert(store.save_game(GameSession.create_adventure(null, null, "quiet_descent"), {}, slot_id))
 	assert(store.first_free_slot(adventure) == 0)
 	menu._open_mode_menu(adventure)
 	menu._open_slots(true)
@@ -125,6 +138,14 @@ func _run() -> void:
 	await process_frame
 	print("Save slots: creation, confirmation, overwrite, deletion, latest, category isolation, responsive layout OK")
 	quit()
+
+
+func _choose_difficulty(menu: MainMenu) -> void:
+	assert(menu._adventure_difficulty_picker.visible and menu._adventure_difficulty_picker.item_count == 5)
+	menu._adventure_difficulty_picker.select(1)
+	menu._adventure_difficulty_picker.item_selected.emit(1)
+	assert(not menu._adventure_continue.disabled)
+	menu._adventure_continue.pressed.emit()
 
 
 func _mouse_click(button: Button) -> void:

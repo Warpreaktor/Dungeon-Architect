@@ -25,7 +25,7 @@ static func _resolve(session: GameSession, action: GameAction) -> GameActionResu
 	if action == null:
 		return result
 	if session.playthrough_category() == PlaythroughCategory.ADVENTURE:
-		if session.expedition == null:
+		if session.expedition == null or session.expedition.needs_difficulty():
 			return result
 		if session.expedition.stage != ExpeditionState.EXPLORATION:
 			if session.expedition.stage not in [ExpeditionState.HIRE, ExpeditionState.PREPARATION] or action.kind not in [GameAction.Kind.USE_ITEM, GameAction.Kind.TRANSFER_ITEM, GameAction.Kind.SAVE_ARSENAL]:

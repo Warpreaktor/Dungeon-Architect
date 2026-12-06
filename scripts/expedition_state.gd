@@ -24,6 +24,11 @@ var _generation: Dictionary = {}
 var _active_progression: Dictionary = {}
 var _shop: Dictionary = {}
 var random := RandomNumberGenerator.new()
+var _difficulty_id: String = ""
+var difficulty_id: String:
+	get:
+		return _difficulty_id
+var _legacy_difficulty: bool = false
 var _selected_difficulty_id: String = ""
 var selected_difficulty_id: String:
 	get:
@@ -60,8 +65,62 @@ static func valid_stage(value: Variant) -> bool:
 	return value is String and value in [HIRE, OFFERS, SELECTION, PREPARATION, EXPLORATION, CREDIT, RESULT]
 
 
+func needs_difficulty() -> bool:
+	return _difficulty_id.is_empty()
+
+
+func record_difficulty_id() -> String:
+	return "" if _legacy_difficulty else _difficulty_id
+
+
+func _confirm_difficulty(id: String) -> bool:
+	if not needs_difficulty() or id.is_empty() or not _history.is_empty() or not _selected_map.is_empty() or _stage not in [HIRE, OFFERS, SELECTION]:
+		return false
+	_difficulty_id = id
+	_revision += 1
+	return true
+
+
+func _difficulty_matches_history() -> bool:
+	if _legacy_difficulty:
+		return not _difficulty_id.is_empty()
+	if not _selected_difficulty_id.is_empty() and _selected_difficulty_id != _difficulty_id:
+		return false
+	for record in _history:
+		if record.difficulty_id != _difficulty_id:
+			return false
+	return not _difficulty_id.is_empty() or (_history.is_empty() and _selected_map.is_empty() and _stage in [HIRE, OFFERS, SELECTION])
+
+
+func _restore_difficulty(raw: Dictionary, settings: AdventureDifficultySettings) -> bool:
+	if settings == null or settings.profiles.is_empty():
+		return false
+	if raw.has("difficulty_id") or raw.has("legacy_difficulty"):
+		if not raw.get("difficulty_id") is String or not raw.get("legacy_difficulty") is bool:
+			return false
+		_difficulty_id = raw.difficulty_id
+		_legacy_difficulty = raw.legacy_difficulty
+		return _difficulty_matches_history() and (needs_difficulty() or settings.profile(_difficulty_id) != null)
+	var ids: Array[String] = []
+	for record in _history:
+		ids.append(record.difficulty_id)
+	if not _selected_difficulty_id.is_empty():
+		ids.append(_selected_difficulty_id)
+	if ids.is_empty():
+		return true
+	for id in ids:
+		if settings.profile(id) != null:
+			_difficulty_id = id
+	if _difficulty_id.is_empty():
+		_difficulty_id = settings.profiles[0].difficulty_id
+	_legacy_difficulty = ids.any(func(id: String) -> bool: return id != _difficulty_id)
+	return _difficulty_matches_history()
+
+
 func _set_selection(map_ref: DungeonMap, difficulty_id: String) -> bool:
-	if _stage != SELECTION or map_ref == null or difficulty_id.strip_edges().is_empty() or map_ref.map_id.is_empty():
+	if _stage != SELECTION or needs_difficulty() or map_ref == null or difficulty_id.strip_edges().is_empty() or map_ref.map_id.is_empty():
+		return false
+	if difficulty_id != _difficulty_id and not (_legacy_difficulty and map_ref.map_id == selected_map_id and difficulty_id == _selected_difficulty_id):
 		return false
 	var data: Dictionary = {}
 	for offer in _offers:
@@ -308,6 +367,8 @@ func to_snapshot() -> Dictionary:
 		"next_raid_number": next_raid_number,
 		"selected_map": {"id": selected_map_id} if not _selected_map.is_empty() else {},
 		"selected_difficulty_id": selected_difficulty_id,
+		"difficulty_id": difficulty_id,
+		"legacy_difficulty": _legacy_difficulty,
 		"history": history
 	}
 	if not _active_progression.is_empty():
@@ -315,7 +376,7 @@ func to_snapshot() -> Dictionary:
 	return result
 
 
-static func from_snapshot(raw: Variant) -> ExpeditionState:
+static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = null) -> ExpeditionState:
 	if not raw is Dictionary or not PlaythroughIdentity.is_valid(raw.get("expedition_id"), "expedition_") or not valid_stage(raw.get("stage")):
 		return null
 	if not ProgressSnapshotCodec.valid_random_integer(raw.get("seed")) or not ProgressSnapshotCodec.valid_random_integer(raw.get("random_state")):
@@ -404,6 +465,13 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 		if result.stage not in [EXPLORATION, CREDIT, RESULT] or not raw.active_progression is Dictionary or not ExpeditionPreparation.valid_progression(raw.active_progression):
 			return null
 		result._active_progression = ExpeditionPreparation.normalize_progression(raw.active_progression)
+	if settings == null:
+		var profile := AdventureProfile.default_profile()
+		if profile == null:
+			return null
+		settings = profile.difficulty_settings
+	if not result._restore_difficulty(raw, settings):
+		return null
 	if result._selection_locked():
 		result._retain_selected_offer()
 	return result

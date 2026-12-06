@@ -23,11 +23,11 @@ func _create_adventure(maps: Array[DungeonMap], seed_value: int) -> GameSession:
 	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
 	profile.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
 	profile.size_profile.steps = []
-	var session := GameSession.create_adventure(profile, seed_value)
+	var session := GameSession.create_adventure(profile, seed_value, "quiet_descent")
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	assert(session.adventure_publish_offers(session.expedition.revision, maps))
-	assert(session.adventure_confirm_selection(session.expedition.revision, maps[0].map_id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, maps[0].map_id))
 	return session
 
 
@@ -49,6 +49,13 @@ func _test_generation() -> void:
 	var campaign := GameSession.start_for(map_ref, HeroCatalog.DEFAULT_HERO_ID, false, _rng(42))
 	var adventure := _create_adventure([map_ref, _map("other_a"), _map("other_b")], 42)
 	adventure.gold = campaign.gold
+	var legacy := adventure.progress_snapshot()
+	legacy.expedition.erase("difficulty_id")
+	legacy.expedition.erase("legacy_difficulty")
+	legacy.expedition.selected_difficulty_id = "legacy"
+	legacy.expedition.generation = ExpeditionPreparation.create(adventure, map_ref, "legacy")
+	adventure = GameSession.from_progress_snapshot(legacy, {})
+	assert(adventure != null and adventure.expedition.record_difficulty_id().is_empty())
 	assert(adventure.adventure_begin_exploration(adventure.expedition.revision))
 	assert(campaign.player_pos == adventure.player_pos and campaign.revealed == adventure.revealed)
 	assert(not campaign.population_instances(map_ref.map_id).is_empty())
@@ -72,7 +79,7 @@ func _test_mode_boundaries() -> void:
 	var linked := _map("linked_map")
 	var exit := linked.entities_at(3, 2)[0] as Dictionary
 	assert(linked.set_exit_target(exit.id, foreign.map_id))
-	var session := GameSession.create_adventure(null, 71)
+	var session := GameSession.create_adventure(null, 71, "quiet_descent")
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	assert(not session.can_open_game_screen())
 	assert(not session.execute(GameAction.interact_energy_source("absent")).accepted)
@@ -82,12 +89,12 @@ func _test_mode_boundaries() -> void:
 	assert(not session.adventure_publish_offers(session.expedition.revision, [linked, source, foreign]))
 	assert(session.progress_snapshot() == before)
 	assert(session.adventure_publish_offers(session.expedition.revision, [source, _map("a"), _map("b")]))
-	assert(session.adventure_confirm_selection(session.expedition.revision, source.map_id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, source.map_id))
 	assert(session._receive_item("potion", 1) == 1)
 	session.hero.health -= 5
 	assert(session.execute(GameAction.use_item("potion", session.hero, session.inventory_slot_ids().find("potion"))).accepted)
 	assert(session.hero.health == session.hero.effective_max_health() and session.map_data == null)
-	var overflow := GameSession.create_adventure(null, 71)
+	var overflow := GameSession.create_adventure(null, 71, "quiet_descent")
 	assert(overflow.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	var stack_limit := ItemCatalog.get_item("potion").stack_limit()
 	assert(overflow._receive_item("potion", GameSession.INVENTORY_SLOT_COUNT * stack_limit + 1) == GameSession.INVENTORY_SLOT_COUNT * stack_limit)

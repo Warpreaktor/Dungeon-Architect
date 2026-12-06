@@ -27,7 +27,7 @@ func _enter_raid(session: GameSession, picker: HeroSelection) -> void:
 	assert(session.expedition.stage == ExpeditionState.OFFERS)
 	var maps := _offers(session)
 	assert(session.adventure_publish_offers(session.expedition.revision, maps))
-	assert(session.adventure_confirm_selection(session.expedition.revision, maps[0].map_id, "easy"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, maps[0].map_id))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 
 
@@ -54,10 +54,10 @@ func _run() -> void:
 	var folder := "user://rehiring_%d" % Time.get_ticks_usec()
 	var store := ProgressSaveStore.new(folder.path_join("saves"), folder.path_join("campaigns"))
 	var category := PlaythroughCategory.ADVENTURE
-	var session := GameSession.create_adventure(null, 1734)
+	var session := GameSession.create_adventure(null, 1734, "quiet_descent")
 	var expedition_id := session.expedition.expedition_id
 	assert(store.save_game(session, {}, 1))
-	var neighbor := GameSession.create_adventure(null, 1735)
+	var neighbor := GameSession.create_adventure(null, 1735, "quiet_descent")
 	assert(store.save_game(neighbor, {}, 2))
 	var neighbor_token := store.slot_token(category, 2)
 	var app := (load("res://scenes/app.tscn") as PackedScene).instantiate()

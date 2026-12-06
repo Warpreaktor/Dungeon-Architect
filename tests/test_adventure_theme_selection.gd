@@ -96,7 +96,7 @@ func _roundtrip(session: GameSession) -> GameSession:
 
 
 func _test_fallback_and_persistence() -> void:
-	var session := GameSession.create_adventure(_profile(["ruined_dungeon"]), 73)
+	var session := GameSession.create_adventure(_profile(["ruined_dungeon"]), 73, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var request := session.expedition.offer_request()
@@ -124,7 +124,7 @@ func _test_fallback_and_persistence() -> void:
 	assert(session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	assert(_canonical(session.expedition.offers()) == _canonical(fixed) and session.adventure_offer_geometry_job().is_empty())
-	var ready := GameSession.create_adventure(_profile(["ruined_dungeon"]), 73)
+	var ready := GameSession.create_adventure(_profile(["ruined_dungeon"]), 73, "quiet_descent")
 	assert(ready.adventure_hire(ready.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(ready.adventure_finish_hiring(ready.expedition.revision))
 	var ready_result := AdventureGeometryAdapter.generate(ready.adventure_offer_geometry_job())
@@ -147,7 +147,7 @@ func _test_fallback_and_persistence() -> void:
 	var restored_map := ready.expedition.offered_map(id)
 	assert(restored_map.terrain_style_at("wall", Vector2i.ZERO) == original.style_id)
 	assert(WallTiles.atlas_for_cell(restored_map, Vector2i.ZERO) == WallTiles.atlas())
-	assert(ready.adventure_confirm_selection(ready.expedition.revision, id, "difficulty"))
+	assert(ready.adventure_confirm_selection(ready.expedition.revision, id))
 	assert(not ExpeditionPreparation.compute(ready.expedition.generation_request()).is_empty())
 	ready = _roundtrip(ready)
 	assert(ready != null and _canonical(ready.expedition.offers()) == _canonical(ready_fixed))
@@ -158,7 +158,7 @@ func _test_fallback_and_persistence() -> void:
 
 
 func _test_legacy() -> void:
-	var session := GameSession.create_adventure(null, 73)
+	var session := GameSession.create_adventure(null, 73, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var snapshot := session.progress_snapshot()
@@ -176,7 +176,7 @@ func _test_legacy() -> void:
 	assert(session != null and _canonical(session.expedition.offers()) == fixed)
 	for passport in session.expedition.offer_passports():
 		assert(passport.theme_id == DungeonMap.DEFAULT_THEME and passport.floor_style_id == "small_cobblestone" and passport.wall_style_id == "ruined_walls")
-	assert(session.adventure_confirm_selection(session.expedition.revision, session.expedition.offer_passports()[0].id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, session.expedition.offer_passports()[0].id))
 	assert(not ExpeditionPreparation.compute(session.expedition.generation_request()).is_empty())
 	print("Legacy pending and sealed offers OK")
 

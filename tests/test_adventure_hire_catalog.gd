@@ -24,7 +24,7 @@ func _run() -> void:
 func _test_starting_state(profile: AdventureProfile, id: String) -> void:
 	var definition := HeroCatalog.get_hero(id)
 	var starting_weapon := definition.starting_weapon_id
-	var session := GameSession.create_adventure(profile, 42)
+	var session := GameSession.create_adventure(profile, 42, "quiet_descent")
 	assert(session.add_party_member(id))
 	var member := session.hero
 	assert(member.definition == definition)
@@ -66,7 +66,7 @@ func _test_restrictions(profile: AdventureProfile, ids: Array[String]) -> void:
 	var reloaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as AdventureProfile
 	assert(reloaded != null and reloaded.validation_error().is_empty())
 	assert(reloaded.available_hero_ids() == expected and reloaded.hire_price(ids[0]) == 210)
-	var session := GameSession.create_adventure(reloaded, 43)
+	var session := GameSession.create_adventure(reloaded, 43, "quiet_descent")
 	var before := session.party_state_snapshot()
 	assert(not session.add_party_member(ids[1]) and not session.add_party_member("unknown_hero"))
 	assert(session.party_state_snapshot() == before)
@@ -84,4 +84,4 @@ func _test_restrictions(profile: AdventureProfile, ids: Array[String]) -> void:
 	assert(custom.validation_error() == "invalid_hero_availability")
 	custom.unavailable_hero_ids = ids.duplicate()
 	assert(custom.validation_error() == "no_available_heroes")
-	assert(GameSession.create_adventure(custom, 44) == null)
+	assert(GameSession.create_adventure(custom, 44, "quiet_descent") == null)

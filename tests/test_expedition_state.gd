@@ -29,8 +29,8 @@ func _restore(session: GameSession) -> GameSession:
 func _test_new_expeditions() -> void:
 	var profile := AdventureProfile.default_profile()
 	var seed_value: int = 9007199254740993
-	var first := GameSession.create_adventure(profile, seed_value)
-	var second := GameSession.create_adventure(profile, seed_value)
+	var first := GameSession.create_adventure(profile, seed_value, "quiet_descent")
+	var second := GameSession.create_adventure(profile, seed_value, "quiet_descent")
 	assert(first != null and second != null)
 	assert(first.expedition.expedition_id != second.expedition.expedition_id)
 	assert(first.expedition.stage == ExpeditionState.HIRE)
@@ -47,8 +47,8 @@ func _test_new_expeditions() -> void:
 	assert(first.party_state_snapshot()["active_heroes"].is_empty())
 	var custom := profile.duplicate() as AdventureProfile
 	custom.starting_gold = 270
-	assert(GameSession.create_adventure(custom, 1).gold == 270)
-	assert(GameSession.create_adventure(profile, "bad_seed") == null)
+	assert(GameSession.create_adventure(custom, 1, "quiet_descent").gold == 270)
+	assert(GameSession.create_adventure(profile, "bad_seed", "quiet_descent") == null)
 	var invalid := _json(first.progress_snapshot())
 	invalid.expedition.next_raid_number = 2
 	assert(GameSession.from_progress_snapshot(invalid, {}) == null)
@@ -77,7 +77,7 @@ func _map(id: String) -> DungeonMap:
 func _test_preparation_and_world() -> void:
 	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
 	profile.starting_gold = profile.default_hire_price * 3
-	var session := GameSession.create_adventure(profile, 57)
+	var session := GameSession.create_adventure(profile, 57, "quiet_descent")
 	var ids := HeroCatalog.list_ids()
 	assert(ids.size() >= 2)
 	assert(session.add_party_member(ids[0]))
@@ -98,7 +98,7 @@ func _test_preparation_and_world() -> void:
 	var selected := _map("expedition_map")
 	var offers: Array[DungeonMap] = [selected, _map("expedition_map_2"), _map("expedition_map_3")]
 	assert(session.adventure_publish_offers(session.expedition.revision, offers))
-	assert(session.adventure_confirm_selection(session.expedition.revision, selected.map_id, "difficulty_b"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, selected.map_id))
 	var before := _json(session.expedition.to_snapshot())
 	selected.set_terrain(4, 4, "wall")
 	session.expedition.selected_map().set_terrain(5, 5, "wall")

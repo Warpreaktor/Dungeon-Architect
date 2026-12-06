@@ -24,7 +24,7 @@ func _reject(session: GameSession, revision: int, id: String) -> void:
 func _test_default_budget_and_save() -> void:
 	var ids := HeroCatalog.list_ids()
 	var store := ProgressSaveStore.new("user://hire_transaction")
-	var session := GameSession.create_adventure(null, 42)
+	var session := GameSession.create_adventure(null, 42, "quiet_descent")
 	var category := PlaythroughCategory.ADVENTURE
 	assert(session.gold == 150 and session.party.is_empty())
 	assert(store.save_game(session, {}, 1), store.last_error)
@@ -77,7 +77,7 @@ func _test_resource_prices_and_limits() -> void:
 	profile.hero_hire_prices[ids[0]] = 0
 	profile.hero_hire_prices[ids[1]] = 125
 	profile.unavailable_hero_ids = [ids[2]]
-	var session := GameSession.create_adventure(profile, 77)
+	var session := GameSession.create_adventure(profile, 77, "quiet_descent")
 	assert(session != null)
 	var revision := session.expedition.revision
 	_reject(session, revision, ids[2])
@@ -92,7 +92,7 @@ func _test_resource_prices_and_limits() -> void:
 
 func _test_mode_and_stage_guards() -> void:
 	var ids := HeroCatalog.list_ids()
-	var session := GameSession.create_adventure(null, 99)
+	var session := GameSession.create_adventure(null, 99, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, ids[0]))
 	assert(session._receive_item("gold", 150) == 150)
 	var old_revision := session.expedition.revision
@@ -112,7 +112,7 @@ func _test_mode_and_stage_guards() -> void:
 
 func _test_async_checkpoint() -> void:
 	var store := ProgressSaveStore.new("user://hire_async")
-	var session := GameSession.create_adventure(null, 10)
+	var session := GameSession.create_adventure(null, 10, "quiet_descent")
 	assert(store.save_game(session, {}, 1))
 	session.enable_autosave(store, {}, true)
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))

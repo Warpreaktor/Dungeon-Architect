@@ -3,7 +3,13 @@ extends RefCounted
 
 
 static func _command(session: GameSession, expected_revision: int, required_stage: String) -> bool:
-	return session != null and session.playthrough_category() == PlaythroughCategory.ADVENTURE and session.expedition != null and session.expedition.revision == expected_revision and session.expedition.stage == required_stage
+	return session != null and session.playthrough_category() == PlaythroughCategory.ADVENTURE and session.expedition != null and session.expedition.revision == expected_revision and session.expedition.stage == required_stage and not session.expedition.needs_difficulty()
+
+
+static func confirm_difficulty(session: GameSession, expected_revision: int, difficulty_id: String) -> bool:
+	if session == null or session.playthrough_category() != PlaythroughCategory.ADVENTURE or session.expedition == null or session.expedition.revision != expected_revision or session.adventure_profile == null or session.adventure_profile.difficulty_settings.profile(difficulty_id) == null or session.map_data != null:
+		return false
+	return session.expedition._confirm_difficulty(difficulty_id)
 
 
 static func can_hire(session: GameSession, expected_revision: int, hero_id: String) -> bool:
@@ -85,15 +91,20 @@ static func publish_offers(session: GameSession, expected_revision: int, maps: A
 	return true
 
 
-static func confirm_selection(session: GameSession, expected_revision: int, map_id: String, difficulty_id: String) -> bool:
+static func confirm_selection(session: GameSession, expected_revision: int, map_id: String, requested_difficulty: Variant = null) -> bool:
 	if not _command(session, expected_revision, ExpeditionState.SELECTION):
 		return false
 	var state := session.expedition
+	if requested_difficulty != null and requested_difficulty != state.difficulty_id:
+		return false
 	var offered := state.offered_map(map_id)
-	if offered == null or difficulty_id.strip_edges().is_empty():
+	if offered == null:
 		return false
 	var job := state._generation
-	if job.is_empty() or state.selected_map_id != map_id or state.selected_difficulty_id != difficulty_id:
+	var difficulty_id := state.difficulty_id
+	if not job.is_empty() and state.selected_map_id == map_id:
+		difficulty_id = state.selected_difficulty_id
+	else:
 		job = ExpeditionPreparation.create(session, offered, difficulty_id)
 		if job.is_empty():
 			return false
@@ -104,7 +115,7 @@ static func confirm_selection(session: GameSession, expected_revision: int, map_
 
 
 static func back(session: GameSession, expected_revision: int, target: String) -> bool:
-	if session == null or session.playthrough_category() != PlaythroughCategory.ADVENTURE or session.expedition == null or session.expedition.revision != expected_revision or session.map_data != null:
+	if session == null or session.playthrough_category() != PlaythroughCategory.ADVENTURE or session.expedition == null or session.expedition.revision != expected_revision or session.expedition.needs_difficulty() or session.map_data != null:
 		return false
 	if target == ExpeditionState.HIRE and session.expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION, ExpeditionState.PREPARATION]:
 		return session.expedition._transition(target)

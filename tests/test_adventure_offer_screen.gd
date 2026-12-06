@@ -47,7 +47,7 @@ func _run() -> void:
 	root.size = Vector2i(1280, 800)
 	var folder := "user://offer_screen_%d" % Time.get_ticks_usec()
 	var store := ProgressSaveStore.new(folder.path_join("saves"), folder.path_join("campaigns"))
-	var session := GameSession.create_adventure(null, 42)
+	var session := GameSession.create_adventure(null, 42, "cursed_catacombs")
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var result := AdventureGeometryAdapter.generate(session.adventure_offer_geometry_job())
@@ -65,7 +65,7 @@ func _run() -> void:
 	var picker := menu._adventure_offer_selection
 	var passports := session.expedition.offer_passports()
 	assert(picker.is_visible_in_tree() and picker._buttons.size() == session.adventure_profile.offer_count)
-	assert(picker._difficulty.text == "Сложность: Не выбрана")
+	assert(picker._difficulty.text == "Сложность: " + session.adventure_profile.difficulty_settings.profile(session.expedition.difficulty_id).display_name)
 	assert(picker.selected_map_id.is_empty())
 	for passport in passports:
 		var button: Button = picker._buttons[passport.id]
@@ -103,11 +103,12 @@ func _run() -> void:
 	assert(picker.selected_map_id == passports[2].id and not picker._buttons[passports[1].id].button_pressed)
 	assert(session.expedition.to_snapshot() == original)
 	var difficulty := session.adventure_profile.difficulty_settings.profiles[2]
-	assert(session.adventure_confirm_selection(session.expedition.revision, passports[2].id, difficulty.difficulty_id))
-	menu._show_adventure_stage()
+	assert(not menu._adventure_continue.disabled)
+	menu._adventure_continue.pressed.emit()
+	assert(session.expedition.stage == ExpeditionState.PREPARATION and session.expedition.selected_map_id == passports[2].id)
 	assert(not picker.visible)
-	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
-	menu._show_adventure_stage()
+	menu._adventure_selection_back.pressed.emit()
+	assert(session.expedition.stage == ExpeditionState.SELECTION)
 	await _settle()
 	assert(picker.selected_map_id == passports[2].id and picker._buttons[passports[2].id].button_pressed)
 	assert(picker._difficulty.text == "Сложность: " + difficulty.display_name)

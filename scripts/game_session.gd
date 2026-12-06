@@ -211,13 +211,14 @@ func _init(category: String = PlaythroughCategory.CAMPAIGN) -> void:
 	_bag_instance_ids.fill("")
 
 
-static func create_adventure(profile: AdventureProfile = null, seed_value: Variant = null) -> GameSession:
+static func create_adventure(profile: AdventureProfile = null, seed_value: Variant = null, difficulty_id: String = "") -> GameSession:
 	var settings := profile if profile != null else AdventureProfile.default_profile()
 	if settings == null or not settings.validation_error().is_empty():
 		return null
 	var state := ExpeditionState.create(seed_value)
-	if state == null:
+	if state == null or (not difficulty_id.is_empty() and settings.difficulty_settings.profile(difficulty_id) == null):
 		return null
+	state._difficulty_id = difficulty_id
 	var session := GameSession.new(PlaythroughCategory.ADVENTURE)
 	session.expedition = state
 	session.adventure_profile = settings
@@ -225,6 +226,10 @@ static func create_adventure(profile: AdventureProfile = null, seed_value: Varia
 	session.trap_random.seed = state.random.seed
 	session._population_run_seed = state.random.seed
 	return session
+
+
+func adventure_confirm_difficulty(expected_revision: int, difficulty_id: String) -> bool:
+	return _checkpoint_transition(ExpeditionFlow.confirm_difficulty(self, expected_revision, difficulty_id))
 
 
 func adventure_hire(expected_revision: int, hero_id: String) -> bool:
@@ -247,7 +252,7 @@ func adventure_publish_offers(expected_revision: int, maps: Array[DungeonMap]) -
 	return _checkpoint_transition(ExpeditionFlow.publish_offers(self, expected_revision, maps))
 
 
-func adventure_confirm_selection(expected_revision: int, map_id: String, difficulty_id: String) -> bool:
+func adventure_confirm_selection(expected_revision: int, map_id: String, difficulty_id: Variant = null) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.confirm_selection(self, expected_revision, map_id, difficulty_id))
 
 
@@ -2056,7 +2061,9 @@ func _prepare_floor_traps(floor_map: DungeonMap, arrival: Vector2i, population: 
 	var floor_depth := _generation_depth(floor_map, depth)
 	context.map_data.metadata["loot_depth"] = floor_depth
 	var service: GDScript = load("res://scripts/dungeon_trap_generation_service.gd")
-	var result: Dictionary = service.generate(snapshot, configuration.parameters, seed_value, context, _generation_forecast_profile, [arrival], [], cancellation, false, not stage.is_empty())
+	var entries: Array[Vector2i] = [arrival]
+	var reserved: Array[Vector2i] = []
+	var result: Dictionary = service.generate(snapshot, configuration.parameters, seed_value, context, _generation_forecast_profile, entries, reserved, cancellation, false, not stage.is_empty())
 	if GenerationCancellation.requested(cancellation):
 		return {}
 	var layout := DungeonTrapSessionLayout.from_draft(result.get("draft", {}), seed_value)
@@ -3978,6 +3985,8 @@ func _adventure_boss_defeated() -> bool:
 
 func _valid_adventure_context() -> bool:
 	if expedition == null or not campaign_id.is_empty() or not ExpeditionState.valid_stage(expedition.stage):
+		return false
+	if adventure_profile == null or not expedition._difficulty_matches_history() or (not expedition.needs_difficulty() and adventure_profile.difficulty_settings.profile(expedition.difficulty_id) == null):
 		return false
 	if not ExpeditionFlow._shop_disjoint(self, expedition.shop_snapshot()):
 		return false

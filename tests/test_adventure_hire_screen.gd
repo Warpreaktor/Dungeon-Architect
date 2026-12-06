@@ -53,6 +53,15 @@ func _run() -> void:
 	menu._open_slots(true)
 	menu._slot_chosen(1, "")
 	await _settle()
+	assert(menu._adventure_difficulty_picker.visible and not menu._hero_selection.visible)
+	assert(not store.slot_occupied(PlaythroughCategory.ADVENTURE, 1))
+	assert(menu._adventure_continue.disabled and menu._adventure_difficulty_picker.item_count == 5)
+	menu._adventure_difficulty_picker.select(2)
+	menu._adventure_difficulty_picker.item_selected.emit(2)
+	await _click(menu._adventure_continue)
+	await _settle()
+	assert(store.slot_occupied(PlaythroughCategory.ADVENTURE, 1))
+	assert(menu._adventure_stage_session.expedition.difficulty_id == "unfriendly_depths")
 	var session := menu._adventure_stage_session
 	var picker := menu._hero_selection
 	var ids := HeroCatalog.list_ids()
@@ -149,7 +158,7 @@ func _run() -> void:
 	profile.hero_hire_prices[ids[0]] = 42
 	profile.unavailable_hero_ids = [ids[2]]
 	profile.max_party_size = 2
-	var custom := GameSession.create_adventure(profile, 42)
+	var custom := GameSession.create_adventure(profile, 42, "quiet_descent")
 	picker.configure_adventure(custom)
 	picker.show()
 	picker._focus_hero(ids[0])

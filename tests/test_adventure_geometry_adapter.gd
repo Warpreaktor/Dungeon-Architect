@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _session(seed_value: int) -> GameSession:
-	var session := GameSession.create_adventure(null, seed_value)
+	var session := GameSession.create_adventure(null, seed_value, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	return session

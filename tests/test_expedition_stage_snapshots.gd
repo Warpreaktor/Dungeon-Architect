@@ -56,7 +56,7 @@ func _legacy_restore(session: GameSession) -> GameSession:
 func _run() -> void:
 	var directory := "user://stage_snapshots_%d" % Time.get_ticks_usec()
 	_store = ProgressSaveStore.new(directory.path_join("saves"), directory.path_join("campaigns"))
-	var session := GameSession.create_adventure(null, 42)
+	var session := GameSession.create_adventure(null, 42, "inferno")
 	session = _roundtrip(session)
 	assert(session.party.is_empty() and session.gold == session.adventure_profile.starting_gold)
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
@@ -77,7 +77,7 @@ func _run() -> void:
 	assert(session.adventure_publish_offers(session.expedition.revision, maps))
 	session = _roundtrip(session)
 	var offers := _canonical(session.expedition.offers())
-	assert(session.adventure_confirm_selection(session.expedition.revision, map_ref.map_id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, map_ref.map_id))
 	var pending := session.expedition.generation_request()
 	var old := _legacy_restore(session)
 	assert(old.expedition.generation_request().job.status == ExpeditionPreparation.PENDING)
@@ -128,7 +128,7 @@ func _run() -> void:
 	assert(session.adventure_back(revision, ExpeditionState.SELECTION))
 	assert(session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
-	assert(session.adventure_confirm_selection(session.expedition.revision, map_ref.map_id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, map_ref.map_id))
 	assert(_canonical(session.expedition.generation_request().job.result) == _canonical(computed.content))
 	assert(_canonical(session.expedition.shop_snapshot()) == expected_shop and _canonical(session.expedition.offers()) == offers)
 	var invalid := session.progress_snapshot()
@@ -164,16 +164,17 @@ func _run() -> void:
 
 
 func _test_changed_selection() -> void:
-	var session := GameSession.create_adventure(null, 81)
+	var session := GameSession.create_adventure(null, 81, "inferno")
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	assert(session.adventure_publish_offers(session.expedition.revision, [_blank("a"), _blank("b"), _blank("c")]))
-	assert(session.adventure_confirm_selection(session.expedition.revision, "a", "easy"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, "a"))
 	assert(session.adventure_publish_shop(session.expedition.revision, [{"id": "p", "item_id": "potion", "price": 5, "remaining": 1, "instances": []}]))
 	var old_result := ExpeditionPreparation.compute(session.expedition.generation_request())
 	var old_id: String = old_result.job_id
 	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
-	assert(session.adventure_confirm_selection(session.expedition.revision, "b", "hard"))
+	assert(not session.adventure_confirm_selection(session.expedition.revision, "b", "quiet_descent"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, "b"))
 	assert(session.expedition.generation_request().job.id != old_id)
 	assert(not session.adventure_publish_generation(session.expedition.revision, old_result))
 	assert(session.expedition.shop_snapshot().stock[0].price == 5)

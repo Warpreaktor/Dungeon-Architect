@@ -52,7 +52,7 @@ func _run() -> void:
 		return
 	var folder := "user://restart_cycle_%d" % Time.get_ticks_usec()
 	var store := _store(folder)
-	var initial := GameSession.create_adventure(null, SEED_VALUE)
+	var initial := GameSession.create_adventure(null, SEED_VALUE, "quiet_descent")
 	assert(store.save_game(initial, {}, SLOT), store.last_error)
 	var id := initial.expedition.expedition_id
 	var campaign_map := _map("restart_campaign")
@@ -60,7 +60,7 @@ func _run() -> void:
 	var campaign := GameSession.start_for(campaign_map)
 	campaign.gold = 81
 	assert(store.save_game(campaign, maps, SLOT))
-	var neighbor := GameSession.create_adventure(null, SEED_VALUE)
+	var neighbor := GameSession.create_adventure(null, SEED_VALUE, "quiet_descent")
 	assert(store.save_game(neighbor, {}, 2))
 	var neighbor_token := store.slot_token(ADVENTURE, 2)
 	var campaign_token := store.slot_token(CAMPAIGN, SLOT)
@@ -107,7 +107,7 @@ func _run() -> void:
 	_write(store.slot_path(ADVENTURE, SLOT, ProgressSaveStore.BACKUP_FILE), old_backup)
 	assert(store.load_game({}, ADVENTURE, SLOT) == null and not store.slot_occupied(ADVENTURE, SLOT))
 	assert(store.latest_slot_id({}, ADVENTURE) == 2)
-	assert(store.save_game(GameSession.create_adventure(null, SEED_VALUE), {}, SLOT))
+	assert(store.save_game(GameSession.create_adventure(null, SEED_VALUE, "quiet_descent"), {}, SLOT))
 	assert(store.load_game({}, ADVENTURE, SLOT).expedition.expedition_id != id)
 	assert(FileAccess.get_file_as_string(record_path) == record_bytes)
 	assert(store.slot_token(ADVENTURE, 2) == neighbor_token and store.slot_token(CAMPAIGN, SLOT) == campaign_token)
@@ -143,7 +143,7 @@ func _child(folder: String, command: String) -> bool:
 			assert(not request.is_empty())
 			assert(session.adventure_publish_offers(revision, _offers(session)))
 		"select":
-			assert(session.adventure_confirm_selection(revision, "restart_1_0", "easy"))
+			assert(session.adventure_confirm_selection(revision, "restart_1_0"))
 		"shop":
 			var stock := [{"id": "potions", "item_id": "potion", "price": 7, "remaining": 3, "instances": []}]
 			assert(session.adventure_publish_shop(revision, stock))
@@ -161,7 +161,7 @@ func _child(folder: String, command: String) -> bool:
 			var party := _canonical(session.party_state_snapshot())
 			assert(session.adventure_back(revision, ExpeditionState.HIRE))
 			assert(session.adventure_finish_hiring(session.expedition.revision))
-			assert(session.adventure_confirm_selection(session.expedition.revision, "restart_1_0", "easy"))
+			assert(session.adventure_confirm_selection(session.expedition.revision, "restart_1_0"))
 			assert(_canonical(session.expedition.offers()) == offers and _canonical(session.expedition.shop_snapshot()) == shop)
 			assert(_canonical(session.expedition.generation_request()) == job and _canonical(session.party_state_snapshot()) == party)
 		"prepare":
@@ -190,7 +190,7 @@ func _child(folder: String, command: String) -> bool:
 		"defeat":
 			assert(session.adventure_finish_hiring(revision))
 			assert(session.adventure_publish_offers(session.expedition.revision, _offers(session)))
-			assert(session.adventure_confirm_selection(session.expedition.revision, "restart_2_0", "easy"))
+			assert(session.adventure_confirm_selection(session.expedition.revision, "restart_2_0"))
 			assert(session.adventure_begin_exploration(session.expedition.revision))
 			assert(session.flush_autosave())
 			session.hero.health = 0

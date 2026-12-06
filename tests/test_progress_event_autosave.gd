@@ -107,7 +107,7 @@ func _test_campaign() -> void:
 
 func _test_adventure() -> void:
 	var store := ProgressSaveStore.new("user://event_adventure", "user://event_adventure_defs")
-	var session := GameSession.create_adventure(null, 412)
+	var session := GameSession.create_adventure(null, 412, "quiet_descent")
 	assert(store.save_game(session, {}, 1))
 	session.enable_autosave(store, {})
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
@@ -118,7 +118,7 @@ func _test_adventure() -> void:
 	for map_ref in maps:
 		assert(map_ref.place_entity("stairs_down", 3, 2))
 	assert(session.adventure_publish_offers(session.expedition.revision, maps))
-	assert(session.adventure_confirm_selection(session.expedition.revision, maps[0].map_id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, maps[0].map_id))
 	session = _resume(store, {}, PlaythroughCategory.ADVENTURE)
 	assert(session.expedition.stage == ExpeditionState.PREPARATION)
 	assert(session.adventure_begin_exploration(session.expedition.revision))

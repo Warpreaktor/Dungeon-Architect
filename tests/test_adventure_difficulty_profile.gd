@@ -76,7 +76,7 @@ func _test_overrides(settings: AdventureDifficultySettings) -> void:
 
 
 func _test_preparation(settings: AdventureDifficultySettings) -> void:
-	var session := GameSession.create_adventure(null, 42)
+	var session := GameSession.create_adventure(null, 42, "inferno")
 	assert(session != null and session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	var parameters: DungeonGenerationParameters = DungeonGenerationParameters.prepare(Vector2i(24, 24), DungeonGenerationCatalog.DEFAULT_PROFILE_ID, 317).parameters
 	var generated := DungeonGenerationService.generate(parameters)

@@ -51,8 +51,8 @@ func _run() -> void:
 	assert(store.latest_slot_id(maps, campaign) == 1)
 	assert(store.load_game(maps, campaign, 2).gold == 88)
 	assert(JSON.parse_string(FileAccess.get_file_as_string(legacy_path)).save_slot_id == 1)
-	var first_run := GameSession.create_adventure(null, 12)
-	var second_run := GameSession.create_adventure(null, 12)
+	var first_run := GameSession.create_adventure(null, 12, "quiet_descent")
+	var second_run := GameSession.create_adventure(null, 12, "quiet_descent")
 	assert(first_run.expedition.expedition_id != second_run.expedition.expedition_id)
 	assert(not store.save_game(first_run, {}))
 	assert(not store.save_game(first_run, {}, 10))
@@ -109,7 +109,7 @@ func _run() -> void:
 		offer.map_id = "multislot_offer_%d" % index
 		offers.append(offer)
 	assert(second_run.adventure_publish_offers(second_run.expedition.revision, offers))
-	assert(second_run.adventure_confirm_selection(second_run.expedition.revision, offers[0].map_id, "easy"))
+	assert(second_run.adventure_confirm_selection(second_run.expedition.revision, offers[0].map_id))
 	assert(second_run.adventure_begin_exploration(second_run.expedition.revision))
 	assert(reopened.save_game(second_run, {}), reopened.last_error)
 	var active_copy := reopened.load_game({}, adventure, 9)
@@ -150,7 +150,7 @@ func _test_interrupted_first_write_ownership() -> void:
 	var folder := "user://multislot_pending_%d" % Time.get_ticks_usec()
 	var store := ProgressSaveStore.new(folder)
 	var category := PlaythroughCategory.ADVENTURE
-	var run := GameSession.create_adventure(null, 52)
+	var run := GameSession.create_adventure(null, 52, "quiet_descent")
 	var snapshot := run.progress_snapshot()
 	store.prepare_metadata(snapshot, run, 1)
 	snapshot.save_order = int(Time.get_unix_time_from_system() * 1000) + 3600000
@@ -161,7 +161,7 @@ func _test_interrupted_first_write_ownership() -> void:
 	assert(not token.is_empty())
 	assert(not store.save_game(run, {}, 2), "Interrupted first write already owns the expedition ID")
 	assert(store.slot_token(category, 1) == token and not store.slot_occupied(category, 2))
-	var neighbor := GameSession.create_adventure(null, 52)
+	var neighbor := GameSession.create_adventure(null, 52, "quiet_descent")
 	assert(store.save_game(neighbor, {}, 2))
 	var restored := store.load_game({}, category, 1)
 	assert(restored != null and restored.expedition.expedition_id == run.expedition.expedition_id)

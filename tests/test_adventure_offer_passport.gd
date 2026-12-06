@@ -10,7 +10,7 @@ func _canonical(value: Variant) -> String:
 
 
 func _session(seed_value: int) -> GameSession:
-	var session := GameSession.create_adventure(null, seed_value)
+	var session := GameSession.create_adventure(null, seed_value, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	return session
@@ -102,7 +102,7 @@ func _run() -> void:
 	var frozen := GameSession.from_progress_snapshot(original, {})
 	assert(frozen != null and _canonical(frozen.expedition.offers()) == pristine)
 	assert(frozen.adventure_offer_geometry_job().is_empty())
-	assert(frozen.adventure_confirm_selection(frozen.expedition.revision, selected_id, "difficulty"))
+	assert(frozen.adventure_confirm_selection(frozen.expedition.revision, selected_id))
 	assert(_canonical(frozen.expedition.generation_request().map) == fixed_map)
 	assert(not ExpeditionPreparation.compute(frozen.expedition.generation_request()).is_empty())
 	generator.algorithm_version = original_version
@@ -132,7 +132,7 @@ func _run() -> void:
 	assert(migrated.adventure_offer_geometry_job().is_empty())
 	assert(_canonical(migrated.expedition.offers()) == _canonical(legacy.expedition.offers))
 	session = _roundtrip(store, session)
-	assert(session.adventure_confirm_selection(session.expedition.revision, selected_id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, selected_id))
 	assert(_canonical(session.expedition.generation_request().map) == fixed_map)
 	session = _roundtrip(store, session)
 	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
@@ -140,7 +140,7 @@ func _run() -> void:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	assert(session.adventure_offer_geometry_job().is_empty())
 	assert(_canonical(session.expedition.offers()) == pristine)
-	assert(session.adventure_confirm_selection(session.expedition.revision, selected_id, "difficulty"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, selected_id))
 	var content := ExpeditionPreparation.compute(session.expedition.generation_request())
 	assert(not content.is_empty())
 	assert(session.adventure_publish_generation(session.expedition.revision, content))

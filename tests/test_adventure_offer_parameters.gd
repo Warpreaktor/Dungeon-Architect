@@ -109,7 +109,7 @@ func _test_architecture_filter(profile: AdventureProfile) -> void:
 	for variant in variants:
 		assert(variant.generation.profile_id != id)
 	restricted.offer_profile.architecture_ids = [id]
-	var session := GameSession.create_adventure(restricted, 23)
+	var session := GameSession.create_adventure(restricted, 23, "quiet_descent")
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	var before := session.progress_snapshot()
 	assert(not session.adventure_finish_hiring(session.expedition.revision))
@@ -119,7 +119,7 @@ func _test_architecture_filter(profile: AdventureProfile) -> void:
 
 
 func _test_frozen_request(profile: AdventureProfile) -> void:
-	var session := GameSession.create_adventure(null, 9007199254740993)
+	var session := GameSession.create_adventure(null, 9007199254740993, "quiet_descent")
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	var random_state := session.expedition.random.state
 	assert(session.adventure_finish_hiring(session.expedition.revision))

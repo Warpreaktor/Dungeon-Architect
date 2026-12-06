@@ -20,7 +20,7 @@ static func create(session: GameSession, map_ref: DungeonMap, difficulty_id: Str
 		var tier := progression.tier_for_raid(job.raid_number)
 		if tier == null:
 			return {}
-		var configuration := tier.configuration(profile)
+		var configuration := AdventureDifficultyProfile.restore_configuration(JSON.parse_string(JSON.stringify(tier.configuration(profile), "", true, true)))
 		if configuration.is_empty():
 			return {}
 		job["difficulty_configuration"] = configuration

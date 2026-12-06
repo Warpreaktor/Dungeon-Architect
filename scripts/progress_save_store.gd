@@ -38,7 +38,7 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 	if not _valid_slot(category, slot_id) or session.is_editor_test or (bound_slot > 0 and bound_slot != slot_id):
 		last_error = "Недопустимый слот прохождения."
 		return false
-	if category == PlaythroughCategory.ADVENTURE and (session.expedition == null or session.expedition.stage == ExpeditionState.RESULT or _result_blocks_resume(session.expedition.expedition_id)):
+	if category == PlaythroughCategory.ADVENTURE and (session.expedition == null or session.expedition.stage == ExpeditionState.RESULT or (bound_slot == 0 and session.expedition.needs_difficulty()) or _result_blocks_resume(session.expedition.expedition_id)):
 		last_error = "Экспедицию нельзя сохранить для продолжения."
 		return false
 	var save_path := slot_path(category, slot_id)
@@ -380,7 +380,8 @@ func finalize_adventure(session: GameSession) -> bool:
 		var record := {"record_version": 1, "expedition_id": state.expedition_id, "stage": ExpeditionState.RESULT,
 			"seed": str(state.random.seed), "completed_count": state.completed_count, "history": state.history,
 			"ended_at": int(Time.get_unix_time_from_system()), "gold": session.gold, "steps": session.steps,
-			"selected_difficulty_id": state.selected_difficulty_id}
+			"selected_difficulty_id": state.selected_difficulty_id, "difficulty_id": state.record_difficulty_id(),
+			"legacy_difficulty": state._legacy_difficulty}
 		var error := DirAccess.make_dir_recursive_absolute(result_path.get_base_dir())
 		if error != OK:
 			last_error = "Не удалось создать папку результатов."

@@ -95,16 +95,21 @@ func _finish_raid(session: GameSession, upper_choice: bool) -> void:
 	assert(not session.adventure_publish_offers(session.expedition.revision, [offers[0], offers[1], _map(prefix + "too_wide", upper + Vector2i(1, 0))]))
 	assert(not session.adventure_publish_offers(session.expedition.revision, [offers[0], offers[1], _map(prefix + "too_short", lower - Vector2i(0, 1))]))
 	assert(session.adventure_publish_offers(session.expedition.revision, offers))
-	assert(session.adventure_confirm_selection(session.expedition.revision, offers[2 if upper_choice else 0].map_id, "easy"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, offers[2 if upper_choice else 0].map_id))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
-	assert(session.move_by(1, 0) and session.is_completed)
+	if not session.expedition.active_progression().get("boss_id", "").is_empty():
+		assert(not session.move_by(1, 0) and session.has_pending_encounter())
+		assert(session.win_pending_encounter())
+	else:
+		assert(session.move_by(1, 0))
+	assert(session.is_completed)
 	assert(session.adventure_credit_exit(session.expedition.revision))
 	assert(session.adventure_next_raid(session.expedition.revision))
 
 
 func _test_expedition() -> void:
-	var small := GameSession.create_adventure(null, 493)
-	var large := GameSession.create_adventure(null, 493)
+	var small := GameSession.create_adventure(null, 493, "quiet_descent")
+	var large := GameSession.create_adventure(null, 493, "quiet_descent")
 	assert(small.add_party_member(HeroCatalog.list_ids()[0]))
 	assert(large.add_party_member(HeroCatalog.list_ids()[1]))
 	large.gold += 500
@@ -129,7 +134,7 @@ func _test_expedition() -> void:
 
 
 func _test_frozen_request() -> void:
-	var session := GameSession.create_adventure(null, 842)
+	var session := GameSession.create_adventure(null, 842, "quiet_descent")
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var original := session.expedition.offer_request()
@@ -153,7 +158,7 @@ func _test_frozen_request() -> void:
 func _test_invalid_profile() -> void:
 	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
 	profile.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
-	var session := GameSession.create_adventure(profile, 543)
+	var session := GameSession.create_adventure(profile, 543, "quiet_descent")
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	profile.size_profile.maximum_size = Vector2i(7, 7)
 	var before := session.progress_snapshot()

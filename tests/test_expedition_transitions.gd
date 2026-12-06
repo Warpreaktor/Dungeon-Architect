@@ -27,7 +27,7 @@ func _restore(session: GameSession) -> GameSession:
 
 
 func _run() -> void:
-	var session := GameSession.create_adventure(null, 123)
+	var session := GameSession.create_adventure(null, 123, "quiet_descent")
 	var id := session.expedition.expedition_id
 	var initial := _snapshot(session)
 	assert(not session.adventure_finish_hiring(0))
@@ -57,9 +57,9 @@ func _run() -> void:
 	var offers: Array = _snapshot(session).expedition.offers
 	maps[0].set_terrain(5, 5, "wall")
 	assert(session.expedition.offered_map("raid_1_a").get_terrain(5, 5) == "floor")
-	assert(not session.adventure_confirm_selection(session.expedition.revision, "foreign", "easy"))
+	assert(not session.adventure_confirm_selection(session.expedition.revision, "foreign"))
 	assert(not session.adventure_confirm_selection(session.expedition.revision, "raid_1_a", ""))
-	assert(session.adventure_confirm_selection(session.expedition.revision, "raid_1_a", "easy"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, "raid_1_a"))
 	var first_preparation := session.expedition.revision
 	session.gold -= 20
 	assert(session._receive_item("potion", 1) == 1)
@@ -69,8 +69,9 @@ func _run() -> void:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	assert(session.expedition.stage == ExpeditionState.SELECTION)
 	assert(_snapshot(session).expedition.offers == offers and session.expedition.selected_map_id == "raid_1_a")
-	assert(session.adventure_confirm_selection(session.expedition.revision, "raid_1_b", "hard"))
-	assert(session.expedition.selected_difficulty_id == "hard")
+	assert(not session.adventure_confirm_selection(session.expedition.revision, "raid_1_b", "inferno"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, "raid_1_b"))
+	assert(session.expedition.selected_difficulty_id == "quiet_descent")
 	before = _snapshot(session)
 	assert(not session.adventure_begin_exploration(first_preparation))
 	assert(not session.enter_map(maps[2]))
@@ -91,7 +92,7 @@ func _run() -> void:
 	assert(session.adventure_credit_exit(credit_request, {"steps": session.steps}))
 	assert(not session.adventure_credit_exit(credit_request))
 	assert(session.expedition.completed_count == 1 and session.expedition.history[0].map_id == "raid_1_b")
-	assert(session.expedition.history[0].difficulty_id == "hard")
+	assert(session.expedition.history[0].difficulty_id == "quiet_descent")
 	assert(session.expedition.next_raid_number == 2)
 	assert(session.expedition.next_offers_seed() != first_seed)
 	var history := session.expedition.history
@@ -120,7 +121,7 @@ func _run() -> void:
 	assert(not session.adventure_publish_offers(session.expedition.revision, maps))
 	var next_maps: Array[DungeonMap] = [_map("raid_2_a"), _map("raid_2_b"), _map("raid_2_c")]
 	assert(session.adventure_publish_offers(session.expedition.revision, next_maps))
-	assert(session.adventure_confirm_selection(session.expedition.revision, "raid_2_a", "easy"))
+	assert(session.adventure_confirm_selection(session.expedition.revision, "raid_2_a"))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	session.hero.health = 0
 	session.record_casualties()

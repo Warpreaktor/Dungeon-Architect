@@ -9,8 +9,10 @@ static func offer_id(expedition_id: String, raid_number: int, index: int) -> Str
 	return "%s_raid_%d_offer_%d" % [expedition_id, raid_number, index + 1]
 
 
-static func seal(dungeon: DungeonMap, floor_style_id: String, wall_style_id: String) -> void:
+static func seal(dungeon: DungeonMap, floor_style_id: String, wall_style_id: String, theme_id: String = "") -> void:
 	dungeon.metadata[METADATA_KEY] = {"version": VERSION, "floor_style_id": floor_style_id, "wall_style_id": wall_style_id}
+	if not theme_id.is_empty():
+		dungeon.metadata[METADATA_KEY]["theme_id"] = theme_id
 	dungeon.metadata[METADATA_KEY]["signature"] = _signature(dungeon.to_dict())
 
 
@@ -34,6 +36,8 @@ static func describe(snapshot: Dictionary) -> Dictionary:
 	for key in ["floor_style_id", "wall_style_id"]:
 		if not passport.get(key) is String or not ResourceCatalog.is_valid_id(passport[key]):
 			return {}
+	if passport.has("theme_id") and (not passport.theme_id is String or not ResourceCatalog.is_valid_id(passport.theme_id)):
+		return {}
 	if not passport.get("signature") is String or passport.signature != _signature(snapshot):
 		return {}
 	if not snapshot.get("id") is String or not snapshot.get("name") is String or snapshot.name.strip_edges().is_empty():
@@ -44,7 +48,7 @@ static func describe(snapshot: Dictionary) -> Dictionary:
 		return {}
 	return {"id": snapshot.id, "name": snapshot.name, "seed": generation.seed,
 		"width": int(snapshot.width), "height": int(snapshot.height), "architecture_id": generation.profile_id,
-		"theme_id": snapshot.metadata.theme, "floor_style_id": passport.floor_style_id,
+		"theme_id": passport.get("theme_id", snapshot.metadata.theme), "floor_style_id": passport.floor_style_id,
 		"wall_style_id": passport.wall_style_id, "signature": passport.signature}
 
 
@@ -70,7 +74,7 @@ static func matches_variant(snapshot: Dictionary, variant: Dictionary, expected_
 	var generation: Dictionary = variant.generation
 	if ExpeditionPreparation._signature(snapshot.metadata[DungeonGenerationParameters.METADATA_KEY]) != ExpeditionPreparation._signature(generation):
 		return false
-	if passport.theme_id != generation.get("settings", {}).get("theme"):
+	if passport.theme_id != variant.get("theme_id", generation.get("settings", {}).get("theme")):
 		return false
 	for kind in ["floor", "wall"]:
 		var key: String = kind + "_style_id"

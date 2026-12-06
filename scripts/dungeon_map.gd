@@ -202,7 +202,7 @@ func terrain_styles() -> Array:
 	return result
 
 
-func restore_terrain_styles(value: Variant) -> bool:
+func restore_terrain_styles(value: Variant, preserve_style_ids: bool = false) -> bool:
 	if not value is Array:
 		return false
 	var styles: Dictionary = {"floor": {}, "wall": {}}
@@ -224,7 +224,7 @@ func restore_terrain_styles(value: Variant) -> bool:
 			return false
 		seen[kind][cell] = true
 		if not resolved_ids[kind].has(style_id):
-			resolved_ids[kind][style_id] = TerrainStyleCatalog.resolve_id(kind, style_id)
+			resolved_ids[kind][style_id] = style_id if preserve_style_ids else TerrainStyleCatalog.resolve_id(kind, style_id)
 		var resolved: String = resolved_ids[kind][style_id]
 		if resolved != TerrainStyleCatalog.default_id(kind):
 			styles[kind][cell] = resolved
@@ -1477,7 +1477,8 @@ static func from_dict(value: Variant) -> DungeonMap:
 				return null
 			new_row.append(tile)
 		result.terrain.append(new_row)
-	if not result.restore_terrain_styles(value.get("terrain_styles", [])):
+	var preserve_style_ids: bool = AdventureOfferPassport.is_sealed(value) and value.metadata[AdventureOfferPassport.METADATA_KEY] is Dictionary and value.metadata[AdventureOfferPassport.METADATA_KEY].has("theme_id")
+	if not result.restore_terrain_styles(value.get("terrain_styles", []), preserve_style_ids):
 		return null
 	var seen_ids: Dictionary = {}
 	for index in range(raw_entities.size()):

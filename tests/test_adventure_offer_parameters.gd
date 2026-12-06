@@ -20,7 +20,6 @@ func _verify_variants(request: Dictionary, profile: AdventureOfferProfile, varia
 	var sizes := {}
 	var shapes := {}
 	var architectures := {}
-	var styles := {}
 	var seeds := {}
 	for variant in variants:
 		var size := _size(variant)
@@ -28,7 +27,10 @@ func _verify_variants(request: Dictionary, profile: AdventureOfferProfile, varia
 		assert(size.x >= request.min_size[0] and size.x <= request.max_size[0])
 		assert(size.y >= request.min_size[1] and size.y <= request.max_size[1])
 		assert(profile.architecture_ids.has(generation.profile_id))
-		assert(profile.floor_style_ids.has(variant.floor_style_id) and profile.wall_style_ids.has(variant.wall_style_id))
+		assert(profile.theme_ids.is_empty() or profile.theme_ids.has(variant.theme_id))
+		var theme := AdventureThemeCatalog.definition(variant.theme_id)
+		assert(theme != null and theme.supports_architecture(generation.profile_id))
+		assert(theme.available_material_sets().any(func(pair: AdventureThemeMaterials) -> bool: return pair.floor_style_id == variant.floor_style_id and pair.wall_style_id == variant.wall_style_id))
 		assert(DungeonGenerationCatalog.definition(generation.profile_id).accepts_adventure_size(size))
 		assert(not seeds.has(generation.seed))
 		assert(not generation.has("density"))
@@ -36,10 +38,8 @@ func _verify_variants(request: Dictionary, profile: AdventureOfferProfile, varia
 		sizes[size] = true
 		shapes[size.x == size.y] = true
 		architectures[generation.profile_id] = true
-		styles[[variant.floor_style_id, variant.wall_style_id]] = true
 	assert(sizes.size() == mini(request.count, (request.max_size[0] - request.min_size[0] + 1) * (request.max_size[1] - request.min_size[1] + 1)))
 	assert(architectures.size() == mini(request.count, profile.architecture_ids.size()))
-	assert(styles.size() == mini(request.count, profile.floor_style_ids.size() * profile.wall_style_ids.size()))
 	if request.min_size != request.max_size and request.count >= 2:
 		assert(shapes.size() == 2)
 	assert(AdventureOfferParameters.restore(request, JSON.parse_string(JSON.stringify(variants, "", true, true))) == variants)
@@ -67,8 +67,7 @@ func _test_progression(profile: AdventureProfile) -> void:
 func _test_custom_profile(profile: AdventureProfile) -> void:
 	var custom := profile.offer_profile.duplicate() as AdventureOfferProfile
 	custom.architecture_ids = [profile.offer_profile.architecture_ids[0]]
-	custom.floor_style_ids = [profile.offer_profile.floor_style_ids[0]]
-	custom.wall_style_ids = [profile.offer_profile.wall_style_ids[0]]
+	custom.theme_ids = [AdventureThemeCatalog.DEFAULT_ID]
 	assert(custom.is_valid())
 	var request := _request(profile, 1, 777)
 	request.count = 5
@@ -89,7 +88,7 @@ func _test_custom_profile(profile: AdventureProfile) -> void:
 	custom.architecture_ids = ["unknown_architecture"]
 	assert(not custom.is_valid() and AdventureOfferParameters.choose(request, custom).is_empty())
 	custom.architecture_ids = [profile.offer_profile.architecture_ids[0]]
-	custom.floor_style_ids = [profile.offer_profile.wall_style_ids[0]]
+	custom.theme_ids = ["invalid theme"]
 	assert(not custom.is_valid())
 	assert(AdventureOfferParameters.choose({}, profile.offer_profile).is_empty())
 	request.min_size = [3, 3]
@@ -144,7 +143,7 @@ func _test_frozen_request(profile: AdventureProfile) -> void:
 	var custom := profile.duplicate() as AdventureProfile
 	custom.offer_profile = profile.offer_profile.duplicate() as AdventureOfferProfile
 	custom.offer_profile.architecture_ids = [profile.offer_profile.architecture_ids[0]]
-	custom.offer_profile.floor_style_ids = [profile.offer_profile.floor_style_ids[0]]
+	custom.offer_profile.theme_ids = [AdventureThemeCatalog.DEFAULT_ID]
 	custom.offer_count = 1
 	restored.adventure_profile = custom
 	assert(restored.adventure_back(restored.expedition.revision, ExpeditionState.HIRE))
@@ -158,7 +157,7 @@ func _test_frozen_request(profile: AdventureProfile) -> void:
 	broken.expedition.offer_request.variants.pop_back()
 	assert(GameSession.from_progress_snapshot(broken, {}) == null)
 	broken = snapshot.duplicate(true)
-	broken.expedition.offer_request.variants[0].floor_style_id = profile.offer_profile.wall_style_ids[0]
+	broken.expedition.offer_request.variants[0].floor_style_id = TerrainStyleCatalog.default_id("wall")
 	assert(GameSession.from_progress_snapshot(broken, {}) == null)
 
 

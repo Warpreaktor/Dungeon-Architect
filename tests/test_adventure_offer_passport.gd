@@ -39,7 +39,7 @@ func _run() -> void:
 	assert(AdventureOfferParameters.names_for_request(other.expedition.offer_request()) != AdventureOfferParameters.names_for_request(request))
 	var restricted := session.adventure_profile.offer_profile.duplicate() as AdventureOfferProfile
 	restricted.architecture_ids = [restricted.architecture_ids[0]]
-	restricted.floor_style_ids = [restricted.floor_style_ids[0]]
+	restricted.theme_ids = [AdventureThemeCatalog.DEFAULT_ID]
 	var restricted_variants := AdventureOfferParameters.choose(request, restricted)
 	for index in range(variants.size()):
 		assert(restricted_variants[index].name == variants[index].name)
@@ -58,10 +58,10 @@ func _run() -> void:
 	first.terrain[0][0] = old_tile
 	var old_name := first.display_name
 	first.display_name = "Подмена названия"
-	AdventureOfferPassport.seal(first, variants[0].floor_style_id, variants[0].wall_style_id)
+	AdventureOfferPassport.seal(first, variants[0].floor_style_id, variants[0].wall_style_id, variants[0].theme_id)
 	assert(not session.adventure_publish_offer_geometry(result))
 	first.display_name = old_name
-	AdventureOfferPassport.seal(first, variants[0].floor_style_id, variants[0].wall_style_id)
+	AdventureOfferPassport.seal(first, variants[0].floor_style_id, variants[0].wall_style_id, variants[0].theme_id)
 	result.maps[0] = result.maps[1]
 	result.maps[1] = first
 	assert(not session.adventure_publish_offer_geometry(result))
@@ -79,7 +79,7 @@ func _run() -> void:
 		assert(passport.id == AdventureOfferPassport.offer_id(session.expedition.expedition_id, 1, index))
 		assert(passport.seed == variant.generation.seed and passport.name == variant.name)
 		assert(passport.width == variant.generation.width and passport.height == variant.generation.height)
-		assert(passport.architecture_id == variant.generation.profile_id and passport.theme_id == variant.generation.settings.theme)
+		assert(passport.architecture_id == variant.generation.profile_id and passport.theme_id == variant.theme_id)
 		assert(passport.floor_style_id == variant.floor_style_id and passport.wall_style_id == variant.wall_style_id)
 		assert(passport.signature.length() == 64)
 	var selected_id: String = passports[1].id
@@ -120,6 +120,7 @@ func _run() -> void:
 	var legacy := original.duplicate(true)
 	for index in range(variants.size()):
 		legacy.expedition.offer_request.variants[index].erase("name")
+		legacy.expedition.offer_request.variants[index].erase("theme_id")
 		legacy.expedition.offers[index].metadata.erase(AdventureOfferPassport.METADATA_KEY)
 		legacy.expedition.offers[index].name = "Лабиринт %d" % (index + 1)
 	var migrated := GameSession.from_progress_snapshot(legacy, {})

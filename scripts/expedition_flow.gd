@@ -62,14 +62,23 @@ static func publish_offers(session: GameSession, expected_revision: int, maps: A
 	if request.is_empty() or maps.size() != int(request.count):
 		return false
 	var variants: Array = request.get("variants", [])
+	var resolved_variants := variants.duplicate(true)
 	for index in range(maps.size()):
 		var map_ref := maps[index]
 		if not ExpeditionState._request_accepts_map(map_ref, request):
 			return false
 		if require_passport or map_ref.metadata.has(AdventureOfferPassport.METADATA_KEY):
-			if index >= variants.size() or not AdventureOfferPassport.matches_variant(map_ref.to_dict(), variants[index], AdventureOfferPassport.offer_id(state.expedition_id, state.next_raid_number, index)):
+			if index >= variants.size():
 				return false
-	return state._publish_offers(maps)
+			var resolved := AdventureOfferParameters.resolve_materials(variants[index])
+			if resolved.is_empty() or not AdventureOfferPassport.matches_variant(map_ref.to_dict(), resolved, AdventureOfferPassport.offer_id(state.expedition_id, state.next_raid_number, index)):
+				return false
+			resolved_variants[index] = resolved
+	if not state._publish_offers(maps):
+		return false
+	if request.has("variants"):
+		state._offer_request["variants"] = resolved_variants
+	return true
 
 
 static func confirm_selection(session: GameSession, expected_revision: int, map_id: String, difficulty_id: String) -> bool:

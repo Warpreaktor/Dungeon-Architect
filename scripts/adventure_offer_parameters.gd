@@ -10,11 +10,17 @@ static func choose(request: Dictionary, profile: AdventureOfferProfile) -> Array
 	rng.seed = int(request.seed)
 	var architecture_rng := RandomNumberGenerator.new()
 	architecture_rng.seed = _domain_seed(request.seed, "architecture")
-	var style_rng := RandomNumberGenerator.new()
-	style_rng.seed = _domain_seed(request.seed, "style")
+	var theme_rng := RandomNumberGenerator.new()
+	theme_rng.seed = _domain_seed(request.seed, "theme")
+	var material_rng := RandomNumberGenerator.new()
+	material_rng.seed = _domain_seed(request.seed, "style")
 	var profiles: Dictionary[String, DungeonGenerationProfile] = {}
+	var themes_by_architecture := {}
 	for id in profile.architecture_ids:
-		profiles[id] = DungeonGenerationCatalog.definition(id)
+		var themes := AdventureThemeCatalog.available_themes(id, profile.theme_ids)
+		if not themes.is_empty():
+			profiles[id] = DungeonGenerationCatalog.definition(id)
+			themes_by_architecture[id] = themes
 	var sizes: Array[Vector2i] = []
 	for width in range(int(request.min_size[0]), int(request.max_size[0]) + 1):
 		for height in range(int(request.min_size[1]), int(request.max_size[1]) + 1):
@@ -27,11 +33,6 @@ static func choose(request: Dictionary, profile: AdventureOfferProfile) -> Array
 		return variants
 	var remaining_sizes := sizes.duplicate()
 	var used_architectures := {}
-	var styles: Array[Dictionary] = []
-	for floor_id in profile.floor_style_ids:
-		for wall_id in profile.wall_style_ids:
-			styles.append({"floor_style_id": floor_id, "wall_style_id": wall_id})
-	var remaining_styles := styles.duplicate()
 	var shapes := {}
 	var names := names_for_request(request)
 	for index in range(int(request.count)):
@@ -43,16 +44,16 @@ static func choose(request: Dictionary, profile: AdventureOfferProfile) -> Array
 		var compatible: Array[String] = []
 		var unused: Array[String] = []
 		for id in profile.architecture_ids:
-			if profiles[id].accepts_adventure_size(size):
+			if profiles.has(id) and profiles[id].accepts_adventure_size(size):
 				compatible.append(id)
 				if not used_architectures.has(id):
 					unused.append(id)
 		var candidates := unused if not unused.is_empty() else compatible
 		var architecture := candidates[architecture_rng.randi_range(0, candidates.size() - 1)]
 		used_architectures[architecture] = true
-		if remaining_styles.is_empty():
-			remaining_styles = styles.duplicate()
-		var style: Dictionary = remaining_styles.pop_at(style_rng.randi_range(0, remaining_styles.size() - 1)).duplicate()
+		var style := AdventureThemeCatalog.choose_materials(themes_by_architecture[architecture], theme_rng, material_rng)
+		if style.is_empty():
+			return []
 		var seed_value := _domain_seed(request.seed, "geometry:%d" % index)
 		var prepared := DungeonGenerationParameters.prepare_adventure(size, architecture, seed_value)
 		if not prepared.ok:
@@ -137,6 +138,10 @@ static func restore(request: Dictionary, raw: Variant, frozen: bool = false) -> 
 		if metadata.width < request.min_size[0] or metadata.width > request.max_size[0] or metadata.height < request.min_size[1] or metadata.height > request.max_size[1] or metadata.seed != str(_domain_seed(request.seed, "geometry:%d" % variants.size())):
 			return []
 		var variant := {"floor_style_id": entry.floor_style_id, "wall_style_id": entry.wall_style_id, "generation": metadata}
+		if entry.has("theme_id"):
+			if not entry.theme_id is String or not ResourceCatalog.is_valid_id(entry.theme_id):
+				return []
+			variant["theme_id"] = entry.theme_id
 		if entry.has("name"):
 			if not entry.name is String or entry.name.strip_edges().is_empty():
 				return []

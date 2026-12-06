@@ -11,7 +11,9 @@ static func prepare(request: Dictionary, expedition_id: String, raid_number: int
 	var inputs: Array[Dictionary] = []
 	var names := AdventureOfferParameters.names_for_request(request)
 	for index in range(variants.size()):
-		var variant: Dictionary = variants[index]
+		var variant := AdventureOfferParameters.resolve_materials(variants[index])
+		if variant.is_empty():
+			return {}
 		var restored := DungeonGenerationParameters.restore(variant.generation)
 		if not restored.ok:
 			return {}
@@ -59,7 +61,7 @@ static func generate(job: Dictionary, cancellation: DungeonGenerationService.Can
 			result["error"] = "invalid_terrain_styles"
 			result["message"] = "Не удалось применить оформление лабиринта."
 			return result
-		AdventureOfferPassport.seal(dungeon, input.floor_style_id, input.wall_style_id)
+		AdventureOfferPassport.seal(dungeon, input.floor_style_id, input.wall_style_id, input.theme_id)
 		maps.append(dungeon)
 	if GenerationCancellation.requested(cancellation):
 		result["error"] = "cancelled"

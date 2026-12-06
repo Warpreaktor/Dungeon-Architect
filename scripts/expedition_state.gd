@@ -401,7 +401,8 @@ static func _decode_map(data: Dictionary) -> DungeonMap:
 		return null
 	if not ProgressSnapshotCodec._is_integer(data.get("width")) or not ProgressSnapshotCodec._is_integer(data.get("height")):
 		return null
-	if AdventureOfferPassport.is_sealed(data) and AdventureOfferPassport.describe(data).is_empty():
+	var passport := AdventureOfferPassport.describe(data)
+	if AdventureOfferPassport.is_sealed(data) and passport.is_empty():
 		return null
 	var map_ref := DungeonMap.from_dict(data.duplicate(true))
 	if map_ref == null or map_ref.map_id != data.id or not DungeonMap.valid_arrival_cell(map_ref, map_ref.find_entity_position("player_spawn")):

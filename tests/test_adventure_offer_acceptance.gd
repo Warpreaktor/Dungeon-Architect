@@ -43,7 +43,7 @@ func _test_rejections() -> void:
 				invalid.terrain[0][0] = "floor"
 			"monster":
 				invalid.entities = invalid.entities + [{"id": "invalid_monster", "type": "monster", "x": exit.x, "y": exit.y, "properties": {"monster_id": "skeleton"}}]
-		AdventureOfferPassport.seal(invalid, variant.floor_style_id, variant.wall_style_id)
+		AdventureOfferPassport.seal(invalid, variant.floor_style_id, variant.wall_style_id, variant.theme_id)
 		assert(not DungeonGenerationValidator.validate_skeleton(invalid).ok, change)
 		assert(AdventureOfferPassport.matches_variant(invalid.to_dict(), variant, original.map_id))
 		result.maps[1] = invalid
@@ -79,7 +79,7 @@ func _test_rejections() -> void:
 	var disconnected := DungeonMap.from_dict(original.to_dict())
 	var exit_cell := disconnected.find_entity_position("stairs_down")
 	assert(disconnected.erase_at(exit_cell.x, exit_cell.y))
-	AdventureOfferPassport.seal(disconnected, variant.floor_style_id, variant.wall_style_id)
+	AdventureOfferPassport.seal(disconnected, variant.floor_style_id, variant.wall_style_id, variant.theme_id)
 	snapshot.expedition.offers[1] = disconnected.to_dict()
 	assert(GameSession.from_progress_snapshot(snapshot, {}) == null)
 	print("Offer validation: resealed invalid geometry, missing exit, invalid border, content, bounded retries and cancellation OK")

@@ -35,7 +35,7 @@ static func buy_quote(session: GameSession, section: String, offer_id: String) -
 		var instance: Dictionary = offer.instances[0] if not offer.instances.is_empty() else {}
 		return {"available": reason.is_empty(), "reason": reason, "section": section, "offer_id": offer_id,
 			"item_id": offer.item_id, "price": offer.price, "remaining": offer.remaining, "instance": instance,
-			"revision": session.expedition.revision, "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
+			"expedition_id": session.expedition.expedition_id, "revision": session.expedition.revision, "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
 	return {}
 
 
@@ -61,7 +61,7 @@ static func sell_quote(session: GameSession, kind: String, slot: Variant) -> Dic
 		return {}
 	var result := {"available": false, "reason": "Предмет недоступен для торговли", "kind": kind, "slot": slot,
 		"item_id": item_id, "quantity": quantity, "instance": instance.to_dict() if instance != null else {},
-		"member_id": member.instance_id if member != null else "", "revision": session.expedition.revision, "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
+		"member_id": member.instance_id if member != null else "", "expedition_id": session.expedition.expedition_id, "revision": session.expedition.revision, "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
 	if not ExpeditionShopState._can_advance(shop) or int(session.carried_items.get(item_id, 0)) < 1:
 		return result
 	if item.category == ItemDefinition.Category.EQUIPMENT and (instance == null or instance.item_id != item_id or quantity != 1):

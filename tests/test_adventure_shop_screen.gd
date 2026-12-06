@@ -119,6 +119,15 @@ func _run() -> void:
 	assert(view._item_tooltip.visible and view._item_properties.text.contains("Недостаточно золота"))
 	view._buy_offer("stock", offer_id)
 	assert(session.expedition.shop_snapshot() == shop and session.gold == 0)
+	var blocked_snapshot := session.progress_snapshot()
+	var blocked_point := tile.get_global_rect().get_center()
+	await _mouse_click(blocked_point, true)
+	Input.emulate_mouse_from_touch = true
+	await _touch_tap(blocked_point)
+	await _touch_tap(blocked_point)
+	assert(tile._get_drag_data(Vector2.ZERO) == null)
+	assert(not view._can_transfer("stock", offer_id, "bag", session.inventory_slot_ids().find("")))
+	assert(session.progress_snapshot() == blocked_snapshot)
 	session.gold = 1000
 	await process_frame
 	await process_frame

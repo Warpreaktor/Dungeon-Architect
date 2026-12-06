@@ -6,6 +6,28 @@ static func _command(session: GameSession, expected_revision: int, required_stag
 	return session != null and session.playthrough_category() == PlaythroughCategory.ADVENTURE and session.expedition != null and session.expedition.revision == expected_revision and session.expedition.stage == required_stage
 
 
+static func can_hire(session: GameSession, expected_revision: int, hero_id: String) -> bool:
+	if not _command(session, expected_revision, ExpeditionState.HIRE) or session.map_data != null:
+		return false
+	var profile := session.adventure_profile
+	if profile == null or session.party.size() >= profile.max_party_size or not profile.is_hero_available(hero_id):
+		return false
+	for member in session.party:
+		if member.definition.hero_id == hero_id:
+			return false
+	var price := profile.hire_price(hero_id)
+	if price < 0 or session.gold < price:
+		return false
+	return true
+
+
+static func hire(session: GameSession, expected_revision: int, hero_id: String) -> bool:
+	if not can_hire(session, expected_revision, hero_id) or not session._append_party_member(hero_id):
+		return false
+	session.gold -= session.adventure_profile.hire_price(hero_id)
+	return true
+
+
 static func finish_hiring(session: GameSession, expected_revision: int) -> bool:
 	if not _command(session, expected_revision, ExpeditionState.HIRE) or session.is_party_defeated() or session.map_data != null:
 		return false

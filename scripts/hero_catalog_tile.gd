@@ -10,6 +10,7 @@ var hero: HeroDefinition
 var portrait: TextureRect
 var _content: BoxContainer
 var _caption: Label
+var _hire_price := -1
 var _badge: Label
 var _lock_overlay: TextureRect
 var _lock_shade: ColorRect
@@ -81,8 +82,22 @@ func configure(definition: HeroDefinition) -> void:
 	tooltip_text = hero.display_name
 
 
-func set_tile_size(side: float) -> void:
-	custom_minimum_size = Vector2(side, side + 22.0)
+func set_hire_price(price: int) -> void:
+	_hire_price = price
+	_caption.text = hero.display_name if price < 0 else "%s\n%d" % [hero.display_name, price]
+
+
+func set_tile_size(side: float, available_height: float = INF) -> void:
+	var height := side + (22.0 if _hire_price < 0 else 40.0)
+	if _hire_price >= 0:
+		height = minf(height, maxf(68.0, available_height - 2.0))
+		var compact := height < side + 22.0
+		_content.vertical = not compact
+		portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_FILL
+		_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_FILL
+		_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if compact else VERTICAL_ALIGNMENT_TOP
+		_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if compact else HORIZONTAL_ALIGNMENT_CENTER
+	custom_minimum_size = Vector2(side, height)
 
 
 func set_selection(focused: bool, party_position: int) -> void:

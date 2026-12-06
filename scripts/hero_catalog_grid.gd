@@ -17,6 +17,7 @@ var tiles: Dictionary = {}
 var _cells: Dictionary = {}
 var _heroes: Array[HeroDefinition] = []
 var _selected: Array[String] = []
+var _hire_mode := false
 var _party_rules := HeroPartyRules.new()
 var _lifted_id := ""
 var _landing_id := ""
@@ -30,6 +31,7 @@ func _ready() -> void:
 
 
 func set_heroes(heroes: Array[HeroDefinition]) -> void:
+	_hire_mode = false
 	_stop_reflow()
 	_selected.clear()
 	_lifted_id = ""
@@ -53,6 +55,13 @@ func set_heroes(heroes: Array[HeroDefinition]) -> void:
 		tiles[hero.hero_id] = tile
 		_cells[hero.hero_id] = cell
 	reset_filter()
+
+
+func set_hire_prices(profile: AdventureProfile) -> void:
+	_hire_mode = true
+	for id in tiles:
+		(tiles[id] as HeroCatalogTile).set_hire_price(profile.hire_price(id))
+	_layout_tiles.call_deferred()
 
 
 func reset_filter() -> void:
@@ -167,11 +176,14 @@ func _layout_tiles() -> void:
 	var available: float = scroll.size.x - scroll.get_v_scroll_bar().get_combined_minimum_size().x - 2.0
 	if available <= 0.0:
 		return
-	grid.columns = maxi(1, floori((available + GAP) / (TILE_TARGET + GAP)))
+	var target := TILE_TARGET
+	if _hire_mode and scroll.size.y < TILE_TARGET + 40.0:
+		target = TILE_MAX
+	grid.columns = maxi(1, floori((available + GAP) / (target + GAP)))
 	var side: float = clampf(floorf((available - GAP * (grid.columns - 1)) / grid.columns), 1.0, TILE_MAX)
 	for id in tiles:
 		var tile: HeroCatalogTile = tiles[id]
-		tile.set_tile_size(side)
+		tile.set_tile_size(side, scroll.size.y)
 		(_cells[id] as Control).custom_minimum_size = tile.custom_minimum_size
 
 

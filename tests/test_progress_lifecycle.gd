@@ -73,7 +73,7 @@ func _run() -> void:
 	menu.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	assert(store.load_game({}, PlaythroughCategory.ADVENTURE, 1).gold == adventure.gold)
 	adventure.gold -= 3
-	menu._adventure_stage_back.pressed.emit()
+	menu._hero_selection._hire_exit_button.pressed.emit()
 	assert(menu._home.visible and menu._adventure_stage_session == null)
 	assert(store.load_game({}, PlaythroughCategory.ADVENTURE, 1).gold == adventure.gold)
 	await _test_retry(store)

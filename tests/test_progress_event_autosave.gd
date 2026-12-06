@@ -24,7 +24,8 @@ func _run() -> void:
 	_test_campaign()
 	_test_adventure()
 	_test_casualty()
-	_test_trap()
+	_test_trap(false)
+	_test_trap(true)
 	print("Event autosave: chest, choice, combat and expedition transitions OK")
 	quit()
 
@@ -166,15 +167,23 @@ func _test_casualty() -> void:
 	view.free()
 
 
-func _test_trap() -> void:
-	var map_ref := _map("checkpoint_trap")
+func _test_trap(critical_failure: bool) -> void:
+	var suffix := "failure" if critical_failure else "success"
+	var map_ref := _map("checkpoint_trap_" + suffix)
 	assert(map_ref.place_entity("trap", 3, 2, {"trap_id": "spikes", "hidden": false}))
 	var entity: Dictionary = map_ref.entities_at(3, 2)[0]
 	var trap := TrapCatalog.from_entity(entity)
 	var maps := {map_ref.map_id: map_ref}
-	var store := ProgressSaveStore.new("user://event_trap", "user://event_trap_defs")
+	var store := ProgressSaveStore.new("user://event_trap_" + suffix, "user://event_trap_defs_" + suffix)
 	var session := GameSession.start_for_party(map_ref, HeroCatalog.list_ids().slice(0, 2))
-	session.party[1].agility = trap.disarm_difficulty + 20
+	session.party[1].agility = trap.disarm_difficulty + trap.check_die_sides
+	var probe := RandomNumberGenerator.new()
+	for seed_value in range(1000):
+		probe.seed = seed_value
+		var roll := probe.randi_range(1, trap.check_die_sides)
+		if (roll == 1) == critical_failure:
+			session.trap_random.seed = seed_value
+			break
 	var legacy := session.progress_snapshot()
 	legacy.version = ProgressSnapshotCodec.EXPEDITION_FORMAT_VERSION
 	legacy.erase("action_state")
@@ -190,9 +199,10 @@ func _test_trap() -> void:
 	var result := session.execute(GameAction.choose(choice.interaction_id, "disarm", 1))
 	assert(result.accepted)
 	var after := session.trap_random.state
-	var party := session.party_state_snapshot()
+	assert(session.party[1].overworld_statuses.has("bleeding") == critical_failure)
+	var party: Variant = JSON.parse_string(JSON.stringify(session.party_state_snapshot()))
 	session = _resume(store, maps)
 	assert(session.pending_interaction == null and session.trap_random.state == after)
-	assert(session.party_state_snapshot() == party)
+	assert(JSON.parse_string(JSON.stringify(session.party_state_snapshot())) == party)
 	assert(not session.execute(GameAction.choose(choice.interaction_id, "disarm", 1)).accepted)
 	assert(session.trap_random.state == after)

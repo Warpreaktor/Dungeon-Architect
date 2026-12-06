@@ -3,6 +3,7 @@ extends VBoxContainer
 
 signal party_chosen(hero_ids: Array[String])
 signal back_requested
+signal hiring_finished
 
 @onready var _catalog: HeroCatalogGrid = %Catalog
 @onready var _preview: HeroPreviewPanel = %Preview
@@ -14,6 +15,12 @@ signal back_requested
 @onready var _party_row: HBoxContainer = $Body/LeftColumn/PartyRow
 @onready var _back_button: StoneMenuButton = %BackButton
 
+@onready var _hire_budget: Label = %HireBudget
+@onready var _hire_error: Label = %HireError
+@onready var _hire_button: Button = %HireButton
+@onready var _hire_exit_button: Button = %HireExitButton
+
+var _adventure: GameSession
 var _party_rules := HeroPartyRules.new()
 var _selected_ids: Array[String] = []
 var _heroes: Dictionary = {}
@@ -50,7 +57,8 @@ func _ready() -> void:
 	_drag_layer = CardDragLayer.new()
 	add_child(_drag_layer)
 	_catalog.hero_focused.connect(_focus_hero)
-	_catalog.hero_add_requested.connect(_add_hero)
+	_catalog.hero_add_requested.connect(_catalog_add_requested)
+	_hire_button.pressed.connect(_hire_focused)
 	_pending_focus.one_shot = true
 	_pending_focus.timeout.connect(_open_pending_focus)
 	add_child(_pending_focus)
@@ -58,6 +66,7 @@ func _ready() -> void:
 	_party_bar.member_focused.connect(_focus_hero)
 	_start_button.pressed.connect(_confirm_party)
 	_back_button.pressed.connect(func() -> void: back_requested.emit())
+	_hire_exit_button.pressed.connect(func() -> void: back_requested.emit())
 	resized.connect(_adapt_layout)
 	_left_column.resized.connect(_adapt_party_row)
 	get_viewport().size_changed.connect(_adapt_layout)
@@ -82,9 +91,87 @@ func set_heroes(heroes: Array[HeroDefinition]) -> void:
 
 
 func configure_party_rules(rules: HeroPartyRules) -> void:
+	var was_adventure := _adventure != null
+	_adventure = null
+	_hire_budget.hide()
+	_hire_error.hide()
+	_hire_button.hide()
+	_start_button.text = "Приключение"
+	_back_button.show()
+	_hire_exit_button.hide()
 	_party_rules = rules
+	if was_adventure:
+		var heroes: Array[HeroDefinition] = []
+		for id in HeroCatalog.list_ids():
+			heroes.append(HeroCatalog.get_hero(id))
+		set_heroes(heroes)
 	_catalog.set_party_rules(rules)
 	reset_selection()
+
+
+func configure_adventure(session: GameSession) -> void:
+	_adventure = session
+	_party_rules = HeroPartyRules.new()
+	_catalog.set_party_rules(_party_rules)
+	_hire_budget.show()
+	_hire_error.hide()
+	_start_button.text = "Далее"
+	_back_button.hide()
+	_hire_exit_button.show()
+	var heroes: Array[HeroDefinition] = []
+	for id in HeroCatalog.list_ids():
+		if session.adventure_profile.is_hero_available(id) or _adventure_member(id) != null:
+			heroes.append(HeroCatalog.get_hero(id))
+	set_heroes(heroes)
+	_catalog.set_hire_prices(session.adventure_profile)
+
+
+func clear_adventure() -> void:
+	if _adventure != null:
+		configure_party_rules(HeroPartyRules.new())
+
+
+func _adventure_member(hero_id: String) -> HeroState:
+	if _adventure != null:
+		for member in _adventure.party:
+			if member.definition.hero_id == hero_id and member.health > 0:
+				return member
+	return null
+
+
+func _party_capacity() -> int:
+	return _adventure.adventure_profile.max_party_size if _adventure != null else _party_rules.capacity()
+
+
+func _sync_adventure_party() -> void:
+	_selected_ids.clear()
+	for member in _adventure.party:
+		if member.health > 0:
+			_selected_ids.append(member.definition.hero_id)
+
+
+func _catalog_add_requested(hero_id: String) -> void:
+	if _adventure != null:
+		_focus_hero(hero_id)
+	else:
+		_add_hero(hero_id)
+
+
+func _show_preview() -> void:
+	_preview.show_hero(_heroes.get(_focused_id) as HeroDefinition, _adventure_member(_focused_id), _adventure == null)
+
+
+func _hire_focused() -> void:
+	if _adventure == null or _hire_button.disabled or not _hire_button.is_visible_in_tree():
+		return
+	if _adventure.adventure_hire(_adventure.expedition.revision, _focused_id):
+		_show_preview()
+	_refresh_selection()
+
+
+func show_save_error(message: String) -> void:
+	_hire_error.text = message
+	_hire_error.visible = not message.is_empty()
 
 
 func _focus_hero(hero_id: String, show_details: bool = true) -> void:
@@ -93,13 +180,13 @@ func _focus_hero(hero_id: String, show_details: bool = true) -> void:
 	_pending_focus.stop()
 	_focused_id = hero_id
 	_detail_page = show_details
-	_preview.show_hero(_heroes[hero_id] as HeroDefinition)
+	_show_preview()
 	_refresh_selection()
 	_adapt_layout()
 
 
 func _can_add_hero(hero_id: String) -> bool:
-	return _heroes.has(hero_id) and _party_rules.allows(hero_id) and not _selected_ids.has(hero_id) and _selected_ids.size() < _party_rules.capacity()
+	return _adventure == null and _heroes.has(hero_id) and _party_rules.allows(hero_id) and not _selected_ids.has(hero_id) and _selected_ids.size() < _party_rules.capacity()
 
 
 func _add_hero(hero_id: String, animate: bool = true) -> void:
@@ -152,7 +239,7 @@ func _move_gesture(point: Vector2) -> void:
 		var scroll_bar: VScrollBar = _catalog.scroll.get_v_scroll_bar()
 		var scrollable: bool = scroll_bar.max_value > scroll_bar.page
 		var held: bool = Time.get_ticks_msec() - _started_at >= TOUCH_HOLD_MS
-		if (_gesture_from_party and not _party_rules.required_ids.has(_gesture_id)) or (_can_add_hero(_gesture_id) and (_touch_index < 0 or not scrollable or held)):
+		if _adventure == null and ((_gesture_from_party and not _party_rules.required_ids.has(_gesture_id)) or (_can_add_hero(_gesture_id) and (_touch_index < 0 or not scrollable or held))):
 			_gesture = Gesture.DRAG
 			if not _gesture_from_party:
 				_source_rect = (_catalog.tiles[_gesture_id] as HeroCatalogTile).get_global_rect()
@@ -197,7 +284,9 @@ func _end_gesture(point: Vector2, double_click: bool = false, canceled: bool = f
 			tile.grab_focus()
 			var now: int = Time.get_ticks_msec()
 			var repeated: bool = id == _last_tap_id and now - _last_tap_at <= DOUBLE_TAP_MS and point.distance_to(_last_tap_point) < DRAG_DISTANCE * 2.0
-			if double_click or _gesture_double or repeated:
+			if _adventure != null:
+				_focus_hero(id)
+			elif double_click or _gesture_double or repeated:
 				_last_tap_id = ""
 				_add_hero(id)
 				_focus_hero(id, not _separate_page)
@@ -274,7 +363,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _remove_hero(hero_id: String) -> void:
-	if _party_rules.required_ids.has(hero_id):
+	if _adventure != null or _party_rules.required_ids.has(hero_id):
 		return
 	var index: int = _selected_ids.find(hero_id)
 	if index < 0:
@@ -286,10 +375,18 @@ func _remove_hero(hero_id: String) -> void:
 
 
 func _refresh_selection() -> void:
+	if _adventure != null:
+		_sync_adventure_party()
 	_catalog.refresh_selection(_focused_id, _selected_ids)
-	_party_bar.refresh(_selected_ids, _heroes, _party_rules.capacity())
+	_party_bar.refresh(_selected_ids, _heroes, _party_capacity())
 	_adapt_party_row()
-	_start_button.disabled = not _party_rules.accepts_party(_selected_ids)
+	_start_button.disabled = not _party_rules.accepts_party(_selected_ids) if _adventure == null else _adventure.is_party_defeated() or _adventure.expedition.stage != ExpeditionState.HIRE
+	if _adventure != null:
+		_hire_budget.text = "Поход %d · Золото: %d" % [_adventure.expedition.next_raid_number, _adventure.gold]
+		var price := _adventure.adventure_profile.hire_price(_focused_id)
+		_hire_button.visible = price >= 0 and _adventure_member(_focused_id) == null
+		_hire_button.text = "Нанять за %d" % price
+		_hire_button.disabled = not ExpeditionFlow.can_hire(_adventure, _adventure.expedition.revision, _focused_id)
 	_sync_preview_portrait()
 
 
@@ -303,6 +400,9 @@ func _adapt_layout() -> void:
 	_catalog.visible = not _separate_page or not _detail_page
 	_left_column.visible = _catalog.visible
 	_preview.visible = not _separate_page or _detail_page
+	var show_party := _adventure == null or not _separate_page or not _detail_page
+	_party_row.visible = show_party
+	_footer_rule.visible = show_party
 	_preview.custom_minimum_size.x = 0.0 if narrow else minf(310.0, size.x * 0.36)
 	_preview.size_flags_stretch_ratio = 0.65 if _body.vertical else 1.0
 	_preview.adapt(narrow, _separate_page, size.y)
@@ -338,9 +438,10 @@ func _adapt_party_row() -> void:
 	var start_width: float = clampf(width * 0.22, 112.0, 160.0)
 	_start_button.custom_minimum_size = Vector2(start_width, _start_button.height_for_width(start_width))
 	_back_button.custom_minimum_size = Vector2(start_width, _back_button.height_for_width(start_width))
+	_hire_exit_button.custom_minimum_size.x = start_width
 	var gap: int = _party_row.get_theme_constant("separation")
 	var slot_gap: int = _party_bar.row.get_theme_constant("separation")
-	var slots: int = _party_rules.capacity()
+	var slots: int = _party_capacity()
 	var side: float = floorf((width - start_width - gap - slot_gap * (slots - 1)) / slots)
 	var height_limit: float = minf(size.y, get_viewport_rect().size.y) * 0.19
 	_party_bar.adapt(maxf(1.0, minf(side, minf(150.0, height_limit))))
@@ -371,6 +472,8 @@ func _begin_transfer(hero_id: String, source: Rect2, point: Vector2, from_party:
 
 
 func _move_to_party(hero_id: String, index: int) -> void:
+	if _adventure != null:
+		return
 	if not _selected_ids.has(hero_id) and not _can_add_hero(hero_id):
 		return
 	var previous: int = _selected_ids.find(hero_id)
@@ -384,7 +487,7 @@ func _move_to_party(hero_id: String, index: int) -> void:
 
 
 func _move_to_catalog(hero_id: String) -> void:
-	if _party_rules.required_ids.has(hero_id):
+	if _adventure != null or _party_rules.required_ids.has(hero_id):
 		return
 	_selected_ids.erase(hero_id)
 	if _separate_page and not _catalog.visible:
@@ -466,9 +569,12 @@ func reset_selection() -> void:
 	_last_tap_id = ""
 	_ignore_emulated_mouse = false
 	_selected_ids.clear()
-	for id in _party_rules.required_ids:
-		if _heroes.has(id):
-			_selected_ids.append(id)
+	if _adventure != null:
+		_sync_adventure_party()
+	else:
+		for id in _party_rules.required_ids:
+			if _heroes.has(id):
+				_selected_ids.append(id)
 	_catalog.reset_filter()
 	_focused_id = ""
 	if not _selected_ids.is_empty():
@@ -481,12 +587,16 @@ func reset_selection() -> void:
 				_focused_id = id
 				break
 	_detail_page = false
-	_preview.show_hero(_heroes.get(_focused_id) as HeroDefinition)
+	_show_preview()
 	_refresh_selection()
 	_adapt_layout()
 
 
 func _confirm_party() -> void:
+	if _adventure != null:
+		if _adventure.adventure_finish_hiring(_adventure.expedition.revision):
+			hiring_finished.emit()
+		return
 	if _gesture == Gesture.DRAG or not _party_rules.accepts_party(_selected_ids):
 		return
 	party_chosen.emit(selected_party())

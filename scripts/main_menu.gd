@@ -108,6 +108,7 @@ var _pending_slot_token: String = ""
 var _adventure_stage: MarginContainer
 var _adventure_stage_title: Label
 var _adventure_stage_back: Button
+var _adventure_hire_back: Button
 var _adventure_stage_session: GameSession
 
 
@@ -129,7 +130,8 @@ func _ready() -> void:
 	_start_button.pressed.connect(_start_selected)
 	_entry_group.allow_unpress = false
 	_hero_selection.party_chosen.connect(_launch_selected_party)
-	_hero_selection.back_requested.connect(_return_to_library)
+	_hero_selection.back_requested.connect(_on_hero_selection_back)
+	_hero_selection.hiring_finished.connect(_show_adventure_stage)
 	_hero_selection.visibility_changed.connect(_update_selection_screen)
 	_build_slot_screens()
 	_setup_card_styles()
@@ -559,6 +561,7 @@ func _open_mode_menu(category: String) -> void:
 	if _adventure_stage_session != null and _adventure_stage_session.autosave_failed.is_connected(_on_stage_save_failed):
 		_adventure_stage_session.autosave_failed.disconnect(_on_stage_save_failed)
 	_adventure_stage_session = null
+	_hero_selection.clear_adventure()
 	_pending_slot = 0
 	_pending_slot_token = ""
 	_home.hide()
@@ -639,6 +642,11 @@ func _build_slot_screens() -> void:
 	back.pressed.connect(_leave_adventure_stage)
 	content.add_child(back)
 	_adventure_stage_back = back
+	_adventure_hire_back = Button.new()
+	_adventure_hire_back.text = "К найму героев"
+	_adventure_hire_back.custom_minimum_size.y = 48
+	_adventure_hire_back.pressed.connect(_return_to_hiring)
+	content.add_child(_adventure_hire_back)
 
 
 func _new_game() -> void:
@@ -728,7 +736,7 @@ func _resume_session(session: GameSession) -> void:
 		_update_selection_screen()
 		_adventure_stage_back.grab_focus()
 	else:
-		continue_game_requested.emit(session)
+		_return_to_library()
 
 
 func _process(_delta: float) -> void:
@@ -745,6 +753,7 @@ func save_before_exit() -> bool:
 	if _adventure_stage_session == null:
 		return true
 	if _adventure_stage_session.flush_autosave():
+		_hero_selection.show_save_error("")
 		_refresh_adventure_stage_title()
 		return true
 	_on_stage_save_failed(_adventure_stage_session._autosave.last_error)
@@ -758,6 +767,9 @@ func _refresh_adventure_stage_title() -> void:
 
 
 func _on_stage_save_failed(message: String) -> void:
+	if _hero_selection.visible and _adventure_stage_session != null:
+		_hero_selection.show_save_error(message)
+		return
 	_refresh_adventure_stage_title()
 	_adventure_stage_title.text += "\n" + message
 

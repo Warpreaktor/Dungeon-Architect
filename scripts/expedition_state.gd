@@ -407,6 +407,11 @@ static func _decode_map(data: Dictionary) -> DungeonMap:
 	var map_ref := DungeonMap.from_dict(data.duplicate(true))
 	if map_ref == null or map_ref.map_id != data.id or not DungeonMap.valid_arrival_cell(map_ref, map_ref.find_entity_position("player_spawn")):
 		return null
+	var has_theme: bool = not passport.is_empty() and data.metadata[AdventureOfferPassport.METADATA_KEY].has("theme_id")
+	if map_ref.metadata.has(AdventureThemeZones.METADATA_KEY) and not has_theme:
+		return null
+	if has_theme and not AdventureOfferPassport.matches_materials(map_ref, passport):
+		return null
 	for entity in map_ref.entities:
 		if not DungeonMap.exit_target_id(entity).is_empty():
 			return null

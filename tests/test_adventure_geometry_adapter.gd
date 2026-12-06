@@ -29,10 +29,7 @@ func _verify_maps(job: Dictionary, result: Dictionary) -> void:
 		assert(dungeon.width == parameters.to_dict().width and dungeon.height == parameters.to_dict().height)
 		assert(not dungeon.map_id.is_empty() and not ids.has(dungeon.map_id))
 		ids[dungeon.map_id] = true
-		for y in range(dungeon.height):
-			for x in range(dungeon.width):
-				var kind := dungeon.get_terrain(x, y)
-				assert(dungeon.terrain_style_at(kind, Vector2i(x, y)) == input[kind + "_style_id"])
+		assert(AdventureOfferPassport.matches_materials(dungeon, input))
 		for entity in dungeon.entities:
 			assert(entity.type in ["player_spawn", "stairs_down", "door"])
 			assert(DungeonMap.exit_target_id(entity).is_empty())

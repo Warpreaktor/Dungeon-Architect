@@ -18,8 +18,8 @@ static func prepare(request: Dictionary, expedition_id: String, raid_number: int
 		if not restored.ok:
 			return {}
 		inputs.append({"parameters": restored.parameters, "name": variant.get("name", names[index]),
-			"floor_style_id": TerrainStyleCatalog.resolve_id("floor", variant.floor_style_id),
-			"wall_style_id": TerrainStyleCatalog.resolve_id("wall", variant.wall_style_id)})
+			"floor_style_id": variant.floor_style_id, "wall_style_id": variant.wall_style_id,
+			"theme_id": variant.get("theme_id", ""), "zone_palette": variant.get("zone_palette", [])})
 	return {"expedition_id": expedition_id, "raid_number": raid_number, "revision": revision,
 		"request": request.duplicate(true), "inputs": inputs}
 
@@ -47,18 +47,8 @@ static func generate(job: Dictionary, cancellation: DungeonGenerationService.Can
 		dungeon.map_id = AdventureOfferPassport.offer_id(job.expedition_id, job.raid_number, index)
 		dungeon.display_name = input.name
 		dungeon.metadata[DungeonGenerationParameters.METADATA_KEY] = draft.parameters.to_dict()
-		var styles: Array = []
-		for y in range(dungeon.height):
-			if GenerationCancellation.requested(cancellation):
-				result["error"] = "cancelled"
-				return result
-			for x in range(dungeon.width):
-				var kind := dungeon.get_terrain(x, y)
-				var style: String = input[kind + "_style_id"]
-				if style != TerrainStyleCatalog.default_id(kind):
-					styles.append({"x": x, "y": y, "kind": kind, "style": style})
-		if not dungeon.restore_terrain_styles(styles):
-			result["error"] = "invalid_terrain_styles"
+		if not AdventureThemeZones.apply(draft, input, input.get("zone_palette", []), cancellation):
+			result["error"] = "cancelled" if GenerationCancellation.requested(cancellation) else "invalid_terrain_styles"
 			result["message"] = "Не удалось применить оформление лабиринта."
 			return result
 		AdventureOfferPassport.seal(dungeon, input.floor_style_id, input.wall_style_id, input.theme_id)

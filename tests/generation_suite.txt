@@ -90,3 +90,7 @@ test_adventure_size_progression.gd
 
 test_adventure_offer_parameters.gd
 test_adventure_geometry_adapter.gd
+
+test_adventure_theme_catalog.gd
+
+test_adventure_theme_zones.gd

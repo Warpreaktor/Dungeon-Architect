@@ -49,3 +49,7 @@ test_adventure_geometry_adapter.gd
 test_adventure_offer_passport.gd
 
 test_adventure_offer_acceptance.gd
+
+test_adventure_theme_selection.gd
+
+test_adventure_theme_zones.gd

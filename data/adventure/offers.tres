@@ -5,5 +5,6 @@
 [resource]
 script = ExtResource("1")
 architecture_ids = Array[String](["burrows", "catacombs", "interweaving"])
-floor_style_ids = Array[String](["crypt_floor", "small_cobblestone"])
-wall_style_ids = Array[String](["ruined_walls", "stone_walls"])
+multi_zone_min_area = 1024
+zone_area_per_extra = 1024
+max_zones = 3

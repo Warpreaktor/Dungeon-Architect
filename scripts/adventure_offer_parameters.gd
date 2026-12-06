@@ -61,6 +61,11 @@ static func choose(request: Dictionary, profile: AdventureOfferProfile) -> Array
 		var parameters: DungeonGenerationParameters = prepared.parameters
 		style["generation"] = parameters.to_dict()
 		style["name"] = names[index]
+		var zone_count := profile.zone_count(size)
+		if zone_count > 1:
+			var palette := AdventureThemeZones.palette_for(style, themes_by_architecture[architecture], zone_count, _domain_seed(request.seed, "zones:%d" % index))
+			if palette.size() > 1:
+				style["zone_palette"] = palette
 		variants.append(style)
 	return variants
 
@@ -146,6 +151,16 @@ static func restore(request: Dictionary, raw: Variant, frozen: bool = false) -> 
 			if not entry.name is String or entry.name.strip_edges().is_empty():
 				return []
 			variant["name"] = entry.name
+		if entry.has("zone_palette"):
+			if not variant.has("theme_id") or not AdventureThemeZones.valid_palette(entry.zone_palette, variant):
+				return []
+			if not frozen:
+				for pair in entry.zone_palette:
+					for kind in ["floor", "wall"]:
+						var definition := TerrainStyleCatalog.definition(pair[kind + "_style_id"])
+						if definition != null and definition.terrain_kind != kind:
+							return []
+			variant["zone_palette"] = entry.zone_palette.duplicate(true)
 		variants.append(variant)
 	return variants
 
@@ -162,3 +177,23 @@ static func _frozen_generation(raw: Variant) -> Dictionary:
 	if not ProgressSnapshotCodec.valid_random_integer(raw.get("seed")) or not raw.get("settings") is Dictionary or not raw.settings.get("theme") is String:
 		return {}
 	return raw.duplicate(true)
+
+
+static func resolve_materials(variant: Dictionary) -> Dictionary:
+	var result := variant.duplicate(true)
+	if not variant.has("theme_id"):
+		for kind in ["floor", "wall"]:
+			var key: String = kind + "_style_id"
+			result[key] = TerrainStyleCatalog.resolve_id(kind, variant[key])
+		return result
+	var floor_style := TerrainStyleCatalog.definition(variant.floor_style_id)
+	var wall_style := TerrainStyleCatalog.definition(variant.wall_style_id)
+	if floor_style != null and floor_style.terrain_kind == "floor" and wall_style != null and wall_style.terrain_kind == "wall":
+		AdventureThemeZones.resolve_palette(result)
+		return result
+	var replacement := AdventureThemeCatalog.resolve_materials(variant.theme_id, variant.generation.profile_id, variant.floor_style_id, variant.wall_style_id)
+	if replacement.is_empty():
+		return {}
+	result.merge(replacement, true)
+	AdventureThemeZones.resolve_palette(result)
+	return result

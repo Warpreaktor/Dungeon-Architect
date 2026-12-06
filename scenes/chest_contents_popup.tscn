@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/chest_contents_popup.gd" id="1_popup_script"]
 
-[ext_resource type="Texture2D" path="res://assets/icons/commands/dice.svg" id="2_dice"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/random_action.png" id="2_dice"]
 
 [ext_resource type="Script" path="res://scripts/reward_level_panel.gd" id="3_reward_panel"]
 

@@ -60,7 +60,7 @@ const COMMAND_ICONS := {
 	"layers": preload("res://assets/icons/commands/layers.png"),
 	"settings": preload("res://assets/icons/commands/settings.png"),
 	"inspector": preload("res://assets/icons/commands/inspector.png"),
-	"random": preload("res://assets/icons/commands/dice.svg")
+	"random": preload("res://assets/icons/commands/random_action.png")
 }
 const TOOLS := [
 	{"id": "hand", "label": "Рука", "hint": "Безопасно перемещать и масштабировать карту одним или двумя пальцами"},

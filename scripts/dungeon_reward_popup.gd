@@ -169,7 +169,7 @@ func _ready() -> void:
 	_button(_actions, "Вписать", _fit_preview)
 	_button(_actions, "Отмена", hide)
 	_another = _button(_actions, "Другой вариант", _another_variant)
-	_another.icon = preload("res://assets/icons/commands/dice.svg")
+	_another.icon = preload("res://assets/icons/commands/random_action.png")
 	_confirm = _button(_actions, "Подтвердить", _confirm_draft)
 	_confirm.disabled = true
 	popup_hide.connect(_on_hidden)

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const RANDOM_ICON := preload("res://assets/icons/commands/dice.svg")
+const RANDOM_ICON := preload("res://assets/icons/commands/random_action.png")
 
 
 func _initialize() -> void:

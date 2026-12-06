@@ -16,7 +16,7 @@ func _ready() -> void:
 	_enabled = CheckBox.new()
 	_enabled.name = "RandomTreasureEnabled"
 	_enabled.text = "Случайно наполнять при начале уровня"
-	_enabled.icon = preload("res://assets/icons/commands/dice.svg")
+	_enabled.icon = preload("res://assets/icons/commands/random_action.png")
 	_enabled.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_enabled.custom_minimum_size.y = 44
 	add_child(_enabled)

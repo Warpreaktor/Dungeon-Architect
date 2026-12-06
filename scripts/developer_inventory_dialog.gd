@@ -206,7 +206,7 @@ func _ready() -> void:
 	_affix_count = _caption("")
 	_constructor.add_child(_affix_count)
 	_roll_button = _action("Случайные свойства", _roll_properties)
-	_roll_button.icon = preload("res://assets/icons/commands/dice.svg")
+	_roll_button.icon = preload("res://assets/icons/commands/random_action.png")
 	_constructor.add_child(_roll_button)
 	_affix_list = VBoxContainer.new()
 	_constructor.add_child(_affix_list)

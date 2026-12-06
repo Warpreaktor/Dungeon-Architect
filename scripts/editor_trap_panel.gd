@@ -15,7 +15,7 @@ func _ready() -> void:
 	_enabled = CheckBox.new()
 	_enabled.name = "RandomTrapsEnabled"
 	_enabled.text = "Случайно расставлять ловушки при начале уровня"
-	_enabled.icon = preload("res://assets/icons/commands/dice.svg")
+	_enabled.icon = preload("res://assets/icons/commands/random_action.png")
 	_enabled.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_enabled.custom_minimum_size.y = DungeonTrapSettingsForm.TOUCH_HEIGHT
 	add_child(_enabled)

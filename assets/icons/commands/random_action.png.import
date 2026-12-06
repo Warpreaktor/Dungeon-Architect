@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://7nb22mc41ocg"
-path="res://.godot/imported/dice.svg-b477b12e26a36505decbb6ead18d1820.ctex"
+uid="uid://bhv5y4p81piio"
+path="res://.godot/imported/random_action.png-0b5a53783f972409f2cfd83f395ac8d7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/commands/dice.svg"
-dest_files=["res://.godot/imported/dice.svg-b477b12e26a36505decbb6ead18d1820.ctex"]
+source_file="res://assets/icons/commands/random_action.png"
+dest_files=["res://.godot/imported/random_action.png-0b5a53783f972409f2cfd83f395ac8d7.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

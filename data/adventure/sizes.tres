@@ -1,8 +1,88 @@
 [gd_resource type="Resource" script_class="AdventureSizeProfile" format=3]
 
 [ext_resource type="Script" path="res://scripts/adventure_size_profile.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/adventure_size_step.gd" id="2"]
+
+[sub_resource type="Resource" id="Step_0"]
+script = ExtResource("2")
+completed_labyrinths = 0
+minimum_size = Vector2i(8, 8)
+maximum_size = Vector2i(8, 8)
+
+[sub_resource type="Resource" id="Step_1"]
+script = ExtResource("2")
+completed_labyrinths = 1
+minimum_size = Vector2i(8, 8)
+maximum_size = Vector2i(9, 9)
+
+[sub_resource type="Resource" id="Step_2"]
+script = ExtResource("2")
+completed_labyrinths = 2
+minimum_size = Vector2i(8, 8)
+maximum_size = Vector2i(11, 11)
+
+[sub_resource type="Resource" id="Step_4"]
+script = ExtResource("2")
+completed_labyrinths = 4
+minimum_size = Vector2i(8, 8)
+maximum_size = Vector2i(14, 14)
+
+[sub_resource type="Resource" id="Step_7"]
+script = ExtResource("2")
+completed_labyrinths = 7
+minimum_size = Vector2i(10, 10)
+maximum_size = Vector2i(18, 18)
+
+[sub_resource type="Resource" id="Step_11"]
+script = ExtResource("2")
+completed_labyrinths = 11
+minimum_size = Vector2i(12, 12)
+maximum_size = Vector2i(24, 24)
+
+[sub_resource type="Resource" id="Step_16"]
+script = ExtResource("2")
+completed_labyrinths = 16
+minimum_size = Vector2i(16, 16)
+maximum_size = Vector2i(30, 30)
+
+[sub_resource type="Resource" id="Step_23"]
+script = ExtResource("2")
+completed_labyrinths = 23
+minimum_size = Vector2i(20, 20)
+maximum_size = Vector2i(36, 36)
+
+[sub_resource type="Resource" id="Step_32"]
+script = ExtResource("2")
+completed_labyrinths = 32
+minimum_size = Vector2i(24, 24)
+maximum_size = Vector2i(44, 44)
+
+[sub_resource type="Resource" id="Step_44"]
+script = ExtResource("2")
+completed_labyrinths = 44
+minimum_size = Vector2i(30, 30)
+maximum_size = Vector2i(52, 52)
+
+[sub_resource type="Resource" id="Step_60"]
+script = ExtResource("2")
+completed_labyrinths = 60
+minimum_size = Vector2i(36, 36)
+maximum_size = Vector2i(60, 60)
+
+[sub_resource type="Resource" id="Step_80"]
+script = ExtResource("2")
+completed_labyrinths = 80
+minimum_size = Vector2i(44, 44)
+maximum_size = Vector2i(64, 64)
+
+[sub_resource type="Resource" id="Step_105"]
+script = ExtResource("2")
+completed_labyrinths = 105
+minimum_size = Vector2i(52, 52)
+maximum_size = Vector2i(64, 64)
 
 [resource]
 script = ExtResource("1")
 minimum_size = Vector2i(8, 8)
 maximum_size = Vector2i(64, 64)
+steps = Array[ExtResource("2")]([SubResource("Step_0"), SubResource("Step_1"), SubResource("Step_2"), SubResource("Step_4"), SubResource("Step_7"), SubResource("Step_11"), SubResource("Step_16"), SubResource("Step_23"), SubResource("Step_32"), SubResource("Step_44"), SubResource("Step_60"), SubResource("Step_80"), SubResource("Step_105")])

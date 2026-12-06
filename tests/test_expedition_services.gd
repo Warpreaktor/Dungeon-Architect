@@ -20,7 +20,10 @@ func _map(id: String) -> DungeonMap:
 
 
 func _create_adventure(maps: Array[DungeonMap], seed_value: int) -> GameSession:
-	var session := GameSession.create_adventure(null, seed_value)
+	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
+	profile.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
+	profile.size_profile.steps = []
+	var session := GameSession.create_adventure(profile, seed_value)
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	assert(session.adventure_publish_offers(session.expedition.revision, maps))

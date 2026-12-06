@@ -60,6 +60,10 @@ func _run() -> void:
 	session = _roundtrip(session)
 	assert(session.party.is_empty() and session.gold == session.adventure_profile.starting_gold)
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
+	var profile := session.adventure_profile.duplicate() as AdventureProfile
+	profile.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
+	profile.size_profile.steps = []
+	session.adventure_profile = profile
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var offer_request := session.expedition.offer_request()
 	session = _roundtrip(session)

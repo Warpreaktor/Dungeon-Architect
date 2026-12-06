@@ -31,9 +31,9 @@ static func hire(session: GameSession, expected_revision: int, hero_id: String) 
 static func finish_hiring(session: GameSession, expected_revision: int) -> bool:
 	if not _command(session, expected_revision, ExpeditionState.HIRE) or session.is_party_defeated() or session.map_data != null:
 		return false
-	if session.expedition.offers().is_empty():
-		session.expedition._ensure_offer_request(session.adventure_profile)
-	return session.expedition._transition(ExpeditionState.OFFERS if session.expedition.offers().is_empty() else ExpeditionState.SELECTION)
+	if not session.expedition.has_offers() and not session.expedition._ensure_offer_request(session.adventure_profile):
+		return false
+	return session.expedition._transition(ExpeditionState.SELECTION if session.expedition.has_offers() else ExpeditionState.OFFERS)
 
 
 static func publish_offers(session: GameSession, expected_revision: int, maps: Array[DungeonMap]) -> bool:

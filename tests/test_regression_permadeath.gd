@@ -143,14 +143,15 @@ func _test_survivor_shield_durabilities() -> void:
 	fallen.health = 0
 	assert(session.record_casualties() == [fallen])
 	assert(session.hero == survivor)
-	assert(session.carried_items["shield"] == 3)
-	assert(session.inventory_slot_ids().count("shield") == 3)
+	assert(session.carried_items["shield"] == 2)
+	assert(session.inventory_slot_ids().count("shield") == 2)
+	assert(session.ground_container_at(session.player_pos).loot[0].durabilities == [11])
 	var durabilities: Array[int] = []
 	for index in range(GameSession.INVENTORY_SLOT_COUNT):
 		if session.inventory_slot_ids()[index] == "shield":
 			durabilities.append(session.inventory_shield_durability(index))
 	durabilities.sort()
-	assert(durabilities == [3, 5, 11])
+	assert(durabilities == [3, 5])
 	assert(session.fallen_hero_locations[0]["shield_durabilities_at_death"]["shield"] == [11, 3, 5])
 
 
@@ -171,11 +172,12 @@ func _test_simultaneous_deaths_and_full_bag() -> void:
 	assert(session.fallen_heroes.size() == 2)
 	var total_swords: int = 0
 	var total_gold: int = 0
-	for entry in session.ground_container_at(session.player_pos)["loot"]:
-		if entry["item_id"] == "sword":
-			total_swords += int(entry["quantity"])
-		elif entry["item_id"] == "gold":
-			total_gold += int(entry["quantity"])
+	for container in session.ground_containers_at(session.player_pos):
+		for entry in container.loot:
+			if entry["item_id"] == "sword":
+				total_swords += int(entry["quantity"])
+			elif entry["item_id"] == "gold":
+				total_gold += int(entry["quantity"])
 	assert(total_swords == 41 and total_gold == 30)
 	assert(not session.move_by(1, 0))
 

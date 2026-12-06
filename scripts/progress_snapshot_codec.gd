@@ -112,9 +112,10 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 			if typeof(visible_cell) != TYPE_BOOL:
 				return {}
 	var raw_ground: Variant = data.get("ground_loot")
-	if not (raw_ground is Array) or raw_ground.size() > map_ref.width * map_ref.height:
+	if not (raw_ground is Array):
 		return {}
 	var ground_ids: Dictionary = {}
+	var ordinary_count := 0
 	for container in raw_ground:
 		if not (container is Dictionary) or typeof(container.get("id")) != TYPE_STRING:
 			return {}
@@ -122,6 +123,13 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 		if container_id.is_empty() or ground_ids.has(container_id):
 			return {}
 		ground_ids[container_id] = true
+		if container.has("fallen_instance_id") or container.has("hero_id"):
+			if not PlaythroughIdentity.is_valid(container.get("fallen_instance_id"), "hero_") or not container.get("hero_id") is String or not HeroCatalog.has(container["hero_id"]):
+				return {}
+		else:
+			ordinary_count += 1
+			if ordinary_count > map_ref.width * map_ref.height:
+				return {}
 		if not _is_integer(container.get("x")) or not _is_integer(container.get("y")):
 			return {}
 		var x: int = int(container["x"])

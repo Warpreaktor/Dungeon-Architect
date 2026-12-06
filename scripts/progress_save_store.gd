@@ -41,6 +41,9 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 	if category == PlaythroughCategory.ADVENTURE and (session.expedition == null or session.expedition.stage == ExpeditionState.RESULT or (bound_slot == 0 and session.expedition.needs_difficulty()) or _result_blocks_resume(session.expedition.expedition_id)):
 		last_error = "Экспедицию нельзя сохранить для продолжения."
 		return false
+	if category == PlaythroughCategory.ADVENTURE and not _pending_terminal_record(slot_id).is_empty():
+		last_error = "Завершение экспедиции ещё не сохранено."
+		return false
 	var save_path := slot_path(category, slot_id)
 	var backup_path := slot_path(category, slot_id, BACKUP_FILE)
 	var temp_path := slot_path(category, slot_id, TEMP_FILE)
@@ -335,12 +338,44 @@ func _expedition_id_at(path: String, slot_id: int) -> String:
 	return str(state.get("expedition_id", "")) if state is Dictionary else ""
 
 
+func _pending_terminal_record(slot_id: int) -> Dictionary:
+	var record := _read_snapshot(slot_path(PlaythroughCategory.ADVENTURE, slot_id, TEMP_FILE))
+	var id := str(record.get("expedition_id", ""))
+	if not record.has("storage_digest") or record.get("terminal_slot_id") != slot_id or not PlaythroughIdentity.is_valid(id, "expedition_") or not _valid_result(record, id):
+		return {}
+	return record
+
+
+func _publish_terminal_record(slot_id: int, record: Dictionary) -> bool:
+	var id: String = record.expedition_id
+	if has_adventure_result(id):
+		return true
+	var result_path := adventure_result_path(id)
+	var error := DirAccess.make_dir_recursive_absolute(result_path.get_base_dir())
+	if error != OK:
+		last_error = "Не удалось создать папку результатов."
+		return false
+	var temporary := result_path + ".tmp"
+	var serialized := _read_text(slot_path(PlaythroughCategory.ADVENTURE, slot_id, TEMP_FILE))
+	last_error = write_temporary(temporary, serialized)
+	if not last_error.is_empty() or _read_text(temporary) != serialized or not _valid_result(_read_snapshot(temporary), id) or _rename_file(temporary, result_path) != OK or not has_adventure_result(id):
+		last_error = "Не удалось подтвердить запись результата экспедиции."
+		return false
+	return true
+
+
 func _cleanup_finished_slot(slot_id: int) -> bool:
 	if _writer_owner(slot_path(PlaythroughCategory.ADVENTURE, slot_id, TEMP_FILE)) != 0:
 		return false
 	var finished := false
 	var active := false
 	var finished_paths: Array[String] = []
+	var pending := _pending_terminal_record(slot_id)
+	if not pending.is_empty():
+		if not _publish_terminal_record(slot_id, pending):
+			return false
+		finished = true
+		finished_paths.append(slot_path(PlaythroughCategory.ADVENTURE, slot_id, TEMP_FILE))
 	for filename in [SAVE_FILE, BACKUP_FILE, TEMP_FILE]:
 		var id := _expedition_id_at(slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename), slot_id)
 		if id.is_empty():
@@ -379,38 +414,46 @@ func finalize_adventure(session: GameSession) -> bool:
 		last_error = "Недопустимый ID экспедиции."
 		return false
 	if not has_adventure_result(state.expedition_id):
-		var found := false
-		for filename in [SAVE_FILE, BACKUP_FILE]:
-			var id := _expedition_id_at(slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename), slot_id)
-			if not id.is_empty() and id != state.expedition_id:
+		var pending := _pending_terminal_record(slot_id)
+		if not pending.is_empty():
+			if pending.expedition_id != state.expedition_id:
 				last_error = "Слот принадлежит другому прохождению."
 				return false
-			found = found or id == state.expedition_id
-		if not found or session.progress_snapshot().is_empty():
-			last_error = "Не удалось подтвердить завершённую экспедицию."
-			return false
-		for filename in [SAVE_FILE, BACKUP_FILE]:
-			var path := slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename)
-			var snapshot := _read_snapshot(path)
-			if _snapshot_matches_slot(snapshot, PlaythroughCategory.ADVENTURE, slot_id):
-				if not _current_revision(session, snapshot, path, filename == SAVE_FILE):
-					last_error = "Сохранение устарело; результат не записан."
+		else:
+			var found := false
+			for filename in [SAVE_FILE, BACKUP_FILE]:
+				var id := _expedition_id_at(slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename), slot_id)
+				if not id.is_empty() and id != state.expedition_id:
+					last_error = "Слот принадлежит другому прохождению."
 					return false
-				break
-		var record := {"record_version": 1, "expedition_id": state.expedition_id, "stage": ExpeditionState.RESULT,
-			"seed": str(state.random.seed), "completed_count": state.completed_count, "history": state.history,
-			"ended_at": int(Time.get_unix_time_from_system()), "gold": session.gold, "steps": session.steps,
-			"selected_difficulty_id": state.selected_difficulty_id, "difficulty_id": state.record_difficulty_id(),
-			"legacy_difficulty": state._legacy_difficulty}
-		var error := DirAccess.make_dir_recursive_absolute(result_path.get_base_dir())
-		if error != OK:
-			last_error = "Не удалось создать папку результатов."
-			return false
-		var temporary := result_path + ".tmp"
-		var serialized := serialize_checked(record)
-		last_error = write_temporary(temporary, serialized)
-		if not last_error.is_empty() or _read_text(temporary) != serialized or not _valid_result(_read_snapshot(temporary), state.expedition_id) or _rename_file(temporary, result_path) != OK or not has_adventure_result(state.expedition_id):
-			last_error = "Не удалось подтвердить запись результата экспедиции."
+				found = found or id == state.expedition_id
+			if not found or session.progress_snapshot().is_empty():
+				last_error = "Не удалось подтвердить завершённую экспедицию."
+				return false
+			for filename in [SAVE_FILE, BACKUP_FILE]:
+				var path := slot_path(PlaythroughCategory.ADVENTURE, slot_id, filename)
+				var snapshot := _read_snapshot(path)
+				if _snapshot_matches_slot(snapshot, PlaythroughCategory.ADVENTURE, slot_id):
+					if not _current_revision(session, snapshot, path, filename == SAVE_FILE):
+						last_error = "Сохранение устарело; результат не записан."
+						return false
+					break
+			var record := {"record_version": 1, "expedition_id": state.expedition_id, "stage": ExpeditionState.RESULT,
+				"seed": str(state.random.seed), "completed_count": state.completed_count, "history": state.history,
+				"ended_at": int(Time.get_unix_time_from_system()), "gold": session.gold, "steps": session.steps,
+				"selected_difficulty_id": state.selected_difficulty_id, "difficulty_id": state.record_difficulty_id(),
+				"legacy_difficulty": state._legacy_difficulty, "terminal_slot_id": slot_id}
+			var summary := session.adventure_raid_summary()
+			if AdventureRaidStatistics.valid_summary(summary):
+				record["last_raid_statistics"] = summary
+			var intent_path := slot_path(PlaythroughCategory.ADVENTURE, slot_id, TEMP_FILE)
+			var serialized := serialize_checked(record)
+			last_error = write_temporary(intent_path, serialized)
+			pending = _pending_terminal_record(slot_id)
+			if not last_error.is_empty() or _read_text(intent_path) != serialized or pending.is_empty():
+				last_error = "Не удалось сохранить завершение экспедиции."
+				return false
+		if not _publish_terminal_record(slot_id, pending):
 			return false
 	_cleanup_finished_slot(slot_id)
 	return true
@@ -430,6 +473,9 @@ func delete_slot(category: String, slot_id: int, expected_token: String) -> bool
 	last_error = ""
 	if _writer_owner(slot_path(category, slot_id, TEMP_FILE)) != 0:
 		last_error = "Сохранение уже записывается."
+		return false
+	if category == PlaythroughCategory.ADVENTURE and not _pending_terminal_record(slot_id).is_empty():
+		last_error = "Завершение экспедиции ещё не сохранено."
 		return false
 	if expected_token.is_empty() or expected_token != slot_token(category, slot_id):
 		last_error = "Содержимое слота изменилось."
@@ -503,6 +549,8 @@ func _slot_entry(maps_by_id: Dictionary, category: String, slot_id: int) -> Dict
 		return {}
 	if category == PlaythroughCategory.ADVENTURE:
 		_cleanup_finished_slot(slot_id)
+		if not _pending_terminal_record(slot_id).is_empty():
+			return {}
 	var primary := slot_path(category, slot_id)
 	var temporary := slot_path(category, slot_id, TEMP_FILE)
 	var can_recover := _writer_owner(temporary) == 0

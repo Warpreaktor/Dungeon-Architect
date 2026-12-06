@@ -175,7 +175,8 @@ func _test_legacy_gold() -> void:
 	assert(again != null and again.gold == 40 and _json(again.progress_snapshot()) == before)
 	restored.party[0].health = 0
 	restored.record_casualties()
-	assert(restored.gold == 40 and restored.ground_loot_containers.is_empty())
+	assert(restored.gold == 40 and restored.ground_loot_containers.size() == 1)
+	assert(restored.ground_container_at(restored.player_pos).fallen_instance_id == restored.fallen_heroes[0].instance_id)
 	var forecast := restored.copy_for_forecast()
 	assert(forecast != null and forecast.gold == restored.gold)
 	forecast.gold += 10

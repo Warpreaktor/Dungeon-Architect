@@ -4360,7 +4360,10 @@ func _show_defeat_view(casualties: Array[HeroState]) -> void:
 	if game_session.is_party_defeated():
 		if _is_adventure_game() and game_session.save_slot_id() > 0 and not game_session.flush_autosave():
 			_game_notice.show_message(game_session._autosave.last_error)
-		_victory_view.show_game_over(game_session.steps, casualties)
+		if _is_adventure_game():
+			_victory_view.show_adventure_game_over(game_session)
+		else:
+			_victory_view.show_game_over(game_session.steps, casualties)
 	else:
 		_victory_view.retry_requested.connect(_continue_after_defeat)
 		_victory_view.show_party_defeat(game_session.steps, casualties, game_session.hero)

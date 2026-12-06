@@ -9,6 +9,8 @@ var _container_id: String = ""
 var _card: PanelContainer
 var _scroll: ScrollContainer
 var _rows: VBoxContainer
+var _selector: OptionButton
+var _cell: Vector2i
 
 
 func _ready() -> void:
@@ -41,6 +43,12 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", Color("#e8c58a"))
 	content.add_child(title)
 
+	_selector = OptionButton.new()
+	_selector.custom_minimum_size.y = 44
+	_selector.fit_to_longest_item = false
+	_selector.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_selector.item_selected.connect(_select_container)
+	content.add_child(_selector)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(_scroll)
@@ -68,8 +76,12 @@ func _resize() -> void:
 func open_for(session: GameSession, container_id: String) -> void:
 	_session = session
 	_container_id = container_id
-	if session == null or session.ground_container_by_id(container_id).is_empty():
+	if session == null:
 		return
+	var container := session.ground_container_by_id(container_id)
+	if container.is_empty():
+		return
+	_cell = Vector2i(int(container.x), int(container.y))
 	_refresh()
 	show()
 
@@ -78,11 +90,25 @@ func _refresh() -> void:
 	for child in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
-	var container: Dictionary = _session.ground_container_by_id(_container_id)
-	if container.is_empty():
+	var containers := _session.ground_containers_at(_cell)
+	if containers.is_empty():
 		dismiss_by_player()
 		return
-	var loot: Array = container["loot"]
+	_selector.clear()
+	var selected := 0
+	for index in range(containers.size()):
+		var candidate: Dictionary = containers[index]
+		var label := "Находки"
+		if candidate.has("hero_id"):
+			label = "Экипировка: %s" % HeroCatalog.get_hero(candidate.hero_id).display_name
+		_selector.add_item(label)
+		_selector.set_item_metadata(index, candidate.id)
+		if candidate.id == _container_id:
+			selected = index
+	_selector.select(selected)
+	_selector.visible = containers.size() > 1 or containers[selected].has("hero_id")
+	_container_id = containers[selected].id
+	var loot: Array = containers[selected]["loot"]
 	for index in range(loot.size()):
 		var entry: Dictionary = loot[index]
 		var item: ItemDefinition = ItemCatalog.get_item(str(entry.get("item_id", "")))
@@ -97,6 +123,11 @@ func _refresh() -> void:
 		button.disabled = not _session.can_take_ground_loot(_container_id, index)
 		button.pressed.connect(_take.bind(index))
 		_rows.add_child(button)
+
+
+func _select_container(index: int) -> void:
+	_container_id = str(_selector.get_item_metadata(index))
+	_refresh()
 
 
 func _take(index: int) -> void:

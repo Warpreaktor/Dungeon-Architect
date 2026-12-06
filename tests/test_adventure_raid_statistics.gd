@@ -149,9 +149,17 @@ func _run() -> void:
 	var raid := session.expedition.raid_statistics()
 	assert(raid.heroes[hero_id].damage_dealt + raid.heroes[other_id].damage_dealt > 0)
 	var casualty := session.party[1]
+	assert(session._receive_item("shield", 1, [5]) == 1)
+	session.inventory_member = casualty
+	assert(session.transfer_inventory_item("bag", session.inventory_slot_ids().find("shield"), "equipment", "off_hand"))
+	var lost_id := session.equipment_instance_id("off_hand", casualty)
+	assert(not lost_id.is_empty())
+	var death_cell := session.player_pos
 	casualty.health = 0
 	assert(session.record_casualties().size() == 1)
 	assert(session.party.size() == 1)
+	assert(session.item_instance(lost_id) == null)
+	assert(session.ground_containers_at(death_cell).any(func(container: Dictionary) -> bool: return container.get("fallen_instance_id", "") == other_id))
 	assert(session._receive_item("gold", 7) == 7)
 	var before_gold := session.gold
 	# Return along the cleared route, then confirm the exit once.
@@ -178,6 +186,7 @@ func _run() -> void:
 	assert(GameSession.from_progress_snapshot(corrupt, {}) == null)
 	assert(session.adventure_next_raid(session.expedition.revision))
 	assert(session.gold == before_gold and session.expedition.raid_statistics().is_empty())
+	assert(session.ground_loot_containers.is_empty() and session.item_instance(lost_id) == null)
 	var carried := session.party_state_snapshot()
 	for field in ["gold", "active_heroes", "carried_items", "inventory_slots", "bag_quantities", "item_instances", "bag_instance_ids"]:
 		assert(_canonical(carried[field]) == _canonical(before_party[field]))

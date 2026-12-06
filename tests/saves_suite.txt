@@ -60,3 +60,4 @@ test_adventure_generation_contract.gd
 
 test_adventure_raid_statistics.gd
 test_adventure_raid_results.gd
+test_fallen_hero_containers.gd

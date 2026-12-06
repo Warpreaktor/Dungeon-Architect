@@ -31,11 +31,15 @@ func _test_heroes_do_not_resurrect() -> void:
 	assert(fallen.size() == 1 and fallen[0] == first)
 	assert(session.fallen_heroes.size() == 1 and session.fallen_heroes[0] == first)
 	assert(session.gold == 17 and first.bonus_action_slots == 1)
-	assert(session.ground_loot_containers.is_empty())
+	var container := session.ground_container_at(session.player_pos)
+	assert(container.fallen_instance_id == first.instance_id and container.loot.size() == 1)
+	var dropped: Dictionary = container.loot[0].instances[0]
+	assert(session.item_instance(dropped.instance_id) == null and dropped.durability == shield_instances[dropped.instance_id])
 	for id in shield_instances:
-		assert(session.item_instance(id) != null and session.item_instance(id).durability == shield_instances[id])
-	assert(session.carried_items.get("shield", 0) == 2)
-	assert(session.inventory_slot_ids().count("shield") == 2)
+		if id != dropped.instance_id:
+			assert(session.item_instance(id) != null and session.item_instance(id).durability == shield_instances[id])
+	assert(session.carried_items.get("shield", 0) == 1)
+	assert(session.inventory_slot_ids().count("shield") == 1)
 	assert(first.strength == first.definition.strength + 2)
 	assert(first.learned_ability_ids.has("test_ability"))
 	assert(session.hero != first and session.hero.health > 0)

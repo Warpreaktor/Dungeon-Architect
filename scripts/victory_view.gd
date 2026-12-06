@@ -94,6 +94,19 @@ func show_game_over(step_count: int, fallen: Array[HeroState]) -> void:
 	_editor_button.grab_focus()
 
 
+func show_adventure_game_over(session: GameSession) -> void:
+	show_game_over(session.steps, session.fallen_heroes)
+	_eyebrow.text = "ЭКСПЕДИЦИЯ ЗАВЕРШЕНА"
+	var difficulty := session.adventure_profile.difficulty_settings.profile(session.expedition.difficulty_id)
+	var summary := session.adventure_raid_summary()
+	_description.text = "Сложность: %s\nПройдено лабиринтов: %d\nПогибли: %s" % [
+		difficulty.display_name if difficulty != null else session.expedition.difficulty_id,
+		session.expedition.completed_count, _fallen_names(session.fallen_heroes)]
+	if AdventureRaidStatistics.valid_summary(summary):
+		_description.text += "\nПоследний поход: %s\nПобеждено противников: %d · Найдено золота: %d" % [summary.map_name, summary.monsters_defeated, summary.gold_found]
+	_steps_label.text = "Ходов сделано: %d" % session.steps
+
+
 func _fallen_names(fallen: Array[HeroState]) -> String:
 	var names: Array[String] = []
 	for member in fallen:

@@ -39,14 +39,20 @@ func _test_survivors_keep_bag_and_gear() -> void:
 	assert(fallen.equipped_weapon_id.is_empty())
 	assert(fallen.equipped_shield_id.is_empty())
 	assert(fallen.learned_ability_ids == [])
-	assert(session.carried_items["sword"] == 1)
-	assert(session.carried_items["shield"] == 1)
+	assert(session.carried_items["sword"] == 0)
+	assert(session.carried_items["shield"] == 0)
 	assert(session.carried_items["potion"] == 2)
-	assert(session.inventory_slot_ids().has("sword"))
-	assert(session.inventory_slot_ids().has("shield"))
-	assert(session.hero.shield_durabilities["shield"] == [7])
+	assert(not session.inventory_slot_ids().has("sword"))
+	assert(not session.inventory_slot_ids().has("shield"))
 	assert(session.gold == 25)
+	var container := session.ground_container_at(session.player_pos)
+	assert(container.fallen_instance_id == fallen.instance_id and container.hero_id == fallen.definition.hero_id)
+	assert(container.loot.size() == 2 and container.loot[1].durabilities == [7])
+	assert(session.take_ground_loot(container.id, 1) == 1)
+	assert(session.hero.shield_durabilities["shield"] == [7])
+	assert(session.take_ground_loot(container.id, 0) == 1)
 	assert(session.ground_loot_containers.is_empty())
+
 
 
 func _test_full_bag_and_shield_durability() -> void:
@@ -86,9 +92,11 @@ func _test_last_hero_drops_shared_bag() -> void:
 	assert(session.hero == null)
 	assert(session.carried_items.is_empty())
 	assert(session.inventory_slot_ids().count("potion") == 0)
-	var container: Dictionary = session.ground_container_at(session.player_pos)
-	assert(container["loot"].size() == 3)
-	assert(not session.can_take_ground_loot(str(container["id"]), 0))
+	var total_entries := 0
+	for container in session.ground_containers_at(session.player_pos):
+		total_entries += container.loot.size()
+		assert(not session.can_take_ground_loot(str(container.id), 0))
+	assert(total_entries == 3)
 	assert(fallen.max_health > 0)
 	assert(session.fallen_heroes.has(fallen))
 

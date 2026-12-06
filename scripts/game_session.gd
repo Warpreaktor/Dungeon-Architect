@@ -992,23 +992,24 @@ func _materialize_legacy_ground_entry(entry: Dictionary) -> void:
 	entry["instances"] = records
 
 
-func _append_ground_loot(cell: Vector2i, entries: Array[Dictionary]) -> void:
+func _append_ground_loot(cell: Vector2i, entries: Array[Dictionary], fallen: HeroState = null) -> void:
 	if entries.is_empty():
 		return
 	var resolved: Array[Dictionary] = entries.duplicate(true)
 	for entry in resolved:
 		_materialize_legacy_ground_entry(entry)
-	var container: Dictionary = _ground_container_at(cell)
-	if not container.is_empty():
-		var contents: Array = container["loot"]
-		contents.append_array(resolved)
-		return
+	if fallen == null:
+		for container in _ground_by_cell.get(cell, []):
+			if not container.has("fallen_instance_id"):
+				container["loot"].append_array(resolved)
+				return
 	_ground_loot_counter += 1
-	_add_ground_container({
-		"id": "ground_%d" % _ground_loot_counter,
-		"x": cell.x, "y": cell.y,
-		"loot": resolved
-	})
+	var container := {"id": "ground_%d" % _ground_loot_counter,
+		"x": cell.x, "y": cell.y, "loot": resolved}
+	if fallen != null:
+		container["fallen_instance_id"] = fallen.instance_id
+		container["hero_id"] = fallen.definition.hero_id
+	_add_ground_container(container)
 
 
 func _add_ground_container(container: Dictionary) -> void:
@@ -1037,6 +1038,10 @@ func _ground_container_at(cell: Vector2i) -> Dictionary:
 
 func ground_container_at(cell: Vector2i) -> Dictionary:
 	return _ground_container_at(cell).duplicate(true)
+
+
+func ground_containers_at(cell: Vector2i) -> Array:
+	return _ground_by_cell.get(cell, []).duplicate(true)
 
 
 func ground_container_by_id(container_id: String) -> Dictionary:
@@ -1087,48 +1092,34 @@ func record_casualties() -> Array[HeroState]:
 				bag_shields["equipment:%s" % slot_id] = survivor.current_shield_durability(item_id)
 	var ground: Array[Dictionary] = []
 	var death_gold: int = gold if survivor == null and _playthrough_category != PlaythroughCategory.ADVENTURE else 0
-	var death_instances: Dictionary = {}
 	for member in casualties:
 		var equipped_at_death: Dictionary = {}
+		var durability_at_death: Dictionary = member.shield_durabilities.duplicate(true)
+		var dropped: Array[Dictionary] = []
+		var seen_instances: Dictionary = {}
 		for slot_id in EquipmentSlotRules.SLOT_IDS:
 			var item_id: String = _member_equipment_id(member, slot_id)
-			if not item_id.is_empty():
-				equipped_at_death[slot_id] = item_id
-		var durability_at_death: Dictionary = member.shield_durabilities.duplicate(true)
-		if survivor == null:
-			for slot_id in equipped_at_death:
-				var dead_item_id: String = str(equipped_at_death[slot_id])
-				var dead_instance: ItemInstance = item_instance(str(member.equipped_instance_ids.get(slot_id, "")))
-				if dead_instance != null:
-					if _is_shield(dead_item_id):
-						ItemDurabilityService.sync_shield(dead_instance, member.current_shield_durability(dead_item_id))
-					if not death_instances.has(dead_item_id):
-						death_instances[dead_item_id] = []
-					death_instances[dead_item_id].append(dead_instance.to_dict())
-		if survivor != null:
-			for slot_id in equipped_at_death:
-				var item_id: String = str(equipped_at_death[slot_id])
-				var instance_id: String = str(member.equipped_instance_ids.get(slot_id, ""))
-				var durability: int = _shield_durability_for_drop(member, item_id) if _is_shield(item_id) else 0
-				var instance: ItemInstance = item_instance(instance_id)
-				if instance != null and _is_shield(item_id):
+			if item_id.is_empty():
+				continue
+			equipped_at_death[slot_id] = item_id
+			var instance_id: String = str(member.equipped_instance_ids.get(slot_id, ""))
+			if not instance_id.is_empty() and seen_instances.has(instance_id):
+				continue
+			seen_instances[instance_id] = true
+			var instance: ItemInstance = item_instance(instance_id)
+			var entry := {"item_id": item_id, "quantity": 1}
+			if _is_shield(item_id):
+				var durability := _shield_durability_for_drop(member, item_id)
+				if instance != null:
 					ItemDurabilityService.sync_shield(instance, durability)
-				var free: int = bag.find("")
-				if free >= 0:
-					bag[free] = item_id
-					_bag_quantities[free] = 1
-					bag_instance_ids[free] = instance_id
-					if _is_shield(item_id):
-						bag_shields["bag:%d" % free] = durability
-				else:
-					carried_items[item_id] = maxi(int(carried_items.get(item_id, 0)) - 1, 0)
-					var entry: Dictionary = {"item_id": item_id, "quantity": 1}
-					if _is_shield(item_id):
-						entry["durabilities"] = [durability]
-					if instance != null:
-						entry["instances"] = [instance.to_dict()]
-						_item_instances.erase(instance_id)
-					ground.append(entry)
+					durability = instance.durability
+				entry["durabilities"] = [durability]
+			if instance != null:
+				entry["instances"] = [instance.to_dict()]
+				_item_instances.erase(instance_id)
+			carried_items[item_id] = maxi(int(carried_items.get(item_id, 0)) - 1, 0)
+			dropped.append(entry)
+		_append_ground_loot(player_pos, dropped, member)
 		_clear_member_equipment(member)
 		fallen_heroes.append(member)
 		fallen_hero_locations.append({
@@ -1139,7 +1130,7 @@ func record_casualties() -> Array[HeroState]:
 		})
 		party.erase(member)
 	if survivor == null:
-		var instance_groups: Dictionary = death_instances.duplicate(true)
+		var instance_groups: Dictionary = {}
 		for bag_instance_id in bag_instance_ids:
 			var bag_instance: ItemInstance = item_instance(bag_instance_id)
 			if bag_instance != null:
@@ -2729,9 +2720,11 @@ func entities_at(x: int, y: int) -> Array:
 		placed["x"] = x
 		placed["y"] = y
 		result.append(placed)
-	var container: Dictionary = _ground_container_at(Vector2i(x, y))
-	if not container.is_empty():
-		result.append({"type": "ground_loot", "id": container["id"], "x": x, "y": y})
+	for container in _ground_by_cell.get(Vector2i(x, y), []):
+		var entity := {"type": "ground_loot", "id": container["id"], "x": x, "y": y}
+		if container.has("fallen_instance_id"):
+			entity["hero_id"] = container["hero_id"]
+		result.append(entity)
 	return result
 
 
@@ -4370,6 +4363,23 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 				if not instance.instance_id.begins_with("item_") or not number_text.is_valid_int() or int(number_text) < 1 or int(number_text) > session._next_item_instance_number:
 					return null
 				known_instance_ids[instance.instance_id] = true
+	var fallen_containers: Dictionary = {}
+	for floor_id in restored_floors:
+		for container in restored_floors[floor_id]["ground_loot"]:
+			if not container.has("fallen_instance_id"):
+				continue
+			var id: String = container["fallen_instance_id"]
+			if fallen_containers.has(id):
+				return null
+			var matched := false
+			for location in session.fallen_hero_locations:
+				var member: HeroState = location["hero"]
+				if member.instance_id == id and member.definition.hero_id == container["hero_id"] and location["map_id"] == floor_id and location["position"] == Vector2i(int(container["x"]), int(container["y"])):
+					matched = true
+					break
+			if not matched:
+				return null
+			fallen_containers[id] = true
 	for container in all_ground:
 		for entry in container["loot"]:
 			session._materialize_legacy_ground_entry(entry)

@@ -1078,6 +1078,7 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 	var has_hidden_entity := false
 	var visible_floor_trap: Dictionary = {}
 	var drawable_entities: int = 0
+	var fallen: Array[Dictionary] = []
 	for entity in entities_here:
 		if mode == "play" and game_session != null and game_session.is_entity_removed(entity):
 			continue
@@ -1088,6 +1089,9 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 			continue
 		drawable_entities += 1
 		var origin := Vector2(x, y) * TILE_SIZE
+		if kind == "ground_loot" and entity.has("hero_id"):
+			fallen.append(entity)
+			continue
 		if kind == "chest" and ((mode == "play" and game_session != null and game_session.is_chest_open(entity) and not _deferred_chest_visuals.has(str(entity["id"]))) or (not DungeonMap.chest_is_random(entity) and DungeonMap.chest_contents(entity).is_empty())):
 			_draw_open_chest(origin, entity)
 		elif kind == "monster":
@@ -1121,6 +1125,25 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 			draw_texture_rect(_stairs_up_texture, rect, false)
 	if has_hidden_entity:
 		_draw_hidden_marker(rect.position)
+	if not fallen.is_empty():
+		var extent: float = TILE_SIZE * (0.72 if drawable_entities > fallen.size() or Vector2i(x, y) == stairs_up_cell else 1.0)
+		var columns := ceili(sqrt(float(fallen.size())))
+		var icon_size := extent / columns
+		var start := rect.end - Vector2.ONE * extent
+		for index in range(fallen.size()):
+			var offset := Vector2(index % columns, floori(float(index) / columns)) * icon_size
+			_draw_fallen_icon(Rect2(start + offset, Vector2.ONE * icon_size), fallen[index])
+
+
+func _draw_fallen_icon(rect: Rect2, entity: Dictionary) -> void:
+	var definition := HeroCatalog.get_hero(str(entity["hero_id"]))
+	var icon := definition.map_icon if definition.map_icon != null else definition.portrait
+	if icon != null:
+		draw_texture_rect(icon, rect, false, Color(0.48, 0.48, 0.48))
+	var cross := rect.grow(-rect.size.x * 0.12)
+	var width := maxf(1.0, rect.size.x * 0.052)
+	draw_line(cross.position, cross.end, Color("#a44b43"), width, true)
+	draw_line(Vector2(cross.position.x, cross.end.y), Vector2(cross.end.x, cross.position.y), Color("#a44b43"), width, true)
 
 
 func _chest_texture(entity: Dictionary = {}) -> Texture2D:

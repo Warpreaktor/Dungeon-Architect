@@ -121,7 +121,7 @@ func _test_fallen_hero_and_defeat() -> void:
 	assert(restored.fallen_hero_locations[0]["equipment_at_death"] == original_location["equipment_at_death"])
 	assert(_round_trip(restored.fallen_hero_locations[0]["shield_durabilities_at_death"]) == _round_trip(original_location["shield_durabilities_at_death"]))
 	assert(restored.fallen_hero_locations[0]["gold_at_death"] == 0)
-	assert(restored.gold == 23 and source.ground_loot_containers.is_empty())
+	assert(restored.gold == 23 and source.ground_loot_containers.size() == 1)
 	assert(restored.party[0].health > 0)
 	assert(restored.carried_items == source.carried_items)
 	assert(restored.inventory_slot_ids() == source.inventory_slot_ids())

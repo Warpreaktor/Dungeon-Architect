@@ -120,12 +120,12 @@ func _test_casualty_shield_order() -> void:
 	fallen.health = 0
 	assert(session.record_casualties().size() == 1)
 	assert(session.fallen_hero_locations[0]["shield_durabilities_at_death"]["shield"] == [3, 7, 11])
-	assert(session.hero.shield_durabilities["shield"] == [7, 11, 3])
+	assert(session.hero.shield_durabilities["shield"] == [7, 11])
 	var bag: Array[String] = session.inventory_slot_ids()
-	assert(bag.count("shield") == 3)
+	assert(bag.count("shield") == 2)
 	assert(session.inventory_shield_durability(bag.find("shield")) == 7)
-	assert(session.inventory_shield_durability(bag.find("shield", 1)) == 11)
-	assert(session.inventory_shield_durability(bag.find("shield", 2)) == 3)
+	assert(session.inventory_shield_durability(bag.find("shield", bag.find("shield") + 1)) == 11)
+	assert(session.ground_container_at(session.player_pos).loot[0].durabilities == [3])
 
 
 func _test_read_only_inventory_and_starter() -> void:

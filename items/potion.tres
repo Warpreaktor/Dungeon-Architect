@@ -10,5 +10,7 @@ display_name = "Зелье здоровья"
 description = "Восстанавливает до {healing_amount} HP."
 icon = ExtResource("2_icon")
 category = 1
+trade_category = 5
+base_price = 8
 default_quantity = 1
 healing_amount = 12

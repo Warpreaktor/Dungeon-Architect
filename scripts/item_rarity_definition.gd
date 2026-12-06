@@ -4,6 +4,7 @@ extends Resource
 @export_range(0, 3, 1) var tier: int = 0
 @export var display_name: String = ""
 @export var color: Color = Color.WHITE
+@export_range(1, 1000, 1) var trade_value_percent: int = 100
 @export_range(0, 10000, 1) var roll_weight: int = 0
 @export_range(0, 10, 1) var minimum_affixes: int = 0
 @export var maximum_affixes: int = 0

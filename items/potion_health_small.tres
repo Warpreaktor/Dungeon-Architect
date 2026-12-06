@@ -10,5 +10,7 @@ display_name = "Малое зелье здоровья"
 description = "Восстанавливает до {healing_amount} HP."
 icon = ExtResource("2_icon")
 category = 1
+trade_category = 5
+base_price = 5
 consumable_effect = 1
 healing_amount = 8

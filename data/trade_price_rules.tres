@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TradePriceRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/trade_price_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sell_percent = 30
+minimum_buy_percent = 50
+maximum_buy_percent = 300
+maximum_sell_percent = 300
+repairable_condition_floor_percent = 15
+modifier_coin_weights = Dictionary[String, float]({
+"weapon_damage": 5.0,
+"defense_bonus": 4.0,
+"armor_bonus": 4.0,
+"health_bonus": 1.5,
+"strength_bonus": 4.0,
+"agility_bonus": 3.0,
+"perception_bonus": 2.0,
+"dodge_bonus_percent": 1.0,
+"accuracy_bonus_percent": 0.75,
+"poison_resistance_percent": 0.5
+})

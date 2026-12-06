@@ -4,6 +4,7 @@ extends Resource
 ## Статическое описание предмета; изменяемое количество хранится в игровой сессии.
 
 enum Category { QUEST, CONSUMABLE, CURRENCY, EQUIPMENT }
+enum TradeCategory { NONE, WEAPON, SHIELD, ARMOR, ACCESSORY, POTION }
 enum EquipmentSlot { NONE, WEAPON, SHIELD, HEAD, BODY, NECK, RING, BELT, GLOVES, BOOTS }
 enum WeaponKind { MELEE, RANGED }
 enum ConsumableEffect { NONE, HEAL, ATTACK, RESIST, VISION }
@@ -13,6 +14,10 @@ enum ConsumableEffect { NONE, HEAL, ATTACK, RESIST, VISION }
 @export_multiline var description: String = ""
 @export var icon: Texture2D
 @export var category: Category = Category.QUEST
+@export_group("Торговля")
+@export var trade_category: TradeCategory = TradeCategory.NONE
+@export_range(0, 1000000, 1, "or_greater") var base_price: int = 0
+@export_group("")
 @export_range(1, 9999, 1) var default_quantity: int = 1
 @export var stackable: bool = true
 @export_range(1, 9999, 1) var max_stack_size: int = 10

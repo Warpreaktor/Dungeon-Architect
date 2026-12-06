@@ -1,5 +1,7 @@
 extends SceneTree
 
+const FixedMonsterFixture = preload("res://tests/support/fixed_monster_fixture.gd")
+
 const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.gd")
 
 ## DA-4.05. Проверяем границы фаз без сцены, кнопок и Tween.
@@ -28,7 +30,7 @@ func _initialize() -> void:
 	var hero := HeroState.new(UnlockedHeroFixture.definition("petushan"))
 	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	hero.learned_ability_ids.append_array(["guard", "basic_strike"])
-	var enemy: MonsterDefinition = MonsterCatalog.get_monster("lobar")
+	var enemy: MonsterDefinition = FixedMonsterFixture.definition("lobar")
 	var battle := BattleState.begin(enemy, hero)
 	var hero_chain: Array[String] = ["guard", "basic_strike", "guard"]
 	var enemy_chain: Array[String] = ["guard", "basic_strike"]

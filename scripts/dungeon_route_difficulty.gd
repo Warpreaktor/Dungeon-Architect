@@ -216,6 +216,7 @@ func _party_difficulty(definitions: Array[MonsterDefinition]) -> int:
 func _species_difficulty(definition: MonsterDefinition) -> int:
 	if _species_costs.has(definition.monster_id):
 		return int(_species_costs[definition.monster_id])
+	definition = MonsterVariantFactory.forecast(definition)
 	var actor := BattleParticipant.from_monster(definition)
 	var peak_attack := 0
 	for ability_id in AbilityCatalog.known_ability_ids(actor):

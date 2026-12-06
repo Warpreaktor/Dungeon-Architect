@@ -161,7 +161,7 @@ static func simulate_encounter(monsters: Array[MonsterDefinition], party: Array[
 			return {}
 	var minimum_damage := 0
 	for member in members:
-		minimum_damage += member.max_health
+		minimum_damage += int(MonsterVariantFactory.bounds(member).min_health)
 	var result := {"enemy_count": members.size(), "minimum_damage": minimum_damage,
 		"samples": rules.samples, "victories": 0, "defeats": 0, "timeouts": 0,
 		"expected": _zero_metrics(), "victory_expected": {}, "peak_incoming_hp_damage": 0}

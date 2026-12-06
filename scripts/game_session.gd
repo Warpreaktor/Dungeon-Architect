@@ -2798,8 +2798,9 @@ func pending_monster_definitions() -> Array[MonsterDefinition]:
 		return result
 	var entity := _monster_entity(encounter_monster_id)
 	if not entity.is_empty():
-		for monster_id in DungeonMap.monster_party_ids(entity):
-			result.append(MonsterCatalog.get_monster(monster_id))
+		var ids := DungeonMap.monster_party_ids(entity)
+		for index in range(ids.size()):
+			result.append(MonsterVariantFactory.for_entity(MonsterCatalog.get_monster(ids[index]), _population_run_seed, map_data.map_id, encounter_monster_id, index))
 	return result
 
 

@@ -399,7 +399,7 @@ static func _decode_population(raw: Variant, map_ref: DungeonMap, removed: Dicti
 		for index in range(members.size()):
 			var entry: Variant = entries[index]
 			var member := members[index]
-			if not entry is Dictionary or entry.get("monster_id") != member.monster_id or not _is_integer(entry.get("hp")) or entry["hp"] < 0 or entry["hp"] > member.max_health:
+			if not entry is Dictionary or entry.get("monster_id") != member.monster_id or not _is_integer(entry.get("hp")) or entry["hp"] < 0 or entry["hp"] > maxi(member.max_health, int(MonsterVariantFactory.bounds(member).max_health)):
 				return {}
 			var hp := int(entry["hp"])
 			living = living or hp > 0

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const FixedMonsterFixture = preload("res://tests/support/fixed_monster_fixture.gd")
+
 ## DA-4.03: проверка описаний без экрана боя и исполнения новых эффектов.
 func _initialize() -> void:
 	assert(AbilityCatalog.validate_catalog().is_empty())
@@ -24,7 +26,7 @@ func _initialize() -> void:
 	var wolf := HeroState.new(HeroCatalog.get_hero("volcha"))
 	assert(wolf.equip_item(ItemCatalog.get_item("dagger")))
 	var rooster := HeroState.new(HeroCatalog.get_hero("petushan"))
-	var hunter: MonsterDefinition = MonsterCatalog.get_monster("hunter")
+	var hunter: MonsterDefinition = FixedMonsterFixture.definition("hunter")
 	var battle: BattleState = BattleState.begin(hunter, wolf)
 	var wolf_actor: BattleParticipant = battle.get_hero()
 	assert(wolf_actor.personal_ability_ids.has("volcha_wolf_lunge"))

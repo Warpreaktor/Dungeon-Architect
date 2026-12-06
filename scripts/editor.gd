@@ -604,10 +604,14 @@ func _build_interface() -> void:
 			target_grid = boss_monsters
 		elif monster.rank == MonsterDefinition.Rank.ELITE:
 			target_grid = elite_monsters
+		var stats := MonsterVariantFactory.bounds(monster)
+		var hint := "Здоровье: %d · Сила: %d · Ловкость: %d" % [monster.max_health, monster.strength, monster.agility]
+		if not monster.variant_base_donor_ids.is_empty():
+			hint = "Здоровье: %d–%d · Сила: %d–%d · Ловкость: %d–%d" % [stats.min_health, stats.max_health, stats.min_strength, stats.max_strength, stats.min_agility, stats.max_agility]
 		_add_tool_button(target_grid, {
 			"id": "monster:" + monster.monster_id,
 			"label": monster.display_name,
-			"hint": "Здоровье: %d · Сила: %d · Ловкость: %d" % [monster.max_health, monster.strength, monster.agility],
+			"hint": hint,
 			"icon": monster.icon
 		})
 	_palette_tool_group_visibility(monsters_section, common_monsters)

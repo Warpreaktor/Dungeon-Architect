@@ -1,5 +1,7 @@
 extends SceneTree
 
+const FixedMonsterFixture = preload("res://tests/support/fixed_monster_fixture.gd")
+
 
 func _heroes() -> Array[HeroState]:
 	var heroes: Array[HeroState] = []
@@ -11,7 +13,7 @@ func _heroes() -> Array[HeroState]:
 func _initialize() -> void:
 	_test_individual_tactics()
 	var skeleton: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
-	var hunter: MonsterDefinition = MonsterCatalog.get_monster("hunter")
+	var hunter: MonsterDefinition = FixedMonsterFixture.definition("hunter")
 	var boss: MonsterDefinition = MonsterCatalog.get_monster("rabbit_symbiont")
 	var kadavr: MonsterDefinition = MonsterCatalog.get_monster("kadavr")
 	var definitions: Array[MonsterDefinition] = [skeleton, hunter, skeleton, skeleton]

@@ -87,7 +87,7 @@ static func forecast(map_data: DungeonMap, stages: Array[DungeonHeroForecastStag
 				return {}
 			seen_encounters[id] = true
 			for monster in BattleState.encounter_members(encounters[id]):
-				minimum_damage += monster.max_health
+				minimum_damage += int(MonsterVariantFactory.bounds(monster).min_health)
 		results.append({"stage_id": stage.stage_id, "cell": stage.cell, "depth": stage.depth, "minimum_damage": minimum_damage,
 			"offered_reward_value": value.value, "rewards_resolved": value.resolved, "started": 0, "reached": 0, "completed": 0,
 			"defeats": 0, "timeouts": 0, "before": {}, "prepared": {}, "after": {}, "expected_load": DungeonCombatLoad._zero_metrics(),

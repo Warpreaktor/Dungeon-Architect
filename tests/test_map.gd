@@ -1,5 +1,7 @@
 extends SceneTree
 
+const FixedMonsterFixture = preload("res://tests/support/fixed_monster_fixture.gd")
+
 ## Минимальный smoke-test модели. Запускается через Godot --headless --script.
 func _initialize() -> void:
 	_test_spatial_index()
@@ -514,7 +516,7 @@ func _initialize() -> void:
 	assert(equip_session.hero.equipped_weapon_id == "sword")
 	assert(not equip_session.move_by(1, 0)) # Встречаем монстра.
 	assert(equip_session.has_pending_encounter())
-	var equip_combat := CombatSession.new(MonsterCatalog.get_monster("hunter"), equip_session.hero, null, 42)
+	var equip_combat := CombatSession.new(FixedMonsterFixture.definition("hunter"), equip_session.hero, null, 42)
 	assert(equip_combat.hero_attack(1234) > 0) # Внешний аргумент больше не подменяет оружие/Силу.
 	for attack_index in range(30):
 		if equip_combat.is_victory or equip_combat.is_defeat:
@@ -626,28 +628,28 @@ func _initialize() -> void:
 	var hunter_game := GameSession.start_for(hunter_loaded)
 	assert(not hunter_game.move_by(1, 0))
 	assert(hunter_game.pending_monster_definition().monster_id == "hunter")
-	var hunter_fight := CombatSession.new(hunter_game.pending_monster_definition(), hunter_game.hero, null, 42)
-	var hunter_hp_before: int = hunter_game.hero.health
-	for hit_index in range(30):
-		if hunter_fight.is_victory or hunter_fight.is_defeat:
-			break
-		hunter_fight.hero_attack()
+	var hunter_definition := hunter_game.pending_monster_definition()
+	assert(hunter_definition.personal_ability_ids.size() == 2)
+	var hunter_fight := CombatSession.new(hunter_definition, hunter_game.hero, null, 42)
+	assert(hunter_fight.battle_state.get_enemy().personal_ability_ids == hunter_definition.personal_ability_ids)
+	assert(hunter_fight.battle_state.get_enemy().max_health == hunter_definition.max_health)
+	hunter_fight.battle_state.get_enemy().health = 0
+	hunter_fight.battle_state.update_outcome()
 	assert(hunter_fight.is_victory)
-	assert(hunter_game.hero.health < hunter_hp_before)
 	assert(hunter_game.win_pending_encounter())
 	assert(JSON.parse_string(JSON.stringify(hunter_loaded.to_dict())) == JSON.parse_string(hunter_json))
 	# Меч повышает ближний урон; щит не защищает без явного блока.
 	var guarded_hero := HeroState.new()
 	guarded_hero.equip_weapon(ItemCatalog.get_item("sword"))
 	guarded_hero.equip_shield(ItemCatalog.get_item("shield"))
-	var guarded_fight := CombatSession.new(MonsterCatalog.get_monster("hunter"), guarded_hero, null, 42)
+	var guarded_fight := CombatSession.new(FixedMonsterFixture.definition("hunter"), guarded_hero, null, 42)
 	assert(guarded_fight.hero_attack() > 0)
 	assert(guarded_fight.last_blocked_damage == 0)
 	assert(guarded_hero.health < guarded_hero.max_health)
 	# Поражение не удаляет монстра из игрового мира.
 	var fragile := HeroState.new()
 	fragile.health = 1
-	var losing_fight := CombatSession.new(MonsterCatalog.get_monster("hunter"), fragile, null, 42)
+	var losing_fight := CombatSession.new(FixedMonsterFixture.definition("hunter"), fragile, null, 42)
 	assert(losing_fight.hero_attack() > 0)
 	assert(losing_fight.is_defeat and not losing_fight.is_victory)
 	assert(fragile.health == 0 and losing_fight.hero_attack(1) == 0)

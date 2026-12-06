@@ -1,9 +1,11 @@
 extends SceneTree
 
+const FixedMonsterFixture = preload("res://tests/support/fixed_monster_fixture.gd")
+
 ## DA-4.02: независимое состояние боя без создания сцены или Canvas.
 func _initialize() -> void:
 	var hero := HeroState.new(HeroCatalog.get_hero("petushan"))
-	var monster: MonsterDefinition = MonsterCatalog.get_monster("hunter")
+	var monster: MonsterDefinition = FixedMonsterFixture.definition("hunter")
 	var original_hp: int = hero.health
 	var definition_hp: int = monster.max_health
 	var fight_a: BattleState = BattleState.begin(monster, hero)

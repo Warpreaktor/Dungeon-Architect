@@ -19,6 +19,10 @@ enum MapMovement { LOCAL, ETHEREAL }
 @export var battle_bond: BattleBondDefinition
 @export var fury_rules: MonsterFuryRules
 @export var personal_ability_ids: Array[String] = []
+@export var variant_base_donor_ids: Array[String] = []
+@export_range(0.1, 10.0, 0.01) var variant_health_multiplier: float = 1.0
+@export_range(0.1, 10.0, 0.01) var variant_attack_multiplier: float = 1.0
+var variant_resolved: bool = false
 @export var ai_profiles: Array[MonsterTacticProfile] = []
 @export var ai_policy: MonsterAiPolicy
 @export_storage var ai_basic_ability_id: String = ""

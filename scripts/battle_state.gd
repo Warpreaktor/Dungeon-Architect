@@ -153,6 +153,7 @@ func enemy_definition_for(actor_id: String) -> MonsterDefinition:
 func _register_enemy(definition: MonsterDefinition, actor_id: String) -> BattleParticipant:
 	if definition == null or participants.has(actor_id):
 		return null
+	definition = MonsterVariantFactory.roll(definition, rng)
 	var actor: BattleParticipant = BattleParticipant.from_monster(definition, actor_id)
 	actor.action_chain = MonsterCardDraw.draw(definition, actor, rng)
 	participants[actor_id] = actor

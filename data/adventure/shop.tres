@@ -2,7 +2,17 @@
 
 [ext_resource type="Script" path="res://scripts/adventure_shop_profile.gd" id="1"]
 
+[ext_resource type="Script" path="res://scripts/adventure_shop_tier.gd" id="2"]
+[ext_resource type="Resource" path="res://data/adventure/shop/tier_1.tres" id="3"]
+[ext_resource type="Resource" path="res://data/adventure/shop/tier_2.tres" id="4"]
+[ext_resource type="Resource" path="res://data/adventure/shop/tier_3.tres" id="5"]
+[ext_resource type="Resource" path="res://data/adventure/shop/tier_4.tres" id="6"]
+[ext_resource type="Resource" path="res://data/adventure/shop/tier_5.tres" id="7"]
+[ext_resource type="Resource" path="res://data/adventure/shop/tier_6.tres" id="8"]
+[ext_resource type="Resource" path="res://data/adventure/shop/tier_7.tres" id="9"]
+
 [resource]
 script = ExtResource("1")
 guarantee_health_potions = true
 guarantee_energy_potions = true
+tiers = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])

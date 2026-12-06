@@ -3,3 +3,66 @@ extends Resource
 
 @export var guarantee_health_potions: bool
 @export var guarantee_energy_potions: bool
+@export var tiers: Array[AdventureShopTier] = []
+
+
+func tier_by_id(tier_id: String) -> AdventureShopTier:
+	for tier in tiers:
+		if tier != null and tier.tier_id == tier_id:
+			return tier
+	return null
+
+
+func tier_for_raid(progression: AdventureProgressionProfile, raid_number: int) -> AdventureShopTier:
+	var step := progression.tier_for_raid(raid_number) if progression != null else null
+	return tier_by_id(step.assortment_tier_id) if step != null else null
+
+
+func assortment_for_raid(progression: AdventureProgressionProfile, raid_number: int) -> Dictionary:
+	var selected := tier_for_raid(progression, raid_number)
+	if selected == null:
+		return {}
+	var unlocked: Dictionary[String, int] = {}
+	for step in progression.tiers:
+		if step.first_raid > raid_number:
+			break
+		var tier := tier_by_id(step.assortment_tier_id)
+		if tier == null:
+			return {}
+		unlocked.merge(tier.item_weights, true)
+	var item_weights: Dictionary[String, int] = {}
+	var variants := {}
+	var used_categories: Dictionary[int, int] = {}
+	for id in unlocked:
+		var item := ItemCatalog.get_item(id)
+		if not ItemCatalog.is_listed(id) or not ItemPriceService.is_tradeable(item) or not selected.category_weights.has(item.trade_category):
+			continue
+		if item.category == ItemDefinition.Category.EQUIPMENT:
+			var qualities := selected.quality_weights_for(item)
+			var rarities := selected.rarity_weights_for(item)
+			if qualities.is_empty() or rarities.is_empty():
+				continue
+			variants[id] = {"quality_weights": qualities, "rarity_weights": rarities}
+		item_weights[id] = unlocked[id]
+		used_categories[item.trade_category] = selected.category_weights[item.trade_category]
+	return {"tier_id": selected.tier_id, "stock_slots": selected.stock_slots,
+		"item_weights": item_weights, "category_weights": used_categories,
+		"quantity_ranges": selected.quantity_ranges.duplicate(), "equipment_variants": variants,
+		"guarantee_health_potions": guarantee_health_potions, "guarantee_energy_potions": guarantee_energy_potions}
+
+
+func is_valid(progression: AdventureProgressionProfile) -> bool:
+	if progression == null or progression.tiers.is_empty() or tiers.is_empty():
+		return false
+	var seen := {}
+	for tier in tiers:
+		if tier == null or not tier.is_valid() or seen.has(tier.tier_id):
+			return false
+		seen[tier.tier_id] = true
+	for step in progression.tiers:
+		if step == null or not seen.has(step.assortment_tier_id):
+			return false
+		var assortment := assortment_for_raid(progression, step.first_raid)
+		if assortment.is_empty() or assortment.item_weights.size() < assortment.stock_slots:
+			return false
+	return true

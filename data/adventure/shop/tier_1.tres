@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AdventureShopTier" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_shop_tier.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+tier_id = "tier_1"
+stock_slots = 10
+item_weights = Dictionary[String, int]({"amulet_bone_fang": 1, "amulet_clay_bead": 1, "amulet_copper_coin": 1, "amulet_knotted_cord": 1, "amulet_wooden_disc": 1, "armor_canvas_jacket": 1, "armor_leather_vest": 1, "belt_canvas_sash": 1, "belt_pouches": 1, "belt_ranger": 1, "belt_rope": 1, "belt_thin_leather": 1, "boots_bast_shoes": 1, "boots_canvas_shoes": 1, "boots_felt": 1, "boots_leather_ankle": 1, "dagger": 1, "gloves_canvas_mittens": 1, "gloves_cloth_wraps": 1, "gloves_fingerless_leather": 1, "hatchet": 1, "helmet_canvas_hood": 1, "helmet_felt_miner_cap": 1, "helmet_padded_coif": 1, "helmet_wicker_cap": 1, "leather_cap": 1, "potion_health_small": 3, "potion_strength_small": 3, "potion_vision_small": 3, "potion_vitality_small": 3, "ring_bone_carved": 1, "ring_braided_wire": 1, "ring_copper_band": 1, "ring_copper_wire": 1, "ring_wooden": 1, "shield": 1, "sword": 1, "wooden_shield": 1})
+category_weights = Dictionary[int, int]({1: 24, 2: 14, 3: 28, 4: 14, 5: 20})
+quantity_ranges = Dictionary[int, Vector2i]({1: Vector2i(1, 1), 2: Vector2i(1, 1), 3: Vector2i(1, 1), 4: Vector2i(1, 1), 5: Vector2i(2, 3)})
+quality_weights = Dictionary[String, int]({"standard": 100})
+rarity_weights = Dictionary[int, int]({0: 100})

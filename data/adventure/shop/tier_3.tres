@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AdventureShopTier" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_shop_tier.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+tier_id = "tier_3"
+stock_slots = 14
+item_weights = Dictionary[String, int]({"amulet_flint_shard": 1, "armor_quilted_gambeson": 1, "armor_ranger_jacket": 1, "battle_axe": 1, "belt_iron_guard": 1, "boots_chainmail": 1, "flail": 1, "gloves_chainmail_mittens": 1, "helmet_infantry_sallet": 1, "helmet_iron_halfhelm": 1, "helmet_miner": 1, "helmet_shadow_hunter": 1, "ring_blacksmith": 1, "ring_militia_signet": 1})
+category_weights = Dictionary[int, int]({1: 24, 2: 14, 3: 28, 4: 14, 5: 20})
+quantity_ranges = Dictionary[int, Vector2i]({1: Vector2i(1, 1), 2: Vector2i(1, 1), 3: Vector2i(1, 1), 4: Vector2i(1, 1), 5: Vector2i(2, 5)})
+quality_weights = Dictionary[String, int]({"standard": 70, "sturdy": 25, "masterwork": 5})
+rarity_weights = Dictionary[int, int]({0: 85, 1: 15})

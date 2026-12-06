@@ -68,6 +68,8 @@ func validation_error() -> String:
 		return "invalid_progression_profile"
 	if shop_profile == null:
 		return "missing_shop_profile"
+	if not shop_profile.is_valid(progression_profile):
+		return "invalid_shop_profile"
 	if save_profile == null or not save_profile.is_valid():
 		return "invalid_save_profile"
 	return ""

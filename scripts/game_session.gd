@@ -260,6 +260,12 @@ func adventure_back(expected_revision: int, target: String) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.back(self, expected_revision, target))
 
 
+func adventure_shop_assortment() -> Dictionary:
+	if expedition == null or adventure_profile == null or expedition.needs_difficulty():
+		return {}
+	return adventure_profile.shop_profile.assortment_for_raid(adventure_profile.progression_profile, expedition.next_raid_number)
+
+
 func adventure_publish_shop(expected_revision: int, stock: Array) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.publish_shop(self, expected_revision, stock))
 

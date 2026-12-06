@@ -39,7 +39,10 @@ var _raid_statistics: Dictionary = {}
 var _statistics_context: Dictionary = AdventureExpeditionStatistics.new_context()
 var history: Array[Dictionary]:
 	get:
-		return _history.duplicate(true)
+		var records := _history.duplicate(true)
+		for record in records:
+			record["result"] = "completed"
+		return records
 var completed_count: int:
 	get:
 		return _history.size()
@@ -341,7 +344,7 @@ func _credit(statistics: Dictionary) -> bool:
 			return false
 	if not _transition(CREDIT):
 		return false
-	_history.append({"raid_number": next_raid_number, "map_id": selected_map_id, "difficulty_id": selected_difficulty_id, "statistics": statistics.duplicate(true)})
+	_history.append({"raid_number": next_raid_number, "map_id": selected_map_id, "difficulty_id": selected_difficulty_id, "result": "completed", "statistics": statistics.duplicate(true)})
 	_raid_statistics.clear()
 	return true
 
@@ -414,6 +417,49 @@ func to_snapshot() -> Dictionary:
 	return result
 
 
+static func restore_history(raw: Variant) -> Variant:
+	if not raw is Array:
+		return null
+	var records: Array[Dictionary] = []
+	var seen := {}
+	for record in raw:
+		if not record is Dictionary or not ProgressSnapshotCodec._is_integer(record.get("raid_number")) or record.raid_number != records.size() + 1:
+			return null
+		if not record.get("map_id") is String or record.map_id.is_empty() or seen.has(record.map_id) or not record.get("difficulty_id") is String or record.difficulty_id.is_empty() or record.get("result", "completed") != "completed":
+			return null
+		if not record.get("statistics") is Dictionary or not _json_value(record.statistics) or (record.statistics.has("version") and not AdventureRaidStatistics.valid_summary(record.statistics)):
+			return null
+		seen[record.map_id] = true
+		records.append({"raid_number": int(record.raid_number), "map_id": record.map_id, "difficulty_id": record.difficulty_id,
+			"result": "completed", "statistics": record.statistics.duplicate(true)})
+	return records
+
+
+static func history_detail(record: Dictionary) -> Dictionary:
+	var summary: Dictionary = record.statistics
+	var entry := {"raid_number": record.raid_number, "map_id": record.map_id, "result": "completed",
+		"statistics_partial": not AdventureRaidStatistics.valid_summary(summary) or bool(summary.get("partial", true)) or bool(summary.get("extended_partial", true))}
+	for key in ["map_name", "architecture_id", "theme_id", "tier_id"]:
+		if summary.get(key) is String and not summary[key].is_empty():
+			entry[key] = summary[key]
+	if AdventureRaidStatistics._counter(summary.get("width")) and AdventureRaidStatistics._counter(summary.get("height")) and summary.width > 0 and summary.height > 0 and summary.width <= DungeonMap.MAX_SIZE and summary.height <= DungeonMap.MAX_SIZE:
+		entry["width"] = int(summary.width)
+		entry["height"] = int(summary.height)
+		entry["area"] = entry.width * entry.height
+	return entry
+
+
+static func history_details(records: Array) -> Array[Dictionary]:
+	var details: Array[Dictionary] = []
+	for record in records:
+		details.append(history_detail(record))
+	return details
+
+
+func completed_history() -> Array[Dictionary]:
+	return history_details(_history)
+
+
 static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = null) -> ExpeditionState:
 	if not raw is Dictionary or not PlaythroughIdentity.is_valid(raw.get("expedition_id"), "expedition_") or not valid_stage(raw.get("stage")):
 		return null
@@ -439,16 +485,13 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 	result._revision = int(raw.revision)
 	result.random.seed = int(raw.seed)
 	result.random.state = int(raw.random_state)
+	var restored_history: Variant = restore_history(raw.history)
+	if restored_history == null:
+		return null
+	result._history.assign(restored_history)
 	var seen_maps := {}
-	for record in raw.history:
-		if not record is Dictionary or not ProgressSnapshotCodec._is_integer(record.get("raid_number")) or record.raid_number != result._history.size() + 1:
-			return null
-		if not record.get("map_id") is String or record.map_id.is_empty() or seen_maps.has(record.map_id) or not record.get("difficulty_id") is String or record.difficulty_id.is_empty():
-			return null
-		if not record.get("statistics") is Dictionary or not _json_value(record.statistics) or (record.statistics.has("version") and not AdventureRaidStatistics.valid_summary(record.statistics)):
-			return null
+	for record in result._history:
 		seen_maps[record.map_id] = true
-		result._history.append({"raid_number": int(record.raid_number), "map_id": record.map_id, "difficulty_id": record.difficulty_id, "statistics": record.statistics.duplicate(true)})
 	if result.stage == CREDIT and raw.offers.is_empty():
 		if result._history.is_empty() or raw.selected_map != {"id": result._history.back().map_id} or raw.selected_difficulty_id != result._history.back().difficulty_id:
 			return null

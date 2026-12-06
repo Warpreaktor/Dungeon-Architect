@@ -57,6 +57,9 @@ static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: 
 		if effect == ItemDefinition.ConsumableEffect.HEAL:
 			stats["healing_amount"] = item.healing_amount
 			contributions["effect"] = item.healing_amount * rules.consumable_effect_weights[effect]
+		elif effect == ItemDefinition.ConsumableEffect.ENERGY:
+			stats["effect_value"] = item.effective_consumable_value()
+			contributions["effect"] = stats.effect_value * rules.consumable_effect_weights[effect]
 		elif effect != ItemDefinition.ConsumableEffect.NONE:
 			if not rules.consumable_effect_weights.has(effect):
 				return _invalid("unsupported_consumable_effect")

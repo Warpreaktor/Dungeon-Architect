@@ -26,7 +26,8 @@ consumable_effect_weights = Dictionary[int, float]({
 1: 1.0,
 2: 1.25,
 3: 0.1,
-4: 0.75
+4: 0.75,
+5: 1.0
 })
 rarity_premiums = Dictionary[int, float]({
 0: 0.0,

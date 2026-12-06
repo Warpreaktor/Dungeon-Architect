@@ -271,6 +271,13 @@ func apply_potion(item: ItemDefinition) -> Dictionary:
 				return {"used": false, "message": "Здоровье уже полное."}
 			var healed := restore_health(item.healing_amount)
 			return {"used": healed > 0, "message": "+%d HP" % healed}
+		ItemDefinition.ConsumableEffect.ENERGY:
+			if definition == null or energy >= definition.max_energy:
+				return {"used": false, "message": "Энергия уже полная."}
+			var previous := energy
+			energy += item.effective_consumable_value()
+			var restored := energy - previous
+			return {"used": restored > 0, "message": "+%d Энергии" % restored}
 		ItemDefinition.ConsumableEffect.ATTACK:
 			strength_bonus = maxi(strength_bonus, item.effective_consumable_value())
 			strength_phases = maxi(strength_phases, item.effect_duration_phases)

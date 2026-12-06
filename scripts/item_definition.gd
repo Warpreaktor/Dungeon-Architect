@@ -7,7 +7,7 @@ enum Category { QUEST, CONSUMABLE, CURRENCY, EQUIPMENT }
 enum TradeCategory { NONE, WEAPON, SHIELD, ARMOR, ACCESSORY, POTION }
 enum EquipmentSlot { NONE, WEAPON, SHIELD, HEAD, BODY, NECK, RING, BELT, GLOVES, BOOTS }
 enum WeaponKind { MELEE, RANGED }
-enum ConsumableEffect { NONE, HEAL, ATTACK, RESIST, VISION }
+enum ConsumableEffect { NONE, HEAL, ATTACK, RESIST, VISION, ENERGY }
 
 @export var item_id: String = ""
 @export var display_name: String = ""

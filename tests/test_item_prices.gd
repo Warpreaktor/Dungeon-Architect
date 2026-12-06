@@ -40,7 +40,7 @@ func _test_catalog() -> void:
 		assert(item.trade_category == category, id)
 		counts[category] = int(counts.get(category, 0)) + 1
 		priced += 1
-	for family in ["health", "strength", "vitality", "vision"]:
+	for family in ["health", "strength", "vitality", "vision", "energy"]:
 		var small := ItemCatalog.get_item("potion_%s_small" % family)
 		var medium := ItemCatalog.get_item("potion_%s_medium" % family)
 		var large := ItemCatalog.get_item("potion_%s_large" % family)

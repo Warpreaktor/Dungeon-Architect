@@ -63,6 +63,6 @@ func is_valid(progression: AdventureProgressionProfile) -> bool:
 		if step == null or not seen.has(step.assortment_tier_id):
 			return false
 		var assortment := assortment_for_raid(progression, step.first_raid)
-		if assortment.is_empty() or assortment.item_weights.size() < assortment.stock_slots:
+		if assortment.is_empty() or assortment.item_weights.size() < assortment.stock_slots or not AdventureShopGenerator.has_required_potions(assortment):
 			return false
 	return true

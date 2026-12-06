@@ -266,6 +266,15 @@ func adventure_shop_assortment() -> Dictionary:
 	return adventure_profile.shop_profile.assortment_for_raid(adventure_profile.progression_profile, expedition.next_raid_number)
 
 
+func adventure_generate_shop_stock() -> Dictionary:
+	if expedition == null or expedition.stage != ExpeditionState.PREPARATION:
+		return {}
+	var saved := expedition.shop_snapshot()
+	if saved.initialized:
+		return saved
+	return AdventureShopGenerator.generate(adventure_shop_assortment(), expedition.shop_seed())
+
+
 func adventure_publish_shop(expected_revision: int, stock: Array) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.publish_shop(self, expected_revision, stock))
 
@@ -3772,6 +3781,7 @@ static func is_combat_item(item: ItemDefinition) -> bool:
 		return false
 	return item.consumable_effect in [
 		ItemDefinition.ConsumableEffect.HEAL,
+		ItemDefinition.ConsumableEffect.ENERGY,
 		ItemDefinition.ConsumableEffect.ATTACK,
 		ItemDefinition.ConsumableEffect.RESIST
 	] or (item.consumable_effect == ItemDefinition.ConsumableEffect.NONE and item.healing_amount > 0)
@@ -3797,11 +3807,24 @@ func use_combat_item(item_id: String, battle: BattleState) -> Dictionary:
 	var definition: ItemDefinition = ItemCatalog.get_item(item_id)
 	if not is_combat_item(definition):
 		return {"used": false, "message": "Предмет нельзя использовать в бою."}
+	var participant := battle.get_hero()
+	var restores_energy := definition.consumable_effect == ItemDefinition.ConsumableEffect.ENERGY
+	var previous_energy := hero.energy
+	if restores_energy:
+		if not participant.energy_enabled or participant.current_energy() >= participant.max_energy:
+			return {"used": false, "message": "Энергия уже полная."}
+		hero.energy = participant.current_energy()
 	var outcome: Dictionary = use_item(item_id, hero)
-	if bool(outcome.get("used", false)):
-		battle.get_hero().sync_consumable_from_hero(hero)
-		battle.events.append({"type": "item_used", "actor_id": battle.hero_id,
-			"item_id": item_id, "message": outcome.get("message", "")})
+	if not outcome.get("used", false):
+		if restores_energy:
+			hero.energy = previous_energy
+		return outcome
+	if restores_energy:
+		participant.change_energy(hero.energy - participant.current_energy())
+	else:
+		participant.sync_consumable_from_hero(hero)
+	battle.events.append({"type": "item_used", "actor_id": battle.hero_id,
+		"item_id": item_id, "message": outcome.get("message", "")})
 	return outcome
 
 

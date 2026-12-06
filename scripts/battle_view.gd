@@ -1074,7 +1074,7 @@ func _on_combat_items_pressed() -> void:
 	if _item_picker.visible:
 		_hide_combat_item_picker()
 		return
-	_item_picker.refresh_items(_items_session)
+	_item_picker.refresh_items(_items_session, _combat.battle_state.get_hero())
 	_item_picker.show()
 	_position_combat_item_picker()
 	call_deferred("_position_combat_item_picker")
@@ -1124,7 +1124,7 @@ func show_combat_item_result(result: Dictionary, session: GameSession) -> void:
 		if _combat_items_button.disabled:
 			_hide_combat_item_picker()
 		else:
-			_item_picker.refresh_items(session)
+			_item_picker.refresh_items(session, _combat.battle_state.get_hero())
 			_position_combat_item_picker()
 
 

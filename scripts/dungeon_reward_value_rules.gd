@@ -16,7 +16,7 @@ func is_valid() -> bool:
 	for field in ItemMagicCatalog.MODIFIER_FIELDS + ["max_durability"]:
 		if not equipment_stat_weights.has(field):
 			return false
-	for effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.ATTACK, ItemDefinition.ConsumableEffect.RESIST, ItemDefinition.ConsumableEffect.VISION]:
+	for effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.ATTACK, ItemDefinition.ConsumableEffect.RESIST, ItemDefinition.ConsumableEffect.VISION, ItemDefinition.ConsumableEffect.ENERGY]:
 		if not consumable_effect_weights.has(effect):
 			return false
 	for rarity in [ItemInstance.Rarity.COMMON, ItemInstance.Rarity.MAGIC, ItemInstance.Rarity.RARE, ItemInstance.Rarity.UNIQUE]:

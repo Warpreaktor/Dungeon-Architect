@@ -47,7 +47,7 @@ func _ready() -> void:
 	_scroll.add_child(_item_list)
 
 
-func refresh_items(session: GameSession) -> void:
+func refresh_items(session: GameSession, participant: BattleParticipant = null) -> void:
 	for child in _item_list.get_children():
 		_item_list.remove_child(child)
 		child.queue_free()
@@ -69,6 +69,9 @@ func refresh_items(session: GameSession) -> void:
 		if item.consumable_effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.NONE] and session.hero.health >= session.hero.effective_max_health():
 			choice.disabled = true
 			choice.tooltip_text += "\nЗдоровье полное"
+		if item.consumable_effect == ItemDefinition.ConsumableEffect.ENERGY and (participant.current_energy() >= participant.max_energy if participant != null else session.hero.energy >= session.hero.definition.max_energy):
+			choice.disabled = true
+			choice.tooltip_text += "\nЭнергия полная"
 		choice.pressed.connect(_choose.bind(item_id))
 		var row := HBoxContainer.new()
 		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL

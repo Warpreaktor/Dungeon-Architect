@@ -107,6 +107,8 @@ var _pending_slot: int = 0
 var _pending_slot_token: String = ""
 var _adventure_stage: MarginContainer
 var _adventure_stage_title: Label
+var _adventure_stage_panel: PanelContainer
+var _adventure_offer_selection: AdventureOfferSelection
 var _adventure_stage_back: Button
 var _adventure_hire_back: Button
 var _adventure_stage_session: GameSession
@@ -140,6 +142,7 @@ func _ready() -> void:
 	_hero_selection.visibility_changed.connect(_update_selection_screen)
 	_build_slot_screens()
 	_setup_card_styles()
+	_adventure_stage_panel.add_theme_stylebox_override("panel", _panel_style)
 	_configure_library_widgets()
 	_update_selection_screen()
 	get_viewport().size_changed.connect(_resize_layout)
@@ -633,33 +636,49 @@ func _build_slot_screens() -> void:
 	_adventure_stage.hide()
 	add_child(_adventure_stage)
 	move_child(_adventure_stage, _curtain.get_index())
-	var center := CenterContainer.new()
-	_adventure_stage.add_child(center)
-	var panel := PanelContainer.new()
-	center.add_child(panel)
+	for side in ["left", "right", "top", "bottom"]:
+		_adventure_stage.add_theme_constant_override("margin_" + side, 12)
+	_adventure_stage_panel = PanelContainer.new()
+	_adventure_stage.add_child(_adventure_stage_panel)
+	var padding := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		padding.add_theme_constant_override("margin_" + side, 12)
+	_adventure_stage_panel.add_child(padding)
 	var content := VBoxContainer.new()
-	panel.add_child(content)
+	content.add_theme_constant_override("separation", 8)
+	padding.add_child(content)
 	_adventure_stage_title = Label.new()
 	_adventure_stage_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_adventure_stage_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_adventure_stage_title.add_theme_font_size_override("font_size", 18)
 	content.add_child(_adventure_stage_title)
+	_adventure_offer_selection = AdventureOfferSelection.new()
+	_adventure_offer_selection.name = "OfferSelection"
+	_adventure_offer_selection.hide()
+	content.add_child(_adventure_offer_selection)
 	_offer_retry = Button.new()
 	_offer_retry.text = "Повторить"
 	_offer_retry.custom_minimum_size.y = 48
 	_offer_retry.hide()
 	_offer_retry.pressed.connect(_start_offer_geometry)
 	content.add_child(_offer_retry)
+	var actions := HFlowContainer.new()
+	actions.add_theme_constant_override("h_separation", 8)
+	actions.add_theme_constant_override("v_separation", 8)
+	content.add_child(actions)
 	var back := Button.new()
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back.text = "Сохранить и выйти"
 	back.custom_minimum_size.y = 48
 	back.pressed.connect(_leave_adventure_stage)
-	content.add_child(back)
+	actions.add_child(back)
 	_adventure_stage_back = back
 	_adventure_hire_back = Button.new()
+	_adventure_hire_back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_adventure_hire_back.text = "К найму героев"
 	_adventure_hire_back.custom_minimum_size.y = 48
 	_adventure_hire_back.pressed.connect(_return_to_hiring)
-	content.add_child(_adventure_hire_back)
+	actions.add_child(_adventure_hire_back)
 
 
 func _new_game() -> void:
@@ -769,6 +788,21 @@ func _show_adventure_stage() -> void:
 	_mode_actions.hide()
 	_library.hide()
 	_slots.hide()
+	var choosing := session.expedition.stage == ExpeditionState.SELECTION
+	_adventure_offer_selection.visible = choosing
+	_adventure_stage_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if choosing else Control.SIZE_SHRINK_CENTER
+	_adventure_stage_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if choosing else Control.SIZE_SHRINK_CENTER
+	if choosing:
+		var focus_style := _entry_focus_style.duplicate() as StyleBoxFlat
+		focus_style.draw_center = false
+		focus_style.shadow_size = 0
+		focus_style.border_color = Color(0.48, 0.73, 0.85)
+		_adventure_offer_selection.configure(session.expedition.offer_passports(), session.expedition.selected_difficulty_id,
+			session.adventure_profile.difficulty_settings, session.expedition.selected_map_id,
+			{"normal": _entry_style, "hover": _entry_hover_style, "pressed": _entry_selected_style,
+				"hover_pressed": _entry_selected_style, "focus": focus_style})
+	else:
+		_adventure_offer_selection.clear()
 	if session.expedition.stage == ExpeditionState.HIRE:
 		_adventure_stage.hide()
 		_hero_selection.configure_adventure(session)
@@ -780,7 +814,10 @@ func _show_adventure_stage() -> void:
 		_adventure_stage.show()
 		_adventure_hire_back.visible = session.expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION, ExpeditionState.PREPARATION, ExpeditionState.CREDIT]
 		_refresh_adventure_stage_title()
-		_adventure_stage_back.grab_focus()
+		if choosing:
+			_adventure_offer_selection.focus_selection()
+		else:
+			_adventure_stage_back.grab_focus()
 	if session.expedition.stage == ExpeditionState.OFFERS:
 		_start_offer_geometry()
 	else:

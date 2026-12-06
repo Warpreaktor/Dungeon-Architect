@@ -102,3 +102,8 @@ test_adventure_decoration_persistence.gd
 test_adventure_difficulty_profile.gd
 
 test_adventure_progression.gd
+
+test_adventure_profile_matrix_quiet_descent.gd
+test_adventure_profile_matrix_unfriendly_depths.gd
+test_adventure_profile_matrix_cursed_catacombs.gd
+test_adventure_profile_matrix_inferno.gd

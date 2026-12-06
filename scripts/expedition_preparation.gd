@@ -193,7 +193,7 @@ static func compute(request_data: Dictionary, cancellation: GenerationCancellati
 	if destination == null:
 		return {}
 	if input.has("difficulty_configuration"):
-		destination.metadata.merge(input.difficulty_configuration, true)
+		destination.metadata.merge(input.difficulty_configuration.duplicate(true), true)
 	var progression: Dictionary = input.get("progression", {})
 	if not progression.is_empty():
 		destination.metadata["loot_depth"] = int(progression.reward_depth)
@@ -204,7 +204,7 @@ static func compute(request_data: Dictionary, cancellation: GenerationCancellati
 		forecast.use_combat_buffs = progression.use_combat_buffs
 		forecast.auto_equip = progression.auto_equip
 		context._generation_forecast_profile = forecast
-	var content := context._prepare_floor_content(destination, destination.find_entity_position("player_spawn"), cancellation, int(progression.get("reward_depth", 0)), false, null, {}, str(progression.get("boss_id", "")))
+	var content := context._prepare_floor_content(destination, destination.find_entity_position("player_spawn"), cancellation, 0, false, null, {}, str(progression.get("boss_id", "")))
 	if content.is_empty() or GenerationCancellation.requested(cancellation):
 		return {}
 	var verified := decode_job_content(input, _encode_layers(content), map_ref, true)

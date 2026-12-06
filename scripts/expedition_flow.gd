@@ -154,18 +154,23 @@ static func _shop_disjoint(session: GameSession, shop: Dictionary) -> bool:
 	return true
 
 
-static func publish_generation(session: GameSession, expected_revision: int, result: Dictionary) -> bool:
+static func publish_generation(session: GameSession, expected_revision: int, result: Dictionary, verification: ExpeditionGenerationWorker.VerifiedResult = null) -> bool:
 	if not _command(session, expected_revision, ExpeditionState.PREPARATION):
 		return false
 	var state := session.expedition
 	var job := state._generation
 	if not ExpeditionPreparation.matches_result(job, result, state.expedition_id, state.selected_map_id, state.selected_difficulty_id, state.next_raid_number):
 		return false
-	var content := ExpeditionPreparation.decode_job_content(job, result.content, state.selected_map())
-	if content.is_empty():
-		return false
+	var encoded: Dictionary
+	if verification != null and verification.matches(result):
+		encoded = result.content.duplicate(true)
+	else:
+		var content := ExpeditionPreparation.decode_job_content(job, result.content, state.selected_map())
+		if content.is_empty():
+			return false
+		encoded = ExpeditionPreparation.encode_content(content)
 	job["status"] = ExpeditionPreparation.READY
-	job["result"] = ExpeditionPreparation.encode_content(content)
+	job["result"] = encoded
 	return true
 
 

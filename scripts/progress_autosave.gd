@@ -12,6 +12,7 @@ var _last_saved: Dictionary = {}
 var _last_saved_hash := ""
 var _writer_path := ""
 var _blocked := false
+var _adventure_resources_prepared := false
 
 
 func _init(save_store: ProgressSaveStore, maps_by_id: Dictionary, asynchronous: bool = false) -> void:
@@ -100,6 +101,9 @@ func _start_work(session: GameSession, snapshot: Dictionary) -> bool:
 	_in_flight = snapshot
 	var prepared := snapshot.duplicate(true)
 	store.prepare_metadata(prepared, session, session.save_slot_id())
+	if session.expedition != null and not _adventure_resources_prepared:
+		ExpeditionPreparation.prepare_worker()
+		_adventure_resources_prepared = true
 	_worker = Thread.new()
 	if _worker.start(ProgressAutosave._serialize.bind(prepared, path, owner)) != OK:
 		_worker = null
@@ -114,8 +118,15 @@ func _start_work(session: GameSession, snapshot: Dictionary) -> bool:
 
 static func _serialize(snapshot: Dictionary, path: String, owner: int) -> Dictionary:
 	var serialized := ProgressSaveStore.serialize_checked(snapshot)
-	return {"snapshot": snapshot, "json": serialized, "path": path, "owner": owner,
-		"error": ProgressSaveStore.write_temporary(path, serialized)}
+	var result := {"snapshot": snapshot, "json": serialized, "path": path, "owner": owner}
+	if snapshot.get("playthrough_category") == PlaythroughCategory.ADVENTURE:
+		var verification := ProgressSaveStore.AdventureSaveVerification.verify(snapshot, serialized, int(snapshot.save_slot_id))
+		if verification == null:
+			result["error"] = "Не удалось проверить данные прохождения."
+			return result
+		result["verification"] = verification
+	result["error"] = ProgressSaveStore.write_temporary(path, serialized)
+	return result
 
 
 func _finish_work(session: GameSession) -> bool:

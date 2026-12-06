@@ -17,6 +17,7 @@ var directory: String
 var campaign_library: CampaignLibrary
 var last_error: String = ""
 var profile: PlaythroughSaveProfile
+var _verified_adventure_files: Dictionary = {}
 
 static var _active_writers: Dictionary = {}
 
@@ -78,7 +79,9 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 		last_error = campaign_library.last_error
 		return false
 	var snapshot: Dictionary = session.progress_snapshot() if prepared.is_empty() else prepared.snapshot
-	if snapshot.is_empty() or GameSession.from_progress_snapshot(snapshot, maps_by_id, campaigns) == null:
+	var verification: AdventureSaveVerification = prepared.get("verification") as AdventureSaveVerification
+	var verified := category == PlaythroughCategory.ADVENTURE and verification != null and verification.matches(snapshot, prepared.get("json", ""), slot_id)
+	if snapshot.is_empty() or (not verified and GameSession.from_progress_snapshot(snapshot, maps_by_id, campaigns) == null):
 		last_error = "Текущее прохождение нельзя сохранить."
 		return false
 	var serialized: String = prepared.get("json", "")
@@ -89,14 +92,14 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 		last_error = "Недопустимый снимок прохождения."
 		return false
 	var stored := _read_checked(serialized)
-	if not PlaythroughIdentity.is_valid(stored.get("storage_id"), STORAGE_ID_PREFIX) or stored.get("storage_id") != snapshot.get("storage_id") or stored.get("save_order") != snapshot.get("save_order") or _decode_session(serialized, maps_by_id, category, slot_id) == null:
+	if not PlaythroughIdentity.is_valid(stored.get("storage_id"), STORAGE_ID_PREFIX) or stored.get("storage_id") != snapshot.get("storage_id") or stored.get("save_order") != snapshot.get("save_order") or (not verified and _decode_session(serialized, maps_by_id, category, slot_id) == null):
 		last_error = "Не удалось проверить данные прохождения."
 		return false
 
 	var save_exists: bool = FileAccess.file_exists(save_path)
 	var backup_exists: bool = FileAccess.file_exists(backup_path)
-	var save_valid: bool = save_exists and _read_session(save_path, maps_by_id, category, slot_id) != null
-	var backup_valid: bool = backup_exists and _read_session(backup_path, maps_by_id, category, slot_id) != null
+	var save_valid: bool = save_exists and _validated_save_file(save_path, maps_by_id, category, slot_id)
+	var backup_valid: bool = backup_exists and _validated_save_file(backup_path, maps_by_id, category, slot_id)
 	if bound_slot > 0:
 		var existing_path := save_path if save_valid else backup_path if backup_valid else ""
 		if not existing_path.is_empty():
@@ -126,7 +129,7 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 		last_error = write_temporary(temp_path, serialized)
 		if not last_error.is_empty():
 			return false
-	if _read_text(temp_path) != serialized or _read_session(temp_path, maps_by_id, category, slot_id) == null:
+	if _read_text(temp_path) != serialized:
 		last_error = "Проверка записанного файла не пройдена."
 		return false
 
@@ -141,6 +144,7 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 			last_error = "Не удалось заменить сохранение: %s" % error_string(replace_error)
 			return false
 		_bind_saved(session, slot_id, stored, save_path)
+		_remember_adventure_file(category, slot_id, save_path, serialized.sha256_text())
 		return true
 
 	if save_valid:
@@ -153,6 +157,48 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 		last_error = "Не удалось завершить сохранение: %s" % error_string(promote_error)
 		return false
 	_bind_saved(session, slot_id, stored, save_path)
+	if save_valid and category == PlaythroughCategory.ADVENTURE:
+		_remember_adventure_file(category, slot_id, backup_path, str(_verified_adventure_files.get(save_path, {}).get("hash", "")))
+	_remember_adventure_file(category, slot_id, save_path, serialized.sha256_text())
+	return true
+
+
+class AdventureSaveVerification extends RefCounted:
+	var _hash := ""
+	var _slot := 0
+
+	static func verify(snapshot: Dictionary, serialized: String, slot_id: int) -> AdventureSaveVerification:
+		if snapshot.get("playthrough_category") != PlaythroughCategory.ADVENTURE or GameSession.from_progress_snapshot(snapshot, {}) == null:
+			return null
+		var stored := ProgressSaveStore._read_checked(serialized)
+		if not ProgressSaveStore._snapshot_matches_slot(stored, PlaythroughCategory.ADVENTURE, slot_id) or GameSession.from_progress_snapshot(stored, {}) == null:
+			return null
+		var result := AdventureSaveVerification.new()
+		result._hash = serialized.sha256_text()
+		result._slot = slot_id
+		return result
+
+	func matches(snapshot: Dictionary, serialized: String, slot_id: int) -> bool:
+		return _slot == slot_id and not _hash.is_empty() and _hash == serialized.sha256_text() and ProgressSaveStore.serialize_checked(snapshot) == serialized
+
+
+func _remember_adventure_file(category: String, slot_id: int, path: String, hash_value: String) -> void:
+	if category == PlaythroughCategory.ADVENTURE and not hash_value.is_empty():
+		_verified_adventure_files[path] = {"slot": slot_id, "hash": hash_value}
+
+
+func _validated_save_file(path: String, maps_by_id: Dictionary, category: String, slot_id: int) -> bool:
+	if category != PlaythroughCategory.ADVENTURE:
+		return _read_session(path, maps_by_id, category, slot_id) != null
+	var content := _read_text(path)
+	var hash_value := content.sha256_text()
+	var cached: Dictionary = _verified_adventure_files.get(path, {})
+	if cached.get("slot") == slot_id and cached.get("hash") == hash_value:
+		return true
+	_verified_adventure_files.erase(path)
+	if _decode_session(content, maps_by_id, category, slot_id) == null:
+		return false
+	_remember_adventure_file(category, slot_id, path, hash_value)
 	return true
 
 
@@ -780,11 +826,11 @@ func _decode_session(content: String, maps_by_id: Dictionary, category: String, 
 	return _restore_snapshot(_read_checked(content), maps_by_id, category, slot_id)
 
 
-func _valid_save_order(value: Variant) -> bool:
+static func _valid_save_order(value: Variant) -> bool:
 	return ProgressSnapshotCodec._is_integer(value) and int(value) > 0 and int(value) < MAX_SAVE_ORDER
 
 
-func _snapshot_matches_slot(snapshot: Dictionary, category: String, slot_id: int) -> bool:
+static func _snapshot_matches_slot(snapshot: Dictionary, category: String, slot_id: int) -> bool:
 	if snapshot.is_empty() or snapshot.get("playthrough_category", PlaythroughCategory.CAMPAIGN) != category or (snapshot.has("storage_id") != snapshot.has("storage_digest")) or (snapshot.has("storage_id") and not PlaythroughIdentity.is_valid(snapshot.storage_id, STORAGE_ID_PREFIX)):
 		return false
 	if not snapshot.has("save_slot_id") and not snapshot.has("save_order"):

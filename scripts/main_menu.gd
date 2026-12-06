@@ -1166,7 +1166,7 @@ func _poll_adventure_generation() -> void:
 	if completion.cancelled or completion.scope != scope:
 		_start_adventure_generation()
 		return
-	if not session.adventure_publish_generation(scope.revision, completion.result):
+	if not session.adventure_publish_generation(scope.revision, completion.result, completion.verification):
 		_fail_adventure_launch("Не удалось подготовить лабиринт.")
 
 

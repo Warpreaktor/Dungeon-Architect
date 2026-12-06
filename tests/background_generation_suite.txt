@@ -22,3 +22,7 @@ test_adventure_raid_results.gd
 
 test_adventure_history_compaction.gd
 test_adventure_expedition_statistics.gd
+
+test_adventure_multiple_cycles.gd
+
+test_adventure_stress.gd

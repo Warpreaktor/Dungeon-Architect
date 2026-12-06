@@ -31,7 +31,7 @@ func start(request: Dictionary, revision: int, owner_id: int = 0) -> Error:
 	_cancellation = GenerationCancellation.new()
 	_scope = scope_for(request.job, revision, owner_id)
 	_thread = Thread.new()
-	var error := _thread.start(ExpeditionPreparation.compute.bind(request.duplicate(true), _cancellation), Thread.PRIORITY_LOW)
+	var error := _thread.start(_compute_verified.bind(request.duplicate(true), _cancellation), Thread.PRIORITY_LOW)
 	if error != OK:
 		_clear()
 	return error
@@ -42,9 +42,28 @@ func poll() -> Dictionary:
 		return {}
 	var result: Variant = _thread.wait_to_finish()
 	var cancelled := _cancellation.is_cancelled()
-	var completion := {"scope": _scope.duplicate(), "cancelled": cancelled, "result": result if not cancelled and result is Dictionary else {}}
+	var completion := {"scope": _scope.duplicate(), "cancelled": cancelled, "result": {}, "verification": null}
+	if not cancelled and result is Dictionary:
+		completion.result = result.get("result", {})
+		completion.verification = result.get("verification")
 	_clear()
 	return completion
+
+
+class VerifiedResult extends RefCounted:
+	var _hash := ""
+
+	func matches(result: Dictionary) -> bool:
+		return not _hash.is_empty() and _hash == ExpeditionPreparation._signature(result)
+
+
+static func _compute_verified(request: Dictionary, cancellation: GenerationCancellation) -> Dictionary:
+	var result := ExpeditionPreparation.compute(request, cancellation)
+	if result.is_empty() or cancellation.is_cancelled():
+		return {}
+	var verification := VerifiedResult.new()
+	verification._hash = ExpeditionPreparation._signature(result)
+	return {"result": result, "verification": verification}
 
 
 func cancel() -> void:

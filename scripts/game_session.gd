@@ -286,8 +286,8 @@ func adventure_ensure_shop(expected_revision: int) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.ensure_shop(self, expected_revision))
 
 
-func adventure_publish_generation(expected_revision: int, result: Dictionary) -> bool:
-	return _checkpoint_transition(ExpeditionFlow.publish_generation(self, expected_revision, result))
+func adventure_publish_generation(expected_revision: int, result: Dictionary, verification: ExpeditionGenerationWorker.VerifiedResult = null) -> bool:
+	return _checkpoint_transition(ExpeditionFlow.publish_generation(self, expected_revision, result, verification))
 
 
 func adventure_begin_exploration(expected_revision: int, cancellation: GenerationCancellation = null) -> bool:

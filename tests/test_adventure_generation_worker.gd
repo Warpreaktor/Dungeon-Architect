@@ -140,9 +140,17 @@ func _test_quick_start(menu: MainMenu) -> void:
 	seed(12345)
 	var worker := ExpeditionGenerationWorker.new()
 	assert(worker.start(request, session.expedition.revision) == OK)
-	var result: Dictionary = worker._thread.wait_to_finish()
-	worker._clear()
-	assert(not result.is_empty())
+	var completion := worker.poll()
+	var completion_deadline := Time.get_ticks_msec() + 30000
+	while completion.is_empty() and Time.get_ticks_msec() < completion_deadline:
+		await process_frame
+		completion = worker.poll()
+	assert(not completion.is_empty() and not completion.result.is_empty() and completion.verification != null)
+	assert(completion.verification.matches(completion.result))
+	var tampered: Dictionary = completion.result.duplicate(true)
+	tampered.content.map.name = "Подмена"
+	assert(not completion.verification.matches(tampered))
+	assert(not session.adventure_publish_generation(session.expedition.revision, tampered, completion.verification))
 	assert(randi() == expected_random, "Worker changed the global RNG")
 	menu._resume_session(session)
 	assert(menu._content_worker.is_running())

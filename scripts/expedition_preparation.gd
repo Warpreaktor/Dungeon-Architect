@@ -6,7 +6,7 @@ const READY := "ready"
 
 
 static func create(session: GameSession, map_ref: DungeonMap, difficulty_id: String) -> Dictionary:
-	return {
+	var job := {
 		"id": PlaythroughIdentity.create("generation_"), "status": PENDING,
 		"map_id": map_ref.map_id, "difficulty_id": difficulty_id,
 		"raid_number": session.expedition.next_raid_number,

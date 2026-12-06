@@ -88,11 +88,19 @@ static func publish_offers(session: GameSession, expected_revision: int, maps: A
 static func confirm_selection(session: GameSession, expected_revision: int, map_id: String, difficulty_id: String) -> bool:
 	if not _command(session, expected_revision, ExpeditionState.SELECTION):
 		return false
-	if not session.expedition._set_selection(session.expedition.offered_map(map_id), difficulty_id):
+	var state := session.expedition
+	var offered := state.offered_map(map_id)
+	if offered == null or difficulty_id.strip_edges().is_empty():
 		return false
-	if session.expedition._generation.is_empty():
-		session.expedition._generation = ExpeditionPreparation.create(session, session.expedition.selected_map(), difficulty_id)
-	return session.expedition._transition(ExpeditionState.PREPARATION)
+	var job := state._generation
+	if job.is_empty() or state.selected_map_id != map_id or state.selected_difficulty_id != difficulty_id:
+		job = ExpeditionPreparation.create(session, offered, difficulty_id)
+		if job.is_empty():
+			return false
+	if not state._set_selection(offered, difficulty_id):
+		return false
+	state._generation = job
+	return state._transition(ExpeditionState.PREPARATION)
 
 
 static func back(session: GameSession, expected_revision: int, target: String) -> bool:

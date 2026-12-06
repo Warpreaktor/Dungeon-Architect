@@ -48,7 +48,11 @@ func _test_custom_profile(profile: AdventureProfile, hero_ids: Array[String]) ->
 	custom.size_profile.minimum_size = Vector2i(10, 12)
 	custom.size_profile.maximum_size = Vector2i(40, 50)
 	custom.difficulty_settings = AdventureDifficultySettings.new()
-	custom.difficulty_settings.level_count = 6
+	custom.difficulty_settings.profiles.assign(profile.difficulty_settings.profiles)
+	for index in range(2):
+		var extra := profile.difficulty_settings.profiles[0].duplicate(true) as AdventureDifficultyProfile
+		extra.difficulty_id = "custom_%d" % index
+		custom.difficulty_settings.profiles.append(extra)
 	custom.save_profile = PlaythroughSaveProfile.new()
 	custom.save_profile.campaign_slots = 3
 	custom.save_profile.adventure_slots = 7
@@ -87,9 +91,10 @@ func _test_custom_profile(profile: AdventureProfile, hero_ids: Array[String]) ->
 	custom.size_profile.maximum_size = Vector2i(DungeonMap.MAX_SIZE + 1, 50)
 	assert(custom.validation_error() == "invalid_size_profile")
 	custom.size_profile.maximum_size = Vector2i(40, 50)
-	custom.difficulty_settings.level_count = 0
+	var custom_difficulties := custom.difficulty_settings.profiles.duplicate()
+	custom.difficulty_settings.profiles.clear()
 	assert(custom.validation_error() == "invalid_difficulty_settings")
-	custom.difficulty_settings.level_count = 6
+	custom.difficulty_settings.profiles.assign(custom_difficulties)
 	custom.shop_profile = null
 	assert(custom.validation_error() == "missing_shop_profile")
 	custom.shop_profile = profile.shop_profile

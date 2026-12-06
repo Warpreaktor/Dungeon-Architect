@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AdventureDifficultyProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_difficulty_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+difficulty_id = "cursed_catacombs"
+display_name = "Проклятые катакомбы"
+population_profile_id = "infested"
+treasure_profile_id = "treasury"
+trap_profile_id = "toothed_dungeon"

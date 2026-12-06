@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AdventureDifficultyProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_difficulty_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+difficulty_id = "inferno"
+display_name = "Преисподняя"
+population_profile_id = "inferno"
+treasure_profile_id = "dragon_hoard"
+trap_profile_id = "sapper_nightmare"

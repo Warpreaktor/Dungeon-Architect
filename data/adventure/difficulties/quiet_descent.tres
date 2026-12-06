@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AdventureDifficultyProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_difficulty_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+difficulty_id = "quiet_descent"
+display_name = "Тихий спуск"
+population_profile_id = "rustles"
+treasure_profile_id = "crumbs"
+trap_profile_id = "creaking_floorboards"

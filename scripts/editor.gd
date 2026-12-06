@@ -2,6 +2,7 @@ extends Control
 
 signal menu_requested
 signal adventure_left(session: GameSession)
+signal adventure_raid_finished(session: GameSession)
 signal trap_draft_confirmed(source_state: Dictionary, parameters: DungeonTrapParameters, draft: Dictionary, replace_editor: bool)
 signal reward_draft_confirmed(source_state: Dictionary, parameters: DungeonTreasureParameters, draft: Dictionary, replace_editor: bool)
 
@@ -3895,7 +3896,7 @@ func _center_game_camera_after_layout() -> void:
 		_canvas.center_on_cell(game_session.player_pos)
 
 
-func _stop_play_mode(return_to_menu: bool = true) -> void:
+func _stop_play_mode(return_to_menu: bool = true, advance_raid: bool = false) -> void:
 	if standalone_game and return_to_menu and not save_before_exit():
 		return
 	var adventure_session: GameSession = game_session if _is_adventure_game() else null
@@ -3917,6 +3918,8 @@ func _stop_play_mode(return_to_menu: bool = true) -> void:
 	_mini_map.visible = false
 	_pending_game_messages.clear()
 	_active_game_message.clear()
+	if game_session != null and game_session.autosave_failed.is_connected(_on_autosave_failed):
+		game_session.autosave_failed.disconnect(_on_autosave_failed)
 	game_session = null
 	is_play_mode = false
 	_canvas.set_game_session(null)
@@ -3929,7 +3932,10 @@ func _stop_play_mode(return_to_menu: bool = true) -> void:
 	_schedule_reachability_refresh()
 	if adventure_session != null:
 		adventure_session.defer_cell_arrival = false
-		adventure_left.emit(adventure_session)
+		if advance_raid:
+			adventure_raid_finished.emit(adventure_session)
+		else:
+			adventure_left.emit(adventure_session)
 	elif standalone_game and return_to_menu:
 		menu_requested.emit()
 	else:
@@ -4495,9 +4501,11 @@ func _enter_next_floor() -> void:
 
 
 func _finish_adventure_raid() -> void:
-	if not _is_adventure_game() or not game_session.adventure_credit_exit(game_session.expedition.revision):
+	if not _is_adventure_game():
 		return
-	_stop_play_mode()
+	if game_session.expedition.stage != ExpeditionState.CREDIT and not game_session.adventure_credit_exit(game_session.expedition.revision):
+		return
+	_stop_play_mode(true, true)
 
 
 func _restart_test_after_victory() -> void:

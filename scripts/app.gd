@@ -26,7 +26,7 @@ func _show_screen(screen: Control) -> void:
 	add_child(screen)
 
 
-func _open_menu() -> void:
+func _open_menu(credited_session: GameSession = null) -> void:
 	var audio: GameAudioManager = GameAudioManager.instance(get_tree())
 	if audio != null:
 		audio.stop_ambience()
@@ -36,6 +36,8 @@ func _open_menu() -> void:
 	screen.game_requested.connect(_open_game)
 	screen.continue_game_requested.connect(_open_resumed_game)
 	_show_screen(screen)
+	if credited_session != null:
+		screen.resume_credited_adventure(credited_session)
 
 
 func _open_editor() -> void:
@@ -65,6 +67,7 @@ func _open_resumed_game(session: GameSession) -> void:
 	game.connect("menu_requested", _open_menu)
 	if session.playthrough_category() == PlaythroughCategory.ADVENTURE:
 		game.connect("adventure_left", _return_from_adventure)
+		game.connect("adventure_raid_finished", _open_menu)
 	_show_screen(game)
 
 

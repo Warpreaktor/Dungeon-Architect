@@ -723,18 +723,67 @@ func _slot_chosen(slot_id: int, token: String) -> void:
 		await _fade_page(_open_library.bind(LIBRARY_CAMPAIGNS))
 
 
+func resume_credited_adventure(session: GameSession) -> void:
+	if session == null or session.playthrough_category() != PlaythroughCategory.ADVENTURE or session.expedition == null or session.expedition.stage != ExpeditionState.CREDIT:
+		return
+	_selected_category = PlaythroughCategory.ADVENTURE
+	if session._autosave != null:
+		_save_store = session._autosave.store
+	_resume_session(session)
+
+
 func _resume_session(session: GameSession) -> void:
-	session.enable_autosave(_save_store, _maps_by_id if session.playthrough_category() == PlaythroughCategory.CAMPAIGN else {}, true)
+	if session._autosave == null:
+		session.enable_autosave(_save_store, _maps_by_id if session.playthrough_category() == PlaythroughCategory.CAMPAIGN else {}, true)
 	if session.playthrough_category() == PlaythroughCategory.ADVENTURE and not session.can_open_game_screen():
 		_adventure_stage_session = session
 		if not session.autosave_failed.is_connected(_on_stage_save_failed):
 			session.autosave_failed.connect(_on_stage_save_failed)
-		_mode_actions.hide()
-		_slots.hide()
+		_show_adventure_stage()
+	else:
+		continue_game_requested.emit(session)
+
+
+func _show_adventure_stage() -> void:
+	var session := _adventure_stage_session
+	if session == null:
+		return
+	if session.expedition.stage == ExpeditionState.CREDIT and session.flush_autosave():
+		session.adventure_next_raid(session.expedition.revision)
+		session.flush_autosave()
+	_home.hide()
+	_play_actions.hide()
+	_mode_actions.hide()
+	_library.hide()
+	_slots.hide()
+	if session.expedition.stage == ExpeditionState.HIRE:
+		_adventure_stage.hide()
+		_hero_selection.configure_adventure(session)
+		_hero_selection.show()
+		_hero_selection.focus_first()
+	else:
+		_hero_selection.hide()
+		_hero_selection.clear_adventure()
 		_adventure_stage.show()
+		_adventure_hire_back.visible = session.expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION, ExpeditionState.PREPARATION, ExpeditionState.CREDIT]
 		_refresh_adventure_stage_title()
-		_update_selection_screen()
 		_adventure_stage_back.grab_focus()
+	_update_selection_screen()
+	if session._autosave != null and not session._autosave.last_error.is_empty():
+		_on_stage_save_failed(session._autosave.last_error)
+
+
+func _return_to_hiring() -> void:
+	var session := _adventure_stage_session
+	if session == null:
+		return
+	if session.expedition.stage == ExpeditionState.CREDIT or session.adventure_back(session.expedition.revision, ExpeditionState.HIRE):
+		_show_adventure_stage()
+
+
+func _on_hero_selection_back() -> void:
+	if _adventure_stage_session != null:
+		_leave_adventure_stage()
 	else:
 		_return_to_library()
 

@@ -1,4 +1,7 @@
 test_adventure_hire_catalog.gd
+test_adventure_hire_screen.gd
+test_adventure_hiring.gd
+test_adventure_rehiring.gd
 test_adventure_profile.gd
 test_dungeon_population_session.gd
 test_dungeon_reward_session.gd

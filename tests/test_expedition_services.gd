@@ -197,7 +197,7 @@ func _test_shared_screen() -> void:
 	await process_frame
 	var resume := scene.instantiate()
 	assert(resume.configure_for_resume(session))
-	resume.adventure_left.connect(func(value: GameSession) -> void: returned.append(value))
+	resume.adventure_raid_finished.connect(func(value: GameSession) -> void: returned.append(value))
 	root.add_child(resume)
 	await process_frame
 	await process_frame

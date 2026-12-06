@@ -51,6 +51,7 @@ var _shop_hero_context: HeroState
 var _last_shop_tap: Dictionary = {}
 var _last_shop_tap_time := 0
 var _shop_state_signature: Array = []
+var _shop_sale_quotes: Dictionary = {}
 var _selected_member: HeroState
 var _entries: Array[String] = []
 var _bag_slots: Array[InventoryGridSlot] = []
@@ -215,6 +216,9 @@ func _select_member(member: HeroState) -> void:
 	_mannequin.show_hero(_session)
 	_selected_index = _first_occupied_slot()
 	_update_selection()
+	if _shop_mode:
+		_refresh_sale_quotes()
+		_shop_state_signature = _shop_signature()
 
 
 func _apply_hero_selector_button_theme(button: Button, selected: bool) -> void:
@@ -288,6 +292,7 @@ func _refresh_contents() -> void:
 	_update_selection()
 	if _shop_mode:
 		_shop_shelf.refresh()
+		_refresh_sale_quotes()
 		_shop_state_signature = _shop_signature()
 		_shop_start.disabled = _session.is_party_defeated()
 		_rebuild_hero_selector()
@@ -933,7 +938,7 @@ func _build_shop_controls() -> void:
 	_columns.add_child(_shop_shelf)
 	_shop_shelf.hide()
 	_shop_shelf.offer_inspected.connect(_inspect_offer)
-	_shop_shelf.purchase_requested.connect(_buy_offer)
+	_shop_shelf.purchase_requested.connect(func(section: String, id: String, quote: Dictionary) -> void: _buy_offer(section, id, -1, quote))
 	_shop_shelf.sale_requested.connect(_sell_item)
 	_shop_shelf.filter_changed.connect(_hide_item_tooltip)
 	_shop_error = Label.new()
@@ -1044,7 +1049,21 @@ func _layout_shop_body(available: Vector2) -> void:
 	_queue_tooltip_layout()
 
 func _shop_signature() -> Array:
-	return [_session.gold, _session.expedition.shop_snapshot(), _session.inventory_slot_ids(), _session._bag_quantities.duplicate()]
+	var member := _session._inventory_equipment_member()
+	var instances: Array[Dictionary] = []
+	for instance: ItemInstance in _session._item_instances.values():
+		instances.append(instance.to_dict())
+	return [_session.gold, _session.expedition.revision, _session.expedition.shop_snapshot(), _session.inventory_slot_ids(), _session._bag_quantities.duplicate(), _session._bag_instance_ids.duplicate(), member.instance_id, member.equipped_instance_ids.duplicate(), instances]
+
+
+func _refresh_sale_quotes() -> void:
+	_shop_sale_quotes.clear()
+	for index in range(_entries.size()):
+		if not _entries[index].is_empty():
+			_shop_sale_quotes["bag:%d" % index] = ShopTradeService.sell_quote(_session, "bag", index)
+	for slot in EquipmentSlotRules.SLOT_IDS:
+		if not _session.equipment_item_id(slot).is_empty():
+			_shop_sale_quotes["equipment:" + slot] = ShopTradeService.sell_quote(_session, "equipment", slot)
 
 
 func _process(_delta: float) -> void:
@@ -1127,11 +1146,19 @@ func _inspect_offer(section: String, offer_id: String) -> void:
 	_show_item_tooltip()
 
 
-func _buy_offer(section: String, offer_id: String, target_index: int = -1) -> void:
+func _buy_offer(section: String, offer_id: String, target_index: int = -1, displayed_quote: Dictionary = {}) -> void:
 	if not _shop_mode or _session == null:
 		return
-	var quote := ShopTradeService.buy_quote(_session, section, offer_id)
+	var quote := displayed_quote
+	if quote.is_empty():
+		var tile := _shop_shelf._tiles.get(offer_id) as ShopOfferTile
+		if tile == null or tile.section != section:
+			return
+		quote = tile.quote
 	if not quote.get("available", false):
+		return
+	if quote != ShopTradeService.buy_quote(_session, section, offer_id):
+		_refresh_contents()
 		return
 	if ShopTradeService.buy(_session, quote, target_index):
 		_hide_item_tooltip()
@@ -1142,8 +1169,11 @@ func _buy_offer(section: String, offer_id: String, target_index: int = -1) -> vo
 func _sell_item(kind: String, slot: Variant) -> void:
 	if not _shop_mode or _session == null:
 		return
-	var quote := ShopTradeService.sell_quote(_session, kind, slot)
+	var quote: Dictionary = _shop_sale_quotes.get("%s:%s" % [kind, slot], {})
 	if not quote.get("available", false):
+		return
+	if quote != ShopTradeService.sell_quote(_session, kind, slot):
+		_refresh_contents()
 		return
 	if ShopTradeService.sell(_session, quote):
 		_hide_item_tooltip()

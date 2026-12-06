@@ -8,10 +8,13 @@ static func restore(raw: Variant, seed_value: int) -> Dictionary:
 	var buyback: Variant = raw.get("buyback", [])
 	if not buyback is Array or not ExpeditionState._json_value(raw) or (not raw.initialized and (not raw.stock.is_empty() or not buyback.is_empty())):
 		return {}
+	var trade_revision: Variant = raw.get("trade_revision", 0)
+	if not ProgressSnapshotCodec._is_integer(trade_revision) or trade_revision < 0 or trade_revision > ItemPriceService.MAX_AMOUNT:
+		return {}
 	var context := TradePriceContext.from_snapshot(raw.get("price_context", TradePriceContext.new().to_snapshot()))
 	if context == null:
 		return {}
-	var result := {"seed": str(seed_value), "initialized": raw.initialized, "stock": [], "buyback": [], "price_context": context.to_snapshot()}
+	var result := {"seed": str(seed_value), "initialized": raw.initialized, "trade_revision": int(trade_revision), "stock": [], "buyback": [], "price_context": context.to_snapshot()}
 	var seen_offers := {}
 	var seen_instances := {}
 	for section in ["stock", "buyback"]:
@@ -54,11 +57,11 @@ static func _restore_entry(entry: Variant, is_buyback: bool, seen_offers: Dictio
 
 
 static func empty(seed_value: int) -> Dictionary:
-	return {"seed": str(seed_value), "initialized": false, "stock": [], "buyback": [], "price_context": TradePriceContext.new().to_snapshot()}
+	return {"seed": str(seed_value), "initialized": false, "trade_revision": 0, "stock": [], "buyback": [], "price_context": TradePriceContext.new().to_snapshot()}
 
 
 static func after_purchase(shop: Dictionary, offer_id: String, quantity: int, from_buyback: bool = false) -> Dictionary:
-	if quantity <= 0 or not shop.get("initialized", false):
+	if quantity <= 0 or not _can_advance(shop):
 		return {}
 	var result := shop.duplicate(true)
 	var entries: Array = result.get("buyback" if from_buyback else "stock", [])
@@ -68,6 +71,7 @@ static func after_purchase(shop: Dictionary, offer_id: String, quantity: int, fr
 			continue
 		if quantity > entry.remaining:
 			return {}
+		result["trade_revision"] = int(shop.get("trade_revision", 0)) + 1
 		entry.remaining -= quantity
 		if not entry.instances.is_empty():
 			entry.instances = entry.instances.slice(quantity)
@@ -78,10 +82,15 @@ static func after_purchase(shop: Dictionary, offer_id: String, quantity: int, fr
 
 
 static func with_buyback_offer(shop: Dictionary, entry: Dictionary) -> Dictionary:
-	if not shop.get("initialized", false):
+	if not _can_advance(shop):
 		return {}
 	var result := shop.duplicate(true)
+	result["trade_revision"] = int(shop.get("trade_revision", 0)) + 1
 	if not result.has("buyback"):
 		result["buyback"] = []
 	result.buyback.append(entry.duplicate(true))
 	return restore(result, int(result.seed))
+
+
+static func _can_advance(shop: Dictionary) -> bool:
+	return shop.get("initialized", false) and int(shop.get("trade_revision", 0)) < ItemPriceService.MAX_AMOUNT

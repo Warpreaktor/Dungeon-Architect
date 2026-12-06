@@ -1,0 +1,215 @@
+extends SceneTree
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _session() -> GameSession:
+	var session := GameSession.create_adventure(null, 73945612124398173, "quiet_descent")
+	session.gold = 1000
+	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("petushan"))
+	assert(session.adventure_finish_hiring(session.expedition.revision))
+	var maps: Array[DungeonMap] = []
+	for index in range(3):
+		var map_ref := DungeonMap.create_blank(8, 8)
+		map_ref.map_id = "trade_%d" % index
+		assert(map_ref.place_entity("player_spawn", 2, 2))
+		assert(map_ref.place_entity("stairs_down", 3, 2))
+		maps.append(map_ref)
+	assert(session.adventure_publish_offers(session.expedition.revision, maps))
+	assert(session.adventure_confirm_selection(session.expedition.revision, maps[0].map_id))
+	session.gold = 1000
+	return session
+
+
+func _canonical(data: Variant) -> String:
+	return JSON.stringify(ProgressSnapshotCodec._normalize_signature_numbers(data), "", true, true)
+
+
+func _snapshot(session: GameSession) -> Dictionary:
+	return {"party": session.party_state_snapshot(), "expedition": session.expedition.to_snapshot()}
+
+
+func _stock(session: GameSession, equipment: bool = false) -> Dictionary:
+	for entry: Dictionary in session.expedition.shop_snapshot().stock:
+		if entry.remaining > 0 and equipment == not entry.instances.is_empty():
+			return entry
+	return {}
+
+
+func _rejected_buy(session: GameSession, quote: Dictionary, target: int = -1) -> void:
+	var before := _snapshot(session)
+	assert(not ShopTradeService.buy(session, quote, target))
+	assert(_snapshot(session) == before)
+
+
+func _rejected_sale(session: GameSession, quote: Dictionary) -> void:
+	var before := _snapshot(session)
+	assert(not ShopTradeService.sell(session, quote))
+	assert(_snapshot(session) == before)
+
+
+func _test_purchase_and_replay() -> void:
+	var session := _session()
+	var offer := _stock(session)
+	assert(not offer.is_empty())
+	var quote := ShopTradeService.buy_quote(session, "stock", offer.id)
+	assert(quote.available)
+	var forged := quote.duplicate(true)
+	forged.price = 1 if quote.price != 1 else 2
+	_rejected_buy(session, forged)
+	_rejected_buy(session, quote, -2)
+	_rejected_buy(session, quote, GameSession.INVENTORY_SLOT_COUNT)
+	var gold := session.gold
+	session.gold = quote.price - 1
+	var blocked := ShopTradeService.buy_quote(session, "stock", offer.id)
+	assert(not blocked.available and blocked.reason.contains("Недостаточно золота"))
+	_rejected_buy(session, blocked)
+	_rejected_buy(session, quote)
+	session.gold = gold
+	var revision := session.expedition.revision
+	var generation := session.expedition._generation.duplicate(true)
+	assert(ShopTradeService.buy(session, quote))
+	assert(session.gold == gold - quote.price and session.expedition.revision == revision)
+	assert(session.expedition._generation.duplicate(true) == generation)
+	assert(session.expedition.shop_snapshot().trade_revision == quote.trade_revision + 1)
+	_rejected_buy(session, quote)
+	var index := session.inventory_slot_ids().find(offer.item_id)
+	var sale := ShopTradeService.sell_quote(session, "bag", index)
+	assert(sale.available)
+	assert(ShopTradeService.sell(session, sale))
+	_rejected_sale(session, sale)
+	var entry: Dictionary = session.expedition.shop_snapshot().buyback[0]
+	var back := ShopTradeService.buy_quote(session, "buyback", entry.id)
+	assert(ShopTradeService.buy(session, back, index))
+	_rejected_buy(session, back)
+	_rejected_sale(session, sale)
+	var new_sale := ShopTradeService.sell_quote(session, "bag", index)
+	assert(ShopTradeService.sell(session, new_sale))
+	assert(session.expedition.shop_snapshot().buyback[0].id != entry.id)
+	_rejected_buy(session, back)
+	assert(session.gold < gold)
+	var stale := ShopTradeService.buy_quote(session, "stock", offer.id)
+	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
+	_rejected_buy(session, stale)
+	assert(session.adventure_confirm_selection(session.expedition.revision, "trade_1"))
+	_rejected_buy(session, stale)
+
+
+func _test_capacity_and_protection() -> void:
+	var session := _session()
+	var equip := _stock(session, true)
+	assert(not equip.is_empty())
+	var quote := ShopTradeService.buy_quote(session, "stock", equip.id)
+	assert(session._receive_item("key", 1) == 1)
+	var key_index := session.inventory_slot_ids().find("key")
+	var key_quote := ShopTradeService.sell_quote(session, "bag", key_index)
+	assert(not key_quote.available)
+	_rejected_sale(session, key_quote)
+	_rejected_buy(session, quote, key_index)
+	assert(session._receive_item("sword", GameSession.INVENTORY_SLOT_COUNT + 1) > 0)
+	assert(session.inventory_slot_ids().find("") == -1)
+	var blocked := ShopTradeService.buy_quote(session, "stock", equip.id)
+	assert(not blocked.available and blocked.reason == "Нет места в сумке")
+	_rejected_buy(session, blocked)
+	_rejected_buy(session, quote)
+	var index := session.inventory_slot_ids().find("sword")
+	var sale := ShopTradeService.sell_quote(session, "bag", index)
+	assert(sale.available and sale.price > 0)
+	session.gold = ItemPriceService.MAX_AMOUNT
+	assert(not ShopTradeService.sell_quote(session, "bag", index).available)
+	_rejected_sale(session, sale)
+	session.gold = 1000
+	assert(ShopTradeService.sell(session, ShopTradeService.sell_quote(session, "bag", index)))
+	assert(ShopTradeService.buy(session, ShopTradeService.buy_quote(session, "stock", equip.id), index))
+	assert(session.inventory_instance_id(index) == equip.instances[0].instance_id)
+
+
+func _test_equipped_and_autosave() -> void:
+	var session := _session()
+	var item := ItemCatalog.get_item("sword")
+	var basic := ItemInstance.create("item_1000", item)
+	var instance := basic.configured_copy({"quality_id": "masterwork", "rarity": ItemInstance.Rarity.MAGIC, "affix_ids": ["edge"], "modifiers": {"weapon_damage": ItemMagicCatalog.affix("edge").minimum_value}}, true)
+	assert(instance != null)
+	ItemDurabilityService.set_current(instance, item, 3)
+	session._next_item_instance_number = 1000
+	assert(session._receive_reward({"item_id": item.item_id, "quantity": 1, "instances": [instance.to_dict()]}, Vector2i(-1, -1)) == 1)
+	var index := session.inventory_slot_ids().find(item.item_id)
+	var member := session.party[1]
+	session.inventory_member = member
+	if index >= 0:
+		assert(session.transfer_inventory_item("bag", index, "equipment", "main_hand"))
+	else:
+		session.inventory_member = session.hero
+		assert(session.transfer_inventory_item("equipment", "main_hand", "bag", session.inventory_slot_ids().find("")))
+		index = session.inventory_slot_ids().find(item.item_id)
+		session.inventory_member = member
+		assert(session.transfer_inventory_item("bag", index, "equipment", "main_hand"))
+	var equipped_id := session.equipment_instance_id("main_hand", member)
+	assert(equipped_id == instance.instance_id)
+	var data := session.item_instance(equipped_id).to_dict()
+	var quote := ShopTradeService.sell_quote(session, "equipment", "main_hand")
+	assert(quote.available)
+	session.inventory_member = session.hero
+	_rejected_sale(session, quote)
+	session.inventory_member = member
+	var previous_base := item.base_price
+	item.base_price += 100
+	_rejected_sale(session, quote)
+	item.base_price = previous_base
+	var directory := "user://shop_transactions_%d" % Time.get_ticks_usec()
+	var store := ProgressSaveStore.new(directory.path_join("saves"), directory.path_join("campaigns"))
+	assert(store.save_game(session, {}, 1), store.last_error)
+	session.enable_autosave(store, {})
+	var before_gold := session.gold
+	assert(ShopTradeService.sell(session, quote))
+	assert(session.equipment_instance_id("main_hand", member).is_empty() and member.equipped_weapon_id.is_empty())
+	assert(session.item_instance(equipped_id) == null and session.gold == before_gold + quote.price)
+	var saved := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
+	assert(saved != null and saved.gold == session.gold and _canonical(saved.expedition.shop_snapshot()) == _canonical(session.expedition.shop_snapshot()))
+	assert(saved.item_instance(equipped_id) == null)
+	var back: Dictionary = saved.expedition.shop_snapshot().buyback[0]
+	assert(_canonical(back.instances[0]) == _canonical(data) and back.price >= back.sold_unit_price)
+	saved.enable_autosave(store, {})
+	var buyback := ShopTradeService.buy_quote(saved, "buyback", back.id)
+	assert(ShopTradeService.buy(saved, buyback))
+	assert(_canonical(saved.item_instance(equipped_id).to_dict()) == _canonical(data))
+	var again := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
+	assert(again != null and _canonical(again.item_instance(equipped_id).to_dict()) == _canonical(data) and again.expedition.shop_snapshot().buyback.is_empty())
+	_rejected_buy(again, buyback)
+	assert(again.gold <= before_gold)
+	var legacy := again.progress_snapshot()
+	legacy.expedition.shop.erase("trade_revision")
+	assert(GameSession.from_progress_snapshot(legacy, {}) != null)
+	legacy.expedition.shop.trade_revision = -1
+	assert(GameSession.from_progress_snapshot(legacy, {}) == null)
+
+
+func _test_shield_purchase() -> void:
+	var session := _session()
+	assert(session._receive_item("shield", 3, [2, 7, 11]) == 3)
+	var indices := session.inventory_slot_ids()
+	var first := indices.find("shield")
+	var second := indices.find("shield", first + 1)
+	assert(first >= 0 and second >= 0)
+	assert(session.transfer_inventory_item("bag", first, "bag", 38))
+	var shop := session.expedition.shop_snapshot()
+	var instance := ItemInstance.create("trade_shield", ItemCatalog.get_item("shield"), 4)
+	var price := ItemPriceService.quote(ItemCatalog.get_item("shield"), instance)
+	shop.stock.append({"id": "shield_offer", "item_id": "shield", "price": price.buy_price, "remaining": 1, "instances": [instance.to_dict()]})
+	session.expedition._shop = ExpeditionShopState.restore(shop, session.expedition.shop_seed())
+	assert(ShopTradeService.buy(session, ShopTradeService.buy_quote(session, "stock", "shield_offer"), first))
+	assert(session.inventory_shield_durability(first) == 4 and session.inventory_shield_durability(second) == 11 and session.inventory_shield_durability(38) == 7)
+	assert(ShopTradeService.sell(session, ShopTradeService.sell_quote(session, "bag", first)))
+	assert(session.inventory_shield_durability(second) == 11 and session.inventory_shield_durability(38) == 7)
+
+
+func _run() -> void:
+	_test_purchase_and_replay()
+	_test_capacity_and_protection()
+	_test_equipped_and_autosave()
+	_test_shield_purchase()
+	print("Adventure shop transactions: OK")
+	quit()

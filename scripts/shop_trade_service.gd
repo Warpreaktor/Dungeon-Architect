@@ -3,7 +3,7 @@ extends RefCounted
 
 
 static func _shop(session: GameSession) -> Dictionary:
-	if session == null or session.expedition == null or session.expedition.stage != ExpeditionState.PREPARATION or session.expedition.needs_difficulty() or session.map_data != null or session.hero == null:
+	if session == null or session.expedition == null or session.expedition.stage != ExpeditionState.PREPARATION or session.expedition.needs_difficulty() or session.map_data != null or session.hero == null or session.is_party_defeated():
 		return {}
 	var shop := session.expedition.shop_snapshot()
 	return shop if shop.initialized else {}
@@ -24,6 +24,10 @@ static func buy_quote(session: GameSession, section: String, offer_id: String) -
 			reason = "Нет в наличии"
 		elif offer.price <= 0:
 			reason = "Предмет недоступен для торговли"
+		elif not ExpeditionShopState._can_advance(shop):
+			reason = "Торговля недоступна"
+		elif not offer.instances.is_empty() and session.item_instance(str(offer.instances[0].instance_id)) != null:
+			reason = "Предмет уже принадлежит отряду"
 		elif session.gold < offer.price:
 			reason = "Недостаточно золота. Не хватает %d монет" % (offer.price - session.gold)
 		elif GameSession._stack_capacity(session.inventory_slot_ids(), session._bag_quantities, item) <= 0:
@@ -31,7 +35,7 @@ static func buy_quote(session: GameSession, section: String, offer_id: String) -
 		var instance: Dictionary = offer.instances[0] if not offer.instances.is_empty() else {}
 		return {"available": reason.is_empty(), "reason": reason, "section": section, "offer_id": offer_id,
 			"item_id": offer.item_id, "price": offer.price, "remaining": offer.remaining, "instance": instance,
-			"revision": session.expedition.revision}
+			"revision": session.expedition.revision, "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
 	return {}
 
 
@@ -57,10 +61,20 @@ static func sell_quote(session: GameSession, kind: String, slot: Variant) -> Dic
 		return {}
 	var result := {"available": false, "reason": "Предмет недоступен для торговли", "kind": kind, "slot": slot,
 		"item_id": item_id, "quantity": quantity, "instance": instance.to_dict() if instance != null else {},
-		"member_id": member.instance_id if member != null else "", "revision": session.expedition.revision}
-	if item.category == ItemDefinition.Category.EQUIPMENT and instance == null:
+		"member_id": member.instance_id if member != null else "", "revision": session.expedition.revision, "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
+	if not ExpeditionShopState._can_advance(shop) or int(session.carried_items.get(item_id, 0)) < 1:
 		return result
-	var price := ItemPriceService.quote(item, instance, 1, TradePriceContext.from_snapshot(shop.price_context))
+	if item.category == ItemDefinition.Category.EQUIPMENT and (instance == null or instance.item_id != item_id or quantity != 1):
+		return result
+	if kind == "equipment":
+		var layout := session._equipment_snapshot(member)
+		layout[str(slot)] = ""
+		if not session._can_equip_layout(layout):
+			return result
+	var context := TradePriceContext.from_snapshot(shop.price_context)
+	if context == null:
+		return result
+	var price := ItemPriceService.quote(item, instance, 1, context)
 	if not price.valid:
 		return result
 	result["price"] = price.unit_sell_price
@@ -75,7 +89,7 @@ static func sell_quote(session: GameSession, kind: String, slot: Variant) -> Dic
 
 static func buy(session: GameSession, expected: Dictionary, target_index: int = -1) -> bool:
 	var quote := buy_quote(session, str(expected.get("section", "")), str(expected.get("offer_id", "")))
-	if quote.is_empty() or not quote.available or quote != expected:
+	if quote.is_empty() or not quote.available or quote != expected or target_index < -1 or not ExpeditionFlow._shop_disjoint(session, session.expedition.shop_snapshot()):
 		return false
 	var item := ItemCatalog.get_item(quote.item_id)
 	var shop := ExpeditionShopState.after_purchase(session.expedition.shop_snapshot(), quote.offer_id, 1, quote.section == "buyback")
@@ -107,7 +121,8 @@ static func buy(session: GameSession, expected: Dictionary, target_index: int = 
 	session._bag_instance_ids = ids
 	if instance != null:
 		session._item_instances[instance.instance_id] = instance
-		session._refresh_shield_durability(instance.instance_id)
+		if session._is_shield(instance.item_id):
+			session._refresh_inventory_equipment(session.hero)
 	session._update_carried_count(item.item_id, 1)
 	session.gold -= int(quote.price)
 	session.expedition._shop = shop
@@ -117,14 +132,15 @@ static func buy(session: GameSession, expected: Dictionary, target_index: int = 
 
 static func sell(session: GameSession, expected: Dictionary) -> bool:
 	var quote := sell_quote(session, str(expected.get("kind", "")), expected.get("slot"))
-	if quote.is_empty() or not quote.available or quote != expected:
+	if quote.is_empty() or not quote.available or quote != expected or not ExpeditionFlow._shop_disjoint(session, session.expedition.shop_snapshot()):
 		return false
 	var shop := session.expedition.shop_snapshot()
 	var prefix := "sale_%s_" % shop.seed
-	var serial := 0
+	var serial := int(shop.get("trade_revision", 0))
 	var used := {}
-	for entry: Dictionary in shop.buyback:
-		used[entry.id] = true
+	for section in ["stock", "buyback"]:
+		for entry: Dictionary in shop[section]:
+			used[entry.id] = true
 	while used.has(prefix + str(serial)):
 		serial += 1
 	var instances: Array = [] if quote.instance.is_empty() else [quote.instance]

@@ -2,7 +2,7 @@ class_name ShopShelf
 extends VBoxContainer
 
 signal offer_inspected(section: String, id: String)
-signal purchase_requested(section: String, id: String)
+signal purchase_requested(section: String, id: String, quote: Dictionary)
 signal sale_requested(kind: String, slot: Variant)
 signal filter_changed
 
@@ -108,7 +108,7 @@ func refresh() -> void:
 		tile.sale_validator = _can_drop_data
 		tile.sale_handler = _drop_data
 		tile.inspected.connect(func(id: String) -> void: offer_inspected.emit(section, id))
-		tile.purchase_requested.connect(func(id: String) -> void: purchase_requested.emit(section, id))
+		tile.purchase_requested.connect(func(id: String) -> void: purchase_requested.emit(tile.section, id, tile.quote.duplicate(true)))
 		_grid.add_child(tile)
 		_tiles[data.id] = tile
 	_resize_grid()

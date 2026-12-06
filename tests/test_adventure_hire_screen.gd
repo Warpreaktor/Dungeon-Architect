@@ -58,10 +58,25 @@ func _run() -> void:
 	assert(menu._adventure_continue.disabled and menu._adventure_difficulty_picker.item_count == 5)
 	menu._adventure_difficulty_picker.select(2)
 	menu._adventure_difficulty_picker.item_selected.emit(2)
+	assert(menu._adventure_name.visible)
+	for dimensions in [Vector2i(640, 360), Vector2i(600, 900), Vector2i(1280, 800)]:
+		root.size = dimensions
+		await _settle()
+		var area := Rect2(Vector2.ZERO, menu.size).grow(1.0)
+		for control in [menu._adventure_name, menu._adventure_difficulty_picker, menu._adventure_continue]:
+			assert(area.encloses(control.get_global_rect()), str(control.get_global_rect()))
+	menu._adventure_name.text = "   "
+	menu._adventure_name.text_changed.emit(menu._adventure_name.text)
+	assert(menu._adventure_continue.disabled)
+	menu._adventure_name.text = "Орден дырявого щита"
+	menu._adventure_name.text_changed.emit(menu._adventure_name.text)
+	assert(not menu._adventure_continue.disabled)
 	await _click(menu._adventure_continue)
 	await _settle()
 	assert(store.slot_occupied(PlaythroughCategory.ADVENTURE, 1))
 	assert(menu._adventure_stage_session.expedition.difficulty_id == "unfriendly_depths")
+	assert(menu._adventure_stage_session.expedition.expedition_name == "Орден дырявого щита")
+	assert(store.load_game({}, PlaythroughCategory.ADVENTURE, 1).expedition.expedition_name == "Орден дырявого щита")
 	var session := menu._adventure_stage_session
 	var picker := menu._hero_selection
 	var ids := HeroCatalog.list_ids()

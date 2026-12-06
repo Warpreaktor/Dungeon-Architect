@@ -6,6 +6,7 @@ const SAVE_FILE := "progress.json"
 const BACKUP_FILE := "progress.json.bak"
 const TEMP_FILE := "progress.json.tmp"
 const RESULTS_DIRECTORY := "results"
+const RESULT_VERSION := 2
 const PROFILE_PATH := "res://data/playthrough_saves.tres"
 const FIRST_SLOT := 1
 const MAX_SAVE_ORDER := 9007199254740991
@@ -317,7 +318,137 @@ func has_adventure_result(expedition_id: String) -> bool:
 
 
 func _valid_result(record: Dictionary, expedition_id: String) -> bool:
-	return (not record.has("record_version") or record.get("record_version") == 1) and record.get("expedition_id") == expedition_id and record.get("stage") == ExpeditionState.RESULT and record.get("history") is Array and record.get("completed_count") == record.history.size()
+	if not PlaythroughIdentity.is_valid(expedition_id, "expedition_") or record.get("expedition_id") != expedition_id or record.get("stage") != ExpeditionState.RESULT or not record.get("history") is Array or record.get("completed_count") != record.history.size():
+		return false
+	var version: Variant = record.get("record_version", 1)
+	if version == 1:
+		return true
+	if version != RESULT_VERSION or not record.has("storage_digest") or record.get("result") != "defeat" or not ExpeditionState.valid_name(record.get("expedition_name")):
+		return false
+	if not AdventureRaidStatistics._counter(record.get("started_at")) or not AdventureRaidStatistics._counter(record.get("ended_at")) or not record.get("legacy_difficulty") is bool or not record.get("difficulty_id") is String or not record.get("selected_difficulty_id") is String:
+		return false
+	var history: Variant = ExpeditionState.restore_history(record.history)
+	if history == null:
+		return false
+	if record.legacy_difficulty:
+		if not record.difficulty_id.is_empty():
+			return false
+	elif record.difficulty_id.is_empty() or record.selected_difficulty_id != record.difficulty_id or history.any(func(entry: Dictionary) -> bool: return entry.difficulty_id != record.difficulty_id):
+		return false
+	var statistics: Variant = record.get("statistics")
+	if not statistics is Dictionary or statistics.get("expedition_id") != expedition_id or statistics.get("difficulty_id") != record.difficulty_id or statistics.get("completed_count") != record.completed_count or not statistics.get("partial") is bool or not statistics.get("achievement_ids") is Array or not ExpeditionState._json_value(statistics):
+		return false
+	var area := 0
+	for entry in history:
+		area += int(ExpeditionState.history_detail(entry).get("area", 0))
+	if statistics.get("completed_area") != area or not AdventureRaidStatistics._counter(statistics.get("monsters_defeated")):
+		return false
+	var earned := {}
+	for id in statistics.achievement_ids:
+		if not id is String or not ResourceCatalog.is_valid_id(id) or earned.has(id):
+			return false
+		earned[id] = true
+	return not record.has("last_raid_statistics") or (record.last_raid_statistics is Dictionary and AdventureRaidStatistics.valid_summary(record.last_raid_statistics))
+
+
+func _result_difficulty(record: Dictionary, history: Array) -> String:
+	if record.get("legacy_difficulty", false) or (record.has("difficulty_id") and (not record.difficulty_id is String or record.difficulty_id.is_empty())):
+		return ""
+	var ids: Array[String] = []
+	for field in ["difficulty_id", "selected_difficulty_id"]:
+		if record.has(field):
+			if not record[field] is String or record[field].is_empty():
+				return ""
+			ids.append(record[field])
+	for entry in history:
+		ids.append(entry.difficulty_id)
+	if ids.is_empty() or ids.any(func(id: String) -> bool: return id != ids[0]):
+		return ""
+	var adventure := AdventureProfile.default_profile()
+	return ids[0] if adventure != null and adventure.difficulty_settings.profile(ids[0]) != null else ""
+
+
+func load_adventure_result(expedition_id: String) -> Dictionary:
+	var path := adventure_result_path(expedition_id)
+	if path.is_empty():
+		return {}
+	var record := _read_snapshot(path)
+	if not _valid_result(record, expedition_id):
+		if not has_adventure_result(expedition_id):
+			return {}
+		record = _read_snapshot(path)
+		if not _valid_result(record, expedition_id):
+			return {}
+	var history: Variant = ExpeditionState.restore_history(record.history)
+	if history == null:
+		return {}
+	record["history"] = history
+	record["difficulty_id"] = _result_difficulty(record, history)
+	if not ExpeditionState.valid_name(record.get("expedition_name")):
+		record["expedition_name"] = ExpeditionState.default_name(expedition_id)
+	for field in ["started_at", "ended_at"]:
+		if not AdventureRaidStatistics._counter(record.get(field)):
+			record[field] = 0
+	record["result"] = "defeat"
+	if record.get("record_version", 1) == 1:
+		var state := ExpeditionState.new()
+		state.expedition_id = expedition_id
+		state._difficulty_id = record.difficulty_id
+		state._stage = ExpeditionState.RESULT
+		state._history.assign(history)
+		state._statistics_context = AdventureExpeditionStatistics.new_context(true)
+		var active: Variant = record.get("last_raid_statistics", {})
+		var derived := AdventureExpeditionStatistics.collect(state, active if active is Dictionary else {})
+		var known: Variant = record.get("statistics", {})
+		if known is Dictionary:
+			var incomplete: bool = not known.has("completed_area") or known.get("completed_area") != derived.completed_area
+			for entry in history:
+				var detail := ExpeditionState.history_detail(entry)
+				incomplete = incomplete or detail.statistics_partial or not detail.has("area")
+			for key in known:
+				if not derived.has(key) or key in ["expedition_id", "difficulty_id", "completed_count", "completed_area", "largest_map", "partial"]:
+					continue
+				if derived[key] is int:
+					if AdventureRaidStatistics._counter(known[key]):
+						derived[key] = int(known[key])
+					else:
+						incomplete = true
+				elif typeof(known[key]) == typeof(derived[key]):
+					derived[key] = known[key]
+				else:
+					incomplete = true
+			derived.partial = incomplete or known.get("partial", true) != false
+		record["statistics"] = derived
+	record.statistics["difficulty_id"] = record.difficulty_id
+	record.erase("storage_digest")
+	return record
+
+
+func list_adventure_results() -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	for slot_id in range(FIRST_SLOT, slot_limit(PlaythroughCategory.ADVENTURE) + 1):
+		_cleanup_finished_slot(slot_id)
+	var folder := directory.path_join(RESULTS_DIRECTORY)
+	if not DirAccess.dir_exists_absolute(folder):
+		return results
+	var ids: Dictionary = {}
+	for file in DirAccess.get_files_at(folder):
+		var id := file.trim_suffix(".tmp").trim_suffix(".json")
+		if (file == id + ".json" or file == id + ".json.tmp") and PlaythroughIdentity.is_valid(id, "expedition_"):
+			ids[id] = true
+	var ordered := ids.keys()
+	ordered.sort()
+	for id in ordered:
+		var record := load_adventure_result(id)
+		if record.is_empty():
+			continue
+		var stats: Dictionary = record.statistics
+		results.append({"expedition_id": id, "expedition_name": record.expedition_name, "difficulty_id": record.difficulty_id,
+			"started_at": int(record.started_at), "ended_at": int(record.ended_at), "result": record.result,
+			"completed_count": record.completed_count, "completed_area": stats.completed_area,
+			"monsters_defeated": int(stats.get("monsters_defeated", 0)) if AdventureRaidStatistics._counter(stats.get("monsters_defeated")) else 0,
+			"highest_tier_id": str(stats.get("highest_tier_id", "")), "partial": bool(stats.get("partial", true))})
+	return results
 
 
 func _result_blocks_resume(expedition_id: String) -> bool:
@@ -438,7 +569,8 @@ func finalize_adventure(session: GameSession) -> bool:
 						last_error = "Сохранение устарело; результат не записан."
 						return false
 					break
-			var record := {"record_version": 1, "expedition_id": state.expedition_id, "stage": ExpeditionState.RESULT,
+			var record := {"record_version": RESULT_VERSION, "expedition_id": state.expedition_id, "stage": ExpeditionState.RESULT,
+				"expedition_name": state.expedition_name, "started_at": state.started_at, "result": "defeat",
 				"seed": str(state.random.seed), "completed_count": state.completed_count, "history": state.history,
 				"ended_at": int(Time.get_unix_time_from_system()), "gold": session.gold, "steps": session.steps,
 				"selected_difficulty_id": state.selected_difficulty_id, "difficulty_id": state.record_difficulty_id(),
@@ -512,6 +644,7 @@ func list_slots(maps_by_id: Dictionary, category: String) -> Array[Dictionary]:
 			var map_name := str(session.adventure_raid_summary().get("map_name", "")) if credited else (location.display_name if location != null else "")
 			info.merge({"available": true, "order": entry.order, "heroes": names, "hero_ids": hero_ids,
 				"map_name": map_name,
+				"expedition_name": session.expedition.expedition_name if session.expedition != null else "",
 				"stage": session.expedition.stage if session.expedition != null else "",
 				"raid": (session.expedition.completed_count if credited else session.expedition.next_raid_number) if session.expedition != null else 0}, true)
 		slots.append(info)

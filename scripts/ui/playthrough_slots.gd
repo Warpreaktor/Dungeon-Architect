@@ -153,6 +153,8 @@ func _entry_text(entry: Dictionary) -> String:
 	var stamp := Time.get_datetime_string_from_unix_time(int(float(entry.order) / 1000.0), true) + " UTC"
 	var names: PackedStringArray = entry.heroes
 	var party := ", ".join(names) if not names.is_empty() else "Отряд не нанят"
+	if not str(entry.get("expedition_name", "")).is_empty():
+		party = str(entry.expedition_name) + " · " + party
 	var location := "В процессе · " + str(entry.map_name)
 	if int(entry.raid) > 0:
 		location = "Поход %d · %s" % [int(entry.raid), stage_name(str(entry.stage))] + (" · " + str(entry.map_name) if not str(entry.map_name).is_empty() else "")

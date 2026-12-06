@@ -8,8 +8,17 @@ const PREPARATION := "preparation"
 const EXPLORATION := "exploration"
 const CREDIT := "credit"
 const RESULT := "result"
+const MAX_NAME_LENGTH := 64
 
 var expedition_id: String
+var _expedition_name: String = ""
+var expedition_name: String:
+	get:
+		return _expedition_name if not _expedition_name.is_empty() else default_name(expedition_id)
+var _started_at: int = 0
+var started_at: int:
+	get:
+		return _started_at
 var _stage: String = HIRE
 var stage: String:
 	get:
@@ -59,6 +68,8 @@ static func create(seed_value: Variant = null) -> ExpeditionState:
 		return null
 	var result := ExpeditionState.new()
 	result.expedition_id = PlaythroughIdentity.create("expedition_")
+	result._expedition_name = default_name(result.expedition_id)
+	result._started_at = int(Time.get_unix_time_from_system())
 	if seed_value == null:
 		result.random.randomize()
 	else:
@@ -78,9 +89,27 @@ func record_difficulty_id() -> String:
 	return "" if _legacy_difficulty else _difficulty_id
 
 
-func _confirm_difficulty(id: String) -> bool:
+static func default_name(id: String) -> String:
+	return "Экспедиция %s" % id.trim_prefix("expedition_").left(8).to_upper()
+
+
+static func valid_name(value: Variant) -> bool:
+	if not value is String or value.strip_edges().is_empty() or value.length() > MAX_NAME_LENGTH or value != value.strip_edges():
+		return false
+	for index in range(value.length()):
+		var code: int = value.unicode_at(index)
+		if code < 32 or (code >= 127 and code <= 159) or code in [0x2028, 0x2029]:
+			return false
+	return true
+
+
+func _confirm_difficulty(id: String, requested_name: String = "") -> bool:
 	if not needs_difficulty() or id.is_empty() or not _history.is_empty() or not _selected_map.is_empty() or _stage not in [HIRE, OFFERS, SELECTION]:
 		return false
+	var name := expedition_name if requested_name.is_empty() else requested_name.strip_edges()
+	if not valid_name(name):
+		return false
+	_expedition_name = name
 	_difficulty_id = id
 	_revision += 1
 	return true
@@ -393,6 +422,8 @@ func _next_raid() -> bool:
 func to_snapshot() -> Dictionary:
 	var result := {
 		"expedition_id": expedition_id,
+		"expedition_name": expedition_name,
+		"started_at": started_at,
 		"stage": stage,
 		"revision": revision,
 		"offers": offers(),
@@ -473,6 +504,12 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 		return null
 	var result := ExpeditionState.new()
 	result.expedition_id = raw.expedition_id
+	var name: Variant = raw.get("expedition_name", default_name(result.expedition_id))
+	var start: Variant = raw.get("started_at", 0)
+	if not valid_name(name) or not AdventureRaidStatistics._counter(start):
+		return null
+	result._expedition_name = name
+	result._started_at = int(start)
 	result._stage = raw.stage
 	if raw.has("statistics_context"):
 		result._statistics_context = AdventureExpeditionStatistics.restore_context(raw.statistics_context)

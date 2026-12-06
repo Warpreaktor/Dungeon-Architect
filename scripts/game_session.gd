@@ -213,13 +213,18 @@ func _init(category: String = PlaythroughCategory.CAMPAIGN) -> void:
 	_bag_instance_ids.fill("")
 
 
-static func create_adventure(profile: AdventureProfile = null, seed_value: Variant = null, difficulty_id: String = "") -> GameSession:
+static func create_adventure(profile: AdventureProfile = null, seed_value: Variant = null, difficulty_id: String = "", expedition_name: String = "") -> GameSession:
 	var settings := profile if profile != null else AdventureProfile.default_profile()
 	if settings == null or not settings.validation_error().is_empty():
 		return null
 	var state := ExpeditionState.create(seed_value)
 	if state == null or (not difficulty_id.is_empty() and settings.difficulty_settings.profile(difficulty_id) == null):
 		return null
+	if not expedition_name.is_empty():
+		var name := expedition_name.strip_edges()
+		if not ExpeditionState.valid_name(name):
+			return null
+		state._expedition_name = name
 	state._difficulty_id = difficulty_id
 	var session := GameSession.new(PlaythroughCategory.ADVENTURE)
 	session.expedition = state
@@ -231,8 +236,8 @@ static func create_adventure(profile: AdventureProfile = null, seed_value: Varia
 	return session
 
 
-func adventure_confirm_difficulty(expected_revision: int, difficulty_id: String) -> bool:
-	return _checkpoint_transition(ExpeditionFlow.confirm_difficulty(self, expected_revision, difficulty_id))
+func adventure_confirm_difficulty(expected_revision: int, difficulty_id: String, expedition_name: String = "") -> bool:
+	return _checkpoint_transition(ExpeditionFlow.confirm_difficulty(self, expected_revision, difficulty_id, expedition_name))
 
 
 func adventure_hire(expected_revision: int, hero_id: String) -> bool:

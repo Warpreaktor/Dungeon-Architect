@@ -121,7 +121,7 @@ func _test_migration() -> void:
 	old.expedition.generation.raid_number = 2
 	restored = GameSession.from_progress_snapshot(old, {})
 	assert(restored != null and restored.expedition.difficulty_id == "unfriendly_depths")
-	assert(restored.expedition.record_difficulty_id().is_empty() and restored.expedition.history == old.expedition.history)
+	assert(restored.expedition.record_difficulty_id().is_empty() and restored.expedition.history == ExpeditionState.restore_history(old.expedition.history))
 	assert(not restored.adventure_confirm_difficulty(restored.expedition.revision, "quiet_descent"))
 	assert(_roundtrip(restored).expedition.record_difficulty_id().is_empty())
 

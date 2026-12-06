@@ -112,6 +112,7 @@ var _adventure_results: AdventureRaidResults
 var _adventure_stage_title: Label
 var _adventure_stage_panel: PanelContainer
 var _adventure_offer_selection: AdventureOfferSelection
+var _adventure_name: LineEdit
 var _adventure_difficulty_picker: OptionButton
 var _adventure_difficulty_save_pending := false
 var _adventure_continue: Button
@@ -673,6 +674,16 @@ func _build_slot_screens() -> void:
 	_adventure_stage_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_adventure_stage_title.add_theme_font_size_override("font_size", 18)
 	content.add_child(_adventure_stage_title)
+	_adventure_name = LineEdit.new()
+	_adventure_name.name = "ExpeditionName"
+	_adventure_name.placeholder_text = "Название экспедиции"
+	_adventure_name.max_length = ExpeditionState.MAX_NAME_LENGTH
+	_adventure_name.select_all_on_focus = true
+	_adventure_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_adventure_name.custom_minimum_size.y = 48
+	_adventure_name.text_changed.connect(_update_adventure_continue.unbind(1))
+	_adventure_name.hide()
+	content.add_child(_adventure_name)
 	_adventure_difficulty_picker = OptionButton.new()
 	_adventure_difficulty_picker.name = "DifficultyPicker"
 	_adventure_difficulty_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -856,6 +867,7 @@ func _show_adventure_stage() -> void:
 	_adventure_results.hide()
 	var choosing_difficulty := _choosing_adventure_difficulty()
 	var choosing := not choosing_difficulty and session.expedition.stage == ExpeditionState.SELECTION
+	_adventure_name.visible = choosing_difficulty
 	_adventure_difficulty_picker.visible = choosing_difficulty
 	_adventure_continue.visible = choosing or choosing_difficulty
 	_adventure_selection_back.visible = not choosing_difficulty and session.expedition.stage == ExpeditionState.PREPARATION
@@ -940,6 +952,8 @@ func _choosing_adventure_difficulty() -> bool:
 
 
 func _configure_adventure_difficulty(session: GameSession) -> void:
+	_adventure_name.text = session.expedition.expedition_name
+	_adventure_name.editable = session.expedition.needs_difficulty()
 	_adventure_difficulty_picker.clear()
 	_adventure_difficulty_picker.add_item("Выбрать сложность")
 	_adventure_difficulty_picker.set_item_disabled(0, true)
@@ -955,7 +969,7 @@ func _configure_adventure_difficulty(session: GameSession) -> void:
 
 
 func _update_adventure_continue() -> void:
-	_adventure_continue.disabled = (_adventure_difficulty_picker.selected <= 0 if _choosing_adventure_difficulty() else _adventure_offer_selection.selected_map_id.is_empty())
+	_adventure_continue.disabled = ((_adventure_difficulty_picker.selected <= 0 or not ExpeditionState.valid_name(_adventure_name.text.strip_edges())) if _choosing_adventure_difficulty() else _adventure_offer_selection.selected_map_id.is_empty())
 
 
 func _confirm_adventure_choice() -> void:
@@ -964,8 +978,10 @@ func _confirm_adventure_choice() -> void:
 		return
 	if _choosing_adventure_difficulty():
 		var id: String = _adventure_difficulty_picker.get_item_metadata(_adventure_difficulty_picker.selected)
-		if session.expedition.needs_difficulty() and not session.adventure_confirm_difficulty(session.expedition.revision, id):
+		if session.expedition.needs_difficulty() and not session.adventure_confirm_difficulty(session.expedition.revision, id, _adventure_name.text):
 			return
+		_adventure_name.text = session.expedition.expedition_name
+		_adventure_name.editable = false
 		_adventure_difficulty_picker.disabled = true
 		_adventure_difficulty_save_pending = true
 		if _pending_slot > 0:
@@ -1247,7 +1263,7 @@ func _refresh_adventure_stage_title() -> void:
 	var session := _adventure_stage_session
 	if session != null:
 		if _choosing_adventure_difficulty():
-			_adventure_stage_title.text = "Сложность экспедиции"
+			_adventure_stage_title.text = "Название и сложность экспедиции"
 			return
 		_adventure_stage_title.text = "%s\nПоход %d · Золото: %d" % [PlaythroughSlots.stage_name(session.expedition.stage), session.expedition.next_raid_number, session.gold]
 		if session.expedition.stage == ExpeditionState.PREPARATION:

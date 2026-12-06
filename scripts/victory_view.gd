@@ -99,8 +99,8 @@ func show_adventure_game_over(session: GameSession) -> void:
 	_eyebrow.text = "ЭКСПЕДИЦИЯ ЗАВЕРШЕНА"
 	var difficulty := session.adventure_profile.difficulty_settings.profile(session.expedition.difficulty_id)
 	var summary := session.adventure_raid_summary()
-	_description.text = "Сложность: %s\nПройдено лабиринтов: %d\nПогибли: %s" % [
-		difficulty.display_name if difficulty != null else session.expedition.difficulty_id,
+	_description.text = "%s\nСложность: %s\nПройдено лабиринтов: %d\nПогибли: %s" % [
+		session.expedition.expedition_name, difficulty.display_name if difficulty != null else session.expedition.difficulty_id,
 		session.expedition.completed_count, _fallen_names(session.fallen_heroes)]
 	if AdventureRaidStatistics.valid_summary(summary):
 		_description.text += "\nПоследний поход: %s\nПобеждено противников: %d · Найдено золота: %d" % [summary.map_name, summary.monsters_defeated, summary.gold_found]

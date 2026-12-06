@@ -6,10 +6,10 @@ static func _command(session: GameSession, expected_revision: int, required_stag
 	return session != null and session.playthrough_category() == PlaythroughCategory.ADVENTURE and session.expedition != null and session.expedition.revision == expected_revision and session.expedition.stage == required_stage and not session.expedition.needs_difficulty()
 
 
-static func confirm_difficulty(session: GameSession, expected_revision: int, difficulty_id: String) -> bool:
+static func confirm_difficulty(session: GameSession, expected_revision: int, difficulty_id: String, expedition_name: String = "") -> bool:
 	if session == null or session.playthrough_category() != PlaythroughCategory.ADVENTURE or session.expedition == null or session.expedition.revision != expected_revision or session.adventure_profile == null or session.adventure_profile.difficulty_settings.profile(difficulty_id) == null or session.map_data != null:
 		return false
-	return session.expedition._confirm_difficulty(difficulty_id)
+	return session.expedition._confirm_difficulty(difficulty_id, expedition_name)
 
 
 static func can_hire(session: GameSession, expected_revision: int, hero_id: String) -> bool:

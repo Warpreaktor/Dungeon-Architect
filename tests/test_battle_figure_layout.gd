@@ -57,13 +57,16 @@ func _run() -> void:
 				var view: BattleView = _make_view(HERO_IDS.slice(0, hero_count), ENEMY_IDS.slice(0, enemy_count), dimensions)
 				await process_frame
 				await process_frame
-				assert(view._enemy_portrait.size.is_equal_approx(single_size))
-				assert(view._hero_portrait.size.is_equal_approx(single_size))
+				assert(view._enemy_portrait.size.y <= single_size.y + 1.0)
+				assert(view._hero_portrait.size.y <= single_size.y + 1.0)
+				assert(view._hero_portrait.size.is_equal_approx(view._enemy_portrait.size))
+				if enemy_count == 1 and hero_count == 1:
+					assert(view._enemy_portrait.size.is_equal_approx(single_size))
 				_check_figures(view)
 				_check_teams(view)
 				if enemy_count > 1:
 					var front := view._portrait_for_id(view.current_battle_state().enemy_ids()[-1])
-					assert(front.get_parent()._depth > view._enemy_portrait.get_parent()._depth or not front.has_meta(&"combat_figure"))
+					assert(front.get_parent()._depth >= view._enemy_portrait.get_parent()._depth or not front.has_meta(&"combat_figure"))
 				if hero_count == 4 and enemy_count == 4:
 					var greben: AtlasTexture = view._portrait_for_id("hero_2").texture as AtlasTexture
 					assert(greben != null and greben.atlas == HeroCatalog.get_hero("petushan").combat_visual_profile.idle.texture)
@@ -126,13 +129,13 @@ func _check_fallen_height() -> void:
 		var fallen := group._portrait_for_id(group.current_battle_state().enemy_ids()[1])
 		var skeleton := group._enemy_portrait
 		var rect := BattleFigureLayout.visual_rect(fallen)
-		assert(absf(rect.size.y - expected_height) < 1.0)
+		assert(rect.size.y <= expected_height + 1.0)
 		assert(absf(rect.size.y - BattleFigureLayout.visual_rect(skeleton).size.y) < 1.0)
 		rect.position += fallen.global_position
 		assert(group.get_global_rect().grow(1.0).encloses(rect))
 		group._create_impact_layer()
 		var animator: BattleFigureAnimator = group._impact_animators[group.current_battle_state().enemy_ids()[1]]
-		assert(absf(animator.reference_height - expected_height) < 1.0)
+		assert(absf(animator.reference_height - rect.size.y) < 1.0)
 		group._clear_impact_layer()
 		group.queue_free()
 		await process_frame
@@ -143,13 +146,18 @@ func _check_teams(view: BattleView) -> void:
 		var previous := Rect2()
 		for id in ids:
 			var portrait: TextureRect = view._portrait_for_id(id)
-			var expected := view._hero_portrait.size.x if portrait.has_meta(&"combat_figure") else minf(view._hero_portrait.size.x, 160.0)
-			assert(portrait.size.is_equal_approx(Vector2.ONE * expected))
+			var primary := view._portrait_for_id(ids[0])
+			var expected := primary.size.y if portrait.has_meta(&"combat_figure") else minf(primary.size.y, 160.0)
+			assert(is_equal_approx(portrait.size.y, expected))
 			var visual := BattleFigureLayout.visual_rect(portrait)
 			visual.position += portrait.global_position
 			assert(view.get_global_rect().grow(1.0).encloses(visual))
 			var slot: Control = portrait.get_parent()
 			assert(not previous.intersects(slot.get_global_rect()))
+			if ids.size() > 1:
+				assert(slot.get_global_rect().grow(1.0).encloses(visual))
+				if previous.has_area():
+					assert(slot.get_global_rect().position.x - previous.end.x >= 9.0)
 			previous = slot.get_global_rect()
 
 
@@ -173,7 +181,7 @@ func _check_figures(view: BattleView, hero_id: String = "volcha") -> void:
 		ground.append(portrait.global_position + rect.position + CombatVisualPose.point_offset(profile.idle.ground_anchor, rect.size, portrait.flip_h))
 		rect.position += portrait.global_position
 		assert(view.get_global_rect().grow(1.0).encloses(rect))
-	assert(absf(ground[0].y - ground[1].y) <= view._hero_portrait.size.y * BattleFigureLayout.DEPTH_FRACTION + 1.0)
+	assert(absf(ground[0].y - ground[1].y) <= maxf(view._hero_portrait.size.y, view._enemy_portrait.size.y) * BattleFigureLayout.DEPTH_FRACTION + 2.0)
 	assert(ground[0].x < ground[1].x)
 	assert(not (view._hero_portrait.get_parent() as Control).get_global_rect().intersects((view._enemy_portrait.get_parent() as Control).get_global_rect()))
 

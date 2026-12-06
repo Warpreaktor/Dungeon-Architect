@@ -506,7 +506,7 @@ theme_override_constants/separation = 14
 
 [node name="CombatItemsButton" type="Button" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 54)
+custom_minimum_size = Vector2(76, 42)
 layout_mode = 2
 focus_mode = 2
 text = "Зелья"

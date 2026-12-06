@@ -123,6 +123,7 @@ const LONG_PRESS_MOVE_TOLERANCE: float = 24.0
 var _enemy_energy_label: Label
 var _selected_hero_id: String = "hero"
 var _round_turn_label: Label
+var _round_skip_button: Button
 var _round_mode: bool = false
 var _round_event_cursor: int = 0
 var _selected_round_ability_id: String = ""
@@ -428,40 +429,20 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: L
 		return
 	var margins: MarginContainer = $OuterMargin
 	var available: float = maxf(size.x - margins.get_theme_constant("margin_left") - margins.get_theme_constant("margin_right") - _battlefield.get_theme_constant("separation"), 0.0) * 0.5
-	var gap: int = 6 if count > 2 else 12
+	var gap: int = _party_gap(available)
 	party.add_theme_constant_override("separation", gap)
-	var width: float = clampf(floorf((available - gap * (count - 1)) / count), 1.0, 202.0)
+	var width: float = _party_card_width(available, count)
 	var field_budget: float = _available_figure_height()
 	var figures: bool = _has_combat_figures()
-	var side: float = BattleFigureLayout.slot_side(available, field_budget) if figures else minf(160.0, BattleFigureLayout.slot_side(available, field_budget))
-	side = minf(side, maxf(1.0, field_budget - BattleFigureLayout.HUD_RESERVE))
+	var side: float = _shared_figure_side(available, field_budget, figures)
+	if count == 1:
+		width = minf(width, maxf(202.0, side + BattleFigureLayout.CARD_INSET) if figures else minf(202.0, side + BattleFigureLayout.CARD_INSET))
 	var depth_span: float = side * BattleFigureLayout.DEPTH_FRACTION
 	var lane_span: float = minf(depth_span, maxf(0.0, field_budget - side - BattleFigureLayout.HUD_RESERVE))
 	if figures and _environment.profile != null:
 		var field_y := (get_global_transform().affine_inverse() * _battlefield.global_position).y
 		var ground_y := _environment.layout_image_rect().position.y + _environment.layout_image_rect().size.y * _environment.profile.ground_line
 		lane_span = minf(lane_span, maxf(0.0, ground_y - field_y - 4.0 - side * BattleFigureLayout.GROUND_POINT.y))
-	if count == 1 and figures:
-		width = maxf(width, side + BattleFigureLayout.CARD_INSET)
-	else:
-		width = minf(width, side + BattleFigureLayout.CARD_INSET)
-	if count > 1:
-		var max_step := width + gap
-		var member_index := 0
-		for child in party.get_children():
-			if not child.visible:
-				continue
-			var member: TextureRect = child.portrait_node() if child is BattleSupportEnemyView else portrait
-			var member_side := side if member.has_meta(&"combat_figure") else minf(side, 160.0)
-			var member_size := BattleFigureLayout.portrait_size(member, member_side)
-			var rect := BattleFigureLayout.visual_rect(member, member_size)
-			var lane := float(member_index) - float(count - 1) * 0.5
-			if lane < 0.0:
-				max_step = minf(max_step, (available * 0.5 - (member_size.x * 0.5 - rect.position.x)) / -lane)
-			elif lane > 0.0:
-				max_step = minf(max_step, (available * 0.5 - (rect.end.x - member_size.x * 0.5)) / lane)
-			member_index += 1
-		width = minf(width, maxf(60.0, floorf(max_step - gap)))
 	var index: int = 0
 	var font_size: int = clampi(floori(width / 8.0), 9, 15)
 	for child in party.get_children():
@@ -478,7 +459,7 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: L
 			(card as BattleSupportEnemyView).fit_card(font_size)
 			card_portrait = (card as BattleSupportEnemyView).portrait_node()
 		var slot: BattleFigureSlot = _figure_slots[card_portrait]
-		var depth := lane_span - depth_span + BattleFigureLayout.lane_offset(mini(index, count - 1), count, depth_span)
+		var depth := BattleFigureLayout.lane_offset(mini(index, count - 1), count, lane_span)
 		var member_side := side if card_portrait.has_meta(&"combat_figure") else minf(side, 160.0)
 		slot.fit(member_side, lane_span + side - member_side, depth + side - member_side, count > 1)
 		if card.visible:
@@ -495,6 +476,36 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: L
 		_mounted_details.clip_text = true
 		_mounted_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_mounted_details.add_theme_font_size_override("font_size", font_size)
+
+
+func _party_gap(available: float) -> int:
+	return clampi(roundi(available * 0.035), 10, 28)
+
+
+func _party_card_width(available: float, count: int) -> float:
+	return maxf(1.0, floorf((available - _party_gap(available) * (count - 1)) / count))
+
+
+func _shared_figure_side(available: float, field_budget: float, figures: bool) -> float:
+	var side: float = BattleFigureLayout.slot_side(available, field_budget)
+	if not figures:
+		side = minf(side, 160.0)
+	side = minf(side, maxf(1.0, field_budget - BattleFigureLayout.HUD_RESERVE))
+	for party in [_hero_party, _enemy_party]:
+		var members: Array[Control] = []
+		for child in party.get_children():
+			if child.visible:
+				members.append(child)
+		if members.size() <= 1:
+			continue
+		var width := _party_card_width(available, members.size())
+		for child in members:
+			var member: TextureRect = child.portrait_node() if child is BattleSupportEnemyView else (_hero_portrait if party == _hero_party else _enemy_portrait)
+			var unit_size := BattleFigureLayout.portrait_size(member, 1.0)
+			var visual := BattleFigureLayout.visual_rect(member, unit_size)
+			var extent: float = maxf(unit_size.x * 0.5 - visual.position.x, visual.end.x - unit_size.x * 0.5)
+			side = minf(side, maxf(1.0, width - BattleFigureLayout.CARD_INSET) / maxf(1.0, 2.0 * extent))
+	return side
 
 
 func _available_figure_height() -> float:
@@ -580,7 +591,15 @@ func _build_round_controls() -> void:
 	var actions: HBoxContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/Actions
 	_round_turn_label = Label.new()
 	_round_turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_round_turn_label.clip_text = true
+	_round_turn_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	actions.add_child(_round_turn_label)
+	_round_skip_button = Button.new()
+	_round_skip_button.text = "Пропустить"
+	_round_skip_button.custom_minimum_size.y = 42.0
+	_round_skip_button.hide()
+	_round_skip_button.pressed.connect(func() -> void: _execute_round_turn())
+	actions.add_child(_round_skip_button)
 
 
 func _hero_name_for_id(actor_id: String) -> String:
@@ -627,11 +646,16 @@ func _refresh_round_controls() -> void:
 			_round_turn_label.text += " · " + _enemy_name_for_id(actor_id)
 	_refresh_target_outlines()
 	_refresh_active_turn_frame()
+	_refresh_combat_items_button()
+	_round_skip_button.visible = not _combat_items_button.disabled and not AbilityCatalog.has_round_action(state.get_participant(actor_id), state.create_context()) and _items_session.has_usable_combat_item(state)
 
 
 func _execute_round_turn(target_id: String = "", ability_id: String = "") -> void:
 	if _is_playing_back or _combat == null or _combat.is_victory or _combat.is_defeat:
 		return
+	_hide_combat_item_picker()
+	_combat_items_button.disabled = true
+	_round_skip_button.hide()
 	var result: Dictionary = _run_session_action(GameAction.battle_turn(target_id, ability_id)).battle_result if _action_session != null else _combat.play_round_turn(target_id, ability_id)
 	if _completion_result != null and not bool(result.get("success", false)):
 		_is_playing_back = true
@@ -639,6 +663,7 @@ func _execute_round_turn(target_id: String = "", ability_id: String = "") -> voi
 		return
 	if not bool(result.get("success", false)):
 		_result_text.text = str(result.get("reason", ""))
+		_refresh_combat_items_button()
 		return
 	_selected_round_ability_id = ""
 	_is_playing_back = true
@@ -664,7 +689,7 @@ func _continue_round() -> void:
 		if actor_id in _combat.battle_state.hero_ids():
 			_select_hero_view(actor_id)
 			var state: BattleState = _combat.battle_state
-			if not AbilityCatalog.has_round_action(state.get_participant(actor_id), state.create_context()):
+			if not AbilityCatalog.has_round_action(state.get_participant(actor_id), state.create_context()) and (_items_session == null or not _items_session.has_usable_combat_item(state)):
 				_execute_round_turn()
 				return
 		_refresh_round_controls()
@@ -783,6 +808,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 		audio.begin_battle_audio(self)
 	_cancel_playback()
 	_action_session = session
+	_items_session = session
 	_completion_result = null
 	_disconnect_hero_refresh()
 	_combat = combat
@@ -795,7 +821,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_round_mode = true
 	_round_event_cursor = combat.battle_state.events.size() if combat.battle_state.round_combat_active else 0
 	_selected_hero_id = "hero"
-	_combat_items_button.hide()
+	_combat_items_button.show()
 	_configure_enemy_cards()
 	_extra_hero_hp.clear()
 	_extra_hero_max.clear()
@@ -1062,8 +1088,8 @@ func _refresh_combat_items_button() -> void:
 	if _items_session != null:
 		for item_id in _items_session.combat_item_ids():
 			count += int(_items_session.carried_items.get(item_id, 0))
-	_combat_items_button.text = "×%d" % count
-	_combat_items_button.disabled = (_is_playing_back or not _combat.battle_state.flow.can_use_item() or count == 0)
+	_combat_items_button.text = "Зелья ×%d" % count
+	_combat_items_button.disabled = (_is_playing_back or (_round_mode and not _combat.battle_state.round_combat_active) or _combat.battle_state.combat_item_actor_id().is_empty() or count == 0)
 	if _item_picker != null and _item_picker.visible and _combat_items_button.disabled:
 		_hide_combat_item_picker()
 
@@ -1074,7 +1100,7 @@ func _on_combat_items_pressed() -> void:
 	if _item_picker.visible:
 		_hide_combat_item_picker()
 		return
-	_item_picker.refresh_items(_items_session, _combat.battle_state.get_hero())
+	_item_picker.refresh_items(_items_session, _combat.battle_state.get_participant(_combat.battle_state.combat_item_actor_id()), size.y - 16.0)
 	_item_picker.show()
 	_position_combat_item_picker()
 	call_deferred("_position_combat_item_picker")
@@ -1100,19 +1126,40 @@ func _hide_combat_item_picker() -> void:
 
 
 func _on_combat_item_chosen(item_id: String) -> void:
-	if _combat != null and not _is_playing_back and _combat.battle_state.flow.can_use_item():
+	if _combat != null and not _is_playing_back and not _combat.battle_state.combat_item_actor_id().is_empty():
 		item_use_requested.emit(item_id)
 
 
 ## Отображает подтверждённый GameSession результат, не рассчитывая эффекты.
-func show_combat_item_result(result: Dictionary, session: GameSession) -> void:
-	if _combat == null or session == null or session.hero == null:
+func show_combat_item_result(result: Dictionary, session: GameSession, action_result: GameActionResult = null) -> void:
+	if _combat == null or session == null:
 		return
 	if bool(result.get("used", false)):
-		_visible_hero_hp = session.hero.health
-		_visible_hero_max = session.hero.effective_max_health()
-		_hero_health_meter.set_health(_visible_hero_hp, _visible_hero_max, true)
-		_hero_attack_value.text = str(_basic_strike_damage(_combat.battle_state.get_hero()))
+		var turn: Dictionary = result.get("turn_result", {})
+		if bool(turn.get("success", false)):
+			if action_result != null and action_result.battle_finished:
+				_completion_result = action_result
+			_selected_round_ability_id = ""
+			_is_playing_back = true
+			_hide_combat_item_picker()
+			_round_skip_button.hide()
+			_refresh_combat_items_button()
+			_refresh_target_outlines()
+			var phase_events: Array = turn.get("events", [])
+			var already_presented := maxi(0, _round_event_cursor - (_combat.battle_state.events.size() - phase_events.size()))
+			_play_phase_events(phase_events.slice(already_presented))
+			return
+		var actor_id: String = str(result.get("actor_id", "hero"))
+		var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
+		if actor != null:
+			if actor_id == "hero":
+				_visible_hero_hp = actor.health
+				_visible_hero_max = actor.max_health
+				_hero_health_meter.set_health(actor.health, actor.max_health, true)
+			else:
+				_set_extra_hero_health(actor_id, actor.health, actor.max_health)
+		_refresh_accuracy_and_dodge()
+		_status_presenter.sync(_combat.battle_state.participants)
 		if _round_mode:
 			_refresh_chain_slots()
 			_refresh_energy_labels()
@@ -1124,7 +1171,7 @@ func show_combat_item_result(result: Dictionary, session: GameSession) -> void:
 		if _combat_items_button.disabled:
 			_hide_combat_item_picker()
 		else:
-			_item_picker.refresh_items(session, _combat.battle_state.get_hero())
+			_item_picker.refresh_items(session, _combat.battle_state.get_participant(_combat.battle_state.combat_item_actor_id()), size.y - 16.0)
 			_position_combat_item_picker()
 
 
@@ -1632,6 +1679,17 @@ func _display_phase_event(event: Dictionary) -> void:
 			_flash_shield(target_id)
 		"block_consumed":
 			_set_block_display(str(event.get("target_id", "")), int(event.get("armor", 0)))
+		"item_used":
+			var hp: int = int(event.get("hp_after", 0))
+			var maximum: int = int(event.get("hp_max", 0))
+			if actor_id == "hero":
+				_visible_hero_hp = hp
+				_visible_hero_max = maximum
+				_hero_health_meter.set_health(hp, maximum, true)
+			elif _extra_hero_views.has(actor_id):
+				_set_extra_hero_health(actor_id, hp, maximum)
+			_set_display_energy(actor_id, int(event.get("energy_after", 0)))
+			_result_text.text = str(event.get("message", ""))
 		"heal":
 			var healed: int = int(event.get("healed", 0))
 			var healed_id: String = str(event.get("target_id", actor_id))
@@ -2201,7 +2259,10 @@ func _refresh_target_outlines() -> void:
 		for target_id in _target_outlines:
 			var panel: Panel = _target_outlines[target_id]
 			panel.visible = valid_targets.has(str(target_id))
-			(panel.get_parent() as TextureRect).mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if panel.visible else Control.CURSOR_ARROW
+			var portrait := panel.get_parent() as TextureRect
+			var cursor := Control.CURSOR_POINTING_HAND if panel.visible else Control.CURSOR_ARROW
+			portrait.mouse_default_cursor_shape = cursor
+			(_figure_slots[portrait] as BattleFigureSlot).mouse_default_cursor_shape = cursor
 		return
 	if _manual_started and not _is_playing_back and _selected_manual_slot >= 0 and _combat.battle_state.flow.stage != BattleFlow.Stage.FINISHED:
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(_hero_chain[_selected_manual_slot])

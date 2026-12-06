@@ -3964,34 +3964,70 @@ func combat_item_ids() -> Array[String]:
 	return result
 
 
-## Применение через модель. Нельзя использовать предмет в момент проигрывания
-## алгоритма; нельзя потратить один флакон дважды.
+static func combat_item_unavailable_reason(item: ItemDefinition, participant: BattleParticipant) -> String:
+	if not is_combat_item(item):
+		return "Предмет нельзя использовать в бою."
+	if participant == null or not participant.is_alive():
+		return "Герой недоступен."
+	if item.consumable_effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.NONE] and participant.health >= participant.max_health:
+		return "Здоровье уже полное."
+	if item.consumable_effect == ItemDefinition.ConsumableEffect.ENERGY and (not participant.energy_enabled or participant.current_energy() >= participant.max_energy):
+		return "Энергия уже полная."
+	return ""
+
+
+func has_usable_combat_item(battle: BattleState) -> bool:
+	if battle == null:
+		return false
+	var actor_id: String = battle.combat_item_actor_id()
+	if actor_id.is_empty():
+		return false
+	var actor := battle.get_participant(actor_id)
+	for item_id in combat_item_ids():
+		if combat_item_unavailable_reason(ItemCatalog.get_item(item_id), actor).is_empty():
+			return true
+	return false
+
+
 func use_combat_item(item_id: String, battle: BattleState) -> Dictionary:
-	if battle == null or not battle.flow.can_use_item():
+	var actor_id: String = battle.combat_item_actor_id() if battle != null else ""
+	if actor_id.is_empty():
 		return {"used": false, "message": "Сейчас предмет недоступен."}
-	if hero == null or battle.get_hero() == null or battle.get_hero()._hero_snapshot == null:
+	var participant := battle.get_participant(actor_id)
+	var member: HeroState
+	if participant._hero_snapshot != null:
+		for candidate in party:
+			if candidate.instance_id == participant._hero_snapshot.instance_id:
+				member = candidate
+				break
+	if member == null or member.health <= 0:
 		return {"used": false, "message": "Герой недоступен."}
 	var definition: ItemDefinition = ItemCatalog.get_item(item_id)
-	if not is_combat_item(definition):
-		return {"used": false, "message": "Предмет нельзя использовать в бою."}
-	var participant := battle.get_hero()
-	var restores_energy := definition.consumable_effect == ItemDefinition.ConsumableEffect.ENERGY
-	var previous_energy := hero.energy
-	if restores_energy:
-		if not participant.energy_enabled or participant.current_energy() >= participant.max_energy:
-			return {"used": false, "message": "Энергия уже полная."}
-		hero.energy = participant.current_energy()
-	var outcome: Dictionary = use_item(item_id, hero)
+	var reason := combat_item_unavailable_reason(definition, participant)
+	if not reason.is_empty():
+		return {"used": false, "message": reason}
+	var heals := definition.consumable_effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.NONE]
+	var previous_energy := member.energy
+	var previous_health := member.health
+	member.energy = participant.current_energy()
+	member.health = participant.health
+	var outcome: Dictionary = use_item(item_id, member)
 	if not outcome.get("used", false):
-		if restores_energy:
-			hero.energy = previous_energy
+		member.energy = previous_energy
+		member.health = previous_health
 		return outcome
-	if restores_energy:
-		participant.change_energy(hero.energy - participant.current_energy())
+	member.health = mini(member.health, participant.max_health)
+	if heals:
+		outcome["message"] = "+%d HP" % (member.health - participant.health)
+	participant.change_energy(member.energy - participant.current_energy())
+	participant.sync_consumable_from_hero(member)
+	outcome["actor_id"] = actor_id
+	if battle.round_combat_active:
+		outcome["turn_result"] = battle.complete_round_item_turn(actor_id, definition, str(outcome.get("message", "")))
+		participant.commit_hero_result(member)
 	else:
-		participant.sync_consumable_from_hero(hero)
-	battle.events.append({"type": "item_used", "actor_id": battle.hero_id,
-		"item_id": item_id, "message": outcome.get("message", "")})
+		battle.events.append({"type": "item_used", "actor_id": actor_id,
+			"item_id": item_id, "message": outcome.get("message", "")})
 	return outcome
 
 

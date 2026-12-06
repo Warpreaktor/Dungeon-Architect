@@ -178,8 +178,7 @@ func ranged_attack() -> int:
 
 
 func sync_consumable_from_hero(source: HeroState) -> void:
-	## В любой разрешённой паузе источник правды для зелья — GameSession.hero.
-	## Заменяем только копию HeroState, сохраняя курсор, статусы и бонус блока.
+	## Сохраняет боевые статусы и блок при обновлении расходуемых ресурсов.
 	if source == null or _hero_snapshot == null:
 		return
 	_hero_snapshot = source.copy_for_battle()
@@ -493,9 +492,9 @@ func _sync_status_health_limit(restore_on_expiration: bool) -> void:
 		_hero_snapshot.overworld_statuses = statuses.duplicate(true)
 
 
-func advance_consumable_phase() -> void:
+func advance_consumable_phase(applied_consumable: int = ItemDefinition.ConsumableEffect.NONE) -> void:
 	if _hero_snapshot != null:
-		_hero_snapshot.advance_phase_effects()
+		_hero_snapshot.advance_phase_effects(applied_consumable)
 		refresh_from_hero()
 
 

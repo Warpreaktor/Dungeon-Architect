@@ -79,6 +79,9 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 			return "    %s: %s (защита %d, следующий удар +%d%%)" % [actor,
 				ability_name(str(event.get("ability_id", ""))),
 				int(event.get("armor", 0)), int(event.get("damage_bonus_percent", 0))]
+		"item_used":
+			var item := ItemCatalog.get_item(str(event.get("item_id", "")))
+			return "    %s: %s · %s" % [actor, item.display_name if item != null else str(event.get("item_id", "")), str(event.get("message", ""))]
 		"heal":
 			return "    %s: %s, +%d HP (%d/%d)" % [actor,
 				ability_name(str(event.get("ability_id", ""))), int(event.get("healed", 0)),

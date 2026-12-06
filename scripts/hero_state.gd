@@ -305,17 +305,17 @@ func advance_effects() -> void:
 		advance_phase_effects()
 
 
-func advance_phase_effects() -> void:
-	if strength_phases > 0:
+func advance_phase_effects(applied_consumable: int = ItemDefinition.ConsumableEffect.NONE) -> void:
+	if strength_phases > 0 and applied_consumable != ItemDefinition.ConsumableEffect.ATTACK:
 		strength_phases -= 1
 		if strength_phases == 0:
 			strength_bonus = 0
 			_recalculate_equipment_stats()
-	if vitality_phases > 0:
+	if vitality_phases > 0 and applied_consumable != ItemDefinition.ConsumableEffect.RESIST:
 		vitality_phases -= 1
 		if vitality_phases == 0:
 			vitality_percent = 0
-	if vision_phases > 0:
+	if vision_phases > 0 and applied_consumable != ItemDefinition.ConsumableEffect.VISION:
 		vision_phases -= 1
 		if vision_phases == 0:
 			vision_bonus = 0

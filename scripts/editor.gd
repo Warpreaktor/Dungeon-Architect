@@ -4327,12 +4327,9 @@ func _add_battle_menu_button() -> void:
 func _on_battle_item_requested(item_id: String) -> void:
 	if game_session == null or _battle_view == null or not _combat_active:
 		return
-	var outcome: Dictionary = game_session.execute(GameAction.battle_item(item_id)).item_result
-	_battle_view.show_combat_item_result(outcome, game_session)
-	if bool(outcome.get("used", false)):
-		_append_combat_log("    %s: %s · HP %d/%d" % [game_session.hero.definition.display_name,
-			str(outcome.get("message", "Предмет применён")), game_session.hero.health,
-			game_session.hero.effective_max_health()])
+	var result: GameActionResult = game_session.execute(GameAction.battle_item(item_id))
+	_battle_view.show_combat_item_result(result.item_result, game_session, result)
+	if result.accepted:
 		_refresh_stats()
 
 

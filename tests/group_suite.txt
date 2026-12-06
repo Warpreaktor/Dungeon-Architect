@@ -84,3 +84,5 @@ test_battle_attack_outcomes.gd
 test_fallen_hero_containers.gd
 
 test_random_monster_variants.gd
+
+test_battle_round_potions.gd

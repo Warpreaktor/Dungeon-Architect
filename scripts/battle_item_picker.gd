@@ -47,7 +47,7 @@ func _ready() -> void:
 	_scroll.add_child(_item_list)
 
 
-func refresh_items(session: GameSession, participant: BattleParticipant = null) -> void:
+func refresh_items(session: GameSession, participant: BattleParticipant, available_height: float = INF) -> void:
 	for child in _item_list.get_children():
 		_item_list.remove_child(child)
 		child.queue_free()
@@ -66,12 +66,10 @@ func refresh_items(session: GameSession, participant: BattleParticipant = null) 
 		choice.add_theme_constant_override("icon_max_width", 32)
 		choice.custom_minimum_size = Vector2(282, 52)
 		choice.tooltip_text = item.get_description()
-		if item.consumable_effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.NONE] and session.hero.health >= session.hero.effective_max_health():
+		var reason := GameSession.combat_item_unavailable_reason(item, participant)
+		if not reason.is_empty():
 			choice.disabled = true
-			choice.tooltip_text += "\nЗдоровье полное"
-		if item.consumable_effect == ItemDefinition.ConsumableEffect.ENERGY and (participant.current_energy() >= participant.max_energy if participant != null else session.hero.energy >= session.hero.definition.max_energy):
-			choice.disabled = true
-			choice.tooltip_text += "\nЭнергия полная"
+			choice.tooltip_text += "\n" + reason
 		choice.pressed.connect(_choose.bind(item_id))
 		var row := HBoxContainer.new()
 		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -83,7 +81,8 @@ func refresh_items(session: GameSession, participant: BattleParticipant = null) 
 		info.pressed.connect(_request_info.bind(choice))
 		row.add_child(info)
 		_item_list.add_child(row)
-	_scroll.custom_minimum_size.y = minf(268.0, maxf(56.0, float(entries.size()) * 57.0))
+	_scroll.custom_minimum_size.y = minf(minf(268.0, maxf(56.0, available_height - 90.0)), maxf(56.0, float(entries.size()) * 57.0))
+	reset_size()
 
 
 func _choose(item_id: String) -> void:

@@ -196,11 +196,12 @@ static func _execute_battle(session: GameSession, action: GameAction, result: Ga
 		GameAction.Kind.BATTLE_MANUAL_TICK:
 			result.battle_result = combat.play_manual_tick(action.slot_index, action.target_id)
 		GameAction.Kind.BATTLE_ITEM:
+			if not combat.battle_state.round_combat_active and not combat.battle_state.manual_combat_active:
+				return result
 			result.item_result = session.use_combat_item(action.item_id, combat.battle_state)
-			result.accepted = bool(result.item_result.get("used", false))
-			if result.accepted:
-				result.status = GameActionResult.Status.BATTLE_ACTIVE
-			return result
+			if not bool(result.item_result.get("used", false)):
+				return result
+			result.battle_result = result.item_result.get("turn_result", {"success": true})
 	result.accepted = bool(result.battle_result.get("success", false))
 	session.record_adventure_combat(combat)
 	if action.kind == GameAction.Kind.BATTLE_NEXT or combat.is_victory or combat.is_defeat:

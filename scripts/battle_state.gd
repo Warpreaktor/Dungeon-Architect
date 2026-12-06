@@ -220,6 +220,20 @@ func next_round_actor_id() -> String:
 	return ""
 
 
+func combat_item_actor_id() -> String:
+	if is_victory or is_defeat or flow.stage == BattleFlow.Stage.FINISHED:
+		return ""
+	var actor_id: String = hero_id
+	if round_combat_active:
+		actor_id = _prepared_turn_actor
+		if actor_id.is_empty() or actor_id != next_round_actor_id():
+			return ""
+	elif not flow.can_use_item():
+		return ""
+	var actor: BattleParticipant = get_participant(actor_id)
+	return actor_id if actor_id in hero_ids() and actor != null and actor.is_alive() else ""
+
+
 func prepare_next_round() -> String:
 	if not round_combat_active or is_victory or is_defeat:
 		return ""
@@ -360,9 +374,28 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 				"reason": outcome.get("reason", "Недоступно")})
 	if not is_hero and not dynamic_enemy and actor.action_cursor == 0:
 		events.append({"type": "cycle_completed", "actor_id": actor_id, "tick": tick})
+	return _complete_round_turn(actor_id, tick, start_event)
+
+
+func complete_round_item_turn(actor_id: String, item: ItemDefinition, message: String) -> Dictionary:
+	if not round_combat_active or actor_id != combat_item_actor_id() or actor_id.is_empty() or item == null:
+		return {"success": false, "events": []}
+	var start_event: int = _prepared_turn_event_start
+	var tick: int = round_turn_count + 1
+	round_turn_count = tick
+	round_cursor = round_order.find(actor_id) + 1
+	var actor := get_participant(actor_id)
+	events.append({"type": "turn", "round": round_number, "tick": tick, "actor_id": actor_id, "slot_index": -1})
+	events.append({"type": "item_used", "actor_id": actor_id, "target_id": actor_id, "tick": tick,
+		"item_id": item.item_id, "message": message, "hp_after": actor.health, "hp_max": actor.max_health,
+		"energy_after": actor.current_energy()})
+	return _complete_round_turn(actor_id, tick, start_event, item.consumable_effect)
+
+
+func _complete_round_turn(actor_id: String, tick: int, start_event: int, applied_consumable: int = ItemDefinition.ConsumableEffect.NONE) -> Dictionary:
 	_prepared_turn_actor = ""
 	if not (is_victory or is_defeat):
-		_advance_round_owner_clocks(actor_id, tick)
+		_advance_round_owner_clocks(actor_id, tick, applied_consumable)
 	var round_finished: bool = round_cursor >= round_order.size() or is_victory or is_defeat
 	if not round_finished:
 		round_finished = next_round_actor_id().is_empty()
@@ -375,7 +408,7 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 		"events": events.slice(start_event)}
 
 
-func _advance_round_owner_clocks(actor_id: String, tick: int) -> void:
+func _advance_round_owner_clocks(actor_id: String, tick: int, applied_consumable: int = ItemDefinition.ConsumableEffect.NONE) -> void:
 	var actor: BattleParticipant = get_participant(actor_id)
 	if actor == null or not actor.is_alive():
 		return
@@ -390,7 +423,7 @@ func _advance_round_owner_clocks(actor_id: String, tick: int) -> void:
 		events.append({"type": "hp_limit_changed", "actor_id": actor_id,
 			"target_id": actor_id, "hp_after": actor.health, "hp_max": actor.max_health,
 			"hp_difference": actor.health - before_health})
-	actor.advance_consumable_phase()
+	actor.advance_consumable_phase(applied_consumable)
 	events.append_array(EnergyAbilityResolver.at_turn_end(actor))
 	update_outcome()
 

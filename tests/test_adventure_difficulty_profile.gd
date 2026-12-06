@@ -88,9 +88,9 @@ func _test_preparation(settings: AdventureDifficultySettings) -> void:
 	var job := ExpeditionPreparation.create(session, map_ref, profile.difficulty_id)
 	assert(job.difficulty_configuration == session.adventure_profile.progression_profile.tier_for_raid(1).configuration(profile))
 	assert(job.progression.tier_id == "tier_1")
-	var restored := ExpeditionPreparation.restore(JSON.parse_string(JSON.stringify(job)), map_ref, profile.difficulty_id, 1)
+	var restored := ExpeditionPreparation.restore(JSON.parse_string(JSON.stringify(job, "", true, true)), map_ref, profile.difficulty_id, 1, session.expedition.expedition_id)
 	assert(not restored.is_empty() and restored.difficulty_configuration == job.difficulty_configuration)
-	var request := {"map": before, "job": job, "difficulty_id": profile.difficulty_id, "raid_number": 1}
+	var request := ExpeditionPreparation.request(job)
 	var result := ExpeditionPreparation.compute(request)
 	assert(not result.is_empty())
 	assert(result.content.population.has("seed"))
@@ -100,4 +100,4 @@ func _test_preparation(settings: AdventureDifficultySettings) -> void:
 	assert(map_ref.to_dict() == before)
 	var legacy := ExpeditionPreparation.create(session, map_ref, "legacy")
 	assert(not legacy.has("difficulty_configuration"))
-	assert(not ExpeditionPreparation.restore(legacy, map_ref, "legacy", 1).is_empty())
+	assert(not ExpeditionPreparation.restore(legacy, map_ref, "legacy", 1, session.expedition.expedition_id).is_empty())

@@ -4018,8 +4018,10 @@ func _valid_adventure_context() -> bool:
 		return false
 	if not ExpeditionFlow._shop_disjoint(self, expedition.shop_snapshot()):
 		return false
-	if not expedition._generation.is_empty() and int(expedition._generation.seed) != _population_run_seed:
-		return false
+	if not expedition._generation.is_empty():
+		var job := expedition._generation
+		if not ExpeditionPreparation.valid_input(job, expedition.expedition_id, expedition.selected_map_id, expedition.selected_difficulty_id, expedition.next_raid_number) or int(job.seed) != _population_run_seed:
+			return false
 	if expedition.stage == ExpeditionState.RESULT:
 		if not is_party_defeated() or fallen_heroes.is_empty():
 			return false

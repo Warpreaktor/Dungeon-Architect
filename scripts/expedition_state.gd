@@ -261,8 +261,7 @@ func shop_snapshot() -> Dictionary:
 func generation_request() -> Dictionary:
 	if _generation.is_empty():
 		return {}
-	return {"job": _generation.duplicate(true), "map": _selected_map.duplicate(true),
-		"difficulty_id": selected_difficulty_id, "raid_number": next_raid_number}
+	return ExpeditionPreparation.request(_generation)
 
 
 func has_offers() -> bool:
@@ -458,7 +457,7 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 	if not raw_generation.is_empty():
 		if result.stage not in [HIRE, SELECTION, PREPARATION]:
 			return null
-		result._generation = ExpeditionPreparation.restore(raw_generation, result.selected_map(), result.selected_difficulty_id, result.next_raid_number)
+		result._generation = ExpeditionPreparation.restore(raw_generation, result.selected_map(), result.selected_difficulty_id, result.next_raid_number, result.expedition_id)
 		if result._generation.is_empty():
 			return null
 	if raw.has("active_progression"):

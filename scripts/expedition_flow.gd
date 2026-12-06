@@ -157,10 +157,11 @@ static func _shop_disjoint(session: GameSession, shop: Dictionary) -> bool:
 static func publish_generation(session: GameSession, expected_revision: int, result: Dictionary) -> bool:
 	if not _command(session, expected_revision, ExpeditionState.PREPARATION):
 		return false
-	var job := session.expedition._generation
-	if job.get("status") != ExpeditionPreparation.PENDING or job.get("id") != result.get("job_id") or result.get("input_signature") != ExpeditionPreparation.input_signature(job) or not result.get("content") is Dictionary:
+	var state := session.expedition
+	var job := state._generation
+	if not ExpeditionPreparation.matches_result(job, result, state.expedition_id, state.selected_map_id, state.selected_difficulty_id, state.next_raid_number):
 		return false
-	var content := ExpeditionPreparation.decode_content(result.content, session.expedition.selected_map(), int(job.seed), job.get("progression", {}))
+	var content := ExpeditionPreparation.decode_job_content(job, result.content, state.selected_map())
 	if content.is_empty():
 		return false
 	job["status"] = ExpeditionPreparation.READY
@@ -174,14 +175,17 @@ static func begin_exploration(session: GameSession, expected_revision: int, canc
 	var selected := session.expedition.selected_map()
 	if selected == null:
 		return false
-	var job := session.expedition._generation
+	var state := session.expedition
+	var job := state._generation
+	if not ExpeditionPreparation.valid_input(job, state.expedition_id, selected.map_id, state.selected_difficulty_id, state.next_raid_number):
+		return false
 	var prepared := {}
 	if job.get("status") == ExpeditionPreparation.READY:
-		prepared = ExpeditionPreparation.decode_content(job.result, selected, int(job.seed), job.get("progression", {}))
+		prepared = ExpeditionPreparation.decode_job_content(job, job.result, selected)
 	elif job.get("status") == ExpeditionPreparation.PENDING:
 		var result := ExpeditionPreparation.compute(session.expedition.generation_request(), cancellation)
-		if not result.is_empty():
-			prepared = ExpeditionPreparation.decode_content(result.content, selected, int(job.seed), job.get("progression", {}))
+		if ExpeditionPreparation.matches_result(job, result, state.expedition_id, state.selected_map_id, state.selected_difficulty_id, state.next_raid_number):
+			prepared = ExpeditionPreparation.decode_job_content(job, result.content, selected)
 	if prepared.is_empty() or not session._enter_map(selected, cancellation, prepared):
 		return false
 	session.expedition._active_progression = job.get("progression", {}).duplicate(true)

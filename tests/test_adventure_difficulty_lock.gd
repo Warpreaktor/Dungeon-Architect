@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _roundtrip(session: GameSession) -> GameSession:
 	var snapshot := session.progress_snapshot()
 	assert(not snapshot.is_empty())
-	var restored := GameSession.from_progress_snapshot(JSON.parse_string(JSON.stringify(snapshot)), {})
+	var restored := GameSession.from_progress_snapshot(JSON.parse_string(JSON.stringify(snapshot, "", true, true)), {})
 	assert(restored != null)
 	return restored
 
@@ -116,6 +116,8 @@ func _test_migration() -> void:
 	old.expedition.next_raid_number = 2
 	old.expedition.offer_request = {}
 	old.expedition.shop = ExpeditionShopState.empty(session.expedition._raid_seed("shop", 2))
+	for key in ["contract_version", "algorithm_versions", "expedition_id", "completed_count", "geometry", "input_hash"]:
+		old.expedition.generation.erase(key)
 	old.expedition.generation.raid_number = 2
 	restored = GameSession.from_progress_snapshot(old, {})
 	assert(restored != null and restored.expedition.difficulty_id == "unfriendly_depths")

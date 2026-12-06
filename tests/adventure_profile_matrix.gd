@@ -37,8 +37,8 @@ func _roundtrip(value: Dictionary) -> Dictionary:
 	return JSON.parse_string(JSON.stringify(value, "", true, true))
 
 
-func _compute(job: Dictionary, map_ref: DungeonMap) -> Dictionary:
-	return ExpeditionPreparation.compute({"map": map_ref.to_dict(), "job": job, "difficulty_id": job.difficulty_id, "raid_number": job.raid_number})
+func _compute(job: Dictionary) -> Dictionary:
+	return ExpeditionPreparation.compute(ExpeditionPreparation.request(job))
 
 
 func _inspect(content: Dictionary, job: Dictionary, map_ref: DungeonMap) -> Dictionary:
@@ -103,8 +103,8 @@ func _case(profile: AdventureProfile, difficulty: AdventureDifficultyProfile, ti
 	assert(first.party == second.party and first.difficulty_configuration == second.difficulty_configuration, label)
 	assert(AdventureDifficultyProfile.restore_configuration(_roundtrip(tier.configuration(difficulty))) == first.difficulty_configuration, label)
 	assert(first.progression.boss_id.is_empty() == (raid % profile.progression_profile.boss_interval != 0), label)
-	var original := _compute(first, map_ref)
-	var repeated := _compute(_roundtrip(second), map_ref)
+	var original := _compute(first)
+	var repeated := _compute(_roundtrip(second))
 	assert(not original.is_empty() and not repeated.is_empty(), label)
 	assert(original.content == repeated.content, label)
 	assert(not ExpeditionPreparation.decode_content(_roundtrip(original.content), map_ref, int(first.seed), first.progression).is_empty(), label)

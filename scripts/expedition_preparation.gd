@@ -3,15 +3,34 @@ extends RefCounted
 
 const PENDING := "pending"
 const READY := "ready"
+const CONTRACT_VERSION := 1
+const LAYER_IDS := ["population", "rewards", "traps"]
+
+
+static func algorithm_versions() -> Dictionary:
+	return {"population": DungeonPopulationService.ALGORITHM_VERSION,
+		"rewards": DungeonRewardService.ALGORITHM_VERSION, "traps": DungeonTrapSessionLayout.ALGORITHM_VERSION}
+
+
+static func request(job: Dictionary) -> Dictionary:
+	if job.is_empty():
+		return {}
+	return {"job": job.duplicate(true), "map": job.geometry.duplicate(true),
+		"expedition_id": job.expedition_id, "difficulty_id": job.difficulty_id, "raid_number": job.raid_number}
 
 
 static func create(session: GameSession, map_ref: DungeonMap, difficulty_id: String) -> Dictionary:
+	if session == null or session.expedition == null or map_ref == null or session.adventure_profile == null:
+		return {}
+	var geometry := map_ref.to_dict().duplicate(true)
 	var job := {
+		"contract_version": CONTRACT_VERSION, "algorithm_versions": algorithm_versions(),
 		"id": PlaythroughIdentity.create("generation_"), "status": PENDING,
+		"expedition_id": session.expedition.expedition_id,
 		"map_id": map_ref.map_id, "difficulty_id": difficulty_id,
-		"raid_number": session.expedition.next_raid_number,
+		"completed_count": session.expedition.completed_count, "raid_number": session.expedition.next_raid_number,
 		"seed": str(session._population_run_seed), "party": {},
-		"map_signature": _signature(map_ref.to_dict()),
+		"geometry": geometry, "map_signature": _signature(geometry),
 		"result": {}
 	}
 	var profile := session.adventure_profile.difficulty_settings.profile(difficulty_id)
@@ -44,17 +63,54 @@ static func create(session: GameSession, map_ref: DungeonMap, difficulty_id: Str
 			return {}
 	else:
 		job.party = session.party_state_snapshot()
+	job["input_hash"] = input_signature(job)
 	return job
 
 
-static func restore(raw: Variant, map_ref: DungeonMap, difficulty_id: String, raid_number: int) -> Dictionary:
-	if not raw is Dictionary or map_ref == null or not PlaythroughIdentity.is_valid(raw.get("id"), "generation_"):
+static func _valid_versions(value: Variant) -> bool:
+	if not value is Dictionary or value.size() != LAYER_IDS.size():
+		return false
+	for key in LAYER_IDS:
+		if not ProgressSnapshotCodec._is_integer(value.get(key)) or value[key] < 1:
+			return false
+	return true
+
+
+static func _upgrade_legacy(raw: Dictionary, geometry: Dictionary, expedition_id: String, raid_number: int) -> Dictionary:
+	for key in ["contract_version", "algorithm_versions", "expedition_id", "completed_count", "geometry", "input_hash"]:
+		if raw.has(key):
+			return {}
+	var result := raw.duplicate(true)
+	result["contract_version"] = CONTRACT_VERSION
+	result["algorithm_versions"] = algorithm_versions()
+	result["expedition_id"] = expedition_id
+	result["completed_count"] = raid_number - 1
+	result["geometry"] = geometry.duplicate(true)
+	if result.get("status") is String and result.status == READY and result.get("result") is Dictionary:
+		for key in LAYER_IDS:
+			var layout: Variant = result.result.get(key)
+			if layout is Dictionary and layout.has("algorithm_version"):
+				result.algorithm_versions[key] = layout.algorithm_version
+	result["input_hash"] = input_signature(result)
+	return result
+
+
+static func restore(raw: Variant, map_ref: DungeonMap, difficulty_id: String, raid_number: int, expedition_id: String) -> Dictionary:
+	if not raw is Dictionary or map_ref == null or raid_number < 1 or not PlaythroughIdentity.is_valid(expedition_id, "expedition_") or not PlaythroughIdentity.is_valid(raw.get("id"), "generation_"):
 		return {}
-	if raw.get("map_id") != map_ref.map_id or raw.get("map_signature") != _signature(map_ref.to_dict()) or raw.get("difficulty_id") != difficulty_id or not ProgressSnapshotCodec._is_integer(raw.get("raid_number")) or int(raw.raid_number) != raid_number:
+	var geometry := map_ref.to_dict()
+	if not raw.get("map_id") is String or not raw.get("map_signature") is String or not raw.get("difficulty_id") is String:
+		return {}
+	if raw.map_id != map_ref.map_id or raw.map_signature != _signature(geometry) or raw.difficulty_id != difficulty_id or not ProgressSnapshotCodec._is_integer(raw.get("raid_number")) or int(raw.raid_number) != raid_number:
+		return {}
+	var legacy: bool = not raw.has("contract_version")
+	if legacy:
+		raw = _upgrade_legacy(raw, geometry, expedition_id, raid_number)
+	if not ExpeditionState._json_value(raw) or not valid_input(raw, expedition_id, map_ref.map_id, difficulty_id, raid_number) or raw.map_signature != _signature(geometry):
 		return {}
 	if not ProgressSnapshotCodec.valid_random_integer(raw.get("seed")) or not raw.get("party") is Dictionary or not raw.get("result") is Dictionary:
 		return {}
-	if not ExpeditionState._json_value(raw) or not GameSession._valid_current_party_snapshot(raw.party):
+	if not GameSession._valid_current_party_snapshot(raw.party):
 		return {}
 	var context := GameSession.new(PlaythroughCategory.ADVENTURE)
 	if not context.restore_party_state(raw.party) or context.is_party_defeated() or not context.fallen_heroes.is_empty():
@@ -72,32 +128,68 @@ static func restore(raw: Variant, map_ref: DungeonMap, difficulty_id: String, ra
 		if not str(progression.boss_id).is_empty() and AdventureBossEncounter.exit_cell(map_ref) == DungeonPopulationGeometry.NO_CELL:
 			return {}
 		result.progression = normalize_progression(progression)
-	if raw.get("status") == PENDING:
+	if not raw.get("status") is String:
+		return {}
+	if raw.status == PENDING:
 		if not raw.result.is_empty():
 			return {}
-	elif raw.get("status") == READY:
-		var content := decode_content(raw.result, map_ref, int(raw.seed), result.get("progression", {}))
+	elif raw.status == READY:
+		var content := decode_job_content(result, raw.result, map_ref, legacy)
 		if content.is_empty():
 			return {}
 		result.result = encode_content(content)
 	else:
 		return {}
 	result.raid_number = raid_number
+	result.completed_count = raid_number - 1
+	result.contract_version = CONTRACT_VERSION
+	for key in LAYER_IDS:
+		result.algorithm_versions[key] = int(result.algorithm_versions[key])
+	if result.input_hash != input_signature(result):
+		return {}
 	return result
 
 
-static func compute(request: Dictionary, cancellation: GenerationCancellation = null) -> Dictionary:
-	if GenerationCancellation.requested(cancellation) or not request.get("map") is Dictionary:
+static func valid_input(job: Dictionary, expedition_id: String, map_id: String, difficulty_id: String, raid_number: int) -> bool:
+	for key in ["expedition_id", "map_id", "difficulty_id", "map_signature", "input_hash"]:
+		if not job.get(key) is String:
+			return false
+	return ProgressSnapshotCodec._is_integer(job.get("contract_version")) and job.contract_version == CONTRACT_VERSION and _valid_versions(job.get("algorithm_versions")) \
+		and PlaythroughIdentity.is_valid(job.get("id"), "generation_") and job.get("expedition_id") == expedition_id \
+		and job.get("map_id") == map_id and job.get("difficulty_id") == difficulty_id \
+		and ProgressSnapshotCodec._is_integer(job.get("raid_number")) and job.raid_number == raid_number \
+		and ProgressSnapshotCodec._is_integer(job.get("completed_count")) and job.completed_count == raid_number - 1 \
+		and job.get("geometry") is Dictionary and job.geometry.get("id") is String and job.geometry.id == map_id \
+		and ProgressSnapshotCodec.valid_random_integer(job.get("seed")) \
+		and job.get("party") is Dictionary and job.get("result") is Dictionary \
+		and job.map_signature == _signature(job.geometry) and job.input_hash == input_signature(job)
+
+
+static func prepare_worker() -> void:
+	DungeonTrapGenerationService.prepare()
+	for directory in [TerrainStyleCatalog.DIRECTORY, EnergySourceCatalog.DIRECTORY, AdventureThemeCatalog.DIRECTORY, DungeonGenerationCatalog.DIRECTORY]:
+		ResourceCatalog.warm(directory)
+	ItemMagicCatalog.prepare()
+	for item_id in ItemCatalog.all_ids():
+		var item := ItemCatalog.get_item(item_id)
+		if item != null:
+			item.weapon_compatibility_tags()
+
+
+static func compute(request_data: Dictionary, cancellation: GenerationCancellation = null) -> Dictionary:
+	if GenerationCancellation.requested(cancellation) or not request_data.get("map") is Dictionary or not request_data.get("job") is Dictionary:
 		return {}
-	var map_ref := ExpeditionState._decode_map(request.map)
-	var input := restore(request.get("job"), map_ref, str(request.get("difficulty_id", "")), int(request.get("raid_number", 0)))
-	if input.is_empty() or input.status != PENDING:
+	if not ProgressSnapshotCodec._is_integer(request_data.job.get("contract_version")) or request_data.job.contract_version != CONTRACT_VERSION or not ProgressSnapshotCodec._is_integer(request_data.get("raid_number")) or not request_data.get("difficulty_id") is String or not request_data.get("expedition_id") is String:
+		return {}
+	var map_ref := ExpeditionState._decode_map(request_data.map)
+	var input := restore(request_data.job, map_ref, request_data.difficulty_id, int(request_data.raid_number), request_data.expedition_id)
+	if input.is_empty() or input.status != PENDING or input.algorithm_versions != algorithm_versions():
 		return {}
 	var context := GameSession.new(PlaythroughCategory.ADVENTURE)
 	if not context.restore_party_state(input.party):
 		return {}
 	context._population_run_seed = int(input.seed)
-	var destination := map_ref.copy_for_play()
+	var destination := map_ref.copy_for_population().copy_for_play()
 	if destination == null:
 		return {}
 	if input.has("difficulty_configuration"):
@@ -115,10 +207,20 @@ static func compute(request: Dictionary, cancellation: GenerationCancellation = 
 	var content := context._prepare_floor_content(destination, destination.find_entity_position("player_spawn"), cancellation, int(progression.get("reward_depth", 0)), false, null, {}, str(progression.get("boss_id", "")))
 	if content.is_empty() or GenerationCancellation.requested(cancellation):
 		return {}
-	return {"job_id": input.id, "input_signature": input_signature(input), "content": encode_content(content)}
+	var verified := decode_job_content(input, _encode_layers(content), map_ref, true)
+	if verified.is_empty() or GenerationCancellation.requested(cancellation):
+		return {}
+	return {"job_id": input.id, "expedition_id": input.expedition_id, "raid_number": input.raid_number,
+		"map_id": input.map_id, "input_signature": input.input_hash, "content": encode_content(verified)}
 
 
 static func encode_content(content: Dictionary) -> Dictionary:
+	var result := _encode_layers(content)
+	result["map"] = content.map.to_dict().duplicate(true)
+	return result
+
+
+static func _encode_layers(content: Dictionary) -> Dictionary:
 	var population: Dictionary = content.population.duplicate(true)
 	for field in ["cells", "reserved_ids", "next_serial"]:
 		population.erase(field)
@@ -127,16 +229,40 @@ static func encode_content(content: Dictionary) -> Dictionary:
 	return {"population": population, "rewards": rewards, "traps": content.traps.duplicate(true)}
 
 
+static func matches_result(job: Dictionary, result: Dictionary, expedition_id: String, map_id: String, difficulty_id: String, raid_number: int) -> bool:
+	for key in ["job_id", "expedition_id", "map_id", "input_signature"]:
+		if not result.get(key) is String:
+			return false
+	if not ProgressSnapshotCodec._is_integer(result.get("raid_number")):
+		return false
+	return job.get("status") is String and job.status == PENDING and valid_input(job, expedition_id, map_id, difficulty_id, raid_number) \
+		and result.get("job_id") == job.id and result.get("expedition_id") == expedition_id \
+		and result.get("raid_number") == raid_number and result.get("map_id") == map_id \
+		and result.get("input_signature") == job.input_hash and result.get("content") is Dictionary
+
+
+static func decode_job_content(job: Dictionary, raw: Dictionary, map_ref: DungeonMap, allow_layers_only: bool = false) -> Dictionary:
+	if map_ref == null or _signature(map_ref.to_dict()) != job.get("map_signature"):
+		return {}
+	if not allow_layers_only and not raw.get("map") is Dictionary:
+		return {}
+	for key in LAYER_IDS:
+		var layout: Variant = raw.get(key)
+		if not layout is Dictionary or (layout.has("algorithm_version") and (not ProgressSnapshotCodec._is_integer(layout.algorithm_version) or layout.algorithm_version != job.algorithm_versions[key])):
+			return {}
+	return decode_content(raw, map_ref, int(job.seed), job.get("progression", {}))
+
+
 static func decode_content(raw: Dictionary, map_ref: DungeonMap, seed_value: int, progression: Dictionary = {}) -> Dictionary:
 	if not ExpeditionState._json_value(raw) or map_ref == null:
 		return {}
-	for field in ["population", "rewards", "traps"]:
+	for field in LAYER_IDS:
 		var layout: Variant = raw.get(field)
 		if not layout is Dictionary:
 			return {}
 		if layout.has("seed"):
 			var expected_seed := GameSession._floor_generation_seed(seed_value, map_ref.map_id, "" if field == "population" else field)
-			if layout.seed != str(expected_seed):
+			if not layout.seed is String or layout.seed != str(expected_seed):
 				return {}
 	var destination := map_ref.copy_for_play()
 	if destination == null:
@@ -153,7 +279,7 @@ static func decode_content(raw: Dictionary, map_ref: DungeonMap, seed_value: int
 	if traps.is_empty():
 		return {}
 	var materialized := DungeonTrapSessionLayout.materialize(destination, traps)
-	if materialized == null:
+	if materialized == null or (raw.has("map") and (not raw.map is Dictionary or _signature(raw.map) != _signature(materialized.to_dict()))):
 		return {}
 	return {"map": materialized, "population": GameSession._restore_population(destination, population), "rewards": GameSession._restore_generated_rewards(rewards), "traps": traps}
 
@@ -186,4 +312,5 @@ static func input_signature(job: Dictionary) -> String:
 	var input := job.duplicate(true)
 	input.erase("status")
 	input.erase("result")
+	input.erase("input_hash")
 	return _signature(input)

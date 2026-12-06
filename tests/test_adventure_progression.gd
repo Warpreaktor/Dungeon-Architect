@@ -116,8 +116,8 @@ func _session(profile: AdventureProfile, heroes: Array[String], raid_number: int
 	return session
 
 
-func _compute(job: Dictionary, map_ref: DungeonMap) -> Dictionary:
-	return ExpeditionPreparation.compute({"map": map_ref.to_dict(), "job": job, "difficulty_id": job.difficulty_id, "raid_number": job.raid_number})
+func _compute(job: Dictionary) -> Dictionary:
+	return ExpeditionPreparation.compute(ExpeditionPreparation.request(job))
 
 
 func _test_party_independence(profile: AdventureProfile) -> void:
@@ -137,18 +137,18 @@ func _test_party_independence(profile: AdventureProfile) -> void:
 	assert(not first.is_empty() and not second.is_empty())
 	assert(first.party == second.party and first.progression == second.progression and first.difficulty_configuration == second.difficulty_configuration)
 	assert(first.party != full.party_state_snapshot())
-	var content_a := _compute(first, map_ref)
-	var content_b := _compute(second, map_ref)
+	var content_a := _compute(first)
+	var content_b := _compute(second)
 	assert(not content_a.is_empty() and not content_b.is_empty())
 	assert(content_a.content == content_b.content)
 	assert(not content_a.content.population.instances.is_empty())
 	assert(map_ref.to_dict() == before and solo.party_state_snapshot() == solo_before and full.party_state_snapshot() == full_before)
 	assert(not ExpeditionPreparation.decode_content(content_a.content, map_ref, int(first.seed), first.progression).is_empty())
-	var json_job: Dictionary = JSON.parse_string(JSON.stringify(first))
-	assert(not ExpeditionPreparation.restore(json_job, map_ref, "inferno", 8).is_empty())
+	var json_job: Dictionary = JSON.parse_string(JSON.stringify(first, "", true, true))
+	assert(not ExpeditionPreparation.restore(json_job, map_ref, "inferno", 8, solo.expedition.expedition_id).is_empty())
 	var boss_session := _session(profile, ["volcha"], 9)
 	var boss_job := ExpeditionPreparation.create(boss_session, map_ref, "inferno")
-	var boss_content := _compute(boss_job, map_ref)
+	var boss_content := _compute(boss_job)
 	assert(not boss_content.is_empty())
 	var boss_seed := GameSession._floor_generation_seed(int(boss_job.seed), map_ref.map_id, "boss")
 	assert(AdventureBossEncounter.matches(boss_content.content.population, map_ref, boss_job.progression.boss_id, boss_seed))

@@ -2042,7 +2042,7 @@ func _prepare_floor_traps(floor_map: DungeonMap, arrival: Vector2i, population: 
 	if GenerationCancellation.requested(cancellation):
 		return {}
 	var raw: Variant = floor_map.metadata.get(DungeonTrapConfiguration.METADATA_KEY)
-	var stage := _generation_stage(report, "traps", DungeonTrapGenerationService.ALGORITHM_VERSION, raw if raw is Dictionary else {})
+	var stage := _generation_stage(report, "traps", DungeonTrapSessionLayout.ALGORITHM_VERSION, raw if raw is Dictionary else {})
 	if not raw is Dictionary or raw.get("enabled") != true:
 		return DungeonTrapSessionLayout.empty()
 	var configuration := floor_map.random_trap_configuration()
@@ -2055,7 +2055,8 @@ func _prepare_floor_traps(floor_map: DungeonMap, arrival: Vector2i, population: 
 		return {}
 	var floor_depth := _generation_depth(floor_map, depth)
 	context.map_data.metadata["loot_depth"] = floor_depth
-	var result := DungeonTrapGenerationService.generate(snapshot, configuration.parameters, seed_value, context, DungeonHeroForecast.PROFILE, [arrival], [], cancellation, false, not stage.is_empty())
+	var service: GDScript = load("res://scripts/dungeon_trap_generation_service.gd")
+	var result: Dictionary = service.generate(snapshot, configuration.parameters, seed_value, context, _generation_forecast_profile, [arrival], [], cancellation, false, not stage.is_empty())
 	if GenerationCancellation.requested(cancellation):
 		return {}
 	var layout := DungeonTrapSessionLayout.from_draft(result.get("draft", {}), seed_value)

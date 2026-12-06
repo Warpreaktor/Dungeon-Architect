@@ -1,6 +1,8 @@
 class_name DungeonTrapSessionLayout
 extends RefCounted
 
+const ALGORITHM_VERSION := 3
+
 
 static func empty() -> Dictionary:
 	return {"initialized": true, "floor_traps": [], "door_traps": []}
@@ -9,7 +11,7 @@ static func empty() -> Dictionary:
 static func from_draft(draft: Dictionary, seed_value: int) -> Dictionary:
 	var layout := empty()
 	layout["seed"] = str(seed_value)
-	layout["algorithm_version"] = DungeonTrapGenerationService.ALGORITHM_VERSION
+	layout["algorithm_version"] = ALGORITHM_VERSION
 	for field in ["floor_traps", "door_traps"]:
 		var id_key: String = "id" if field == "floor_traps" else "door_id"
 		for placement: Dictionary in draft.get(field, []):

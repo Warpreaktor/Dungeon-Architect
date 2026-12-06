@@ -57,17 +57,18 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run all Godot tests in separate headless processes")
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN", "godot"),
                         help="Godot executable (or GODOT_BIN environment variable)")
-    parser.add_argument("--timeout", type=float, default=60.0, help="Timeout per test in seconds")
+    parser.add_argument("--timeout", type=float, default=None,
+                        help="Timeout per test in seconds (default: 60, background generation: 600)")
     parser.add_argument("--filter", default="", help="Part of test filename")
     parser.add_argument("--list", action="store_true", help="List selected tests without running them")
-    parser.add_argument("--suite", choices=("all", "group", "durability", "generation", "saves", "economy"), default="all",
+    parser.add_argument("--suite", choices=("all", "group", "durability", "generation", "saves", "economy", "background_generation"), default="all",
                         help="Select all tests or a regression suite")
     parser.add_argument("--check-order", action="store_true", help="Run again in reverse order")
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1],
                         help="Godot project root")
     args = parser.parse_args(argv)
     root = args.project.resolve()
-    if args.timeout <= 0:
+    if args.timeout is not None and args.timeout <= 0:
         parser.error("--timeout must be positive")
     if not (root / "project.godot").is_file():
         print(f"Missing project.godot: {root}", file=sys.stderr)
@@ -99,7 +100,8 @@ def main(argv: list[str] | None = None) -> int:
         if len(runs) > 1:
             print(f"\nRun {pass_index}/{len(runs)} ({'forward' if pass_index == 1 else 'reverse'})", flush=True)
         for path in batch:
-            status, duration, output = run_test(godot, root, path, args.timeout)
+            timeout = args.timeout if args.timeout is not None else (600.0 if path.name.startswith("test_adventure_background_") else 60.0)
+            status, duration, output = run_test(godot, root, path, timeout)
             name = path.relative_to(root).as_posix()
             results.append((name, status, duration, output))
             print(f"[{status:7}] {name} ({duration:.2f}s)", flush=True)

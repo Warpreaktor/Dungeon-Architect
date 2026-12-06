@@ -121,3 +121,9 @@ test_adventure_generation_cancellation.gd
 test_adventure_generation_validation.gd
 
 test_adventure_generation_loading.gd
+
+test_adventure_background_quiet_descent.gd
+test_adventure_background_unfriendly_depths.gd
+test_adventure_background_cursed_catacombs.gd
+test_adventure_background_inferno.gd
+test_adventure_background_restart.gd

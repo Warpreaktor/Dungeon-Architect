@@ -188,7 +188,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 				var before_max_health: int = recipient.max_health
 				if not BattleStatusRules.can_apply(recipient.statuses, effect):
 					continue
-				recipient.apply_status(effect, context.current_tick)
+				recipient.apply_status(effect, context.current_tick, actor_id)
 				event_list.append({"type": "status_applied", "actor_id": actor_id,
 					"target_id": recipient.participant_id, "ability_id": ability_id, "status_id": effect.status_id,
 					"duration_ticks": effect.duration_ticks, "hp_after": recipient.health, "hp_max": recipient.max_health,

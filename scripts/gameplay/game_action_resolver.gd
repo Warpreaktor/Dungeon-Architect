@@ -198,6 +198,7 @@ static func _execute_battle(session: GameSession, action: GameAction, result: Ga
 				result.status = GameActionResult.Status.BATTLE_ACTIVE
 			return result
 	result.accepted = bool(result.battle_result.get("success", false))
+	session.record_adventure_combat(combat)
 	if action.kind == GameAction.Kind.BATTLE_NEXT or combat.is_victory or combat.is_defeat:
 		combat.sync_hero_results()
 	for actor_id in combat.hero_sources:

@@ -182,19 +182,22 @@ static func begin_exploration(session: GameSession, expected_revision: int, canc
 	if job.get("status") != ExpeditionPreparation.READY or not job.get("result") is Dictionary:
 		return false
 	var prepared := ExpeditionPreparation.decode_job_content(job, job.result, selected, false, cancellation)
+	var starting_gold := session.gold
 	if prepared.is_empty() or not session._enter_map(selected, cancellation, prepared):
 		return false
 	session._party_start_map_id = selected.map_id
 	session.expedition._active_progression = job.get("progression", {}).duplicate(true)
 	session.expedition._generation.clear()
 	session.expedition._retain_selected_offer()
+	state._raid_statistics = AdventureRaidStatistics.begin(selected.map_id, session.party, session.steps)
+	AdventureRaidStatistics.add_gold(state._raid_statistics, session.gold - starting_gold)
 	return session.expedition._transition(ExpeditionState.EXPLORATION)
 
 
-static func credit_exit(session: GameSession, expected_revision: int, statistics: Dictionary = {}) -> bool:
+static func credit_exit(session: GameSession, expected_revision: int, _statistics: Dictionary = {}) -> bool:
 	if not _command(session, expected_revision, ExpeditionState.EXPLORATION) or not session.can_confirm_adventure_exit():
 		return false
-	return session.expedition._credit(statistics)
+	return session.expedition._credit(session.adventure_raid_summary())
 
 
 static func next_raid(session: GameSession, expected_revision: int) -> bool:

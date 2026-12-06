@@ -32,7 +32,7 @@ static func can_apply(statuses: Dictionary, effect: AbilityEffectDefinition, all
 	return false
 
 
-static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: int, partial_phase: bool) -> void:
+static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: int, partial_phase: bool, source_id: String = "") -> void:
 	if not can_apply(statuses, effect):
 		return
 	var previous: Dictionary = statuses.get(effect.status_id, {})
@@ -42,6 +42,8 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 	if effect.max_health_reduction_percent > 0 or effect.independent_stack_duration:
 		instance_ticks.append({"ticks": effect.duration_ticks, "applied_tick": tick,
 			"skip_partial_phase": partial_phase})
+		if effect.tick_damage > 0 and not source_id.is_empty():
+			instance_ticks.back()["source_id"] = source_id
 	statuses[effect.status_id] = {
 		"label": previous.get("label", effect.status_label if not effect.status_label.is_empty() else effect.status_id),
 		"amount": effect.amount,
@@ -67,6 +69,16 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 			and effect.effective_status_clock() == AbilityEffectDefinition.Clock.OWNER_PHASE
 			and partial_phase
 	}
+	if effect.tick_damage > 0 and (not source_id.is_empty() or previous.has("damage_sources")):
+		var prior: Variant = previous.get("damage_sources", [])
+		var sources: Array = prior.duplicate() if policy == AbilityEffectDefinition.Stack.ADD and prior is Array else []
+		if sources.size() != stacks - 1:
+			sources.resize(stacks - 1)
+			for index in sources.size():
+				if sources[index] == null:
+					sources[index] = ""
+		sources.append(source_id)
+		statuses[effect.status_id]["damage_sources"] = sources
 	if previous.has("interval_steps"):
 		statuses[effect.status_id]["interval_steps"] = previous["interval_steps"]
 
@@ -79,7 +91,8 @@ static func ticking_entries(statuses: Dictionary, clock: int) -> Array[Dictionar
 			continue
 		var damage: int = int(status.get("tick_damage", 0)) * maxi(int(status.get("stacks", 1)), 1)
 		if damage > 0:
-			entries.append({"status_id": str(status_id), "damage": damage})
+			entries.append({"status_id": str(status_id), "damage": damage,
+				"damage_sources": status.get("damage_sources", []) if status.get("damage_sources", []) is Array else [], "damage_per_stack": int(status.get("tick_damage", 0))})
 	return entries
 
 
@@ -106,6 +119,8 @@ static func advance(statuses: Dictionary, clock: int, current_tick: int = -1) ->
 			else:
 				status["instance_ticks"] = remaining
 				status["stacks"] = remaining.size()
+				if status.has("damage_sources"):
+					status["damage_sources"] = remaining.map(func(instance: Dictionary) -> String: return str(instance.get("source_id", "")))
 				status["ticks"] = int(remaining[0]["ticks"])
 				statuses[status_id] = status
 			continue

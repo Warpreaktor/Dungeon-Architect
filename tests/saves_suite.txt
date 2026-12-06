@@ -57,3 +57,5 @@ test_adventure_theme_zones.gd
 test_adventure_decoration_persistence.gd
 
 test_adventure_generation_contract.gd
+
+test_adventure_raid_statistics.gd

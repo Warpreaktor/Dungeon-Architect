@@ -14,6 +14,7 @@ var support_enemy_definition: MonsterDefinition:
 var hero: HeroState
 var hero_sources: Dictionary = {}
 var battle_state: BattleState
+var raid_event_cursor: int = 0
 
 var enemy_health: int:
 	get:

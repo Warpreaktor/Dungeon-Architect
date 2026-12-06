@@ -407,9 +407,9 @@ func status_modifier(stat: int) -> int:
 	return BattleStatusRules.modifier(statuses, stat)
 
 
-func apply_status(effect: AbilityEffectDefinition, tick: int) -> void:
+func apply_status(effect: AbilityEffectDefinition, tick: int, source_id: String = "") -> void:
 	var partial_phase: bool = not effect.full_owner_turns and action_cursor > 0
-	BattleStatusRules.apply(statuses, effect, tick, partial_phase)
+	BattleStatusRules.apply(statuses, effect, tick, partial_phase, source_id)
 	_sync_status_health_limit(false)
 
 
@@ -442,9 +442,23 @@ func owner_phase_status_damage_events(actor_id: String, clock: int = AbilityEffe
 			refresh_from_hero()
 		else:
 			health = maxi(health - amount, 0)
-		events.append({"type": "status_tick", "actor_id": actor_id,
+		var event := {"type": "status_tick", "actor_id": actor_id,
 			"target_id": actor_id, "status_id": str(entry["status_id"]), "damage": before - health,
-			"hp_after": health, "hp_max": max_health})
+			"hp_after": health, "hp_max": max_health}
+		var remaining := before - health
+		var source_damage := {}
+		for source_id in entry.damage_sources:
+			var applied := mini(remaining, int(entry.damage_per_stack))
+			if applied <= 0:
+				break
+			remaining -= applied
+			if not str(source_id).is_empty():
+				source_damage[source_id] = int(source_damage.get(source_id, 0)) + applied
+				if remaining == 0 and health == 0:
+					event["lethal_source_id"] = source_id
+		if not source_damage.is_empty():
+			event["source_damage"] = source_damage
+		events.append(event)
 		if not is_alive():
 			break
 	return events
@@ -500,6 +514,10 @@ func commit_hero_result(destination: HeroState) -> Array[String]:
 		for status_id in persistent.keys():
 			if bool(persistent[status_id].get("battle_only", false)):
 				persistent.erase(status_id)
+			else:
+				persistent[status_id].erase("damage_sources")
+				for instance in persistent[status_id].get("instance_ticks", []):
+					instance.erase("source_id")
 		_hero_snapshot.overworld_statuses = persistent
 		_hero_snapshot.energy = current_energy()
 		var shield_id := str(_hero_snapshot.equipped_instance_ids.get("off_hand", ""))

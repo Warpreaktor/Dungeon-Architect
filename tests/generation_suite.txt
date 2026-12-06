@@ -131,3 +131,5 @@ test_adventure_background_restart.gd
 test_adventure_launch.gd
 
 test_adventure_exit_confirmation.gd
+
+test_adventure_raid_statistics.gd

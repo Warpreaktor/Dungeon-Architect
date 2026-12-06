@@ -35,6 +35,7 @@ var selected_difficulty_id: String:
 		return _selected_difficulty_id
 var _selected_map: Dictionary = {}
 var _history: Array[Dictionary] = []
+var _raid_statistics: Dictionary = {}
 var history: Array[Dictionary]:
 	get:
 		return _history.duplicate(true)
@@ -332,13 +333,20 @@ func _selection_locked() -> bool:
 
 
 func _credit(statistics: Dictionary) -> bool:
-	if _stage != EXPLORATION or selected_map_id.is_empty() or not _json_value(statistics):
+	if _stage != EXPLORATION or selected_map_id.is_empty() or not AdventureRaidStatistics.valid_summary(statistics):
 		return false
 	for record in _history:
 		if record.map_id == selected_map_id:
 			return false
+	if not _transition(CREDIT):
+		return false
 	_history.append({"raid_number": next_raid_number, "map_id": selected_map_id, "difficulty_id": selected_difficulty_id, "statistics": statistics.duplicate(true)})
-	return _transition(CREDIT)
+	_raid_statistics.clear()
+	return true
+
+
+func raid_statistics() -> Dictionary:
+	return _raid_statistics.duplicate(true)
 
 
 func _next_raid() -> bool:
@@ -347,6 +355,7 @@ func _next_raid() -> bool:
 	_offers.clear()
 	_offer_request.clear()
 	_shop.clear()
+	_raid_statistics.clear()
 	_clear_selection()
 	return true
 
@@ -370,6 +379,8 @@ func to_snapshot() -> Dictionary:
 		"legacy_difficulty": _legacy_difficulty,
 		"history": history
 	}
+	if not _raid_statistics.is_empty():
+		result["raid_statistics"] = raid_statistics()
 	if not _active_progression.is_empty():
 		result["active_progression"] = active_progression()
 	return result
@@ -400,7 +411,7 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 			return null
 		if not record.get("map_id") is String or record.map_id.is_empty() or seen_maps.has(record.map_id) or not record.get("difficulty_id") is String or record.difficulty_id.is_empty():
 			return null
-		if not record.get("statistics") is Dictionary or not _json_value(record.statistics):
+		if not record.get("statistics") is Dictionary or not _json_value(record.statistics) or (record.statistics.has("version") and not AdventureRaidStatistics.valid_summary(record.statistics)):
 			return null
 		seen_maps[record.map_id] = true
 		result._history.append({"raid_number": int(record.raid_number), "map_id": record.map_id, "difficulty_id": record.difficulty_id, "statistics": record.statistics.duplicate(true)})
@@ -441,6 +452,13 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 			if result._history.is_empty() or result._history.back().map_id != selected_id or result._history.back().difficulty_id != result.selected_difficulty_id:
 				return null
 		elif seen_maps.has(selected_id):
+			return null
+
+	if raw.has("raid_statistics"):
+		if result.stage not in [EXPLORATION, RESULT]:
+			return null
+		result._raid_statistics = AdventureRaidStatistics.restore(raw.raid_statistics, result.selected_map_id)
+		if result._raid_statistics.is_empty():
 			return null
 
 	if not result._restore_offer_request(raw.get("offer_request", {})) or (raw.has("offer_request") and result.stage == OFFERS and result._offer_request.is_empty()):

@@ -297,6 +297,31 @@ func _adventure_terminal_exit_available() -> bool:
 	return not stairs.is_empty() and DungeonMap.exit_target_id(stairs).is_empty()
 
 
+func _active_raid_statistics() -> Dictionary:
+	return expedition._raid_statistics if expedition != null and expedition.stage == ExpeditionState.EXPLORATION else {}
+
+
+func adventure_raid_summary() -> Dictionary:
+	if expedition == null or map_data == null:
+		return {}
+	if expedition.stage == ExpeditionState.CREDIT:
+		return expedition._history.back().statistics.duplicate(true)
+	if expedition.stage not in [ExpeditionState.EXPLORATION, ExpeditionState.RESULT]:
+		return {}
+	var data := expedition._raid_statistics
+	if data.is_empty():
+		return {}
+	var passport := AdventureOfferPassport.describe(expedition._selected_map)
+	if passport.is_empty():
+		passport = AdventureOfferPassport.describe_legacy(expedition._selected_map)
+	return AdventureRaidStatistics.summary(data, map_data, _capture_floor_state(), party, fallen_heroes, steps,
+		str(expedition._active_progression.get("tier_id", "")), passport)
+
+
+func record_adventure_combat(combat: CombatSession) -> void:
+	AdventureRaidStatistics.record_battle(_active_raid_statistics(), combat)
+
+
 func adventure_credit_exit(expected_revision: int, statistics: Dictionary = {}) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.credit_exit(self, expected_revision, statistics))
 
@@ -1201,6 +1226,7 @@ func take_ground_loot(container_id: String, entry_index: int) -> int:
 	var amount: int = _ground_loot_take_count(entry)
 	if item.category == ItemDefinition.Category.CURRENCY:
 		gold += amount
+		AdventureRaidStatistics.add_gold(_active_raid_statistics(), amount)
 	elif item.stackable:
 		amount = _fill_stack_slots(_inventory_order, _bag_quantities, item, amount)
 		_update_carried_count(item_id, amount)
@@ -1245,6 +1271,7 @@ func take_ground_loot(container_id: String, entry_index: int) -> int:
 
 func abandon_pending_encounter() -> void:
 	if active_combat != null:
+		record_adventure_combat(active_combat)
 		_record_population_health(active_combat.battle_state)
 	var state := monster_movement_state(encounter_monster_id)
 	if state != null:
@@ -1309,6 +1336,7 @@ func take_party_damage_events() -> Array[Dictionary]:
 func _record_party_damage(member: HeroState, damage: int, source: String) -> void:
 	if damage <= 0:
 		return
+	AdventureRaidStatistics.add_hero(_active_raid_statistics(), member, "damage_taken", damage)
 	var index: int = party_members().find(member)
 	_party_damage_events.append({"hero_index": index, "member": member, "damage": damage, "source": source})
 
@@ -2740,6 +2768,7 @@ func pending_monster_definition() -> MonsterDefinition:
 func win_pending_encounter(battle: BattleState = null) -> bool:
 	if not has_pending_encounter() or (battle != null and not battle.is_victory):
 		return false
+	record_adventure_combat(active_combat)
 	record_casualties()
 	if is_party_defeated():
 		return false
@@ -3159,6 +3188,7 @@ func resolve_pending_trap_choice(choice: String, actor_index: int = -1) -> bool:
 	if choice == "disarm":
 		if trap.check(actor, trap_random, true):
 			disarmed_traps[entity_id] = true
+			AdventureRaidStatistics.add_hero(_active_raid_statistics(), actor, "traps_disarmed")
 			discharged_traps.erase(entity_id)
 			revealed_traps[entity_id] = true
 			_append_trap_result("%s: ловушка «%s» обезврежена." % [actor.definition.display_name, trap.display_name])
@@ -3744,6 +3774,7 @@ func _receive_reward(reward: Dictionary, drop_cell: Vector2i) -> int:
 			instances.append(instance)
 	if item.category == ItemDefinition.Category.CURRENCY:
 		gold += quantity
+		AdventureRaidStatistics.add_gold(_active_raid_statistics(), quantity)
 		return quantity
 	if item.stackable and item.category != ItemDefinition.Category.EQUIPMENT:
 		var added: int = _fill_stack_slots(_inventory_order, _bag_quantities, item, quantity)
@@ -3905,6 +3936,7 @@ func use_item(item_id: String, recipient: HeroState = null, bag_index: int = -1)
 	var result: Dictionary = chosen.apply_potion(item)
 	if bool(result.get("used", false)):
 		_remove_carried_item(item_id, 1, bag_index)
+		AdventureRaidStatistics.add_hero(_active_raid_statistics(), chosen, "potions_used")
 		if map_data != null:
 			_refresh_visibility()
 	return result
@@ -4382,6 +4414,18 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		return null
 	if not action_state.is_empty() and not ExplorationCheckpoint.restore(session, action_state):
 		return null
+	if adventure:
+		var members: Array[HeroState] = session.party + session.fallen_heroes
+		if expedition_state._raid_statistics.is_empty():
+			if expedition_state.stage != ExpeditionState.CREDIT:
+				expedition_state._raid_statistics = AdventureRaidStatistics.begin(current_id, members, session.steps, true)
+		else:
+			var counters := expedition_state._raid_statistics
+			if counters.heroes.size() != members.size() or int(counters.steps_at_start) > session.steps:
+				return null
+			for member in members:
+				if not counters.heroes.has(member.instance_id) or counters.heroes[member.instance_id].hero_id != member.definition.hero_id:
+					return null
 	if adventure and (not session._valid_adventure_context() or session.is_completed != snapshot.is_completed):
 		return null
 	ItemCatalog.prepare()

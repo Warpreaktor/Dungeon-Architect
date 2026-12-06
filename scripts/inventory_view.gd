@@ -791,6 +791,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_dismiss_tooltip_outside(event.position)
 	if _shop_mode and (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		if _rest_touch(event):
+			return
 		_shop_touch(event)
 		return
 	if event is InputEventScreenTouch:

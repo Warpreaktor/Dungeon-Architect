@@ -9,6 +9,10 @@ const BOOT_IDS: Array[String] = [
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_test_catalog_and_random_loot()
 	_test_equipment_and_save()
 	_test_editor_palette_and_legacy_rewards()
@@ -50,7 +54,7 @@ func _test_catalog_and_random_loot() -> void:
 	table.weights = {"boots_miner": 1}
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 1909
-	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "boots_miner", "quantity": 1})
+	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "boots_miner", "quantity": 1, "roll_magic": true})
 	assert(ItemCatalog.get_item("leather_boots") != null)
 	assert(not ids.has("leather_boots"))
 	assert(DungeonMap.CHEST_REWARDS.has("leather_boots"))
@@ -84,7 +88,7 @@ func _test_equipment_and_save() -> void:
 	assert(fighter.max_health == first.effective_max_health())
 	assert(fighter.agility == first.effective_agility())
 	assert(fighter.base_dodge_percent == first.definition.base_dodge_percent + heavy.dodge_bonus_percent)
-	assert(first.defense == 0)
+	assert(first.defense == maxi(first.base_defense + heavy.armor_bonus, 0))
 	session.item_instance(first_heavy_id).rarity = ItemInstance.Rarity.MAGIC
 	session.item_instance(first_heavy_id).modifiers["perception"] = 1
 

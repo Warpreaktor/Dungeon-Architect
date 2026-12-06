@@ -2,6 +2,7 @@
 """Run Godot SceneTree test scripts in isolated processes."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 from pathlib import Path
 import re
@@ -16,6 +17,12 @@ def group_regression_tests(root: Path) -> set[str]:
 
 
 def regression_tests(root: Path, suite: str) -> set[str]:
+    if suite == "campaign_editor":
+        shared_adventure = ("test_adventure_shop_", "test_adventure_hire_", "test_adventure_hiring.",
+                            "test_adventure_rehiring.", "test_adventure_launch.", "test_adventure_generation_pipeline.",
+                            "test_adventure_generation_worker.", "test_adventure_multiple_cycles.")
+        return {path.name for path in discover(root, "")
+                if not path.name.startswith("test_adventure_") or path.name.startswith(shared_adventure)}
     manifest = root / "tests" / f"{suite}_suite.txt"
     return {line.strip() for line in manifest.read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.lstrip().startswith("#")}
@@ -60,18 +67,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN", "godot"),
                         help="Godot executable (or GODOT_BIN environment variable)")
     parser.add_argument("--timeout", type=float, default=None,
-                        help="Timeout per test in seconds (default: 60, atomic recovery and expedition cycles: 180, background generation: 600, generation matrix: 1800)")
+                        help="Timeout per test in seconds (default: 60; longer for recovery, generation and acceptance matrices)")
+    parser.add_argument("--workers", type=int, default=1, help="Number of isolated Godot processes to run concurrently")
     parser.add_argument("--filter", default="", help="Part of test filename")
     parser.add_argument("--population-only", action="store_true", help="Run only geometry and monster layers in adventure generation matrix tests")
     parser.add_argument("--verbose", action="store_true", help="Show successful test output")
     parser.add_argument("--list", action="store_true", help="List selected tests without running them")
-    parser.add_argument("--suite", choices=("all", "group", "durability", "generation", "saves", "economy", "background_generation"), default="all",
+    parser.add_argument("--suite", choices=("all", "group", "durability", "generation", "saves", "economy", "background_generation", "campaign_editor"), default="all",
                         help="Select all tests or a regression suite")
     parser.add_argument("--check-order", action="store_true", help="Run again in reverse order")
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1],
                         help="Godot project root")
     args = parser.parse_args(argv)
     root = args.project.resolve()
+    if args.workers < 1:
+        parser.error("--workers must be positive")
+    if args.check_order and args.workers != 1:
+        parser.error("--check-order requires --workers 1")
     if args.timeout is not None and args.timeout <= 0:
         parser.error("--timeout must be positive")
     if not (root / "project.godot").is_file():
@@ -103,21 +115,33 @@ def main(argv: list[str] | None = None) -> int:
     for pass_index, batch in enumerate(runs, start=1):
         if len(runs) > 1:
             print(f"\nRun {pass_index}/{len(runs)} ({'forward' if pass_index == 1 else 'reverse'})", flush=True)
-        for path in batch:
+        def execute(path: Path) -> tuple[str, str, float, str]:
             default_timeout = (1800.0 if path.name.startswith("test_adventure_generation_matrix_") else
-                               600.0 if path.name.startswith("test_adventure_background_") else
-                               180.0 if path.name in ("test_progress_atomic_recovery.gd", "test_progress_crash_events.gd", "test_adventure_multiple_cycles.gd") else 60.0)
+                               600.0 if path.name.startswith(("test_adventure_background_", "test_dungeon_trap_acceptance_")) or path.name == "test_dungeon_population_acceptance.gd" else
+                               180.0 if path.name in ("test_progress_atomic_recovery.gd", "test_progress_crash_events.gd", "test_adventure_multiple_cycles.gd", "test_dungeon_generation_density.gd") else 60.0)
             timeout = args.timeout if args.timeout is not None else default_timeout
             user_args = ["--population-only"] if args.population_only and path.name.startswith("test_adventure_generation_matrix_") else []
             status, duration, output = run_test(godot, root, path, timeout, user_args)
-            name = path.relative_to(root).as_posix()
-            results.append((name, status, duration, output))
+            return path.relative_to(root).as_posix(), status, duration, output
+
+        def report(result: tuple[str, str, float, str]) -> None:
+            name, status, duration, output = result
+            results.append(result)
             print(f"[{status:7}] {name} ({duration:.2f}s)", flush=True)
             if args.verbose and status == "PASS":
                 print(output.rstrip(), flush=True)
             elif status != "PASS":
                 for line in output.rstrip().splitlines()[-25:]:
                     print(f"    {line}", flush=True)
+
+        if args.workers == 1:
+            for path in batch:
+                report(execute(path))
+        else:
+            with ThreadPoolExecutor(max_workers=args.workers) as executor:
+                futures = [executor.submit(execute, path) for path in batch]
+                for future in as_completed(futures):
+                    report(future.result())
     passed = sum(status == "PASS" for _, status, _, _ in results)
     failed = len(results) - passed
     print(f"\nResult: {passed} passed, {failed} failed, {len(results)} runs", flush=True)

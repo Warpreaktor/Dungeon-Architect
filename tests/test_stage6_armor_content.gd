@@ -9,6 +9,10 @@ const ARMOR_IDS: Array[String] = [
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_test_catalog_and_random_loot()
 	_test_equipment_and_save()
 	_test_editor_palette_and_legacy_rewards()
@@ -47,7 +51,7 @@ func _test_catalog_and_random_loot() -> void:
 	table.weights = {"armor_chain_shirt": 1}
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 1214
-	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "armor_chain_shirt", "quantity": 1})
+	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "armor_chain_shirt", "quantity": 1, "roll_magic": true})
 	assert(ItemCatalog.get_item("leather_armor") != null)
 	assert(not ids.has("leather_armor"))
 	assert(DungeonMap.CHEST_REWARDS.has("leather_armor"))
@@ -82,7 +86,7 @@ func _test_equipment_and_save() -> void:
 	assert(fighter.agility == first.effective_agility())
 	assert(fighter.base_dodge_percent == first.definition.base_dodge_percent + cuirass.dodge_bonus_percent)
 	assert(fighter.accuracy_bonus == first.definition.accuracy_bonus + cuirass.accuracy_bonus_percent)
-	assert(first.defense == 0)
+	assert(first.defense == maxi(first.base_defense + cuirass.armor_bonus, 0))
 
 	session.inventory_member = second
 	var second_slot: int = session.inventory_slot_ids().find(cuirass.item_id)

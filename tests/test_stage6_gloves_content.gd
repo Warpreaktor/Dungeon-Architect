@@ -9,6 +9,10 @@ const GLOVE_IDS: Array[String] = [
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_test_catalog_and_random_loot()
 	_test_equipment_and_save()
 	_test_editor_palette_and_legacy_rewards()
@@ -50,7 +54,7 @@ func _test_catalog_and_random_loot() -> void:
 	table.weights = {"gloves_miner_mittens": 1}
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 2406
-	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "gloves_miner_mittens", "quantity": 1})
+	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "gloves_miner_mittens", "quantity": 1, "roll_magic": true})
 	assert(ItemCatalog.get_item("leather_gloves") != null)
 	assert(not ids.has("leather_gloves"))
 	assert(DungeonMap.CHEST_REWARDS.has("leather_gloves"))

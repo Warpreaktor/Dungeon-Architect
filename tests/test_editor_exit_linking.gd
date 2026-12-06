@@ -52,8 +52,10 @@ func _run() -> void:
 	assert(DungeonMap.exit_target_cell(entity, destination) == Vector2i(4, 4))
 	assert(editor.get("_undo_stack").size() == 1)
 	editor.call("_undo_edit")
+	entity = _exit_at(first, Vector2i(2, 1))
 	assert(DungeonMap.exit_target_id(entity).is_empty())
 	editor.call("_redo_edit")
+	entity = _exit_at(first, Vector2i(2, 1))
 	assert(DungeonMap.exit_target_cell(entity, destination) == Vector2i(4, 4))
 	var json: String = JSON.stringify(first.to_dict())
 	var clone: DungeonMap = DungeonMap.from_dict(JSON.parse_string(json))
@@ -63,6 +65,7 @@ func _run() -> void:
 	editor.call("_unlink_selected_exit")
 	assert(DungeonMap.exit_target_id(entity).is_empty())
 	editor.call("_undo_edit")
+	entity = _exit_at(first, Vector2i(2, 1))
 	assert(DungeonMap.exit_target_id(entity) == destination.map_id)
 	editor.queue_free()
 	for filename in DirAccess.get_files_at(maps_dir):

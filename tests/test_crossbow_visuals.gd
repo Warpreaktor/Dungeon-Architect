@@ -96,7 +96,8 @@ func _test_playback() -> void:
 			assert(canvas.is_player_moving() and editor.get("_trap_playback_active"))
 			assert(canvas._player_visual_cell == Vector2(CELL - Vector2i.RIGHT))
 			var resolved: Dictionary = _state(session)
-			assert(session.player_pos == CELL)
+			assert(session.player_pos == CELL - Vector2i.RIGHT)
+			assert(session.has_pending_arrival() and session.pending_arrival_cell() == CELL)
 			editor.call("_try_move_player", 1, 0)
 			assert(_state(session) == resolved)
 			if playback == "keyboard":
@@ -112,9 +113,13 @@ func _test_playback() -> void:
 				if playback == "fast":
 					canvas._trap_playback.set_speed_scale(8.0)
 				await canvas.trap_playback_finished
+			await canvas.player_step_finished
 			await process_frame
 			assert(not canvas.is_player_moving() and not editor.get("_trap_playback_active"))
 			assert(canvas._crossbow_progress < 0.0 and canvas._player_visual_cell == Vector2(CELL))
+			assert(not session.has_pending_arrival())
+			resolved.position = CELL
+			resolved.steps += 1
 			assert(not session.has_trap_visual_events() and _state(session) == resolved)
 			if expected.is_empty():
 				expected = resolved

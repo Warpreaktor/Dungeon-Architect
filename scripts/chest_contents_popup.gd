@@ -283,6 +283,7 @@ func _toggle_group(category: String) -> void:
 
 
 func configure(entity_id: String, contents: Array[String], gold_amount: int = 5, is_monster: bool = false, random_mode: bool = true, hidden: bool = false, quantities: Dictionary = {}, monster_ids: Array[String] = [], source: Dictionary = {}) -> void:
+	_editing_amount = null
 	_random_check.show()
 	_hidden_check.show()
 	_entity_id = entity_id
@@ -493,12 +494,14 @@ func _keyboard_layout_changed(open: bool) -> void:
 
 func _on_amount_submitted(_text: String, amount: SpinBox) -> void:
 	close_soft_keyboard(amount.get_line_edit())
+	_editing_amount = null
 
 
 func _finish_amount() -> void:
 	if _editing_amount != null:
 		_editing_amount.apply()
 		close_soft_keyboard(_editing_amount.get_line_edit())
+		_editing_amount = null
 
 
 func _save() -> void:
@@ -508,7 +511,6 @@ func _save() -> void:
 	for item_id in _item_checks:
 		if (_item_checks[item_id] as CheckBox).button_pressed:
 			var amount: SpinBox = _item_amounts[item_id]
-			amount.apply()
 			contents.append(item_id)
 			quantities[item_id] = int(amount.value)
 	for item_id in _unlisted_quantities:

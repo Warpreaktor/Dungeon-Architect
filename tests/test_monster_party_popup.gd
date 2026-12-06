@@ -75,7 +75,9 @@ func _run() -> void:
 	var key_amount: SpinBox = popup._item_amounts["key_red"]
 	assert(not key_check.disabled and not key_amount.editable)
 	key_check.button_pressed = true
-	key_amount.value = 2
+	key_amount.value = 1
+	popup._on_amount_focused(key_amount)
+	key_amount.get_line_edit().text = "2"
 	assert(key_amount.editable)
 	popup._random_check.button_pressed = false
 	assert(key_check.button_pressed and key_amount.editable and not popup._loot_preview.visible)

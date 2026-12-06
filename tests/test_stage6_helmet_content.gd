@@ -2,6 +2,10 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_test_helmets_and_drops()
 	_test_equipment_and_persistence()
 	_test_precision_and_substitution()
@@ -33,7 +37,7 @@ func _test_helmets_and_drops() -> void:
 	rng.seed = 451
 	var table := WeightedLootTable.new()
 	table.weights = {"helmet_miner": 1}
-	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "helmet_miner", "quantity": 1})
+	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "helmet_miner", "quantity": 1, "roll_magic": true})
 
 
 func _session() -> GameSession:

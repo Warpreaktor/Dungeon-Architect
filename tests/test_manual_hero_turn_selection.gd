@@ -7,9 +7,13 @@ func _actor(id: String, team: String, agility: int) -> BattleParticipant:
 	participant.team_id = team
 	participant.health = 1000
 	participant.max_health = 1000
+	participant.max_energy = 100
+	participant.resource_amounts["energy"] = participant.max_energy
 	participant.agility = agility
 	participant.personal_ability_ids = ["guard", "basic_strike"]
 	participant.action_chain = ["basic_strike"]
+	if team == "heroes":
+		participant.action_chain.push_front("guard")
 	return participant
 
 
@@ -31,7 +35,7 @@ func _initialize() -> void:
 	var initial: int = state.events.size()
 	assert(not bool(state.run_round_turn().get("success", false)))
 	assert(not bool(state.run_round_turn("enemy", "nonexistent").get("success", false)))
-	assert(not bool(state.run_round_turn("hero", "guard").get("success", false)))
+	assert(not bool(state.run_round_turn("enemy", "guard").get("success", false)))
 	assert(state.round_turn_count == 0)
 	assert(state.events.size() == initial)
 	assert(state.next_round_actor_id() == "hero")

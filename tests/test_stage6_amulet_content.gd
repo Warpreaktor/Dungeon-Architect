@@ -9,6 +9,10 @@ const AMULET_IDS: Array[String] = [
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_test_catalog_and_loot()
 	_test_equipment_and_save()
 	_test_accuracy_bonus()
@@ -52,7 +56,7 @@ func _test_catalog_and_loot() -> void:
 	table.weights = {"amulet_river_pebble": 1}
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 2116
-	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "amulet_river_pebble", "quantity": 1})
+	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "amulet_river_pebble", "quantity": 1, "roll_magic": true})
 	assert(ItemCatalog.get_item("plain_amulet") != null)
 	assert(not ids.has("plain_amulet"))
 	assert(DungeonMap.CHEST_REWARDS.has("plain_amulet"))

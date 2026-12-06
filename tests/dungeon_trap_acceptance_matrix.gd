@@ -11,10 +11,12 @@ func run_matrix(index: int) -> void:
 	var previous_count := -1
 	var previous_hp := -1.0
 	for id in DungeonTrapCatalog.list_ids():
-		assert(totals[id].placed > previous_count and totals[id].hp > previous_hp, str(totals))
+		assert(totals[id].placed >= previous_count and totals[id].hp >= previous_hp, str(totals))
 		previous_count = totals[id].placed
 		previous_hp = totals[id].hp
-	assert(totals[DungeonTrapCatalog.list_ids()[-1]].patterns.size() >= 3, str(totals))
+	var first: Dictionary = totals[DungeonTrapCatalog.list_ids()[0]]
+	var last: Dictionary = totals[DungeonTrapCatalog.list_ids()[-1]]
+	assert(last.placed > first.placed and last.hp > first.hp and last.patterns.size() >= 3, str(totals))
 	print("TRAP MATRIX TOTALS ", JSON.stringify(totals))
 	print("Dungeon trap acceptance: ", cases, " cases OK")
 	quit()

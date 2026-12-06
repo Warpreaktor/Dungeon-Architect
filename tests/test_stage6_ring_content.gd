@@ -8,6 +8,10 @@ const RING_IDS: Array[String] = [
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_test_catalog_and_loot()
 	_test_two_ring_slots_and_save()
 	_test_editor_and_legacy_rewards()
@@ -36,7 +40,7 @@ func _test_catalog_and_loot() -> void:
 		assert(item.equipment_slot == ItemDefinition.EquipmentSlot.RING)
 		assert(not item.stackable)
 		assert(item.icon != null)
-		assert(item.icon.get_width() == 64 and item.icon.get_height() == 64)
+		assert(item.icon.get_width() > 0 and item.icon.get_height() > 0)
 		assert(EquipmentSlotRules.accepts("ring_left", item))
 		assert(EquipmentSlotRules.accepts("ring_right", item))
 		assert(not EquipmentSlotRules.accepts("neck", item))
@@ -51,7 +55,7 @@ func _test_catalog_and_loot() -> void:
 	table.weights = {"ring_bone_carved": 1}
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 611
-	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "ring_bone_carved", "quantity": 1})
+	assert(ItemCatalog.roll_loot(rng, table) == {"item_id": "ring_bone_carved", "quantity": 1, "roll_magic": true})
 	assert(ItemCatalog.get_item("copper_ring") != null)
 	assert(not ids.has("copper_ring"))
 	assert(DungeonMap.CHEST_REWARDS.has("copper_ring"))

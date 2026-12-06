@@ -64,6 +64,27 @@ class RunnerTests(unittest.TestCase):
         self.assertTrue(required <= configured, sorted(required - configured))
         self.assertTrue(configured <= discovered, sorted(configured - discovered))
 
+    def test_campaign_editor_suite_includes_legacy_and_shared_tests(self):
+        root = Path(__file__).resolve().parents[2]
+        configured = run_tests.regression_tests(root, "campaign_editor")
+        discovered = {item.name for item in run_tests.discover(root, "")}
+        self.assertTrue({name for name in discovered if not name.startswith("test_adventure_")} <= configured)
+        self.assertTrue({"test_campaign_editor_adventure_isolation.gd", "test_adventure_launch.gd",
+                         "test_adventure_shop_transactions.gd", "test_adventure_multiple_cycles.gd"} <= configured)
+        self.assertNotIn("test_adventure_generation_matrix_inferno.gd", configured)
+
+    def test_parallel_runs_report_every_result(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tests").mkdir()
+            (root / "project.godot").touch()
+            for name in ("test_a.gd", "test_b.gd"):
+                (root / "tests" / name).touch()
+            with patch("run_tests.shutil.which", return_value="godot"), \
+                    patch("run_tests.run_test", side_effect=[("PASS", 0.1, ""), ("FAIL", 0.1, "assertion")]) as execute:
+                self.assertEqual(run_tests.main(["--project", str(root), "--workers", "2"]), 1)
+                self.assertEqual(execute.call_count, 2)
+
     def test_user_data_is_isolated(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

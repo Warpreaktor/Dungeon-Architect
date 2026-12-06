@@ -66,5 +66,16 @@ func _test_shield_instances_and_casualty() -> void:
 	assert(session.hero == second)
 	assert(second.equipped_shield_id == "shield")
 	assert(second.current_shield_durability("shield") == 9)
+	assert(session.inventory_slot_ids().count("shield") == 0)
+	var container := session.ground_container_at(session.player_pos)
+	assert(container.fallen_instance_id == first.instance_id)
+	var shield_index := -1
+	for index in range(container.loot.size()):
+		if container.loot[index].item_id == "shield":
+			shield_index = index
+			assert(container.loot[index].durabilities == [3])
+	assert(shield_index >= 0)
+	assert(session.take_ground_loot(container.id, shield_index) == 1)
 	assert(session.inventory_slot_ids().count("shield") == 1)
 	assert(session.inventory_shield_durability(session.inventory_slot_ids().find("shield")) == 3)
+	assert(second.current_shield_durability("shield") == 9)

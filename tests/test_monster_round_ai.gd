@@ -702,10 +702,11 @@ func _check_catalog_migration() -> void:
 		if MonsterCatalog.is_exclusive_encounter(definition) or MonsterCatalog.is_bond_companion(monster_id):
 			assert(MonsterAiPlanner.uses_round_selection(definition), monster_id)
 			continue
+		var battle := _battle(definition, 4275)
+		definition = battle.enemy_definition
 		assert(definition.ai_policy != null and MonsterAiPlanner.uses_round_selection(definition), monster_id)
 		var basic := definition.ai_policy.basic_ability_id
 		assert(definition.personal_ability_ids.has(basic), monster_id)
-		var battle := _battle(definition, 4275)
 		var actor := battle.get_enemy()
 		var expected := MonsterWeaponStrike.replace_default_card(definition, actor, [basic])[0]
 		assert(AbilityCatalog.can_prepare(actor, expected), monster_id)

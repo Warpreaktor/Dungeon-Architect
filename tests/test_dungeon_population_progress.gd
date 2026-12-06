@@ -72,7 +72,12 @@ func _test_wounded_group_and_defeated_position() -> void:
 	battle.get_participant(ids[0]).health = 0
 	battle.get_participant(ids[1]).health = remaining
 	battle.update_outcome()
-	assert(not battle.is_victory and session.progress_snapshot().is_empty())
+	assert(not battle.is_victory)
+	var interrupted := _roundtrip(session, maps)
+	assert(interrupted.active_combat != null)
+	var restored_battle := interrupted.active_combat.battle_state
+	assert(restored_battle.get_participant(ids[0]).health == 0)
+	assert(restored_battle.get_participant(ids[1]).health == remaining)
 	session.abandon_pending_encounter()
 	var state: Dictionary = session.floor_state_snapshot()["population"]
 	assert(state["health"][group_id][0]["hp"] == 0 and state["health"][group_id][1]["hp"] == remaining)

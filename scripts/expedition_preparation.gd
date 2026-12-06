@@ -166,7 +166,8 @@ static func valid_input(job: Dictionary, expedition_id: String, map_id: String, 
 
 
 static func prepare_worker() -> void:
-	DungeonTrapGenerationService.prepare()
+	var trap_service: GDScript = load("res://scripts/dungeon_trap_generation_service.gd")
+	trap_service.prepare()
 	for directory in [TerrainStyleCatalog.DIRECTORY, EnergySourceCatalog.DIRECTORY, AdventureThemeCatalog.DIRECTORY, DungeonGenerationCatalog.DIRECTORY]:
 		ResourceCatalog.warm(directory)
 	ItemMagicCatalog.prepare()

@@ -31,12 +31,13 @@ func _run() -> void:
 	assert(file_menu.get_popup().get_item_index(2) >= 0) # Новая карта
 	assert(file_menu.get_popup().get_item_index(5) >= 0) # Экспорт JSON
 	var generator_commands := generator_menu.get_popup()
-	assert(generator_commands.item_count == 3)
+	assert(generator_commands.item_count == 4)
 	assert(generator_commands.get_item_text(0) == "Создать случайный лабиринт")
 	assert(generator_commands.get_item_text(1) == "Заселить монстрами")
 	assert(generator_commands.get_item_text(2) == "Наполнить объектами")
 	assert(not generator_commands.is_item_disabled(0) and not generator_commands.is_item_disabled(1))
-	assert(not generator_commands.is_item_disabled(2))
+	assert(generator_commands.get_item_text(3) == "Расставить ловушки")
+	assert(not generator_commands.is_item_disabled(2) and not generator_commands.is_item_disabled(3))
 	for i in range(generator_commands.item_count):
 		assert(file_menu.get_popup().get_item_index(generator_commands.get_item_id(i)) < 0)
 	assert(not toolbar.has_node("TestingMenu"))
@@ -119,9 +120,10 @@ func _run() -> void:
 	assert(test_config.get_value("editor", "test_party_ids") == [alternate, HeroCatalog.DEFAULT_HERO_ID])
 	assert(tabs.get_tab_title(0) == "Свойства карты")
 	var properties := tabs.get_node("Свойства карты/MapPropertiesScroll/MapProperties") as VBoxContainer
-	assert(properties != null and properties.get_child_count() == 6)
+	assert(properties != null and properties.get_child_count() == 7)
 	assert(properties.get_node("RandomPopulationSettings") is EditorPopulationPanel)
 	assert(properties.get_node("RandomTreasureSettings") is EditorTreasurePanel)
+	assert(properties.get_node("RandomTrapSettings") is EditorTrapPanel)
 	var name_caption := properties.get_child(0) as Label
 	var size_caption := properties.get_child(2) as Label
 	var name_row := properties.get_node("MapNameRow") as HBoxContainer

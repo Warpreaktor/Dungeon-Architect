@@ -13,10 +13,12 @@ func _run() -> void:
 	var map: DungeonMap = DungeonMap.create_blank(7, 7)
 	assert(map.place_entity("player_spawn", 1, 2))
 	assert(map.place_entity("monster", 2, 2))
+	assert(map.place_entity("stairs_down", 5, 5))
 	editor.call("_set_map", map)
 	editor.call("_start_play_mode")
 	var session: GameSession = editor.get("game_session") as GameSession
 	assert(session != null)
+	session.defer_cell_arrival = false
 	assert(not session.move_by(1, 0))
 	assert(session.has_pending_encounter())
 	editor.call("_start_combat")

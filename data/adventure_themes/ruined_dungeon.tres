@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AdventureThemeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_theme_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/adventure_theme_materials.gd" id="2"]
+
+[sub_resource type="Resource" id="RuinedMasonry"]
+script = ExtResource("2")
+floor_style_id = "crypt_floor"
+wall_style_id = "ruined_walls"
+weight = 2
+
+[sub_resource type="Resource" id="RuinedPavement"]
+script = ExtResource("2")
+floor_style_id = "small_cobblestone"
+wall_style_id = "ruined_walls"
+
+[resource]
+script = ExtResource("1")
+theme_id = "ruined_dungeon"
+display_name = "Разрушенные подземелья"
+weight = 2
+material_sets = Array[ExtResource("2")]([SubResource("RuinedMasonry"), SubResource("RuinedPavement")])
+semantic_tags = Array[String](["stone", "ruined", "abandoned"])
+name_places = Array[String](["Руины", "Подземелье", "Залы", "Убежище"])
+name_epithets = Array[String](["разбитой короны", "погасших факелов", "потерянных имён", "последнего стража"])

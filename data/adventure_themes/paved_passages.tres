@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AdventureThemeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_theme_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/adventure_theme_materials.gd" id="2"]
+
+[sub_resource type="Resource" id="PavedStone"]
+script = ExtResource("2")
+floor_style_id = "small_cobblestone"
+wall_style_id = "stone_walls"
+
+[resource]
+script = ExtResource("1")
+theme_id = "paved_passages"
+display_name = "Мощёные переходы"
+weight = 2
+architecture_ids = Array[String](["catacombs", "interweaving"])
+material_sets = Array[ExtResource("2")]([SubResource("PavedStone")])
+semantic_tags = Array[String](["stone", "paved", "passage"])
+name_places = Array[String](["Лабиринт", "Переходы", "Галереи", "Хранилище"])
+name_epithets = Array[String](["серебряного ключа", "семи печатей", "тайного ордена", "вечного шёпота"])

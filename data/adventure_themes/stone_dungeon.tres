@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AdventureThemeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_theme_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/adventure_theme_materials.gd" id="2"]
+
+[sub_resource type="Resource" id="StoneMasonry"]
+script = ExtResource("2")
+floor_style_id = "crypt_floor"
+wall_style_id = "stone_walls"
+
+[resource]
+script = ExtResource("1")
+theme_id = "stone_dungeon"
+display_name = "Древняя кладка"
+weight = 3
+material_sets = Array[ExtResource("2")]([SubResource("StoneMasonry")])
+semantic_tags = Array[String](["stone", "ancient", "burial"])
+name_places = Array[String](["Катакомбы", "Крипта", "Склеп", "Чертоги"])
+name_epithets = Array[String](["забытого короля", "древнего смотрителя", "каменного сердца", "безмолвных духов"])

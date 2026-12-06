@@ -60,7 +60,6 @@ func _run() -> void:
 	session = _roundtrip(session)
 	assert(session.party.is_empty() and session.gold == session.adventure_profile.starting_gold)
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
-	session.gold -= session.adventure_profile.hire_price(HeroCatalog.DEFAULT_HERO_ID)
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var offer_request := session.expedition.offer_request()
 	session = _roundtrip(session)

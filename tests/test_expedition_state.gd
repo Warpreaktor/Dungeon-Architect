@@ -75,7 +75,9 @@ func _map(id: String) -> DungeonMap:
 
 
 func _test_preparation_and_world() -> void:
-	var session := GameSession.create_adventure(null, 57)
+	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
+	profile.starting_gold = profile.default_hire_price * 3
+	var session := GameSession.create_adventure(profile, 57)
 	var ids := HeroCatalog.list_ids()
 	assert(ids.size() >= 2)
 	assert(session.add_party_member(ids[0]))
@@ -141,7 +143,9 @@ func _test_preparation_and_world() -> void:
 		assert(session.move_by(0, 1))
 	assert(session.adventure_credit_exit(session.expedition.revision, {"steps": session.steps}))
 	assert(session.adventure_next_raid(session.expedition.revision))
+	var balance_before_hire := session.gold
 	assert(session.add_party_member(ids[0]))
+	assert(session.gold == balance_before_hire - session.adventure_profile.hire_price(ids[0]))
 	var replacement := session.party[1]
 	assert(replacement.definition.hero_id == ids[0] and replacement.instance_id != first_id)
 	assert(replacement.health == replacement.max_health and replacement.bonus_action_slots == 0)

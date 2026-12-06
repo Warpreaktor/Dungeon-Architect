@@ -35,6 +35,8 @@ func _run() -> void:
 	assert(_snapshot(session) == initial)
 	assert(session.add_party_member(HeroCatalog.list_ids()[0]))
 	var hero_id := session.hero.instance_id
+	var balance_after_hire := session.gold
+	assert(balance_after_hire == initial.party.gold - session.adventure_profile.hire_price(session.hero.definition.hero_id))
 	assert(session.adventure_finish_hiring(0))
 	var first_request := session.expedition.revision
 	var first_seed := session.expedition.next_offers_seed()
@@ -77,7 +79,7 @@ func _run() -> void:
 	assert(not session.adventure_begin_exploration(session.expedition.revision, cancel))
 	assert(_snapshot(session) == before)
 	assert(session.adventure_begin_exploration(session.expedition.revision))
-	assert(session.hero.instance_id == hero_id and session.gold == initial.party.gold - 20)
+	assert(session.hero.instance_id == hero_id and session.gold == balance_after_hire - 20)
 	assert(session.inventory_slot_ids().has("potion"))
 	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.PREPARATION))
 	assert(not session.adventure_begin_exploration(session.expedition.revision))
@@ -123,7 +125,7 @@ func _run() -> void:
 	session.hero.health = 0
 	session.record_casualties()
 	assert(session.expedition.stage == ExpeditionState.RESULT)
-	assert(session.expedition.completed_count == 1 and session.gold == initial.party.gold - 20)
+	assert(session.expedition.completed_count == 1 and session.gold == balance_after_hire - 20)
 	assert(not session.adventure_next_raid(session.expedition.revision))
 	assert(not session.adventure_finish_hiring(session.expedition.revision))
 	assert(not session.add_party_member(HeroCatalog.list_ids()[0]))

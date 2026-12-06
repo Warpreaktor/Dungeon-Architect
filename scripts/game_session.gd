@@ -226,6 +226,10 @@ static func create_adventure(profile: AdventureProfile = null, seed_value: Varia
 	return session
 
 
+func adventure_hire(expected_revision: int, hero_id: String) -> bool:
+	return _checkpoint_transition(ExpeditionFlow.hire(self, expected_revision, hero_id))
+
+
 func adventure_finish_hiring(expected_revision: int) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.finish_hiring(self, expected_revision))
 
@@ -1220,15 +1224,12 @@ func abandon_pending_encounter() -> void:
 
 
 func add_party_member(hero_id: String) -> bool:
-	var adventure := _playthrough_category == PlaythroughCategory.ADVENTURE
-	if adventure:
-		if expedition == null or adventure_profile == null or expedition.stage != ExpeditionState.HIRE or map_data != null or party.size() >= adventure_profile.max_party_size:
-			return false
-		if not adventure_profile.is_hero_available(hero_id):
-			return false
-		for member in party:
-			if member.definition.hero_id == hero_id:
-				return false
+	if _playthrough_category == PlaythroughCategory.ADVENTURE:
+		return expedition != null and adventure_hire(expedition.revision, hero_id)
+	return _append_party_member(hero_id)
+
+
+func _append_party_member(hero_id: String) -> bool:
 	if _party_rules.restricted:
 		var ids: Array[String] = [hero_id]
 		for member in party + fallen_heroes:
@@ -1239,7 +1240,7 @@ func add_party_member(hero_id: String) -> bool:
 		return false
 	if party.size() >= MAX_PARTY_SIZE or (party.is_empty() and not fallen_heroes.is_empty()):
 		return false
-	var member := HeroState.new(HeroCatalog.get_hero(hero_id), not adventure)
+	var member := HeroState.new(HeroCatalog.get_hero(hero_id), _playthrough_category != PlaythroughCategory.ADVENTURE)
 	party.append(member)
 	_register_member_instances(member)
 	if not member.equipped_weapon_id.is_empty():

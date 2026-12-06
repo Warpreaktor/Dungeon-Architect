@@ -110,7 +110,6 @@ func _test_adventure() -> void:
 	assert(store.save_game(session, {}, 1))
 	session.enable_autosave(store, {})
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
-	session.gold -= session.adventure_profile.hire_price(HeroCatalog.DEFAULT_HERO_ID)
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	session = _resume(store, {}, PlaythroughCategory.ADVENTURE)
 	assert(session.expedition.stage == ExpeditionState.OFFERS and session.gold == 50)

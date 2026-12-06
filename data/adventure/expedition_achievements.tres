@@ -1,0 +1,184 @@
+[gd_resource type="Resource" script_class="AdventureAchievementCatalog" load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_achievement_catalog.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/adventure_achievement_definition.gd" id="2"]
+
+[sub_resource type="Resource" id="first_raid"]
+script = ExtResource("2")
+achievement_id = "first_raid"
+title = "Первые шаги во тьме"
+description_template = "Пройдено лабиринтов: не менее {threshold}."
+metric = "completed_count"
+threshold = 1
+
+[sub_resource type="Resource" id="ten_raids"]
+script = ExtResource("2")
+achievement_id = "ten_raids"
+title = "Подземная прописка"
+description_template = "Пройти {threshold} лабиринтов за одну экспедицию."
+metric = "completed_count"
+threshold = 10
+
+[sub_resource type="Resource" id="fifty_raids"]
+script = ExtResource("2")
+achievement_id = "fifty_raids"
+title = "Легенда глубин"
+description_template = "Пройти {threshold} лабиринтов за одну экспедицию."
+metric = "completed_count"
+threshold = 50
+
+[sub_resource type="Resource" id="maximum_map"]
+script = ExtResource("2")
+achievement_id = "maximum_map"
+title = "Куда уж больше?"
+description_template = "Пройти лабиринт максимального размера."
+metric = "max_size_raids"
+threshold = 1
+
+[sub_resource type="Resource" id="hundred_monsters"]
+script = ExtResource("2")
+achievement_id = "hundred_monsters"
+title = "Костоломная бригада"
+description_template = "Уничтожить {threshold} противников."
+metric = "monsters_defeated"
+threshold = 100
+
+[sub_resource type="Resource" id="thousand_monsters"]
+script = ExtResource("2")
+achievement_id = "thousand_monsters"
+title = "Подземный разгром"
+description_template = "Уничтожить {threshold} противников."
+metric = "monsters_defeated"
+threshold = 1000
+
+[sub_resource type="Resource" id="first_boss"]
+script = ExtResource("2")
+achievement_id = "first_boss"
+title = "Увольнение начальства"
+description_template = "Побеждено боссов: не менее {threshold}."
+metric = "bosses_defeated"
+threshold = 1
+
+[sub_resource type="Resource" id="ten_bosses"]
+script = ExtResource("2")
+achievement_id = "ten_bosses"
+title = "Текучка руководящих кадров"
+description_template = "Победить {threshold} боссов."
+metric = "bosses_defeated"
+threshold = 10
+
+[sub_resource type="Resource" id="pacifist"]
+script = ExtResource("2")
+achievement_id = "pacifist"
+title = "Мы здесь проездом"
+description_template = "Пройти лабиринт, не убив ни одного монстра."
+metric = "pacifist_raids"
+threshold = 1
+
+[sub_resource type="Resource" id="gold_found"]
+script = ExtResource("2")
+achievement_id = "gold_found"
+title = "Золотая лихорадка"
+description_template = "Добыть суммарно {threshold} монет."
+metric = "gold_found"
+threshold = 1000
+
+[sub_resource type="Resource" id="gold_peak"]
+script = ExtResource("2")
+achievement_id = "gold_peak"
+title = "Подземный олигарх"
+description_template = "Накопить в кошельке {threshold} монет."
+metric = "peak_gold"
+threshold = 5000
+
+[sub_resource type="Resource" id="unique_item"]
+script = ExtResource("2")
+achievement_id = "unique_item"
+title = "Сорвали куш"
+description_template = "Забрать уникальный предмет из добычи."
+metric = "unique_found"
+threshold = 1
+
+[sub_resource type="Resource" id="repair"]
+script = ExtResource("2")
+achievement_id = "repair"
+title = "Любимые клиенты кузнеца"
+description_template = "Потратить {threshold} монет на ремонт."
+metric = "repair_spent"
+threshold = 500
+
+[sub_resource type="Resource" id="potions"]
+script = ExtResource("2")
+achievement_id = "potions"
+title = "Ходячий аптечный склад"
+description_template = "Использовать {threshold} зелий."
+metric = "potions_used"
+threshold = 100
+
+[sub_resource type="Resource" id="last_hp"]
+script = ExtResource("2")
+achievement_id = "last_hp"
+title = "На честном слове"
+description_template = "Пройти лабиринт с единственным выжившим героем, у которого осталось 1 HP."
+metric = "last_hp_raids"
+threshold = 1
+
+[sub_resource type="Resource" id="solo"]
+script = ExtResource("2")
+achievement_id = "solo"
+title = "Один за всех"
+description_template = "Пройти первые {threshold} лабиринтов одним героем в каждом походе."
+metric = "solo_prefix"
+threshold = 10
+
+[sub_resource type="Resource" id="no_losses"]
+script = ExtResource("2")
+achievement_id = "no_losses"
+title = "Своих не бросаем"
+description_template = "Пройти первые {threshold} лабиринтов без потерь героев."
+metric = "lossless_prefix"
+threshold = 10
+
+[sub_resource type="Resource" id="traps"]
+script = ExtResource("2")
+achievement_id = "traps"
+title = "Грабли подземелья"
+description_template = "Активировать {threshold} ловушек."
+metric = "traps_triggered"
+threshold = 20
+
+[sub_resource type="Resource" id="first_defeat"]
+script = ExtResource("2")
+achievement_id = "first_defeat"
+title = "Короткая командировка"
+description_template = "Погибнуть всем отрядом в первом лабиринте."
+metric = "first_raid_defeat"
+threshold = 1
+
+[sub_resource type="Resource" id="ten_fallen"]
+script = ExtResource("2")
+achievement_id = "ten_fallen"
+title = "Кадровый кризис"
+description_template = "Потерять {threshold} героев за одну экспедицию."
+metric = "heroes_lost"
+threshold = 10
+
+[sub_resource type="Resource" id="full_explore"]
+script = ExtResource("2")
+achievement_id = "full_explore"
+title = "Картографическая одержимость"
+description_template = "Полностью раскрыть проходимые клетки лабиринта."
+metric = "fully_explored_maps"
+threshold = 1
+
+[sub_resource type="Resource" id="last_stand"]
+script = ExtResource("2")
+achievement_id = "last_stand"
+title = "Не сегодня!"
+description_template = "Победить в бою, в котором здоровье последнего живого героя опускалось до 1 HP."
+metric = "last_stand_victories"
+threshold = 1
+
+[resource]
+script = ExtResource("1")
+definitions = Array[ExtResource("2")]([SubResource("first_raid"), SubResource("ten_raids"), SubResource("fifty_raids"), SubResource("maximum_map"), SubResource("hundred_monsters"), SubResource("thousand_monsters"), SubResource("first_boss"), SubResource("ten_bosses"), SubResource("pacifist"), SubResource("gold_found"), SubResource("gold_peak"), SubResource("unique_item"), SubResource("repair"), SubResource("potions"), SubResource("last_hp"), SubResource("solo"), SubResource("no_losses"), SubResource("traps"), SubResource("first_defeat"), SubResource("ten_fallen"), SubResource("full_explore"), SubResource("last_stand")])

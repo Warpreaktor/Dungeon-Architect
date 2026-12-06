@@ -162,6 +162,8 @@ static func sell(session: GameSession, expected: Dictionary) -> bool:
 		session._update_carried_count(quote.item_id, -1)
 		session._refresh_inventory_equipment(member)
 	session.gold += int(quote.price)
+	AdventureExpeditionStatistics.add_context(session.expedition._statistics_context, "gold_from_sales", int(quote.price))
+	session._observe_adventure_wallet()
 	session.expedition._shop = next_shop
 	session.checkpoint()
 	return true
@@ -335,6 +337,7 @@ static func repair(session: GameSession, expected: Dictionary) -> bool:
 	for id in repaired_ids:
 		session._refresh_equipped_durability(id)
 	session.gold -= int(quote.price)
+	AdventureExpeditionStatistics.add_context(session.expedition._statistics_context, "repair_spent", int(quote.price))
 	session.expedition._shop = shop
 	session.checkpoint()
 	for id in repaired_ids:

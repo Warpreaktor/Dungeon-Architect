@@ -144,6 +144,8 @@ func enable_autosave(store: ProgressSaveStore, maps: Dictionary, asynchronous: b
 
 func checkpoint() -> bool:
 	if _autosave == null:
+		if expedition != null:
+			adventure_statistics()
 		return false
 	var saved := _autosave.checkpoint(self)
 	if not saved and not _autosave.last_error.is_empty():
@@ -223,6 +225,7 @@ static func create_adventure(profile: AdventureProfile = null, seed_value: Varia
 	session.expedition = state
 	session.adventure_profile = settings
 	session.gold = settings.starting_gold
+	AdventureExpeditionStatistics.observe_wallet(state._statistics_context, session.gold)
 	session.trap_random.seed = state.random.seed
 	session._population_run_seed = state.random.seed
 	return session
@@ -314,8 +317,33 @@ func adventure_raid_summary() -> Dictionary:
 	var passport := AdventureOfferPassport.describe(expedition._selected_map)
 	if passport.is_empty():
 		passport = AdventureOfferPassport.describe_legacy(expedition._selected_map)
-	return AdventureRaidStatistics.summary(data, map_data, _capture_floor_state(), party, fallen_heroes, steps,
+	var visited_cells: Array = revealed
+	if debug_open_map and _revealed_before_debug_open_map.size() == map_data.height:
+		visited_cells = _revealed_before_debug_open_map
+	var summary := AdventureRaidStatistics.summary(data, map_data, {"revealed": visited_cells}, party, fallen_heroes, steps,
 		str(expedition._active_progression.get("tier_id", "")), passport)
+	summary["maximum_size"] = Vector2i(map_data.width, map_data.height) == adventure_profile.size_profile.maximum_size
+	return summary
+
+
+func adventure_statistics() -> Dictionary:
+	if expedition == null:
+		return {}
+	AdventureExpeditionStatistics.observe_wallet(expedition._statistics_context, gold)
+	var active := adventure_raid_summary() if expedition.stage in [ExpeditionState.EXPLORATION, ExpeditionState.RESULT] else {}
+	var statistics := AdventureExpeditionStatistics.collect(expedition, active)
+	statistics["achievement_ids"] = AdventureExpeditionStatistics.refresh_achievements(expedition, statistics)
+	return statistics
+
+
+func _record_adventure_unique(instance: ItemInstance) -> void:
+	if expedition != null and expedition.stage in [ExpeditionState.PREPARATION, ExpeditionState.EXPLORATION] and map_data != null and instance != null and instance.rarity == ItemInstance.Rarity.UNIQUE:
+		expedition._statistics_context.unique_found = 1
+
+
+func _observe_adventure_wallet() -> void:
+	if expedition != null:
+		AdventureExpeditionStatistics.observe_wallet(expedition._statistics_context, gold)
 
 
 func record_adventure_combat(combat: CombatSession) -> void:
@@ -1234,6 +1262,7 @@ func take_ground_loot(container_id: String, entry_index: int) -> int:
 	var amount: int = _ground_loot_take_count(entry)
 	if item.category == ItemDefinition.Category.CURRENCY:
 		gold += amount
+		_observe_adventure_wallet()
 		AdventureRaidStatistics.add_gold(_active_raid_statistics(), amount)
 	elif item.stackable:
 		amount = _fill_stack_slots(_inventory_order, _bag_quantities, item, amount)
@@ -1255,6 +1284,7 @@ func take_ground_loot(container_id: String, entry_index: int) -> int:
 			return 0
 		if restored != null:
 			saved_instances.pop_front()
+			_record_adventure_unique(restored)
 		if _is_shield(item_id):
 			var durabilities: Array = entry.get("durabilities", [])
 			if not durabilities.is_empty():
@@ -2785,6 +2815,7 @@ func win_pending_encounter(battle: BattleState = null) -> bool:
 	var target: Vector2i = encounter_target
 	var defeated_id: String = encounter_monster_id
 	var defeated := _monster_entity(defeated_id)
+	var resolved_battle := battle if battle != null else (active_combat.battle_state if active_combat != null else null)
 	active_combat = null
 	encounter_monster_id = ""
 	encounter_target = Vector2i(-1, -1)
@@ -2792,6 +2823,11 @@ func win_pending_encounter(battle: BattleState = null) -> bool:
 		return false
 	var defeated_spawn := Vector2i(int(defeated["x"]), int(defeated["y"]))
 	removed_entities[defeated_id] = true
+	AdventureRaidStatistics.record_victory(_active_raid_statistics(), resolved_battle)
+	if expedition != null and not str(expedition._active_progression.get("boss_id", "")).is_empty():
+		var boss_entity_id := AdventureBossEncounter.entity_id(_floor_generation_seed(_population_run_seed, map_data.map_id, "boss"))
+		if defeated_id == boss_entity_id:
+			AdventureRaidStatistics._increment(_active_raid_statistics(), "bosses_defeated", 1)
 	var population: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
 	if population.get("instances", {}).has(defeated_id):
 		population["health"].erase(defeated_id)
@@ -2905,6 +2941,7 @@ func take_trap_visual_events() -> Array[Dictionary]:
 
 
 func _activate_trap(trap: TrapDefinition, trap_key: String, opener: HeroState = null, door_cell: Vector2i = Vector2i(-1, -1)) -> void:
+	AdventureRaidStatistics._increment(_active_raid_statistics(), "traps_triggered", 1)
 	revealed_traps[trap_key] = true
 	if trap.trigger_visual != "none" and trap.can_attach_to("floor"):
 		_trap_visual_events.append({"effect": trap.trigger_visual, "cell": player_pos})
@@ -2999,6 +3036,7 @@ func _activate_sliding_plates(entity: Dictionary, trap: TrapDefinition, delibera
 			movements.append({"from": cell if shifted else target, "to": target if shifted else cell})
 	_trap_visual_events.append({"effect": trap.trigger_visual, "cell": player_pos, "changes": changes.duplicate(), "movements": movements})
 	if state == "armed":
+		AdventureRaidStatistics._increment(_active_raid_statistics(), "traps_triggered", 1)
 		disarmed_traps[entity_id] = true
 		discharged_traps[entity_id] = true
 	_append_trap_result("Стены лабиринта сдвинулись.")
@@ -3784,6 +3822,7 @@ func _receive_reward(reward: Dictionary, drop_cell: Vector2i) -> int:
 			instances.append(instance)
 	if item.category == ItemDefinition.Category.CURRENCY:
 		gold += quantity
+		_observe_adventure_wallet()
 		AdventureRaidStatistics.add_gold(_active_raid_statistics(), quantity)
 		return quantity
 	if item.stackable and item.category != ItemDefinition.Category.EQUIPMENT:
@@ -3810,6 +3849,7 @@ func _receive_reward(reward: Dictionary, drop_cell: Vector2i) -> int:
 			if is_shield:
 				overflow_durabilities.append(instance.durability if instance != null else _new_shield_durability(item_id))
 			continue
+		_record_adventure_unique(instance)
 		if location.begins_with("equipment:"):
 			equipment_changed = true
 		received += 1
@@ -4158,6 +4198,7 @@ func progress_snapshot() -> Dictionary:
 	if not action_state.is_empty():
 		result["action_state"] = action_state
 	if adventure:
+		adventure_statistics()
 		result["expedition"] = expedition.to_snapshot()
 		result["is_completed"] = is_completed
 	elif campaign_id.is_empty() and not _party_start_map_id.is_empty():

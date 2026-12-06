@@ -135,6 +135,7 @@ func _test_repair() -> void:
 	session.item_durability_changed.connect(func(id: String): emitted.append(id))
 	assert(ShopTradeService.repair(session, all))
 	assert(session.gold == 0 and emitted.size() == 2)
+	assert(session.adventure_statistics().repair_spent == all.price)
 	for entry: Dictionary in all.entries:
 		var instance := session.item_instance(entry.before.instance_id)
 		assert(instance.to_dict() == entry.after and instance.durability_limit < entry.plan.maximum)
@@ -147,9 +148,11 @@ func _test_repair() -> void:
 	assert(session.expedition.shop_snapshot() == shop and session.expedition.generation_request() == request)
 	_reject(session, all)
 	_reject(session, single)
+	assert(session.adventure_statistics().repair_spent == all.price)
 	session.gold = 1000
 	var bag_quote := ShopTradeService.repair_quote(session, ids.spare)
 	assert(bag_quote.available and ShopTradeService.repair(session, bag_quote))
+	assert(session.adventure_statistics().repair_spent == all.price + bag_quote.price)
 	assert(session.inventory_shield_durability(session._bag_instance_ids.find(ids.spare)) == session.item_instance(ids.spare).durability)
 	assert(session.item_instance(ids.primary_shield).to_dict() == before_shield)
 	assert(ShopTradeService.repair_quote(session, ids.armor).available)

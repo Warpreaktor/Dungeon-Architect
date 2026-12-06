@@ -55,6 +55,7 @@ func _test_boss() -> void:
 	assert(not session.can_confirm_adventure_exit() and not session.adventure_credit_exit(revision))
 	assert(session.expedition.completed_count == 2)
 	assert(session.win_pending_encounter())
+	assert(session.adventure_statistics().bosses_defeated == 1 and session.adventure_statistics().achievement_ids.has("first_boss"))
 	assert(session.is_completed and session.can_confirm_adventure_exit())
 	assert(session.expedition.completed_count == 2)
 	session = _roundtrip(session)
@@ -68,7 +69,9 @@ func _test_boss() -> void:
 	assert(not session.adventure_credit_exit(revision))
 	assert(not session.execute(GameAction.cancel_exit()).accepted)
 	assert(not session.move_by(-1, 0))
-	assert(_roundtrip(session).expedition.completed_count == 3)
+	var restored := _roundtrip(session)
+	assert(restored.expedition.completed_count == 3 and restored.adventure_statistics().bosses_defeated == 1)
+	assert(restored.adventure_statistics().achievement_ids.count("first_boss") == 1)
 
 
 func _run() -> void:

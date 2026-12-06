@@ -50,6 +50,9 @@ func _run() -> void:
 	var pending := JSON.parse_string(pending_result) as Dictionary
 	assert(pending.stage == ExpeditionState.RESULT and pending.completed_count == 0)
 	assert(AdventureRaidStatistics.valid_summary(pending.last_raid_statistics))
+	assert(pending.statistics.completed_count == 0 and pending.statistics.completed_area == 0 and pending.statistics.heroes_lost == 1)
+	assert(pending.statistics.achievement_ids.has("first_defeat") and not pending.statistics.achievement_ids.has("first_raid"))
+	assert(pending.statistics.peak_gold >= run.gold)
 	var interrupted := ProgressSaveStore.new(folder)
 	assert(interrupted.load_game({}, category, 1) == null)
 	assert(interrupted.slot_occupied(category, 1))

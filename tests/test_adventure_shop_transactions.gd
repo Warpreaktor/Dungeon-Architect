@@ -170,6 +170,7 @@ func _test_equipped_and_autosave() -> void:
 	var saved := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
 	assert(saved != null and saved.gold == session.gold and _canonical(saved.expedition.shop_snapshot()) == _canonical(session.expedition.shop_snapshot()))
 	assert(saved.item_instance(equipped_id) == null)
+	assert(saved.adventure_statistics().gold_from_sales == quote.price)
 	var back: Dictionary = saved.expedition.shop_snapshot().buyback[0]
 	assert(_canonical(back.instances[0]) == _canonical(data) and back.price >= back.sold_unit_price)
 	saved.enable_autosave(store, {})
@@ -180,6 +181,7 @@ func _test_equipped_and_autosave() -> void:
 	assert(again != null and _canonical(again.item_instance(equipped_id).to_dict()) == _canonical(data) and again.expedition.shop_snapshot().buyback.is_empty())
 	_rejected_buy(again, buyback)
 	assert(again.gold <= before_gold)
+	assert(again.adventure_statistics().gold_from_sales == quote.price)
 	var legacy := again.progress_snapshot()
 	legacy.expedition.shop.erase("trade_revision")
 	assert(GameSession.from_progress_snapshot(legacy, {}) != null)

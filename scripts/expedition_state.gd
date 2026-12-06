@@ -36,6 +36,7 @@ var selected_difficulty_id: String:
 var _selected_map: Dictionary = {}
 var _history: Array[Dictionary] = []
 var _raid_statistics: Dictionary = {}
+var _statistics_context: Dictionary = AdventureExpeditionStatistics.new_context()
 var history: Array[Dictionary]:
 	get:
 		return _history.duplicate(true)
@@ -403,7 +404,8 @@ func to_snapshot() -> Dictionary:
 		"selected_difficulty_id": selected_difficulty_id,
 		"difficulty_id": difficulty_id,
 		"legacy_difficulty": _legacy_difficulty,
-		"history": history
+		"history": history,
+		"statistics_context": _statistics_context.duplicate(true)
 	}
 	if not _raid_statistics.is_empty():
 		result["raid_statistics"] = raid_statistics()
@@ -426,6 +428,12 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 	var result := ExpeditionState.new()
 	result.expedition_id = raw.expedition_id
 	result._stage = raw.stage
+	if raw.has("statistics_context"):
+		result._statistics_context = AdventureExpeditionStatistics.restore_context(raw.statistics_context)
+		if result._statistics_context.is_empty():
+			return null
+	else:
+		result._statistics_context = AdventureExpeditionStatistics.new_context(true)
 	if not ProgressSnapshotCodec._is_integer(raw.get("revision")) or int(raw.revision) < 0 or not raw.get("offers") is Array or raw.offers.size() > AdventureProfile.MAX_OFFER_COUNT:
 		return null
 	result._revision = int(raw.revision)

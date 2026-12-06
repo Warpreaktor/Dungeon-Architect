@@ -5,11 +5,14 @@ const VERSION := 1
 const MAX_COUNTER := 9007199254740991
 const HERO_COUNTERS := ["damage_dealt", "damage_taken", "dodges", "kills", "block_absorbed", "misses", "traps_disarmed", "potions_used"]
 const RAID_COUNTERS := ["gold_found", "monsters_defeated", "steps_at_start"]
+const EXTRA_COUNTERS := ["bosses_defeated", "traps_triggered", "last_stand_victories"]
 
 
 static func begin(map_id: String, members: Array[HeroState], steps: int, partial: bool = false) -> Dictionary:
 	var result := {"version": VERSION, "map_id": map_id, "partial": partial, "steps_at_start": steps,
-		"gold_found": 0, "monsters_defeated": 0, "heroes": {}}
+		"gold_found": 0, "monsters_defeated": 0, "heroes": {}, "extended_partial": partial}
+	for key in EXTRA_COUNTERS:
+		result[key] = 0
 	for member in members:
 		if member == null:
 			continue
@@ -32,6 +35,15 @@ static func restore(raw: Variant, map_id: String) -> Dictionary:
 		if not _counter(raw.get(key)):
 			return {}
 		result[key] = int(raw[key])
+	if raw.has("extended_partial") and not raw.extended_partial is bool:
+		return {}
+	result["extended_partial"] = bool(raw.get("extended_partial", true))
+	for key in EXTRA_COUNTERS:
+		if raw.has(key) and not _counter(raw[key]):
+			return {}
+		result[key] = int(raw.get(key, 0))
+		if not raw.has(key):
+			result.extended_partial = true
 	for id in raw.heroes:
 		var entry: Variant = raw.heroes[id]
 		if not PlaythroughIdentity.is_valid(id, "hero_") or not entry is Dictionary or not entry.get("hero_id") is String or entry.hero_id.is_empty():
@@ -104,6 +116,38 @@ static func record_battle(data: Dictionary, combat: CombatSession) -> void:
 	combat.raid_event_cursor = events.size()
 
 
+static func record_victory(data: Dictionary, battle: BattleState) -> void:
+	if battle == null or not battle.is_victory or data.is_empty():
+		return
+	if _had_last_stand(battle):
+		_increment(data, "last_stand_victories", 1)
+
+
+static func _had_last_stand(battle: BattleState) -> bool:
+	var living := battle.hero_ids()
+	for event in battle.events:
+		var id := str(event.get("target_id", ""))
+		if not living.has(id) or not event.has("hp_after"):
+			continue
+		var hp := int(event.hp_after)
+		if hp == 0:
+			living.erase(id)
+			continue
+		if living.size() != 1 or hp != 1:
+			continue
+		match str(event.get("type", "")):
+			"attack":
+				if int(event.get("hp_damage", 0)) > 0:
+					return true
+			"status_tick", "health_spent":
+				if int(event.get("damage", 0)) > 0:
+					return true
+			"hp_limit_changed":
+				if int(event.get("hp_difference", 0)) < 0:
+					return true
+	return false
+
+
 static func summary(data: Dictionary, map_ref: DungeonMap, floor: Dictionary, members: Array[HeroState], fallen: Array[HeroState], steps: int, tier_id: String, passport: Dictionary) -> Dictionary:
 	var result := {"version": VERSION, "partial": data.partial, "map_name": map_ref.display_name,
 		"width": map_ref.width, "height": map_ref.height, "tier_id": tier_id,
@@ -111,10 +155,14 @@ static func summary(data: Dictionary, map_ref: DungeonMap, floor: Dictionary, me
 		"steps": maxi(steps - int(data.steps_at_start), 0), "gold_found": data.gold_found,
 		"monsters_defeated": data.monsters_defeated, "traps_disarmed": 0,
 		"heroes_lost": fallen.size(), "explored_cells": 0, "heroes": data.heroes.duplicate(true)}
+	result["extended_partial"] = bool(data.get("extended_partial", true))
+	for key in EXTRA_COUNTERS:
+		result[key] = int(data.get(key, 0))
 	for row in floor.revealed:
 		for cell in row:
 			if cell:
 				result.explored_cells += 1
+	result["fully_explored"] = _all_floor_revealed(map_ref, floor.revealed)
 	for member in members + fallen:
 		var record: Dictionary = result.heroes.get(member.instance_id, {})
 		if not record.is_empty():
@@ -122,6 +170,22 @@ static func summary(data: Dictionary, map_ref: DungeonMap, floor: Dictionary, me
 			record["fallen"] = fallen.has(member)
 			record["remaining_hp"] = member.health
 	return result
+
+
+static func _all_floor_revealed(map_ref: DungeonMap, mask: Array) -> bool:
+	if mask.size() != map_ref.height:
+		return false
+	var has_floor := false
+	for y in range(map_ref.height):
+		if mask[y].size() != map_ref.width:
+			return false
+		for x in range(map_ref.width):
+			var cell := Vector2i(x, y)
+			if map_ref.was_possible_floor(cell) or map_ref._sliding_plates_a.get(cell) == "floor":
+				if not mask[y][x]:
+					return false
+				has_floor = true
+	return has_floor
 
 
 static func valid_summary(raw: Dictionary) -> bool:
@@ -135,6 +199,12 @@ static func valid_summary(raw: Dictionary) -> bool:
 			return false
 	for key in ["steps", "gold_found", "monsters_defeated", "traps_disarmed", "heroes_lost", "explored_cells"]:
 		if not _counter(raw.get(key)):
+			return false
+	for key in EXTRA_COUNTERS:
+		if raw.has(key) and not _counter(raw[key]):
+			return false
+	for key in ["extended_partial", "maximum_size", "fully_explored"]:
+		if raw.has(key) and not raw[key] is bool:
 			return false
 	if raw.explored_cells > raw.width * raw.height or raw.heroes_lost > raw.heroes.size():
 		return false

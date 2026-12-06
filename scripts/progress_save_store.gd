@@ -443,6 +443,7 @@ func finalize_adventure(session: GameSession) -> bool:
 				"ended_at": int(Time.get_unix_time_from_system()), "gold": session.gold, "steps": session.steps,
 				"selected_difficulty_id": state.selected_difficulty_id, "difficulty_id": state.record_difficulty_id(),
 				"legacy_difficulty": state._legacy_difficulty, "terminal_slot_id": slot_id}
+			record["statistics"] = session.adventure_statistics()
 			var summary := session.adventure_raid_summary()
 			if AdventureRaidStatistics.valid_summary(summary):
 				record["last_raid_statistics"] = summary

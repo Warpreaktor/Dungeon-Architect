@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CHILD_SCRIPT := "res://tests/test_adventure_background_restart.gd"
+const CRASH := preload("res://tests/progress_crash_process.gd")
 
 
 func _initialize() -> void:
@@ -9,8 +10,16 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var arguments := OS.get_cmdline_user_args()
+	if arguments.size() == 3 and arguments[0] == "crash-child":
+		await _child(arguments[2], arguments[1], true)
+		quit(2)
+		return
 	if not arguments.is_empty():
 		await _child(arguments[0], arguments[1])
+		return
+	if not CRASH.supported():
+		print("SKIP: background restart requires desktop subprocess support")
+		quit()
 		return
 	var directory := "user://background_restart_%d" % Time.get_ticks_usec()
 	for phase in ["pending", "resume", "ready"]:
@@ -20,6 +29,20 @@ func _run() -> void:
 		print(report)
 		assert(code == 0 and not report.contains("SCRIPT ERROR:") and not report.contains("ERROR:") and report.contains("Restart phase %s OK" % phase), phase)
 	print("Adventure background restart: pending shutdown, resume, saved-ready shutdown and launch OK")
+	var crash_directory := directory + "_crash"
+	for phase in ["pending", "resume", "ready"]:
+		if not CRASH.interrupt(CHILD_SCRIPT, crash_directory, phase, 120000):
+			quit(1)
+			return
+	var store := ProgressSaveStore.new(crash_directory.path_join("saves"), crash_directory.path_join("campaigns"))
+	var restored := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
+	assert(restored != null and restored.expedition.stage == ExpeditionState.EXPLORATION and restored.map_data != null)
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(crash_directory.path_join("pending_request.json")))
+	var actual_party := restored.party_state_snapshot()
+	actual_party.erase("inventory_member_index")
+	saved.party.erase("inventory_member_index")
+	assert(_canonical(actual_party) == _canonical(saved.party))
+	print("Adventure background crash: pending worker, committed result and exploration restored OK")
 	quit()
 
 
@@ -51,7 +74,7 @@ func _canonical(value: Variant) -> String:
 	return JSON.stringify(ProgressSnapshotCodec._normalize_signature_numbers(value), "", true, true)
 
 
-func _child(phase: String, directory: String) -> void:
+func _child(phase: String, directory: String, forced: bool = false) -> void:
 	var store := ProgressSaveStore.new(directory.path_join("saves"), directory.path_join("campaigns"))
 	var request_file := directory.path_join("pending_request.json")
 	var session: GameSession
@@ -117,4 +140,10 @@ func _child(phase: String, directory: String) -> void:
 	else:
 		assert(false, phase)
 	print("Restart phase %s OK" % phase)
+	if forced:
+		assert(app._active_screen.save_before_exit())
+		if phase == "pending":
+			assert(menu._content_worker.is_running() and session.expedition.generation_request().job.status == ExpeditionPreparation.PENDING)
+		CRASH.stop_here(directory, phase)
+		return
 	app.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

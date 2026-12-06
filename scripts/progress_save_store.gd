@@ -746,6 +746,8 @@ func _slot_entry(maps_by_id: Dictionary, category: String, slot_id: int) -> Dict
 		var snapshot := _read_snapshot(path)
 		var session := _restore_snapshot(snapshot, maps_by_id, category, slot_id)
 		if session == null:
+			if _has_external_incompatibility(snapshot, maps_by_id, category, slot_id):
+				return {}
 			incompatible = incompatible or not snapshot.is_empty()
 			continue
 		if category == PlaythroughCategory.ADVENTURE and (session.expedition.stage == ExpeditionState.RESULT or _result_blocks_resume(session.expedition.expedition_id)):
@@ -845,6 +847,37 @@ func _restore_snapshot(snapshot: Dictionary, maps_by_id: Dictionary, category: S
 	if category == PlaythroughCategory.CAMPAIGN and not campaign_library.last_error.is_empty():
 		return null
 	return GameSession.from_progress_snapshot(snapshot, maps_by_id if category == PlaythroughCategory.CAMPAIGN else {}, campaigns)
+
+
+func _has_external_incompatibility(snapshot: Dictionary, maps_by_id: Dictionary, category: String, slot_id: int) -> bool:
+	if not _snapshot_matches_slot(snapshot, category, slot_id) or not ProgressSnapshotCodec._is_integer(snapshot.get("version")) or not snapshot.get("party") is Dictionary or not snapshot.get("floors") is Dictionary or not snapshot.get("current_map_id") is String:
+		return false
+	var version := int(snapshot.version)
+	if version > ProgressSnapshotCodec.FORMAT_VERSION:
+		return true
+	if category != PlaythroughCategory.CAMPAIGN or not snapshot.floors.has(snapshot.current_map_id):
+		return false
+	for map_id in snapshot.floors:
+		var floor: Variant = snapshot.floors[map_id]
+		if not map_id is String or not floor is Dictionary or floor.get("map_id") != map_id:
+			return false
+	for map_id in snapshot.floors:
+		var map_ref := maps_by_id.get(map_id) as DungeonMap
+		if map_ref == null:
+			return true
+		var signature: Variant = snapshot.floors[map_id].get("map_signature")
+		if signature is String and not ProgressSnapshotCodec.matches_map_signature(map_ref, signature, version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION):
+			return true
+	var campaign_id: Variant = snapshot.get("campaign_id", "")
+	if campaign_id is String and not campaign_id.is_empty():
+		var campaigns := _load_campaigns(maps_by_id)
+		var campaign := campaigns.get(campaign_id) as CampaignDefinition
+		if campaign == null or not campaign_library.last_error.is_empty():
+			return true
+		for map_id in snapshot.floors:
+			if not campaign.map_ids.has(map_id):
+				return true
+	return false
 
 
 func _load_campaigns(maps_by_id: Dictionary) -> Dictionary:

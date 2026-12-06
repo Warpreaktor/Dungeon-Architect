@@ -69,3 +69,13 @@ test_adventure_record_catalog.gd
 test_adventure_record_board.gd
 test_adventure_difficulty_lock.gd
 test_adventure_record_regression.gd
+
+test_adventure_multiple_cycles.gd
+test_random_monster_variants.gd
+
+test_adventure_save_verification.gd
+
+test_progress_crash_events.gd
+test_adventure_background_restart.gd
+test_progress_async_failure.gd
+test_progress_backup_compatibility.gd

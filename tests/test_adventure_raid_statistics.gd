@@ -161,7 +161,6 @@ func _run() -> void:
 	assert(session.item_instance(lost_id) == null)
 	assert(session.ground_containers_at(death_cell).any(func(container: Dictionary) -> bool: return container.get("fallen_instance_id", "") == other_id))
 	assert(session._receive_item("gold", 7) == 7)
-	var before_gold := session.gold
 	# Return along the cleared route, then confirm the exit once.
 	session.defer_cell_arrival = false
 	while session.player_pos.y > 2:
@@ -169,6 +168,8 @@ func _run() -> void:
 	while session.player_pos.x > 3:
 		assert(session.execute(GameAction.move(Vector2i.LEFT)).accepted)
 	assert(session.can_confirm_adventure_exit())
+	var before_gold := session.gold
+	assert(session.expedition.raid_statistics().gold_found == before_gold - original_gold)
 	var before_party := session.party_state_snapshot()
 	var tier_id := str(session.expedition.active_progression().tier_id)
 	var revision := session.expedition.revision

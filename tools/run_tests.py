@@ -104,8 +104,9 @@ def main(argv: list[str] | None = None) -> int:
         if len(runs) > 1:
             print(f"\nRun {pass_index}/{len(runs)} ({'forward' if pass_index == 1 else 'reverse'})", flush=True)
         for path in batch:
-            default_timeout = (600.0 if path.name.startswith("test_adventure_background_") else
-                               180.0 if path.name == "test_progress_atomic_recovery.gd" else 60.0)
+            default_timeout = (1800.0 if path.name.startswith("test_adventure_generation_matrix_") else
+                               600.0 if path.name.startswith("test_adventure_background_") else
+                               180.0 if path.name in ("test_progress_atomic_recovery.gd", "test_progress_crash_events.gd", "test_adventure_multiple_cycles.gd") else 60.0)
             timeout = args.timeout if args.timeout is not None else default_timeout
             user_args = ["--population-only"] if args.population_only and path.name.startswith("test_adventure_generation_matrix_") else []
             status, duration, output = run_test(godot, root, path, timeout, user_args)

@@ -8,11 +8,20 @@ var _metadata: Dictionary
 
 
 static func prepare(size: Vector2i = Vector2i.ZERO, profile_id: String = DungeonGenerationCatalog.DEFAULT_PROFILE_ID, seed_value: Variant = null, dense: bool = false) -> Dictionary:
+	return _prepare(size, profile_id, seed_value, dense, false)
+
+
+static func prepare_adventure(size: Vector2i, profile_id: String, seed_value: int) -> Dictionary:
+	return _prepare(size, profile_id, seed_value, false, true)
+
+
+static func _prepare(size: Vector2i, profile_id: String, seed_value: Variant, dense: bool, allow_compact: bool) -> Dictionary:
 	var profile := DungeonGenerationCatalog.definition(profile_id)
 	if profile == null:
 		return {"ok": false, "error": "invalid_profile"}
 	var resolved_size := profile.default_size if size == Vector2i.ZERO else size
-	if not profile.accepts_size(resolved_size):
+	var compact := not profile.accepts_size(resolved_size)
+	if compact and (not allow_compact or not profile.accepts_adventure_size(resolved_size)):
 		return {"ok": false, "error": "invalid_size"}
 	var rng := RandomNumberGenerator.new()
 	if seed_value == null:
@@ -31,7 +40,7 @@ static func prepare(size: Vector2i = Vector2i.ZERO, profile_id: String = Dungeon
 		"width": resolved_size.x,
 		"height": resolved_size.y,
 		"seed": str(rng.seed),
-		"settings": profile.settings_for(resolved_size)
+		"settings": profile.settings_for(resolved_size, compact)
 	}
 	if dense:
 		parameters._metadata["density"] = {"version": DENSITY_VERSION, "floor_target": profile.dense_floor_target, "run_length": profile.dense_run_length}
@@ -64,6 +73,7 @@ static func restore(value: Variant) -> Dictionary:
 	var snapshot := profile.duplicate() as DungeonGenerationProfile
 	snapshot.default_size = size
 	snapshot.minimum_size = mini(size.x, size.y)
+	snapshot.compact_minimum_size = 0
 	var typed_settings := {}
 	for key in expected:
 		var setting: Variant = settings.get(key)

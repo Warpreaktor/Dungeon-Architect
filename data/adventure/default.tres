@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://data/adventure/shop.tres" id="4"]
 [ext_resource type="Resource" path="res://data/playthrough_saves.tres" id="5"]
 
+[ext_resource type="Resource" path="res://data/adventure/offers.tres" id="6"]
+
 [resource]
 script = ExtResource("1")
 starting_gold = 150
@@ -13,6 +15,7 @@ default_hire_price = 100
 max_party_size = 4
 offer_count = 3
 size_profile = ExtResource("2")
+offer_profile = ExtResource("6")
 difficulty_settings = ExtResource("3")
 shop_profile = ExtResource("4")
 save_profile = ExtResource("5")

@@ -4320,8 +4320,8 @@ static func _restore_adventure_preparation(snapshot: Dictionary, state: Expediti
 		session._monster_rng.seed = int(snapshot.monster_random.seed)
 		session._monster_rng.state = int(snapshot.monster_random.state)
 		session._monster_rng_initialized = true
-	if not snapshot.expedition.has("offer_request") and state.stage == ExpeditionState.OFFERS:
-		state._ensure_offer_request(session.adventure_profile)
+	if state.stage == ExpeditionState.OFFERS and not state._ensure_offer_request(session.adventure_profile):
+		return null
 	if not snapshot.expedition.has("generation") and not state.selected_map_id.is_empty():
 		state._generation = ExpeditionPreparation.create(session, state.selected_map(), state.selected_difficulty_id)
 	if (state.stage == ExpeditionState.PREPARATION and state._generation.is_empty()) or not session._valid_adventure_context():

@@ -9,6 +9,9 @@ extends Resource
 @export var small_size: Vector2i = Vector2i(16, 16)
 @export var large_size: Vector2i = Vector2i(64, 64)
 @export var minimum_size: int
+@export var compact_minimum_size: int
+@export var compact_room_min_size: int
+@export var compact_corridor_min_length: int
 @export var room_shape: String
 @export var room_min_size: int
 @export var room_max_size: int
@@ -37,6 +40,8 @@ func validation_error() -> String:
 		return "invalid_attempt_limit"
 	if minimum_size < 3 or minimum_size > DungeonMap.MAX_SIZE or not accepts_size(default_size):
 		return "invalid_profile_size"
+	if compact_minimum_size != 0 and (compact_minimum_size < 3 or compact_minimum_size >= minimum_size or compact_room_min_size < 1 or compact_room_min_size > room_min_size or compact_corridor_min_length < 1 or compact_corridor_min_length > corridor_min_length or 2 * compact_room_min_size + compact_corridor_min_length > compact_minimum_size - 2):
+		return "invalid_compact_size"
 	if room_shape not in ["rectangular", "irregular", "mixed"] or room_min_size < 1 or room_max_size < room_min_size or room_min_size > minimum_size - 2:
 		return "invalid_room_settings"
 	if room_slot_size != 0 and (room_slot_size < room_min_size or room_slot_size > DungeonMap.MAX_SIZE):
@@ -61,6 +66,10 @@ func accepts_size(size: Vector2i) -> bool:
 	return size.x >= minimum_size and size.y >= minimum_size and size.x <= DungeonMap.MAX_SIZE and size.y <= DungeonMap.MAX_SIZE
 
 
+func accepts_adventure_size(size: Vector2i) -> bool:
+	return accepts_size(size) or (compact_minimum_size > 0 and size.x >= compact_minimum_size and size.y >= compact_minimum_size and size.x <= DungeonMap.MAX_SIZE and size.y <= DungeonMap.MAX_SIZE)
+
+
 func size_presets() -> Dictionary:
 	var minimum := Vector2i(minimum_size, minimum_size)
 	var maximum := Vector2i(DungeonMap.MAX_SIZE, DungeonMap.MAX_SIZE)
@@ -71,19 +80,21 @@ func size_presets() -> Dictionary:
 	}
 
 
-func settings_for(size: Vector2i) -> Dictionary:
+func settings_for(size: Vector2i, compact: bool = false) -> Dictionary:
 	var interior := size - Vector2i(2, 2)
+	var room_min := compact_room_min_size if compact else room_min_size
+	var corridor_min := compact_corridor_min_length if compact else corridor_min_length
 	return {
 		"max_attempts": max_attempts,
 		"room_shape": room_shape,
-		"room_min_size": room_min_size,
+		"room_min_size": room_min,
 		"room_max_size": mini(room_max_size, mini(interior.x, interior.y)),
-		"room_slot_size": room_slot_size if room_slot_size > 0 else room_min_size,
+		"room_slot_size": room_slot_size if room_slot_size > 0 else room_min,
 		"room_density": room_density,
-		"corridor_min_length": corridor_min_length,
+		"corridor_min_length": corridor_min,
 		"corridor_max_length": mini(corridor_max_length, interior.x * interior.y - 1),
 		"corridor_winding": corridor_winding,
-		"corridor_bend_depth": corridor_bend_depth,
+		"corridor_bend_depth": corridor_bend_depth if corridor_min >= 3 else 0,
 		"branch_chance": branch_chance,
 		"dead_end_chance": dead_end_chance,
 		"bypass_chance": bypass_chance,

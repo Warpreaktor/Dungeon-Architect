@@ -90,11 +90,36 @@ func offer_request() -> Dictionary:
 	return _offer_request.duplicate(true)
 
 
-func _ensure_offer_request(profile: AdventureProfile) -> void:
-	if _offer_request.is_empty():
-		_offer_request = {"seed": str(next_offers_seed()), "count": profile.offer_count,
-			"min_size": [profile.size_profile.minimum_size.x, profile.size_profile.minimum_size.y],
-			"max_size": [profile.size_profile.maximum_size.x, profile.size_profile.maximum_size.y]}
+func _ensure_offer_request(profile: AdventureProfile) -> bool:
+	if not _offer_request.is_empty():
+		return _ensure_offer_variants(profile)
+	if profile == null or profile.size_profile == null or profile.offer_count < 1:
+		return false
+	var bounds := profile.size_profile.range_for_completed(completed_count)
+	if bounds.is_empty():
+		return false
+	var lower: Vector2i = bounds.min_size
+	var upper: Vector2i = bounds.max_size
+	var request := {"seed": str(next_offers_seed()), "count": profile.offer_count,
+		"min_size": [lower.x, lower.y], "max_size": [upper.x, upper.y]}
+	var variants := AdventureOfferParameters.choose(request, profile.offer_profile)
+	if variants.is_empty():
+		return false
+	request["variants"] = variants
+	_offer_request = request
+	return true
+
+
+func _ensure_offer_variants(profile: AdventureProfile) -> bool:
+	if _offer_request.has("variants"):
+		return true
+	if profile == null:
+		return false
+	var variants := AdventureOfferParameters.choose(_offer_request, profile.offer_profile)
+	if variants.is_empty():
+		return false
+	_offer_request["variants"] = variants
+	return true
 
 
 func _restore_offer_request(raw: Variant) -> bool:

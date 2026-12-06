@@ -10,6 +10,7 @@ const DEFAULT_PATH := "res://data/adventure/default.tres"
 @export var max_party_size: int
 @export_range(1, 32, 1, "or_greater") var offer_count: int
 @export var size_profile: AdventureSizeProfile
+@export var offer_profile: AdventureOfferProfile
 @export var difficulty_settings: AdventureDifficultySettings
 @export var shop_profile: AdventureShopProfile
 @export var save_profile: PlaythroughSaveProfile
@@ -57,6 +58,8 @@ func validation_error() -> String:
 		return "invalid_offer_count"
 	if size_profile == null or not size_profile.is_valid():
 		return "invalid_size_profile"
+	if offer_profile == null or not offer_profile.is_valid():
+		return "invalid_offer_profile"
 	if difficulty_settings == null or not difficulty_settings.is_valid():
 		return "invalid_difficulty_settings"
 	if shop_profile == null:

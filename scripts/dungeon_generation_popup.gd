@@ -236,6 +236,7 @@ func _ready() -> void:
 	_fit = _button(_actions, "Вписать", _preview.fit_to_view)
 	_button(_actions, "Отмена", hide).name = "CancelGeneration"
 	_generate = _button(_actions, "Другой вариант", _request_another_variant)
+	_generate.icon = preload("res://assets/icons/commands/dice.svg")
 	_generate.name = "AnotherVariant"
 	_create = _button(_actions, "Создать карту", _request_creation)
 	_create.name = "CreateMap"

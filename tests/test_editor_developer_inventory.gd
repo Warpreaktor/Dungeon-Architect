@@ -94,32 +94,3 @@ func _test_weapon_compatibility_in_loadout() -> void:
 	assert(restored.item_instance(dagger_id) != null)
 	assert(DeveloperMode.set_enabled(was_enabled))
 	print("Editor loadout weapon compatibility: OK")
-
-
-func _test_weapon_compatibility_in_loadout() -> void:
-	if not DeveloperMode.is_available():
-		return
-	var was_enabled := DeveloperMode.is_enabled()
-	assert(DeveloperMode.set_enabled(true))
-	var dungeon := DungeonMap.create_blank(8, 8)
-	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(dungeon, ["volcha"], false, null, true)
-	assert(session != null)
-	assert(session.hero.save_action_slots(["", "volcha_wolf_lunge", ""]))
-	var options := {"quality_id": "standard", "rarity": ItemInstance.Rarity.COMMON, "affix_ids": [], "modifiers": {}}
-	var dagger_id := session.developer_create_equipment("dagger", options, true)
-	assert(not dagger_id.is_empty())
-	assert(session.equipment_instance_id("main_hand") == dagger_id)
-	var snapshot := DeveloperMode.loadout_snapshot(session.party_state_snapshot(), ["volcha"])
-	var restored := GameSession.start_for_party(dungeon, ["volcha"], false, null, true, null, null, snapshot)
-	assert(restored != null)
-	assert(restored.equipment_instance_id("main_hand") == dagger_id)
-	assert(restored.hero.get_saved_action_slots() == ["", "volcha_wolf_lunge", ""])
-	assert(AbilityCatalog.can_prepare(BattleParticipant.from_hero(restored.hero), "volcha_wolf_lunge"))
-	var hammer_id := restored.developer_create_equipment("warhammer", options, true)
-	assert(not hammer_id.is_empty())
-	assert(not AbilityCatalog.can_prepare(BattleParticipant.from_hero(restored.hero), "volcha_wolf_lunge"))
-	assert(restored.hero.get_saved_action_slots() == ["", "volcha_wolf_lunge", ""])
-	assert(restored.item_instance(dagger_id) != null)
-	assert(DeveloperMode.set_enabled(was_enabled))
-	print("Editor loadout weapon compatibility: OK")

@@ -60,7 +60,7 @@ const COMMAND_ICONS := {
 	"layers": preload("res://assets/icons/commands/layers.png"),
 	"settings": preload("res://assets/icons/commands/settings.png"),
 	"inspector": preload("res://assets/icons/commands/inspector.png"),
-	"dice": preload("res://assets/icons/commands/dice.svg")
+	"random": preload("res://assets/icons/commands/dice.svg")
 }
 const TOOLS := [
 	{"id": "hand", "label": "Рука", "hint": "Безопасно перемещать и масштабировать карту одним или двумя пальцами"},
@@ -352,16 +352,14 @@ func _build_interface() -> void:
 	_generator_menu = MenuButton.new()
 	_generator_menu.name = "GeneratorMenu"
 	_generator_menu.text = "Генератор"
-	_generator_menu.icon = COMMAND_ICONS["dice"]
+	_generator_menu.icon = COMMAND_ICONS["random"]
 	_generator_menu.custom_minimum_size = Vector2(44, 44)
 	_generator_menu.tooltip_text = "Генератор"
 	var generator_popup := _generator_menu.get_popup()
-	generator_popup.add_icon_item(COMMAND_ICONS["dice"], "Создать случайный лабиринт", GENERATOR_LAYOUT)
-	generator_popup.add_icon_item(COMMAND_ICONS["dice"], "Заселить монстрами", GENERATOR_POPULATE)
-	generator_popup.add_icon_item(DungeonCanvas.CHEST_TEXTURE, "Наполнить объектами", GENERATOR_FILL)
-	generator_popup.set_item_icon_max_width(generator_popup.get_item_index(GENERATOR_FILL), COMMAND_ICONS["dice"].get_width())
-	generator_popup.add_icon_item(TrapCatalog.get_trap(TrapCatalog.DEFAULT_TRAP_ID).icon, "Расставить ловушки", GENERATOR_TRAPS)
-	generator_popup.set_item_icon_max_width(generator_popup.get_item_index(GENERATOR_TRAPS), COMMAND_ICONS["dice"].get_width())
+	generator_popup.add_icon_item(COMMAND_ICONS["random"], "Создать случайный лабиринт", GENERATOR_LAYOUT)
+	generator_popup.add_icon_item(COMMAND_ICONS["random"], "Заселить монстрами", GENERATOR_POPULATE)
+	generator_popup.add_icon_item(COMMAND_ICONS["random"], "Наполнить объектами", GENERATOR_FILL)
+	generator_popup.add_icon_item(COMMAND_ICONS["random"], "Расставить ловушки", GENERATOR_TRAPS)
 	generator_popup.id_pressed.connect(_on_generator_action_selected)
 	toolbar.add_child(_generator_menu)
 	_register_editor_control(_generator_menu)
@@ -858,7 +856,7 @@ func _create_dialogs() -> void:
 	_register_editor_control(_name_input)
 	var random_name_button := Button.new()
 	random_name_button.name = "RandomMapName"
-	random_name_button.icon = COMMAND_ICONS["dice"]
+	random_name_button.icon = COMMAND_ICONS["random"]
 	random_name_button.expand_icon = true
 	random_name_button.custom_minimum_size = Vector2(44, 44)
 	random_name_button.tooltip_text = "Придумать другое название карты"

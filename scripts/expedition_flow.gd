@@ -57,13 +57,19 @@ static func publish_offer_geometry(session: GameSession, result: Dictionary) -> 
 static func publish_offers(session: GameSession, expected_revision: int, maps: Array[DungeonMap], require_passport: bool = false) -> bool:
 	if not _command(session, expected_revision, ExpeditionState.OFFERS) or session.adventure_profile == null:
 		return false
-	var request := session.expedition.offer_request()
+	var state := session.expedition
+	var request := state.offer_request()
 	if request.is_empty() or maps.size() != int(request.count):
 		return false
-	for map_ref in maps:
+	var variants: Array = request.get("variants", [])
+	for index in range(maps.size()):
+		var map_ref := maps[index]
 		if not ExpeditionState._request_accepts_map(map_ref, request):
 			return false
-	return session.expedition._publish_offers(maps)
+		if require_passport or map_ref.metadata.has(AdventureOfferPassport.METADATA_KEY):
+			if index >= variants.size() or not AdventureOfferPassport.matches_variant(map_ref.to_dict(), variants[index], AdventureOfferPassport.offer_id(state.expedition_id, state.next_raid_number, index)):
+				return false
+	return state._publish_offers(maps)
 
 
 static func confirm_selection(session: GameSession, expected_revision: int, map_id: String, difficulty_id: String) -> bool:

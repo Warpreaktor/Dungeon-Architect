@@ -62,8 +62,12 @@ static func valid_stage(value: Variant) -> bool:
 func _set_selection(map_ref: DungeonMap, difficulty_id: String) -> bool:
 	if _stage != SELECTION or map_ref == null or difficulty_id.strip_edges().is_empty() or map_ref.map_id.is_empty():
 		return false
-	var data := map_ref.to_dict().duplicate(true)
-	if _decode_map(data) == null:
+	var data: Dictionary = {}
+	for offer in _offers:
+		if offer.id == map_ref.map_id:
+			data = offer
+			break
+	if data.is_empty() or _decode_map(data) == null:
 		return false
 	if selected_map_id != map_ref.map_id or selected_difficulty_id != difficulty_id:
 		_generation.clear()
@@ -126,24 +130,45 @@ func _restore_offer_request(raw: Variant) -> bool:
 	if not raw is Dictionary:
 		return false
 	if raw.is_empty():
-		return true
-	if not ProgressSnapshotCodec.valid_random_integer(raw.get("seed")) or int(raw.seed) != _cycle_seed("offers") or not ProgressSnapshotCodec._is_integer(raw.get("count")) or raw.count < 1:
+		return not _offers.any(AdventureOfferPassport.is_sealed)
+	if not AdventureOfferParameters.valid_request(raw) or int(raw.seed) != _cycle_seed("offers"):
 		return false
-	for key in ["min_size", "max_size"]:
-		if not raw.get(key) is Array or raw[key].size() != 2:
-			return false
-		for value in raw[key]:
-			if not ProgressSnapshotCodec._is_integer(value) or value < 3 or value > DungeonMap.MAX_SIZE:
-				return false
-	for axis in range(2):
-		if raw.min_size[axis] > raw.max_size[axis]:
-			return false
-	if not _offers.is_empty() and _offers.size() != int(raw.count):
+	var compact: bool = _selection_locked() and _offers.size() == 1 and _offers[0].id == selected_map_id
+	if not _offers.is_empty() and _offers.size() != int(raw.count) and not compact:
 		return false
 	for offer in _offers:
 		if not _request_accepts_map(_decode_map(offer), raw):
 			return false
 	_offer_request = raw.duplicate(true)
+	_offer_request.count = int(raw.count)
+	for key in ["min_size", "max_size"]:
+		_offer_request[key] = [int(raw[key][0]), int(raw[key][1])]
+	if raw.has("variants"):
+		var frozen := not _offers.is_empty() and _offers.all(AdventureOfferPassport.is_sealed)
+		var variants := AdventureOfferParameters.restore(_offer_request, raw.variants, frozen)
+		if variants.is_empty():
+			return false
+		_offer_request["variants"] = variants
+		var raid := completed_count if stage == CREDIT else next_raid_number
+		for index in range(_offers.size()):
+			var offer := _offers[index]
+			var variant_index := index
+			if compact:
+				variant_index = -1
+				for candidate in range(variants.size()):
+					if offer.id == AdventureOfferPassport.offer_id(expedition_id, raid, candidate):
+						variant_index = candidate
+						break
+				if variant_index < 0:
+					if AdventureOfferPassport.is_sealed(offer):
+						return false
+					continue
+			var expected_id := AdventureOfferPassport.offer_id(expedition_id, raid, variant_index)
+			if AdventureOfferPassport.is_sealed(offer) or (offer.id == expected_id and variants[variant_index].has("name")):
+				if not AdventureOfferPassport.matches_variant(offer, variants[variant_index], expected_id):
+					return false
+	elif _offers.any(AdventureOfferPassport.is_sealed):
+		return false
 	return true
 
 
@@ -177,6 +202,17 @@ func generation_request() -> Dictionary:
 
 func offers() -> Array[Dictionary]:
 	return _offers.duplicate(true)
+
+
+func offer_passports() -> Array[Dictionary]:
+	var passports: Array[Dictionary] = []
+	for offer in _offers:
+		var passport := AdventureOfferPassport.describe(offer)
+		if passport.is_empty() and not AdventureOfferPassport.is_sealed(offer):
+			passport = AdventureOfferPassport.describe_legacy(offer)
+		if not passport.is_empty():
+			passports.append(passport)
+	return passports
 
 
 func offered_map(map_id: String) -> DungeonMap:
@@ -302,10 +338,18 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 		if not raw.selected_difficulty_id.is_empty() or result.stage in [PREPARATION, EXPLORATION, CREDIT, RESULT]:
 			return null
 	else:
-		var selected := _decode_map(raw.selected_map)
-		if selected == null or raw.selected_difficulty_id.strip_edges().is_empty() or not seen_offers.has(selected.map_id) or ExpeditionPreparation._signature(selected.to_dict()) != ExpeditionPreparation._signature(result.offered_map(selected.map_id).to_dict()):
+		var selected_id: Variant = raw.selected_map.get("id")
+		if not selected_id is String or not seen_offers.has(selected_id) or raw.selected_difficulty_id.strip_edges().is_empty():
 			return null
-		result._selected_map = raw.selected_map.duplicate(true)
+		var selected_snapshot: Dictionary = seen_offers[selected_id]
+		if raw.selected_map.size() != 1:
+			var selected := _decode_map(raw.selected_map)
+			var offered := _decode_map(selected_snapshot)
+			if selected == null or offered == null or ExpeditionPreparation._signature(selected.to_dict()) != ExpeditionPreparation._signature(offered.to_dict()):
+				return null
+			if AdventureOfferPassport.is_sealed(raw.selected_map) and ExpeditionPreparation._signature(selected_snapshot) != ExpeditionPreparation._signature(raw.selected_map):
+				return null
+		result._selected_map = selected_snapshot
 		result._selected_difficulty_id = raw.selected_difficulty_id
 		if result.stage == CREDIT:
 			if result._history.is_empty() or result._history.back().map_id != selected.map_id or result._history.back().difficulty_id != result.selected_difficulty_id:
@@ -335,6 +379,10 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 
 static func _decode_map(data: Dictionary) -> DungeonMap:
 	if not data.get("id") is String or data.id.is_empty() or OfficialCampaignLibrary.is_official_id(data.id):
+		return null
+	if not ProgressSnapshotCodec._is_integer(data.get("width")) or not ProgressSnapshotCodec._is_integer(data.get("height")):
+		return null
+	if AdventureOfferPassport.is_sealed(data) and AdventureOfferPassport.describe(data).is_empty():
 		return null
 	var map_ref := DungeonMap.from_dict(data.duplicate(true))
 	if map_ref == null or map_ref.map_id != data.id or not DungeonMap.valid_arrival_cell(map_ref, map_ref.find_entity_position("player_spawn")):

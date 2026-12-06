@@ -37,6 +37,7 @@ func _test_equipment_actions_and_magic_instances() -> void:
 	magic.rarity = ItemInstance.Rarity.MAGIC
 	magic.affix_ids.append("edge")
 	magic.modifiers["weapon_damage"] = 2
+	ItemDurabilityService.reconfigure(magic, ItemCatalog.get_item("sword"), magic.durability, true)
 	var original: Dictionary = magic.to_dict()
 	var view: InventoryView = _open(session)
 	await process_frame
@@ -57,7 +58,7 @@ func _test_equipment_actions_and_magic_instances() -> void:
 	assert(view._item_name.get_theme_color("font_color") == ItemMagicCatalog.display_color(magic))
 	assert(not view._item_properties.visible)
 	assert(view._item_description.bbcode_enabled)
-	assert(not view._item_description.text.contains("[color="))
+	assert(view._item_description.text == ItemCatalog.get_item("sword").get_description(magic, true))
 	assert(view._item_comparison.visible)
 	assert(view._comparison_text.contains("Надето (Правая рука):"))
 	assert(view._comparison_text.contains("Ближний урон:"))

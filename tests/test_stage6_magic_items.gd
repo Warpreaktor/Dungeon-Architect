@@ -2,6 +2,10 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_test_resource_catalog_and_roll()
 	_test_quality_rarity_and_description()
 	_test_quality_highlighting()
@@ -80,14 +84,15 @@ func _test_quality_highlighting() -> void:
 	instance.affix_ids = ["edge"]
 	instance.modifiers["weapon_damage"] = 2
 	assert(ItemMagicCatalog.effective_value(sword, instance, "weapon_damage") == 3)
-	assert(not sword.get_description(instance, true).contains("[color="))
+	assert(sword.get_description(instance, true).contains("Урон оружия: 3 (ближний)"))
+	assert(sword.get_description(instance, true).contains(DescriptionTemplate.colored(str(ItemDurabilityService.maximum(sword, instance)), DescriptionTemplate.QUALITY_COLOR)))
 	var armor: ItemDefinition = ItemCatalog.get_item("armor_chain_shirt").duplicate() as ItemDefinition
 	armor.armor_bonus = 10
 	armor.health_bonus = 5
 	var armor_instance: ItemInstance = ItemInstance.create("armor_quality_test", armor)
 	armor_instance.quality_id = "masterwork"
 	var lines: PackedStringArray = DescriptionTemplate.equipment_properties(armor, armor_instance, true)
-	assert(lines[0].contains("[color="))
+	assert(Array(lines).any(func(line: String) -> bool: return line.begins_with("Броня:") and line.contains("[color=")))
 	assert("HP: +5" in lines)
 	var shield: ItemDefinition = ItemCatalog.get_item("shield").duplicate() as ItemDefinition
 	shield.defense_bonus = 10
@@ -151,19 +156,24 @@ func _test_equipment_battle_and_preview() -> void:
 
 func _test_save_restore_and_legacy() -> void:
 	var session: GameSession = _session()
-	assert(session._receive_item("sword", 1) == 1)
+	assert(session._receive_item("sword", 2) == 2)
 	var index: int = session.inventory_slot_ids().find("sword")
 	var instance: ItemInstance = session.item_instance(session.inventory_instance_id(index))
 	instance.rarity = ItemInstance.Rarity.MAGIC
 	instance.quality_id = "sturdy"
 	instance.affix_ids = ["edge"]
 	instance.modifiers["weapon_damage"] = 2
+	ItemDurabilityService.reconfigure(instance, ItemCatalog.get_item("sword"), instance.durability, true)
 	var save: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))
 	var maps: Dictionary = {session.map_data.map_id: session.map_data}
 	var restored: GameSession = GameSession.from_progress_snapshot(save, maps)
 	assert(restored != null)
 	var loaded: ItemInstance = restored.item_instance(restored.inventory_instance_id(index))
 	assert(loaded != null and loaded.to_dict() == instance.to_dict())
+	assert(typeof(loaded.modifiers["weapon_damage"]) == TYPE_INT)
+	var invalid: Dictionary = loaded.to_dict()
+	invalid["modifiers"]["weapon_damage"] = 2.5
+	assert(ItemInstance.from_dict(invalid) == null)
 	var legacy: Dictionary = instance.to_dict()
 	legacy.erase("quality_id")
 	legacy.erase("affix_ids")
@@ -210,7 +220,7 @@ func _test_enchanted_shield_block() -> void:
 func _test_random_loot_pipeline() -> void:
 	var session: GameSession = _session()
 	session.trap_random.seed = 7119
-	assert(session._receive_item("sword", 1, [], true) == 1)
+	assert(session._receive_item("sword", 2, [], true) == 2)
 	var index: int = session.inventory_slot_ids().find("sword")
 	var instance: ItemInstance = session.item_instance(session.inventory_instance_id(index))
 	assert(instance != null)

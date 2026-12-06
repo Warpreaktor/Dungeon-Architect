@@ -40,8 +40,12 @@ func _check_team(view: BattleView, actor_ids: Array[String], side: Control) -> v
 		var portrait: TextureRect = view._portrait_for_id(actor_id)
 		assert(portrait != null and portrait.is_visible_in_tree())
 		assert(portrait.texture != null and portrait.size.x > 0.0 and portrait.size.y > 0.0)
-		assert(is_equal_approx(portrait.size.x, portrait.size.y))
-		var rect: Rect2 = portrait.get_global_rect()
+		assert(portrait.size.is_equal_approx(BattleFigureLayout.portrait_size(portrait, portrait.size.y)))
+		var slot := portrait.get_parent() as BattleFigureSlot
+		var rect: Rect2 = slot.get_global_rect()
+		var visual := BattleFigureLayout.visual_rect(portrait)
+		visual.position += portrait.global_position
+		assert(view.get_global_rect().grow(1.0).encloses(visual))
 		assert(side.get_global_rect().grow(1.0).encloses(rect))
 		assert(view.get_global_rect().grow(1.0).encloses(rect))
 		assert(rect.position.x > previous_x)
@@ -70,7 +74,9 @@ func _check_composition(hero_count: int, enemy_count: int, viewport_size: Vector
 			assert(card._participant == actor)
 			assert(view._extra_enemy_hp[id] == actor.health)
 			assert(view._extra_enemy_max[id] == actor.max_health)
-			assert(card._energy.text.contains("%d/%d" % [actor.current_energy(), actor.max_energy]))
+			assert(card._energy.visible == not actor.energy_display_text().is_empty())
+			if actor.energy_enabled:
+				assert(card._energy.text.contains("%d/%d" % [actor.current_energy(), actor.max_energy]))
 	if hero_count == 4 and enemy_count == 4:
 		_check_attack_animation(view)
 	view.queue_free()
@@ -132,7 +138,8 @@ func _check_attack_animation(view: BattleView) -> void:
 	assert((view._turn_frame_overlays["enemy_3"] as Control).visible)
 	assert(not (view._turn_frame_overlays["enemy_4"] as Control).visible)
 	view._display_phase_event({"type": "resource_spent", "actor_id": "enemy_4", "resource_id": "energy", "remaining": 1})
-	assert((view._extra_enemy_views["enemy_4"] as BattleSupportEnemyView)._energy.text.contains("1/"))
+	assert(view._visible_energy["enemy_4"] == 1)
+	assert(not (view._extra_enemy_views["enemy_4"] as BattleSupportEnemyView)._energy.visible)
 	view._is_playing_back = false
 	view._continue_round()
 	assert(view._round_next_actor() == "hero")
@@ -196,6 +203,7 @@ func _check_editor_encounter() -> void:
 	await process_frame
 	var dungeon: DungeonMap = DungeonMap.create_blank(7, 7)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
+	assert(dungeon.place_entity("stairs_down", 5, 5))
 	assert(dungeon.place_entity("monster", 3, 2, {"monster_id": MONSTER_IDS[0]}))
 	var entity: Dictionary = dungeon.entities_at(3, 2)[0]
 	assert(dungeon.set_monster_party(str(entity["id"]), MONSTER_IDS))
@@ -203,24 +211,51 @@ func _check_editor_encounter() -> void:
 	editor.call("_set_map", dungeon)
 	editor.call("_start_play_mode")
 	var session: GameSession = editor.get("game_session") as GameSession
-	assert(not session.move_by(1, 0) and session.has_pending_encounter())
-	editor.set("_combat_active", true)
-	editor.call("_show_combat_view")
+	assert(session != null)
+	session.trap_random.seed = 7331
+	session.hero.agility = 100
+	session.hero.strength = 100
+	editor.call("_try_move_player", 1, 0)
+	for _frame in range(240):
+		if editor.get("_battle_view") != null:
+			break
+		await physics_frame
 	var view: BattleView = editor.get("_battle_view") as BattleView
+	assert(view != null and session.has_pending_encounter())
 	var state: BattleState = view.current_battle_state()
 	assert(state.enemy_ids().size() == 4)
 	view._is_playing_back = true
 	var victories: int = session.loot_victories
-	for index in range(4):
+	var gold_before: int = session.gold
+	for index in range(3):
 		state.get_participant(state.enemy_ids()[index]).health = 0
 		state.update_outcome()
-		assert(state.is_victory == (index == 3))
-		assert(session.has_pending_encounter())
-	view.battle_won.emit()
+		assert(not state.is_victory and session.has_pending_encounter())
+	var last_id: String = state.enemy_ids()[3]
+	var last: BattleParticipant = state.get_participant(last_id)
+	last.health = 1
+	last.defense = 0
+	last.base_dodge_percent = 0
+	last.agility = 0
+	var hero: BattleParticipant = state.get_hero()
+	hero.accuracy_bonus = 1000
+	var ability_id: String = AbilityCatalog.equipped_weapon_ability_id(hero)
+	if ability_id.is_empty():
+		ability_id = AbilityCatalog.UNARMED_ABILITY_ID
+	assert(view._run_session_action(GameAction.new(GameAction.Kind.BATTLE_NEXT)).battle_next_actor == hero.participant_id)
+	assert(AbilityCatalog.round_hero_unavailable_reason(hero, ability_id).is_empty())
+	var result: GameActionResult = view._run_session_action(GameAction.battle_turn(last_id, ability_id))
+	assert(result.accepted and result.battle_finished and state.is_victory)
 	assert(not session.has_pending_encounter())
-	assert(session.loot_victories == victories + 1)
+	assert(session.loot_victories == victories + 1 and session.gold == gold_before + 7)
+	view.battle_won.emit()
+	assert(editor.get("_battle_view") == null)
 	editor.call("_finish_combat")
-	assert(session.loot_victories == victories + 1)
+	assert(session.loot_victories == victories + 1 and session.gold == gold_before + 7)
+	var canvas: DungeonCanvas = editor.get("_canvas")
+	if canvas.is_player_moving():
+		await canvas.player_step_finished
+	editor.call("_stop_play_mode", false)
 	editor.queue_free()
 	await process_frame
 

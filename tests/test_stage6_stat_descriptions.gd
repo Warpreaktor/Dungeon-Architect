@@ -2,6 +2,10 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_test_item_resource_drives_stats_and_text()
 	_test_temporary_stats_once()
 	_test_comparison_and_inventory()

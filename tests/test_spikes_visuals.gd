@@ -16,6 +16,7 @@ func _floor_map(trap_id: String = TRAP_ID) -> DungeonMap:
 			dungeon.set_terrain(x, y, "floor")
 	assert(dungeon.place_entity("player_spawn", CELL.x - 1, CELL.y))
 	assert(dungeon.place_entity("trap", CELL.x, CELL.y, {"trap_id": trap_id}))
+	assert(dungeon.place_entity("stairs_down", 5, 3))
 	return dungeon
 
 
@@ -83,21 +84,24 @@ func _test_visual_events() -> void:
 
 func _test_playback() -> void:
 	var expected: Dictionary = {}
+	var dungeon := _floor_map()
 	for playback in ["normal", "fast", "keyboard", "touch"]:
 		root.size = Vector2i(1280, 800) if playback == "normal" else Vector2i(720, 480)
 		var editor: Node = load("res://scenes/editor.tscn").instantiate()
 		root.add_child(editor)
 		await process_frame
-		editor.call("_set_map", _floor_map())
+		editor.call("_set_map", dungeon)
 		editor.call("_start_play_mode")
 		var session: GameSession = editor.get("game_session")
 		_prepare(session)
 		var canvas: DungeonCanvas = editor.get("_canvas")
 		editor.call("_on_dpad_down", Vector2i.RIGHT)
-		await process_frame
+		assert(session.has_pending_arrival() and session.pending_arrival_cell() == CELL)
+		await canvas.player_step_finished
 		assert(canvas.is_player_moving() and editor.get("_trap_playback_active"))
 		var resolved: Dictionary = _state(session)
 		assert(resolved["position"] == CELL)
+		assert(not session.has_pending_arrival())
 		editor.call("_on_dpad_down", Vector2i.RIGHT)
 		editor.call("_try_move_player", 1, 0)
 		assert(_state(session) == resolved)
@@ -122,6 +126,7 @@ func _test_playback() -> void:
 			expected = resolved
 		else:
 			assert(resolved == expected)
+		editor.call("_stop_play_mode", false)
 		editor.queue_free()
 		await process_frame
 	print("Spikes: visual events, playback speed and skip invariance OK")

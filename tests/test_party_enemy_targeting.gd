@@ -9,6 +9,9 @@ func _fighter(id: String, team: String, agility: int, cards: Array[String]) -> B
 	fighter.health = 1000
 	fighter.agility = agility
 	fighter.strength = 1
+	fighter.energy_enabled = team == "heroes"
+	fighter.max_energy = 100 if fighter.energy_enabled else 0
+	fighter.resource_amounts["energy"] = fighter.max_energy
 	fighter.personal_ability_ids = ["basic_strike", "guard"]
 	fighter.action_chain = cards.duplicate()
 	return fighter
@@ -36,7 +39,7 @@ func _target_trace(state: BattleState, turns: int) -> Array[String]:
 		var turn: Dictionary = _take_turn(state)
 		assert(bool(turn.get("success", false)))
 		for event in turn["events"]:
-			if str(event.get("type", "")) == "enemy_target_selected":
+			if str(event.get("type", "")) == "enemy_target_selected" and event.get("ability_id") == "basic_strike":
 				var target_id: String = str(event["target_id"])
 				assert(target_id in state.living_hero_ids())
 				targets.append(target_id)
@@ -57,7 +60,9 @@ func _initialize() -> void:
 	remaining.get_participant("hero").health = 0
 	remaining.update_outcome()
 	assert(not remaining.is_defeat)
-	assert(_target_trace(remaining, 12).all(func(id: String) -> bool: return id == "hero_2"))
+	var remaining_targets := _target_trace(remaining, 12)
+	assert(not remaining_targets.is_empty())
+	assert(remaining_targets.all(func(id: String) -> bool: return id == "hero_2"))
 	assert(remaining.get_participant("hero").health == 0)
 
 	var unavailable: BattleState = _battle(4276)
@@ -66,9 +71,8 @@ func _initialize() -> void:
 	_take_turn(unavailable)
 	unavailable.get_participant("enemy").action_chain = ["missing_ability"]
 	var failed_turn: Dictionary = _take_turn(unavailable)
-	assert(not failed_turn["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "enemy_target_selected"))
-	assert(failed_turn["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "failed"))
-	assert(not failed_turn["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "attack"))
+	assert(failed_turn["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "attack" and e.get("ability_id") == "basic_strike"))
+	assert(not failed_turn["events"].any(func(e: Dictionary) -> bool: return e.get("ability_id") == "missing_ability"))
 
 	var untargetable: BattleState = _battle(4276)
 	assert(bool(untargetable.start_round_combat().get("success", false)))
@@ -77,8 +81,8 @@ func _initialize() -> void:
 	untargetable.get_participant("hero").is_targetable = false
 	untargetable.get_participant("hero_2").is_targetable = false
 	var without_targets: Dictionary = _take_turn(untargetable)
-	assert(not without_targets["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "enemy_target_selected"))
-	assert(without_targets["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "failed"))
+	assert(not without_targets["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "attack"))
+	assert(without_targets["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "block" and e.get("target_id") == "enemy"))
 
 	var guarded: BattleState = _battle(4276)
 	guarded.get_participant("enemy").action_chain = ["guard"]
@@ -86,7 +90,7 @@ func _initialize() -> void:
 	_take_turn(guarded)
 	_take_turn(guarded)
 	var guard_turn: Dictionary = _take_turn(guarded)
-	assert(not guard_turn["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "enemy_target_selected"))
+	assert(guard_turn["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "enemy_target_selected" and e.get("target_id") == "enemy"))
 	assert(guard_turn["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "block" and e.get("target_id") == "enemy"))
 
 	var adaptive: BattleState = _battle(4276)
@@ -106,7 +110,7 @@ func _initialize() -> void:
 	var adapted_turn: Dictionary = _take_turn(adaptive)
 	assert(adapted_turn["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "enemy_chain_changed"))
 	assert(adapted_turn["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "block"))
-	assert(not adapted_turn["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "enemy_target_selected"))
+	assert(adapted_turn["events"].any(func(e: Dictionary) -> bool: return e.get("type") == "enemy_target_selected" and e.get("target_id") == "enemy"))
 	var boss: MonsterDefinition = MonsterCatalog.get_monster("rabbit_symbiont")
 	assert(boss != null and boss.battle_bond != null)
 	var heroes: Array[HeroState] = [

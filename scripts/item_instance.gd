@@ -101,6 +101,7 @@ static func from_dict(data: Variant) -> ItemInstance:
 			var bounds: Vector2i = allowed[key]
 			if value < bounds.x or value > bounds.y:
 				return null
+			result.modifiers[key] = value
 	if data.has("durability_limit"):
 		if not _is_integer(data["durability_limit"]) or int(data["durability_limit"]) < -1 or int(data["durability_limit"]) > 100000000:
 			return null

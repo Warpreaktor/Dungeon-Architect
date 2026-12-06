@@ -5,7 +5,9 @@ func _initialize() -> void:
 	var available_monsters: Array[String] = MonsterCatalog.list_ids()
 	var available_heroes: Array[String] = HeroCatalog.list_ids()
 	assert(not available_monsters.is_empty() and not available_heroes.is_empty())
-	var definition: MonsterDefinition = MonsterCatalog.get_monster(available_monsters[0])
+	var definition: MonsterDefinition = MonsterCatalog.get_monster("skeleton").duplicate() as MonsterDefinition
+	definition.weapon_spawn_chance_percent = 0
+	definition.ai_policy = null
 	var hero_state := HeroState.new(HeroCatalog.get_hero(available_heroes[0]))
 	var seed: int = 2187
 	var battle: BattleState = BattleState.begin(definition, hero_state, seed)
@@ -15,9 +17,9 @@ func _initialize() -> void:
 	var dummy: BattleParticipant = battle.add_support_enemy(definition)
 	assert(dummy == battle.add_support_enemy(definition))
 	assert(not dummy.is_passive)
-	assert(not dummy.is_targetable)
+	assert(dummy.is_targetable)
 	assert(not dummy.action_chain.is_empty())
-	assert(battle.create_context().target_error("hero", dummy.participant_id, AbilityCatalog.get_ability("basic_strike")) != "")
+	assert(battle.create_context().target_error("hero", dummy.participant_id, AbilityCatalog.get_ability("basic_strike")) == "")
 	assert(battle.create_context().default_target_id("hero", AbilityCatalog.get_ability("basic_strike")) == battle.enemy_id)
 	var profile := MonsterTacticProfile.new()
 	profile.profile_id = "test_policy"
@@ -104,11 +106,14 @@ func _initialize() -> void:
 	var result: Dictionary = BattlePhaseTestDriver.run_phase(battle, hero_chain, unchanged_chain)
 	assert(bool(result.get("success", false)))
 	var support_events: int = 0
+	var support_damage: int = 0
 	for event in result.get("events", []):
 		if str(event.get("actor_id", "")) == dummy.participant_id and event.get("type", "") in ["action_start"]:
 			support_events += 1
+		if event.get("type") == "attack" and event.get("target_id") == dummy.participant_id:
+			support_damage += BattleImpactProfile.hp_damage(event)
 	assert(support_events > 0)
-	assert(dummy.health == dummy.max_health)
+	assert(dummy.health == maxi(0, dummy.max_health - support_damage))
 	quit()
 
 

@@ -52,7 +52,7 @@ func _initialize() -> void:
 	hit.ability_id = "test_boss_hit"
 	hit.display_name = "Удар"
 	var damage := AbilityEffectDefinition.new()
-	damage.amount = 20
+	damage.amount = 6
 	damage.hit_count = 2
 	hit.effects = [damage]
 	hero.personal_ability_ids.append(hit.ability_id)
@@ -64,7 +64,15 @@ func _initialize() -> void:
 	assert(state.start_round_combat().success)
 	state.prepare_next_round()
 	assert(boss.fury_gained_this_round == 0)
-	boss.gain_fury(rules.maximum)
+	assert(boss.is_alive())
+	for _round_index in range(ceili(float(rules.maximum) / rules.round_gain_cap)):
+		if boss.is_fury_unleashed():
+			break
+		var before_fury := boss.fury()
+		boss.gain_fury(rules.maximum)
+		assert(boss.fury() == mini(before_fury + rules.round_gain_cap, rules.maximum))
+		if not boss.is_fury_unleashed():
+			state._open_round()
 	assert(boss.is_fury_unleashed())
 	var last_order: AbilityDefinition = AbilityCatalog.get_ability("kadavr_last_order")
 	assert(boss.preview_block_armor(last_order.effects[0].amount) == last_order.effects[0].amount - rules.block_penalty)

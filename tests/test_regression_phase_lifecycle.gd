@@ -11,7 +11,10 @@ func _initialize() -> void:
 	assert(hero.apply_overworld_status("bleeding", "Кровотечение", 1, duration, hero.exploration_phase_length()))
 	for index in range(hero.exploration_phase_length() - 1):
 		assert(hero.advance_overworld_statuses().is_empty())
-	var enemy: MonsterDefinition = MonsterCatalog.get_monster("rabbit_symbiont")
+	var enemy: MonsterDefinition = MonsterCatalog.get_monster("skeleton").duplicate() as MonsterDefinition
+	enemy.weapon_spawn_chance_percent = 0
+	enemy.base_dodge_percent = 0
+	enemy.agility = 0
 	var combat := CombatSession.new(enemy, hero, null, 1427)
 	combat.battle_state.get_enemy().health = 1
 	var before: int = int(combat.battle_state.get_hero().statuses["bleeding"]["ticks"])

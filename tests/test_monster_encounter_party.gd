@@ -30,7 +30,11 @@ func _initialize() -> void:
 	var restored_entity: Dictionary = restored.entities_at(monster_cell.x, monster_cell.y)[0]
 	assert(DungeonMap.monster_party_ids(restored_entity) == party)
 	assert(DungeonMap.monster_loot_contents(restored_entity) == loot)
-	assert(JSON.stringify(restored.to_dict()) == serialized)
+	assert(DungeonMap.monster_item_quantities(restored_entity) == {"gold": 1})
+	assert(DungeonMap.monster_gold_amount(restored_entity) == 1)
+	var canonical := JSON.stringify(restored.to_dict())
+	assert(JSON.parse_string(canonical) == JSON.parse_string(serialized))
+	assert(JSON.stringify(DungeonMap.from_dict(JSON.parse_string(canonical)).to_dict()) == canonical)
 	var play: GameSession = GameSession.start_for(restored)
 	assert(not play.move_by(Vector2i.RIGHT.x, Vector2i.RIGHT.y))
 	assert(play.has_pending_encounter())

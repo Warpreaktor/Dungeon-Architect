@@ -426,6 +426,18 @@ theme_override_font_sizes/font_size = 22
 text = "Загрузить"
 disabled = true
 
+[node name="RecordsButton" type="Button" parent="SafeArea/Center/Card/Padding/Content/ModeActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+focus_mode = 2
+script = ExtResource("9_stone_button")
+fit_caption = true
+theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_font_sizes/font_size = 22
+text = "Рекорды"
+visible = false
+
 [node name="ModeBackButton" type="Button" parent="SafeArea/Center/Card/Padding/Content/ModeActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 48)

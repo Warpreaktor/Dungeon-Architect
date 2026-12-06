@@ -119,6 +119,25 @@ theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 columns = 2
 
+[node name="HistoryHeading" type="Label" parent="Padding/Layout/Scroll/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.88, 0.72, 1)
+theme_override_fonts/font = SubResource("TitleFont")
+theme_override_font_sizes/font_size = 24
+text = "Пройденные лабиринты"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HistoryText" type="RichTextLabel" parent="Padding/Layout/Scroll/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 17
+fit_content = true
+scroll_active = false
+
 [node name="Error" type="Label" parent="Padding/Layout"]
 unique_name_in_owner = true
 visible = false

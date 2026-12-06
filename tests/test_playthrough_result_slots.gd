@@ -84,6 +84,20 @@ func _run() -> void:
 	assert(details.expedition_name == "Орден дырявого щита" and details.difficulty_id == "quiet_descent")
 	assert(details.started_at == run.expedition.started_at and details.result == "defeat")
 	assert(details.statistics.achievement_ids.has("first_defeat"))
+	var view := load("res://scenes/victory_view.tscn").instantiate() as VictoryView
+	root.add_child(view)
+	view.set_exit_text("В меню")
+	view.show_adventure_game_over(run)
+	assert(view._expedition_details.visible and not view.get_node("Center").visible)
+	assert(view._expedition_details._map_name.text == details.expedition_name)
+	assert(view._expedition_details._history_text.text == "Нет завершённых лабиринтов")
+	assert(view._expedition_details._awards_grid.get_child_count() >= 1)
+	var exited := [false]
+	view.editor_requested.connect(func() -> void: exited[0] = true)
+	view._expedition_details._leave.pressed.emit()
+	assert(exited[0])
+	view.queue_free()
+	await process_frame
 	assert(store.list_adventure_results().size() == 1)
 	assert(store.finalize_adventure(run))
 	assert(FileAccess.get_file_as_string(result_path) == record_bytes)

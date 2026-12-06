@@ -8,6 +8,7 @@ signal editor_requested
 
 var is_party_defeat: bool = false
 var is_exit_confirmation: bool = false
+var _expedition_details: AdventureRaidResults
 
 @onready var _veil: ColorRect = %Veil
 @onready var _card: PanelContainer = %Card
@@ -96,15 +97,26 @@ func show_game_over(step_count: int, fallen: Array[HeroState]) -> void:
 
 func show_adventure_game_over(session: GameSession) -> void:
 	show_game_over(session.steps, session.fallen_heroes)
-	_eyebrow.text = "ЭКСПЕДИЦИЯ ЗАВЕРШЕНА"
-	var difficulty := session.adventure_profile.difficulty_settings.profile(session.expedition.difficulty_id)
-	var summary := session.adventure_raid_summary()
-	_description.text = "%s\nСложность: %s\nПройдено лабиринтов: %d\nПогибли: %s" % [
-		session.expedition.expedition_name, difficulty.display_name if difficulty != null else session.expedition.difficulty_id,
-		session.expedition.completed_count, _fallen_names(session.fallen_heroes)]
-	if AdventureRaidStatistics.valid_summary(summary):
-		_description.text += "\nПоследний поход: %s\nПобеждено противников: %d · Найдено золота: %d" % [summary.map_name, summary.monsters_defeated, summary.gold_found]
-	_steps_label.text = "Ходов сделано: %d" % session.steps
+	var record := {}
+	if session._autosave != null:
+		record = session._autosave.store.load_adventure_result(session.expedition.expedition_id)
+	if record.is_empty():
+		record = {"expedition_name": session.expedition.expedition_name,
+			"difficulty_id": session.expedition.record_difficulty_id(),
+			"completed_count": session.expedition.completed_count,
+			"history": session.expedition.history, "statistics": session.adventure_statistics()}
+	$Center.hide()
+	_expedition_details = preload("res://scenes/adventure_raid_results.tscn").instantiate() as AdventureRaidResults
+	add_child(_expedition_details)
+	_expedition_details.leave_requested.connect(_on_editor_pressed)
+	_expedition_details.present_expedition(record, _editor_button.text)
+	if session._autosave != null:
+		_expedition_details.show_error(session._autosave.last_error)
+
+
+func show_expedition_error(message: String) -> void:
+	if is_instance_valid(_expedition_details):
+		_expedition_details.show_error(message)
 
 
 func _fallen_names(fallen: Array[HeroState]) -> String:

@@ -2401,6 +2401,8 @@ func save_before_exit() -> bool:
 		if message.is_empty():
 			message = "Сохранение сейчас недоступно."
 		_game_system_menu.show_save_error(message)
+		if is_instance_valid(_victory_view):
+			_victory_view.show_expedition_error(message)
 		_game_notice.show_message(message)
 		return false
 	return true

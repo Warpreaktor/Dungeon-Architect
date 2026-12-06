@@ -10,6 +10,8 @@ signal leave_requested
 @onready var _metrics: GridContainer = %Metrics
 @onready var _awards_heading: Label = %AwardsHeading
 @onready var _awards_grid: GridContainer = %Awards
+@onready var _history_heading: Label = %HistoryHeading
+@onready var _history_text: RichTextLabel = %HistoryText
 @onready var _partial: Label = %Partial
 @onready var _error: Label = %Error
 @onready var _scroll: ScrollContainer = %Scroll
@@ -32,6 +34,11 @@ func _ready() -> void:
 func present(raid_number: int, summary: Dictionary, map_ref: DungeonMap) -> void:
 	_clear(_metrics)
 	_clear(_awards_grid)
+	_history_heading.hide()
+	_history_text.hide()
+	_awards_heading.text = "Герои похода"
+	_continue.show()
+	_leave.text = "Сохранить и выйти"
 	_heading.text = "Лабиринт пройден · Поход %d" % raid_number
 	var valid := AdventureRaidStatistics.valid_summary(summary)
 	_map_name.text = str(summary.get("map_name", map_ref.display_name if map_ref != null else ""))
@@ -58,6 +65,100 @@ func present(raid_number: int, summary: Dictionary, map_ref: DungeonMap) -> void
 	_scroll.scroll_vertical = 0
 	_update_layout()
 	_continue.grab_focus()
+
+
+func present_expedition(record: Dictionary, exit_text: String = "В меню") -> void:
+	_clear(_metrics)
+	_clear(_awards_grid)
+	_heading.text = "Экспедиция завершена · Отряд погиб"
+	_map_name.text = str(record.get("expedition_name", ""))
+	var statistics: Dictionary = record.get("statistics", {})
+	var profile := AdventureProfile.default_profile()
+	var difficulty := profile.difficulty_settings.profile(str(record.get("difficulty_id", ""))) if profile != null else null
+	_metric("Сложность", difficulty.display_name if difficulty != null else "Не определена")
+	for date_field in [["started_at", "Начало экспедиции"], ["ended_at", "Завершение экспедиции"]]:
+		var stamp: Variant = record.get(date_field[0])
+		if AdventureRaidStatistics._counter(stamp) and stamp > 0:
+			_metric(date_field[1], Time.get_date_string_from_unix_time(int(stamp)))
+	_metric("Пройдено лабиринтов", str(int(record.get("completed_count", 0))))
+	_metric("Суммарная площадь пройденных лабиринтов", str(int(statistics.get("completed_area", 0))))
+	var tier := str(statistics.get("highest_tier_id", ""))
+	_metric("Достигнутый глобальный тир", _tier_name(tier, profile))
+	var largest: Variant = statistics.get("largest_map", {})
+	var largest_text := "Нет завершённых лабиринтов" if int(record.get("completed_count", 0)) == 0 else "Нет данных"
+	if largest is Dictionary and largest.has("width") and largest.has("height"):
+		largest_text = "%s · %d × %d" % [largest.get("name", largest.get("map_id", "")), int(largest.width), int(largest.height)]
+	_metric("Крупнейший пройденный лабиринт", largest_text)
+	for entry in [
+		["monsters_defeated", "Побеждено противников"], ["bosses_defeated", "Побеждено боссов"],
+		["explored_cells", "Исследовано клеток"], ["steps", "Ходов сделано"],
+		["gold_found", "Добыто золота"], ["peak_gold", "Максимум золота в кошельке"],
+		["gold_from_sales", "Золото от продаж"], ["repair_spent", "Потрачено на ремонт"],
+		["unique_found", "Найдено уникальных предметов"], ["heroes_lost", "Погибло героев"],
+		["traps_disarmed", "Обезврежено ловушек"], ["traps_triggered", "Сработало ловушек"],
+		["fully_explored_maps", "Полностью исследовано лабиринтов"],
+		["damage_dealt", "Нанесено урона"], ["damage_taken", "Получено урона"],
+		["block_absorbed", "Поглощено блоком"], ["dodges", "Уклонений"],
+		["misses", "Промахов"], ["potions_used", "Использовано зелий"]]:
+		if AdventureRaidStatistics._counter(statistics.get(entry[0])):
+			_metric(entry[1], str(int(statistics[entry[0]])))
+	_partial.visible = bool(statistics.get("partial", true))
+	_partial.text = "Статистика экспедиции неполная."
+	_awards_heading.text = "Достижения экспедиции"
+	_awards_heading.show()
+	var earned: Variant = statistics.get("achievement_ids", [])
+	var shown := {}
+	if earned is Array:
+		for id in earned:
+			if not id is String or shown.has(id):
+				continue
+			shown[id] = true
+			var definition := AdventureExpeditionStatistics.AWARDS.definition(id)
+			var card := _card(_awards_grid)
+			if definition != null and definition.icon != null:
+				var icon := TextureRect.new()
+				icon.texture = definition.icon
+				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				icon.custom_minimum_size = Vector2(48, 48)
+				card.add_child(icon)
+			card.add_child(_label(definition.title if definition != null else id, 20, GOLD))
+			if definition != null:
+				card.add_child(_label(definition.description(), 15, MUTED))
+	if shown.is_empty():
+		_awards_grid.add_child(_label("Нет полученных достижений", 17, MUTED))
+	_history_heading.show()
+	_history_text.show()
+	var lines := PackedStringArray()
+	for detail in ExpeditionState.history_details(record.get("history", [])):
+		var fields := PackedStringArray(["%d. %s" % [int(detail.raid_number), detail.get("map_name", detail.map_id)]])
+		if detail.has("area"):
+			fields.append("%d × %d" % [detail.width, detail.height])
+		if detail.has("architecture_id"):
+			fields.append(AdventureOfferSelection._architecture_name(detail.architecture_id))
+		if detail.has("theme_id"):
+			fields.append(AdventureOfferSelection._theme_name(detail.theme_id))
+		if detail.has("tier_id"):
+			fields.append("Тир %s" % _tier_name(str(detail.tier_id), profile))
+		lines.append(" · ".join(fields))
+	_history_text.text = "\n".join(lines) if not lines.is_empty() else "Нет завершённых лабиринтов"
+	_continue.hide()
+	_leave.text = exit_text
+	show_error("")
+	show()
+	_scroll.scroll_vertical = 0
+	_update_layout()
+	_leave.grab_focus()
+
+
+static func _tier_name(id: String, profile: AdventureProfile) -> String:
+	if id.is_empty():
+		return "Неизвестен"
+	if profile != null:
+		for index in range(profile.progression_profile.tiers.size()):
+			if profile.progression_profile.tiers[index].tier_id == id:
+				return str(index + 1)
+	return id
 
 
 func show_error(message: String) -> void:

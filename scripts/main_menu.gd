@@ -109,6 +109,7 @@ var _adventure_stage: MarginContainer
 var _shop_view: InventoryView
 var _adventure_loading: AdventureLoadingScreen
 var _adventure_results: AdventureRaidResults
+var _record_board: AdventureRecordBoard
 var _adventure_stage_title: Label
 var _adventure_stage_panel: PanelContainer
 var _adventure_offer_selection: AdventureOfferSelection
@@ -139,6 +140,7 @@ func _ready() -> void:
 	%ModeBackButton.pressed.connect(_animate_mode_back)
 	_new_game_button.pressed.connect(_new_game)
 	_load_game_button.pressed.connect(_load_saved_game)
+	%RecordsButton.pressed.connect(_open_records)
 	%ExitButton.pressed.connect(_request_exit)
 	%PlayBackButton.pressed.connect(_animate_home_menu)
 	%PersonalMapsButton.pressed.connect(func() -> void: _animate_library(LIBRARY_PERSONAL))
@@ -165,6 +167,9 @@ func _ready() -> void:
 	_adventure_results.continue_requested.connect(_continue_adventure_results)
 	_adventure_results.leave_requested.connect(_leave_adventure_stage)
 	add_child(_adventure_results)
+	_record_board = preload("res://scenes/adventure_record_board.tscn").instantiate() as AdventureRecordBoard
+	_record_board.closed.connect(_close_records)
+	add_child(_record_board)
 	_setup_card_styles()
 	_adventure_stage_panel.add_theme_stylebox_override("panel", _panel_style)
 	_configure_library_widgets()
@@ -338,7 +343,7 @@ func _open_audio_settings() -> void:
 
 
 func _update_selection_screen() -> void:
-	$SafeArea.visible = not _hero_selection.visible and not _slots.visible and not _adventure_stage.visible and (_adventure_results == null or not _adventure_results.visible)
+	$SafeArea.visible = not _hero_selection.visible and not _slots.visible and not _adventure_stage.visible and (_adventure_results == null or not _adventure_results.visible) and (_record_board == null or not _record_board.visible)
 	_apply_menu_chrome()
 	_refresh_background_state()
 
@@ -435,6 +440,12 @@ func _resize_layout() -> void:
 		return
 	_layout_ambience()
 	var available: Vector2 = size
+	var compact_records_menu := _mode_actions.visible and _selected_category == PlaythroughCategory.ADVENTURE and available.y < 480.0
+	_mode_actions.add_theme_constant_override("separation", 4 if compact_records_menu else 12)
+	_mode_title.add_theme_font_size_override("font_size", 17 if compact_records_menu else 22)
+	var padding: MarginContainer = _card.get_node("Padding")
+	padding.add_theme_constant_override("margin_top", 6 if compact_records_menu else 20)
+	padding.add_theme_constant_override("margin_bottom", 6 if compact_records_menu else 20)
 	var menu_mode: bool = _active_action_menu() != null
 	var library_mode: bool = _library.visible and not _hero_selection.visible
 	var side_menu: bool = menu_mode and available.x >= 640.0 and available.aspect() >= 1.3
@@ -476,6 +487,9 @@ func _resize_layout() -> void:
 			right_margin = maxi(margin, roundi(available.x + margin - 2.0 * safe_center))
 		var actions_height: float = action_count * clampf(ceilf((card_width - 44.0) / StoneMenuButton.STONE.get_size().aspect()), StoneMenuButton.MIN_TOUCH_HEIGHT, StoneMenuButton.MAX_HEIGHT) + maxi(0, action_count - 1) * actions.get_theme_constant("separation")
 		bottom_margin = mini(bottom_margin, maxi(12, floori(available.y - actions_height - 125.0)))
+	if compact_records_menu:
+		top_margin = 4
+		bottom_margin = 4
 	_safe_area.add_theme_constant_override("margin_top", top_margin)
 	_safe_area.add_theme_constant_override("margin_bottom", bottom_margin)
 	_safe_area.add_theme_constant_override("margin_right", right_margin)
@@ -600,6 +614,7 @@ func _open_mode_menu(category: String) -> void:
 	_library.hide()
 	_hero_selection.hide()
 	_home_error.hide()
+	%RecordsButton.visible = category == PlaythroughCategory.ADVENTURE
 	_mode_title.text = "Кампания" if category == PlaythroughCategory.CAMPAIGN else "Случайное приключение"
 	_mode_actions.show()
 	_update_selection_screen()
@@ -610,9 +625,21 @@ func _open_mode_menu(category: String) -> void:
 	_focus_mode_action()
 
 
+func _open_records() -> void:
+	if _transitioning or not _mode_actions.visible or _selected_category != PlaythroughCategory.ADVENTURE:
+		return
+	_record_board.present(_save_store)
+	_update_selection_screen()
+
+
+func _close_records() -> void:
+	_update_selection_screen()
+	%RecordsButton.grab_focus()
+
+
 func _focus_mode_action() -> void:
-	for button in [_continue_game_button, _new_game_button, _load_game_button, %ModeBackButton]:
-		if not button.disabled:
+	for button in [_continue_game_button, _new_game_button, _load_game_button, %RecordsButton, %ModeBackButton]:
+		if button.visible and not button.disabled:
 			button.grab_focus()
 			return
 

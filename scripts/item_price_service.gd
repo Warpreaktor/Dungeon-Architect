@@ -84,3 +84,31 @@ static func _fits_amount(unit_price: int, quantity: int) -> bool:
 
 static func _invalid(reason: String) -> Dictionary:
 	return {"valid": false, "error": reason}
+
+
+static func repair_quote(instance: ItemInstance, value_percent: int, minimum_price: int, rules: TradePriceRules = RULES) -> Dictionary:
+	if instance == null or value_percent <= 0 or value_percent > 1000 or minimum_price <= 0 or minimum_price > MAX_AMOUNT:
+		return _invalid("invalid_repair_price")
+	var item := ItemCatalog.get_item(instance.item_id)
+	var plan := ItemDurabilityService.repair_info(instance, item)
+	if plan.status != ItemDurabilityService.RepairStatus.AVAILABLE:
+		return _invalid("repair_unavailable")
+	var pristine := ItemInstance.from_dict(instance.to_dict())
+	var repaired := ItemInstance.from_dict(instance.to_dict())
+	if pristine == null or repaired == null:
+		return _invalid("invalid_equipment_variant")
+	ItemDurabilityService.initialize(pristine, item)
+	if ItemDurabilityService.repair({repaired.instance_id: repaired}, repaired.instance_id) != plan.restored:
+		return _invalid("repair_unavailable")
+	var full := quote(item, pristine, 1, null, rules)
+	var before := quote(item, instance, 1, null, rules)
+	var after := quote(item, repaired, 1, null, rules)
+	if not full.valid or not before.valid or not after.valid or pristine.durability <= 0:
+		return _invalid("invalid_repair_price")
+	var cost := float(full.assessed_value) * float(plan.restored) / float(pristine.durability) * float(value_percent) / 100.0
+	# Не допускаем прибыли за счёт восстановления и последующей продажи вещи.
+	var resale_gain := maxf(0.0, float(after.assessed_value) - float(before.assessed_value)) * minf(float(rules.minimum_buy_percent), float(rules.sell_percent) * float(rules.maximum_sell_percent) / 100.0) / 100.0
+	cost = maxf(cost, resale_gain)
+	if not is_finite(cost) or cost > float(MAX_AMOUNT):
+		return _invalid("price_overflow")
+	return {"valid": true, "price": maxi(minimum_price, ceili(cost)), "plan": plan, "before": instance.to_dict(), "after": repaired.to_dict()}

@@ -15,4 +15,7 @@
 script = ExtResource("1")
 guarantee_health_potions = true
 guarantee_energy_potions = true
+rest_price = 16
+repair_value_percent = 60
+repair_minimum_price = 1
 tiers = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])

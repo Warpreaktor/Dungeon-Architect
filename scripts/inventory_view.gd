@@ -17,6 +17,8 @@ signal shop_hire_requested
 @onready var _details: VBoxContainer = %Details
 @onready var _tooltip_close: Button = %TooltipClose
 @onready var _use_button: Button = %UseButton
+@onready var _rest_button: Button = %RestButton
+@onready var _repair_button: Button = %RepairButton
 @onready var _item_comparison: RichTextLabel = %ItemComparison
 @onready var _comparison_separator: HSeparator = %ComparisonSeparator
 @onready var _bag_grid: GridContainer = %BagGrid
@@ -48,6 +50,11 @@ var _shop_start: Button
 var _shop_error: Label
 var _shop_offer_source: Control
 var _shop_hero_context: HeroState
+var _rest_quote: Dictionary = {}
+var _repair_quote: Dictionary = {}
+var _service_touch_button: Button
+var _rest_touch_index := -1
+var _rest_touch_started := 0
 var _last_shop_tap: Dictionary = {}
 var _last_shop_tap_time := 0
 var _shop_state_signature: Array = []
@@ -87,6 +94,8 @@ func _ready() -> void:
 	_details.minimum_size_changed.connect(_queue_tooltip_layout)
 	_item_tooltip.resized.connect(_reposition_item_tooltip)
 	_use_button.pressed.connect(_use_selected)
+	_rest_button.pressed.connect(_rest_selected)
+	_repair_button.pressed.connect(_repair_selected)
 	_close_button.pressed.connect(close_by_player)
 	_equip_button.pressed.connect(_equip_selected)
 	_unequip_button.pressed.connect(_unequip_selected)
@@ -271,7 +280,7 @@ func _ensure_bag_slots(count: int) -> void:
 
 
 func _on_durability_changed(_instance_id: String) -> void:
-	if visible and _session != null:
+	if visible and _session != null and not _shop_mode:
 		_refresh_contents()
 
 
@@ -488,6 +497,7 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 			details.append(str(sale.reason))
 	_item_properties.text = "\n".join(details)
 	_item_properties.visible = not details.is_empty()
+	_set_repair_quote(ShopTradeService.repair_quote(_session, instance_id) if _shop_mode and ItemDurabilityService.tracks(item) else {})
 	_queue_tooltip_layout()
 
 
@@ -673,6 +683,12 @@ func _show_item_tooltip() -> void:
 
 
 func _hide_item_tooltip() -> void:
+	_rest_button.hide()
+	_rest_quote.clear()
+	_repair_button.hide()
+	_repair_quote = {}
+	_service_touch_button = null
+	_rest_touch_index = -1
 	_shop_offer_source = null
 	_shop_hero_context = null
 	_item_tooltip.hide()
@@ -1055,7 +1071,10 @@ func _shop_signature() -> Array:
 	var instances: Array[Dictionary] = []
 	for instance: ItemInstance in _session._item_instances.values():
 		instances.append(instance.to_dict())
-	return [_session.gold, _session.expedition.revision, _session.expedition.shop_snapshot(), _session.inventory_slot_ids(), _session._bag_quantities.duplicate(), _session._bag_instance_ids.duplicate(), member.instance_id, member.equipped_instance_ids.duplicate(), instances]
+	var recovery: Array = []
+	for hero in _session.party:
+		recovery.append([hero.instance_id, hero.health, hero.effective_max_health(), hero.energy, hero.definition.max_energy])
+	return [_session.adventure_profile.shop_profile.rest_price, _session.adventure_profile.shop_profile.repair_value_percent, _session.adventure_profile.shop_profile.repair_minimum_price, recovery, _session.gold, _session.expedition.revision, _session.expedition.shop_snapshot(), _session.inventory_slot_ids(), _session._bag_quantities.duplicate(), _session._bag_instance_ids.duplicate(), member.instance_id, member.equipped_instance_ids.duplicate(), instances]
 
 
 func _refresh_sale_quotes() -> void:
@@ -1072,10 +1091,28 @@ func _process(_delta: float) -> void:
 	if not _shop_mode or _session == null or not visible:
 		return
 	if _shop_signature() != _shop_state_signature:
+		var inspected := _shop_hero_context
+		var inspected_offer := _shop_offer_source as ShopOfferTile if is_instance_valid(_shop_offer_source) else null
+		var offer_id := inspected_offer.offer_id if _item_tooltip.visible and is_instance_valid(inspected_offer) else ""
+		var offer_section := inspected_offer.section if not offer_id.is_empty() else ""
+		var inspected_item := _selected_instance_id if _item_tooltip.visible and inspected == null and offer_id.is_empty() else ""
+		var inspected_stack := _selected_item_id if _item_tooltip.visible and inspected == null and offer_id.is_empty() and inspected_item.is_empty() else ""
+		var inspected_slot := _selected_index
 		_last_shop_tap.clear()
 		_cancel_drag()
 		_hide_item_tooltip()
 		_refresh_contents()
+		var index := _selector_members.find(inspected)
+		if index >= 0:
+			_inspect_shop_hero(index)
+		elif not offer_id.is_empty() and _shop_shelf.section == offer_section and _shop_shelf._tiles.has(offer_id):
+			_inspect_offer(offer_section, offer_id)
+		elif not inspected_item.is_empty() and _selected_instance_id == inspected_item:
+			_show_item_tooltip()
+		elif not inspected_stack.is_empty() and _selected_item_id == inspected_stack and _selected_index == inspected_slot:
+			_show_item_tooltip()
+	if _rest_touch_index >= 0 and _rest_touch_started >= 0 and Time.get_ticks_msec() - _rest_touch_started >= 500:
+		_show_rest_reason()
 	if _touch_dragging or get_viewport().gui_is_dragging():
 		var point := _touch_preview.global_position - Vector2(22, -58) if _touch_preview != null else _shop_scroll.get_global_mouse_position()
 		var bounds := _shop_scroll.get_global_rect()
@@ -1112,7 +1149,89 @@ func _inspect_shop_hero(index: int) -> void:
 	_item_properties.show()
 	_shop_hero_context = member
 	_shop_offer_source = _hero_selector.get_child(index) as Control
+	_use_feedback.text = ""
+	_rest_quote = ShopTradeService.rest_quote(_session, member.instance_id)
+	_rest_button.visible = not _rest_quote.is_empty()
+	_rest_button.disabled = not _rest_quote.get("available", false)
+	_rest_button.text = "Отдохнуть за %d монет" % int(_rest_quote.get("price", 0))
+	_rest_button.tooltip_text = str(_rest_quote.get("reason", ""))
+	_set_repair_quote(ShopTradeService.repair_all_quote(_session, member.instance_id))
 	_show_item_tooltip()
+
+
+func _rest_selected() -> void:
+	if not _shop_mode or _session == null or _shop_hero_context == null or not _rest_button.visible or _rest_button.disabled:
+		return
+	var member := _shop_hero_context
+	var quote := ShopTradeService.rest_quote(_session, member.instance_id)
+	if quote == _rest_quote and quote.get("available", false):
+		ShopTradeService.rest(_session, quote)
+	_refresh_contents()
+	var index := _selector_members.find(member)
+	if index >= 0:
+		_inspect_shop_hero(index)
+
+
+func _set_repair_quote(quote: Dictionary) -> void:
+	_repair_quote = quote
+	_repair_button.visible = _shop_mode and not quote.is_empty()
+	_repair_button.disabled = not quote.get("available", false)
+	var all_equipment: bool = quote.get("scope", "") == "equipment"
+	_repair_button.text = "Отремонтировать всё надетое" if all_equipment else "Отремонтировать"
+	var price := int(quote.get("price", 0))
+	if price > 0:
+		_repair_button.text += ("\nза %d монет" if all_equipment else " за %d монет") % price
+	_repair_button.tooltip_text = str(quote.get("reason", ""))
+	if quote.get("available", false) and not all_equipment:
+		var plan: Dictionary = quote.entries[0].plan
+		_repair_button.tooltip_text = "Прочность после ремонта: %d / %d" % [plan.target_maximum, plan.target_maximum]
+
+
+func _repair_selected() -> void:
+	if not _shop_mode or _session == null or not _item_tooltip.visible or not _repair_button.visible or _repair_button.disabled:
+		return
+	var inspected := _shop_hero_context
+	var instance_id := _selected_instance_id
+	var quote := ShopTradeService.repair_all_quote(_session, inspected.instance_id) if inspected != null else ShopTradeService.repair_quote(_session, instance_id)
+	if quote == _repair_quote and quote.get("available", false):
+		ShopTradeService.repair(_session, quote)
+	_hide_item_tooltip()
+	_refresh_contents()
+	var index := _selector_members.find(inspected)
+	if index >= 0:
+		_inspect_shop_hero(index)
+	elif not instance_id.is_empty() and _selected_instance_id == instance_id:
+		_show_item_tooltip()
+
+
+func _rest_touch(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch and event.pressed and _item_tooltip.visible:
+		for button in [_rest_button, _repair_button]:
+			if button.visible and button.disabled and button.get_global_rect().has_point(event.position):
+				_service_touch_button = button
+				_rest_touch_index = event.index
+				_rest_touch_started = Time.get_ticks_msec()
+				get_viewport().set_input_as_handled()
+				return true
+		return false
+	elif event is InputEventScreenTouch and event.index == _rest_touch_index:
+		_rest_touch_index = -1
+		_service_touch_button = null
+	elif event is InputEventScreenDrag and event.index == _rest_touch_index:
+		if not is_instance_valid(_service_touch_button) or not _service_touch_button.get_global_rect().has_point(event.position):
+			_rest_touch_index = -1
+			_service_touch_button = null
+	else:
+		return false
+	get_viewport().set_input_as_handled()
+	return true
+
+
+func _show_rest_reason() -> void:
+	_rest_touch_started = -1
+	if _item_tooltip.visible and is_instance_valid(_service_touch_button) and _service_touch_button.visible and _service_touch_button.disabled:
+		_use_feedback.text = _service_touch_button.tooltip_text
+		_queue_tooltip_layout()
 
 
 func _inspect_offer(section: String, offer_id: String) -> void:

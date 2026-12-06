@@ -165,3 +165,178 @@ static func sell(session: GameSession, expected: Dictionary) -> bool:
 	session.expedition._shop = next_shop
 	session.checkpoint()
 	return true
+
+
+static func rest_quote(session: GameSession, member_id: String) -> Dictionary:
+	var shop := _shop(session)
+	if shop.is_empty() or session.adventure_profile == null or session.adventure_profile.shop_profile == null:
+		return {}
+	var member := _rest_member(session, member_id)
+	if member == null:
+		return {}
+	var price := session.adventure_profile.shop_profile.rest_price
+	var max_health := member.effective_max_health()
+	var max_energy := member.definition.max_energy
+	var reason := ""
+	if price <= 0 or price > ItemPriceService.MAX_AMOUNT or not ExpeditionShopState._can_advance(shop):
+		reason = "Отдых недоступен"
+	elif member.health <= 0:
+		reason = "Погибший герой не может отдыхать"
+	elif member.health >= max_health and member.energy >= max_energy:
+		reason = "Здоровье и Энергия полностью восстановлены"
+	elif session.gold < price:
+		reason = "Недостаточно золота. Не хватает %d монет" % (price - session.gold)
+	return {"available": reason.is_empty(), "reason": reason, "price": price,
+		"member_id": member_id, "health": member.health, "max_health": max_health,
+		"energy": member.energy, "max_energy": max_energy,
+		"expedition_id": session.expedition.expedition_id, "revision": session.expedition.revision,
+		"shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
+
+
+static func rest(session: GameSession, expected: Dictionary) -> bool:
+	var quote := rest_quote(session, str(expected.get("member_id", "")))
+	if quote.is_empty() or not quote.available or quote != expected:
+		return false
+	var member := _rest_member(session, quote.member_id)
+	var shop := session.expedition.shop_snapshot()
+	shop["trade_revision"] = int(shop.get("trade_revision", 0)) + 1
+	member.restore_health(quote.max_health - member.health)
+	member.energy = quote.max_energy
+	session.gold -= int(quote.price)
+	session.expedition._shop = shop
+	session.checkpoint()
+	return true
+
+
+static func _rest_member(session: GameSession, member_id: String) -> HeroState:
+	if member_id.is_empty():
+		return null
+	for member in session.party:
+		if member != null and member.instance_id == member_id:
+			return member
+	return null
+
+
+static func repair_quote(session: GameSession, instance_id: String) -> Dictionary:
+	return _repair_quote(session, "item", instance_id)
+
+
+static func repair_all_quote(session: GameSession, member_id: String) -> Dictionary:
+	return _repair_quote(session, "equipment", member_id)
+
+
+static func _repair_owner(session: GameSession, instance_id: String) -> Dictionary:
+	if instance_id.is_empty():
+		return {}
+	var instance := session.item_instance(instance_id)
+	if instance == null or instance.instance_id != instance_id:
+		return {}
+	var owner := {}
+	var bag := session.inventory_slot_ids()
+	for index in session._bag_instance_ids.size():
+		if session.inventory_instance_id(index) == instance_id:
+			if not owner.is_empty() or bag[index] != instance.item_id:
+				return {}
+			owner = {"kind": "bag", "slot": index}
+	for member in session.party:
+		for slot in EquipmentSlotRules.SLOT_IDS:
+			if session.equipment_instance_id(slot, member) != instance_id:
+				continue
+			if EquipmentSlotRules.equipped_item_id(member, slot) != instance.item_id:
+				return {}
+			if not owner.is_empty():
+				if owner.get("member_id", "") != member.instance_id:
+					return {}
+				continue
+			owner = {"kind": "equipment", "member_id": member.instance_id, "slot": slot}
+	return owner
+
+
+static func _repair_quote(session: GameSession, scope: String, target_id: String) -> Dictionary:
+	var shop := _shop(session)
+	if shop.is_empty() or session.adventure_profile == null or session.adventure_profile.shop_profile == null:
+		return {}
+	var profile := session.adventure_profile.shop_profile
+	var ids: Array[String] = []
+	var member: HeroState
+	if scope == "item":
+		if _repair_owner(session, target_id).is_empty():
+			return {}
+		ids.append(target_id)
+	elif scope == "equipment":
+		member = _rest_member(session, target_id)
+		if member == null:
+			return {}
+		for slot in EquipmentSlotRules.SLOT_IDS:
+			var id := session.equipment_instance_id(slot, member)
+			if not id.is_empty() and not ids.has(id):
+				ids.append(id)
+	else:
+		return {}
+	var result := {"available": false, "reason": "", "scope": scope, "target_id": target_id, "price": 0,
+		"entries": [], "ownership": [], "expedition_id": session.expedition.expedition_id,
+		"revision": session.expedition.revision, "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
+	if not profile.repair_policy_valid() or not ExpeditionShopState._can_advance(shop):
+		result.reason = "Ремонт недоступен"
+		return result
+	for id in ids:
+		var owner := _repair_owner(session, id)
+		if owner.is_empty() or (member != null and owner.get("member_id", "") != member.instance_id):
+			result.reason = "Предмет недоступен для ремонта"
+			return result
+		var instance := session.item_instance(id)
+		var plan := session.preview_item_repair(id)
+		result.ownership.append({"instance": instance.to_dict(), "owner": owner, "plan": plan})
+		if plan.status != ItemDurabilityService.RepairStatus.AVAILABLE:
+			if scope == "item":
+				result.reason = _repair_reason(plan.status)
+			continue
+		var priced := ItemPriceService.repair_quote(instance, profile.repair_value_percent, profile.repair_minimum_price)
+		if not priced.valid or int(result.price) > ItemPriceService.MAX_AMOUNT - int(priced.get("price", 0)):
+			result.reason = "Стоимость ремонта недоступна"
+			return result
+		result.entries.append(priced)
+		result.price += int(priced.price)
+	if result.entries.is_empty():
+		if str(result.reason).is_empty():
+			result.reason = "Нет снаряжения, которое можно отремонтировать"
+	elif session.gold < int(result.price):
+		result.reason = "Недостаточно золота. Не хватает %d монет" % (int(result.price) - session.gold)
+	else:
+		result.available = true
+	return result
+
+
+static func _repair_reason(status: int) -> String:
+	match status:
+		ItemDurabilityService.RepairStatus.FULL:
+			return "Предмет не нуждается в ремонте"
+		ItemDurabilityService.RepairStatus.NO_GAIN:
+			return "Ремонт не увеличит текущую прочность"
+		ItemDurabilityService.RepairStatus.EXHAUSTED:
+			return "Предел ремонта исчерпан"
+		_:
+			return "Предмет не подлежит ремонту"
+
+
+static func repair(session: GameSession, expected: Dictionary) -> bool:
+	var quote := _repair_quote(session, str(expected.get("scope", "")), str(expected.get("target_id", "")))
+	if quote.is_empty() or not quote.available or quote != expected or not ExpeditionFlow._shop_disjoint(session, session.expedition.shop_snapshot()):
+		return false
+	var shop := session.expedition.shop_snapshot()
+	shop["trade_revision"] = int(shop.get("trade_revision", 0)) + 1
+	var repaired_ids: Array[String] = []
+	for entry: Dictionary in quote.entries:
+		var id := str(entry.before.instance_id)
+		var instance := session.item_instance(id)
+		instance.durability_limit = int(entry.after.durability_limit)
+		instance.durability = int(entry.after.durability)
+		repaired_ids.append(id)
+	for id in repaired_ids:
+		session._refresh_equipped_durability(id)
+	session.gold -= int(quote.price)
+	session.expedition._shop = shop
+	session.checkpoint()
+	for id in repaired_ids:
+		session.item_durability_changed.emit(id)
+	return true

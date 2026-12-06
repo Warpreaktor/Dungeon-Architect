@@ -270,3 +270,19 @@ visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(120, 40)
 text = "Использовать"
+
+
+[node name="RestButton" type="Button" parent="ItemTooltip/Content/EquipmentActions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+size_flags_horizontal = 3
+
+
+[node name="RepairButton" type="Button" parent="ItemTooltip/Content/EquipmentActions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+size_flags_horizontal = 3

@@ -113,8 +113,13 @@ func _layout_slots() -> void:
 	var body_size := Vector2(size.x, maxf(1.0, size.y - body_top))
 	_portrait.position = Vector2(size.x * 0.24, body_top + body_size.y * 0.12)
 	_portrait.size = Vector2(size.x * 0.52, body_size.y * 0.68)
-	var side: float = maxf(1.0, floorf(minf(58.0, minf(size.x / 4.9, body_size.y / 5.8))))
-	var slot_size := Vector2(side, side)
+	var side := minf(58.0, minf(size.x / 4.9, body_size.y / 5.8))
+	var centers := POSITIONS.values()
+	for first in range(centers.size()):
+		for second in range(first + 1, centers.size()):
+			var distance: Vector2 = (centers[first] - centers[second]) * body_size
+			side = minf(side, maxf(absf(distance.x), absf(distance.y)) - 2.0)
+	side = maxf(1.0, floorf(side))
 	for slot_id in slots:
 		var slot: EquipmentSlotControl = slots[slot_id]
 		var center: Vector2 = POSITIONS.get(slot_id, Vector2(0.5, 0.5))

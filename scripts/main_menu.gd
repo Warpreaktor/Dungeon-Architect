@@ -106,6 +106,7 @@ var _slot_creating := false
 var _pending_slot: int = 0
 var _pending_slot_token: String = ""
 var _adventure_stage: MarginContainer
+var _shop_view: InventoryView
 var _adventure_stage_title: Label
 var _adventure_stage_panel: PanelContainer
 var _adventure_offer_selection: AdventureOfferSelection
@@ -145,6 +146,12 @@ func _ready() -> void:
 	_hero_selection.hiring_finished.connect(_show_adventure_stage)
 	_hero_selection.visibility_changed.connect(_update_selection_screen)
 	_build_slot_screens()
+	_shop_view = preload("res://scenes/inventory_view.tscn").instantiate() as InventoryView
+	_shop_view.closed.connect(_leave_adventure_stage)
+	_shop_view.shop_back_requested.connect(_return_to_adventure_selection)
+	_shop_view.shop_hire_requested.connect(_return_to_hiring)
+	_shop_view.shop_start_requested.connect(_start_adventure_from_shop)
+	add_child(_shop_view)
 	_setup_card_styles()
 	_adventure_stage_panel.add_theme_stylebox_override("panel", _panel_style)
 	_configure_library_widgets()
@@ -568,6 +575,8 @@ func _open_mode_menu(category: String) -> void:
 	if not PlaythroughCategory.is_persistent(category):
 		return
 	_selected_category = category
+	if _shop_view != null:
+		_shop_view.dismiss()
 	_cancel_offer_geometry()
 	_slots.hide()
 	_adventure_stage.hide()
@@ -810,6 +819,8 @@ func _show_adventure_stage() -> void:
 	var session := _adventure_stage_session
 	if session == null:
 		return
+	if _shop_view.visible:
+		_shop_view.dismiss()
 	if session.expedition.stage == ExpeditionState.PREPARATION and not session.expedition.shop_snapshot().initialized:
 		session.adventure_ensure_shop(session.expedition.revision)
 	if session.expedition.stage == ExpeditionState.CREDIT and session.flush_autosave():
@@ -860,6 +871,8 @@ func _show_adventure_stage() -> void:
 		else:
 			_adventure_stage_back.grab_focus()
 	_update_adventure_continue()
+	if session.expedition.stage == ExpeditionState.PREPARATION and session.expedition.shop_snapshot().initialized:
+		_shop_view.open_shop(session)
 	if session.expedition.stage == ExpeditionState.OFFERS and not choosing_difficulty:
 		_start_offer_geometry()
 	else:
@@ -917,6 +930,17 @@ func _confirm_adventure_choice() -> void:
 		_adventure_stage_title.text += "\nНе удалось подтвердить лабиринт."
 		return
 	_show_adventure_stage()
+
+
+func _start_adventure_from_shop() -> void:
+	var session := _adventure_stage_session
+	if session == null or not _shop_view.visible:
+		return
+	if session.adventure_begin_exploration(session.expedition.revision):
+		_shop_view.dismiss()
+		continue_game_requested.emit(session)
+	else:
+		_shop_view.show_shop_error("Не удалось начать поход.")
 
 
 func _return_to_adventure_selection() -> void:
@@ -1048,6 +1072,9 @@ func _refresh_adventure_stage_title() -> void:
 
 
 func _on_stage_save_failed(message: String) -> void:
+	if _shop_view != null and _shop_view.visible:
+		_shop_view.show_shop_error(message)
+		return
 	if _hero_selection.visible and _adventure_stage_session != null:
 		_hero_selection.show_save_error(message)
 		return
@@ -1063,6 +1090,10 @@ func _leave_adventure_stage() -> void:
 	if save_before_exit():
 		_open_mode_menu(PlaythroughCategory.ADVENTURE)
 		_back_to_home()
+	elif _adventure_stage_session != null and _adventure_stage_session.expedition.stage == ExpeditionState.PREPARATION:
+		_shop_view.open_shop(_adventure_stage_session)
+		if _adventure_stage_session._autosave != null:
+			_shop_view.show_shop_error(_adventure_stage_session._autosave.last_error)
 
 
 func _continue_saved_game() -> void:

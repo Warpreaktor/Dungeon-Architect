@@ -1,0 +1,132 @@
+class_name ShopShelf
+extends VBoxContainer
+
+signal offer_inspected(section: String, id: String)
+signal purchase_requested(section: String, id: String)
+signal sale_requested(kind: String, slot: Variant)
+signal filter_changed
+
+var session: GameSession
+var section := "stock"
+var _category := -1
+var _tabs: HBoxContainer
+var _filter: OptionButton
+var _scroll: ScrollContainer
+var _grid: GridContainer
+var _tiles: Dictionary = {}
+var _available_width := 0.0
+
+
+func _ready() -> void:
+	name = "ShopShelf"
+	add_theme_constant_override("separation", 6)
+	_tabs = HBoxContainer.new()
+	add_child(_tabs)
+	var group := ButtonGroup.new()
+	for entry in [["Товары", "stock"], ["Выкуп", "buyback"]]:
+		var tab := Button.new()
+		tab.text = entry[0]
+		tab.toggle_mode = true
+		tab.button_group = group
+		tab.button_pressed = entry[1] == section
+		tab.size_flags_horizontal = SIZE_EXPAND_FILL
+		tab.pressed.connect(_select_section.bind(str(entry[1])))
+		_tabs.add_child(tab)
+	_filter = OptionButton.new()
+	for category in [["Все", -1], ["Оружие", ItemDefinition.TradeCategory.WEAPON], ["Щиты", ItemDefinition.TradeCategory.SHIELD], ["Доспехи", ItemDefinition.TradeCategory.ARMOR], ["Аксессуары", ItemDefinition.TradeCategory.ACCESSORY], ["Зелья", ItemDefinition.TradeCategory.POTION]]:
+		_filter.add_item(category[0])
+		_filter.set_item_metadata(_filter.item_count - 1, category[1])
+	_filter.item_selected.connect(_select_category)
+	add_child(_filter)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.scroll_deadzone = 12
+	add_child(_scroll)
+	_grid = GridContainer.new()
+	_grid.columns = 1
+	_grid.size_flags_horizontal = SIZE_EXPAND_FILL
+	_grid.add_theme_constant_override("h_separation", 6)
+	_grid.add_theme_constant_override("v_separation", 6)
+	_scroll.add_child(_grid)
+	_scroll.set_drag_forwarding(Callable(), _can_drop_data, _drop_data)
+	_grid.set_drag_forwarding(Callable(), _can_drop_data, _drop_data)
+	_scroll.resized.connect(_resize_grid)
+	_resize_grid()
+
+
+func configure(next_session: GameSession) -> void:
+	session = next_session
+	section = "stock"
+	_category = -1
+	_filter.select(0)
+	_tabs.get_child(0).set_pressed_no_signal(true)
+	_tabs.get_child(1).set_pressed_no_signal(false)
+	refresh()
+
+
+func clear() -> void:
+	session = null
+	refresh()
+
+
+func _select_section(next: String) -> void:
+	section = next
+	filter_changed.emit()
+	refresh()
+
+
+func _select_category(index: int) -> void:
+	_category = int(_filter.get_item_metadata(index))
+	filter_changed.emit()
+	refresh()
+
+
+func set_available_width(width: float) -> void:
+	_available_width = width
+	_resize_grid()
+
+
+func _resize_grid() -> void:
+	_grid.columns = maxi(1, floori((maxf(_available_width, 1.0) - 20.0) / 82.0))
+
+
+func refresh() -> void:
+	_tiles.clear()
+	for child in _grid.get_children():
+		_grid.remove_child(child)
+		child.queue_free()
+	if session == null or session.expedition == null:
+		return
+	for data: Dictionary in session.expedition.shop_snapshot()[section]:
+		var item := ItemCatalog.get_item(data.item_id)
+		if item == null or (_category >= 0 and item.trade_category != _category):
+			continue
+		var tile := ShopOfferTile.new()
+		tile.size_flags_horizontal = SIZE_EXPAND_FILL
+		tile.configure(data, section, ShopTradeService.buy_quote(session, section, data.id))
+		tile.sale_validator = _can_drop_data
+		tile.sale_handler = _drop_data
+		tile.inspected.connect(func(id: String) -> void: offer_inspected.emit(section, id))
+		tile.purchase_requested.connect(func(id: String) -> void: purchase_requested.emit(section, id))
+		_grid.add_child(tile)
+		_tiles[data.id] = tile
+	_resize_grid()
+
+
+func offer_at(point: Vector2) -> Dictionary:
+	if not _scroll.get_global_rect().has_point(point):
+		return {}
+	for tile: ShopOfferTile in _tiles.values():
+		if tile.get_global_rect().has_point(point):
+			return {"kind": section, "slot": tile.offer_id}
+	return {}
+
+
+func _can_drop_data(_position: Vector2, data: Variant) -> bool:
+	return data is Dictionary and data.get("kind") in ["bag", "equipment"] and ShopTradeService.sell_quote(session, data.kind, data.slot).get("available", false)
+
+
+func _drop_data(_position: Vector2, data: Variant) -> void:
+	if _can_drop_data(_position, data):
+		sale_requested.emit(data.kind, data.slot)

@@ -2,6 +2,7 @@ class_name EquipmentSlotControl
 extends PanelContainer
 
 signal selected(slot_id: String)
+signal double_activated(slot_id: String)
 signal drag_started
 signal transferred(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant)
 
@@ -23,6 +24,7 @@ var slot_id: String = ""
 var item_id: String = ""
 var session: GameSession
 var drop_validator: Callable
+var double_action_enabled := false
 var _icon: TextureRect
 var _glyph: Label
 var _durability: Label
@@ -138,7 +140,10 @@ func _style(highlight: bool, invalid: bool = false) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		selected.emit(slot_id)
+		if double_action_enabled and event.double_click and not item_id.is_empty():
+			double_activated.emit(slot_id)
+		else:
+			selected.emit(slot_id)
 		accept_event()
 	elif event is InputEventScreenTouch and event.pressed:
 		selected.emit(slot_id)

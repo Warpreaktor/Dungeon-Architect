@@ -4433,11 +4433,11 @@ func developer_remove_item(kind: String, slot: Variant) -> bool:
 	equipped[str(slot)] = ""
 	_apply_equipment_snapshot(member, equipped)
 	_update_carried_count(item_id, -1)
-	_developer_refresh_loadout(member)
+	_refresh_inventory_equipment(member)
 	return true
 
 
-func _developer_refresh_loadout(member: HeroState) -> void:
+func _refresh_inventory_equipment(member: HeroState) -> void:
 	var layout: Dictionary = {}
 	for index in _bag_instance_ids.size():
 		var instance := item_instance(_bag_instance_ids[index])
@@ -4491,7 +4491,7 @@ func developer_unequip_all() -> bool:
 	_bag_instance_ids = plan["ids"]
 	member.equipped_instance_ids.clear()
 	_apply_equipment_snapshot(member, plan["equipment"])
-	_developer_refresh_loadout(member)
+	_refresh_inventory_equipment(member)
 	return true
 
 
@@ -4519,7 +4519,7 @@ func developer_clear_bag() -> bool:
 		_bag_instance_ids[index] = ""
 		_inventory_order[index] = ""
 		_bag_quantities[index] = 0
-	_developer_refresh_loadout(_inventory_equipment_member())
+	_refresh_inventory_equipment(_inventory_equipment_member())
 	return true
 
 
@@ -4599,7 +4599,7 @@ func developer_reset_equipment() -> bool:
 	_bag_instance_ids = plan["bag_ids"]
 	member.equipped_instance_ids = plan["equipped_ids"]
 	_apply_equipment_snapshot(member, plan["starting"])
-	_developer_refresh_loadout(member)
+	_refresh_inventory_equipment(member)
 	return true
 
 

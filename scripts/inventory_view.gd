@@ -4,6 +4,9 @@ extends CanvasLayer
 signal closed
 signal item_use_requested(item_id: String, bag_index: int)
 signal equipment_changed
+signal shop_back_requested
+signal shop_start_requested
+signal shop_hire_requested
 
 @onready var _card: PanelContainer = %Card
 @onready var _columns: Control = %Columns
@@ -31,6 +34,23 @@ signal equipment_changed
 @onready var _close_button: Button = %CloseButton
 
 var _session: GameSession
+var _shop_mode := false
+var _shop_shelf: ShopShelf
+var _shop_footer: HFlowContainer
+var _shop_scroll: ScrollContainer
+var _shop_touch_scroll: ScrollContainer
+var _shop_touch_scrolled := false
+var _shop_drag_last_y := 0.0
+var _inventory_content: VBoxContainer
+var _columns_index := 0
+var _selector_index := 0
+var _shop_start: Button
+var _shop_error: Label
+var _shop_offer_source: Control
+var _shop_hero_context: HeroState
+var _last_shop_tap: Dictionary = {}
+var _last_shop_tap_time := 0
+var _shop_state_signature: Array = []
 var _selected_member: HeroState
 var _entries: Array[String] = []
 var _bag_slots: Array[InventoryGridSlot] = []
@@ -74,6 +94,7 @@ func _ready() -> void:
 	_mannequin.slot_selected.connect(_select_equipped)
 	for slot: EquipmentSlotControl in _mannequin.slots.values():
 		slot.drag_started.connect(_hide_item_tooltip)
+	_build_shop_controls()
 	_columns.resized.connect(_layout_body)
 	get_viewport().size_changed.connect(_resize_card)
 	_resize_card()
@@ -82,13 +103,39 @@ func _ready() -> void:
 
 
 func open_for(session: GameSession) -> void:
+	_open_inventory(session, false)
+
+
+func open_shop(session: GameSession) -> void:
+	_open_inventory(session, true)
+
+
+func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 	if session == null or session.hero == null:
+		return
+	if not is_node_ready():
+		_open_inventory.call_deferred(session, shop_mode)
 		return
 	_cancel_drag()
 	if _session != null:
 		_session.inventory_member = null
 		_session.item_durability_changed.disconnect(_on_durability_changed)
 	_session = session
+	_shop_mode = shop_mode
+	_last_shop_tap.clear()
+	_last_shop_tap_time = 0
+	_set_shop_layout(shop_mode)
+	_shop_shelf.visible = shop_mode
+	_shop_footer.visible = shop_mode
+	show_shop_error("")
+	_close_button.text = "Сохранить и выйти" if shop_mode else "Закрыть"
+	for slot: EquipmentSlotControl in _mannequin.slots.values():
+		slot.drop_validator = _can_transfer if shop_mode else Callable()
+		slot.double_action_enabled = shop_mode
+	if shop_mode:
+		_shop_shelf.configure(session)
+	else:
+		_shop_shelf.clear()
 	_session.item_durability_changed.connect(_on_durability_changed)
 	_selected_member = session.hero
 	_session.inventory_member = _selected_member
@@ -101,6 +148,7 @@ func open_for(session: GameSession) -> void:
 	show()
 	_layout_body()
 	set_process_input(true)
+	set_process(_shop_mode)
 	_close_button.grab_focus()
 
 
@@ -141,6 +189,8 @@ func _rebuild_hero_selector() -> void:
 		portrait.texture = member.definition.portrait
 		button.text = ""
 		button.tooltip_text = member.definition.display_name
+		if _shop_mode:
+			button.tooltip_text += "\nHP: %d / %d · Энергия: %d / %d" % [member.health, member.effective_max_health(), member.energy, member.definition.max_energy]
 		button.set_pressed_no_signal(member == _selected_member)
 		_apply_hero_selector_button_theme(button, member == _selected_member)
 
@@ -148,6 +198,8 @@ func _rebuild_hero_selector() -> void:
 func _select_member_at(index: int) -> void:
 	if index >= 0 and index < _selector_members.size():
 		_select_member(_selector_members[index])
+		if _shop_mode:
+			_inspect_shop_hero(index)
 
 
 func _select_member(member: HeroState) -> void:
@@ -232,7 +284,14 @@ func _refresh_contents() -> void:
 		var definition: ItemDefinition = ItemCatalog.get_item(item_id) if not item_id.is_empty() else null
 		var quantity: int = _session.inventory_slot_quantity(index)
 		_bag_slots[index].configure(index, definition, quantity, index == _selected_index, _bag_cell_size, _session)
+		_bag_slots[index].drop_validator = _can_transfer if _shop_mode else Callable()
 	_update_selection()
+	if _shop_mode:
+		_shop_shelf.refresh()
+		_shop_state_signature = _shop_signature()
+		_shop_start.disabled = _session.is_party_defeated()
+		_rebuild_hero_selector()
+		_layout_body()
 
 
 func _restore_selection() -> void:
@@ -287,12 +346,22 @@ func _first_occupied_slot() -> int:
 
 
 func _transfer_item(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> void:
+	if _shop_mode:
+		if from_kind in ["stock", "buyback"]:
+			if to_kind == "bag" and _can_transfer(from_kind, from_slot, to_kind, to_slot):
+				_buy_offer(from_kind, str(from_slot), int(to_slot))
+			return
+		if to_kind == "shop":
+			_sell_item(from_kind, from_slot)
+			return
 	if _session == null or not _session.execute(GameAction.transfer_item(from_kind, from_slot, to_kind, to_slot)).accepted:
 		return
 	_reset_selection()
 	_selected_index = int(to_slot) if to_kind == "bag" else -1
 	_selected_equipped_slot = str(to_slot) if to_kind == "equipment" else ""
 	_refresh_contents()
+	if _shop_mode:
+		_session.checkpoint()
 	if from_kind == "equipment" or to_kind == "equipment":
 		equipment_changed.emit()
 		if to_kind == "equipment":
@@ -338,12 +407,16 @@ func _on_bag_slot_activated(index: int) -> void:
 	if _entries[index].is_empty():
 		_hide_item_tooltip()
 		return
+	_hide_item_tooltip()
 	_show_item(index)
 	_show_item_tooltip()
 
 
 func _on_bag_slot_double_activated(index: int) -> void:
 	if _session == null:
+		return
+	if _shop_mode:
+		_sell_item("bag", index)
 		return
 	var slot_id: String = _session.preferred_equipment_slot(index)
 	if slot_id.is_empty():
@@ -360,7 +433,13 @@ func _use_selected() -> void:
 	var item_id: String = _entries[index]
 	var item: ItemDefinition = ItemCatalog.get_item(item_id)
 	if item != null and item.category == ItemDefinition.Category.CONSUMABLE:
-		item_use_requested.emit(item_id, index)
+		if _shop_mode:
+			var result := _session.use_item(item_id, _selected_member, index)
+			if result.get("used", false):
+				_session.checkpoint()
+			show_use_result(item_id, str(result.get("message", "")))
+		else:
+			item_use_requested.emit(item_id, index)
 
 
 func _show_item(index: int) -> void:
@@ -396,6 +475,12 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 		details.append("Количество: %d / %d" % [_session.inventory_slot_quantity(bag_index), item.stack_limit()])
 	if not equipped_slot.is_empty():
 		details.append("Надето")
+	if _shop_mode and (bag_index >= 0 or not equipped_slot.is_empty()):
+		var sale := ShopTradeService.sell_quote(_session, "bag" if bag_index >= 0 else "equipment", bag_index if bag_index >= 0 else equipped_slot)
+		if sale.get("available", false):
+			details.append("Продажа: %d монет" % sale.price)
+		elif not sale.is_empty():
+			details.append(str(sale.reason))
 	_item_properties.text = "\n".join(details)
 	_item_properties.visible = not details.is_empty()
 	_queue_tooltip_layout()
@@ -517,6 +602,11 @@ func show_equipment_result(item_id: String, message: String = "") -> void:
 
 func _resize_card() -> void:
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	if _shop_mode:
+		_card.custom_minimum_size = Vector2(maxf(1.0, viewport_size.x - 16.0), maxf(1.0, viewport_size.y - 16.0))
+		_resize_shop_scroll()
+		_layout_body()
+		return
 	_card.custom_minimum_size = Vector2(
 		minf(1190.0, maxf(1.0, viewport_size.x - 24.0)),
 		minf(760.0, maxf(1.0, viewport_size.y - 24.0))
@@ -528,6 +618,11 @@ func _layout_body() -> void:
 	var available: Vector2 = _columns.size
 	if available.x <= 0.0 or available.y <= 0.0:
 		return
+	if _shop_mode:
+		_layout_shop_body(available)
+		return
+	_bag.position = Vector2.ZERO
+	_bag_grid.columns = 10
 	var gap: float = 14.0
 	var stacked: bool = available.x < available.y * 1.5
 	var bag_size: Vector2
@@ -573,6 +668,8 @@ func _show_item_tooltip() -> void:
 
 
 func _hide_item_tooltip() -> void:
+	_shop_offer_source = null
+	_shop_hero_context = null
 	_item_tooltip.hide()
 
 
@@ -611,7 +708,9 @@ func _reposition_item_tooltip() -> void:
 	if not visible or not _item_tooltip.visible:
 		return
 	var source: Control
-	if _selected_index >= 0 and _selected_index < _bag_slots.size():
+	if is_instance_valid(_shop_offer_source):
+		source = _shop_offer_source
+	elif _selected_index >= 0 and _selected_index < _bag_slots.size():
 		source = _bag_slots[_selected_index]
 	elif not _selected_equipped_slot.is_empty():
 		source = _mannequin.slots.get(_selected_equipped_slot) as Control
@@ -639,6 +738,12 @@ func _reposition_item_tooltip() -> void:
 
 
 func _source_at(point: Vector2) -> Dictionary:
+	if _shop_mode:
+		if not _shop_scroll.get_global_rect().has_point(point):
+			return {}
+		var offer := _shop_shelf.offer_at(point)
+		if not offer.is_empty():
+			return offer
 	for child in _bag_slots:
 		if not child.item_id.is_empty() and child.get_global_rect().has_point(point):
 			return {"kind": "bag", "slot": child.slot_index}
@@ -650,6 +755,12 @@ func _source_at(point: Vector2) -> Dictionary:
 
 
 func _target_at(point: Vector2) -> Dictionary:
+	if _shop_mode and not _shop_scroll.get_global_rect().has_point(point):
+		return {}
+	if _shop_mode and _shop_shelf.get_global_rect().has_point(point):
+		if _touch_source.get("kind") in ["stock", "buyback"]:
+			return _shop_shelf.offer_at(point)
+		return {"kind": "shop", "slot": ""}
 	for child in _bag_slots:
 		if child.get_global_rect().has_point(point):
 			return {"kind": "bag", "slot": child.slot_index}
@@ -674,6 +785,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_dismiss_tooltip_outside(event.position)
+	if _shop_mode and (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		_shop_touch(event)
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed and _dismiss_tooltip_outside(event.position):
 			return
@@ -726,7 +840,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _set_touch_target_state(destination: Dictionary, state: int) -> void:
-	if destination.is_empty():
+	if destination.is_empty() or destination["kind"] not in ["bag", "equipment"]:
 		return
 	if destination["kind"] == "bag":
 		var index: int = int(destination["slot"])
@@ -744,7 +858,7 @@ func _update_touch_target(destination: Dictionary) -> void:
 	_set_touch_target_state(_touch_target, 0)
 	_touch_target = destination.duplicate()
 	if not destination.is_empty():
-		var accepted: bool = _session.can_transfer_inventory_item(str(_touch_source["kind"]), _touch_source["slot"], str(destination["kind"]), destination["slot"])
+		var accepted: bool = _can_transfer(str(_touch_source["kind"]), _touch_source["slot"], str(destination["kind"]), destination["slot"])
 		_set_touch_target_state(destination, 1 if accepted else 2)
 
 
@@ -761,7 +875,7 @@ func _cancel_touch_drag() -> void:
 
 func _cancel_drag() -> void:
 	_cancel_touch_drag()
-	if visible and get_viewport().gui_is_dragging():
+	if visible and get_viewport() != null and get_viewport().gui_is_dragging():
 		get_viewport().gui_cancel_drag()
 	for slot in _bag_slots:
 		slot.cancel_gesture()
@@ -782,6 +896,16 @@ func dismiss() -> void:
 	if _session != null:
 		_session.inventory_member = null
 		_session.item_durability_changed.disconnect(_on_durability_changed)
+	_shop_shelf.clear()
+	_shop_mode = false
+	_set_shop_layout(false)
+	_shop_shelf.hide()
+	_shop_footer.hide()
+	show_shop_error("")
+	for slot: EquipmentSlotControl in _mannequin.slots.values():
+		slot.double_action_enabled = false
+		slot.drop_validator = Callable()
+	set_process(false)
 	_session = null
 	_selected_member = null
 	_selector_members.clear()
@@ -789,3 +913,322 @@ func dismiss() -> void:
 		slot.session = null
 	_mannequin.clear_session()
 	_reset_selection()
+
+
+func _build_shop_controls() -> void:
+	_inventory_content = _columns.get_parent() as VBoxContainer
+	_columns_index = _columns.get_index()
+	_selector_index = _hero_selector.get_index()
+	_shop_scroll = ScrollContainer.new()
+	_shop_scroll.name = "ShopContentScroll"
+	_shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_shop_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_shop_scroll.scroll_deadzone = 12
+	_inventory_content.add_child(_shop_scroll)
+	_shop_scroll.hide()
+	_shop_scroll.resized.connect(_resize_shop_scroll)
+	_shop_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _hide_item_tooltip())
+	_shop_shelf = ShopShelf.new()
+	_columns.add_child(_shop_shelf)
+	_shop_shelf.hide()
+	_shop_shelf.offer_inspected.connect(_inspect_offer)
+	_shop_shelf.purchase_requested.connect(_buy_offer)
+	_shop_shelf.sale_requested.connect(_sell_item)
+	_shop_shelf.filter_changed.connect(_hide_item_tooltip)
+	_shop_error = Label.new()
+	_shop_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_shop_error.add_theme_color_override("font_color", Color(0.94, 0.53, 0.48))
+	_inventory_content.add_child(_shop_error)
+	_shop_error.hide()
+	_shop_footer = HFlowContainer.new()
+	_shop_footer.name = "ShopNavigation"
+	_card.get_node("Margins/Content").add_child(_shop_footer)
+	for entry in [["К найму героев", shop_hire_requested], ["К выбору лабиринта", shop_back_requested], ["В подземелье", shop_start_requested]]:
+		var button := Button.new()
+		button.text = entry[0]
+		button.custom_minimum_size.y = 40
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var action: Signal = entry[1]
+		button.pressed.connect(func() -> void: action.emit())
+		_shop_footer.add_child(button)
+		_shop_start = button
+	_shop_footer.hide()
+	for slot: EquipmentSlotControl in _mannequin.slots.values():
+		slot.double_activated.connect(func(id: String) -> void:
+			if _shop_mode:
+				_sell_item("equipment", id)
+			else:
+				_select_equipped(id))
+
+
+func show_shop_error(message: String) -> void:
+	_shop_error.text = message
+	_shop_error.visible = _shop_mode and not message.is_empty()
+
+
+func _set_shop_layout(enabled: bool) -> void:
+	if enabled and _columns.get_parent() != _shop_scroll:
+		_columns.reparent(_shop_scroll, false)
+		_columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_hero_selector.reparent(_columns, false)
+		_shop_scroll.show()
+		_shop_scroll.scroll_vertical = 0
+	elif not enabled and _columns.get_parent() == _shop_scroll:
+		_hero_selector.reparent(_inventory_content, false)
+		_inventory_content.move_child(_hero_selector, _selector_index)
+		_columns.reparent(_inventory_content, false)
+		_inventory_content.move_child(_columns, _columns_index)
+		_columns.custom_minimum_size = Vector2.ZERO
+		_shop_scroll.hide()
+		_bag.position = Vector2.ZERO
+		for button: Button in _hero_selector.get_children():
+			button.custom_minimum_size = HERO_SELECTOR_BUTTON_SIZE
+
+
+func _resize_shop_scroll() -> void:
+	if not _shop_mode:
+		return
+	var narrow := _shop_scroll.size.x < 560.0
+	_columns.custom_minimum_size.y = 790.0 if narrow else 510.0
+
+
+func _layout_shop_body(available: Vector2) -> void:
+	var gap := 10.0
+	var narrow := available.x < 560.0
+	var right := Rect2(Vector2.ZERO, available)
+	var shelf_height := 250.0
+	if narrow:
+		_shop_shelf.set_available_width(available.x)
+		_shop_shelf.position = Vector2.ZERO
+		_shop_shelf.size = Vector2(available.x, shelf_height)
+		right.position.y = shelf_height + gap
+		right.size.y = maxf(1.0, available.y - shelf_height - gap)
+	else:
+		var shelf_width := floorf(available.x * 0.43)
+		_shop_shelf.set_available_width(shelf_width)
+		_shop_shelf.position = Vector2.ZERO
+		_shop_shelf.size = Vector2(shelf_width, available.y)
+		right.position.x = shelf_width + gap
+		right.size.x = available.x - shelf_width - gap
+	var portrait_size := clampf((right.size.x - 24.0) / 4.0, 40.0, 66.0)
+	for button: Button in _hero_selector.get_children():
+		button.custom_minimum_size = Vector2(portrait_size, portrait_size)
+	_hero_selector.position = right.position
+	_hero_selector.size = Vector2(right.size.x, portrait_size)
+	var hero_height := maxf(portrait_size, _hero_selector.get_combined_minimum_size().y)
+	right.position.y += hero_height + gap
+	right.size.y = maxf(1.0, right.size.y - hero_height - gap)
+	var bag_height := clampf(right.size.y * 0.44, 170.0, 250.0)
+	if narrow:
+		_bag.position = right.position
+		_bag.size = Vector2(right.size.x, bag_height)
+		_equipment_area.position = right.position + Vector2(0, bag_height + gap)
+		_equipment_area.size = Vector2(right.size.x, maxf(1.0, right.size.y - bag_height - gap))
+	else:
+		_equipment_area.position = right.position
+		_equipment_area.size = Vector2(right.size.x, maxf(1.0, right.size.y - bag_height - gap))
+		_bag.position = right.position + Vector2(0, _equipment_area.size.y + gap)
+		_bag.size = Vector2(right.size.x, bag_height)
+	var columns := clampi(roundi(sqrt(float(_bag_slots.size()) * _bag.size.x / maxf(1.0, _bag.size.y))), 4, 10)
+	_bag_grid.columns = columns
+	var rows := maxi(1, ceili(float(_bag_slots.size()) / columns))
+	var h_gap := float(_bag_grid.get_theme_constant("h_separation"))
+	var v_gap := float(_bag_grid.get_theme_constant("v_separation"))
+	_bag_cell_size = maxf(1.0, floorf(minf(59.0, minf((_bag.size.x - h_gap * (columns - 1)) / columns, (_bag.size.y - v_gap * (rows - 1)) / rows))))
+	for slot in _bag_slots:
+		slot.set_cell_size(_bag_cell_size)
+	_bag_grid.size = Vector2(_bag_cell_size * columns + h_gap * (columns - 1), _bag_cell_size * rows + v_gap * (rows - 1))
+	_bag_grid.position = (_bag.size - _bag_grid.size) * 0.5
+	_queue_tooltip_layout()
+
+func _shop_signature() -> Array:
+	return [_session.gold, _session.expedition.shop_snapshot(), _session.inventory_slot_ids(), _session._bag_quantities.duplicate()]
+
+
+func _process(_delta: float) -> void:
+	if not _shop_mode or _session == null or not visible:
+		return
+	if _shop_signature() != _shop_state_signature:
+		_last_shop_tap.clear()
+		_cancel_drag()
+		_hide_item_tooltip()
+		_refresh_contents()
+	if _touch_dragging or get_viewport().gui_is_dragging():
+		var point := _touch_preview.global_position - Vector2(22, -58) if _touch_preview != null else _shop_scroll.get_global_mouse_position()
+		var bounds := _shop_scroll.get_global_rect()
+		if bounds.has_point(point):
+			if point.y < bounds.position.y + 24.0:
+				_shop_scroll.scroll_vertical -= maxi(1, roundi(_delta * 280.0))
+			elif point.y > bounds.end.y - 24.0:
+				_shop_scroll.scroll_vertical += maxi(1, roundi(_delta * 280.0))
+
+
+func _can_transfer(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> bool:
+	if _session == null:
+		return false
+	if _shop_mode and from_kind in ["stock", "buyback"]:
+		if to_kind != "bag" or typeof(to_slot) != TYPE_INT:
+			return false
+		var quote := ShopTradeService.buy_quote(_session, from_kind, str(from_slot))
+		if not quote.get("available", false) or to_slot < 0 or to_slot >= _entries.size():
+			return false
+		var item := ItemCatalog.get_item(quote.item_id)
+		return _entries[to_slot].is_empty() or (item.stackable and _entries[to_slot] == item.item_id and _session.inventory_slot_quantity(to_slot) < item.stack_limit())
+	if _shop_mode and to_kind == "shop":
+		return ShopTradeService.sell_quote(_session, from_kind, from_slot).get("available", false)
+	return _session.can_transfer_inventory_item(from_kind, from_slot, to_kind, to_slot)
+
+
+func _inspect_shop_hero(index: int) -> void:
+	var member := _selector_members[index]
+	_reset_selection()
+	_clear_item_info()
+	_item_icon.texture = member.definition.portrait
+	_item_name.text = member.definition.display_name
+	_item_properties.text = "HP: %d / %d\nЭнергия: %d / %d" % [member.health, member.effective_max_health(), member.energy, member.definition.max_energy]
+	_item_properties.show()
+	_shop_hero_context = member
+	_shop_offer_source = _hero_selector.get_child(index) as Control
+	_show_item_tooltip()
+
+
+func _inspect_offer(section: String, offer_id: String) -> void:
+	if not _shop_mode or _session == null:
+		return
+	var quote := ShopTradeService.buy_quote(_session, section, offer_id)
+	if quote.is_empty():
+		return
+	var item := ItemCatalog.get_item(quote.item_id)
+	if item == null:
+		return
+	_reset_selection()
+	_clear_item_info()
+	var instance := ItemInstance.from_dict(quote.instance) if not quote.instance.is_empty() else null
+	_item_icon.texture = item.icon
+	_item_name.text = ItemMagicCatalog.display_name(item, instance)
+	_item_name.add_theme_color_override("font_color", ItemMagicCatalog.display_color(instance))
+	_item_description.text = item.get_description(instance, true)
+	_item_properties.text = "Цена: %d монет\nВ наличии: %d" % [quote.price, quote.remaining]
+	if not quote.available:
+		_item_properties.text += "\n" + quote.reason
+	_item_properties.show()
+	if item.category == ItemDefinition.Category.EQUIPMENT and _selected_member != null:
+		var slots := EquipmentSlotRules.matching_slots(item)
+		if not slots.is_empty():
+			var differences := DescriptionTemplate.comparison_details(CharacterStats.hero_values(_selected_member), CharacterStats.preview_equipment(_selected_member, slots[0], item, instance))
+			if not differences.is_empty():
+				_item_comparison.text = "После замены (%s):\n%s" % [EquipmentSlotRules.LABELS[slots[0]], "\n".join(differences)]
+				_item_comparison.show()
+				_comparison_separator.show()
+	_shop_offer_source = _shop_shelf._tiles.get(offer_id) as Control
+	_detail_scroll.scroll_vertical = 0
+	_show_item_tooltip()
+
+
+func _buy_offer(section: String, offer_id: String, target_index: int = -1) -> void:
+	if not _shop_mode or _session == null:
+		return
+	var quote := ShopTradeService.buy_quote(_session, section, offer_id)
+	if not quote.get("available", false):
+		return
+	if ShopTradeService.buy(_session, quote, target_index):
+		_hide_item_tooltip()
+		_reset_selection()
+		_refresh_contents()
+
+
+func _sell_item(kind: String, slot: Variant) -> void:
+	if not _shop_mode or _session == null:
+		return
+	var quote := ShopTradeService.sell_quote(_session, kind, slot)
+	if not quote.get("available", false):
+		return
+	if ShopTradeService.sell(_session, quote):
+		_hide_item_tooltip()
+		_reset_selection()
+		_refresh_contents()
+
+
+func _shop_touch(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if _touch_index >= 0 or _dismiss_tooltip_outside(event.position):
+				return
+			_touch_source = _source_at(event.position)
+			if _touch_source.is_empty():
+				return
+			_touch_index = event.index
+			_touch_origin = event.position
+			_touch_started_at = Time.get_ticks_msec()
+			_touch_dragging = false
+			_shop_touch_scrolled = false
+			_shop_touch_scroll = _shop_shelf._scroll if _touch_source.kind in ["stock", "buyback"] else _shop_scroll
+			_shop_drag_last_y = event.position.y
+		elif event.index == _touch_index:
+			if not event.canceled and not _shop_touch_scrolled:
+				if _touch_dragging:
+					var target := _target_at(event.position)
+					if not target.is_empty() and _can_transfer(_touch_source.kind, _touch_source.slot, target.kind, target.slot):
+						_transfer_item(_touch_source.kind, _touch_source.slot, target.kind, target.slot)
+				elif event.position.distance_to(_touch_origin) < 16.0:
+					var source := _touch_source.duplicate()
+					var now := Time.get_ticks_msec()
+					var double := source == _last_shop_tap and now - _last_shop_tap_time <= 350 and now - _touch_started_at < 500
+					_last_shop_tap = {} if double else source
+					_last_shop_tap_time = now
+					if source.kind in ["stock", "buyback"]:
+						if double:
+							_buy_offer(source.kind, source.slot)
+						else:
+							_inspect_offer(source.kind, source.slot)
+					elif double:
+						_sell_item(source.kind, source.slot)
+					elif source.kind == "bag":
+						_on_bag_slot_activated(source.slot)
+					else:
+						_select_equipped(source.slot)
+			_cancel_touch_drag()
+		else:
+			return
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and event.index == _touch_index:
+		var elapsed := Time.get_ticks_msec() - _touch_started_at
+		if not _touch_dragging and event.position.distance_to(_touch_origin) > 16.0:
+			var unavailable: bool = _touch_source.kind in ["stock", "buyback"] and not ShopTradeService.buy_quote(_session, _touch_source.kind, _touch_source.slot).get("available", false)
+			if _shop_touch_scrolled or elapsed < 180 or unavailable:
+				_shop_touch_scrolled = true
+				var scroll_delta := roundi(_shop_drag_last_y - event.position.y)
+				if _shop_touch_scroll != null:
+					var previous := _shop_touch_scroll.scroll_vertical
+					_shop_touch_scroll.scroll_vertical += scroll_delta
+					if _shop_touch_scroll != _shop_scroll and _shop_touch_scroll.scroll_vertical == previous:
+						_shop_scroll.scroll_vertical += scroll_delta
+				_shop_drag_last_y = event.position.y
+				get_viewport().set_input_as_handled()
+				return
+		if not _touch_dragging and not _shop_touch_scrolled and event.position.distance_to(_touch_origin) > 16.0 and elapsed >= 180:
+			var item_id := ""
+			if _touch_source.kind in ["stock", "buyback"]:
+				var quote := ShopTradeService.buy_quote(_session, _touch_source.kind, _touch_source.slot)
+				if not quote.get("available", false):
+					return
+				item_id = quote.item_id
+			elif _touch_source.kind == "bag":
+				item_id = _entries[int(_touch_source.slot)]
+			else:
+				item_id = _session.equipment_item_id(_touch_source.slot)
+			_touch_dragging = true
+			_hide_item_tooltip()
+			_touch_preview = TextureRect.new()
+			_touch_preview.texture = ItemCatalog.get_item(item_id).icon
+			_touch_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_touch_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			_touch_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			_touch_preview.size = Vector2(48, 48)
+			add_child(_touch_preview)
+		if _touch_dragging and _touch_preview != null:
+			_touch_preview.global_position = event.position + Vector2(22, -58)
+			_update_touch_target(_target_at(event.position))
+		get_viewport().set_input_as_handled()

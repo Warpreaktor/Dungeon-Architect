@@ -1,0 +1,194 @@
+extends SceneTree
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _settle() -> void:
+	for frame in range(5):
+		await process_frame
+
+
+func _mouse_click(point: Vector2, double: bool = false) -> void:
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = point
+		event.global_position = point
+		event.pressed = down
+		event.double_click = double and down
+		Input.parse_input_event(event)
+		await process_frame
+
+
+func _touch_tap(point: Vector2) -> void:
+	for down in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = point
+		event.pressed = down
+		event.index = 0
+		Input.parse_input_event(event)
+		await process_frame
+
+
+func _mouse_drag(source: Vector2, target: Vector2) -> void:
+	var press := InputEventMouseButton.new()
+	press.position = source
+	press.global_position = source
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	Input.parse_input_event(press)
+	await process_frame
+	var previous := source
+	for point in [source.lerp(target, 0.2), source.lerp(target, 0.5), target]:
+		var motion := InputEventMouseMotion.new()
+		motion.position = point
+		motion.global_position = point
+		motion.relative = point - previous
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(motion)
+		previous = point
+		await process_frame
+	assert(root.gui_is_dragging(), "Mouse drag did not start")
+	var release := InputEventMouseButton.new()
+	release.position = target
+	release.global_position = target
+	release.button_index = MOUSE_BUTTON_LEFT
+	Input.parse_input_event(release)
+	await _settle()
+
+
+func _touch_drag(source: Vector2, target: Vector2) -> void:
+	var touch := InputEventScreenTouch.new()
+	touch.index = 0
+	touch.position = source
+	touch.pressed = true
+	Input.parse_input_event(touch)
+	await process_frame
+	await create_timer(0.20).timeout
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = target
+	drag.relative = target - source
+	Input.parse_input_event(drag)
+	await process_frame
+	var release := InputEventScreenTouch.new()
+	release.index = 0
+	release.position = target
+	Input.parse_input_event(release)
+	await _settle()
+
+
+func _run() -> void:
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.size = Vector2i(1280, 800)
+	var session := GameSession.create_adventure(null, 73945612124398173, "quiet_descent")
+	assert(session.adventure_hire(session.expedition.revision, "volcha"))
+	assert(session.adventure_finish_hiring(session.expedition.revision))
+	var maps: Array[DungeonMap] = []
+	for index in range(3):
+		var map_ref := DungeonMap.create_blank(8, 8)
+		map_ref.map_id = "shop_screen_%d" % index
+		assert(map_ref.place_entity("player_spawn", 2, 2))
+		assert(map_ref.place_entity("stairs_down", 3, 2))
+		maps.append(map_ref)
+	assert(session.adventure_publish_offers(session.expedition.revision, maps))
+	assert(session.adventure_confirm_selection(session.expedition.revision, maps[0].map_id))
+	var view := preload("res://scenes/inventory_view.tscn").instantiate() as InventoryView
+	root.add_child(view)
+	await process_frame
+	view.open_shop(session)
+	await _settle()
+	assert(view.visible and view._shop_mode and view._shop_shelf.visible)
+	var shop := session.expedition.shop_snapshot()
+	assert(view._shop_shelf._tiles.size() == shop.stock.size())
+	var potion: Dictionary
+	for entry: Dictionary in shop.stock:
+		if ItemCatalog.get_item(entry.item_id).category == ItemDefinition.Category.CONSUMABLE:
+			potion = entry
+			break
+	assert(not potion.is_empty())
+	var offer_id: String = potion.id
+	session.gold = 0
+	await process_frame
+	await process_frame
+	var tile: ShopOfferTile = view._shop_shelf._tiles[offer_id]
+	assert(not tile.quote.available and tile.tooltip_text.contains("Недостаточно золота"))
+	view._inspect_offer("stock", offer_id)
+	assert(view._item_tooltip.visible and view._item_properties.text.contains("Недостаточно золота"))
+	view._buy_offer("stock", offer_id)
+	assert(session.expedition.shop_snapshot() == shop and session.gold == 0)
+	session.gold = 1000
+	await process_frame
+	await process_frame
+	assert(view._shop_shelf._tiles[offer_id].quote.available)
+	var before: int = session.gold
+	var old_quantity: int = int(session.carried_items.get(potion.item_id, 0))
+	var point: Vector2 = view._shop_shelf._tiles[offer_id].get_global_rect().get_center()
+	await _mouse_click(point)
+	assert(view._item_tooltip.visible)
+	await _mouse_click(point, true)
+	assert(session.gold == before - potion.price)
+	assert(int(session.carried_items.get(potion.item_id, 0)) == old_quantity + 1)
+	var index := session.inventory_slot_ids().find(potion.item_id)
+	assert(index >= 0)
+	Input.emulate_mouse_from_touch = true
+	var bag_point := view._bag_slots[index].get_global_rect().get_center()
+	await _touch_tap(bag_point)
+	await _touch_tap(bag_point)
+	assert(int(session.carried_items.get(potion.item_id, 0)) == old_quantity)
+	assert(session.expedition.shop_snapshot().buyback.size() == 1)
+	view._shop_shelf._select_section("buyback")
+	await _settle()
+	var sold: Dictionary = session.expedition.shop_snapshot().buyback[0]
+	assert(view._shop_shelf._tiles.has(sold.id))
+	var sold_point: Vector2 = view._shop_shelf._tiles[sold.id].get_global_rect().get_center()
+	await _touch_tap(sold_point)
+	await _touch_tap(sold_point)
+	assert(session.expedition.shop_snapshot().buyback.is_empty())
+	assert(int(session.carried_items.get(potion.item_id, 0)) == old_quantity + 1)
+	view._shop_shelf._select_section("stock")
+	await _settle()
+	var equipment: Dictionary
+	for entry: Dictionary in session.expedition.shop_snapshot().stock:
+		if not entry.instances.is_empty():
+			equipment = entry
+			break
+	assert(not equipment.is_empty())
+	var instance_id: String = equipment.instances[0].instance_id
+	var free := session.inventory_slot_ids().find("")
+	assert(view._can_transfer("stock", equipment.id, "bag", free))
+	var equipment_point: Vector2 = view._shop_shelf._tiles[equipment.id].get_global_rect().get_center()
+	var free_point := view._bag_slots[free].get_global_rect().get_center()
+	await _mouse_drag(equipment_point, free_point)
+	assert(session.inventory_instance_id(free) == instance_id)
+	var instance_data := session.item_instance(instance_id).to_dict()
+	await _touch_drag(free_point, equipment_point)
+	assert(session.item_instance(instance_id) == null)
+	assert(session.expedition.shop_snapshot().buyback[0].instances[0] == instance_data)
+	for dimensions in [Vector2i(1280, 800), Vector2i(640, 360), Vector2i(360, 640), Vector2i(600, 900), Vector2i(1920, 1080)]:
+		root.size = dimensions
+		await _settle()
+		assert(root.get_visible_rect().grow(1).encloses(view._card.get_global_rect()))
+		assert(root.get_visible_rect().grow(1).encloses(view._shop_footer.get_global_rect()))
+		assert(view._bag_cell_size >= 28)
+		assert(view._shop_shelf.get_global_rect().end.x <= view._shop_scroll.get_global_rect().end.x + 1)
+		assert(view._shop_shelf._scroll.size.y >= 120)
+		var equipped_rects: Array[Rect2] = []
+		for slot: EquipmentSlotControl in view._mannequin.slots.values():
+			var rect := slot.get_global_rect()
+			for previous in equipped_rects:
+				assert(not rect.intersects(previous))
+			equipped_rects.append(rect)
+	var recovered := GameSession.from_progress_snapshot(session.progress_snapshot(), {})
+	assert(recovered != null and recovered.expedition.shop_snapshot() == session.expedition.shop_snapshot())
+	view.dismiss()
+	assert(not view.visible and not view._shop_shelf.visible and session.inventory_member == null)
+	view.open_for(session)
+	assert(not view._shop_mode and not view._shop_shelf.visible)
+	view.dismiss()
+	view.queue_free()
+	await process_frame
+	print("Adventure shop screen: OK")
+	quit()

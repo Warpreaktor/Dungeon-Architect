@@ -206,7 +206,7 @@ func _run() -> void:
 		assert(menu._hero_selection.visible and session.expedition.difficulty_id == difficulty)
 		var picker := menu._hero_selection
 		picker._focus_hero(session.adventure_profile.available_hero_ids()[0])
-		picker._hire_focused()
+		picker._catalog.hero_add_requested.emit(picker._focused_id)
 		assert(session.party.size() == 1 and session.gold == session.adventure_profile.starting_gold - session.adventure_profile.hire_price(session.hero.definition.hero_id))
 		session = _reload(store, session)
 		app.queue_free()

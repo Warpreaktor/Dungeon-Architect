@@ -246,6 +246,10 @@ func adventure_hire(expected_revision: int, hero_id: String) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.hire(self, expected_revision, hero_id))
 
 
+func adventure_cancel_hire(expected_revision: int, hero_id: String) -> bool:
+	return _checkpoint_transition(ExpeditionFlow.cancel_hire(self, expected_revision, hero_id))
+
+
 func adventure_finish_hiring(expected_revision: int) -> bool:
 	return _checkpoint_transition(ExpeditionFlow.finish_hiring(self, expected_revision))
 
@@ -4177,6 +4181,12 @@ func _valid_adventure_context() -> bool:
 		return false
 	if adventure_profile == null or not expedition._difficulty_matches_history() or (not expedition.needs_difficulty() and adventure_profile.difficulty_settings.profile(expedition.difficulty_id) == null):
 		return false
+	var pending_ids := expedition._pending_hires.keys()
+	for member in party:
+		if member.health > 0:
+			pending_ids.erase(member.instance_id)
+	if not pending_ids.is_empty() or (expedition.stage != ExpeditionState.HIRE and not expedition._pending_hires.is_empty()):
+		return false
 	if not ExpeditionFlow._shop_disjoint(self, expedition.shop_snapshot()):
 		return false
 	if not expedition._generation.is_empty():
@@ -4599,6 +4609,18 @@ static func _restore_adventure_preparation(snapshot: Dictionary, state: Expediti
 		session._monster_rng.seed = int(snapshot.monster_random.seed)
 		session._monster_rng.state = int(snapshot.monster_random.state)
 		session._monster_rng_initialized = true
+	if not snapshot.expedition.has("pending_hires") and state.stage == ExpeditionState.HIRE and state.completed_count == 0 and state.offer_request().is_empty() and not state.has_offers() and state.selected_map_id.is_empty():
+		var pending := {}
+		var remaining := session.adventure_profile.starting_gold
+		for member in session.party:
+			var price := session.adventure_profile.hire_price(member.definition.hero_id)
+			if price < 0 or price > remaining:
+				remaining = -1
+				break
+			remaining -= price
+			pending[member.instance_id] = price
+		if remaining == session.gold:
+			state._pending_hires = pending
 	if state.stage == ExpeditionState.OFFERS and not state._ensure_offer_request(session.adventure_profile):
 		return null
 	if not credited and not snapshot.expedition.has("generation") and not state.selected_map_id.is_empty():

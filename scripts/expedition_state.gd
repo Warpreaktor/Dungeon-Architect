@@ -32,6 +32,7 @@ var _offer_request: Dictionary = {}
 var _generation: Dictionary = {}
 var _active_progression: Dictionary = {}
 var _shop: Dictionary = {}
+var _pending_hires: Dictionary = {}
 var random := RandomNumberGenerator.new()
 var _difficulty_id: String = ""
 var difficulty_id: String:
@@ -332,6 +333,8 @@ func _transition(target: String) -> bool:
 	}
 	if not target in allowed[_stage]:
 		return false
+	if _stage == HIRE:
+		_pending_hires.clear()
 	_stage = target
 	_revision += 1
 	return true
@@ -426,6 +429,7 @@ func to_snapshot() -> Dictionary:
 		"started_at": started_at,
 		"stage": stage,
 		"revision": revision,
+		"pending_hires": _pending_hires.duplicate(),
 		"offers": offers(),
 		"offer_request": offer_request(),
 		"generation": _generation.duplicate(true),
@@ -511,6 +515,13 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 	result._expedition_name = name
 	result._started_at = int(start)
 	result._stage = raw.stage
+	var pending: Variant = raw.get("pending_hires", {})
+	if not pending is Dictionary or (result.stage != HIRE and not pending.is_empty()) or pending.size() > HeroPartyRules.MAX_PARTY_SIZE:
+		return null
+	for id in pending:
+		if not PlaythroughIdentity.is_valid(id, "hero_") or not ProgressSnapshotCodec._is_integer(pending[id]) or int(pending[id]) < 0:
+			return null
+		result._pending_hires[id] = int(pending[id])
 	if raw.has("statistics_context"):
 		result._statistics_context = AdventureExpeditionStatistics.restore_context(raw.statistics_context)
 		if result._statistics_context.is_empty():

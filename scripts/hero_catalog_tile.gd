@@ -10,6 +10,9 @@ var hero: HeroDefinition
 var portrait: TextureRect
 var _content: BoxContainer
 var _caption: Label
+var _details: VBoxContainer
+var _price_row: HBoxContainer
+var _price_label: Label
 var _hire_price := -1
 var _badge: Label
 var _lock_overlay: TextureRect
@@ -42,7 +45,21 @@ func _ready() -> void:
 	_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_caption.add_theme_font_size_override("font_size", 13)
 	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(_caption)
+	_details = VBoxContainer.new()
+	_details.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_details.add_theme_constant_override("separation", 0)
+	content.add_child(_details)
+	_details.add_child(_caption)
+	_price_row = HBoxContainer.new()
+	_price_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_price_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_details.add_child(_price_row)
+	StatIconCatalog.add_icon(_price_row, "gold", 18.0)
+	_price_label = Label.new()
+	_price_label.add_theme_font_size_override("font_size", 13)
+	_price_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_price_row.add_child(_price_label)
+	_price_row.hide()
 	_badge = Label.new()
 	_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -84,7 +101,8 @@ func configure(definition: HeroDefinition) -> void:
 
 func set_hire_price(price: int) -> void:
 	_hire_price = price
-	_caption.text = hero.display_name if price < 0 else "%s\n%d" % [hero.display_name, price]
+	_price_label.text = str(price)
+	_price_row.visible = price >= 0
 
 
 func set_tile_size(side: float, available_height: float = INF) -> void:
@@ -94,7 +112,9 @@ func set_tile_size(side: float, available_height: float = INF) -> void:
 		var compact := height < side + 22.0
 		_content.vertical = not compact
 		portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_FILL
-		_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_FILL
+		_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_FILL
+		_details.size_flags_vertical = Control.SIZE_SHRINK_CENTER if compact else Control.SIZE_FILL
+		_price_row.alignment = BoxContainer.ALIGNMENT_BEGIN if compact else BoxContainer.ALIGNMENT_CENTER
 		_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if compact else VERTICAL_ALIGNMENT_TOP
 		_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if compact else HORIZONTAL_ALIGNMENT_CENTER
 	custom_minimum_size = Vector2(side, height)
@@ -151,7 +171,8 @@ func _adapt_flight() -> void:
 	_content.vertical = not horizontal
 	portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL if not horizontal else Control.SIZE_FILL
 	portrait.custom_minimum_size.x = 0.0 if not horizontal else clampf(size.y - 8.0, 0.0, 48.0)
-	_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_details.size_flags_vertical = Control.SIZE_SHRINK_CENTER if horizontal else Control.SIZE_FILL
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if horizontal else HORIZONTAL_ALIGNMENT_CENTER
 
 

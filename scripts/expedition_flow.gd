@@ -30,8 +30,42 @@ static func can_hire(session: GameSession, expected_revision: int, hero_id: Stri
 static func hire(session: GameSession, expected_revision: int, hero_id: String) -> bool:
 	if not can_hire(session, expected_revision, hero_id) or not session._append_party_member(hero_id):
 		return false
-	session.gold -= session.adventure_profile.hire_price(hero_id)
+	var price := session.adventure_profile.hire_price(hero_id)
+	session.gold -= price
+	session.expedition._pending_hires[session.party.back().instance_id] = price
 	return true
+
+
+static func can_cancel_hire(session: GameSession, expected_revision: int, hero_id: String) -> bool:
+	if not _command(session, expected_revision, ExpeditionState.HIRE) or session.map_data != null:
+		return false
+	for member in session.party:
+		if member.definition.hero_id != hero_id or not session.expedition._pending_hires.has(member.instance_id):
+			continue
+		if member.health <= 0 or int(session.expedition._pending_hires[member.instance_id]) > 9223372036854775807 - session.gold:
+			return false
+		for slot in EquipmentSlotRules.SLOT_IDS:
+			if not session._member_equipment_id(member, slot).is_empty():
+				return false
+		return member.equipped_instance_ids.is_empty()
+	return false
+
+
+static func cancel_hire(session: GameSession, expected_revision: int, hero_id: String) -> bool:
+	if not can_cancel_hire(session, expected_revision, hero_id):
+		return false
+	for member in session.party:
+		if member.definition.hero_id != hero_id:
+			continue
+		session.gold += int(session.expedition._pending_hires[member.instance_id])
+		session.expedition._pending_hires.erase(member.instance_id)
+		session.party.erase(member)
+		if session.hero == member:
+			session.hero = session.party.front() if not session.party.is_empty() else null
+		if session.inventory_member == member:
+			session.inventory_member = session.hero
+		return true
+	return false
 
 
 static func finish_hiring(session: GameSession, expected_revision: int) -> bool:

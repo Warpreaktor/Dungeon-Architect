@@ -168,7 +168,7 @@ func _run() -> void:
 	menu._adventure_continue.pressed.emit()
 	assert(session.expedition.difficulty_id == DIFFICULTY)
 	menu._hero_selection._focus_hero(HeroCatalog.DEFAULT_HERO_ID)
-	menu._hero_selection._hire_button.pressed.emit()
+	menu._hero_selection._catalog.hero_add_requested.emit(HeroCatalog.DEFAULT_HERO_ID)
 	assert(session.party.size() == 1)
 	var expedition_id := session.expedition.expedition_id
 	var slot := session.save_slot_id()

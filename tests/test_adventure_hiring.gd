@@ -10,6 +10,7 @@ func _run() -> void:
 	_test_resource_prices_and_limits()
 	_test_mode_and_stage_guards()
 	_test_async_checkpoint()
+	_test_reversible_hires()
 	print("Adventure hiring: shared wallet, atomic guards, equipment and autosave OK")
 	quit()
 
@@ -120,3 +121,54 @@ func _test_async_checkpoint() -> void:
 	var restored := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
 	assert(restored != null and restored.gold == 50 and restored.party.size() == 1)
 	assert(restored.hero.instance_id == session.hero.instance_id)
+
+
+func _test_reversible_hires() -> void:
+	var ids := HeroCatalog.list_ids()
+	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
+	profile.starting_gold = 210
+	profile.hero_hire_prices = {ids[0]: 42, ids[1]: 73}
+	var session := GameSession.create_adventure(profile, 42, "quiet_descent")
+	var revision := session.expedition.revision
+	assert(session.adventure_hire(revision, ids[0]))
+	assert(session.adventure_hire(revision, ids[1]))
+	var first := session.hero
+	var second := session.party[1]
+	session.inventory_member = first
+	assert(not session.adventure_cancel_hire(revision + 1, ids[0]))
+	profile.hero_hire_prices[ids[0]] = 99
+	assert(session.adventure_cancel_hire(revision, ids[0]))
+	assert(session.gold == 137 and session.hero == second and session.inventory_member == second)
+	assert(not session.adventure_cancel_hire(revision, ids[0]))
+	assert(session.adventure_cancel_hire(revision, ids[1]))
+	assert(session.gold == 210 and session.party.is_empty() and session.hero == null and session.inventory_member == null)
+	assert(not session.adventure_finish_hiring(revision))
+	assert(session.adventure_hire(revision, ids[0]))
+	assert(session.hero.instance_id != first.instance_id)
+	assert(session.adventure_finish_hiring(revision))
+	assert(session.expedition._pending_hires.is_empty())
+	assert(session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
+	assert(not session.adventure_cancel_hire(session.expedition.revision, ids[0]))
+	assert(session.adventure_hire(session.expedition.revision, ids[1]))
+	assert(session.adventure_cancel_hire(session.expedition.revision, ids[1]))
+	assert(session.gold == 111 and session.party.size() == 1)
+
+	var store := ProgressSaveStore.new("user://hire_refund_%d" % Time.get_ticks_usec())
+	var saved := GameSession.create_adventure(null, 22, "quiet_descent")
+	assert(store.save_game(saved, {}, 1))
+	saved.enable_autosave(store, {})
+	assert(saved.adventure_hire(saved.expedition.revision, ids[0]))
+	var restored := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
+	assert(restored != null and restored.adventure_cancel_hire(restored.expedition.revision, ids[0]))
+	assert(restored.gold == restored.adventure_profile.starting_gold and restored.party.is_empty())
+	var legacy := saved.progress_snapshot()
+	legacy.expedition.erase("pending_hires")
+	restored = GameSession.from_progress_snapshot(legacy, {})
+	assert(restored != null and restored.adventure_cancel_hire(restored.expedition.revision, ids[0]))
+	var corrupted := saved.progress_snapshot()
+	corrupted.expedition.pending_hires[PlaythroughIdentity.create("hero_")] = 100
+	assert(GameSession.from_progress_snapshot(corrupted, {}) == null)
+	assert(saved.adventure_cancel_hire(saved.expedition.revision, ids[0]))
+	assert(saved.flush_autosave())
+	restored = store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
+	assert(restored != null and restored.gold == restored.adventure_profile.starting_gold and restored.party.is_empty())

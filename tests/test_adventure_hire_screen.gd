@@ -29,10 +29,57 @@ func _click(button: Button, touch: bool = false) -> void:
 		await process_frame
 
 
+func _wait_flight(picker: HeroSelection) -> void:
+	var deadline := Time.get_ticks_msec() + 3000
+	while picker._drag_layer.card != null and Time.get_ticks_msec() < deadline:
+		await process_frame
+	await _settle()
+	assert(picker._drag_layer.card == null)
+
+
+func _drag(picker: HeroSelection, from: Vector2, to: Vector2, touch: bool) -> void:
+	if touch:
+		var start := InputEventScreenTouch.new()
+		start.index = 0
+		start.position = from
+		start.pressed = true
+		Input.parse_input_event(start)
+		await process_frame
+		await create_timer(float(HeroSelection.TOUCH_HOLD_MS + 20) / 1000.0).timeout
+		var motion := InputEventScreenDrag.new()
+		motion.index = 0
+		motion.position = to
+		motion.relative = to - from
+		Input.parse_input_event(motion)
+		await process_frame
+		var finish := InputEventScreenTouch.new()
+		finish.index = 0
+		finish.position = to
+		Input.parse_input_event(finish)
+	else:
+		var start := InputEventMouseButton.new()
+		start.button_index = MOUSE_BUTTON_LEFT
+		start.position = from
+		start.pressed = true
+		Input.parse_input_event(start)
+		await process_frame
+		var motion := InputEventMouseMotion.new()
+		motion.position = to
+		motion.relative = to - from
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(motion)
+		await process_frame
+		var finish := InputEventMouseButton.new()
+		finish.button_index = MOUSE_BUTTON_LEFT
+		finish.position = to
+		Input.parse_input_event(finish)
+	await process_frame
+
+
 func _assert_layout(menu: MainMenu, picker: HeroSelection) -> void:
 	var area := Rect2(Vector2.ZERO, menu.size).grow(1.0)
 	assert(area.encloses(picker.get_global_rect()), str(picker.get_global_rect()))
-	for node in [picker._hire_budget, picker._start_button, picker._hire_exit_button, picker._hire_button, picker._preview.catalog_button, picker._party_bar]:
+	for node in [picker._hire_budget, picker._start_button, picker._hire_exit_button, picker._preview.catalog_button, picker._party_bar]:
 		if node.is_visible_in_tree():
 			assert(area.encloses(node.get_global_rect()), "%s %s outside %s" % [node.name, node.get_global_rect(), area])
 			if node is Button and node != picker._preview.catalog_button:
@@ -88,11 +135,14 @@ func _run() -> void:
 		assert((picker._catalog.tiles[id] as HeroCatalogTile)._hire_price == session.adventure_profile.hire_price(id))
 	picker._confirm_party()
 	assert(session.expedition.stage == ExpeditionState.HIRE)
-	for dimensions in [Vector2i(640, 360), Vector2i(800, 480), Vector2i(1280, 800), Vector2i(600, 900), Vector2i(1920, 1080)]:
+	for dimensions in [Vector2i(640, 360), Vector2i(800, 480), Vector2i(1280, 800), Vector2i(600, 900), Vector2i(360, 640), Vector2i(1920, 1080)]:
 		root.size = dimensions
 		picker._show_catalog()
 		await _settle()
 		_assert_layout(menu, picker)
+		var priced_tile := picker._catalog.tiles[ids[0]] as HeroCatalogTile
+		assert(priced_tile.get_global_rect().grow(1.0).encloses(priced_tile._price_row.get_global_rect()))
+		assert(priced_tile._price_row.get_child(0).texture == StatIconCatalog.icon("gold"))
 		if picker._separate_page:
 			var tile := picker._catalog.tiles[ids[0]] as HeroCatalogTile
 			assert(picker._catalog.scroll.get_global_rect().grow(2.0).encloses(tile.get_global_rect()), str(tile.get_global_rect()))
@@ -102,40 +152,59 @@ func _run() -> void:
 		if picker._separate_page:
 			assert(picker._preview.scroll.size.y >= 120.0)
 			assert(not picker._party_row.visible)
+	root.size = Vector2i(360, 640)
+	picker._show_catalog()
+	await _settle()
+	var touch_tile := picker._catalog.tiles[ids[0]] as HeroCatalogTile
+	await _click(touch_tile, true)
+	await _click(touch_tile, true)
+	await _wait_flight(picker)
+	assert(session.party.size() == 1 and picker._catalog.visible)
+	await _click(picker._party_bar._buttons[0], true)
+	await _click(picker._party_bar._buttons[0], true)
+	await _wait_flight(picker)
+	assert(session.party.is_empty() and session.gold == session.adventure_profile.starting_gold and picker._catalog.visible)
 	root.size = Vector2i(1280, 800)
 	picker._show_catalog()
 	await _settle()
 	var candidate := picker._catalog.tiles[ids[0]] as HeroCatalogTile
 	await _click(candidate)
 	assert(picker._focused_id == ids[0] and session.party.is_empty())
-	picker._catalog.hero_add_requested.emit(ids[0])
-	picker._add_hero(ids[0])
-	assert(session.party.is_empty() and session.gold == session.adventure_profile.starting_gold)
 	var price := session.adventure_profile.hire_price(ids[0])
-	assert(picker._hire_button.text == "Нанять за %d" % price and not picker._hire_button.disabled)
-	await _click(picker._hire_button)
-	await _settle()
+	assert(picker.get_node_or_null("%HireButton") == null)
+	assert(candidate._price_row.visible and candidate._price_label.text == str(price))
+	await _click(candidate)
+	await _wait_flight(picker)
 	assert(session.party.size() == 1 and session.gold == session.adventure_profile.starting_gold - price)
 	assert(picker.selected_party() == [ids[0]] and not picker._start_button.disabled)
-	assert(not picker._hire_button.visible and session.hero.equipped_instance_ids.is_empty())
+	assert(session.hero.equipped_instance_ids.is_empty())
+	var cancelled_id := session.hero.instance_id
+	await _drag(picker, picker._party_bar.target_rect(0).get_center(), picker._catalog.scroll.get_global_rect().get_center(), false)
+	await _wait_flight(picker)
+	assert(session.party.is_empty() and session.hero == null and session.gold == session.adventure_profile.starting_gold)
+	assert(picker._start_button.disabled)
+	await _drag(picker, picker._catalog.tiles[ids[0]].get_global_rect().get_center(), picker._party_bar.target_rect(0).get_center(), false)
+	await _wait_flight(picker)
+	assert(session.party.size() == 1 and session.hero.instance_id != cancelled_id)
 	var instance_id := session.hero.instance_id
-	picker._hire_focused()
-	picker._remove_hero(ids[0])
-	picker._move_to_catalog(ids[0])
-	picker._move_to_party(ids[0], 0)
-	assert(picker.selected_party() == [ids[0]] and session.hero.instance_id == instance_id)
 	Input.emulate_mouse_from_touch = true
 	await _click(picker._catalog.tiles[ids[1]], true)
-	assert(picker._focused_id == ids[1] and picker._hire_button.disabled and session.party.size() == 1)
-	await _click(picker._hire_button, true)
-	assert(session.party.size() == 1)
+	await _click(picker._catalog.tiles[ids[1]], true)
+	assert(session.party.size() == 1 and session.gold == session.adventure_profile.starting_gold - price)
 	session.gold += session.adventure_profile.hire_price(ids[1])
 	picker._refresh_selection()
-	assert(not picker._hire_button.disabled)
-	await _click(picker._hire_button, true)
-	await _settle()
+	await _drag(picker, picker._catalog.tiles[ids[1]].get_global_rect().get_center(), picker._party_bar.target_rect(1).get_center(), true)
+	await _wait_flight(picker)
 	assert(session.party.size() == 2 and picker.selected_party() == [ids[0], ids[1]])
 	assert(session.gold == session.adventure_profile.starting_gold - price)
+	var member_button := picker._party_bar._buttons[1]
+	await _click(member_button, true)
+	await _click(member_button, true)
+	await _wait_flight(picker)
+	assert(session.party.size() == 1 and session.gold == session.adventure_profile.starting_gold - price + session.adventure_profile.hire_price(ids[1]))
+	picker._catalog.hero_add_requested.emit(ids[1])
+	await _wait_flight(picker)
+	assert(session.party.size() == 2 and session.gold == session.adventure_profile.starting_gold - price)
 	assert(session.flush_autosave())
 	var saved := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
 	assert(saved != null and saved.gold == session.gold and saved.hero.instance_id == instance_id)
@@ -145,6 +214,8 @@ func _run() -> void:
 	menu._adventure_hire_back.pressed.emit()
 	assert(picker.visible and session.expedition.stage == ExpeditionState.HIRE and picker.selected_party() == [ids[0], ids[1]])
 	assert(session.expedition.offer_request() == request and session.gold == saved.gold)
+	picker._remove_hero(ids[0])
+	assert(not picker._can_remove_hero(ids[0]) and session.hero.instance_id == instance_id and session.gold == saved.gold)
 	await _settle()
 	await _click(picker._hire_exit_button)
 	assert(menu._home.visible and menu._adventure_stage_session == null and not picker.visible)
@@ -177,13 +248,13 @@ func _run() -> void:
 	picker.configure_adventure(custom)
 	picker.show()
 	picker._focus_hero(ids[0])
-	assert(picker._hire_button.text == "Нанять за 42")
+	assert((picker._catalog.tiles[ids[0]] as HeroCatalogTile)._price_label.text == "42")
 	assert(picker._hire_budget.text.contains("210") and picker._party_bar.count.text == "Отряд: 0 / 2")
 	assert(not picker._catalog.tiles.has(ids[2]))
 	assert((picker._catalog.tiles[ids[1]] as HeroCatalogTile)._hire_price == 73)
 	picker.configure_party_rules(HeroPartyRules.new())
 	picker.show()
-	assert(not picker._hire_budget.visible and not picker._hire_button.visible and not picker._hire_exit_button.visible)
+	assert(not picker._hire_budget.visible and not picker._hire_exit_button.visible)
 	picker._catalog.hero_add_requested.emit(ids[0])
 	assert(picker.selected_party() == [ids[0]])
 	var audio := GameAudioManager.instance(self)

@@ -213,14 +213,6 @@ layout_mode = 2
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 4
 
-[node name="HireButton" type="Button" parent="Body/Preview/Content"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-disabled = true
-text = "Нанять"
-
 [node name="CatalogBack" type="Button" parent="Body/Preview/Content"]
 visible = false
 custom_minimum_size = Vector2(0, 40)

@@ -70,7 +70,7 @@ func _run() -> void:
 	var picker := menu._hero_selection
 	var ids := HeroCatalog.list_ids()
 	picker._focus_hero(ids[0])
-	picker._hire_focused()
+	picker._catalog.hero_add_requested.emit(picker._focused_id)
 	assert(session.party.size() == 1)
 	var original := session.hero
 	var original_id := original.instance_id
@@ -127,10 +127,13 @@ func _run() -> void:
 	assert(store.load_game({}, category, 1).expedition.stage == ExpeditionState.HIRE)
 	picker = menu._hero_selection
 	picker._focus_hero(ids[0])
-	assert(not picker._hire_button.visible)
+	assert(not picker._can_add_hero(picker._focused_id))
+	assert(not picker._can_remove_hero(ids[0]))
+	picker._remove_hero(ids[0])
+	assert(session.hero.instance_id == original_id and session.gold == gold)
 	picker._focus_hero(ids[1])
-	assert(not picker._hire_button.disabled)
-	picker._hire_focused()
+	assert(picker._can_add_hero(picker._focused_id))
+	picker._catalog.hero_add_requested.emit(picker._focused_id)
 	var fallen := session.party[1]
 	var fallen_id := fallen.instance_id
 	assert(session.gold == gold - session.adventure_profile.hire_price(ids[1]))
@@ -186,8 +189,8 @@ func _run() -> void:
 	picker = menu._hero_selection
 	assert(picker.selected_party() == [ids[0]])
 	picker._focus_hero(ids[1])
-	assert(picker._hire_button.visible and not picker._hire_button.disabled)
-	picker._hire_focused()
+	assert(picker._can_add_hero(picker._focused_id))
+	picker._catalog.hero_add_requested.emit(picker._focused_id)
 	var replacement := restored.party[1]
 	assert(replacement.instance_id != fallen_id and replacement.instance_id != original_id)
 	var fresh := HeroState.new(replacement.definition, false)
@@ -198,8 +201,8 @@ func _run() -> void:
 	assert(_canonical(restored.hero.to_snapshot()) == survivor_snapshot)
 	assert(_canonical(restored.inventory_slot_ids()) == inventory and _canonical(restored.carried_items) == carried)
 	picker._focus_hero(ids[2])
-	assert(not picker._hire_button.disabled)
-	picker._hire_focused()
+	assert(picker._can_add_hero(picker._focused_id))
+	picker._catalog.hero_add_requested.emit(picker._focused_id)
 	assert(restored.party.size() == 3 and picker.selected_party() == [ids[0], ids[1], ids[2]])
 	assert(restored.gold == gold - restored.adventure_profile.hire_price(ids[1]) - restored.adventure_profile.hire_price(ids[2]))
 	assert(_canonical(restored.hero.to_snapshot()) == survivor_snapshot)

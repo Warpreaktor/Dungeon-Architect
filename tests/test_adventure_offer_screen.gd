@@ -124,10 +124,16 @@ func _run() -> void:
 	assert(menu._adventure_stage_session.expedition.offer_passports() == passports)
 	menu._adventure_hire_back.pressed.emit()
 	assert(menu._hero_selection.visible and not picker.is_visible_in_tree())
+	var hiring_session := menu._adventure_stage_session
+	assert(hiring_session.expedition.stage == ExpeditionState.HIRE)
 	var audio := GameAudioManager.instance(self)
 	if audio != null:
 		audio.stop_music(0.0)
 	menu.queue_free()
 	await process_frame
+	assert(not hiring_session._autosave.has_pending_write())
+	var saved := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
+	assert(saved != null and saved.expedition.stage == ExpeditionState.HIRE)
+	assert(saved.expedition.expedition_id == hiring_session.expedition.expedition_id)
 	print("Adventure offer screen: passport fields, responsive cards, keyboard/mouse/touch, saved selection, read-only difficulty and navigation OK")
 	quit()

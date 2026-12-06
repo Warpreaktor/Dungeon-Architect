@@ -1268,6 +1268,10 @@ func _exit_tree() -> void:
 		_offer_thread = null
 	_offer_cancellation = null
 	_offer_job = {}
+	if _adventure_stage_session != null and not _adventure_stage_session.can_open_game_screen():
+		var autosave := _adventure_stage_session._autosave
+		if autosave != null and autosave.has_pending_write():
+			_adventure_stage_session.flush_autosave()
 
 
 func _notification(what: int) -> void:

@@ -12,6 +12,8 @@ var _expedition_details: AdventureRaidResults
 
 @onready var _veil: ColorRect = %Veil
 @onready var _card: PanelContainer = %Card
+@onready var _margins: MarginContainer = %Card/Margins
+@onready var _content: VBoxContainer = %Card/Margins/Content
 @onready var _steps_label: Label = %StepsLabel
 @onready var _eyebrow: Label = %Eyebrow
 @onready var _title: Label = %Title
@@ -47,7 +49,7 @@ func show_adventure_exit_confirmation() -> void:
 	_title.text = "ВЫХОД НАЙДЕН"
 	_description.text = "Покинуть лабиринт и продолжить приключение?"
 	_steps_label.hide()
-	_emblem.custom_minimum_size = Vector2(64, 64)
+	_resize_card()
 	_retry_button.text = "Покинуть"
 	_editor_button.text = "Остаться"
 	_editor_button.grab_focus()
@@ -59,6 +61,7 @@ func show_adventure_credited(step_count: int) -> void:
 	_description.text = "Путь через лабиринт остался позади."
 	_steps_label.show()
 	show_result(step_count)
+	_resize_card()
 	_retry_button.text = "Продолжить"
 	_editor_button.text = "Сохранить и выйти"
 
@@ -138,7 +141,14 @@ func _apply_defeat_style(fallen: Array[HeroState]) -> void:
 
 
 func _resize_card() -> void:
-	_card.custom_minimum_size.x = minf(510.0, maxf(260.0, get_viewport().get_visible_rect().size.x - 40.0))
+	var viewport_size := get_viewport().get_visible_rect().size
+	var compact := viewport_size.y < 440.0
+	_card.custom_minimum_size.x = minf(510.0, maxf(0.0, viewport_size.x - 40.0))
+	var emblem_size := 44.0 if compact else (64.0 if is_exit_confirmation else 94.0)
+	_emblem.custom_minimum_size = Vector2(emblem_size, emblem_size)
+	_margins.add_theme_constant_override("margin_top", 12 if compact else 22)
+	_margins.add_theme_constant_override("margin_bottom", 12 if compact else 22)
+	_content.add_theme_constant_override("separation", 6 if compact else 13)
 
 
 func set_retry_text(value: String) -> void:

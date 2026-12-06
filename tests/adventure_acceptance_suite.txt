@@ -1,0 +1,16 @@
+test_main_menu_transitions.gd
+test_playthrough_mode_menu.gd
+test_playthrough_slot_screen.gd
+test_adventure_final_acceptance.gd
+test_adventure_hire_acceptance.gd
+test_adventure_hire_screen.gd
+test_adventure_offer_screen.gd
+test_adventure_shop_screen.gd
+test_adventure_launch.gd
+test_adventure_exit_confirmation.gd
+test_adventure_raid_results.gd
+test_adventure_record_board.gd
+test_adventure_record_regression.gd
+test_adventure_difficulty_lock.gd
+test_result_view_layout.gd
+test_campaign_editor_adventure_isolation.gd

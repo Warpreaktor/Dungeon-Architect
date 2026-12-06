@@ -8,8 +8,8 @@ func _initialize() -> void:
 	var monster: MonsterDefinition = FixedMonsterFixture.definition("hunter")
 	var original_hp: int = hero.health
 	var definition_hp: int = monster.max_health
-	var fight_a: BattleState = BattleState.begin(monster, hero)
-	var fight_b: BattleState = BattleState.begin(monster, hero)
+	var fight_a: BattleState = BattleState.begin(monster, hero, 42)
+	var fight_b: BattleState = BattleState.begin(monster, hero, 42)
 	assert(fight_a != fight_b)
 	assert(fight_a.get_hero() != fight_b.get_hero())
 	assert(fight_a.get_participant("hero") != null)
@@ -31,7 +31,7 @@ func _initialize() -> void:
 	guarded.register_shield(shield)
 	assert(guarded.equip_item(shield))
 	var before_durability: int = guarded.current_shield_durability("shield")
-	var shield_fight := BattleState.begin(monster, guarded)
+	var shield_fight := BattleState.begin(monster, guarded, 42)
 	assert(shield_fight.get_hero().equipped_shield_id == "shield")
 	shield_fight.perform_basic_attack(1)
 	assert(guarded.current_shield_durability("shield") == before_durability)
@@ -44,7 +44,7 @@ func _initialize() -> void:
 	# Старый интерфейс CombatSession сохраняет работу и сразу передаёт HP герою.
 	var legacy_hero := HeroState.new(HeroCatalog.get_hero("petushan"))
 	var old_hp: int = legacy_hero.health
-	var combat := CombatSession.new(monster, legacy_hero)
+	var combat := CombatSession.new(monster, legacy_hero, null, 42)
 	assert(combat.battle_state.get_hero() != null)
 	assert(combat.enemy_health == monster.max_health)
 	assert(combat.hero_attack(1) == maxi(AbilityExecutor.preview_damage(combat.battle_state.get_hero(), AbilityCatalog.get_ability("basic_strike"), AbilityCatalog.get_ability("basic_strike").effects[0]) - monster.defense, 0))
@@ -54,12 +54,12 @@ func _initialize() -> void:
 
 	var doomed := HeroState.new(HeroCatalog.get_hero("petushan"))
 	doomed.health = 1
-	var defeat := CombatSession.new(monster, doomed)
+	var defeat := CombatSession.new(monster, doomed, null, 42)
 	defeat.hero_attack(1)
 	assert(defeat.is_defeat and doomed.health == 0)
 	assert(defeat.hero_attack(1) == 0)
 
-	var finisher := CombatSession.new(monster, HeroState.new(HeroCatalog.get_hero("petushan")))
+	var finisher := CombatSession.new(monster, HeroState.new(HeroCatalog.get_hero("petushan")), null, 42)
 	for index in range(30):
 		if finisher.is_victory or finisher.is_defeat:
 			break

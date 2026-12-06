@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--population-only", action="store_true", help="Run only geometry and monster layers in adventure generation matrix tests")
     parser.add_argument("--verbose", action="store_true", help="Show successful test output")
     parser.add_argument("--list", action="store_true", help="List selected tests without running them")
-    parser.add_argument("--suite", choices=("all", "group", "durability", "generation", "saves", "economy", "background_generation", "campaign_editor"), default="all",
+    parser.add_argument("--suite", choices=("all", "group", "durability", "generation", "saves", "economy", "background_generation", "campaign_editor", "adventure_acceptance"), default="all",
                         help="Select all tests or a regression suite")
     parser.add_argument("--check-order", action="store_true", help="Run again in reverse order")
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1],
@@ -117,8 +117,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\nRun {pass_index}/{len(runs)} ({'forward' if pass_index == 1 else 'reverse'})", flush=True)
         def execute(path: Path) -> tuple[str, str, float, str]:
             default_timeout = (1800.0 if path.name.startswith("test_adventure_generation_matrix_") else
-                               600.0 if path.name.startswith(("test_adventure_background_", "test_dungeon_trap_acceptance_")) or path.name == "test_dungeon_population_acceptance.gd" else
-                               180.0 if path.name in ("test_progress_atomic_recovery.gd", "test_progress_crash_events.gd", "test_adventure_multiple_cycles.gd", "test_dungeon_generation_density.gd") else 60.0)
+                               600.0 if path.name.startswith(("test_adventure_background_", "test_adventure_profile_matrix_", "test_dungeon_trap_acceptance_")) or path.name == "test_dungeon_population_acceptance.gd" else
+                               180.0 if path.name in ("test_progress_atomic_recovery.gd", "test_progress_crash_events.gd", "test_adventure_multiple_cycles.gd", "test_adventure_final_acceptance.gd", "test_adventure_hire_acceptance.gd", "test_dungeon_generation_density.gd") else 60.0)
             timeout = args.timeout if args.timeout is not None else default_timeout
             user_args = ["--population-only"] if args.population_only and path.name.startswith("test_adventure_generation_matrix_") else []
             status, duration, output = run_test(godot, root, path, timeout, user_args)

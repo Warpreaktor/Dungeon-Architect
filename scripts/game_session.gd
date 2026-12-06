@@ -1948,13 +1948,14 @@ static func _empty_population(floor_map: DungeonMap) -> Dictionary:
 	return {"initialized": true, "instances": {}, "health": {}, "defeated_cells": {}, "cells": {}, "reserved_ids": reserved_ids, "next_serial": 0}
 
 
-func _prepare_floor_content(destination: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation, depth: int, visited: bool, seed_override: Variant = null, report: Dictionary = {}, boss_id: String = "") -> Dictionary:
+func _prepare_floor_content(destination: DungeonMap, arrival: Vector2i, cancellation: GenerationCancellation, depth: int, visited: bool, seed_override: Variant = null, report: Dictionary = {}, boss_id: String = "", boss_seed_override: Variant = null) -> Dictionary:
 	var population: Dictionary = _population_instances_by_floor.get(destination.map_id, {})
 	if population.is_empty():
 		population = _prepare_floor_population(destination, arrival, cancellation, seed_override, report) if not visited else _empty_population(destination)
 	if population.is_empty() or GenerationCancellation.requested(cancellation):
 		return {}
-	if not boss_id.is_empty() and not AdventureBossEncounter.add(population, destination, boss_id, _floor_generation_seed(_population_run_seed, destination.map_id, "boss")):
+	var boss_seed := _floor_generation_seed(_population_run_seed, destination.map_id, "boss") if boss_seed_override == null else int(boss_seed_override)
+	if not boss_id.is_empty() and not AdventureBossEncounter.add(population, destination, boss_id, boss_seed):
 		return {}
 	var rewards: Dictionary = _reward_instances_by_floor.get(destination.map_id, {})
 	if rewards.is_empty():

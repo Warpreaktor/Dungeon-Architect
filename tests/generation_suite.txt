@@ -116,3 +116,6 @@ test_adventure_generation_worker.gd
 
 # Adventure generation cancellation
 test_adventure_generation_cancellation.gd
+
+# Adventure final content validation
+test_adventure_generation_validation.gd

@@ -185,13 +185,21 @@ static func compute(request_data: Dictionary, cancellation: GenerationCancellati
 	var input := restore(request_data.job, map_ref, request_data.difficulty_id, int(request_data.raid_number), request_data.expedition_id)
 	if input.is_empty() or input.status != PENDING or input.algorithm_versions != algorithm_versions():
 		return {}
+	var verified := DungeonFloorContentService.generate(map_ref, int(input.seed), _compute_attempt.bind(input, map_ref, cancellation), cancellation)
+	if verified.is_empty():
+		return {}
+	return {"job_id": input.id, "expedition_id": input.expedition_id, "raid_number": input.raid_number,
+		"map_id": input.map_id, "input_signature": input.input_hash, "content": encode_content(verified)}
+
+
+static func _compute_attempt(seed_value: int, attempt: int, input: Dictionary, map_ref: DungeonMap, cancellation: GenerationCancellation) -> Dictionary:
 	var context := GameSession.new(PlaythroughCategory.ADVENTURE)
 	if not context.restore_party_state(input.party):
-		return {}
-	context._population_run_seed = int(input.seed)
+		return {"ok": false, "error": "invalid_party"}
+	context._population_run_seed = seed_value
 	var destination := map_ref.copy_for_population().copy_for_play()
 	if destination == null:
-		return {}
+		return {"ok": false, "error": "invalid_geometry"}
 	if input.has("difficulty_configuration"):
 		destination.metadata.merge(input.difficulty_configuration.duplicate(true), true)
 	var progression: Dictionary = input.get("progression", {})
@@ -204,14 +212,15 @@ static func compute(request_data: Dictionary, cancellation: GenerationCancellati
 		forecast.use_combat_buffs = progression.use_combat_buffs
 		forecast.auto_equip = progression.auto_equip
 		context._generation_forecast_profile = forecast
-	var content := context._prepare_floor_content(destination, destination.find_entity_position("player_spawn"), cancellation, 0, false, null, {}, str(progression.get("boss_id", "")))
+	var boss_seed := GameSession._floor_generation_seed(int(input.seed), map_ref.map_id, "boss")
+	var content := context._prepare_floor_content(destination, destination.find_entity_position("player_spawn"), cancellation, 0, false, null, {}, str(progression.get("boss_id", "")), boss_seed)
 	if content.is_empty() or GenerationCancellation.requested(cancellation):
-		return {}
-	var verified := decode_job_content(input, _encode_layers(content), map_ref, true)
+		return {"ok": false, "error": "layer_generation_failed"}
+	content["attempt"] = attempt
+	var verified := decode_job_content(input, _encode_layers(content), map_ref, true, cancellation)
 	if verified.is_empty() or GenerationCancellation.requested(cancellation):
-		return {}
-	return {"job_id": input.id, "expedition_id": input.expedition_id, "raid_number": input.raid_number,
-		"map_id": input.map_id, "input_signature": input.input_hash, "content": encode_content(verified)}
+		return {"ok": false, "error": "invalid_final_content"}
+	return {"ok": true, "content": verified}
 
 
 static func encode_content(content: Dictionary) -> Dictionary:
@@ -226,7 +235,10 @@ static func _encode_layers(content: Dictionary) -> Dictionary:
 		population.erase(field)
 	var rewards: Dictionary = content.rewards.duplicate(true)
 	rewards.erase("cells")
-	return {"population": population, "rewards": rewards, "traps": content.traps.duplicate(true)}
+	var result := {"population": population, "rewards": rewards, "traps": content.traps.duplicate(true)}
+	if int(content.get("attempt", 0)) > 0:
+		result["attempt"] = int(content.attempt)
+	return result
 
 
 static func matches_result(job: Dictionary, result: Dictionary, expedition_id: String, map_id: String, difficulty_id: String, raid_number: int) -> bool:
@@ -241,7 +253,7 @@ static func matches_result(job: Dictionary, result: Dictionary, expedition_id: S
 		and result.get("input_signature") == job.input_hash and result.get("content") is Dictionary
 
 
-static func decode_job_content(job: Dictionary, raw: Dictionary, map_ref: DungeonMap, allow_layers_only: bool = false) -> Dictionary:
+static func decode_job_content(job: Dictionary, raw: Dictionary, map_ref: DungeonMap, allow_layers_only: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
 	if map_ref == null or _signature(map_ref.to_dict()) != job.get("map_signature"):
 		return {}
 	if not allow_layers_only and not raw.get("map") is Dictionary:
@@ -250,18 +262,22 @@ static func decode_job_content(job: Dictionary, raw: Dictionary, map_ref: Dungeo
 		var layout: Variant = raw.get(key)
 		if not layout is Dictionary or (layout.has("algorithm_version") and (not ProgressSnapshotCodec._is_integer(layout.algorithm_version) or layout.algorithm_version != job.algorithm_versions[key])):
 			return {}
-	return decode_content(raw, map_ref, int(job.seed), job.get("progression", {}))
+	return decode_content(raw, map_ref, int(job.seed), job.get("progression", {}), job.get("difficulty_configuration", {}), cancellation)
 
 
-static func decode_content(raw: Dictionary, map_ref: DungeonMap, seed_value: int, progression: Dictionary = {}) -> Dictionary:
-	if not ExpeditionState._json_value(raw) or map_ref == null:
+static func decode_content(raw: Dictionary, map_ref: DungeonMap, seed_value: int, progression: Dictionary = {}, configuration: Variant = null, cancellation: GenerationCancellation = null) -> Dictionary:
+	if not ExpeditionState._json_value(raw) or map_ref == null or GenerationCancellation.requested(cancellation):
 		return {}
+	var attempt: Variant = raw.get("attempt", 0)
+	if not ProgressSnapshotCodec._is_integer(attempt) or attempt < 0 or attempt > 9007199254740991:
+		return {}
+	var attempt_seed := DungeonFloorContentService.attempt_seed(seed_value, map_ref.map_id, int(attempt))
 	for field in LAYER_IDS:
 		var layout: Variant = raw.get(field)
 		if not layout is Dictionary:
 			return {}
 		if layout.has("seed"):
-			var expected_seed := GameSession._floor_generation_seed(seed_value, map_ref.map_id, "" if field == "population" else field)
+			var expected_seed := GameSession._floor_generation_seed(attempt_seed, map_ref.map_id, "" if field == "population" else field)
 			if not layout.seed is String or layout.seed != str(expected_seed):
 				return {}
 	var destination := map_ref.copy_for_play()
@@ -281,7 +297,13 @@ static func decode_content(raw: Dictionary, map_ref: DungeonMap, seed_value: int
 	var materialized := DungeonTrapSessionLayout.materialize(destination, traps)
 	if materialized == null or (raw.has("map") and (not raw.map is Dictionary or _signature(raw.map) != _signature(materialized.to_dict()))):
 		return {}
-	return {"map": materialized, "population": GameSession._restore_population(destination, population), "rewards": GameSession._restore_generated_rewards(rewards), "traps": traps}
+	var content := {"map": materialized, "population": GameSession._restore_population(destination, population), "rewards": GameSession._restore_generated_rewards(rewards), "traps": traps, "attempt": int(attempt)}
+	var validation := DungeonFloorContentService.validate(map_ref, content, configuration, cancellation)
+	if not validation.ok:
+		if not GenerationCancellation.requested(cancellation):
+			push_warning("Floor content validation %s: %s" % [map_ref.map_id, validation.error])
+		return {}
+	return content
 
 
 static func valid_progression(value: Dictionary) -> bool:

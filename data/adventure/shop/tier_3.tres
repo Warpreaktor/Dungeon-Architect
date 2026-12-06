@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1")
 tier_id = "tier_3"
+loot_stage = 1
 stock_slots = 14
-item_weights = Dictionary[String, int]({"amulet_flint_shard": 1, "armor_quilted_gambeson": 1, "armor_ranger_jacket": 1, "battle_axe": 1, "belt_iron_guard": 1, "boots_chainmail": 1, "flail": 1, "gloves_chainmail_mittens": 1, "helmet_infantry_sallet": 1, "helmet_iron_halfhelm": 1, "helmet_miner": 1, "helmet_shadow_hunter": 1, "ring_blacksmith": 1, "ring_militia_signet": 1})
-category_weights = Dictionary[int, int]({1: 24, 2: 14, 3: 28, 4: 14, 5: 20})
+item_weights = Dictionary[String, int]({"amulet_bone_fang": 1, "amulet_clay_bead": 1, "amulet_knotted_cord": 1, "armor_quilted_gambeson": 1, "armor_ranger_jacket": 1, "battle_axe": 1, "belt_iron_guard": 1, "belt_miner": 1, "belt_pouches": 1, "belt_ranger": 1, "boots_chainmail": 1, "boots_miner": 1, "boots_ranger": 1, "flail": 1, "gloves_chainmail_mittens": 1, "gloves_miner_mittens": 1, "gloves_ranger": 1, "helmet_felt_miner_cap": 1, "helmet_infantry_sallet": 1, "helmet_iron_halfhelm": 1, "potion_vision_small": 3, "ring_bone_carved": 1, "ring_braided_wire": 1, "ring_copper_wire": 1})
+category_weights = Dictionary[int, int]({1: 24, 2: 14, 3: 28, 4: 6, 5: 20})
 quantity_ranges = Dictionary[int, Vector2i]({1: Vector2i(1, 1), 2: Vector2i(1, 1), 3: Vector2i(1, 1), 4: Vector2i(1, 1), 5: Vector2i(2, 5)})
-quality_weights = Dictionary[String, int]({"standard": 70, "sturdy": 25, "masterwork": 5})
+quality_weights = Dictionary[String, int]({"standard": 75, "sturdy": 25})
 rarity_weights = Dictionary[int, int]({0: 85, 1: 15})

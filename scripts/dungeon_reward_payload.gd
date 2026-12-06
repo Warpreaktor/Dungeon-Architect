@@ -100,7 +100,12 @@ func roll_random(rng: RandomNumberGenerator, victories: int, depth: int, context
 	if random_profile != null:
 		return random_profile.roll(rng, victories, depth, level, context, weight_filter)
 	var stage := rules.stage_for(ItemCatalog.LOOT_TABLE, victories, depth, float(context.get("effective_depth", -1.0)))
-	var reward := ItemCatalog.roll_loot(rng, ItemCatalog.LOOT_TABLE, stage, weight_filter)
+	var supply: Dictionary = context.get("reward_supply", {})
+	if not supply.is_empty():
+		stage = int(supply.loot_stage)
+		weight_filter = DungeonRewardProgression.supply_filter.bind(supply, weight_filter)
+	var item_stage := stage if supply.is_empty() else ItemCatalog.LOOT_TABLE.maximum_stage()
+	var reward := ItemCatalog.roll_loot(rng, ItemCatalog.LOOT_TABLE, item_stage, weight_filter)
 	if not reward.is_empty():
 		if bool(reward.get("roll_magic", false)):
 			reward["loot_stage"] = stage

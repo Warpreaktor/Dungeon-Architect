@@ -4,6 +4,8 @@ extends Resource
 @export var tier_id: String
 @export_range(1, 1000, 1) var stock_slots: int = 1
 @export var item_weights: Dictionary[String, int] = {}
+@export var loot_only_ids: Array[String] = []
+@export_range(0, 99, 1) var loot_stage: int = 0
 @export var category_weights: Dictionary[int, int] = {}
 @export var quantity_ranges: Dictionary[int, Vector2i] = {}
 @export var quality_weights: Dictionary[String, int] = {}
@@ -27,6 +29,11 @@ func is_valid() -> bool:
 		var item := ItemCatalog.get_item(id)
 		if not ItemCatalog.is_listed(id) or not ItemPriceService.is_tradeable(item) or not _valid_weight(item_weights[id]):
 			return false
+	for id in loot_only_ids:
+		if not DungeonTreasureCatalog.is_eligible_item(ItemCatalog.get_item(id)) or item_weights.has(id):
+			return false
+	if loot_stage < 0 or loot_stage > 99:
+		return false
 	if not quality_weights.has(ItemMagicCatalog.RULES.default_quality_id) or not rarity_weights.has(ItemInstance.Rarity.COMMON):
 		return false
 	for id in quality_weights:

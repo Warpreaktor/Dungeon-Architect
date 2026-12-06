@@ -18,6 +18,7 @@ var _instance_number := 0
 var _seed: int
 var _victories: int
 var _floor_depth: int
+var _reward_supply: Dictionary = {}
 var _branch_cells: Dictionary = {}
 var _branch_fraction := -1.0
 var _distribution: DungeonDistributionProfile = DungeonRewardProgression.PROFILE
@@ -46,6 +47,7 @@ static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: Dunge
 	planner._rng.seed = seed_value
 	planner._victories = int(context.get("victories", 0))
 	planner._floor_depth = int(context.get("floor_depth", 0))
+	planner._reward_supply = context.get("reward_supply", {})
 	if context.has("branch_budget_fraction"):
 		if not _nonnegative(context.branch_budget_fraction) or context.branch_budget_fraction > 1.0 or not context.get("branch_cells") is Dictionary:
 			return _failure("invalid_branch_budget")
@@ -179,6 +181,8 @@ static func _slot_before(left: Dictionary, right: Dictionary) -> bool:
 func _prepare_items() -> void:
 	var sources := DungeonRewardSourceCatalog.placement_sources()
 	for id in _parameters.allowed_item_ids():
+		if not DungeonRewardProgression.supply_allows(_reward_supply, id):
+			continue
 		var item := ItemCatalog.get_item(id)
 		var compatible: Array[String] = []
 		for source in sources:
@@ -227,12 +231,14 @@ func _pick_reward(slot: Dictionary, allowance: float, used: Dictionary, compatib
 		return {}
 	var table := ItemCatalog.LOOT_TABLE
 	var stage := LootProfile.level_rules(1).stage_for(table, _victories, _floor_depth, float(slot.effective_depth))
+	if not _reward_supply.is_empty():
+		stage = int(_reward_supply.loot_stage)
 	var candidates: Array[String] = []
 	var weights: Array[float] = []
 	var total := 0.0
 	for id in _values:
 		var value: float = _values[id]
-		if used.has(id) or value > limit or not table.allows(id, stage) or _parameters.remaining_item_quantity(id, int(_quantities.get(id, 0))) == 0:
+		if used.has(id) or value > limit or (_reward_supply.is_empty() and not table.allows(id, stage)) or _parameters.remaining_item_quantity(id, int(_quantities.get(id, 0))) == 0:
 			continue
 		var sources: Array[String] = _item_sources[id]
 		if not compatible.is_empty() and not compatible.any(func(source_id: String) -> bool: return sources.has(source_id)):
@@ -331,6 +337,8 @@ func _estimate(payload: DungeonRewardPayload, fixed: Array[Dictionary], spatial:
 	var result := {"fixed_value": 0.0, "random_value": 0.0, "quantities": {}}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([_seed, key])
+	spatial = spatial.duplicate()
+	spatial["reward_supply"] = _reward_supply
 	var filter := DungeonRewardProgression.eligible_weights.bind(float(spatial.quality_ceiling))
 	for sample in range(_rules.estimation_samples):
 		if GenerationCancellation.requested(cancellation):

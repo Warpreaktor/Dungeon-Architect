@@ -6,8 +6,8 @@
 script = ExtResource("1")
 tier_id = "tier_2"
 stock_slots = 12
-item_weights = Dictionary[String, int]({"amulet_braided_cord": 1, "amulet_brass_plate": 1, "amulet_iron_tag": 1, "amulet_river_pebble": 1, "armor_wool_doublet": 1, "belt_miner": 1, "belt_quilted": 1, "belt_studded_combat": 1, "belt_wide_leather": 1, "boots_high_leather": 1, "boots_hobnailed": 1, "boots_miner": 1, "boots_ranger": 1, "gloves_miner_mittens": 1, "gloves_quilted_mittens": 1, "gloves_ranger": 1, "gloves_tanned_leather": 1, "helmet_iron_shishak": 1, "helmet_kettle_hat": 1, "helmet_leather": 1, "helmet_mail_coif": 1, "helmet_militia_cap": 1, "helmet_rawhide_cap": 1, "heraldic_shield": 1, "mace": 1, "pickaxe": 1, "potion_health_medium": 2, "potion_energy_medium": 2, "potion_strength_medium": 2, "potion_vision_medium": 2, "potion_vitality_medium": 2, "ring_brass_notched": 1, "ring_leather_wrapped": 1, "ring_river_pebble": 1, "spear": 1})
-category_weights = Dictionary[int, int]({1: 24, 2: 14, 3: 28, 4: 14, 5: 20})
+item_weights = Dictionary[String, int]({"armor_leather_vest": 1, "armor_wool_doublet": 1, "belt_canvas_sash": 1, "belt_quilted": 1, "belt_studded_combat": 1, "belt_thin_leather": 1, "belt_wide_leather": 1, "boots_felt": 1, "boots_high_leather": 1, "boots_hobnailed": 1, "boots_leather_ankle": 1, "gloves_fingerless_leather": 1, "gloves_quilted_mittens": 1, "gloves_tanned_leather": 1, "helmet_iron_shishak": 1, "helmet_kettle_hat": 1, "helmet_leather": 1, "helmet_mail_coif": 1, "helmet_militia_cap": 1, "helmet_rawhide_cap": 1, "helmet_wicker_cap": 1, "heraldic_shield": 1, "mace": 1, "pickaxe": 1, "potion_energy_medium": 2, "potion_health_medium": 2, "potion_strength_small": 3, "spear": 1})
+category_weights = Dictionary[int, int]({1: 24, 2: 14, 3: 28, 4: 6, 5: 20})
 quantity_ranges = Dictionary[int, Vector2i]({1: Vector2i(1, 1), 2: Vector2i(1, 1), 3: Vector2i(1, 1), 4: Vector2i(1, 1), 5: Vector2i(2, 4)})
-quality_weights = Dictionary[String, int]({"standard": 85, "sturdy": 15})
-rarity_weights = Dictionary[int, int]({0: 92, 1: 8})
+quality_weights = Dictionary[String, int]({"standard": 100})
+rarity_weights = Dictionary[int, int]({0: 100})

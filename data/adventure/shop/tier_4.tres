@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1")
 tier_id = "tier_4"
+loot_stage = 2
 stock_slots = 16
-item_weights = Dictionary[String, int]({"armor_chain_shirt": 1, "armor_reinforced_leather": 1, "boots_iron_sabatons": 1, "gloves_militia_plate": 1, "gloves_studded_combat": 1, "helmet_berserker": 1, "helmet_bone_trophy": 1, "helmet_plague_alchemist": 1, "helmet_silent_guard": 1, "potion_health_large": 2, "potion_energy_large": 2, "potion_strength_large": 2, "potion_vision_large": 2, "potion_vitality_large": 2, "tower_shield": 1})
-category_weights = Dictionary[int, int]({1: 24, 2: 14, 3: 28, 4: 14, 5: 20})
+item_weights = Dictionary[String, int]({"amulet_braided_cord": 1, "amulet_brass_plate": 1, "amulet_copper_coin": 1, "amulet_wooden_disc": 1, "armor_chain_shirt": 1, "armor_reinforced_leather": 1, "boots_iron_sabatons": 1, "gloves_militia_plate": 1, "gloves_studded_combat": 1, "helmet_berserker": 1, "helmet_bone_trophy": 1, "helmet_miner": 1, "helmet_shadow_hunter": 1, "potion_energy_large": 2, "potion_health_large": 2, "potion_strength_medium": 2, "potion_vision_medium": 2, "potion_vitality_medium": 2, "ring_brass_notched": 1, "ring_copper_band": 1, "ring_leather_wrapped": 1, "ring_wooden": 1})
+category_weights = Dictionary[int, int]({1: 24, 2: 14, 3: 28, 4: 6, 5: 20})
 quantity_ranges = Dictionary[int, Vector2i]({1: Vector2i(1, 1), 2: Vector2i(1, 1), 3: Vector2i(1, 1), 4: Vector2i(1, 1), 5: Vector2i(2, 6)})
 quality_weights = Dictionary[String, int]({"standard": 65, "sturdy": 25, "masterwork": 10})
 rarity_weights = Dictionary[int, int]({0: 80, 1: 20})

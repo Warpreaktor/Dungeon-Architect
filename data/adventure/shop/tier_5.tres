@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1")
 tier_id = "tier_5"
+loot_stage = 2
 stock_slots = 18
-item_weights = Dictionary[String, int]({"armor_lamellar_cuirass": 1, "greatsword": 1, "helmet_closed_knight": 1, "spiked_shield": 1})
-category_weights = Dictionary[int, int]({1: 24, 2: 14, 3: 28, 4: 14, 5: 20})
+item_weights = Dictionary[String, int]({"amulet_iron_tag": 1, "amulet_river_pebble": 1, "armor_lamellar_cuirass": 1, "greatsword": 1, "helmet_closed_knight": 1, "helmet_plague_alchemist": 1, "helmet_silent_guard": 1, "potion_vision_large": 2, "potion_vitality_large": 2, "ring_blacksmith": 1, "ring_river_pebble": 1, "spiked_shield": 1, "tower_shield": 1})
+category_weights = Dictionary[int, int]({1: 24, 2: 14, 3: 28, 4: 6, 5: 20})
 quantity_ranges = Dictionary[int, Vector2i]({1: Vector2i(1, 1), 2: Vector2i(1, 1), 3: Vector2i(1, 1), 4: Vector2i(1, 1), 5: Vector2i(2, 7)})
 quality_weights = Dictionary[String, int]({"standard": 55, "sturdy": 30, "masterwork": 15})
 rarity_weights = Dictionary[int, int]({0: 75, 1: 25})

@@ -68,3 +68,17 @@ static func eligible_weights(weights: Dictionary, ceiling: float) -> Dictionary:
 		if values[id] <= limit or is_equal_approx(values[id], limit):
 			eligible[id] = weights[id]
 	return eligible
+
+
+static func supply_allows(supply: Dictionary, item_id: String) -> bool:
+	return supply.is_empty() or item_id in supply.item_ids
+
+
+static func supply_filter(weights: Dictionary, supply: Dictionary, next_filter: Callable) -> Dictionary:
+	var eligible := weights
+	if not supply.is_empty():
+		eligible = {}
+		for id in weights:
+			if supply_allows(supply, str(id)):
+				eligible[id] = weights[id]
+	return next_filter.call(eligible) if next_filter.is_valid() else eligible

@@ -50,10 +50,15 @@ func roll(rng: RandomNumberGenerator, victories: int, depth: int, level: int = 1
 		return rewards
 	var rules: LootRewardLevel = level_rules(level)
 	var stage: int = rules.stage_for(progression, victories, depth, float(context.get("effective_depth", -1.0)))
+	var supply: Dictionary = context.get("reward_supply", {})
+	if not supply.is_empty():
+		stage = int(supply.loot_stage)
+		weight_filter = DungeonRewardProgression.supply_filter.bind(supply, weight_filter)
 	for pool in pools:
 		if pool == null:
 			continue
-		for reward in pool.roll(rng, stage, weight_filter):
+		var item_stage := stage if supply.is_empty() or pool.table == null else pool.table.maximum_stage()
+		for reward in pool.roll(rng, item_stage, weight_filter):
 			if bool(reward.get("roll_magic", false)):
 				reward["loot_stage"] = stage
 				reward["rarity_weights"] = rarity_weights.duplicate()

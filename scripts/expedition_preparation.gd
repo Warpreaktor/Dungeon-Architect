@@ -58,7 +58,8 @@ static func create(session: GameSession, map_ref: DungeonMap, difficulty_id: Str
 		job["progression"] = {"tier_id": tier.tier_id, "reward_depth": tier.reward_depth, "reward_victories": tier.reward_victories,
 			"boss_id": progression.boss_for_raid(job.raid_number, session.expedition._raid_seed("boss", job.raid_number)),
 			"heal_target_fraction": tier.forecast.heal_target_fraction, "use_combat_buffs": tier.forecast.use_combat_buffs,
-			"auto_equip": tier.forecast.auto_equip}
+			"auto_equip": tier.forecast.auto_equip,
+			"reward_supply": session.adventure_profile.shop_profile.reward_supply_for_raid(progression, job.raid_number)}
 		if not str(job.progression.boss_id).is_empty() and AdventureBossEncounter.exit_cell(map_ref) == DungeonPopulationGeometry.NO_CELL:
 			return {}
 	else:
@@ -213,6 +214,7 @@ static func _compute_attempt(seed_value: int, attempt: int, input: Dictionary, m
 		forecast.use_combat_buffs = progression.use_combat_buffs
 		forecast.auto_equip = progression.auto_equip
 		context._generation_forecast_profile = forecast
+		context._generation_reward_supply = progression.get("reward_supply", {})
 	var boss_seed := GameSession._floor_generation_seed(int(input.seed), map_ref.map_id, "boss")
 	var content := context._prepare_floor_content(destination, destination.find_entity_position("player_spawn"), cancellation, 0, false, null, {}, str(progression.get("boss_id", "")), boss_seed)
 	if content.is_empty() or GenerationCancellation.requested(cancellation):
@@ -308,13 +310,22 @@ static func decode_content(raw: Dictionary, map_ref: DungeonMap, seed_value: int
 
 
 static func valid_progression(value: Dictionary) -> bool:
-	if value.size() != 7 or not value.get("tier_id") is String or not ResourceCatalog.is_valid_id(value.tier_id):
+	if value.size() != (8 if value.has("reward_supply") else 7) or not value.get("tier_id") is String or not ResourceCatalog.is_valid_id(value.tier_id):
 		return false
 	for key in ["reward_depth", "reward_victories"]:
 		if not DungeonTreasureParameters._integer_in_range(value.get(key), 0, DungeonTreasureParameters.MAX_EXACT_INTEGER):
 			return false
 	if not value.get("boss_id") is String or (not value.boss_id.is_empty() and not AdventureBossEncounter.is_boss_id(value.boss_id)):
 		return false
+	if value.has("reward_supply"):
+		var supply: Variant = value.reward_supply
+		if not supply is Dictionary or supply.size() != 2 or not supply.get("item_ids") is Array or supply.item_ids.is_empty() or not DungeonTreasureParameters._integer_in_range(supply.get("loot_stage"), 0, 99):
+			return false
+		var seen := {}
+		for id in supply.item_ids:
+			if not id is String or not DungeonTreasureCatalog.is_eligible_item(ItemCatalog.get_item(id)) or seen.has(id):
+				return false
+			seen[id] = true
 	var heal: Variant = value.get("heal_target_fraction")
 	return DungeonPopulationParameters._number(heal) and heal >= 0.0 and heal <= 1.0 and value.get("use_combat_buffs") is bool and value.get("auto_equip") is bool
 
@@ -324,6 +335,8 @@ static func normalize_progression(value: Dictionary) -> Dictionary:
 	for key in ["reward_depth", "reward_victories"]:
 		result[key] = int(result[key])
 	result.heal_target_fraction = float(result.heal_target_fraction)
+	if result.has("reward_supply"):
+		result.reward_supply.loot_stage = int(result.reward_supply.loot_stage)
 	return result
 
 

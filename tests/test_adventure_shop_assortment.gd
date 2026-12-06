@@ -29,7 +29,7 @@ func _test_progression(profile: AdventureProfile) -> void:
 		assert(assortment.tier_id == tier.assortment_tier_id)
 		assert(assortment.stock_slots == shop.tier_by_id(tier.assortment_tier_id).stock_slots)
 		assert(assortment.item_weights.size() >= assortment.stock_slots)
-		assert(assortment.category_weights.size() == 5)
+		assert(assortment.category_weights.has(ItemDefinition.TradeCategory.ACCESSORY) == (index >= 2))
 		assert(assortment.guarantee_health_potions and assortment.guarantee_energy_potions)
 		for id in assortment.item_weights:
 			var item := ItemCatalog.get_item(id)

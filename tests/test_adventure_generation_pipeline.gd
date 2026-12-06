@@ -155,7 +155,7 @@ func _compare_stages(job: Dictionary, selected: DungeonMap, content: Dictionary)
 			assert(population_geometry.is_candidate(cell) and not population_geometry.cell_info(cell).entrance_protected)
 	var populated := DungeonFloorGenerationSnapshot.create(map_ref, population)
 	var reward_config := map_ref.random_treasure_configuration()
-	var progress := {"floor_depth": job.progression.reward_depth, "victories": job.progression.reward_victories}
+	var progress := {"floor_depth": job.progression.reward_depth, "victories": job.progression.reward_victories, "reward_supply": job.progression.reward_supply}
 	var reward_result := DungeonRewardService.generate(populated, reward_config.parameters, rewards_seed, false, population_config.parameters.to_dict().profile_id, reward_config.distribution_id, context, forecast, entries, [], null, progress, reward_config.source_ids)
 	assert(reward_result.ok, str(reward_result.get("error")))
 	var rewards := GameSession._empty_generated_rewards()

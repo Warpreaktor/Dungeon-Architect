@@ -44,7 +44,8 @@ static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: Dunge
 	var reward_progression := DungeonRewardProgression.analyze(map_data, {}, cancellation, initial_keys, entry_cells)
 	if not reward_progression.is_complete():
 		return _failure("cancelled" if GenerationCancellation.requested(cancellation) else "incomplete_progression")
-	var existing := _existing_rewards(map_data, reward_progression, seed_value, int(victories), int(floor_depth), cancellation)
+	var supply: Dictionary = progress.get("reward_supply", {})
+	var existing := _existing_rewards(map_data, reward_progression, seed_value, int(victories), int(floor_depth), cancellation, supply)
 	if GenerationCancellation.requested(cancellation):
 		return _failure("cancelled")
 	var direct: Array[Vector2i] = []
@@ -64,12 +65,12 @@ static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: Dunge
 			if direct_forecast.is_empty():
 				return _failure("cancelled" if GenerationCancellation.requested(cancellation) else "incomplete_forecast")
 	var demand := resource_pressure(load, initial)
-	var reference := _reference_values(parameters, int(victories), int(floor_depth))
+	var reference := _reference_values(parameters, int(victories), int(floor_depth), supply)
 	var multiplier := minf(1.0 + rules.load_influence * demand.pressure, rules.maximum_load_multiplier)
 	var reference_budget := float(reference.typical) * cells.size() * multiplier
 	var branch_fraction := rules.branch_fraction(population_profile_id)
 	var context := {"reference_budget": reference_budget, "reference_ceiling": reference.ceiling,
-		"victories": victories, "floor_depth": floor_depth, "forecast": direct_forecast,
+		"victories": victories, "floor_depth": floor_depth, "forecast": direct_forecast, "reward_supply": supply,
 		"branch_cells": branch_cells, "branch_budget_fraction": branch_fraction, "initial_keys": initial_keys,
 		"entry_cells": entry_cells, "distribution": distribution, "slot_sources": slot_sources}
 	var allocation := DungeonRewardBudget.plan(map_data, cells, parameters, context, seed_value, cancellation)
@@ -152,12 +153,12 @@ static func _ratio(demand: float, available: float) -> float:
 	return 1.0 / (1.0 + available / demand) if available > 0.0 else 1.0
 
 
-static func _reference_values(parameters: DungeonTreasureParameters, victories: int, floor_depth: int) -> Dictionary:
+static func _reference_values(parameters: DungeonTreasureParameters, victories: int, floor_depth: int, supply: Dictionary = {}) -> Dictionary:
 	var values: Array[float] = []
 	var table := ItemCatalog.LOOT_TABLE
 	var stage := LootProfile.level_rules(1).stage_for(table, victories, floor_depth, 1.0)
 	for id in parameters.allowed_item_ids():
-		if not table.allows(id, stage):
+		if not DungeonRewardProgression.supply_allows(supply, id) or (supply.is_empty() and not table.allows(id, stage)):
 			continue
 		var assessment := DungeonRewardValue.evaluate_item(ItemCatalog.get_item(id))
 		if assessment.valid and not assessment.excluded and assessment.value > 0.0:
@@ -168,7 +169,7 @@ static func _reference_values(parameters: DungeonTreasureParameters, victories: 
 	return {"typical": values[values.size() >> 1], "ceiling": values.back()}
 
 
-static func _existing_rewards(map_data: DungeonMap, progression: DungeonRewardProgression, seed_value: int, victories: int, floor_depth: int, cancellation: GenerationCancellation) -> Dictionary:
+static func _existing_rewards(map_data: DungeonMap, progression: DungeonRewardProgression, seed_value: int, victories: int, floor_depth: int, cancellation: GenerationCancellation, supply: Dictionary = {}) -> Dictionary:
 	var result := {}
 	for entity in map_data.entities:
 		if GenerationCancellation.requested(cancellation):
@@ -182,6 +183,7 @@ static func _existing_rewards(map_data: DungeonMap, progression: DungeonRewardPr
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([seed_value, str(entity.id)])
 			var spatial := progression.context_at(cell)
+			spatial["reward_supply"] = supply
 			rewards = payload.roll(rng, victories, floor_depth, spatial, DungeonRewardProgression.eligible_weights.bind(float(spatial.quality_ceiling)))
 		else:
 			var item := ItemCatalog.get_item(str(entity.type))

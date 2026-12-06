@@ -18,3 +18,4 @@ test_expedition_services.gd
 test_adventure_difficulty_lock.gd
 test_adventure_profile.gd
 test_adventure_progression.gd
+test_adventure_supply_progression.gd

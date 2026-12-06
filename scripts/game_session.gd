@@ -125,6 +125,7 @@ var _monster_entities_by_floor: Dictionary = {}
 var _population_instances_by_floor: Dictionary = {}
 var _population_run_seed: int = 0
 var _generation_forecast_profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE
+var _generation_reward_supply: Dictionary = {}
 var _reward_instances_by_floor: Dictionary = {}
 var _trap_layouts_by_floor: Dictionary = {}
 var _generation_reports_by_floor: Dictionary = {}
@@ -2138,7 +2139,7 @@ func _prepare_floor_rewards(floor_map: DungeonMap, arrival: Vector2i, cancellati
 	var population_configuration := floor_map.random_population_configuration()
 	var difficulty_id: String = population_configuration.parameters.to_dict().profile_id if population_configuration.parameters != null else DungeonPopulationCatalog.DEFAULT_PROFILE_ID
 	var floor_depth := _generation_depth(floor_map, depth)
-	var result := DungeonRewardService.generate(floor_map, configuration.parameters, seed_value, false, difficulty_id, configuration.distribution_id, self, _generation_forecast_profile, [arrival], [], cancellation, {"floor_depth": floor_depth, "victories": loot_victories}, configuration.source_ids)
+	var result := DungeonRewardService.generate(floor_map, configuration.parameters, seed_value, false, difficulty_id, configuration.distribution_id, self, _generation_forecast_profile, [arrival], [], cancellation, {"floor_depth": floor_depth, "victories": loot_victories, "reward_supply": _generation_reward_supply}, configuration.source_ids)
 	if GenerationCancellation.requested(cancellation):
 		return {}
 	state["seed"] = str(seed_value)
@@ -3811,6 +3812,8 @@ func _resolve_source_rewards(source: Dictionary) -> Array[Dictionary]:
 		return []
 	var context := reward_progression_at(Vector2i(int(source.get("x", -1)), int(source.get("y", -1)))) if payload.random_mode else {}
 	var weight_filter := DungeonRewardProgression.eligible_weights.bind(float(context["quality_ceiling"])) if not context.is_empty() else Callable()
+	if expedition != null:
+		context["reward_supply"] = expedition._active_progression.get("reward_supply", {})
 	var rewards := payload.roll(trap_random, _loot_progress_victories(), loot_depth(), context, weight_filter)
 	for index in range(rewards.size()):
 		rewards[index] = _materialize_reward(rewards[index], trap_random)

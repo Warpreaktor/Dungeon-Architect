@@ -22,11 +22,10 @@ func tier_for_raid(progression: AdventureProgressionProfile, raid_number: int) -
 	return tier_by_id(step.assortment_tier_id) if step != null else null
 
 
-func assortment_for_raid(progression: AdventureProgressionProfile, raid_number: int) -> Dictionary:
-	var selected := tier_for_raid(progression, raid_number)
-	if selected == null:
-		return {}
+func _unlocked_items(progression: AdventureProgressionProfile, raid_number: int) -> Dictionary[String, int]:
 	var unlocked: Dictionary[String, int] = {}
+	if progression == null:
+		return unlocked
 	for step in progression.tiers:
 		if step.first_raid > raid_number:
 			break
@@ -34,6 +33,34 @@ func assortment_for_raid(progression: AdventureProgressionProfile, raid_number: 
 		if tier == null:
 			return {}
 		unlocked.merge(tier.item_weights, true)
+	return unlocked
+
+
+func reward_supply_for_raid(progression: AdventureProgressionProfile, raid_number: int) -> Dictionary:
+	var selected := tier_for_raid(progression, raid_number)
+	if selected == null:
+		return {}
+	var ids := _unlocked_items(progression, raid_number)
+	for step in progression.tiers:
+		if step.first_raid > raid_number:
+			break
+		var tier := tier_by_id(step.assortment_tier_id)
+		if tier == null:
+			return {}
+		for id in tier.loot_only_ids:
+			ids[id] = 1
+	for id in ItemCatalog.ids_by_category(ItemDefinition.Category.CURRENCY):
+		ids[id] = 1
+	var sorted_ids := ids.keys()
+	sorted_ids.sort()
+	return {"item_ids": sorted_ids, "loot_stage": selected.loot_stage}
+
+
+func assortment_for_raid(progression: AdventureProgressionProfile, raid_number: int) -> Dictionary:
+	var selected := tier_for_raid(progression, raid_number)
+	if selected == null:
+		return {}
+	var unlocked := _unlocked_items(progression, raid_number)
 	var item_weights: Dictionary[String, int] = {}
 	var variants := {}
 	var used_categories: Dictionary[int, int] = {}

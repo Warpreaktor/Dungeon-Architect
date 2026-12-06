@@ -5,9 +5,11 @@ const RESOURCE_EXTENSION: String = ".tres"
 
 static var _ids_by_directory: Dictionary = {}
 static var _resources_by_directory: Dictionary = {}
+static var _mutex := Mutex.new()
 
 
 static func list_ids(directory: String) -> Array[String]:
+	_mutex.lock()
 	if not _ids_by_directory.has(directory):
 		var ids: Array[String] = []
 		for filename in ResourceLoader.list_directory(directory):
@@ -16,17 +18,23 @@ static func list_ids(directory: String) -> Array[String]:
 		ids.sort()
 		_ids_by_directory[directory] = ids
 	var cached: Array[String] = _ids_by_directory[directory]
-	return cached.duplicate()
+	var result := cached.duplicate()
+	_mutex.unlock()
+	return result
 
 
 static func load_by_id(directory: String, resource_id: String) -> Resource:
 	if resource_id.is_empty():
 		return null
+	_mutex.lock()
 	if not _resources_by_directory.has(directory):
 		_resources_by_directory[directory] = {}
 	var resources: Dictionary = _resources_by_directory[directory]
 	if resources.has(resource_id):
-		return resources[resource_id] as Resource
+		var cached := resources[resource_id] as Resource
+		_mutex.unlock()
+		return cached
+	_mutex.unlock()
 	if not is_valid_id(resource_id):
 		return null
 	var path: String = directory.path_join(resource_id + RESOURCE_EXTENSION)
@@ -34,7 +42,11 @@ static func load_by_id(directory: String, resource_id: String) -> Resource:
 		return null
 	var resource: Resource = ResourceLoader.load(path)
 	if resource != null:
-		resources[resource_id] = resource
+		_mutex.lock()
+		if not resources.has(resource_id):
+			resources[resource_id] = resource
+		resource = resources[resource_id] as Resource
+		_mutex.unlock()
 	return resource
 
 

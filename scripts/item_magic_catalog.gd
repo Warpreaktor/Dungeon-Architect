@@ -4,8 +4,7 @@ extends RefCounted
 static var _rules: ItemMagicRules
 static var RULES: ItemMagicRules:
 	get:
-		if _rules == null:
-			_rules = load("res://data/item_magic_rules.tres") as ItemMagicRules
+		prepare()
 		return _rules
 const SCALED_FIELDS: Array[String] = ["weapon_damage", "defense_bonus", "armor_bonus", "max_durability"]
 const MODIFIER_FIELDS: Array[String] = [
@@ -13,6 +12,11 @@ const MODIFIER_FIELDS: Array[String] = [
 	"agility_bonus", "perception_bonus", "dodge_bonus_percent", "accuracy_bonus_percent",
 	"poison_resistance_percent"
 ]
+
+
+static func prepare() -> void:
+	if _rules == null:
+		_rules = load("res://data/item_magic_rules.tres") as ItemMagicRules
 
 
 static func quality(quality_id: String) -> ItemQualityDefinition:

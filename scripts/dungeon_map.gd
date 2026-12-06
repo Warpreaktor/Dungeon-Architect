@@ -1457,7 +1457,9 @@ static func from_dict(value: Variant) -> DungeonMap:
 	var raw_entities: Variant = value.get("entities", [])
 	if typeof(raw_terrain) != TYPE_ARRAY or raw_terrain.size() != h or typeof(raw_entities) != TYPE_ARRAY:
 		return null
-	var result := DungeonMap.create_blank(w, h)
+	var result := DungeonMap.new()
+	result.width = w
+	result.height = h
 	if not result.restore_monster_no_wander_cells(value.get("monster_no_wander_cells", [])):
 		return null
 	var raw_id: String = str(value.get("id", "")).strip_edges()
@@ -1467,7 +1469,6 @@ static func from_dict(value: Variant) -> DungeonMap:
 	if result.map_id.is_empty():
 		return null
 	result.display_name = str(value.get("name", "Безымянное подземелье"))
-	result.terrain.clear()
 	for row in raw_terrain:
 		if typeof(row) != TYPE_ARRAY or row.size() != w:
 			return null

@@ -873,6 +873,9 @@ func _show_adventure_stage() -> void:
 	_update_adventure_continue()
 	if session.expedition.stage == ExpeditionState.PREPARATION and session.expedition.shop_snapshot().initialized:
 		_shop_view.open_shop(session)
+		_start_adventure_generation()
+	else:
+		_cancel_adventure_generation()
 	if session.expedition.stage == ExpeditionState.OFFERS and not choosing_difficulty:
 		_start_offer_geometry()
 	else:
@@ -966,13 +969,14 @@ func _on_hero_selection_back() -> void:
 
 func _process(_delta: float) -> void:
 	_poll_offer_geometry()
+	_poll_adventure_generation()
 	if _adventure_stage_session != null:
 		_adventure_stage_session.poll_autosave()
 
 
 func _start_offer_geometry() -> void:
 	var session := _adventure_stage_session
-	if session == null or session.expedition.stage != ExpeditionState.OFFERS or _offer_thread != null:
+	if session == null or session.expedition.stage != ExpeditionState.OFFERS or _offer_thread != null or _content_worker.is_running():
 		return
 	_offer_error = ""
 	_offer_retry.hide()
@@ -1009,6 +1013,9 @@ func _poll_offer_geometry() -> void:
 	_offer_cancellation = null
 	_offer_job = {}
 	var session := _adventure_stage_session
+	if session != null and session.expedition.stage == ExpeditionState.PREPARATION and _shop_view.visible:
+		_start_adventure_generation()
+		return
 	if session == null or session.expedition.stage != ExpeditionState.OFFERS:
 		return
 	if cancelled or job.expedition_id != session.expedition.expedition_id or job.revision != session.expedition.revision:

@@ -1,7 +1,8 @@
 class_name ProgressSnapshotCodec
 extends RefCounted
 
-const FORMAT_VERSION: int = 10
+const FORMAT_VERSION: int = 11
+const ACTION_FORMAT_VERSION: int = 10
 const EXPEDITION_FORMAT_VERSION: int = 9
 const TRAP_SETTINGS_FORMAT_VERSION: int = 8
 const TRAP_FORMAT_VERSION: int = 7
@@ -77,6 +78,8 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 	for field in FLOOR_FLAGS:
 		result[field] = state.get(field, {}).duplicate(true)
 	result["energy_sources"] = state.get("energy_sources", {}).duplicate(true)
+	if not state.get("merchant_shop", {}).is_empty():
+		result["merchant_shop"] = state.merchant_shop.duplicate(true)
 	var trigger_id: String = str(state.get("sliding_plates_trigger_id", ""))
 	if not trigger_id.is_empty():
 		result["sliding_plates_trigger_id"] = trigger_id
@@ -187,6 +190,17 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 	if not sources is Dictionary or not _valid_energy_sources(sources, map_ref):
 		return {}
 	restored["energy_sources"] = sources.duplicate(true)
+	var raw_shop: Variant = data.get("merchant_shop", {})
+	if not raw_shop is Dictionary:
+		return {}
+	var shop := {}
+	if not raw_shop.is_empty():
+		if map_ref.find_entity_position("merchant") == Vector2i(-1, -1) or not valid_random_integer(raw_shop.get("seed")):
+			return {}
+		shop = ExpeditionShopState.restore(raw_shop, int(raw_shop.seed))
+		if shop.is_empty() or not shop.initialized:
+			return {}
+	restored["merchant_shop"] = shop
 	for entity_id in restored["discharged_traps"]:
 		if not restored["traps"].has(entity_id):
 			return {}

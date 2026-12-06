@@ -80,13 +80,13 @@ func show_event(event: Dictionary) -> void:
 	if _choices.visible:
 		_selected_actor_index = maxi(int(event.get("selected_actor", 0)), 0)
 		_enter_portal_button.disabled = false
-		_enter_portal_button.visible = choices.has("enter_portal") or choices.has("restore_energy")
-		_enter_portal_button.text = str(choices.get("restore_energy", choices.get("enter_portal", "")))
+		_enter_portal_button.visible = choices.has("enter_portal") or choices.has("restore_energy") or choices.has("visit_shop")
+		_enter_portal_button.text = str(choices.get("visit_shop", choices.get("restore_energy", choices.get("enter_portal", ""))))
 		_disarm_button.visible = choices.has("disarm")
 		_cancel_button.visible = choices.has("cancel")
 		_avoid_button.visible = choices.has("avoid")
 		_disarm_button.text = _label_for_choice("disarm", choices)
-		_cancel_button.text = _label_for_choice("cancel", choices)
+		_cancel_button.text = str(choices.get("cancel", "")) if choices.has("visit_shop") else _label_for_choice("cancel", choices)
 		_avoid_button.text = str(choices.get("avoid", ""))
 		_rebuild_actor_choices(event.get("actors", []), bool(event.get("select_actor", true)), bool(event.get("show_actors", false)))
 	else:
@@ -149,6 +149,8 @@ func _resolve_event_icon(event: Dictionary) -> Texture2D:
 	var icon_type: String = str(event.get("icon_type", ""))
 	var icon_id: String = str(event.get("icon_id", ""))
 	match icon_type:
+		"merchant":
+			return DungeonCanvas.MERCHANT_TEXTURE
 		"trap":
 			if TrapCatalog.has(icon_id):
 				return TrapCatalog.get_trap(icon_id).icon
@@ -163,7 +165,7 @@ func _resize_card() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	var compact: bool = _choices.visible and viewport_size.y < 450.0
 	var narrow: bool = viewport_size.x < 560.0
-	_decision_row.vertical = (_available_choices.has("enter_portal") or _available_choices.has("restore_energy")) and narrow
+	_decision_row.vertical = (_available_choices.has("enter_portal") or _available_choices.has("restore_energy") or _available_choices.has("visit_shop")) and narrow
 	var content: VBoxContainer = _choices.get_parent() as VBoxContainer
 	var margins: MarginContainer = content.get_parent() as MarginContainer
 	content.add_theme_constant_override("separation", 8 if compact else 16)
@@ -195,7 +197,7 @@ func has_choices() -> bool:
 func _choose_primary() -> void:
 	if _enter_portal_button.disabled:
 		return
-	_choose("restore_energy" if _available_choices.has("restore_energy") else "enter_portal")
+	_choose("visit_shop" if _available_choices.has("visit_shop") else ("restore_energy" if _available_choices.has("restore_energy") else "enter_portal"))
 
 
 func _choose(choice: String) -> void:

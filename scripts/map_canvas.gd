@@ -37,6 +37,7 @@ var _fog_texture: ImageTexture
 var _fog_mask: PackedByteArray = PackedByteArray()
 var _fog_mask_size := Vector2i.ZERO
 
+const MERCHANT_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/merchant.png")
 const CHEST_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/chest.png")
 const STAIRS_DOWN_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/stairs_down.png")
 const DOUBLE_TAP_MS := 400
@@ -1250,6 +1251,8 @@ func _draw_entity(kind: String, origin: Vector2, entity: Dictionary = {}) -> voi
 		"ground_loot":
 			_draw_entity("chest", origin)
 			draw_circle(origin + Vector2(37, 12), 5, Color("#e8c58a"))
+		"merchant":
+			draw_texture_rect(MERCHANT_TEXTURE, Rect2(origin, Vector2.ONE * TILE_SIZE), false)
 		"chest":
 			draw_texture_rect(_chest_texture(entity), Rect2(origin, Vector2.ONE * TILE_SIZE), false)
 		"portal":
@@ -1541,6 +1544,11 @@ func _edit_at(point: Vector2, erase: bool) -> void:
 		return
 	elif selected_tool in ["floor", "wall"]:
 		modified = map_data.set_terrain(cell.x, cell.y, selected_tool, terrain_brush_style(selected_tool))
+	elif selected_tool == "merchant":
+		if map_data.find_entity_position("merchant") != Vector2i(-1, -1):
+			placement_rejected.emit("На карте уже есть торговец")
+			return
+		modified = map_data.place_entity("merchant", cell.x, cell.y)
 	elif selected_tool == "chest":
 		modified = map_data.place_entity("chest", cell.x, cell.y)
 	elif selected_tool.begins_with("chest:"):

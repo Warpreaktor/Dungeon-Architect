@@ -165,14 +165,17 @@ func _run() -> void:
 			equipment = entry
 			break
 	assert(not equipment.is_empty())
-	var instance_id: String = equipment.instances[0].instance_id
 	var free := session.inventory_slot_ids().find("")
 	assert(view._can_transfer("stock", equipment.id, "bag", free))
 	var equipment_point: Vector2 = view._shop_shelf._tiles[equipment.id].get_global_rect().get_center()
 	var free_point := view._bag_slots[free].get_global_rect().get_center()
 	await _mouse_drag(equipment_point, free_point)
-	assert(session.inventory_instance_id(free) == instance_id)
+	var instance_id: String = session.inventory_instance_id(free)
+	assert(instance_id.begins_with("item_"))
 	var instance_data := session.item_instance(instance_id).to_dict()
+	var expected: Dictionary = equipment.instances[0].duplicate(true)
+	expected.instance_id = instance_id
+	assert(instance_data == expected)
 	await _touch_drag(free_point, equipment_point)
 	assert(session.item_instance(instance_id) == null)
 	assert(session.expedition.shop_snapshot().buyback[0].instances[0] == instance_data)

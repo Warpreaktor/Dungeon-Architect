@@ -24,6 +24,8 @@ static func _resolve(session: GameSession, action: GameAction) -> GameActionResu
 	result.position = session.player_pos
 	if action == null:
 		return result
+	if session.merchant_shop_open and action.kind not in [GameAction.Kind.USE_ITEM, GameAction.Kind.TRANSFER_ITEM, GameAction.Kind.SAVE_ARSENAL]:
+		return result
 	if session.playthrough_category() == PlaythroughCategory.ADVENTURE:
 		if session.expedition == null or session.expedition.needs_difficulty():
 			return result
@@ -61,6 +63,8 @@ static func _resolve(session: GameSession, action: GameAction) -> GameActionResu
 					result.moved = session.resolve_pending_portal_choice(action.choice)
 				PendingInteraction.Kind.ENERGY_SOURCE:
 					session.resolve_pending_energy_source(action.choice, action.actor_index)
+				PendingInteraction.Kind.MERCHANT:
+					session.resolve_pending_merchant_choice(action.choice)
 			result.accepted = session.pending_interaction != pending
 			if not result.accepted:
 				return result

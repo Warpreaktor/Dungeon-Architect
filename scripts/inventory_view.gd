@@ -136,9 +136,9 @@ func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 	_last_shop_tap_time = 0
 	_set_shop_layout(shop_mode)
 	_shop_shelf.visible = shop_mode
-	_shop_footer.visible = shop_mode
+	_shop_footer.visible = shop_mode and session.expedition != null
 	show_shop_error("")
-	_close_button.text = "Сохранить и выйти" if shop_mode else "Закрыть"
+	_close_button.text = ("Сохранить и выйти" if session.expedition != null else "Выйти") if shop_mode else "Закрыть"
 	for slot: EquipmentSlotControl in _mannequin.slots.values():
 		slot.drop_validator = _can_transfer if shop_mode else Callable()
 		slot.double_action_enabled = shop_mode
@@ -1074,7 +1074,8 @@ func _shop_signature() -> Array:
 	var recovery: Array = []
 	for hero in _session.party:
 		recovery.append([hero.instance_id, hero.health, hero.effective_max_health(), hero.energy, hero.definition.max_energy])
-	return [_session.adventure_profile.shop_profile.rest_price, _session.adventure_profile.shop_profile.repair_value_percent, _session.adventure_profile.shop_profile.repair_minimum_price, recovery, _session.gold, _session.expedition.revision, _session.expedition.shop_snapshot(), _session.inventory_slot_ids(), _session._bag_quantities.duplicate(), _session._bag_instance_ids.duplicate(), member.instance_id, member.equipped_instance_ids.duplicate(), instances]
+	var profile := ShopTradeService.service_profile(_session)
+	return [profile.rest_price, profile.repair_value_percent, profile.repair_minimum_price, recovery, _session.gold, ShopTradeService._revision(_session), ShopTradeService._shop(_session), _session.inventory_slot_ids(), _session._bag_quantities.duplicate(), _session._bag_instance_ids.duplicate(), member.instance_id, member.equipped_instance_ids.duplicate(), instances]
 
 
 func _refresh_sale_quotes() -> void:

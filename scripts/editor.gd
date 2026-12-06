@@ -68,6 +68,7 @@ const TOOLS := [
 	{"id": "wall", "label": "Стена"},
 	{"id": "door", "label": "Дверь", "hint": "Дверь на клетке пола"},
 	{"id": "chest"},
+	{"id": "merchant", "label": "Торговец"},
 	{"id": "stairs_down", "label": "Спуск", "hint": "Выход из подземелья или переход на следующую карту"},
 	{"id": "portal", "label": "Магический портал", "hint": "Переход на связанную карту"},
 	{"id": "trigger", "label": "Триггер", "hint": "Невидимое в игре событие"},
@@ -81,6 +82,7 @@ const TOOL_ICONS := {
 	"wall": preload("res://assets/icons/map_objects/wall.png"),
 	"door": preload("res://assets/icons/map_objects/door.png"),
 	"chest": DungeonCanvas.CHEST_TEXTURE,
+	"merchant": DungeonCanvas.MERCHANT_TEXTURE,
 	"stairs_down": preload("res://assets/icons/map_objects/stairs_down.png"),
 	"trigger": preload("res://assets/icons/map_objects/trigger.png"),
 	"message": preload("res://assets/icons/map_objects/message.png"),
@@ -1309,7 +1311,7 @@ func _clear_held_movement() -> void:
 
 
 func _movement_input_allowed() -> bool:
-	return not _trap_playback_active and is_play_mode and game_session != null and not _combat_active and _victory_view == null and not _game_dialogue.visible and not _inventory_view.visible and not _arsenal_view.visible and not _ground_loot_view.visible and not _game_system_menu.visible and not _map_screen.visible
+	return not _trap_playback_active and is_play_mode and game_session != null and not game_session.merchant_shop_open and not _combat_active and _victory_view == null and not _game_dialogue.visible and not _inventory_view.visible and not _arsenal_view.visible and not _ground_loot_view.visible and not _game_system_menu.visible and not _map_screen.visible
 
 
 func _advance_held_move() -> void:
@@ -3875,6 +3877,8 @@ func _start_play_mode() -> void:
 	if session.pending_interaction != null and not _game_dialogue.visible:
 		_pending_game_messages.append(session.pending_interaction.presentation.duplicate(true))
 		_show_next_game_message()
+	elif session.merchant_shop_open and not _game_dialogue.visible:
+		_open_merchant_shop()
 	elif session.has_pending_encounter() and session.active_combat != null and not _game_dialogue.visible:
 		_start_combat()
 	elif session.has_pending_arrival():
@@ -4042,7 +4046,21 @@ func _on_ground_loot_changed() -> void:
 	_refresh_map_overlays()
 
 
+func _open_merchant_shop() -> void:
+	if not is_play_mode or game_session == null or not game_session.merchant_shop_open or _inventory_view.visible:
+		return
+	_clear_held_movement()
+	_game_command_bar.hide()
+	_dpad.hide()
+	_inventory_view.open_shop(game_session)
+
+
 func _on_inventory_closed() -> void:
+	if game_session != null and game_session.merchant_shop_open:
+		game_session.close_merchant_shop()
+		_refresh_stats()
+		_refresh_map_overlays()
+		_show_next_game_message()
 	if is_play_mode and not _combat_active and _victory_view == null:
 		_game_command_bar.visible = true
 		_dpad.visible = true
@@ -4082,11 +4100,11 @@ func _collect_game_messages() -> void:
 
 
 func _show_next_game_message() -> void:
-	if _game_dialogue.visible or _pending_game_messages.is_empty():
+	if _game_dialogue.visible or _inventory_view.visible or _pending_game_messages.is_empty():
 		return
 	var event: Dictionary = _pending_game_messages.pop_front()
 	_active_game_message = event
-	if str(event.get("activation", "")) in ["trap_choice", "trap_reaction", "door_trap", "trap_result", "portal_choice", "energy_source_choice"]:
+	if str(event.get("activation", "")) in ["trap_choice", "trap_reaction", "door_trap", "trap_result", "portal_choice", "energy_source_choice", "merchant_choice"]:
 		_clear_held_movement()
 	_game_dialogue.show_event(event)
 
@@ -4118,6 +4136,8 @@ func _on_game_dialogue_closed() -> void:
 		return
 	if not _pending_game_messages.is_empty():
 		_show_next_game_message()
+	elif is_play_mode and game_session != null and game_session.merchant_shop_open:
+		_open_merchant_shop()
 	elif is_play_mode and game_session != null and game_session.has_pending_encounter():
 		_start_combat()
 	elif game_session != null and game_session.is_completed:
@@ -4217,6 +4237,9 @@ func _present_action_result(moving_session: GameSession, result: GameActionResul
 		return
 	_show_next_game_message()
 	if _game_dialogue.visible:
+		return
+	if moving_session.merchant_shop_open:
+		_open_merchant_shop()
 		return
 	if result.status == GameActionResult.Status.BATTLE_STARTED:
 		_start_combat()

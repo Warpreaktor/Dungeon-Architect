@@ -641,7 +641,7 @@ static func _decode_map(data: Dictionary) -> DungeonMap:
 	if has_theme and not AdventureOfferPassport.matches_materials(map_ref, passport):
 		return null
 	for entity in map_ref.entities:
-		if not DungeonMap.exit_target_id(entity).is_empty():
+		if entity.type == "merchant" or not DungeonMap.exit_target_id(entity).is_empty():
 			return null
 	return map_ref
 

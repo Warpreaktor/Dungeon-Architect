@@ -100,6 +100,8 @@ func _draw() -> void:
 						mark = Color("#b95059")
 					"trap", SlidingPlates.TRIGGER:
 						mark = Color("#c782c8")
+					"merchant":
+						mark = Color("#e9ca76")
 					EnergySourceCatalog.ENTITY_TYPE:
 						mark = EnergySourceCatalog.MAP_COLOR
 					"stairs_down":
@@ -160,6 +162,8 @@ func _draw_minimap_overlay() -> void:
 						mark = Color(0.88, 0.44, 0.88, 0.95)
 					"door":
 						mark = Color(0.88, 0.44, 0.88, 0.95) if session.is_door_trap_visible(entity) else Color(1.0, 0.77, 0.39, 0.90)
+					"merchant":
+						mark = Color("#e9ca76")
 					EnergySourceCatalog.ENTITY_TYPE:
 						mark = EnergySourceCatalog.MAP_COLOR
 					"stairs_down":

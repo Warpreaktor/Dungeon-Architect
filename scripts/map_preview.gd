@@ -5,7 +5,7 @@ extends RefCounted
 const PREVIEW_WIDTH := 176
 const PREVIEW_HEIGHT := 116
 const PREVIEW_COLORS := {
-    "door": Color("#c58a49"), "chest": Color("#edc06c"),
+    "door": Color("#c58a49"), "chest": Color("#edc06c"), "merchant": Color("#e9ca76"),
     "monster": Color("#e65d73"), "trap": Color("#e07b8f"), "key": Color("#ffe8a3"),
     "potion": Color("#b89bff"), "gold": Color("#f4ce67"), "stairs_down": Color("#5bd2e7"), "portal": Color("#977eff"), "portal_local": Color("#977eff"),
     "trigger": Color("#ce90e5"), "player_spawn": Color("#70f2aa"),

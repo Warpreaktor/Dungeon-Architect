@@ -1,12 +1,41 @@
 class_name ShopTradeService
 extends RefCounted
 
+static var _campaign_profile: AdventureProfile
+
 
 static func _shop(session: GameSession) -> Dictionary:
-	if session == null or session.expedition == null or session.expedition.stage != ExpeditionState.PREPARATION or session.expedition.needs_difficulty() or session.map_data != null or session.hero == null or session.is_party_defeated():
+	if session == null or session.hero == null or session.is_party_defeated():
+		return {}
+	if session.expedition == null:
+		return session._merchant_shop.duplicate(true) if session.merchant_shop_open and session.pending_interaction == null and not session._merchant_at_player().is_empty() else {}
+	if session.expedition.stage != ExpeditionState.PREPARATION or session.expedition.needs_difficulty() or session.map_data != null:
 		return {}
 	var shop := session.expedition.shop_snapshot()
 	return shop if shop.initialized else {}
+
+
+static func service_profile(session: GameSession) -> AdventureShopProfile:
+	if session.adventure_profile != null:
+		return session.adventure_profile.shop_profile
+	if _campaign_profile == null:
+		_campaign_profile = AdventureProfile.default_profile()
+	return _campaign_profile.shop_profile if _campaign_profile != null else null
+
+
+static func _scope(session: GameSession) -> String:
+	return session.expedition.expedition_id if session.expedition != null else "%s:%s" % [session._population_run_seed, session.map_data.map_id]
+
+
+static func _revision(session: GameSession) -> int:
+	return session.expedition.revision if session.expedition != null else session._next_interaction_id
+
+
+static func _set_shop(session: GameSession, shop: Dictionary) -> void:
+	if session.expedition != null:
+		session.expedition._shop = shop
+	else:
+		session._merchant_shop = shop
 
 
 static func buy_quote(session: GameSession, section: String, offer_id: String) -> Dictionary:
@@ -35,7 +64,7 @@ static func buy_quote(session: GameSession, section: String, offer_id: String) -
 		var instance: Dictionary = offer.instances[0] if not offer.instances.is_empty() else {}
 		return {"available": reason.is_empty(), "reason": reason, "section": section, "offer_id": offer_id,
 			"item_id": offer.item_id, "price": offer.price, "remaining": offer.remaining, "instance": instance,
-			"expedition_id": session.expedition.expedition_id, "revision": session.expedition.revision, "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
+			"expedition_id": _scope(session), "revision": _revision(session), "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
 	return {}
 
 
@@ -61,7 +90,7 @@ static func sell_quote(session: GameSession, kind: String, slot: Variant) -> Dic
 		return {}
 	var result := {"available": false, "reason": "Предмет недоступен для торговли", "kind": kind, "slot": slot,
 		"item_id": item_id, "quantity": quantity, "instance": instance.to_dict() if instance != null else {},
-		"member_id": member.instance_id if member != null else "", "expedition_id": session.expedition.expedition_id, "revision": session.expedition.revision, "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
+		"member_id": member.instance_id if member != null else "", "expedition_id": _scope(session), "revision": _revision(session), "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
 	if not ExpeditionShopState._can_advance(shop) or int(session.carried_items.get(item_id, 0)) < 1:
 		return result
 	if item.category == ItemDefinition.Category.EQUIPMENT and (instance == null or instance.item_id != item_id or quantity != 1):
@@ -89,10 +118,10 @@ static func sell_quote(session: GameSession, kind: String, slot: Variant) -> Dic
 
 static func buy(session: GameSession, expected: Dictionary, target_index: int = -1) -> bool:
 	var quote := buy_quote(session, str(expected.get("section", "")), str(expected.get("offer_id", "")))
-	if quote.is_empty() or not quote.available or quote != expected or target_index < -1 or not ExpeditionFlow._shop_disjoint(session, session.expedition.shop_snapshot()):
+	if quote.is_empty() or not quote.available or quote != expected or target_index < -1 or not ExpeditionFlow._shop_disjoint(session, _shop(session)):
 		return false
 	var item := ItemCatalog.get_item(quote.item_id)
-	var shop := ExpeditionShopState.after_purchase(session.expedition.shop_snapshot(), quote.offer_id, 1, quote.section == "buyback")
+	var shop := ExpeditionShopState.after_purchase(_shop(session), quote.offer_id, 1, quote.section == "buyback")
 	if shop.is_empty():
 		return false
 	var bag := session.inventory_slot_ids()
@@ -106,6 +135,9 @@ static func buy(session: GameSession, expected: Dictionary, target_index: int = 
 		var index := target_index if target_index >= 0 else bag.find("")
 		if index < 0 or index >= bag.size() or not bag[index].is_empty():
 			return false
+		if quote.section == "stock" and not instance.instance_id.begins_with("item_"):
+			session._next_item_instance_number += 1
+			instance.instance_id = "item_%d" % session._next_item_instance_number
 		bag[index] = item.item_id
 		quantities[index] = 1
 		ids[index] = instance.instance_id
@@ -125,16 +157,16 @@ static func buy(session: GameSession, expected: Dictionary, target_index: int = 
 			session._refresh_inventory_equipment(session.hero)
 	session._update_carried_count(item.item_id, 1)
 	session.gold -= int(quote.price)
-	session.expedition._shop = shop
+	_set_shop(session, shop)
 	session.checkpoint()
 	return true
 
 
 static func sell(session: GameSession, expected: Dictionary) -> bool:
 	var quote := sell_quote(session, str(expected.get("kind", "")), expected.get("slot"))
-	if quote.is_empty() or not quote.available or quote != expected or not ExpeditionFlow._shop_disjoint(session, session.expedition.shop_snapshot()):
+	if quote.is_empty() or not quote.available or quote != expected or not ExpeditionFlow._shop_disjoint(session, _shop(session)):
 		return false
-	var shop := session.expedition.shop_snapshot()
+	var shop := _shop(session)
 	var prefix := "sale_%s_" % shop.seed
 	var serial := int(shop.get("trade_revision", 0))
 	var used := {}
@@ -162,21 +194,22 @@ static func sell(session: GameSession, expected: Dictionary) -> bool:
 		session._update_carried_count(quote.item_id, -1)
 		session._refresh_inventory_equipment(member)
 	session.gold += int(quote.price)
-	AdventureExpeditionStatistics.add_context(session.expedition._statistics_context, "gold_from_sales", int(quote.price))
+	if session.expedition != null:
+		AdventureExpeditionStatistics.add_context(session.expedition._statistics_context, "gold_from_sales", int(quote.price))
 	session._observe_adventure_wallet()
-	session.expedition._shop = next_shop
+	_set_shop(session, next_shop)
 	session.checkpoint()
 	return true
 
 
 static func rest_quote(session: GameSession, member_id: String) -> Dictionary:
 	var shop := _shop(session)
-	if shop.is_empty() or session.adventure_profile == null or session.adventure_profile.shop_profile == null:
+	if shop.is_empty() or service_profile(session) == null:
 		return {}
 	var member := _rest_member(session, member_id)
 	if member == null:
 		return {}
-	var price := session.adventure_profile.shop_profile.rest_price
+	var price := service_profile(session).rest_price
 	var max_health := member.effective_max_health()
 	var max_energy := member.definition.max_energy
 	var reason := ""
@@ -191,7 +224,7 @@ static func rest_quote(session: GameSession, member_id: String) -> Dictionary:
 	return {"available": reason.is_empty(), "reason": reason, "price": price,
 		"member_id": member_id, "health": member.health, "max_health": max_health,
 		"energy": member.energy, "max_energy": max_energy,
-		"expedition_id": session.expedition.expedition_id, "revision": session.expedition.revision,
+		"expedition_id": _scope(session), "revision": _revision(session),
 		"shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
 
 
@@ -200,12 +233,12 @@ static func rest(session: GameSession, expected: Dictionary) -> bool:
 	if quote.is_empty() or not quote.available or quote != expected:
 		return false
 	var member := _rest_member(session, quote.member_id)
-	var shop := session.expedition.shop_snapshot()
+	var shop := _shop(session)
 	shop["trade_revision"] = int(shop.get("trade_revision", 0)) + 1
 	member.restore_health(quote.max_health - member.health)
 	member.energy = quote.max_energy
 	session.gold -= int(quote.price)
-	session.expedition._shop = shop
+	_set_shop(session, shop)
 	session.checkpoint()
 	return true
 
@@ -256,9 +289,9 @@ static func _repair_owner(session: GameSession, instance_id: String) -> Dictiona
 
 static func _repair_quote(session: GameSession, scope: String, target_id: String) -> Dictionary:
 	var shop := _shop(session)
-	if shop.is_empty() or session.adventure_profile == null or session.adventure_profile.shop_profile == null:
+	if shop.is_empty() or service_profile(session) == null:
 		return {}
-	var profile := session.adventure_profile.shop_profile
+	var profile := service_profile(session)
 	var ids: Array[String] = []
 	var member: HeroState
 	if scope == "item":
@@ -276,8 +309,8 @@ static func _repair_quote(session: GameSession, scope: String, target_id: String
 	else:
 		return {}
 	var result := {"available": false, "reason": "", "scope": scope, "target_id": target_id, "price": 0,
-		"entries": [], "ownership": [], "expedition_id": session.expedition.expedition_id,
-		"revision": session.expedition.revision, "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
+		"entries": [], "ownership": [], "expedition_id": _scope(session),
+		"revision": _revision(session), "shop_seed": shop.seed, "trade_revision": int(shop.get("trade_revision", 0))}
 	if not profile.repair_policy_valid() or not ExpeditionShopState._can_advance(shop):
 		result.reason = "Ремонт недоступен"
 		return result
@@ -323,9 +356,9 @@ static func _repair_reason(status: int) -> String:
 
 static func repair(session: GameSession, expected: Dictionary) -> bool:
 	var quote := _repair_quote(session, str(expected.get("scope", "")), str(expected.get("target_id", "")))
-	if quote.is_empty() or not quote.available or quote != expected or not ExpeditionFlow._shop_disjoint(session, session.expedition.shop_snapshot()):
+	if quote.is_empty() or not quote.available or quote != expected or not ExpeditionFlow._shop_disjoint(session, _shop(session)):
 		return false
-	var shop := session.expedition.shop_snapshot()
+	var shop := _shop(session)
 	shop["trade_revision"] = int(shop.get("trade_revision", 0)) + 1
 	var repaired_ids: Array[String] = []
 	for entry: Dictionary in quote.entries:
@@ -337,8 +370,9 @@ static func repair(session: GameSession, expected: Dictionary) -> bool:
 	for id in repaired_ids:
 		session._refresh_equipped_durability(id)
 	session.gold -= int(quote.price)
-	AdventureExpeditionStatistics.add_context(session.expedition._statistics_context, "repair_spent", int(quote.price))
-	session.expedition._shop = shop
+	if session.expedition != null:
+		AdventureExpeditionStatistics.add_context(session.expedition._statistics_context, "repair_spent", int(quote.price))
+	_set_shop(session, shop)
 	session.checkpoint()
 	for id in repaired_ids:
 		session.item_durability_changed.emit(id)

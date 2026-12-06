@@ -22,7 +22,7 @@ const NAME_SECRETS := [
 	"древнего пророчества", "разбитой звезды", "погасших факелов", "тайного ордена"
 ]
 const PORTAL_COLORS := ["blue", "cyan", "green", "orange", "pink", "purple", "red", "yellow"]
-const ENTITY_TYPES := ["door", "chest", "monster", "trap", "stairs_down", "portal", "portal_local", "key", "potion", "gold", "trigger", "player_spawn", "message", SlidingPlates.TRIGGER, EnergySourceCatalog.ENTITY_TYPE]
+const ENTITY_TYPES := ["door", "chest", "monster", "trap", "stairs_down", "portal", "portal_local", "key", "potion", "gold", "trigger", "player_spawn", "message", "merchant", SlidingPlates.TRIGGER, EnergySourceCatalog.ENTITY_TYPE]
 static var CHEST_REWARDS: Array = ItemCatalog.list_ids() + ItemCatalog.LEGACY_UNLISTED_EQUIPMENT_IDS
 
 var map_id: String = ""
@@ -479,8 +479,8 @@ func _has_sliding_plates_trigger_at(cell: Vector2i) -> bool:
 	return false
 
 
-static func _energy_source_conflict(kind: String, other: String) -> bool:
-	return (kind == EnergySourceCatalog.ENTITY_TYPE or other == EnergySourceCatalog.ENTITY_TYPE) and kind != "message" and other != "message"
+static func _exclusive_object_conflict(kind: String, other: String) -> bool:
+	return (kind in [EnergySourceCatalog.ENTITY_TYPE, "merchant"] or other in [EnergySourceCatalog.ENTITY_TYPE, "merchant"]) and kind != "message" and other != "message"
 
 
 func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity_id: String = "") -> bool:
@@ -493,6 +493,8 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity
 		if not sliding_plates_trigger_error(Vector2i(x, y)).is_empty():
 			return false
 	elif _has_sliding_plates_trigger_at(Vector2i(x, y)):
+		return false
+	if kind == "merchant" and not _entities_by_kind.get("merchant", []).is_empty():
 		return false
 	if kind == "portal_local":
 		var color: String = str(options.get("color", ""))
@@ -507,7 +509,7 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity
 	for entity in _entities_by_cell.get(Vector2i(x, y), []):
 		if is_secret_door(entity) and kind != "message":
 			return false
-		if _energy_source_conflict(kind, str(entity["type"])) or entity["type"] == kind or (kind in ["portal", "portal_local", "stairs_down"] and entity["type"] in ["portal", "portal_local", "stairs_down"]):
+		if _exclusive_object_conflict(kind, str(entity["type"])) or entity["type"] == kind or (kind in ["portal", "portal_local", "stairs_down"] and entity["type"] in ["portal", "portal_local", "stairs_down"]):
 			return false
 	if not entity_id.is_empty() and has_entity_id(entity_id):
 		return false
@@ -1328,7 +1330,7 @@ func move_existing(kind: String, entity_id: String, source: Vector2i, target: Ve
 	for entry in entities_at(target.x, target.y):
 		if is_secret_door(entry) and kind != "message":
 			return false
-		if _energy_source_conflict(kind, str(entry["type"])) or str(entry["type"]) == kind or (kind in ["portal", "portal_local", "stairs_down"] and str(entry["type"]) in ["portal", "portal_local", "stairs_down"]):
+		if _exclusive_object_conflict(kind, str(entry["type"])) or str(entry["type"]) == kind or (kind in ["portal", "portal_local", "stairs_down"] and str(entry["type"]) in ["portal", "portal_local", "stairs_down"]):
 			return false
 	# Послание, привязанное к двери, монстру или сундуку, перемещается вместе с объектом.
 	var bound_message: Dictionary = {}
@@ -1509,12 +1511,14 @@ static func from_dict(value: Variant) -> DungeonMap:
 				return null
 			properties["secret_difficulty"] = int(difficulty)
 			properties["lock_id"] = LockCatalog.UNLOCKED
+		if kind == "merchant" and (not properties.is_empty() or result.get_terrain(x, y) != "floor" or not result._entities_by_kind.get("merchant", []).is_empty()):
+			return null
 		if kind == EnergySourceCatalog.ENTITY_TYPE:
 			properties = EnergySourceCatalog.overrides(properties)
 			if properties.is_empty() or result.get_terrain(x, y) != "floor":
 				return null
 		for existing in result.entities_at(x, y):
-			if _energy_source_conflict(kind, str(existing["type"])) or (is_secret_door(existing) and kind != "message") or (kind == "door" and bool(properties.get("secret", false)) and existing["type"] != "message"):
+			if _exclusive_object_conflict(kind, str(existing["type"])) or (is_secret_door(existing) and kind != "message") or (kind == "door" and bool(properties.get("secret", false)) and existing["type"] != "message"):
 				return null
 		if kind == "trap":
 			if properties.get("trap_id") == SlidingPlates.TRIGGER:

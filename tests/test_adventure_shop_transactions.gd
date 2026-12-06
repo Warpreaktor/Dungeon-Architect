@@ -124,7 +124,13 @@ func _test_capacity_and_protection() -> void:
 	session.gold = 1000
 	assert(ShopTradeService.sell(session, ShopTradeService.sell_quote(session, "bag", index)))
 	assert(ShopTradeService.buy(session, ShopTradeService.buy_quote(session, "stock", equip.id), index))
-	assert(session.inventory_instance_id(index) == equip.instances[0].instance_id)
+	var purchased := session.item_instance(session.inventory_instance_id(index))
+	assert(purchased != null and purchased.instance_id.begins_with("item_"))
+	var expected: Dictionary = equip.instances[0].duplicate(true)
+	expected.instance_id = purchased.instance_id
+	assert(_canonical(purchased.to_dict()) == _canonical(expected))
+	var restored := GameSession.from_progress_snapshot(JSON.parse_string(JSON.stringify(session.progress_snapshot())), {})
+	assert(restored != null and _canonical(restored.item_instance(purchased.instance_id).to_dict()) == _canonical(expected))
 
 
 func _test_equipped_and_autosave() -> void:

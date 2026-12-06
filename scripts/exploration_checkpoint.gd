@@ -24,6 +24,8 @@ static func encode(session: GameSession) -> Dictionary:
 		result["interaction"] = JSON.from_native({"id": pending.id, "kind": pending.kind,
 			"context": pending.context, "actors": actors, "accepted": pending.accepted,
 			"opener": pending.opener.instance_id if pending.opener != null else "", "presentation": presentation})
+	if session.merchant_shop_open:
+		result["merchant_open"] = true
 	if session.has_pending_arrival():
 		result["arrival"] = JSON.from_native(session._pending_arrival)
 	if session._next_interaction_id > 0:
@@ -81,7 +83,7 @@ static func restore(session: GameSession, raw: Variant) -> bool:
 		return false
 	if raw.has("interaction"):
 		var data: Variant = JSON.to_native(raw.interaction, false)
-		if not data is Dictionary or not data.get("id") is int or data.id <= 0 or data.id > session._next_interaction_id or not data.get("kind") is int or data.kind < 0 or data.kind > PendingInteraction.Kind.ENERGY_SOURCE or not data.get("context") is Dictionary or not data.get("presentation") is Dictionary or not data.get("actors") is Array or not data.get("accepted") is Array or not data.get("opener") is String or raw.has("arrival"):
+		if not data is Dictionary or not data.get("id") is int or data.id <= 0 or data.id > session._next_interaction_id or not data.get("kind") is int or data.kind < 0 or data.kind > PendingInteraction.Kind.MERCHANT or not data.get("context") is Dictionary or not data.get("presentation") is Dictionary or not data.get("actors") is Array or not data.get("accepted") is Array or not data.get("opener") is String or raw.has("arrival"):
 			return false
 		var pending := PendingInteraction.new(data.id, data.kind, data.context)
 		var by_id := {}
@@ -116,5 +118,15 @@ static func restore(session: GameSession, raw: Variant) -> bool:
 			if profile == null:
 				return false
 			pending.presentation["icon"] = profile.icon
+		if pending.kind == PendingInteraction.Kind.MERCHANT:
+			var merchant := session._merchant_at_player()
+			if merchant.is_empty() or pending.context.get("entity_id") != merchant.id or pending.context.get("cell") != session.player_pos or pending.presentation.get("choices") != {"visit_shop": "Да", "cancel": "Нет"} or not pending.actors.is_empty():
+				return false
+			pending.presentation["icon_type"] = "merchant"
+			pending.presentation["activation"] = "merchant_choice"
 		session.pending_interaction = pending
+	if raw.has("merchant_open"):
+		if raw.merchant_open != true or raw.has("interaction") or raw.has("arrival") or raw.has("encounter") or session._merchant_at_player().is_empty() or session._merchant_shop.is_empty():
+			return false
+		session.merchant_shop_open = true
 	return true

@@ -54,6 +54,8 @@ var _next_item_instance_number: int = 0
 var is_completed: bool = false # Выход достигнут в текущем прохождении.
 var removed_entities: Dictionary = {} # ID объектов, исчезнувших только в этом прохождении.
 var _energy_sources: Dictionary = {}
+var _merchant_shop: Dictionary = {}
+var merchant_shop_open: bool = false
 var opened_chests: Dictionary = {} # ID открытых сундуков только в этом прохождении.
 var disarmed_traps: Dictionary = {} # Неактивные механизмы текущего этажа.
 var revealed_traps: Dictionary = {}
@@ -413,6 +415,8 @@ func _clear_adventure_world() -> void:
 	removed_entities.clear()
 	opened_chests.clear()
 	_energy_sources.clear()
+	_merchant_shop.clear()
+	merchant_shop_open = false
 	claimed_exit_rewards.clear()
 	disarmed_traps.clear()
 	revealed_traps.clear()
@@ -1420,6 +1424,7 @@ func _capture_floor_state() -> Dictionary:
 		"removed": removed_entities.duplicate(true),
 		"chests": opened_chests.duplicate(true),
 		"energy_sources": _energy_sources.duplicate(true),
+		"merchant_shop": _merchant_shop.duplicate(true),
 		"traps": disarmed_traps.duplicate(true),
 		"revealed_traps": revealed_traps.duplicate(true),
 		"discovered_secret_doors": discovered_secret_doors.duplicate(true),
@@ -1784,7 +1789,7 @@ func enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null
 func _enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = null, prepared_override: Dictionary = {}) -> bool:
 	if GenerationCancellation.requested(cancellation):
 		return false
-	if has_pending_encounter() or pending_interaction != null or is_party_defeated() or next_map == null or next_map.map_id.is_empty():
+	if merchant_shop_open or has_pending_encounter() or pending_interaction != null or is_party_defeated() or next_map == null or next_map.map_id.is_empty():
 		return false
 	var source_exit: Dictionary = current_exit()
 	var source_id: String = map_data.map_id if map_data != null else ""
@@ -1851,6 +1856,8 @@ func _enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = nul
 	removed_entities = saved.get("removed", {}).duplicate(true)
 	opened_chests = saved.get("chests", {}).duplicate(true)
 	_energy_sources = saved.get("energy_sources", {}).duplicate(true)
+	_merchant_shop = saved.get("merchant_shop", {}).duplicate(true)
+	merchant_shop_open = false
 	disarmed_traps = saved.get("traps", {}).duplicate(true)
 	revealed_traps = saved.get("revealed_traps", {}).duplicate(true)
 	discovered_secret_doors = saved.get("discovered_secret_doors", {}).duplicate(true)
@@ -2464,7 +2471,7 @@ func _monster_cell_available(cell: Vector2i, instance_id: String, ethereal: bool
 
 
 func advance_monsters(delta: float) -> bool:
-	if map_data == null or is_completed or is_party_defeated() or has_pending_encounter() or pending_interaction != null:
+	if merchant_shop_open or map_data == null or is_completed or is_party_defeated() or has_pending_encounter() or pending_interaction != null:
 		return false
 	if not _monster_rng_initialized:
 		_monster_rng.seed = trap_random.seed ^ 0x4d4f4e53
@@ -3418,7 +3425,7 @@ func move_by(dx: int, dy: int, opener: HeroState = null) -> bool:
 func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, resolved_door_id: String = "") -> bool:
 	if _playthrough_category == PlaythroughCategory.ADVENTURE and (expedition == null or expedition.stage != ExpeditionState.EXPLORATION):
 		return false
-	if is_party_defeated() or has_pending_encounter() or is_completed or pending_interaction != null or has_pending_arrival():
+	if merchant_shop_open or is_party_defeated() or has_pending_encounter() or is_completed or pending_interaction != null or has_pending_arrival():
 		return false
 	last_move_detected_trap = false
 	last_event_message = ""
@@ -3541,9 +3548,55 @@ func _finish_cell_arrival(target: Vector2i, opened_door_id: String, accepted: Ar
 			var source := _find_active_entity(target, EnergySourceCatalog.ENTITY_TYPE)
 			if not source.is_empty():
 				request_energy_source(str(source["id"]))
+		if pending_interaction == null:
+			_request_merchant_choice(target)
 	if opens_chest:
 		_open_chest(chest)
 	return true
+
+
+func _merchant_at_player() -> Dictionary:
+	if map_data == null or _playthrough_category == PlaythroughCategory.ADVENTURE or is_completed or is_party_defeated() or has_pending_encounter():
+		return {}
+	return _find_active_entity(player_pos, "merchant")
+
+
+func _request_merchant_choice(cell: Vector2i) -> void:
+	if cell != player_pos or pending_interaction != null or merchant_shop_open:
+		return
+	var merchant := _merchant_at_player()
+	if merchant.is_empty():
+		return
+	_begin_interaction(PendingInteraction.Kind.MERCHANT, {"entity_id": merchant.id, "cell": cell})
+	_publish_interaction({"activation": "merchant_choice", "entity_id": merchant.id,
+		"title": "ТОРГОВЕЦ", "text": "Хотите посетить магазин?", "icon_type": "merchant",
+		"choices": {"visit_shop": "Да", "cancel": "Нет"}, "select_actor": false})
+
+
+func resolve_pending_merchant_choice(choice: String) -> bool:
+	if pending_interaction == null or pending_interaction.kind != PendingInteraction.Kind.MERCHANT or choice not in ["visit_shop", "cancel"]:
+		return false
+	var merchant := _merchant_at_player()
+	if merchant.is_empty() or merchant.id != pending_interaction.context.get("entity_id") or player_pos != pending_interaction.context.get("cell"):
+		return false
+	if choice == "visit_shop":
+		if _merchant_shop.is_empty():
+			var profile := AdventureProfile.default_profile()
+			if profile == null:
+				return false
+			_merchant_shop = CampaignMerchant.generate(self, profile)
+			if _merchant_shop.is_empty():
+				return false
+		merchant_shop_open = true
+	_discard_message_event("merchant_choice", merchant.id)
+	pending_interaction = null
+	return true
+
+
+func close_merchant_shop() -> void:
+	if merchant_shop_open:
+		merchant_shop_open = false
+		checkpoint()
 
 
 func energy_source_remaining(entity: Dictionary) -> int:
@@ -4220,7 +4273,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		return null
 	var adventure: bool = category == PlaythroughCategory.ADVENTURE
 	var version: int = int(snapshot["version"])
-	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.EXPEDITION_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_SETTINGS_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
+	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.ACTION_FORMAT_VERSION, ProgressSnapshotCodec.EXPEDITION_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_SETTINGS_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
 		return null
 	if version == ProgressSnapshotCodec.LEGACY_FORMAT_VERSION and snapshot.has("campaign_id"):
 		return null
@@ -4230,7 +4283,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		return null
 	if version >= ProgressSnapshotCodec.EXPEDITION_FORMAT_VERSION and not _valid_current_party_snapshot(snapshot.get("party")):
 		return null
-	if snapshot.has("action_state") and version < ProgressSnapshotCodec.FORMAT_VERSION:
+	if snapshot.has("action_state") and version < ProgressSnapshotCodec.ACTION_FORMAT_VERSION:
 		return null
 	var expedition_state: ExpeditionState
 	if adventure:
@@ -4331,10 +4384,10 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		if typeof(raw_map_id) != TYPE_STRING or not maps_by_id.has(raw_map_id) or not (maps_by_id[raw_map_id] is DungeonMap):
 			return null
 		var map_ref: DungeonMap = maps_by_id[raw_map_id]
-		if map_ref.map_id != raw_map_id or not DungeonMap.valid_arrival_cell(map_ref, map_ref.find_entity_position("player_spawn")):
+		if (adventure and map_ref.find_entity_position("merchant") != Vector2i(-1, -1)) or map_ref.map_id != raw_map_id or not DungeonMap.valid_arrival_cell(map_ref, map_ref.find_entity_position("player_spawn")):
 			return null
 		var raw_floor: Variant = floors_data[raw_map_id]
-		if not (raw_floor is Dictionary):
+		if not (raw_floor is Dictionary) or (version < ProgressSnapshotCodec.FORMAT_VERSION and raw_floor.has("merchant_shop")):
 			return null
 		if raw_floor.has("map_signature"):
 			if typeof(raw_floor["map_signature"]) != TYPE_STRING or not ProgressSnapshotCodec.matches_map_signature(map_ref, str(raw_floor["map_signature"]), version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION):
@@ -4429,6 +4482,12 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 				if not instance.instance_id.begins_with("item_") or not number_text.is_valid_int() or int(number_text) < 1 or int(number_text) > session._next_item_instance_number:
 					return null
 				known_instance_ids[instance.instance_id] = true
+	for floor_id in restored_floors:
+		var shop: Dictionary = restored_floors[floor_id].get("merchant_shop", {})
+		if shop.is_empty():
+			continue
+		if adventure or int(shop.seed) != _floor_generation_seed(int(snapshot.get("population_run_seed", str(session.trap_random.seed))), str(floor_id), "merchant") or not CampaignMerchant.valid_instances(shop, known_instance_ids, session._next_item_instance_number):
+			return null
 	var fallen_containers: Dictionary = {}
 	for floor_id in restored_floors:
 		for container in restored_floors[floor_id]["ground_loot"]:
@@ -4470,6 +4529,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 	session.removed_entities = current["removed"].duplicate(true)
 	session.opened_chests = current["chests"].duplicate(true)
 	session._energy_sources = current["energy_sources"].duplicate(true)
+	session._merchant_shop = current.get("merchant_shop", {}).duplicate(true)
 	session.disarmed_traps = current["traps"].duplicate(true)
 	session.revealed_traps = current["revealed_traps"].duplicate(true)
 	session.discovered_secret_doors = current.get("discovered_secret_doors", {}).duplicate(true)

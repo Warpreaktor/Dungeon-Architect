@@ -96,9 +96,10 @@ func refresh() -> void:
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
-	if session == null or session.expedition == null:
+	var shop := ShopTradeService._shop(session)
+	if shop.is_empty():
 		return
-	for data: Dictionary in session.expedition.shop_snapshot()[section]:
+	for data: Dictionary in shop[section]:
 		var item := ItemCatalog.get_item(data.item_id)
 		if item == null or (_category >= 0 and item.trade_category != _category):
 			continue

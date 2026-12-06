@@ -41,3 +41,11 @@ test_stage5_portals_and_return.gd
 test_stage5_progress_save_store.gd
 test_stage5_progress_snapshot.gd
 test_stage6_item_instances.gd
+test_adventure_size_progression.gd
+
+test_adventure_offer_parameters.gd
+test_adventure_geometry_adapter.gd
+
+test_adventure_offer_passport.gd
+
+test_adventure_offer_acceptance.gd

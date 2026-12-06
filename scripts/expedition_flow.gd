@@ -141,6 +141,7 @@ static func begin_exploration(session: GameSession, expected_revision: int, canc
 	if prepared.is_empty() or not session._enter_map(selected, cancellation, prepared):
 		return false
 	session.expedition._generation.clear()
+	session.expedition._retain_selected_offer()
 	return session.expedition._transition(ExpeditionState.EXPLORATION)
 
 

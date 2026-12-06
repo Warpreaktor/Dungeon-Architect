@@ -5,6 +5,7 @@ extends RefCounted
 static func failure(error: String) -> Dictionary:
 	var message: String
 	match error:
+		"cancelled": message = "Генерация отменена."
 		"invalid_parameters": message = "Недопустимые параметры генерации."
 		"insufficient_graph_capacity", "insufficient_geometry_space": message = "Недостаточно места для размещения областей и проходов."
 		"insufficient_secret_slots", "invalid_secret_area", "invalid_secret_gate": message = "Не удалось разместить доступные секретные области."
@@ -78,6 +79,61 @@ static func validate(draft: DungeonGenerationDraft) -> Dictionary:
 		result["issues"] = issues
 		return result
 	return {"ok": true, "issues": issues}
+
+
+static func validate_skeleton(dungeon: DungeonMap, cancellation: GenerationCancellation = null) -> Dictionary:
+	if dungeon == null or dungeon.width < 3 or dungeon.height < 3 or dungeon.width > DungeonMap.MAX_SIZE or dungeon.height > DungeonMap.MAX_SIZE or dungeon.terrain.size() != dungeon.height:
+		return failure("invalid_map_geometry")
+	var floor_count := 0
+	for y in range(dungeon.height):
+		if GenerationCancellation.requested(cancellation):
+			return failure("cancelled")
+		var row: Variant = dungeon.terrain[y]
+		if not row is Array or row.size() != dungeon.width:
+			return failure("invalid_map_geometry")
+		for x in range(dungeon.width):
+			if row[x] not in ["wall", "floor"] or ((x == 0 or y == 0 or x == dungeon.width - 1 or y == dungeon.height - 1) and row[x] != "wall"):
+				return failure("invalid_map_geometry")
+			if row[x] == "floor":
+				floor_count += 1
+	var spawn := Vector2i(-1, -1)
+	var exit := Vector2i(-1, -1)
+	var ids := {}
+	var occupied := {}
+	for entity in dungeon.entities:
+		if not entity is Dictionary or not entity.get("id") is String or entity.id.is_empty() or ids.has(entity.id) or not DungeonGenerationParameters._is_integer(entity.get("x")) or not DungeonGenerationParameters._is_integer(entity.get("y")) or not entity.get("properties") is Dictionary:
+			return failure("invalid_generated_entity")
+		var cell := Vector2i(int(entity.x), int(entity.y))
+		if not dungeon.contains(cell.x, cell.y) or dungeon.get_terrain(cell.x, cell.y) != "floor" or occupied.has(cell):
+			return failure("invalid_generated_entity")
+		ids[entity.id] = true
+		occupied[cell] = true
+		match entity.get("type"):
+			"player_spawn":
+				if spawn.x >= 0:
+					return failure("invalid_generated_endpoints")
+				spawn = cell
+			"stairs_down":
+				if exit.x >= 0 or not DungeonMap.exit_target_id(entity).is_empty() or DungeonMap.chest_is_random(entity) or not DungeonMap.chest_contents(entity).is_empty():
+					return failure("invalid_generated_endpoints")
+				exit = cell
+			"door":
+				if dungeon.narrow_passage_axis(cell) == Vector2i.ZERO or LockCatalog.required_key(entity) != LockCatalog.UNLOCKED or not DungeonMap.door_trap_id(entity).is_empty():
+					return failure("invalid_generated_door")
+			_:
+				return failure("invalid_generated_entity")
+	if spawn.x < 0 or exit.x < 0:
+		return failure("invalid_generated_endpoints")
+	if dungeon.random_population_configuration().enabled or dungeon.random_treasure_configuration().enabled or dungeon.random_trap_configuration().enabled:
+		return failure("invalid_generated_entity")
+	var reach := DungeonReachability.analyze_from(dungeon, spawn, Vector2i(-1, -1), {}, false, cancellation)
+	if GenerationCancellation.requested(cancellation):
+		return failure("cancelled")
+	if not reach.complete or not reach.has_spawn:
+		return failure("incomplete_reachability")
+	if not reach.reachable.has(exit) or reach.possible.size() != floor_count:
+		return failure("invalid_geometry_connectivity")
+	return {"ok": true}
 
 
 static func _validate_geometry(draft: DungeonGenerationDraft, settings: Dictionary) -> Dictionary:

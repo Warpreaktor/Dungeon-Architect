@@ -81,7 +81,7 @@ func selected_map() -> DungeonMap:
 
 
 func _clear_selection() -> void:
-	_selected_map.clear()
+	_selected_map = {}
 	_selected_difficulty_id = ""
 	_generation.clear()
 
@@ -137,7 +137,7 @@ func _restore_offer_request(raw: Variant) -> bool:
 	if not _offers.is_empty() and _offers.size() != int(raw.count) and not compact:
 		return false
 	for offer in _offers:
-		if not _request_accepts_map(_decode_map(offer), raw):
+		if offer.width < raw.min_size[0] or offer.height < raw.min_size[1] or offer.width > raw.max_size[0] or offer.height > raw.max_size[1]:
 			return false
 	_offer_request = raw.duplicate(true)
 	_offer_request.count = int(raw.count)
@@ -200,6 +200,10 @@ func generation_request() -> Dictionary:
 		"difficulty_id": selected_difficulty_id, "raid_number": next_raid_number}
 
 
+func has_offers() -> bool:
+	return not _offers.is_empty()
+
+
 func offers() -> Array[Dictionary]:
 	return _offers.duplicate(true)
 
@@ -246,12 +250,21 @@ func _publish_offers(maps: Array[DungeonMap]) -> bool:
 		if map_ref == null or seen.has(map_ref.map_id):
 			return false
 		var data := map_ref.to_dict().duplicate(true)
-		if _decode_map(data) == null:
+		if _decode_map(data) == null or (AdventureOfferPassport.is_sealed(data) and not DungeonGenerationValidator.validate_skeleton(map_ref).ok):
 			return false
 		seen[map_ref.map_id] = true
 		snapshots.append(data)
 	_offers = snapshots
 	return _transition(SELECTION)
+
+
+func _retain_selected_offer() -> void:
+	if not _selected_map.is_empty():
+		_offers.assign([_selected_map])
+
+
+func _selection_locked() -> bool:
+	return stage in [EXPLORATION, CREDIT, RESULT]
 
 
 func _credit(statistics: Dictionary) -> bool:
@@ -287,7 +300,7 @@ func to_snapshot() -> Dictionary:
 		"random_state": str(random.state),
 		"completed_count": completed_count,
 		"next_raid_number": next_raid_number,
-		"selected_map": _selected_map.duplicate(true),
+		"selected_map": {"id": selected_map_id} if not _selected_map.is_empty() else {},
 		"selected_difficulty_id": selected_difficulty_id,
 		"history": history
 	}
@@ -307,7 +320,7 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 	var result := ExpeditionState.new()
 	result.expedition_id = raw.expedition_id
 	result._stage = raw.stage
-	if not ProgressSnapshotCodec._is_integer(raw.get("revision")) or int(raw.revision) < 0 or not raw.get("offers") is Array:
+	if not ProgressSnapshotCodec._is_integer(raw.get("revision")) or int(raw.revision) < 0 or not raw.get("offers") is Array or raw.offers.size() > AdventureProfile.MAX_OFFER_COUNT:
 		return null
 	result._revision = int(raw.revision)
 	result.random.seed = int(raw.seed)
@@ -324,12 +337,16 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 		result._history.append({"raid_number": int(record.raid_number), "map_id": record.map_id, "difficulty_id": record.difficulty_id, "statistics": record.statistics.duplicate(true)})
 	var seen_offers := {}
 	for offer in raw.offers:
-		if not offer is Dictionary or _decode_map(offer) == null or seen_offers.has(offer.id):
+		if not offer is Dictionary:
+			return null
+		var decoded := _decode_map(offer)
+		if decoded == null or seen_offers.has(offer.id) or (AdventureOfferPassport.is_sealed(offer) and not DungeonGenerationValidator.validate_skeleton(decoded).ok):
 			return null
 		if seen_maps.has(offer.id) and not (result.stage == CREDIT and offer.id == raw.selected_map.get("id", "")):
 			return null
-		seen_offers[offer.id] = true
-		result._offers.append(offer.duplicate(true))
+		var snapshot: Dictionary = offer.duplicate(true)
+		seen_offers[offer.id] = snapshot
+		result._offers.append(snapshot)
 	if result.stage == OFFERS and not result._offers.is_empty():
 		return null
 	if result.stage in [SELECTION, PREPARATION, EXPLORATION, CREDIT, RESULT] and result._offers.is_empty():
@@ -352,9 +369,9 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 		result._selected_map = selected_snapshot
 		result._selected_difficulty_id = raw.selected_difficulty_id
 		if result.stage == CREDIT:
-			if result._history.is_empty() or result._history.back().map_id != selected.map_id or result._history.back().difficulty_id != result.selected_difficulty_id:
+			if result._history.is_empty() or result._history.back().map_id != selected_id or result._history.back().difficulty_id != result.selected_difficulty_id:
 				return null
-		elif seen_maps.has(selected.map_id):
+		elif seen_maps.has(selected_id):
 			return null
 
 	if not result._restore_offer_request(raw.get("offer_request", {})) or (raw.has("offer_request") and result.stage == OFFERS and result._offer_request.is_empty()):
@@ -374,6 +391,8 @@ static func from_snapshot(raw: Variant) -> ExpeditionState:
 		result._generation = ExpeditionPreparation.restore(raw_generation, result.selected_map(), result.selected_difficulty_id, result.next_raid_number)
 		if result._generation.is_empty():
 			return null
+	if result._selection_locked():
+		result._retain_selected_offer()
 	return result
 
 

@@ -2,13 +2,14 @@ class_name AdventureProfile
 extends Resource
 
 const DEFAULT_PATH := "res://data/adventure/default.tres"
+const MAX_OFFER_COUNT := 32
 
 @export_range(0, 999999, 1, "or_greater") var starting_gold: int
 @export_range(0, 999999, 1, "or_greater") var default_hire_price: int
 @export var hero_hire_prices: Dictionary[String, int] = {}
 @export var unavailable_hero_ids: Array[String] = []
 @export var max_party_size: int
-@export_range(1, 32, 1, "or_greater") var offer_count: int
+@export_range(1, MAX_OFFER_COUNT, 1) var offer_count: int
 @export var size_profile: AdventureSizeProfile
 @export var offer_profile: AdventureOfferProfile
 @export var difficulty_settings: AdventureDifficultySettings
@@ -54,7 +55,7 @@ func validation_error() -> String:
 		return "no_available_heroes"
 	if max_party_size < 1 or max_party_size > HeroPartyRules.MAX_PARTY_SIZE:
 		return "invalid_party_size"
-	if offer_count < 1:
+	if offer_count < 1 or offer_count > MAX_OFFER_COUNT:
 		return "invalid_offer_count"
 	if size_profile == null or not size_profile.is_valid():
 		return "invalid_size_profile"

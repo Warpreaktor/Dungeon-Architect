@@ -107,6 +107,7 @@ var _pending_slot: int = 0
 var _pending_slot_token: String = ""
 var _adventure_stage: MarginContainer
 var _shop_view: InventoryView
+var _adventure_loading: AdventureLoadingScreen
 var _adventure_stage_title: Label
 var _adventure_stage_panel: PanelContainer
 var _adventure_offer_selection: AdventureOfferSelection
@@ -155,6 +156,9 @@ func _ready() -> void:
 	_shop_view.shop_hire_requested.connect(_return_to_hiring)
 	_shop_view.shop_start_requested.connect(_start_adventure_from_shop)
 	add_child(_shop_view)
+	_adventure_loading = preload("res://scenes/adventure_loading_screen.tscn").instantiate() as AdventureLoadingScreen
+	_adventure_loading.back_requested.connect(_return_from_adventure_loading)
+	add_child(_adventure_loading)
 	_setup_card_styles()
 	_adventure_stage_panel.add_theme_stylebox_override("panel", _panel_style)
 	_configure_library_widgets()
@@ -826,6 +830,7 @@ func _resume_session(session: GameSession) -> void:
 
 
 func _show_adventure_stage() -> void:
+	_clear_adventure_launch()
 	var session := _adventure_stage_session
 	if session == null:
 		return
@@ -946,27 +951,96 @@ func _confirm_adventure_choice() -> void:
 
 
 func _start_adventure_from_shop() -> void:
-	var session := _adventure_stage_session
-	if session == null or not _shop_view.visible or session.expedition.stage != ExpeditionState.PREPARATION or session.is_party_defeated():
+	if _adventure_launch_requested or not _shop_view.visible:
 		return
-	if session.expedition._generation.get("status") == ExpeditionPreparation.READY:
-		_cancel_adventure_generation()
-		if session.adventure_begin_exploration(session.expedition.revision):
-			_shop_view.dismiss()
-			continue_game_requested.emit(session)
-		else:
-			_shop_view.show_shop_error("Не удалось начать поход.")
-		return
-	_adventure_launch_scope = _current_generation_scope()
+	_adventure_launch_scope = _current_launch_scope()
 	_adventure_launch_requested = not _adventure_launch_scope.is_empty()
-	_start_adventure_generation()
+	if not _adventure_launch_requested:
+		return
+	var session := _adventure_stage_session
+	if session.expedition._generation.get("status") == ExpeditionPreparation.READY:
+		if session._autosave != null and not session._autosave.last_error.is_empty():
+			session.checkpoint()
+		_try_finish_adventure_launch()
+	else:
+		_show_adventure_loading()
+		_start_adventure_generation()
+
+
+func _show_adventure_loading() -> void:
+	if _adventure_loading.visible:
+		return
+	_shop_view.dismiss()
+	_adventure_stage.hide()
+	_adventure_loading.show_loading()
+
+
+func _return_from_adventure_loading() -> void:
+	if _adventure_loading.visible and _adventure_stage_session != null:
+		_show_adventure_stage()
+
+
+func _current_launch_scope() -> Dictionary:
+	var session := _adventure_stage_session
+	if session == null or session.expedition == null or session.expedition.stage != ExpeditionState.PREPARATION or not (_shop_view.visible or _adventure_loading.visible) or not is_visible_in_tree() or session.is_party_defeated():
+		return {}
+	return ExpeditionGenerationWorker.scope_for(session.expedition._generation, session.expedition.revision, session.get_instance_id(), true)
 
 
 func _current_generation_scope() -> Dictionary:
-	var session := _adventure_stage_session
-	if session == null or session.expedition == null or session.expedition.stage != ExpeditionState.PREPARATION or not _shop_view.visible or not is_visible_in_tree() or session.is_party_defeated():
+	var scope := _current_launch_scope()
+	if scope.is_empty() or _adventure_stage_session.expedition._generation.get("status") != ExpeditionPreparation.PENDING:
 		return {}
-	return ExpeditionGenerationWorker.scope_for(session.expedition._generation, session.expedition.revision, session.get_instance_id())
+	return scope
+
+
+func _try_finish_adventure_launch() -> void:
+	if not _adventure_launch_requested:
+		return
+	if _adventure_launch_scope != _current_launch_scope():
+		_clear_adventure_launch()
+		return
+	var session := _adventure_stage_session
+	if session.expedition._generation.get("status") != ExpeditionPreparation.READY:
+		return
+	if session.save_slot_id() > 0:
+		if session._autosave == null:
+			_fail_adventure_launch("Не удалось сохранить подготовленный лабиринт.")
+			return
+		if session._autosave.has_pending_write():
+			_show_adventure_loading()
+			return
+		if not session._autosave.last_error.is_empty():
+			_fail_adventure_launch(session._autosave.last_error)
+			return
+		if not session._autosave.store.has_saved_preparation(session):
+			if not session.checkpoint():
+				_fail_adventure_launch(session._autosave.last_error)
+				return
+			if session._autosave.has_pending_write():
+				_show_adventure_loading()
+				return
+			if not session._autosave.store.has_saved_preparation(session):
+				_fail_adventure_launch("Не удалось подтвердить сохранение лабиринта.")
+				return
+	_clear_adventure_launch()
+	_content_worker.cancel()
+	if session.adventure_begin_exploration(session.expedition.revision):
+		if _shop_view.visible:
+			_shop_view.dismiss()
+		continue_game_requested.emit(session)
+	else:
+		_fail_adventure_launch("Не удалось начать поход.")
+
+
+func _fail_adventure_launch(message: String) -> void:
+	_clear_adventure_launch()
+	var session := _adventure_stage_session
+	if session != null and session.expedition.stage == ExpeditionState.PREPARATION:
+		if not _shop_view.visible:
+			_adventure_stage.show()
+			_shop_view.open_shop(session)
+		_shop_view.show_shop_error(message if not message.is_empty() else "Не удалось подготовить лабиринт.")
 
 
 func _start_adventure_generation() -> void:
@@ -979,13 +1053,14 @@ func _start_adventure_generation() -> void:
 		return
 	var session := _adventure_stage_session
 	if _content_worker.start(session.expedition.generation_request(), session.expedition.revision, session.get_instance_id()) != OK:
-		_clear_adventure_launch()
-		_shop_view.show_shop_error("Не удалось запустить подготовку лабиринта.")
+		_fail_adventure_launch("Не удалось запустить подготовку лабиринта.")
 
 
 func _clear_adventure_launch() -> void:
 	_adventure_launch_requested = false
 	_adventure_launch_scope = {}
+	if is_instance_valid(_adventure_loading):
+		_adventure_loading.hide_loading()
 
 
 func _cancel_adventure_generation() -> void:
@@ -997,7 +1072,7 @@ func _poll_adventure_generation() -> void:
 	if not _content_worker.is_running():
 		return
 	var scope := _current_generation_scope()
-	if _adventure_launch_requested and _adventure_launch_scope != scope:
+	if _adventure_launch_requested and _adventure_launch_scope != _current_launch_scope():
 		_clear_adventure_launch()
 	if not _content_worker.matches_scope(scope):
 		_content_worker.cancel()
@@ -1014,11 +1089,7 @@ func _poll_adventure_generation() -> void:
 		_start_adventure_generation()
 		return
 	if not session.adventure_publish_generation(scope.revision, completion.result):
-		_clear_adventure_launch()
-		_shop_view.show_shop_error("Не удалось подготовить лабиринт.")
-		return
-	if _adventure_launch_requested and _adventure_launch_scope == scope:
-		_start_adventure_from_shop()
+		_fail_adventure_launch("Не удалось подготовить лабиринт.")
 
 
 func _return_to_adventure_selection() -> void:
@@ -1047,6 +1118,7 @@ func _process(_delta: float) -> void:
 	_poll_adventure_generation()
 	if _adventure_stage_session != null:
 		_adventure_stage_session.poll_autosave()
+	_try_finish_adventure_launch()
 
 
 func _start_offer_geometry() -> void:
@@ -1088,7 +1160,7 @@ func _poll_offer_geometry() -> void:
 	_offer_cancellation = null
 	_offer_job = {}
 	var session := _adventure_stage_session
-	if session != null and session.expedition.stage == ExpeditionState.PREPARATION and _shop_view.visible:
+	if session != null and session.expedition.stage == ExpeditionState.PREPARATION and not _current_generation_scope().is_empty():
 		_start_adventure_generation()
 		return
 	if session == null or session.expedition.stage != ExpeditionState.OFFERS:

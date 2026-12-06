@@ -119,3 +119,5 @@ test_adventure_generation_cancellation.gd
 
 # Adventure final content validation
 test_adventure_generation_validation.gd
+
+test_adventure_generation_loading.gd

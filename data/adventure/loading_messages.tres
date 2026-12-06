@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="AdventureLoadingMessages" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_loading_messages.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+messages = PackedStringArray("Расставляем монстров…", "Прячем сокровища…", "Начищаем скелетам кости…", "Смазываем скрипучие двери…", "Проверяем остроту шипов…", "Уговариваем мимиков изображать сундуки…", "Убеждаем босса не занимать весь коридор…", "Запутываем клубок Ариадны…", "Прячем ключи. Главное, не слишком хорошо…", "Согласовываем с нечистью график нападений…", "Проверяем, не украл ли гоблин аванс…", "Учим привидений проходить сквозь стены…")
+interval_seconds = 2.4

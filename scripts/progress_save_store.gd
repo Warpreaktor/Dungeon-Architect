@@ -152,6 +152,26 @@ func save_game(session: GameSession, maps_by_id: Dictionary, slot_id: int = 0, r
 	return true
 
 
+func has_saved_preparation(session: GameSession) -> bool:
+	if session == null or session.playthrough_category() != PlaythroughCategory.ADVENTURE or session.expedition == null or session.expedition.stage != ExpeditionState.PREPARATION or session.expedition._generation.get("status") != ExpeditionPreparation.READY or not _valid_slot(PlaythroughCategory.ADVENTURE, session.save_slot_id()):
+		return false
+	var slot_id := session.save_slot_id()
+	if _writer_owner(slot_path(PlaythroughCategory.ADVENTURE, slot_id, TEMP_FILE)) != 0:
+		return false
+	var path := slot_path(PlaythroughCategory.ADVENTURE, slot_id)
+	var stored := _read_snapshot(path)
+	if not stored.has("storage_digest") or not _snapshot_matches_slot(stored, PlaythroughCategory.ADVENTURE, slot_id) or not _current_revision(session, stored, path, true):
+		return false
+	var current := session.progress_snapshot()
+	if current.is_empty() or not stored.get("party") is Dictionary:
+		return false
+	for key in ["save_slot_id", "save_order", "storage_id", "storage_digest"]:
+		stored.erase(key)
+	stored.party.erase("inventory_member_index")
+	current.party.erase("inventory_member_index")
+	return JSON.stringify(ProgressSnapshotCodec._normalize_signature_numbers(stored), "", true, true) == JSON.stringify(ProgressSnapshotCodec._normalize_signature_numbers(current), "", true, true)
+
+
 func _rename_file(source: String, destination: String) -> Error:
 	return DirAccess.rename_absolute(source, destination)
 

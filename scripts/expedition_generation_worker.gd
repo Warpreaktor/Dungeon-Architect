@@ -10,8 +10,8 @@ func is_running() -> bool:
 	return _thread != null
 
 
-static func scope_for(job: Dictionary, revision: int, owner_id: int) -> Dictionary:
-	if job.get("status") != ExpeditionPreparation.PENDING:
+static func scope_for(job: Dictionary, revision: int, owner_id: int, include_ready: bool = false) -> Dictionary:
+	if job.get("status") != ExpeditionPreparation.PENDING and not (include_ready and job.get("status") == ExpeditionPreparation.READY):
 		return {}
 	return {"owner_id": owner_id, "revision": revision, "job_id": job.get("id"),
 		"expedition_id": job.get("expedition_id"), "raid_number": job.get("raid_number"),

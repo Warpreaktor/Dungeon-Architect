@@ -65,6 +65,10 @@ func poll(session: GameSession) -> bool:
 	return _start_work(session, snapshot)
 
 
+func has_pending_write() -> bool:
+	return not _blocked and (_worker != null or not _pending.is_empty())
+
+
 func flush(session: GameSession) -> bool:
 	if not _asynchronous or (session.expedition != null and session.expedition.stage == ExpeditionState.RESULT):
 		return checkpoint(session)

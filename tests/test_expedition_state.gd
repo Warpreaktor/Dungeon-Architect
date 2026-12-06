@@ -117,6 +117,7 @@ func _test_preparation_and_world() -> void:
 	invalid = _json(session.progress_snapshot())
 	invalid.expedition.offers[1] = invalid.expedition.offers[0]
 	assert(GameSession.from_progress_snapshot(invalid, {}) == null)
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.move_by(1, 0))
 	session.party[0].health = 0

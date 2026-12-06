@@ -62,9 +62,11 @@ func _ready_to_die(store: ProgressSaveStore) -> GameSession:
 	for index in range(run.adventure_profile.offer_count):
 		var dungeon := _map()
 		dungeon.map_id = "atomic_offer_%d" % index
+		assert(dungeon.place_entity("stairs_down", 6, 6))
 		offers.append(dungeon)
 	assert(run.adventure_publish_offers(run.expedition.revision, offers))
 	assert(run.adventure_confirm_selection(run.expedition.revision, offers[0].map_id))
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(run))
 	assert(run.adventure_begin_exploration(run.expedition.revision))
 	assert(store.save_game(run, {}), store.last_error)
 	return run

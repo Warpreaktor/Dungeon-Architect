@@ -1709,7 +1709,13 @@ func _enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = nul
 	var source_kind: String = str(source_exit.get("type", ""))
 	var saved: Dictionary = _floor_states.get(next_map.map_id, {})
 	var destination: DungeonMap = saved.get("map", next_map)
-	if map_data != null and map_data.map_id == next_map.map_id:
+	if _playthrough_category == PlaythroughCategory.ADVENTURE and (prepared_override.is_empty() or map_data != null):
+		return false
+	if not prepared_override.is_empty():
+		destination = prepared_override.get("map") as DungeonMap
+		if destination == null or destination.map_id != next_map.map_id or map_data != null or not saved.is_empty():
+			return false
+	elif map_data != null and map_data.map_id == next_map.map_id:
 		saved = _capture_floor_state()
 		destination = map_data
 	elif saved.is_empty():

@@ -64,6 +64,7 @@ func _begin_raid(session: GameSession, reward: int) -> void:
 		offers.append(dungeon)
 	assert(session.adventure_publish_offers(session.expedition.revision, offers))
 	assert(session.adventure_confirm_selection(session.expedition.revision, offers[0].map_id))
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	session.defer_cell_arrival = false
 	var before := session.gold

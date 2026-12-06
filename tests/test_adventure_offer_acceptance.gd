@@ -125,6 +125,7 @@ func _test_compaction(size: int) -> void:
 	assert(session.adventure_confirm_selection(session.expedition.revision, all_offers[1].id))
 	assert(session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
 	assert(session.adventure_confirm_selection(session.expedition.revision, chosen.id))
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	var compact := session.progress_snapshot()
 	assert(compact.expedition.offers.size() == 1 and compact.expedition.offers[0].id == chosen.id)

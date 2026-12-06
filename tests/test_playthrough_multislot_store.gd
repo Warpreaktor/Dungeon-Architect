@@ -110,6 +110,7 @@ func _run() -> void:
 		offers.append(offer)
 	assert(second_run.adventure_publish_offers(second_run.expedition.revision, offers))
 	assert(second_run.adventure_confirm_selection(second_run.expedition.revision, offers[0].map_id))
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(second_run))
 	assert(second_run.adventure_begin_exploration(second_run.expedition.revision))
 	assert(reopened.save_game(second_run, {}), reopened.last_error)
 	var active_copy := reopened.load_game({}, adventure, 9)

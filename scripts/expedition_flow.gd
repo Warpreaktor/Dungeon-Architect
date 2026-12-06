@@ -179,15 +179,12 @@ static func begin_exploration(session: GameSession, expected_revision: int, canc
 	var job := state._generation
 	if not ExpeditionPreparation.valid_input(job, state.expedition_id, selected.map_id, state.selected_difficulty_id, state.next_raid_number):
 		return false
-	var prepared := {}
-	if job.get("status") == ExpeditionPreparation.READY:
-		prepared = ExpeditionPreparation.decode_job_content(job, job.result, selected)
-	elif job.get("status") == ExpeditionPreparation.PENDING:
-		var result := ExpeditionPreparation.compute(session.expedition.generation_request(), cancellation)
-		if ExpeditionPreparation.matches_result(job, result, state.expedition_id, state.selected_map_id, state.selected_difficulty_id, state.next_raid_number):
-			prepared = ExpeditionPreparation.decode_job_content(job, result.content, selected)
+	if job.get("status") != ExpeditionPreparation.READY or not job.get("result") is Dictionary:
+		return false
+	var prepared := ExpeditionPreparation.decode_job_content(job, job.result, selected, false, cancellation)
 	if prepared.is_empty() or not session._enter_map(selected, cancellation, prepared):
 		return false
+	session._party_start_map_id = selected.map_id
 	session.expedition._active_progression = job.get("progression", {}).duplicate(true)
 	session.expedition._generation.clear()
 	session.expedition._retain_selected_offer()

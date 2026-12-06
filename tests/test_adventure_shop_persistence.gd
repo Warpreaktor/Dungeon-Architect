@@ -106,6 +106,7 @@ func _run() -> void:
 	snapshot.expedition.shop.buyback.append(snapshot.expedition.shop.buyback[0].duplicate(true))
 	assert(GameSession.from_progress_snapshot(snapshot, {}) == null)
 	var seed := session.expedition.shop_seed()
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.move_by(1, 0) and session.is_completed)
 	assert(session.adventure_credit_exit(session.expedition.revision))

@@ -180,7 +180,7 @@ func _test_persistence() -> void:
 	assert(session.adventure_offer_geometry_job().is_empty() and _canonical(session.expedition.offers()) == fixed)
 	var selected_id: String = session.expedition.offer_passports()[0].id
 	assert(session.adventure_confirm_selection(session.expedition.revision, selected_id))
-	assert(not ExpeditionPreparation.compute(session.expedition.generation_request()).is_empty())
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(_canonical(session.map_data.metadata[AdventureThemeZones.METADATA_KEY]) == _canonical(good))
 	assert(store.save_game(session, {}, 1), store.last_error)

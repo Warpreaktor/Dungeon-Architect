@@ -121,6 +121,7 @@ func _test_adventure() -> void:
 	assert(session.adventure_confirm_selection(session.expedition.revision, maps[0].map_id))
 	session = _resume(store, {}, PlaythroughCategory.ADVENTURE)
 	assert(session.expedition.stage == ExpeditionState.PREPARATION)
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	session = _resume(store, {}, PlaythroughCategory.ADVENTURE)
 	assert(session.expedition.stage == ExpeditionState.EXPLORATION)

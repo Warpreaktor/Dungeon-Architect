@@ -127,3 +127,5 @@ test_adventure_background_unfriendly_depths.gd
 test_adventure_background_cursed_catacombs.gd
 test_adventure_background_inferno.gd
 test_adventure_background_restart.gd
+
+test_adventure_launch.gd

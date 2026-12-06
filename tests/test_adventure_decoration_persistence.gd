@@ -129,6 +129,7 @@ func _test_catalog_update() -> void:
 	assert(restored.terrain_styles() == first.terrain_styles())
 	assert(WallTiles.atlas_for_cell(restored, Vector2i.ZERO) == WallTiles.atlas())
 	assert(session.adventure_confirm_selection(session.expedition.revision, first.map_id))
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.map_data.display_name == first.display_name and session.map_data.terrain_styles() == first.terrain_styles())
 	session = _roundtrip(session)
@@ -167,6 +168,7 @@ func _test_legacy_and_author_map() -> void:
 	assert(session != null and _canonical(session.expedition.offers()) == fixed)
 	var selected_id: String = session.expedition.offer_passports()[0].id
 	assert(session.adventure_confirm_selection(session.expedition.revision, selected_id))
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.map_data.terrain_style_at("wall", Vector2i.ZERO) == original.style_id)
 	session = _roundtrip(session)

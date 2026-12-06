@@ -79,6 +79,7 @@ func _run() -> void:
 	cancel.cancel()
 	assert(not session.adventure_begin_exploration(session.expedition.revision, cancel))
 	assert(_snapshot(session) == before)
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.hero.instance_id == hero_id and session.gold == balance_after_hire - 20)
 	assert(session.inventory_slot_ids().has("potion"))
@@ -122,6 +123,7 @@ func _run() -> void:
 	var next_maps: Array[DungeonMap] = [_map("raid_2_a"), _map("raid_2_b"), _map("raid_2_c")]
 	assert(session.adventure_publish_offers(session.expedition.revision, next_maps))
 	assert(session.adventure_confirm_selection(session.expedition.revision, "raid_2_a"))
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	session.hero.health = 0
 	session.record_casualties()

@@ -28,6 +28,7 @@ func _enter_raid(session: GameSession, picker: HeroSelection) -> void:
 	var maps := _offers(session)
 	assert(session.adventure_publish_offers(session.expedition.revision, maps))
 	assert(session.adventure_confirm_selection(session.expedition.revision, maps[0].map_id))
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 
 

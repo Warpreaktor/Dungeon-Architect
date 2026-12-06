@@ -18,9 +18,11 @@ func _run() -> void:
 		var dungeon := DungeonMap.create_blank(8, 8)
 		dungeon.map_id = "result_offer_%d" % index
 		assert(dungeon.place_entity("player_spawn", 2, 2))
+		assert(dungeon.place_entity("stairs_down", 6, 6))
 		offers.append(dungeon)
 	assert(run.adventure_publish_offers(run.expedition.revision, offers))
 	assert(run.adventure_confirm_selection(run.expedition.revision, offers[0].map_id))
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(run))
 	assert(run.adventure_begin_exploration(run.expedition.revision))
 	assert(store.save_game(run, {}), store.last_error)
 	var other := GameSession.create_adventure(null, 456, "quiet_descent")

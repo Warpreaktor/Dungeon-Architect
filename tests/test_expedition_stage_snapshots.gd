@@ -148,6 +148,7 @@ func _run() -> void:
 	invalid = session.progress_snapshot()
 	invalid.expedition.selected_map.name = "other"
 	assert(GameSession.from_progress_snapshot(invalid, {}) == null)
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.expedition.generation_request().is_empty())
 	assert(_canonical(session.population_instances(map_ref.map_id)) == _canonical(computed.content.population.instances))
@@ -177,6 +178,7 @@ func _test_changed_selection() -> void:
 	assert(session.expedition.generation_request().job.id != old_id)
 	assert(not session.adventure_publish_generation(session.expedition.revision, old_result))
 	assert(session.expedition.shop_snapshot() == original_shop)
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	assert(session.move_by(1, 0) and session.is_completed)
 	assert(session.adventure_credit_exit(session.expedition.revision))

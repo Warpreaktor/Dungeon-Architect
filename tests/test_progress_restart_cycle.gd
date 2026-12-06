@@ -191,6 +191,7 @@ func _child(folder: String, command: String) -> bool:
 			assert(session.adventure_finish_hiring(revision))
 			assert(session.adventure_publish_offers(session.expedition.revision, _offers(session)))
 			assert(session.adventure_confirm_selection(session.expedition.revision, "restart_2_0"))
+			assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 			assert(session.adventure_begin_exploration(session.expedition.revision))
 			assert(session.flush_autosave())
 			session.hero.health = 0

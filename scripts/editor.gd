@@ -267,7 +267,7 @@ func configure_for_game(data: DungeonMap, hero_ids: Array[String], campaign: Cam
 
 
 func configure_for_resume(session: GameSession) -> bool:
-	if session == null or not session.can_open_game_screen() or is_node_ready():
+	if session == null or not session.can_open_game_screen() or is_node_ready() or _startup_game_session != null:
 		return false
 	standalone_game = true
 	_startup_game_map = session.map_data

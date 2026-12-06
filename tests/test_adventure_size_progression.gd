@@ -96,6 +96,7 @@ func _finish_raid(session: GameSession, upper_choice: bool) -> void:
 	assert(not session.adventure_publish_offers(session.expedition.revision, [offers[0], offers[1], _map(prefix + "too_short", lower - Vector2i(0, 1))]))
 	assert(session.adventure_publish_offers(session.expedition.revision, offers))
 	assert(session.adventure_confirm_selection(session.expedition.revision, offers[2 if upper_choice else 0].map_id))
+	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))
 	assert(session.adventure_begin_exploration(session.expedition.revision))
 	if not session.expedition.active_progression().get("boss_id", "").is_empty():
 		assert(not session.move_by(1, 0) and session.has_pending_encounter())

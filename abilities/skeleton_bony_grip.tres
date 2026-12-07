@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ability_definition.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ability_effect_definition.gd" id="2_effect"]
+[ext_resource type="Texture2D" path="res://assets/abilities/skeleton/bony_grip.png" id="3_icon"]
+
+[sub_resource type="Resource" id="Effect0"]
+script = ExtResource("2_effect")
+kind = 0
+recipient = 1
+damage_multiplier = 0.5
+
+[sub_resource type="Resource" id="Effect1"]
+script = ExtResource("2_effect")
+kind = 3
+recipient = 1
+status_id = "skeleton_bony_grip_agility_down"
+status_label = "Костлявая хватка"
+status_stat = 2
+status_modifier = -2
+status_clock = 1
+duration_ticks = 2
+full_owner_turns = true
+stack_policy = 0
+requires_hit = true
+
+[resource]
+script = ExtResource("1_script")
+ability_id = "skeleton_bony_grip"
+display_name = "Костлявая хватка"
+description = "Скелет падает и цепляется за ногу противника. Урон с множителем {effect_0_damage_multiplier}. При попадании Ловкость цели изменяется на {effect_1_status_modifier} {effect_1_status_duration}. {effect_1_stack_description}"
+icon = ExtResource("3_icon")
+category = 0
+target = 1
+effects = Array[Resource]([SubResource("Effect0"), SubResource("Effect1")])
+resource_costs = {"energy": 0}

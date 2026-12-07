@@ -7,6 +7,47 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
+func _check_turn_and_fall(player: AnimationPlayer, skeleton: Skeleton2D) -> void:
+	var pelvis := skeleton.find_child("Pelvis", true, false) as Bone2D
+	var chest := skeleton.find_child("Chest", true, false) as Bone2D
+	var head := skeleton.find_child("Head", true, false) as Bone2D
+	var left_hand := skeleton.find_child("LeftHand", true, false) as Bone2D
+	var feet: Array[Bone2D] = [skeleton.find_child("LeftFoot", true, false), skeleton.find_child("RightFoot", true, false)]
+	var rest_sprite := skeleton.find_child("head", true, false) as Sprite2D
+	var profile_sprite := skeleton.find_child("Grasp_head_helmet", true, false) as Sprite2D
+	var rest_scale := rest_sprite.scale
+	var rest_position := rest_sprite.position
+	for clip in [&"bony_grasp", &"bony_grasp_miss"]:
+		player.play(clip)
+		player.pause()
+		player.seek(0.1298, true)
+		var landmarks := [pelvis.global_position, head.global_position, left_hand.global_position]
+		assert(rest_sprite.visible and not profile_sprite.visible)
+		player.seek(0.1302, true)
+		assert(profile_sprite.visible and not rest_sprite.visible)
+		assert(pelvis.global_position.distance_to(landmarks[0]) < 8.0)
+		assert(head.global_position.distance_to(landmarks[1]) < 8.0)
+		assert(left_hand.global_position.distance_to(landmarks[2]) < 8.0)
+		player.seek(0.455, true)
+		var air_chest := chest.global_position
+		var air_pelvis := pelvis.global_position
+		assert(absf(air_chest.y - air_pelvis.y) < 70.0)
+		assert(absf(air_chest.x - air_pelvis.x) > 160.0)
+		for foot in feet:
+			assert(foot.global_position.y < air_chest.y and foot.global_position.y < 800.0)
+		player.seek(0.56, true)
+		assert(chest.global_position.y - air_chest.y > 110.0)
+		assert(absf(chest.global_position.y - pelvis.global_position.y) < 70.0)
+		var far_foot_y := feet[1].global_position.y
+		player.seek(0.66, true)
+		assert(feet[1].global_position.y > far_foot_y + 20.0)
+		player.play(&"idle")
+		player.advance(0.0)
+		assert(rest_sprite.visible and not profile_sprite.visible)
+		assert(rest_sprite.scale.is_equal_approx(rest_scale))
+		assert(rest_sprite.position.is_equal_approx(rest_position))
+
+
 func _run() -> void:
 	for dimensions in [Vector2(1280, 800), Vector2(640, 360)]:
 		var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
@@ -35,6 +76,7 @@ func _run() -> void:
 		var dust := rig.get_node("GraspDust") as Sprite2D
 		assert(sword.get_parent() == hand and finger.get_parent() == claw)
 		assert(not view._enemy_portrait.flip_h)
+		_check_turn_and_fall(player, skeleton)
 		view._create_impact_layer()
 		var actor: BattleFigureAnimator = view._impact_animators["enemy"]
 		var target: BattleFigureAnimator = view._impact_animators["hero"]

@@ -217,7 +217,7 @@ func queue_melee(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	var lift_fraction: float = 0.0 if profile != null and profile.straight_melee_advance else choreography.approach_lift_fraction
 	queue_attack(tween, target, event, contact, windup, choreography.windup_seconds,
 		approach, choreography.contact_seconds + choreography.hold_seconds, choreography.recover_seconds,
-		choreography.hurt_recoil_fraction, choreography.strike_scale, impact, choreography.contact_seconds, hit_stop, effect_advance, effect_finish, dodge_recoil, lift_fraction, choreography.recovery_move_delay_fraction)
+		choreography.hurt_recoil_fraction, choreography.strike_scale, impact, choreography.contact_seconds, hit_stop, effect_advance, effect_finish, dodge_recoil, lift_fraction, choreography.recovery_move_delay_fraction, choreography.rig_linear_timing)
 	return true
 
 
@@ -325,7 +325,7 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		contact: Vector2, windup: Vector2, windup_seconds: float, approach_seconds: float,
 		hold_seconds: float, recover_seconds: float, recoil_fraction: float, strike_scale: float,
 		impact: Callable, contact_seconds: float = 0.09, hit_stop: float = 0.0,
-		effect_advance: Callable = Callable(), effect_finish: Callable = Callable(), dodge_recoil: float = 0.0, lift_fraction: float = 0.0, recovery_move_delay_fraction: float = 0.0) -> void:
+		effect_advance: Callable = Callable(), effect_finish: Callable = Callable(), dodge_recoil: float = 0.0, lift_fraction: float = 0.0, recovery_move_delay_fraction: float = 0.0, rig_linear_timing: bool = false) -> void:
 	var ability_id: String = str(event.get("ability_id", ""))
 	var windup_pose: CombatVisualPose = _resolve_pose(WIND_UP, ability_id) if profile != null else null
 	var strike_pose: CombatVisualPose = _resolve_pose(STRIKE, ability_id) if profile != null else null
@@ -337,13 +337,13 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		tween.tween_callback(_sample_rig.bind(0.0, attack_animation))
 	tween.tween_property(figure, "position", windup, windup_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if rig_motion:
-		tween.parallel().tween_method(_sample_rig.bind(attack_animation), 0.0, windup_pose.rig_progress, windup_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_method(_sample_rig.bind(attack_animation), 0.0, windup_pose.rig_progress, windup_seconds).set_trans(Tween.TRANS_LINEAR if rig_linear_timing else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if lift_fraction > 0.0 and reference_height > 0.0:
 		tween.tween_method(_approach_with_lift.bind(windup, contact, reference_height * lift_fraction), 0.0, 1.0, approach_seconds).set_trans(Tween.TRANS_LINEAR)
 	else:
 		tween.tween_property(figure, "position", contact, approach_seconds).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
 	if rig_motion:
-		tween.parallel().tween_method(_sample_rig.bind(attack_animation), windup_pose.rig_progress, strike_pose.rig_progress, approach_seconds).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
+		tween.parallel().tween_method(_sample_rig.bind(attack_animation), windup_pose.rig_progress, strike_pose.rig_progress, approach_seconds).set_trans(Tween.TRANS_LINEAR if rig_linear_timing else Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
 	tween.tween_callback(strike.bind(target, event, strike_scale))
 	tween.tween_callback(impact)
 	if hit_stop > 0.0:
@@ -368,7 +368,7 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	var move_delay := recover_seconds * clampf(recovery_move_delay_fraction, 0.0, 0.9)
 	tween.tween_property(figure, "position", home, recover_seconds - move_delay).set_delay(move_delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if rig_motion:
-		tween.parallel().tween_method(_sample_rig.bind(attack_animation), hold_progress, 1.0, recover_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_method(_sample_rig.bind(attack_animation), hold_progress, 1.0, recover_seconds).set_trans(Tween.TRANS_LINEAR if rig_linear_timing else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(figure, "scale", _idle_scale, recover_seconds)
 	tween.parallel().tween_property(target.figure, "position", target.home, recover_seconds)
 	tween.parallel().tween_property(target.figure, "modulate", target._idle_modulate, recover_seconds)

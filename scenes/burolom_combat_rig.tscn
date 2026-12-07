@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/rig_v2/backpack.png" id="backpack"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/rig_v2/far_thigh.png" id="far_thigh"]
@@ -29,6 +29,14 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/rig_v2/lantern_belt.png" id="lantern_belt"]
 [ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/burolom_idle.tres" id="idle_library"]
 [ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/burolom_attack.tres" id="attack_library"]
+
+[ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/attack_rig/ram_handle.png" id="ram_handle"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/attack_rig/ram_body.png" id="ram_body"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/attack_rig/ram_auger.png" id="ram_auger"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/attack_rig/ram_grip.png" id="ram_grip"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/attack_rig/ram_support.png" id="ram_support"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/attack_rig/ram_forearm.png" id="ram_forearm"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/attack_rig/ram_arc.png" id="ram_arc"]
 
 [node name="BurolomCombatRig" type="Node2D"]
 
@@ -396,6 +404,62 @@ position = Vector2(-175.000000, 260.000000)
 
 [node name="DrillTip" type="Marker2D" parent="Skeleton2D/Pelvis/Chest/NearUpperArm/NearForearm/GripHand/Drill/Auger"]
 position = Vector2(278.586654, 35.429439)
+
+[node name="RamHandle" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/NearUpperArm/NearForearm/GripHand/Drill"]
+visible = false
+position = Vector2(-16.000000, 55.000000)
+rotation = 0.000000
+scale = Vector2(1.333333, 1.310976)
+z_index = 21
+texture = ExtResource("ram_handle")
+
+[node name="RamBody" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/NearUpperArm/NearForearm/GripHand/Drill"]
+visible = false
+position = Vector2(246.000000, 90.000000)
+rotation = 0.000000
+scale = Vector2(1.256684, 1.184834)
+z_index = 23
+texture = ExtResource("ram_body")
+
+[node name="RamAuger" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/NearUpperArm/NearForearm/GripHand/Drill/Auger"]
+visible = false
+position = Vector2(130.000000, 12.000000)
+rotation = 0.000000
+scale = Vector2(1.415094, 1.375839)
+z_index = 24
+texture = ExtResource("ram_auger")
+
+[node name="RamGrip" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/NearUpperArm/NearForearm/GripHand"]
+visible = false
+position = Vector2(18.000000, 19.000000)
+rotation = -0.200000
+scale = Vector2(1.254237, 1.254902)
+z_index = 26
+texture = ExtResource("ram_grip")
+
+[node name="RamSupport" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/NearUpperArm/NearForearm/GripHand/Drill/SupportHand"]
+visible = false
+position = Vector2(-9.000000, 18.000000)
+rotation = -0.150000
+scale = Vector2(1.260504, 1.230769)
+z_index = 27
+texture = ExtResource("ram_support")
+
+[node name="RamForearm" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/FarUpperArm/FarForearm"]
+visible = false
+position = Vector2(-48.000000, 72.000000)
+rotation = 1.990000
+scale = Vector2(1.073826, 1.212121)
+z_index = 13
+texture = ExtResource("ram_forearm")
+
+[node name="RamArc" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/NearUpperArm/NearForearm/GripHand/Drill/Auger"]
+visible = false
+position = Vector2(130.000000, 10.000000)
+rotation = 0.000000
+scale = Vector2(1.536797, 1.492537)
+z_index = 29
+texture = ExtResource("ram_arc")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {

@@ -21,27 +21,27 @@ embedded_slash = false
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
 texture = ExtResource("4_wind_up")
-ground_anchor = Vector2(0.494758, 0.942680)
+ground_anchor = Vector2(0.496012, 0.942680)
 hit_anchor = Vector2(0.500000, 0.360000)
-effect_anchor = Vector2(0.872615, 0.575541)
+effect_anchor = Vector2(0.698152, 0.543887)
 height_scale = 1.0
 embedded_slash = false
 rig_animation = &"action/drill_attack"
-rig_progress = 0.55
+rig_progress = 0.454545
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
 texture = ExtResource("5_strike")
-ground_anchor = Vector2(0.494758, 0.942680)
+ground_anchor = Vector2(0.496012, 0.942680)
 hit_anchor = Vector2(0.500000, 0.360000)
-effect_anchor = Vector2(0.872615, 0.575541)
-contact_anchor = Vector2(0.872615, 0.575541)
+effect_anchor = Vector2(0.963792, 0.568263)
+contact_anchor = Vector2(0.963792, 0.568263)
 height_scale = 1.0
 embedded_slash = true
 rig_animation = &"action/drill_attack"
 rig_miss_animation = &"action/drill_attack_miss"
-rig_hold_progress = 0.77
-rig_progress = 0.72
+rig_hold_progress = 0.690909
+rig_progress = 0.636364
 
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
@@ -56,7 +56,7 @@ embedded_slash = false
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(1086, 1448)
-rig_horizontal_padding = 220.0
+rig_horizontal_padding = 460.0
 faces_right = true
 straight_melee_advance = true
 idle = SubResource("Pose_idle")

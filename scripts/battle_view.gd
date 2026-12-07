@@ -1539,7 +1539,9 @@ func _queue_single_attack(event: Dictionary) -> void:
 
 
 func _begin_environment_windup(event: Dictionary, config: BattleImpactProfile) -> void:
-	if is_instance_valid(_environment):
+	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
+	var pose := actor._resolve_pose(BattleFigureAnimator.STRIKE, str(event.get("ability_id", ""))) if actor != null and actor.profile != null else null
+	if is_instance_valid(_environment) and (pose == null or not pose.suppress_impact_visual):
 		_environment.begin_reaction(event, config)
 
 
@@ -1562,14 +1564,14 @@ func _begin_attack_impact(event: Dictionary, config: BattleImpactProfile, allow_
 		return
 	var target_pose: CombatVisualPose = target.current_pose
 	var attack_pose: CombatVisualPose = actor.current_pose
-	var point: Vector2 = target.visible_point(target_pose.hit_anchor if target_pose != null else Vector2(0.5, 0.5))
+	var point: Vector2 = target.visible_point(actor.target_contact_point(target_pose, attack_pose))
 	if BattleImpactProfile.is_miss(event):
 		point = actor.visible_point(attack_pose.contact_anchor if attack_pose != null and attack_pose.has_contact_anchor() else Vector2(0.5, 0.5))
 	_impact_reference_height = target.reference_height if target.reference_height > 0.0 else target.figure.size.y
 	_active_impact_effect = BattleImpactEffect.new()
 	_impact_layer.add_child(_active_impact_effect)
 	_active_impact_effect.configure(config, event, point, signf(target.home.x - actor.home.x), _impact_reference_height,
-		allow_slash and (attack_pose == null or not attack_pose.embedded_slash))
+		allow_slash and (attack_pose == null or not attack_pose.embedded_slash), attack_pose == null or not attack_pose.suppress_impact_visual)
 
 
 func _advance_attack_impact(seconds: float) -> void:
@@ -1828,7 +1830,9 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 		_set_extra_enemy_health(target_id, int(event.get("hp_after", int(_extra_enemy_hp.get(target_id, 0)) - hp_damage)), int(event.get("hp_max", _extra_enemy_max.get(target_id, 0))))
 	if target == null:
 		return
-	if is_instance_valid(_environment):
+	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
+	var attack_pose := actor.current_pose if actor != null else null
+	if is_instance_valid(_environment) and (attack_pose == null or not attack_pose.suppress_impact_visual):
 		var visual_profile := config if config != null else impact_profile
 		var target_animator: BattleFigureAnimator = _impact_animators.get(target_id)
 		var contact := target.get_global_transform() * (target.size * Vector2(0.5, 0.5))
@@ -1838,7 +1842,6 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 			contact = _impact_layer.get_global_transform() * target_animator.visible_point(pose.hit_anchor if pose != null else Vector2(0.5, 0.5))
 			ground = _impact_layer.get_global_transform() * target_animator.visible_point(pose.ground_anchor if pose != null else Vector2(0.5, 0.75))
 		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
-		var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
 		var magical := (ability != null and ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC) or (actor != null and actor.profile != null and actor.profile.beam_visual != null and actor.profile.beam_visual.applies_to(ability))
 		_environment.contact_reaction(event, visual_profile, contact, ground, magical)
 	if not BattleImpactProfile.is_miss(event):

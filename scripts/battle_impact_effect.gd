@@ -6,6 +6,7 @@ var elapsed: float = 0.0
 var radius: float
 var direction: float
 var show_slash: bool
+var show_visual: bool = true
 var missed: bool
 var blocked: bool
 var penetrated: bool
@@ -15,8 +16,9 @@ var _sound: AudioStreamPlayer
 
 
 func configure(config: BattleImpactProfile, event: Dictionary, point: Vector2, slash_direction: float,
-		reference_height: float, allow_slash: bool) -> void:
+		reference_height: float, allow_slash: bool, allow_visual: bool = true) -> void:
 	profile = config
+	show_visual = allow_visual
 	position = point
 	z_index = 5
 	intensity = profile.intensity_for(event)
@@ -45,7 +47,7 @@ func advance(seconds: float) -> void:
 
 
 func shake_offset(reference_height: float) -> Vector2:
-	if missed or profile == null:
+	if missed or profile == null or not show_visual:
 		return Vector2.ZERO
 	var progress: float = clampf(elapsed / profile.effect_seconds, 0.0, 1.0)
 	var envelope: float = pow(1.0 - progress, 2.0)
@@ -59,7 +61,7 @@ func stop_sound() -> void:
 
 
 func _draw() -> void:
-	if profile == null:
+	if profile == null or not show_visual:
 		return
 	var t: float = clampf(elapsed / profile.effect_seconds, 0.0, 1.0)
 	if t >= 1.0:

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -8,6 +8,9 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/hurt.png" id="6_hurt"]
 
 [ext_resource type="PackedScene" path="res://scenes/skeleton_combat_rig.tscn" id="7_rig"]
+
+[ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
+[ext_resource type="Script" path="res://scripts/battle_melee_choreography.gd" id="9_choreography"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -46,10 +49,56 @@ effect_anchor = Vector2(0.5, 0.4)
 height_scale = 0.96265
 embedded_slash = false
 
+[sub_resource type="Resource" id="Grasp_windup"]
+script = ExtResource("2_pose")
+texture = ExtResource("4_wind_up")
+ground_anchor = Vector2(0.521020, 0.974609)
+hit_anchor = Vector2(0.36, 0.50)
+rig_animation = &"bony_grasp"
+rig_progress = 0.38
+
+[sub_resource type="Resource" id="Grasp_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("5_strike")
+ground_anchor = Vector2(0.521020, 0.974609)
+hit_anchor = Vector2(0.32, 0.86)
+contact_anchor = Vector2(0.087844, 0.897872)
+effect_anchor = Vector2(0.087844, 0.897872)
+rig_animation = &"bony_grasp"
+rig_miss_animation = &"bony_grasp_miss"
+rig_progress = 0.56
+rig_hold_progress = 0.66
+target_contact_height_fraction = 0.076737
+suppress_impact_visual = true
+
+[sub_resource type="Resource" id="Grasp_choreography"]
+script = ExtResource("9_choreography")
+windup_seconds = 0.48
+approach_seconds = 0.32
+max_approach_seconds = 0.52
+contact_seconds = 0.10
+hold_seconds = 0.30
+recover_seconds = 0.68
+recovery_move_delay_fraction = 0.32
+windup_fraction = 0.03
+hurt_recoil_fraction = 0.0
+strike_scale = 1.0
+dodge_gap_fraction = 0.20
+
+[sub_resource type="Resource" id="Grasp_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("Grasp_windup")
+strike = SubResource("Grasp_strike")
+melee_choreography = SubResource("Grasp_choreography")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(936, 1024)
+rig_horizontal_padding = 650.0
+ability_poses = {
+"skeleton_bony_grip": SubResource("Grasp_poses")
+}
 faces_right = false
 idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")

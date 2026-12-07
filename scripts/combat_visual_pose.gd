@@ -9,6 +9,10 @@ extends Resource
 @export_range(0.1, 4.0, 0.01) var height_scale: float = 1.0
 @export var embedded_slash: bool = false
 @export var rig_animation: StringName
+@export var rig_miss_animation: StringName
+@export_range(-1.0, 1.0, 0.01) var rig_hold_progress: float = -1.0
+@export_range(-1.0, 1.0, 0.01) var target_contact_height_fraction: float = -1.0
+@export var suppress_impact_visual: bool = false
 @export_range(0.0, 1.0, 0.01) var rig_progress: float = 0.0
 
 

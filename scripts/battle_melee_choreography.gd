@@ -7,6 +7,7 @@ extends Resource
 @export_range(0.0, 2.0, 0.01) var contact_seconds: float = 0.08
 @export_range(0.0, 2.0, 0.01) var hold_seconds: float = 0.20
 @export_range(0.0, 2.0, 0.01) var recover_seconds: float = 0.22
+@export_range(0.0, 0.9, 0.01) var recovery_move_delay_fraction: float = 0.0
 @export_range(0.0, 1.0, 0.01) var windup_fraction: float = 0.15
 @export_range(0.0, 0.5, 0.01) var approach_lift_fraction: float = 0.0
 @export_range(0.0, 0.5, 0.01) var hurt_recoil_fraction: float = 0.06

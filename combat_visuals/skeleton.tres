@@ -183,6 +183,49 @@ wind_up = SubResource("Dead_grip_windup")
 strike = SubResource("Dead_grip_strike")
 melee_choreography = SubResource("Dead_grip_choreography")
 
+[sub_resource type="Resource" id="Kick_windup"]
+script = ExtResource("2_pose")
+texture = ExtResource("12_kick_windup")
+ground_anchor = Vector2(0.558413, 0.974609)
+hit_anchor = Vector2(0.507393, 0.35)
+rig_animation = &"bone_kick"
+rig_progress = 0.42
+
+[sub_resource type="Resource" id="Kick_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("13_kick_strike")
+ground_anchor = Vector2(0.558413, 0.974609)
+hit_anchor = Vector2(0.507393, 0.35)
+contact_anchor = Vector2(0.052, 0.378)
+effect_anchor = Vector2(0.052, 0.378)
+rig_animation = &"bone_kick"
+rig_miss_animation = &"bone_kick_miss"
+rig_progress = 0.60
+rig_hold_progress = 0.69
+target_contact_height_fraction = 0.56
+embedded_slash = false
+
+[sub_resource type="Resource" id="Kick_choreography"]
+script = ExtResource("9_choreography")
+windup_seconds = 0.58
+approach_seconds = 0.18
+max_approach_seconds = 0.30
+contact_seconds = 0.08
+hold_seconds = 0.10
+recover_seconds = 0.45
+rig_linear_timing = true
+recovery_move_delay_fraction = 0.08
+windup_fraction = 0.035
+hurt_recoil_fraction = 0.11
+strike_scale = 1.0
+dodge_gap_fraction = 0.22
+
+[sub_resource type="Resource" id="Kick_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("Kick_windup")
+strike = SubResource("Kick_strike")
+melee_choreography = SubResource("Kick_choreography")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")

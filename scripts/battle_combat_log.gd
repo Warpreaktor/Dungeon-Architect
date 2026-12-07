@@ -51,6 +51,8 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 				int(event.get("hp_after", 0)), int(event.get("hp_max", 0))])
 			if BattleImpactProfile.is_critical(event):
 				parts.append("критический удар")
+			if int(event.get("shield_wear", 0)) > 0:
+				parts.append("прочность щита −%d" % int(event.shield_wear))
 			var absorbed: int = BattleImpactProfile.block_damage(event)
 			if absorbed > 0:
 				parts.append("блок −%d" % absorbed)

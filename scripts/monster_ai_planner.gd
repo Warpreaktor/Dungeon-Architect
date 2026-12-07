@@ -242,8 +242,9 @@ static func _has_useful_effect(actor: BattleParticipant, target: BattleParticipa
 			AbilityEffectDefinition.Kind.HEAL, AbilityEffectDefinition.Kind.TRANSFER_ENERGY, AbilityEffectDefinition.Kind.DRAIN_ENERGY, AbilityEffectDefinition.Kind.MEDITATE:
 				support_effects.append(effect)
 			AbilityEffectDefinition.Kind.DAMAGE:
-				has_damage = true
-				has_regular_action = true
+				if not effect.equipment_damage_only or _equipment_target_useful(target):
+					has_damage = true
+					has_regular_action = true
 			AbilityEffectDefinition.Kind.BLOCK, AbilityEffectDefinition.Kind.WAIT:
 				has_regular_action = true
 	# Целевой статус определяет пригодность цели даже у комбинированного удара.
@@ -259,6 +260,14 @@ static func _has_useful_effect(actor: BattleParticipant, target: BattleParticipa
 		if _effect_useful(actor, target, ability, effect, rule):
 			return true
 	return false
+
+
+static func _equipment_target_useful(target: BattleParticipant) -> bool:
+	if target == null:
+		return false
+	if target.block_armor > 0 and target.has_serviceable_shield():
+		return true
+	return not ItemDurabilityService.equipped_armor_slot(target._hero_snapshot).is_empty()
 
 
 static func _effect_useful(actor: BattleParticipant, target: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, rule: MonsterAiAbilityRule) -> bool:

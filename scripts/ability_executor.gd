@@ -292,6 +292,7 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 	# Снимок делаем непосредственно в момент удара. В конце фазы HP и
 	# прочность уже могут быть другими после следующих действий.
 	var shield_before: String = target.equipped_shield_id
+	var shield_durability_before: int = target.shield_durability(shield_before)
 	var was_blocking: bool = target.block_armor > 0
 	var melee_dodge: int = target.status_modifier(AbilityEffectDefinition.Stat.MELEE_DODGE_PERCENT) if delivery == AbilityDefinition.DamageDelivery.MELEE else 0
 	var dodge_percent: int = clampi(target.dodge_chance_against(actor) + melee_dodge - accuracy_offset_percent, 0, BattleMath.PERCENT_SCALE)
@@ -307,7 +308,9 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 	if delivery == AbilityDefinition.DamageDelivery.MELEE:
 		target.advance_status_clock(AbilityEffectDefinition.Clock.MELEE_INCOMING_ATTACK)
 	var hp_before: int = target.health
-	var taken: int = 0 if dodged else target.receive_damage(reduced_raw, armor_pierce_fraction)
+	var equipment_only: bool = effect != null and effect.equipment_damage_only
+	var wear_multiplier: float = effect.equipment_wear_multiplier if effect != null else 1.0
+	var taken: int = 0 if dodged else target.receive_damage(reduced_raw, armor_pierce_fraction, equipment_only, wear_multiplier)
 	var guard_triggered: bool = not dodged and target.fury_guard_armed
 	if guard_triggered:
 		target.fury_guard_armed = false
@@ -315,7 +318,7 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 	var physical_contact: bool = not dodged and delivery != AbilityDefinition.DamageDelivery.MAGIC and target.last_physical_contact
 	var result := {"type": "attack", "actor_id": actor.participant_id, "target_id": target.participant_id,
 		"ability_id": ability_id, "raw_damage": raw, "damage": taken,
-		"hp_damage": maxi(hp_before - target.health, 0), "fury_guard_triggered": guard_triggered,
+		"hp_damage": 0 if equipment_only else maxi(hp_before - target.health, 0), "fury_guard_triggered": guard_triggered,
 		"dodged": dodged, "dodge_chance": dodge_percent,
 		"attacker_accuracy": actor.accuracy_percent(), "target_dodge": target.dodge_percent(),
 		"dodge_after": target.dodge_percent(),
@@ -325,7 +328,7 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		"armor_contact": physical_contact and target.last_armor_contact,
 		"armor_absorbed": 0 if dodged else target.last_armor_absorbed,
 		"was_blocking": was_blocking, "armor_damaged": not dodged and target.last_shield_blocked > 0,
-		"blocked": 0 if dodged else maxi(raw - taken, 0), "hp_after": target.health,
+		"blocked": 0 if dodged else (target.last_block_absorbed + target.last_armor_absorbed if equipment_only else maxi(raw - taken, 0)), "hp_after": target.health,
 		"hp_max": target.max_health, "armor_after": target.effective_defense(),
 		"active_block_after": target.block_armor,
 		"shield_durability_after": shield_durability_after,
@@ -343,7 +346,7 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		if zone != null:
 			result["hit_zone_id"] = zone.zone_id
 	if zone != null and bool(result.armor_contact):
-		var wear := target._equipment.wear_armor(zone, effect.armor_wear_damage_override if effect != null else -1)
+		var wear := target._equipment.wear_armor(zone, effect.armor_wear_damage_override if effect != null else -1, wear_multiplier)
 		if not wear.is_empty():
 			result["armor_wear"] = wear
 			if int(wear.amount) > 0 and int(wear.durability_after) == 0:
@@ -354,6 +357,10 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 				result["dodge_after"] = target.dodge_percent()
 				result["effective_dodge_after"] = target.dodge_chance_against(actor)
 				result["accuracy_after"] = target.accuracy_percent()
+	if equipment_only:
+		result["equipment_damage_only"] = true
+		result["shield_wear"] = maxi(0, shield_durability_before - shield_durability_after) if not dodged and shield_durability_before >= 0 else 0
+		result["armor_damaged"] = int(result.shield_blocked) > 0 or int(result.get("armor_wear", {}).get("amount", 0)) > 0
 	return result
 
 

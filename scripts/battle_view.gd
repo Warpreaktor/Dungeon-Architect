@@ -1794,10 +1794,13 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 	var target_id: String = str(event.get("target_id", ""))
 	var target: TextureRect = _impact_portraits.get(target_id) as TextureRect
 	var hp_damage: int = BattleImpactProfile.hp_damage(event)
-	var shield_damage: int = BattleImpactProfile.block_damage(event)
+	var equipment_only := bool(event.get("equipment_damage_only", false))
+	var shield_damage: int = int(event.get("shield_wear", 0)) if equipment_only else BattleImpactProfile.block_damage(event)
 	var numbers: Array[Dictionary] = []
 	if shield_damage > 0:
 		numbers.append({"text": "−%d" % shield_damage, "ink": Color("#67c8ff")})
+	if equipment_only and int(event.get("armor_wear", {}).get("amount", 0)) > 0:
+		numbers.append({"text": "−%d" % int(event.armor_wear.amount), "ink": Color("#d9b17a")})
 	if hp_damage > 0:
 		var critical: bool = BattleImpactProfile.is_critical(event)
 		var text: String = ("КРИТ −%d" if critical else "−%d") % hp_damage

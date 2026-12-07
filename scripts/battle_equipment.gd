@@ -58,10 +58,10 @@ func block_armor(shield_id: String, unarmed_armor: int) -> int:
 	return unarmed_armor
 
 
-func absorb(shield_id: String, incoming: int, blocked: int) -> Dictionary:
+func absorb(shield_id: String, incoming: int, blocked: int, wear_multiplier: float = 1.0) -> Dictionary:
 	if _hero == null or not has_shield(shield_id) or blocked <= 0:
 		return {"blocked": blocked, "shield_blocked": 0, "broken": ""}
-	var actual: int = _hero.consume_shield_block(incoming, blocked)
+	var actual: int = _hero.consume_shield_block(incoming, blocked, wear_multiplier)
 	var instance := CharacterStats._slot_instance(_hero, "off_hand", shield_id)
 	if instance != null and instance.durability != _hero.current_shield_durability(shield_id):
 		var snapshot := ItemInstance.from_dict(instance.to_dict())
@@ -128,7 +128,7 @@ func wear_weapon(equipped_id: String, weapon_kind: int, armored_contact: bool, r
 	return result
 
 
-func wear_armor(zone: HitZoneDefinition, damage_override: int = -1) -> Dictionary:
+func wear_armor(zone: HitZoneDefinition, damage_override: int = -1, wear_multiplier: float = 1.0) -> Dictionary:
 	if zone == null:
 		return {}
 	var instance := ItemDurabilityService.equipped_armor_instance(_hero, zone.equipment_slot_id)
@@ -138,6 +138,7 @@ func wear_armor(zone: HitZoneDefinition, damage_override: int = -1) -> Dictionar
 	var amount: int = damage_override
 	if amount == -1:
 		amount = item.durability_profile.wear_damage if item.durability_profile != null else 0
+	amount = ceili(float(amount) * wear_multiplier)
 	if amount <= 0:
 		return {}
 	var result := _apply_wear(_hero.item_instances, instance, item, amount)

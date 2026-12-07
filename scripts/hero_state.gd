@@ -227,7 +227,7 @@ func current_shield_durability(item_id: String) -> int:
 ## защиты, а не только на поглощённую часть. Даже щит с 1 прочности
 ## защищает этим ударом на полную величину брони, затем разрушается.
 ## Возвращает поглощённые HP; ID сломанного экземпляра сохраняется отдельно.
-func consume_shield_block(incoming: int, maximum_absorption: int = -1) -> int:
+func consume_shield_block(incoming: int, maximum_absorption: int = -1, wear_multiplier: float = 1.0) -> int:
 	last_shield_broken = ""
 	if equipped_shield_id.is_empty() or incoming <= 0:
 		return 0
@@ -239,7 +239,7 @@ func consume_shield_block(incoming: int, maximum_absorption: int = -1) -> int:
 	if maximum_absorption >= 0:
 		blocked = mini(blocked, maximum_absorption)
 	var values: Array = shield_durabilities.get(equipped_shield_id, [])
-	values[0] = ItemDurabilityService.remaining_after_damage(durability, incoming)
+	values[0] = ItemDurabilityService.remaining_after_damage(durability, ceili(float(incoming) * wear_multiplier))
 	if int(values[0]) <= 0:
 		last_shield_broken = equipped_shield_id
 	shield_durabilities[equipped_shield_id] = values

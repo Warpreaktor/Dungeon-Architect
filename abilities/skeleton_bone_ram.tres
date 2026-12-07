@@ -9,14 +9,17 @@ script = ExtResource("2_effect")
 kind = 0
 recipient = 1
 amount = 0
-damage_multiplier = 1.5
+damage_multiplier = 1.0
+equipment_damage_only = true
+equipment_wear_multiplier = 1.5
 
 [resource]
 script = ExtResource("1_script")
 ability_id = "skeleton_bone_ram"
 display_name = "Костяной таран"
-description = "Тяжёлый таранный удар всем телом."
+description = "Таранный удар шлемом и плечом. Не отнимает HP; износ щита и брони при попадании ×{effect_0_equipment_wear_multiplier}."
 icon = ExtResource("3_icon")
+damage_source = 3
 category = 0
 target = 1
 effects = Array[Resource]([SubResource("Effect0")])

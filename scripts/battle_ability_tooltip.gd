@@ -28,7 +28,7 @@ static func describe(ability: AbilityDefinition, participant: BattleParticipant 
 				lines.append("Атака: %s" % type_name)
 				if participant != null:
 					var damage: int = AbilityExecutor.preview_damage(participant, ability, effect, null, slot_index)
-					lines.append("Урон: %d" % damage)
+					lines.append("Мощность тарана: %d" % damage if effect.equipment_damage_only else "Урон: %d" % damage)
 				if effect.bonus_vs_damaged_armor_percent > 0:
 					lines.append("Усиление против повреждённой брони")
 				if effect.hit_count > 1:

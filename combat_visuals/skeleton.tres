@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -92,13 +92,57 @@ wind_up = SubResource("Grasp_windup")
 strike = SubResource("Grasp_strike")
 melee_choreography = SubResource("Grasp_choreography")
 
+[sub_resource type="Resource" id="Ram_windup"]
+script = ExtResource("2_pose")
+texture = ExtResource("4_wind_up")
+ground_anchor = Vector2(0.521020, 0.974609)
+hit_anchor = Vector2(0.54, 0.41)
+rig_animation = &"bone_ram"
+rig_progress = 0.34
+
+[sub_resource type="Resource" id="Ram_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("5_strike")
+ground_anchor = Vector2(0.521020, 0.974609)
+hit_anchor = Vector2(0.39, 0.50)
+contact_anchor = Vector2(0.315, 0.49)
+effect_anchor = Vector2(0.315, 0.49)
+rig_animation = &"bone_ram"
+rig_miss_animation = &"bone_ram_miss"
+rig_progress = 0.60
+rig_hold_progress = 0.69
+embedded_slash = true
+target_contact_height_fraction = 0.485
+
+[sub_resource type="Resource" id="Ram_choreography"]
+script = ExtResource("9_choreography")
+windup_seconds = 0.54
+approach_seconds = 0.24
+max_approach_seconds = 0.38
+contact_seconds = 0.08
+hold_seconds = 0.10
+recover_seconds = 0.48
+rig_linear_timing = true
+recovery_move_delay_fraction = 0.05
+windup_fraction = 0.05
+hurt_recoil_fraction = 0.07
+strike_scale = 1.0
+dodge_gap_fraction = 0.18
+
+[sub_resource type="Resource" id="Ram_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("Ram_windup")
+strike = SubResource("Ram_strike")
+melee_choreography = SubResource("Ram_choreography")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(936, 1024)
 rig_horizontal_padding = 650.0
 ability_poses = {
-"skeleton_bony_grip": SubResource("Grasp_poses")
+"skeleton_bony_grip": SubResource("Grasp_poses"),
+"skeleton_bone_ram": SubResource("Ram_poses")
 }
 faces_right = false
 idle = SubResource("Pose_idle")

@@ -225,7 +225,7 @@ func _species_difficulty(definition: MonsterDefinition) -> int:
 			continue
 		var power := 0
 		for effect in ability.effects:
-			if effect.kind == AbilityEffectDefinition.Kind.DAMAGE:
+			if effect.kind == AbilityEffectDefinition.Kind.DAMAGE and not effect.equipment_damage_only:
 				power += AbilityExecutor.preview_damage(actor, ability, effect, null, 0) * effect.hit_count
 		peak_attack = maxi(peak_attack, power)
 	var result := (definition.max_health * _rules.health_weight + peak_attack * _rules.attack_weight

@@ -21,6 +21,8 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export_range(0.0, 1.0, 0.01) var armor_pierce_fraction: float = 0.0
 @export var hit_zones_override: HitZoneProfile
 @export_range(-1, 1000000, 1) var armor_wear_damage_override: int = -1
+@export var equipment_damage_only: bool = false
+@export_range(0.0, 10.0, 0.01) var equipment_wear_multiplier: float = 1.0
 @export_range(0.0, 10.0, 0.01) var vs_block_multiplier: float = 0.0
 @export_range(0.0, 10.0, 0.01) var vs_protected_multiplier: float = 0.0
 @export_range(0.0, 10.0, 0.01) var vs_undead_multiplier: float = 0.0
@@ -136,7 +138,9 @@ func validation_error() -> String:
 		return "Отрицательные параметры эффекта"
 	if armor_wear_damage_override < -1 or armor_wear_damage_override > 1000000:
 		return "Некорректная величина износа брони"
-	if kind != Kind.DAMAGE and (hit_zones_override != null or armor_wear_damage_override != -1):
+	if not is_finite(equipment_wear_multiplier) or equipment_wear_multiplier < 0.0 or equipment_wear_multiplier > 10.0:
+		return "Некорректный множитель износа"
+	if kind != Kind.DAMAGE and (hit_zones_override != null or armor_wear_damage_override != -1 or equipment_damage_only or equipment_wear_multiplier != 1.0):
 		return "Настройки износа брони требуют атакующего эффекта"
 	if hit_zones_override != null:
 		var zone_error := hit_zones_override.validation_error()

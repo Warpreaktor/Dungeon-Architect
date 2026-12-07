@@ -257,7 +257,7 @@ func restore_health(amount: int) -> int:
 	return healed
 
 
-func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0) -> int:
+func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0, equipment_only: bool = false, wear_multiplier: float = 1.0) -> int:
 	last_physical_contact = false
 	last_armor_contact = false
 	last_armor_absorbed = 0
@@ -278,7 +278,7 @@ func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0) -> int:
 	last_armor_absorbed = BattleMath.passive_armor_absorption(armor_after_base, effective_defense())
 	armor_after_base -= last_armor_absorbed
 	var requested_block: int = mini(armor_after_base, block_armor)
-	var absorption: Dictionary = _equipment.absorb(equipped_shield_id, armor_after_base, requested_block)
+	var absorption: Dictionary = _equipment.absorb(equipped_shield_id, armor_after_base, requested_block, wear_multiplier)
 	var blocked: int = int(absorption["blocked"])
 	last_shield_blocked = int(absorption["shield_blocked"])
 	var fully_blocked_by_shield: bool = last_shield_blocked > 0 and last_shield_blocked >= armor_after_base
@@ -288,6 +288,9 @@ func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0) -> int:
 	last_block_absorbed = blocked
 	# Блок защищает от одного попадания, даже если оно было нулевым.
 	block_armor = 0
+	if equipment_only:
+		refresh_from_hero()
+		return 0
 	if _hero_snapshot != null:
 		var taken: int = _hero_snapshot.take_damage(pierced + armor_after_base - blocked, false)
 		refresh_from_hero()

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="HeroDefinition" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="HeroDefinition" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/hero_definition.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/heroes/petushan_portrait.png" id="2_portrait"]
@@ -7,12 +7,15 @@
 
 [ext_resource type="Resource" path="res://combat_visuals/petushan.tres" id="4_visual"]
 
+[ext_resource type="PackedScene" path="res://scenes/petushan_map_rig.tscn" id="5_map_rig"]
+
 [resource]
 script = ExtResource("1_script")
 hero_id = "petushan"
 display_name = "Гребень"
 portrait = ExtResource("2_portrait")
 map_icon = ExtResource("3_map")
+map_rig_scene = ExtResource("5_map_rig")
 combat_visual_profile = ExtResource("4_visual")
 max_health = 20
 strength = 8

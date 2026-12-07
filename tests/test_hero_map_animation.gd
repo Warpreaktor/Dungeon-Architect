@@ -28,7 +28,7 @@ func _run() -> void:
 	rig.start_walk(Vector2.RIGHT, DungeonCanvas.PLAYER_STEP_SECONDS)
 	assert(rig.skeleton.transform.x.x > 0.0)
 	rig.queue_free()
-	assert(HeroCatalog.get_hero("petushan").map_rig_scene == null)
+	assert(HeroCatalog.get_hero("petushan").map_rig_scene != null)
 
 	var dungeon := DungeonMap.create_blank(9, 9)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
@@ -53,6 +53,8 @@ func _run() -> void:
 	await canvas.player_step_finished
 	assert(canvas._player_visual_cell == Vector2(session.player_pos))
 	canvas.set_game_session(GameSession.start_for(dungeon, "petushan"))
+	assert(canvas._player_rig != null and canvas._player_rig_scene == HeroCatalog.get_hero("petushan").map_rig_scene)
+	canvas.set_game_session(GameSession.start_for(dungeon, "luma"))
 	assert(canvas._player_rig == null)
 	canvas.set_map(dungeon)
 	assert(canvas._player_rig_viewport == null)

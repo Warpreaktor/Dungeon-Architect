@@ -57,6 +57,8 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export_range(-100, 100, 1) var accuracy_offset_percent: int = 0
 ## Дебафф после атаки требует попадания (обычное попадание или через блок).
 @export var requires_hit: bool = false
+@export var rolls_status_hit: bool = false
+@export_range(0.0, 10.0, 0.01) var accuracy_multiplier: float = 1.0
 @export var requires_health_damage: bool = false
 @export var requires_any_health_damage: bool = false
 @export_range(0.0, 10.0, 0.01) var counter_damage_multiplier: float = 0.0

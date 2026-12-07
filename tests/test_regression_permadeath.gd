@@ -74,13 +74,13 @@ func _test_status_death_is_permanent() -> void:
 	assert(session.add_party_member("volcha"))
 	var fallen: HeroState = session.hero
 	fallen.health = 1
-	fallen.learned_ability_ids.append("skeleton_grave_howl")
+	fallen.learned_ability_ids.append("skeleton_grave_stare")
 	assert(fallen.apply_overworld_status("bleeding", "Кровотечение", 3, 1, 1))
 	assert(session.move_by(1, 0))
 	assert(session.take_casualty_events() == [fallen])
 	assert(session.hero != fallen)
 	assert(session.hero.overworld_statuses.is_empty())
-	assert(fallen.learned_ability_ids.has("skeleton_grave_howl"))
+	assert(fallen.learned_ability_ids.has("skeleton_grave_stare"))
 	assert(fallen.health == 0 and session.fallen_heroes.has(fallen))
 	assert(session.move_by(-1, 0))
 	assert(session.record_casualties().is_empty())

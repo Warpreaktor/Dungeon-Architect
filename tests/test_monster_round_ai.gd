@@ -277,12 +277,12 @@ func _check_area_targets() -> void:
 
 func _check_effect_fallback() -> void:
 	var definition := _definition()
-	definition.personal_ability_ids = ["skeleton_grave_howl", "basic_strike"]
+	definition.personal_ability_ids = ["skeleton_grave_stare", "basic_strike"]
 	definition.ai_basic_ability_id = "basic_strike"
 	var context := _effect_context()
 	var actor := context.get_participant("actor")
 	actor.personal_ability_ids = definition.personal_ability_ids.duplicate()
-	var ability := AbilityCatalog.get_ability("skeleton_grave_howl")
+	var ability := AbilityCatalog.get_ability("skeleton_grave_stare")
 	var effect := ability.effects[0]
 	var a := context.get_participant("enemy_a")
 	var b := context.get_participant("enemy_b")
@@ -310,10 +310,10 @@ func _check_effect_fallback() -> void:
 
 func _check_effect_round_execution() -> void:
 	var definition := _definition()
-	definition.personal_ability_ids = ["skeleton_grave_howl", "basic_strike"]
+	definition.personal_ability_ids = ["skeleton_grave_stare", "basic_strike"]
 	definition.ai_basic_ability_id = "basic_strike"
 	var battle := _battle(definition)
-	var ability := AbilityCatalog.get_ability("skeleton_grave_howl")
+	var ability := AbilityCatalog.get_ability("skeleton_grave_stare")
 	var effect := ability.effects[0]
 	battle.get_participant("hero").apply_status(effect, 0)
 	assert(battle.start_round_combat().success)
@@ -436,7 +436,7 @@ func _check_policy_targets() -> void:
 
 func _check_policy_effects() -> void:
 	var definition := _policy_definition()
-	var ability := AbilityCatalog.get_ability("skeleton_grave_howl")
+	var ability := AbilityCatalog.get_ability("skeleton_grave_stare")
 	var rule := _policy_rule(ability.ability_id)
 	definition.ai_policy.ability_rules = [rule, _policy_rule("basic_strike", 0.0)]
 	var context := _effect_context()
@@ -625,17 +625,17 @@ func _check_modifier_order_and_validation() -> void:
 
 func _check_modifier_effect_validation() -> void:
 	var definition := _policy_definition()
-	definition.personal_ability_ids.append("skeleton_grave_howl")
+	definition.personal_ability_ids.append("skeleton_grave_stare")
 	var modifier := HookProbe.new()
 	modifier.replace_abilities = true
 	modifier.abilities = ["basic_strike"]
-	modifier.replacement = {"ability_id": "skeleton_grave_howl", "target_id": "hero"}
+	modifier.replacement = {"ability_id": "skeleton_grave_stare", "target_id": "hero"}
 	definition.ai_policy.modifiers = [modifier]
 	var battle := _battle(definition)
-	var effect := AbilityCatalog.get_ability("skeleton_grave_howl").effects[0]
+	var effect := AbilityCatalog.get_ability("skeleton_grave_stare").effects[0]
 	battle.get_hero().apply_status(effect, 0)
 	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == "basic_strike")
-	var rule := _policy_rule("skeleton_grave_howl")
+	var rule := _policy_rule("skeleton_grave_stare")
 	rule.allow_status_refresh = true
 	definition.ai_policy.ability_rules = [rule]
 	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id) == modifier.replacement)

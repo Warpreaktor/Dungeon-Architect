@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=33 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -17,6 +17,9 @@
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/wind_up.png" id="12_kick_windup"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/strike.png" id="13_kick_strike"]
+
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/grave_stare/wind_up.png" id="14_grave_windup"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/grave_stare/strike.png" id="15_grave_strike"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -207,14 +210,14 @@ embedded_slash = false
 
 [sub_resource type="Resource" id="Kick_choreography"]
 script = ExtResource("9_choreography")
-windup_seconds = 0.58
-approach_seconds = 0.18
-max_approach_seconds = 0.30
-contact_seconds = 0.08
-hold_seconds = 0.10
-recover_seconds = 0.45
+windup_seconds = 0.46
+approach_seconds = 0.14
+max_approach_seconds = 0.24
+contact_seconds = 0.06
+hold_seconds = 0.06
+recover_seconds = 0.34
 rig_linear_timing = true
-recovery_move_delay_fraction = 0.08
+recovery_move_delay_fraction = 0.04
 windup_fraction = 0.035
 hurt_recoil_fraction = 0.11
 strike_scale = 1.0
@@ -226,6 +229,47 @@ wind_up = SubResource("Kick_windup")
 strike = SubResource("Kick_strike")
 melee_choreography = SubResource("Kick_choreography")
 
+[sub_resource type="Resource" id="Grave_stare_windup"]
+script = ExtResource("2_pose")
+texture = ExtResource("14_grave_windup")
+ground_anchor = Vector2(0.521020, 0.974609)
+hit_anchor = Vector2(0.507, 0.34)
+effect_anchor = Vector2(0.415, 0.188)
+rig_animation = &"grave_stare"
+rig_progress = 0.36
+
+[sub_resource type="Resource" id="Grave_stare_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("15_grave_strike")
+ground_anchor = Vector2(0.521020, 0.974609)
+hit_anchor = Vector2(0.507, 0.34)
+effect_anchor = Vector2(0.415, 0.188)
+rig_animation = &"grave_stare"
+rig_miss_animation = &"grave_stare_miss"
+rig_progress = 0.62
+rig_hold_progress = 0.76
+
+[sub_resource type="Resource" id="Grave_stare_choreography"]
+script = ExtResource("9_choreography")
+windup_seconds = 0.34
+approach_seconds = 0.12
+max_approach_seconds = 0.12
+contact_seconds = 0.06
+hold_seconds = 0.14
+recover_seconds = 0.28
+rig_linear_timing = true
+recovery_move_delay_fraction = 0.0
+windup_fraction = 0.0
+hurt_recoil_fraction = 0.0
+strike_scale = 1.0
+dodge_gap_fraction = 0.0
+
+[sub_resource type="Resource" id="Grave_stare_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("Grave_stare_windup")
+strike = SubResource("Grave_stare_strike")
+melee_choreography = SubResource("Grave_stare_choreography")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
@@ -235,7 +279,8 @@ ability_poses = {
 "skeleton_bony_grip": SubResource("Grasp_poses"),
 "skeleton_bone_ram": SubResource("Ram_poses"),
 "skeleton_dead_grip": SubResource("Dead_grip_poses"),
-"skeleton_bone_kick": SubResource("Kick_poses")
+"skeleton_bone_kick": SubResource("Kick_poses"),
+"skeleton_grave_stare": SubResource("Grave_stare_poses")
 }
 faces_right = false
 idle = SubResource("Pose_idle")

@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _check() -> void:
 	var skeleton: BattleParticipant = BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"))
 	var attack: AbilityDefinition = AbilityCatalog.get_ability("skeleton_rusty_slash")
-	var curse: AbilityDefinition = AbilityCatalog.get_ability("skeleton_grave_howl")
+	var curse: AbilityDefinition = AbilityCatalog.get_ability("skeleton_grave_stare")
 	assert(BattleActionEmblem.effect_for(attack) == BattleActionEmblem.Effect.ATTACK)
 	assert(BattleActionEmblem.effect_for(curse) == BattleActionEmblem.Effect.CURSE)
 	assert(BattleActionEmblem.effect_for(AbilityCatalog.get_ability("guard")) == BattleActionEmblem.Effect.DEFENSE)

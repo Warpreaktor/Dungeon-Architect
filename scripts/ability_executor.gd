@@ -182,6 +182,13 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					continue
 				if effect.requires_unblocked_hit and (last_hit.is_empty() or bool(last_hit.get("dodged", false)) or bool(last_hit.get("was_blocking", false))):
 					continue
+				if effect.rolls_status_hit:
+					var dodge: int = status_dodge_chance(actor, recipient, ability, effect)
+					var dodged: bool = context.rng != null and dodge > 0 and context.rng.randf() < float(dodge) / BattleMath.PERCENT_SCALE
+					event_list.append({"type": "status_attempt", "actor_id": actor_id, "target_id": recipient.participant_id,
+						"ability_id": ability_id, "dodged": dodged, "dodge_chance": dodge})
+					if dodged:
+						continue
 				if effect.immobilizes:
 					var dodge: int = attack_dodge_chance(actor, recipient, effect.accuracy_offset_percent, ability.damage_delivery)
 					var dodged: bool = context.rng != null and dodge > 0 and context.rng.randf() < float(dodge) / BattleMath.PERCENT_SCALE
@@ -321,6 +328,12 @@ static func _damage_power(base: float, scale: float, target_factor: float, attac
 
 static func attack_pierce(actor: BattleParticipant, effect: AbilityEffectDefinition) -> float:
 	return clampf(effect.armor_pierce_fraction + float(actor.status_modifier(AbilityEffectDefinition.Stat.ARMOR_PIERCE_PERCENT)) / float(BattleMath.PERCENT_SCALE), 0.0, 1.0)
+
+
+static func status_dodge_chance(actor: BattleParticipant, target: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition) -> int:
+	var accuracy := roundi(float(actor.accuracy_percent() + BattleMath.PERCENT_SCALE) * effect.accuracy_multiplier) + effect.accuracy_offset_percent
+	var melee_dodge: int = target.status_modifier(AbilityEffectDefinition.Stat.MELEE_DODGE_PERCENT) if ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE else 0
+	return clampi(BattleMath.PERCENT_SCALE + target.dodge_percent() + melee_dodge - accuracy, 0, BattleMath.PERCENT_SCALE)
 
 
 static func attack_dodge_chance(actor: BattleParticipant, target: BattleParticipant, accuracy_offset_percent: int, delivery: int) -> int:

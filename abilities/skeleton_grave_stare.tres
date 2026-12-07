@@ -8,21 +8,25 @@
 script = ExtResource("2_effect")
 kind = 3
 recipient = 1
-status_id = "skeleton_grave_howl_accuracy_down"
+status_id = "skeleton_grave_stare_accuracy_down"
 status_stat = 3
-status_modifier = -15
+status_modifier = -5
+rolls_status_hit = true
+accuracy_multiplier = 0.8
 status_clock = 1
 stack_policy = 0
 duration_ticks = 2
 
 [resource]
 script = ExtResource("1_script")
-ability_id = "skeleton_grave_howl"
-display_name = "Могильный вой"
-description = "Жуткий вой изменяет меткость цели на {effect_0_status_modifier} п.п. {effect_0_status_duration}. {effect_0_stack_description}"
+ability_id = "skeleton_grave_stare"
+display_name = "Могильный взор"
+description = "Меткость применения ×{effect_0_accuracy_multiplier}. При успехе цель теряет меткость ({effect_0_status_modifier} п.п.). {effect_0_status_duration}. {effect_0_stack_description}"
 icon = ExtResource("3_icon")
 category = 3
 target = 1
+damage_delivery = 2
+damage_source = 2
 effects = Array[Resource]([SubResource("Effect0")])
 
 resource_costs = {"energy": 0}

@@ -1503,6 +1503,12 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 				var pose_set: CombatVisualPoseSet = holder.profile.ability_poses.get(ability_id)
 				if pose_set != null and pose_set.melee_choreography != null:
 					holder.queue_grip_release(_playback, pose_set.melee_choreography.recover_seconds)
+		elif kind == "status_attempt":
+			if announces and (not announced.has(actor_id) or announced[actor_id] != ability_id):
+				_queue_action_emblem(event)
+				announced[actor_id] = ability_id
+			_queue_status_attempt(event)
+			has_attack = true
 		elif kind == "grip":
 			_queue_grip_animation(event)
 			has_attack = true
@@ -1544,6 +1550,27 @@ func _queue_action_emblem(event: Dictionary) -> void:
 	_playback.tween_callback(_show_clash_ability.bind(event))
 	_playback.tween_method(_advance_action_emblem, 0.0, 1.0, action_emblem_seconds).set_trans(Tween.TRANS_LINEAR)
 	_playback.tween_callback(_clear_action_emblem)
+
+
+func _queue_status_attempt(event: Dictionary) -> void:
+	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
+	var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
+	var contact := _display_status_attempt.bind(event)
+	if actor != null and target != null and actor != target and actor.profile != null:
+		var poses: CombatVisualPoseSet = actor.profile.ability_poses.get(str(event.get("ability_id", "")))
+		if poses != null and poses.melee_choreography != null:
+			var timing := poses.melee_choreography
+			actor.queue_attack(_playback, target, event, actor.home, actor.home, timing.windup_seconds,
+				timing.approach_seconds, timing.contact_seconds + timing.hold_seconds, timing.recover_seconds,
+				0.0, 1.0, contact, timing.contact_seconds, 0.0, Callable(), Callable(), 0.0, 0.0, 0.0, timing.rig_linear_timing)
+			return
+	_playback.tween_callback(contact)
+
+
+func _display_status_attempt(event: Dictionary) -> void:
+	_emit_combat_event_log(event)
+	if bool(event.get("dodged", false)):
+		_spawn_number(str(event.get("target_id", "")), "ПРОМАХ", Color("#83e7bb"))
 
 
 func _queue_grip_animation(event: Dictionary) -> void:

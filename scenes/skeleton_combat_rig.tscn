@@ -1,4 +1,4 @@
-[gd_scene load_steps=105 format=3]
+[gd_scene load_steps=108 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/cape_upper.png" id="cape_upper"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/cape_tail.png" id="cape_tail"]
@@ -97,6 +97,8 @@
 [ext_resource type="PackedScene" path="res://scenes/skeleton_dead_grip_rig.tscn" id="DeadGripRig"]
 
 [ext_resource type="PackedScene" path="res://scenes/skeleton_bone_kick_rig.tscn" id="BoneKickRig"]
+
+[ext_resource type="PackedScene" path="res://scenes/skeleton_grave_stare_rig.tscn" id="GraveStareRig"]
 
 [sub_resource type="Animation" id="Animation_RESET"]
 resource_name = "RESET"
@@ -2485,6 +2487,15 @@ tracks/244/type = "value"
 tracks/244/path = NodePath("BoneKickRig:visible")
 tracks/244/interp = 1
 tracks/244/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/245/type = "value"
+tracks/245/path = NodePath("GraveStareRig:visible")
+tracks/245/interp = 1
+tracks/245/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
@@ -4884,6 +4895,15 @@ tracks/244/keys = {
 "update": 1,
 "values": [false]
 }
+tracks/245/type = "value"
+tracks/245/path = NodePath("GraveStareRig:visible")
+tracks/245/interp = 1
+tracks/245/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
 
 [sub_resource type="Animation" id="Animation_bony_grasp"]
 resource_name = "bony_grasp"
@@ -7110,6 +7130,15 @@ tracks/244/keys = {
 "update": 1,
 "values": [false]
 }
+tracks/245/type = "value"
+tracks/245/path = NodePath("GraveStareRig:visible")
+tracks/245/interp = 1
+tracks/245/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
 
 [sub_resource type="Animation" id="Animation_bony_grasp_miss"]
 resource_name = "bony_grasp_miss"
@@ -9331,6 +9360,15 @@ tracks/244/type = "value"
 tracks/244/path = NodePath("BoneKickRig:visible")
 tracks/244/interp = 1
 tracks/244/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/245/type = "value"
+tracks/245/path = NodePath("GraveStareRig:visible")
+tracks/245/interp = 1
+tracks/245/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
@@ -11798,6 +11836,15 @@ tracks/245/keys = {
 "update": 1,
 "values": [false]
 }
+tracks/246/type = "value"
+tracks/246/path = NodePath("GraveStareRig:visible")
+tracks/246/interp = 1
+tracks/246/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
 
 [sub_resource type="Animation" id="Animation_bone_ram_miss"]
 resource_name = "bone_ram_miss"
@@ -14260,6 +14307,15 @@ tracks/245/keys = {
 "update": 1,
 "values": [false]
 }
+tracks/246/type = "value"
+tracks/246/path = NodePath("GraveStareRig:visible")
+tracks/246/interp = 1
+tracks/246/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
 
 [sub_resource type="Animation" id="Animation_dead_grip"]
 resource_name = "dead_grip"
@@ -15091,6 +15147,15 @@ tracks/90/type = "value"
 tracks/90/path = NodePath("BoneKickRig:visible")
 tracks/90/interp = 1
 tracks/90/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/91/type = "value"
+tracks/91/path = NodePath("GraveStareRig:visible")
+tracks/91/interp = 1
+tracks/91/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
@@ -15932,6 +15997,15 @@ tracks/90/keys = {
 "update": 1,
 "values": [false]
 }
+tracks/91/type = "value"
+tracks/91/path = NodePath("GraveStareRig:visible")
+tracks/91/interp = 1
+tracks/91/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
 
 [sub_resource type="Animation" id="Animation_bone_kick"]
 resource_name = "bone_kick"
@@ -16701,6 +16775,15 @@ tracks/84/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160), Vector2(-178.61417, -86.10296), Vector2(-165.56923, -79.81450), Vector2(-148.51046, -71.59113), Vector2(-137.47243, -66.27013), Vector2(-133.45861, -64.33522), Vector2(-133.45861, -64.33522), Vector2(-147.50700, -71.10740), Vector2(-161.55540, -77.87959), Vector2(-173.59688, -83.68432), Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160)]
+}
+tracks/85/type = "value"
+tracks/85/path = NodePath("GraveStareRig:visible")
+tracks/85/interp = 1
+tracks/85/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
 }
 
 [sub_resource type="Animation" id="Animation_bone_kick_miss"]
@@ -17472,6 +17555,241 @@ tracks/84/keys = {
 "update": 0,
 "values": [Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160), Vector2(-178.61417, -86.10296), Vector2(-165.56923, -79.81450), Vector2(-148.51046, -71.59113), Vector2(-137.47243, -66.27013), Vector2(-133.45861, -64.33522), Vector2(-143.49318, -69.17249), Vector2(-154.53120, -74.49350), Vector2(-168.57960, -81.26568), Vector2(-179.61763, -86.58669), Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160), Vector2(-183.63145, -88.52160)]
 }
+tracks/85/type = "value"
+tracks/85/path = NodePath("GraveStareRig:visible")
+tracks/85/interp = 1
+tracks/85/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="Animation" id="Animation_grave_stare"]
+resource_name = "grave_stare"
+length = 1.0
+markers = [{"color": Color(1, 1, 1, 1), "name": &"windup", "time": 0.36}, {"color": Color(1, 1, 1, 1), "name": &"contact", "time": 0.62}, {"color": Color(1, 1, 1, 1), "name": &"hold", "time": 0.76}]
+tracks/0/type = "value"
+tracks/0/path = NodePath("GraveStareRig:visible")
+tracks/0/interp = 1
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.04, 0.94),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Skeleton2D:visible")
+tracks/1/interp = 1
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.04, 0.94),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [true, false, true]
+}
+tracks/2/type = "value"
+tracks/2/path = NodePath("DeadGripRig:visible")
+tracks/2/interp = 1
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/3/type = "value"
+tracks/3/path = NodePath("BoneKickRig:visible")
+tracks/3/interp = 1
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/4/type = "value"
+tracks/4/path = NodePath("RamDust:visible")
+tracks/4/interp = 1
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/5/type = "value"
+tracks/5/path = NodePath("GraspDust:visible")
+tracks/5/interp = 1
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/6/type = "value"
+tracks/6/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis:position")
+tracks/6/interp = 1
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.62, 0.76, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-2, -7), Vector2(-2, -7), Vector2(6, -11), Vector2(18, -12), Vector2(16, -12), Vector2(-2, -7)]
+}
+tracks/7/type = "value"
+tracks/7/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis/chest:rotation")
+tracks/7/interp = 1
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.62, 0.76, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, -0.06, 0.03, 0.03, 0.0]
+}
+tracks/8/type = "value"
+tracks/8/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis/chest/neck:rotation")
+tracks/8/interp = 1
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.62, 0.76, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.08, 0.18, 0.12, 0.0]
+}
+tracks/9/type = "value"
+tracks/9/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis/chest/neck/head:rotation")
+tracks/9/interp = 1
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.62, 0.76, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, -0.12, 0.28, 0.16, 0.0]
+}
+tracks/10/type = "value"
+tracks/10/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis/chest/neck/head/gaze_green/Sprite:modulate")
+tracks/10/interp = 1
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.54, 0.62, 0.76, 0.94, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0.85), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]
+}
+tracks/11/type = "value"
+tracks/11/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis/chest/neck/head/gaze_green/Sprite:scale")
+tracks/11/interp = 1
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.62, 0.76, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(1, 1), Vector2(0.92, 0.92), Vector2(1.1, 1.06), Vector2(1.04, 1.02), Vector2(1, 1)]
+}
+
+[sub_resource type="Animation" id="Animation_grave_stare_miss"]
+resource_name = "grave_stare_miss"
+length = 1.0
+markers = [{"color": Color(1, 1, 1, 1), "name": &"windup", "time": 0.36}, {"color": Color(1, 1, 1, 1), "name": &"contact", "time": 0.62}, {"color": Color(1, 1, 1, 1), "name": &"hold", "time": 0.76}]
+tracks/0/type = "value"
+tracks/0/path = NodePath("GraveStareRig:visible")
+tracks/0/interp = 1
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.04, 0.9),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Skeleton2D:visible")
+tracks/1/interp = 1
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.04, 0.9),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [true, false, true]
+}
+tracks/2/type = "value"
+tracks/2/path = NodePath("DeadGripRig:visible")
+tracks/2/interp = 1
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/3/type = "value"
+tracks/3/path = NodePath("BoneKickRig:visible")
+tracks/3/interp = 1
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/4/type = "value"
+tracks/4/path = NodePath("RamDust:visible")
+tracks/4/interp = 1
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/5/type = "value"
+tracks/5/path = NodePath("GraspDust:visible")
+tracks/5/interp = 1
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/6/type = "value"
+tracks/6/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis:position")
+tracks/6/interp = 1
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.62, 0.76, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-2, -7), Vector2(-2, -7), Vector2(4, -10), Vector2(12, -10), Vector2(9, -9), Vector2(-2, -7)]
+}
+tracks/7/type = "value"
+tracks/7/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis/chest:rotation")
+tracks/7/interp = 1
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.62, 0.76, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, -0.04, 0.02, 0.02, 0.0]
+}
+tracks/8/type = "value"
+tracks/8/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis/chest/neck:rotation")
+tracks/8/interp = 1
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.62, 0.76, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.05, 0.10, 0.06, 0.0]
+}
+tracks/9/type = "value"
+tracks/9/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis/chest/neck/head:rotation")
+tracks/9/interp = 1
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.62, 0.76, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, -0.08, 0.16, 0.08, 0.0]
+}
+tracks/10/type = "value"
+tracks/10/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis/chest/neck/head/gaze_green/Sprite:modulate")
+tracks/10/interp = 1
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.62, 0.78, 0.9, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.2), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]
+}
+tracks/11/type = "value"
+tracks/11/path = NodePath("GraveStareRig/Skeleton2D/root/pelvis/chest/neck/head/gaze_green/Sprite:scale")
+tracks/11/interp = 1
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.62, 0.76, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(1, 1), Vector2(0.94, 0.94), Vector2(1.03, 1.01), Vector2(1.0, 1.0), Vector2(1, 1)]
+}
 
 [sub_resource type="AnimationLibrary" id="Library"]
 _data = {
@@ -17484,7 +17802,9 @@ _data = {
 &"dead_grip": SubResource("Animation_dead_grip"),
 &"dead_grip_miss": SubResource("Animation_dead_grip_miss"),
 &"bone_kick": SubResource("Animation_bone_kick"),
-&"bone_kick_miss": SubResource("Animation_bone_kick_miss")
+&"bone_kick_miss": SubResource("Animation_bone_kick_miss"),
+&"grave_stare": SubResource("Animation_grave_stare"),
+&"grave_stare_miss": SubResource("Animation_grave_stare_miss")
 }
 
 [node name="SkeletonCombatRig" type="Node2D"]
@@ -18417,6 +18737,11 @@ visible = false
 
 [node name="BoneKickRig" parent="." instance=ExtResource("BoneKickRig")]
 visible = false
+
+[node name="GraveStareRig" parent="." instance=ExtResource("GraveStareRig")]
+visible = false
+position = Vector2(116, 14)
+scale = Vector2(0.68, 0.68)
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {

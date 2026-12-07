@@ -26,6 +26,8 @@ hit_anchor = Vector2(0.52, 0.39)
 effect_anchor = Vector2(0.55, 0.69)
 height_scale = 0.8
 embedded_slash = false
+rig_animation = &"action/drill_attack"
+rig_progress = 0.55
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
@@ -36,6 +38,10 @@ effect_anchor = Vector2(0.988, 0.602)
 contact_anchor = Vector2(0.988, 0.602)
 height_scale = 0.8
 embedded_slash = true
+rig_animation = &"action/drill_attack"
+rig_miss_animation = &"action/drill_attack_miss"
+rig_hold_progress = 0.77
+rig_progress = 0.72
 
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")

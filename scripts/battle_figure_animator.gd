@@ -444,7 +444,7 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	var move_delay := recover_seconds * clampf(recovery_move_delay_fraction, 0.0, 0.9)
 	tween.tween_property(figure, "position", home, recover_seconds - move_delay).set_delay(move_delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if hurt_duration > 0.0:
-    		tween.parallel().tween_method(target._advance_hurt.bind(hurt_duration), hold_seconds, hold_seconds + recover_seconds, recover_seconds).set_trans(Tween.TRANS_LINEAR)
+		tween.parallel().tween_method(target._advance_hurt.bind(hurt_duration), hold_seconds, hold_seconds + recover_seconds, recover_seconds).set_trans(Tween.TRANS_LINEAR)
 	if rig_motion:
 		tween.parallel().tween_method(_sample_rig.bind(attack_animation), hold_progress, 1.0, recover_seconds).set_trans(Tween.TRANS_LINEAR if rig_linear_timing else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(figure, "scale", _idle_scale, recover_seconds)

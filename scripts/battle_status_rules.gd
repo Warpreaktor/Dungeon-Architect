@@ -69,6 +69,9 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 			and effect.effective_status_clock() == AbilityEffectDefinition.Clock.OWNER_PHASE
 			and partial_phase
 	}
+	if effect.immobilizes:
+		statuses[effect.status_id]["immobilizes"] = true
+		statuses[effect.status_id]["source_id"] = source_id
 	if effect.tick_damage > 0 and (not source_id.is_empty() or previous.has("damage_sources")):
 		var prior: Variant = previous.get("damage_sources", [])
 		var sources: Array = prior.duplicate() if policy == AbilityEffectDefinition.Stack.ADD and prior is Array else []
@@ -142,6 +145,8 @@ static func advance(statuses: Dictionary, clock: int, current_tick: int = -1) ->
 static func describe(status: Dictionary) -> String:
 	var parts: Array[String] = []
 	var stacks: int = maxi(int(status.get("stacks", 1)), 1)
+	if bool(status.get("immobilizes", false)):
+		parts.append("Не может действовать до освобождения")
 	var damage: int = int(status.get("tick_damage", 0)) * stacks
 	if damage > 0:
 		parts.append("Урон за фазу: %d HP" % damage)
@@ -172,7 +177,9 @@ static func describe(status: Dictionary) -> String:
 			AbilityEffectDefinition.Stat.ARMOR_PIERCE_PERCENT: label = "Пробитие брони и блока, %"
 			AbilityEffectDefinition.Stat.ARMOR: label = "Броня"
 		parts.append("%s: %+d" % [label, value])
-	if int(status.get("clock", -1)) == AbilityEffectDefinition.Clock.MELEE_INCOMING_ATTACK:
+	if int(status.get("clock", -1)) == AbilityEffectDefinition.Clock.SKIPPED_TURN:
+		parts.append("Осталось ходов: %d" % int(status.get("ticks", 0)))
+	elif int(status.get("clock", -1)) == AbilityEffectDefinition.Clock.MELEE_INCOMING_ATTACK:
 		parts.append("До следующей входящей ближней атаки")
 	elif int(status.get("clock", -1)) == AbilityEffectDefinition.Clock.OUTGOING_ATTACK:
 		parts.append("До следующей собственной атаки")

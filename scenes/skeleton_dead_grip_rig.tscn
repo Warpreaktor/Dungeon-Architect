@@ -1,0 +1,336 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/pelvis.png" id="pelvis"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/far_thigh.png" id="far_thigh"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/torso.png" id="torso"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/near_thigh.png" id="near_thigh"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/tabard.png" id="tabard"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/cape_upper.png" id="cape_upper"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/far_shin.png" id="far_shin"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/rear_upper_arm.png" id="rear_upper_arm"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/near_shin.png" id="near_shin"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/neck.png" id="neck"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/front_upper_arm.png" id="front_upper_arm"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/clasp.png" id="clasp"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/cape_tail.png" id="cape_tail"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/far_foot.png" id="far_foot"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/rear_forearm.png" id="rear_forearm"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/near_foot.png" id="near_foot"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/head.png" id="head"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/front_forearm.png" id="front_forearm"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/shoulder.png" id="shoulder"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/rear_hand.png" id="rear_hand"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/front_hand.png" id="front_hand"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/sword.png" id="sword"]
+
+[node name="DeadGripRig" type="Node2D"]
+
+[node name="Skeleton2D" type="Skeleton2D" parent="."]
+
+[node name="Pelvis" type="Bone2D" parent="Skeleton2D"]
+position = Vector2(478.40000, 497.92000)
+rotation = 0.0801848
+rest = Transform2D(0.9967869, 0.0800989, -0.0800989, 0.9967869, 478.4000000, 497.9200000)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis"]
+z_index = 13
+position = Vector2(-96.43659, -36.88348)
+scale = Vector2(0.75565, 0.75565)
+texture = ExtResource("pelvis")
+centered = false
+
+[node name="FarThigh" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(73.82133, 52.73644)
+rotation = -0.7950023
+rest = Transform2D(0.7002831, -0.7138652, 0.7138652, 0.7002831, 73.8213271, 52.7364358)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/FarThigh"]
+z_index = 2
+position = Vector2(-69.62263, -47.84125)
+scale = Vector2(1.34122, 1.34122)
+texture = ExtResource("far_thigh")
+centered = false
+
+[node name="Torso" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(-56.57335, -194.65397)
+rotation = -0.4945860
+rest = Transform2D(0.8801653, -0.4746673, 0.4746673, 0.8801653, -56.5733535, -194.6539732)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso"]
+z_index = 9
+position = Vector2(-93.69172, -45.54089)
+scale = Vector2(0.76092, 0.76092)
+texture = ExtResource("torso")
+centered = false
+
+[node name="NearThigh" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(-57.51745, 48.28222)
+rotation = 1.2158063
+rest = Transform2D(0.3475810, 0.9376499, -0.9376499, 0.3475810, -57.5174531, 48.2822223)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/NearThigh"]
+z_index = 10
+position = Vector2(-58.69749, -39.14690)
+scale = Vector2(1.14331, 1.14331)
+texture = ExtResource("near_thigh")
+centered = false
+
+[node name="Tabard" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(24.63132, 34.85906)
+rotation = -0.1161875
+rest = Transform2D(0.9932578, -0.1159263, 0.1159263, 0.9932578, 24.6313167, 34.8590625)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Tabard"]
+z_index = 14
+position = Vector2(-63.44372, -58.13922)
+scale = Vector2(1.16839, 1.16839)
+texture = ExtResource("tabard")
+centered = false
+
+[node name="CapeUpper" type="Bone2D" parent="Skeleton2D/Pelvis/Torso"]
+position = Vector2(50.18549, -56.66990)
+rotation = 0.1932600
+rest = Transform2D(0.9813833, 0.1920592, -0.1920592, 0.9813833, 50.1854899, -56.6698986)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/CapeUpper"]
+z_index = 1
+position = Vector2(-89.19868, -71.71071)
+scale = Vector2(1.11317, 1.11317)
+texture = ExtResource("cape_upper")
+centered = false
+
+[node name="FarShin" type="Bone2D" parent="Skeleton2D/Pelvis/FarThigh"]
+position = Vector2(-12.05549, 184.02475)
+rotation = -0.1429069
+rest = Transform2D(0.9898062, -0.1424210, 0.1424210, 0.9898062, -12.0554914, 184.0247536)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/FarThigh/FarShin"]
+z_index = 3
+position = Vector2(-72.90309, -35.45989)
+scale = Vector2(0.95812, 0.95812)
+texture = ExtResource("far_shin")
+centered = false
+
+[node name="RearUpperArm" type="Bone2D" parent="Skeleton2D/Pelvis/Torso"]
+position = Vector2(134.34924, 69.49701)
+rotation = -1.0978481
+rest = Transform2D(0.4555129, -0.8902292, 0.8902292, 0.4555129, 134.3492362, 69.4970123)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/RearUpperArm"]
+z_index = 5
+position = Vector2(-76.55897, -17.35592)
+scale = Vector2(0.91012, 0.91012)
+texture = ExtResource("rear_upper_arm")
+centered = false
+
+[node name="NearShin" type="Bone2D" parent="Skeleton2D/Pelvis/NearThigh"]
+position = Vector2(87.41268, 156.05577)
+rotation = -0.9629096
+rest = Transform2D(0.5711340, -0.8208568, 0.8208568, 0.5711340, 87.4126828, 156.0557711)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/NearThigh/NearShin"]
+z_index = 11
+position = Vector2(-61.39171, -39.51369)
+scale = Vector2(1.11056, 1.11056)
+texture = ExtResource("near_shin")
+centered = false
+
+[node name="Neck" type="Bone2D" parent="Skeleton2D/Pelvis/Torso"]
+position = Vector2(-0.74850, -15.18683)
+rotation = -0.0983978
+rest = Transform2D(0.9951628, -0.0982391, 0.0982391, 0.9951628, -0.7485032, -15.1868279)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/Neck"]
+z_index = 15
+position = Vector2(-43.05240, -89.11765)
+scale = Vector2(0.74575, 0.74575)
+texture = ExtResource("neck")
+centered = false
+
+[node name="FrontUpperArm" type="Bone2D" parent="Skeleton2D/Pelvis/Torso"]
+position = Vector2(-18.27540, -12.49614)
+rotation = 1.0349178
+rest = Transform2D(0.5105966, 0.8598204, -0.8598204, 0.5105966, -18.2754032, -12.4961449)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FrontUpperArm"]
+z_index = 17
+position = Vector2(-126.88181, -26.22539)
+scale = Vector2(1.00596, 1.00596)
+texture = ExtResource("front_upper_arm")
+centered = false
+
+[node name="Clasp" type="Bone2D" parent="Skeleton2D/Pelvis/Torso"]
+position = Vector2(62.74463, 49.88609)
+rotation = 0.4041974
+rest = Transform2D(0.9194183, 0.3932810, -0.3932810, 0.9194183, 62.7446297, 49.8860886)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/Clasp"]
+z_index = 21
+position = Vector2(-32.71313, -31.03242)
+scale = Vector2(0.86634, 0.86634)
+texture = ExtResource("clasp")
+centered = false
+
+[node name="CapeTail" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/CapeUpper"]
+position = Vector2(76.69179, 6.09012)
+rotation = 0.3924912
+rest = Transform2D(0.9239591, 0.3824914, -0.3824914, 0.9239591, 76.6917884, 6.0901230)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/CapeUpper/CapeTail"]
+z_index = 0
+position = Vector2(-67.63872, -122.22630)
+scale = Vector2(1.38547, 1.38547)
+texture = ExtResource("cape_tail")
+centered = false
+
+[node name="FarFoot" type="Bone2D" parent="Skeleton2D/Pelvis/FarThigh/FarShin"]
+position = Vector2(-36.08430, 178.65257)
+rotation = 0.8117914
+rest = Transform2D(0.6881999, 0.7255212, -0.7255212, 0.6881999, -36.0842955, 178.6525668)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/FarThigh/FarShin/FarFoot"]
+z_index = 4
+position = Vector2(-51.40837, -60.65109)
+scale = Vector2(1.38157, 1.38157)
+texture = ExtResource("far_foot")
+centered = false
+
+[node name="RearForearm" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/RearUpperArm"]
+position = Vector2(-66.30158, 77.45226)
+rotation = 2.0138532
+rest = Transform2D(-0.4287032, 0.9034454, -0.9034454, -0.4287032, -66.3015815, 77.4522581)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm"]
+z_index = 6
+position = Vector2(-25.70462, -21.78358)
+scale = Vector2(1.06261, 1.06261)
+texture = ExtResource("rear_forearm")
+centered = false
+
+[node name="NearFoot" type="Bone2D" parent="Skeleton2D/Pelvis/NearThigh/NearShin"]
+position = Vector2(-23.46349, 206.71261)
+rotation = -0.2956283
+rest = Transform2D(0.9566193, -0.2913410, 0.2913410, 0.9566193, -23.4634897, 206.7126137)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/NearThigh/NearShin/NearFoot"]
+z_index = 12
+position = Vector2(-88.61905, -48.31119)
+scale = Vector2(1.16497, 1.16497)
+texture = ExtResource("near_foot")
+centered = false
+
+[node name="Head" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/Neck"]
+position = Vector2(11.28372, -56.07691)
+rotation = 0.3755170
+rest = Transform2D(0.9303181, 0.3667535, -0.3667535, 0.9303181, 11.2837186, -56.0769123)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/Neck/Head"]
+z_index = 16
+position = Vector2(-126.80086, -201.08204)
+scale = Vector2(0.94206, 0.94206)
+texture = ExtResource("head")
+centered = false
+
+[node name="FrontForearm" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/FrontUpperArm"]
+position = Vector2(-95.78747, 71.80154)
+rotation = 0.4369190
+rest = Transform2D(0.9060597, 0.4231499, -0.4231499, 0.9060597, -95.7874745, 71.8015357)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm"]
+z_index = 18
+position = Vector2(-142.16008, -22.18343)
+scale = Vector2(1.36850, 1.36850)
+texture = ExtResource("front_forearm")
+centered = false
+
+[node name="Shoulder" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/FrontUpperArm"]
+position = Vector2(1.89099, -23.08264)
+rotation = -0.3281031
+rest = Transform2D(0.9466553, -0.3222479, 0.3222479, 0.9466553, 1.8909947, -23.0826372)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FrontUpperArm/Shoulder"]
+z_index = 20
+position = Vector2(-92.13235, -34.84799)
+scale = Vector2(0.85245, 0.85245)
+texture = ExtResource("shoulder")
+centered = false
+
+[node name="RearHand" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm"]
+position = Vector2(97.01279, 86.39600)
+rotation = 0.8152985
+rest = Transform2D(0.6856511, 0.7279303, -0.7279303, 0.6856511, 97.0127876, 86.3960036)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand"]
+z_index = 8
+position = Vector2(-24.85486, -50.28097)
+scale = Vector2(1.12009, 1.12009)
+texture = ExtResource("rear_hand")
+centered = false
+
+[node name="FrontHand" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm"]
+position = Vector2(-99.07961, 106.51058)
+rotation = -2.8757391
+rest = Transform2D(-0.9648686, -0.2627330, 0.2627330, -0.9648686, -99.0796116, 106.5105824)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/FrontHand"]
+z_index = 19
+position = Vector2(-19.95625, -81.54845)
+scale = Vector2(0.63595, 0.63595)
+texture = ExtResource("front_hand")
+centered = false
+
+[node name="Sword" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand"]
+position = Vector2(33.05999, -8.28166)
+rotation = -2.8678923
+rest = Transform2D(-0.9627773, -0.2702959, 0.2702959, -0.9627773, 33.0599894, -8.2816606)
+auto_calculate_length_and_angle = false
+length = 24.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Sword"]
+z_index = 7
+position = Vector2(-211.96776, -64.13757)
+scale = Vector2(1.08579, 1.08579)
+texture = ExtResource("sword")
+centered = false

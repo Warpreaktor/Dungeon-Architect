@@ -91,6 +91,8 @@ static func round_hero_unavailable_reason(participant: BattleParticipant, abilit
 
 
 static func has_round_action(participant: BattleParticipant, context: BattleContext) -> bool:
+	if participant == null or context.action_blocked(participant.participant_id):
+		return false
 	for id in round_hero_ability_ids(participant):
 		if round_hero_unavailable_reason(participant, id).is_empty() and not context.target_ids(participant.participant_id, get_ability(id)).is_empty():
 			return true

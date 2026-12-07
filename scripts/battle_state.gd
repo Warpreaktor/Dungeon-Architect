@@ -231,7 +231,7 @@ func combat_item_actor_id() -> String:
 	elif not flow.can_use_item():
 		return ""
 	var actor: BattleParticipant = get_participant(actor_id)
-	return actor_id if actor_id in hero_ids() and actor != null and actor.is_alive() else ""
+	return actor_id if actor_id in hero_ids() and actor != null and actor.is_alive() and not create_context().action_blocked(actor_id) else ""
 
 
 func prepare_next_round() -> String:
@@ -301,7 +301,9 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 	var skipped: bool = false
 	var enemy_target_id: String = ""
 	var dynamic_enemy: bool = not is_hero and MonsterAiPlanner.uses_round_selection(enemy_definition_for(actor_id))
-	if is_hero:
+	if create_context().action_blocked(actor_id):
+		skipped = true
+	elif is_hero:
 		if ability_id.is_empty():
 			if AbilityCatalog.has_round_action(actor, create_context()):
 				return {"success": false, "reason": "Выберите приём", "events": []}
@@ -352,6 +354,7 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 		"slot_index": slot_index})
 	if skipped:
 		events.append({"type": "turn_skipped", "actor_id": actor_id, "tick": tick})
+		_consume_grip_turn(actor_id)
 	else:
 		events.append({"type": "action_start", "actor_id": actor_id,
 			"ability_id": ability_id, "slot_index": slot_index, "tick": tick})
@@ -372,7 +375,7 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 			events.append({"type": "failed", "actor_id": actor_id, "ability_id": ability_id,
 				"slot_index": slot_index, "tick": tick,
 				"reason": outcome.get("reason", "Недоступно")})
-	if not is_hero and not dynamic_enemy and actor.action_cursor == 0:
+	if not skipped and not is_hero and not dynamic_enemy and actor.action_cursor == 0:
 		events.append({"type": "cycle_completed", "actor_id": actor_id, "tick": tick})
 	return _complete_round_turn(actor_id, tick, start_event)
 
@@ -703,8 +706,7 @@ func execute_ability(actor_id: String, target_id: String, ability_id: String) ->
 	var outcome: Dictionary = _commit_action(AbilityExecutor.execute(create_context(), actor_id, target_id, ability_id))
 	if bool(outcome.get("success", false)):
 		_bond_after_action(actor_id, target_id, ability_id)
-		if battle_bond != null:
-			outcome["events"] = events.slice(event_start)
+		outcome["events"] = events.slice(event_start)
 	return outcome
 
 
@@ -719,8 +721,10 @@ func execute_definition(actor_id: String, target_id: String, ability: AbilityDef
 
 func _commit_action(outcome: Dictionary) -> Dictionary:
 	if bool(outcome.get("success", false)):
+		var start := events.size()
 		events.append_array(outcome.get("events", []))
 		update_outcome()
+		outcome["events"] = events.slice(start)
 	return outcome
 
 
@@ -883,6 +887,10 @@ func _resolve_tick(steps: Dictionary, opponent_id: String, tick: int, selected_t
 			break
 		if not steps.has(actor_id) or not get_participant(actor_id).is_alive():
 			continue
+		if create_context().action_blocked(actor_id):
+			events.append({"type": "turn_skipped", "actor_id": actor_id, "tick": tick})
+			_consume_grip_turn(actor_id)
+			continue
 		var step: Dictionary = steps[actor_id]
 		var action_id: String = str(step["action_id"])
 		events.append({"type": "action_start", "actor_id": actor_id,
@@ -939,6 +947,32 @@ func default_chain(participant_id: String) -> Array[String]:
 	return [defense_id, attack_id]
 
 
+func _consume_grip_turn(actor_id: String) -> void:
+	var grip := create_context().active_grip(actor_id)
+	if grip.is_empty() or grip.target_id != actor_id:
+		return
+	var actor := get_participant(actor_id)
+	for status_id in actor.advance_status_clock(AbilityEffectDefinition.Clock.SKIPPED_TURN):
+		events.append({"type": "status_removed", "actor_id": grip.source_id,
+			"target_id": actor_id, "status_id": status_id, "removed": true,
+			"immobilizes": true, "ability_id": grip.ability_id})
+
+
+func _release_invalid_grips() -> void:
+	for target in participants.values():
+		for status_id in target.statuses.keys():
+			var status: Dictionary = target.statuses[status_id]
+			if not bool(status.get("immobilizes", false)):
+				continue
+			var source_id: String = str(status.get("source_id", ""))
+			var source := get_participant(source_id)
+			if not target.is_alive() or source == null or not source.is_alive() or is_victory or is_defeat:
+				target.remove_status(str(status_id))
+				events.append({"type": "status_removed", "actor_id": source_id,
+					"target_id": target.participant_id, "status_id": str(status_id), "removed": true,
+					"immobilizes": true, "ability_id": str(status.get("ability_id", status_id))})
+
+
 func update_outcome() -> void:
 	_bond_update_life()
 	var ids: Array[String] = enemy_ids()
@@ -949,6 +983,7 @@ func update_outcome() -> void:
 			break
 	is_defeat = not hero_ids().is_empty() and living_hero_ids().is_empty()
 	is_victory = not ids.is_empty() and not any_living_enemy and not is_defeat
+	_release_invalid_grips()
 
 
 ## Завершение фазы обрабатывает временные эффекты, но не сбрасывает бонус блока.

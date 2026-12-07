@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=21 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -11,6 +11,9 @@
 
 [ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 [ext_resource type="Script" path="res://scripts/battle_melee_choreography.gd" id="9_choreography"]
+
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/wind_up.png" id="10_grip_windup"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/strike.png" id="11_grip_strike"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -135,6 +138,48 @@ wind_up = SubResource("Ram_windup")
 strike = SubResource("Ram_strike")
 melee_choreography = SubResource("Ram_choreography")
 
+[sub_resource type="Resource" id="Dead_grip_windup"]
+script = ExtResource("2_pose")
+texture = ExtResource("10_grip_windup")
+ground_anchor = Vector2(0.521020, 0.974609)
+hit_anchor = Vector2(0.50, 0.43)
+rig_animation = &"dead_grip"
+rig_progress = 0.32
+
+[sub_resource type="Resource" id="Dead_grip_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("11_grip_strike")
+ground_anchor = Vector2(0.521020, 0.974609)
+hit_anchor = Vector2(0.50, 0.43)
+contact_anchor = Vector2(0.328, 0.231)
+effect_anchor = Vector2(0.328, 0.231)
+rig_animation = &"dead_grip"
+rig_miss_animation = &"dead_grip_miss"
+rig_progress = 0.58
+rig_hold_progress = 0.72
+target_contact_height_fraction = 0.743
+suppress_impact_visual = true
+
+[sub_resource type="Resource" id="Dead_grip_choreography"]
+script = ExtResource("9_choreography")
+windup_seconds = 0.50
+approach_seconds = 0.35
+max_approach_seconds = 0.55
+contact_seconds = 0.10
+hold_seconds = 0.30
+recover_seconds = 0.45
+rig_linear_timing = true
+windup_fraction = 0.03
+hurt_recoil_fraction = 0.0
+strike_scale = 1.0
+dodge_gap_fraction = 0.20
+
+[sub_resource type="Resource" id="Dead_grip_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("Dead_grip_windup")
+strike = SubResource("Dead_grip_strike")
+melee_choreography = SubResource("Dead_grip_choreography")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
@@ -142,7 +187,8 @@ idle_rig_canvas_size = Vector2(936, 1024)
 rig_horizontal_padding = 650.0
 ability_poses = {
 "skeleton_bony_grip": SubResource("Grasp_poses"),
-"skeleton_bone_ram": SubResource("Ram_poses")
+"skeleton_bone_ram": SubResource("Ram_poses"),
+"skeleton_dead_grip": SubResource("Dead_grip_poses")
 }
 faces_right = false
 idle = SubResource("Pose_idle")

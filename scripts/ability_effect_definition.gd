@@ -4,7 +4,7 @@ extends Resource
 ## Данные эффекта отделены от алгоритма его исполнения.
 enum Kind { DAMAGE, BLOCK, HEAL, APPLY_STATUS, REMOVE_STATUS, WAIT, DRAIN_ENERGY, TRANSFER_ENERGY, BARRIER, DELAYED_DAMAGE, MEDITATE, RESONANCE_SEAL, HP_COST }
 enum Recipient { SELF, TARGET }
-enum Clock { LEGACY_HERO_PHASE, OWNER_PHASE, INCOMING_ATTACK, BATTLE, MELEE_INCOMING_ATTACK, OUTGOING_ATTACK }
+enum Clock { LEGACY_HERO_PHASE, OWNER_PHASE, INCOMING_ATTACK, BATTLE, MELEE_INCOMING_ATTACK, OUTGOING_ATTACK, SKIPPED_TURN }
 enum Stack { REFRESH, ADD, ONCE }
 enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PERCENT, ARMOR_PIERCE_PERCENT, ARMOR }
 
@@ -64,6 +64,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export var counter_melee_only: bool = false
 @export var counter_requires_hit: bool = false
 @export_range(0, 1000, 1) var bonus_after_armor_damage_percent: int = 0
+@export var immobilizes: bool = false
 @export var interrupt_preparation: bool = false
 @export var marks_damaged_armor: bool = false
 @export var battle_only: bool = false
@@ -110,6 +111,8 @@ func healing_amount(recipient: BattleParticipant) -> int:
 
 
 func status_duration_description() -> String:
+	if effective_status_clock() == Clock.SKIPPED_TURN:
+		return "на %s цели" % DescriptionTemplate.quantity(duration_ticks, "собственный ход", "собственных хода", "собственных ходов")
 	if effective_status_clock() == Clock.MELEE_INCOMING_ATTACK:
 		return "до следующей входящей ближней атаки"
 	if effective_status_clock() == Clock.OUTGOING_ATTACK:
@@ -154,6 +157,8 @@ func validation_error() -> String:
 		return "Некорректная цель эффекта"
 	if kind in [Kind.APPLY_STATUS, Kind.REMOVE_STATUS] and status_id.strip_edges().is_empty():
 		return "Для эффекта состояния нужен status_id"
+	if immobilizes and (kind != Kind.APPLY_STATUS or recipient != Recipient.TARGET or status_clock != Clock.SKIPPED_TURN or not battle_only):
+		return "Захват требует боевого эффекта пропуска хода цели"
 	if kind == Kind.APPLY_STATUS and duration_ticks == 0:
 		return "Эффект состояния должен иметь длительность"
 	return ""

@@ -33,6 +33,7 @@ const UNLIMITED_RANGE: int = -1
 @export_range(0, 100, 1) var passive_health_threshold_percent: int = 0
 @export_range(0, 1000, 1) var passive_max_damage_bonus_percent: int = 0
 @export_range(0, 100, 1) var heal_on_kill_percent: int = 0
+@export var prefers_ranged_targets: bool = false
 @export var affects_all_enemies: bool = false
 @export var requires_full_fury: bool = false
 @export var arms_fury_guard: bool = false

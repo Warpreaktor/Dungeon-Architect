@@ -15,6 +15,8 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 	var ability_id: String = ability.ability_id if ability != null else ""
 	if actor == null or not actor.is_alive():
 		return _failure("Участник недоступен")
+	if context.action_blocked(actor_id):
+		return _failure("Участник связан захватом")
 	if ability == null:
 		return _failure("Неизвестный приём")
 	if not (ability_id in actor.personal_ability_ids
@@ -136,9 +138,9 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 						if recipient.remove_status(effect.target_status_id):
 							event_list.append({"type": "status_removed", "actor_id": actor_id,
 								"target_id": recipient.participant_id, "status_id": effect.target_status_id, "removed": true})
-					if resolve_stance_reaction(actor, recipient, incoming_stances, last_hit, ability.damage_delivery, context.rng, event_list, not stance_counter_used):
+					if resolve_stance_reaction(actor, recipient, incoming_stances, last_hit, ability.damage_delivery, context.rng, event_list, not stance_counter_used and not context.action_blocked(recipient.participant_id)):
 						stance_counter_used = true
-					if protector != null and recipient == protector and protector.is_alive() and actor.is_alive() and context.counter_multiplier > 0.0:
+					if protector != null and recipient == protector and protector.is_alive() and actor.is_alive() and context.counter_multiplier > 0.0 and not context.action_blocked(protector.participant_id):
 						var counter_damage: int = floori(protector.melee_attack_value() * context.counter_multiplier)
 						var counter_hit := apply_damage(protector, actor, counter_damage, context.counter_ability_id, context.rng)
 						event_list.append(counter_hit)
@@ -178,6 +180,13 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					continue
 				if effect.requires_unblocked_hit and (last_hit.is_empty() or bool(last_hit.get("dodged", false)) or bool(last_hit.get("was_blocking", false))):
 					continue
+				if effect.immobilizes:
+					var dodge: int = attack_dodge_chance(actor, recipient, effect.accuracy_offset_percent, ability.damage_delivery)
+					var dodged: bool = context.rng != null and dodge > 0 and context.rng.randf() < float(dodge) / BattleMath.PERCENT_SCALE
+					event_list.append({"type": "grip", "actor_id": actor_id, "target_id": recipient.participant_id,
+						"ability_id": ability_id, "status_id": effect.status_id, "dodged": dodged, "dodge_chance": dodge})
+					if dodged:
+						continue
 				if effect.interrupt_preparation:
 					recipient.block_armor = 0
 					recipient.block_attack_bonus_percent = 0
@@ -189,6 +198,8 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 				if not BattleStatusRules.can_apply(recipient.statuses, effect):
 					continue
 				recipient.apply_status(effect, context.current_tick, actor_id)
+				if effect.immobilizes:
+					recipient.statuses[effect.status_id]["ability_id"] = ability_id
 				event_list.append({"type": "status_applied", "actor_id": actor_id,
 					"target_id": recipient.participant_id, "ability_id": ability_id, "status_id": effect.status_id,
 					"duration_ticks": effect.duration_ticks, "hp_after": recipient.health, "hp_max": recipient.max_health,
@@ -287,6 +298,11 @@ static func attack_pierce(actor: BattleParticipant, effect: AbilityEffectDefinit
 	return clampf(effect.armor_pierce_fraction + float(actor.status_modifier(AbilityEffectDefinition.Stat.ARMOR_PIERCE_PERCENT)) / float(BattleMath.PERCENT_SCALE), 0.0, 1.0)
 
 
+static func attack_dodge_chance(actor: BattleParticipant, target: BattleParticipant, accuracy_offset_percent: int, delivery: int) -> int:
+	var melee_dodge: int = target.status_modifier(AbilityEffectDefinition.Stat.MELEE_DODGE_PERCENT) if delivery == AbilityDefinition.DamageDelivery.MELEE else 0
+	return clampi(target.dodge_chance_against(actor) + melee_dodge - accuracy_offset_percent, 0, BattleMath.PERCENT_SCALE)
+
+
 static func apply_damage(actor: BattleParticipant, target: BattleParticipant, amount: int, ability_id: String = "", rng: RandomNumberGenerator = null, armor_pierce_fraction: float = 0.0, accuracy_offset_percent: int = 0, delivery: int = AbilityDefinition.DamageDelivery.MELEE, allow_dodge: bool = true, effect: AbilityEffectDefinition = null) -> Dictionary:
 	var raw: int = maxi(amount, 0)
 	# Снимок делаем непосредственно в момент удара. В конце фазы HP и
@@ -294,8 +310,7 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 	var shield_before: String = target.equipped_shield_id
 	var shield_durability_before: int = target.shield_durability(shield_before)
 	var was_blocking: bool = target.block_armor > 0
-	var melee_dodge: int = target.status_modifier(AbilityEffectDefinition.Stat.MELEE_DODGE_PERCENT) if delivery == AbilityDefinition.DamageDelivery.MELEE else 0
-	var dodge_percent: int = clampi(target.dodge_chance_against(actor) + melee_dodge - accuracy_offset_percent, 0, BattleMath.PERCENT_SCALE)
+	var dodge_percent: int = attack_dodge_chance(actor, target, accuracy_offset_percent, delivery)
 	var dodged: bool = allow_dodge and rng != null and dodge_percent > 0 and rng.randf() < float(dodge_percent) / float(BattleMath.PERCENT_SCALE)
 	var reduction: int = 0
 	for status in target.statuses.values():

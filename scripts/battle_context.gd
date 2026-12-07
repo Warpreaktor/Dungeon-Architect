@@ -45,6 +45,38 @@ func get_participant(participant_id: String) -> BattleParticipant:
 	return participants.get(participant_id) as BattleParticipant
 
 
+func active_grip(actor_id: String) -> Dictionary:
+	for target in participants.values():
+		if not target.is_alive():
+			continue
+		for status_id in target.statuses:
+			var status: Dictionary = target.statuses[status_id]
+			if not bool(status.get("immobilizes", false)):
+				continue
+			var source_id: String = str(status.get("source_id", ""))
+			var source := get_participant(source_id)
+			if source == null or not source.is_alive():
+				continue
+			if actor_id == target.participant_id or actor_id == source_id:
+				return {"source_id": source_id, "target_id": target.participant_id, "status_id": str(status_id), "ability_id": str(status.get("ability_id", status_id))}
+	return {}
+
+
+func action_blocked(actor_id: String) -> bool:
+	return not active_grip(actor_id).is_empty()
+
+
+func preferred_target_ids(ability: AbilityDefinition, candidates: Array[String]) -> Array[String]:
+	if ability == null or not ability.prefers_ranged_targets:
+		return candidates
+	var ranged: Array[String] = []
+	for target_id in candidates:
+		var weapon := get_participant(target_id).serviceable_weapon_with_grip()
+		if weapon != null and weapon.weapon_kind == ItemDefinition.WeaponKind.RANGED:
+			ranged.append(target_id)
+	return ranged if not ranged.is_empty() else candidates
+
+
 func target_error(source_id: String, target_id: String, ability: AbilityDefinition) -> String:
 	var source: BattleParticipant = get_participant(source_id)
 	if source == null or not source.is_alive():
@@ -73,6 +105,8 @@ func target_error(source_id: String, target_id: String, ability: AbilityDefiniti
 	if not bond_problem.is_empty():
 		return bond_problem
 	for effect in ability.effects:
+		if effect.immobilizes and (action_blocked(source_id) or action_blocked(target_id)):
+			return "Участник уже связан захватом"
 		if effect.kind == AbilityEffectDefinition.Kind.DRAIN_ENERGY and EnergyAbilityResolver.available_drain(target, effect) <= 0:
 			return "У цели нет доступной Энергии"
 		if effect.kind == AbilityEffectDefinition.Kind.TRANSFER_ENERGY and (not target.energy_enabled or target.current_energy() >= target.max_energy):
@@ -110,7 +144,7 @@ func default_target_id(source_id: String, ability: AbilityDefinition) -> String:
 
 
 func choose_target_id(source_id: String, ability: AbilityDefinition) -> String:
-	return choose_from_target_ids(source_id, target_ids(source_id, ability))
+	return choose_from_target_ids(source_id, preferred_target_ids(ability, target_ids(source_id, ability)))
 
 
 func choose_from_target_ids(source_id: String, candidates: Array[String]) -> String:

@@ -223,7 +223,7 @@ static func useful_target_ids(context: BattleContext, actor_id: String, ability:
 	for target_id in context.target_ids(actor_id, ability):
 		if _has_useful_effect(actor, context.get_participant(target_id), ability, rule):
 			result.append(target_id)
-	return result
+	return context.preferred_target_ids(ability, result)
 
 
 static func _has_useful_effect(actor: BattleParticipant, target: BattleParticipant, ability: AbilityDefinition, rule: MonsterAiAbilityRule) -> bool:

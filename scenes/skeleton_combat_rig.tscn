@@ -1,4 +1,4 @@
-[gd_scene load_steps=99 format=3]
+[gd_scene load_steps=102 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/cape_upper.png" id="cape_upper"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/cape_tail.png" id="cape_tail"]
@@ -93,6 +93,8 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/ram/strike_scarf.png" id="Ram_strike_scarf"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/ram/strike_pelvis_belt.png" id="Ram_strike_pelvis_belt"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/ram/strike_torso_core.png" id="Ram_strike_torso_core"]
+
+[ext_resource type="PackedScene" path="res://scenes/skeleton_dead_grip_rig.tscn" id="DeadGripRig"]
 
 [sub_resource type="Animation" id="Animation_RESET"]
 resource_name = "RESET"
@@ -2458,6 +2460,24 @@ tracks/241/keys = {
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": [false]
+}
+tracks/242/type = "value"
+tracks/242/path = NodePath("DeadGripRig:visible")
+tracks/242/interp = 1
+tracks/242/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/243/type = "value"
+tracks/243/path = NodePath("Skeleton2D:visible")
+tracks/243/interp = 1
+tracks/243/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
 }
 
 [sub_resource type="Animation" id="Animation_idle"]
@@ -4826,6 +4846,24 @@ tracks/241/keys = {
 "update": 1,
 "values": [false]
 }
+tracks/242/type = "value"
+tracks/242/path = NodePath("DeadGripRig:visible")
+tracks/242/interp = 1
+tracks/242/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/243/type = "value"
+tracks/243/path = NodePath("Skeleton2D:visible")
+tracks/243/interp = 1
+tracks/243/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
 
 [sub_resource type="Animation" id="Animation_bony_grasp"]
 resource_name = "bony_grasp"
@@ -7025,6 +7063,24 @@ tracks/241/keys = {
 "update": 1,
 "values": [false]
 }
+tracks/242/type = "value"
+tracks/242/path = NodePath("DeadGripRig:visible")
+tracks/242/interp = 1
+tracks/242/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/243/type = "value"
+tracks/243/path = NodePath("Skeleton2D:visible")
+tracks/243/interp = 1
+tracks/243/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
 
 [sub_resource type="Animation" id="Animation_bony_grasp_miss"]
 resource_name = "bony_grasp_miss"
@@ -9223,6 +9279,24 @@ tracks/241/keys = {
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": [false]
+}
+tracks/242/type = "value"
+tracks/242/path = NodePath("DeadGripRig:visible")
+tracks/242/interp = 1
+tracks/242/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/243/type = "value"
+tracks/243/path = NodePath("Skeleton2D:visible")
+tracks/243/interp = 1
+tracks/243/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
 }
 
 [sub_resource type="Animation" id="Animation_bone_ram"]
@@ -11659,6 +11733,24 @@ tracks/242/keys = {
 "update": 1,
 "values": [false, true, false, false]
 }
+tracks/243/type = "value"
+tracks/243/path = NodePath("DeadGripRig:visible")
+tracks/243/interp = 1
+tracks/243/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/244/type = "value"
+tracks/244/path = NodePath("Skeleton2D:visible")
+tracks/244/interp = 1
+tracks/244/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
 
 [sub_resource type="Animation" id="Animation_bone_ram_miss"]
 resource_name = "bone_ram_miss"
@@ -14094,7 +14186,1678 @@ tracks/242/keys = {
 "update": 1,
 "values": [false, true, false, false]
 }
+tracks/243/type = "value"
+tracks/243/path = NodePath("DeadGripRig:visible")
+tracks/243/interp = 1
+tracks/243/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/244/type = "value"
+tracks/244/path = NodePath("Skeleton2D:visible")
+tracks/244/interp = 1
+tracks/244/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
 
+[sub_resource type="Animation" id="Animation_dead_grip"]
+resource_name = "dead_grip"
+length = 1.0
+markers = [{
+"color": Color(1, 1, 1, 1),
+"name": &"windup",
+"time": 0.32
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"contact",
+"time": 0.58
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"hold",
+"time": 0.72
+}]
+tracks/0/type = "value"
+tracks/0/path = NodePath("DeadGripRig:visible")
+tracks/0/interp = 1
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.96),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Skeleton2D:visible")
+tracks/1/interp = 1
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.96),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [true, false, true]
+}
+tracks/2/type = "value"
+tracks/2/path = NodePath("DeadGripRig/Skeleton2D/Pelvis:position")
+tracks/2/interp = 1
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(494.31200, 502.81600), Vector2(494.31200, 502.81600), Vector2(507.39520, 506.84160), Vector2(513.76000, 508.80000), Vector2(503.15200, 505.53600), Vector2(478.40000, 497.92000), Vector2(478.40000, 497.92000), Vector2(478.40000, 497.92000), Vector2(494.31200, 502.81600), Vector2(494.31200, 502.81600), Vector2(494.31200, 502.81600)]
+}
+tracks/3/type = "value"
+tracks/3/path = NodePath("DeadGripRig/Skeleton2D/Pelvis:rotation")
+tracks/3/interp = 1
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0653142, 0.0653142, 0.0530873, 0.0471390, 0.0570528, 0.0801848, 0.0801848, 0.0801848, 0.0653142, 0.0653142, 0.0653142]
+}
+tracks/4/type = "value"
+tracks/4/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Art:scale")
+tracks/4/interp = 1
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.77993, 0.77993), Vector2(0.77993, 0.77993), Vector2(0.79988, 0.79988), Vector2(0.80959, 0.80959), Vector2(0.79341, 0.79341), Vector2(0.75565, 0.75565), Vector2(0.75565, 0.75565), Vector2(0.75565, 0.75565), Vector2(0.77993, 0.77993), Vector2(0.77993, 0.77993), Vector2(0.77993, 0.77993)]
+}
+tracks/5/type = "value"
+tracks/5/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Art:position")
+tracks/5/interp = 1
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-99.53429, -38.06824), Vector2(-99.53429, -38.06824), Vector2(-102.08128, -39.04237), Vector2(-103.32036, -39.51627), Vector2(-101.25523, -38.72644), Vector2(-96.43659, -36.88348), Vector2(-96.43659, -36.88348), Vector2(-96.43659, -36.88348), Vector2(-99.53429, -38.06824), Vector2(-99.53429, -38.06824), Vector2(-99.53429, -38.06824)]
+}
+tracks/6/type = "value"
+tracks/6/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh:position")
+tracks/6/interp = 1
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(82.42533, 45.41247), Vector2(82.42533, 45.41247), Vector2(89.49974, 39.39055), Vector2(92.94134, 36.46096), Vector2(87.20534, 41.34360), Vector2(73.82133, 52.73644), Vector2(73.82133, 52.73644), Vector2(73.82133, 52.73644), Vector2(82.42533, 45.41247), Vector2(82.42533, 45.41247), Vector2(82.42533, 45.41247)]
+}
+tracks/7/type = "value"
+tracks/7/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh:rotation")
+tracks/7/interp = 1
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.7919396, -0.7919396, -0.7894214, -0.7881964, -0.7902381, -0.7950023, -0.7950023, -0.7950023, -0.7919396, -0.7919396, -0.7919396]
+}
+tracks/8/type = "value"
+tracks/8/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/Art:scale")
+tracks/8/interp = 1
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.56141, 1.56141), Vector2(1.56141, 1.56141), Vector2(1.74246, 1.74246), Vector2(1.83053, 1.83053), Vector2(1.68374, 1.68374), Vector2(1.34122, 1.34122), Vector2(1.34122, 1.34122), Vector2(1.34122, 1.34122), Vector2(1.56141, 1.56141), Vector2(1.56141, 1.56141), Vector2(1.56141, 1.56141)]
+}
+tracks/9/type = "value"
+tracks/9/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/Art:position")
+tracks/9/interp = 1
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-81.05277, -55.69548), Vector2(-81.05277, -55.69548), Vector2(-90.45088, -62.15340), Vector2(-95.02293, -65.29509), Vector2(-87.40284, -60.05894), Vector2(-69.62263, -47.84125), Vector2(-69.62263, -47.84125), Vector2(-69.62263, -47.84125), Vector2(-81.05277, -55.69548), Vector2(-81.05277, -55.69548), Vector2(-81.05277, -55.69548)]
+}
+tracks/10/type = "value"
+tracks/10/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso:position")
+tracks/10/interp = 1
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-79.19090, -204.04603), Vector2(-79.19090, -204.04603), Vector2(-97.78755, -211.76838), Vector2(-106.83456, -215.52520), Vector2(-91.75620, -209.26383), Vector2(-56.57335, -194.65397), Vector2(-56.57335, -194.65397), Vector2(-56.57335, -194.65397), Vector2(-79.19090, -204.04603), Vector2(-79.19090, -204.04603), Vector2(-79.19090, -204.04603)]
+}
+tracks/11/type = "value"
+tracks/11/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso:rotation")
+tracks/11/interp = 1
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.5344281, -0.5344281, -0.5671871, -0.5831240, -0.5565626, -0.4945860, -0.4945860, -0.4945860, -0.5344281, -0.5344281, -0.5344281]
+}
+tracks/12/type = "value"
+tracks/12/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Art:scale")
+tracks/12/interp = 1
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.79008, 0.79008), Vector2(0.79008, 0.79008), Vector2(0.81406, 0.81406), Vector2(0.82573, 0.82573), Vector2(0.80629, 0.80629), Vector2(0.76092, 0.76092), Vector2(0.76092, 0.76092), Vector2(0.76092, 0.76092), Vector2(0.79008, 0.79008), Vector2(0.79008, 0.79008), Vector2(0.79008, 0.79008)]
+}
+tracks/13/type = "value"
+tracks/13/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Art:position")
+tracks/13/interp = 1
+tracks/13/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-97.28289, -47.28645), Vector2(-97.28289, -47.28645), Vector2(-100.23563, -48.72170), Vector2(-101.67210, -49.41992), Vector2(-99.27798, -48.25621), Vector2(-93.69172, -45.54089), Vector2(-93.69172, -45.54089), Vector2(-93.69172, -45.54089), Vector2(-97.28289, -47.28645), Vector2(-97.28289, -47.28645), Vector2(-97.28289, -47.28645)]
+}
+tracks/14/type = "value"
+tracks/14/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh:position")
+tracks/14/interp = 1
+tracks/14/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-68.41175, 52.18469), Vector2(-68.41175, 52.18469), Vector2(-77.36929, 55.39339), Vector2(-81.72701, 56.95437), Vector2(-74.46414, 54.35273), Vector2(-57.51745, 48.28222), Vector2(-57.51745, 48.28222), Vector2(-57.51745, 48.28222), Vector2(-68.41175, 52.18469), Vector2(-68.41175, 52.18469), Vector2(-68.41175, 52.18469)]
+}
+tracks/15/type = "value"
+tracks/15/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh:rotation")
+tracks/15/interp = 1
+tracks/15/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.2453652, 1.2453652, 1.2696693, 1.2814929, 1.2617869, 1.2158063, 1.2158063, 1.2158063, 1.2453652, 1.2453652, 1.2453652]
+}
+tracks/16/type = "value"
+tracks/16/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/Art:scale")
+tracks/16/interp = 1
+tracks/16/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.19282, 1.19282), Vector2(1.19282, 1.19282), Vector2(1.23352, 1.23352), Vector2(1.25332, 1.25332), Vector2(1.22032, 1.22032), Vector2(1.14331, 1.14331), Vector2(1.14331, 1.14331), Vector2(1.14331, 1.14331), Vector2(1.19282, 1.19282), Vector2(1.19282, 1.19282), Vector2(1.19282, 1.19282)]
+}
+tracks/17/type = "value"
+tracks/17/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/Art:position")
+tracks/17/interp = 1
+tracks/17/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-61.23915, -40.84200), Vector2(-61.23915, -40.84200), Vector2(-63.32895, -42.23575), Vector2(-64.34562, -42.91379), Vector2(-62.65118, -41.78372), Vector2(-58.69749, -39.14690), Vector2(-58.69749, -39.14690), Vector2(-58.69749, -39.14690), Vector2(-61.23915, -40.84200), Vector2(-61.23915, -40.84200), Vector2(-61.23915, -40.84200)]
+}
+tracks/18/type = "value"
+tracks/18/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Tabard:position")
+tracks/18/interp = 1
+tracks/18/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(31.55818, 37.31593), Vector2(31.55818, 37.31593), Vector2(37.25360, 39.33603), Vector2(40.02434, 40.31878), Vector2(35.40644, 38.68086), Vector2(24.63132, 34.85906), Vector2(24.63132, 34.85906), Vector2(24.63132, 34.85906), Vector2(31.55818, 37.31593), Vector2(31.55818, 37.31593), Vector2(31.55818, 37.31593)]
+}
+tracks/19/type = "value"
+tracks/19/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Tabard:rotation")
+tracks/19/interp = 1
+tracks/19/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.0019656, -0.0019656, 0.0919502, 0.1376389, 0.0614910, -0.1161875, -0.1161875, -0.1161875, -0.0019656, -0.0019656, -0.0019656]
+}
+tracks/20/type = "value"
+tracks/20/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Tabard/Art:scale")
+tracks/20/interp = 1
+tracks/20/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.22169, 1.22169), Vector2(1.22169, 1.22169), Vector2(1.26552, 1.26552), Vector2(1.28684, 1.28684), Vector2(1.25131, 1.25131), Vector2(1.16839, 1.16839), Vector2(1.16839, 1.16839), Vector2(1.16839, 1.16839), Vector2(1.22169, 1.22169), Vector2(1.22169, 1.22169), Vector2(1.22169, 1.22169)]
+}
+tracks/21/type = "value"
+tracks/21/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Tabard/Art:position")
+tracks/21/interp = 1
+tracks/21/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-66.33801, -60.79151), Vector2(-66.33801, -60.79151), Vector2(-68.71775, -62.97229), Vector2(-69.87547, -64.03321), Vector2(-67.94594, -62.26501), Vector2(-63.44372, -58.13922), Vector2(-63.44372, -58.13922), Vector2(-63.44372, -58.13922), Vector2(-66.33801, -60.79151), Vector2(-66.33801, -60.79151), Vector2(-66.33801, -60.79151)]
+}
+tracks/22/type = "value"
+tracks/22/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper:position")
+tracks/22/interp = 1
+tracks/22/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(43.90163, -47.82412), Vector2(43.90163, -47.82412), Vector2(38.73490, -40.55092), Vector2(36.22136, -37.01261), Vector2(40.41060, -42.90979), Vector2(50.18549, -56.66990), Vector2(50.18549, -56.66990), Vector2(50.18549, -56.66990), Vector2(43.90163, -47.82412), Vector2(43.90163, -47.82412), Vector2(43.90163, -47.82412)]
+}
+tracks/23/type = "value"
+tracks/23/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper:rotation")
+tracks/23/interp = 1
+tracks/23/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.2953614, 0.2953614, 0.3793115, 0.4201521, 0.3520845, 0.1932600, 0.1932600, 0.1932600, 0.2953614, 0.2953614, 0.2953614]
+}
+tracks/24/type = "value"
+tracks/24/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/Art:scale")
+tracks/24/interp = 1
+tracks/24/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.10735, 1.10735), Vector2(1.10735, 1.10735), Vector2(1.10256, 1.10256), Vector2(1.10023, 1.10023), Vector2(1.10411, 1.10411), Vector2(1.11317, 1.11317), Vector2(1.11317, 1.11317), Vector2(1.11317, 1.11317), Vector2(1.10735, 1.10735), Vector2(1.10735, 1.10735), Vector2(1.10735, 1.10735)]
+}
+tracks/25/type = "value"
+tracks/25/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/Art:position")
+tracks/25/interp = 1
+tracks/25/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-88.73191, -71.33545), Vector2(-88.73191, -71.33545), Vector2(-88.34813, -71.02691), Vector2(-88.16142, -70.87681), Vector2(-88.47260, -71.12698), Vector2(-89.19868, -71.71071), Vector2(-89.19868, -71.71071), Vector2(-89.19868, -71.71071), Vector2(-88.73191, -71.33545), Vector2(-88.73191, -71.33545), Vector2(-88.73191, -71.33545)]
+}
+tracks/26/type = "value"
+tracks/26/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin:position")
+tracks/26/interp = 1
+tracks/26/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-21.50056, 205.40225), Vector2(-21.50056, 205.40225), Vector2(-29.26650, 222.97930), Vector2(-33.04453, 231.53030), Vector2(-26.74782, 217.27864), Vector2(-12.05549, 184.02475), Vector2(-12.05549, 184.02475), Vector2(-12.05549, 184.02475), Vector2(-21.50056, 205.40225), Vector2(-21.50056, 205.40225), Vector2(-21.50056, 205.40225)]
+}
+tracks/27/type = "value"
+tracks/27/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin:rotation")
+tracks/27/interp = 1
+tracks/27/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.2672592, 0.2672592, 0.6045069, 0.7685733, 0.4951293, -0.1429069, -0.1429069, -0.1429069, 0.2672592, 0.2672592, 0.2672592]
+}
+tracks/28/type = "value"
+tracks/28/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/Art:scale")
+tracks/28/interp = 1
+tracks/28/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.91236, 0.91236), Vector2(0.91236, 0.91236), Vector2(0.87473, 0.87473), Vector2(0.85643, 0.85643), Vector2(0.88693, 0.88693), Vector2(0.95812, 0.95812), Vector2(0.95812, 0.95812), Vector2(0.95812, 0.95812), Vector2(0.91236, 0.91236), Vector2(0.91236, 0.91236), Vector2(0.91236, 0.91236)]
+}
+tracks/29/type = "value"
+tracks/29/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/Art:position")
+tracks/29/interp = 1
+tracks/29/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-69.42121, -33.76631), Vector2(-69.42121, -33.76631), Vector2(-66.55832, -32.37381), Vector2(-65.16557, -31.69638), Vector2(-67.48683, -32.82544), Vector2(-72.90309, -35.45989), Vector2(-72.90309, -35.45989), Vector2(-72.90309, -35.45989), Vector2(-69.42121, -33.76631), Vector2(-69.42121, -33.76631), Vector2(-69.42121, -33.76631)]
+}
+tracks/30/type = "value"
+tracks/30/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm:position")
+tracks/30/interp = 1
+tracks/30/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(42.66171, 48.85767), Vector2(42.66171, 48.85767), Vector2(-32.72582, 31.88754), Vector2(-69.40083, 23.63180), Vector2(-8.27581, 37.39136), Vector2(134.34924, 69.49701), Vector2(134.34924, 69.49701), Vector2(134.34924, 69.49701), Vector2(42.66171, 48.85767), Vector2(42.66171, 48.85767), Vector2(42.66171, 48.85767)]
+}
+tracks/31/type = "value"
+tracks/31/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm:rotation")
+tracks/31/interp = 1
+tracks/31/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.6225962, -0.6225962, -0.2318336, -0.0417328, -0.3585674, -1.0978481, -1.0978481, -1.0978481, -0.6225962, -0.6225962, -0.6225962]
+}
+tracks/32/type = "value"
+tracks/32/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/Art:scale")
+tracks/32/interp = 1
+tracks/32/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.90349, 0.90349), Vector2(0.90349, 0.90349), Vector2(0.89805, 0.89805), Vector2(0.89540, 0.89540), Vector2(0.89982, 0.89982), Vector2(0.91012, 0.91012), Vector2(0.91012, 0.91012), Vector2(0.91012, 0.91012), Vector2(0.90349, 0.90349), Vector2(0.90349, 0.90349), Vector2(0.90349, 0.90349)]
+}
+tracks/33/type = "value"
+tracks/33/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/Art:position")
+tracks/33/interp = 1
+tracks/33/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-76.00195, -17.22964), Vector2(-76.00195, -17.22964), Vector2(-75.54396, -17.12581), Vector2(-75.32115, -17.07530), Vector2(-75.69250, -17.15949), Vector2(-76.55897, -17.35592), Vector2(-76.55897, -17.35592), Vector2(-76.55897, -17.35592), Vector2(-76.00195, -17.22964), Vector2(-76.00195, -17.22964), Vector2(-76.00195, -17.22964)]
+}
+tracks/34/type = "value"
+tracks/34/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin:position")
+tracks/34/interp = 1
+tracks/34/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(92.06010, 155.32169), Vector2(92.06010, 155.32169), Vector2(95.88130, 154.71810), Vector2(97.74027, 154.42447), Vector2(94.64199, 154.91386), Vector2(87.41268, 156.05577), Vector2(87.41268, 156.05577), Vector2(87.41268, 156.05577), Vector2(92.06010, 155.32169), Vector2(92.06010, 155.32169), Vector2(92.06010, 155.32169)]
+}
+tracks/35/type = "value"
+tracks/35/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin:rotation")
+tracks/35/interp = 1
+tracks/35/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-1.0109161, -1.0109161, -1.0503880, -1.0695906, -1.0375863, -0.9629096, -0.9629096, -0.9629096, -1.0109161, -1.0109161, -1.0109161]
+}
+tracks/36/type = "value"
+tracks/36/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/Art:scale")
+tracks/36/interp = 1
+tracks/36/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.16356, 1.16356), Vector2(1.16356, 1.16356), Vector2(1.20714, 1.20714), Vector2(1.22835, 1.22835), Vector2(1.19301, 1.19301), Vector2(1.11056, 1.11056), Vector2(1.11056, 1.11056), Vector2(1.11056, 1.11056), Vector2(1.16356, 1.16356), Vector2(1.16356, 1.16356), Vector2(1.16356, 1.16356)]
+}
+tracks/37/type = "value"
+tracks/37/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/Art:position")
+tracks/37/interp = 1
+tracks/37/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-64.32177, -41.39958), Vector2(-64.32177, -41.39958), Vector2(-66.73093, -42.95019), Vector2(-67.90295, -43.70454), Vector2(-65.94958, -42.44729), Vector2(-61.39171, -39.51369), Vector2(-61.39171, -39.51369), Vector2(-61.39171, -39.51369), Vector2(-64.32177, -41.39958), Vector2(-64.32177, -41.39958), Vector2(-64.32177, -41.39958)]
+}
+tracks/38/type = "value"
+tracks/38/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck:position")
+tracks/38/interp = 1
+tracks/38/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(5.27736, -3.54991), Vector2(5.27736, -3.54991), Vector2(10.23196, 6.01823), Vector2(12.64231, 10.67299), Vector2(8.62507, 2.91505), Vector2(-0.74850, -15.18683), Vector2(-0.74850, -15.18683), Vector2(-0.74850, -15.18683), Vector2(5.27736, -3.54991), Vector2(5.27736, -3.54991), Vector2(5.27736, -3.54991)]
+}
+tracks/39/type = "value"
+tracks/39/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck:rotation")
+tracks/39/interp = 1
+tracks/39/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0413951, 0.0413951, 0.1563360, 0.2122531, 0.1190578, -0.0983978, -0.0983978, -0.0983978, 0.0413951, 0.0413951, 0.0413951]
+}
+tracks/40/type = "value"
+tracks/40/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Art:scale")
+tracks/40/interp = 1
+tracks/40/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.75085, 0.75085), Vector2(0.75085, 0.75085), Vector2(0.75504, 0.75504), Vector2(0.75707, 0.75707), Vector2(0.75368, 0.75368), Vector2(0.74575, 0.74575), Vector2(0.74575, 0.74575), Vector2(0.74575, 0.74575), Vector2(0.75085, 0.75085), Vector2(0.75085, 0.75085), Vector2(0.75085, 0.75085)]
+}
+tracks/41/type = "value"
+tracks/41/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Art:position")
+tracks/41/interp = 1
+tracks/41/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-43.34645, -89.72632), Vector2(-43.34645, -89.72632), Vector2(-43.58822, -90.22678), Vector2(-43.70583, -90.47024), Vector2(-43.50980, -90.06447), Vector2(-43.05240, -89.11765), Vector2(-43.05240, -89.11765), Vector2(-43.05240, -89.11765), Vector2(-43.34645, -89.72632), Vector2(-43.34645, -89.72632), Vector2(-43.34645, -89.72632)]
+}
+tracks/42/type = "value"
+tracks/42/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm:position")
+tracks/42/interp = 1
+tracks/42/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(42.61764, 12.31082), Vector2(42.61764, 12.31082), Vector2(92.68526, 32.70765), Vector2(117.04247, 42.63043), Vector2(76.44711, 26.09246), Vector2(-18.27540, -12.49614), Vector2(-18.27540, -12.49614), Vector2(-18.27540, -12.49614), Vector2(42.61764, 12.31082), Vector2(42.61764, 12.31082), Vector2(42.61764, 12.31082)]
+}
+tracks/43/type = "value"
+tracks/43/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm:rotation")
+tracks/43/interp = 1
+tracks/43/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-4.0174372, -4.0174372, -3.0054212, -2.5130891, -3.3336426, -5.2482675, -5.2482675, -5.2482675, -4.0174372, -4.0174372, -4.0174372]
+}
+tracks/44/type = "value"
+tracks/44/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Art:scale")
+tracks/44/interp = 1
+tracks/44/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.06003, 1.06003), Vector2(1.06003, 1.06003), Vector2(1.10448, 1.10448), Vector2(1.12611, 1.12611), Vector2(1.09006, 1.09006), Vector2(1.00596, 1.00596), Vector2(1.00596, 1.00596), Vector2(1.00596, 1.00596), Vector2(1.06003, 1.06003), Vector2(1.06003, 1.06003), Vector2(1.06003, 1.06003)]
+}
+tracks/45/type = "value"
+tracks/45/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Art:position")
+tracks/45/interp = 1
+tracks/45/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-133.70120, -27.63490), Vector2(-133.70120, -27.63490), Vector2(-139.30826, -28.79383), Vector2(-142.03601, -29.35764), Vector2(-137.48975, -28.41796), Vector2(-126.88181, -26.22539), Vector2(-126.88181, -26.22539), Vector2(-126.88181, -26.22539), Vector2(-133.70120, -27.63490), Vector2(-133.70120, -27.63490), Vector2(-133.70120, -27.63490)]
+}
+tracks/46/type = "value"
+tracks/46/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Clasp:position")
+tracks/46/interp = 1
+tracks/46/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(14.56230, 26.26631), Vector2(14.56230, 26.26631), Vector2(-25.05428, 6.84560), Vector2(-44.32721, -2.60231), Vector2(-12.20566, 13.14421), Vector2(62.74463, 49.88609), Vector2(62.74463, 49.88609), Vector2(62.74463, 49.88609), Vector2(14.56230, 26.26631), Vector2(14.56230, 26.26631), Vector2(14.56230, 26.26631)]
+}
+tracks/47/type = "value"
+tracks/47/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Clasp:rotation")
+tracks/47/interp = 1
+tracks/47/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.4289544, 0.4289544, 0.4493102, 0.4592130, 0.4427084, 0.4041974, 0.4041974, 0.4041974, 0.4289544, 0.4289544, 0.4289544]
+}
+tracks/48/type = "value"
+tracks/48/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Clasp/Art:scale")
+tracks/48/interp = 1
+tracks/48/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.86548, 0.86548), Vector2(0.86548, 0.86548), Vector2(0.86477, 0.86477), Vector2(0.86442, 0.86442), Vector2(0.86500, 0.86500), Vector2(0.86634, 0.86634), Vector2(0.86634, 0.86634), Vector2(0.86634, 0.86634), Vector2(0.86548, 0.86548), Vector2(0.86548, 0.86548), Vector2(0.86548, 0.86548)]
+}
+tracks/49/type = "value"
+tracks/49/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Clasp/Art:position")
+tracks/49/interp = 1
+tracks/49/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-32.68052, -31.00149), Vector2(-32.68052, -31.00149), Vector2(-32.65372, -30.97606), Vector2(-32.64067, -30.96369), Vector2(-32.66241, -30.98431), Vector2(-32.71313, -31.03242), Vector2(-32.71313, -31.03242), Vector2(-32.71313, -31.03242), Vector2(-32.68052, -31.00149), Vector2(-32.68052, -31.00149), Vector2(-32.68052, -31.00149)]
+}
+tracks/50/type = "value"
+tracks/50/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/CapeTail:position")
+tracks/50/interp = 1
+tracks/50/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(82.07430, 25.85910), Vector2(82.07430, 25.85910), Vector2(86.49992, 42.11358), Vector2(88.65293, 50.02117), Vector2(85.06459, 36.84186), Vector2(76.69179, 6.09012), Vector2(76.69179, 6.09012), Vector2(76.69179, 6.09012), Vector2(82.07430, 25.85910), Vector2(82.07430, 25.85910), Vector2(82.07430, 25.85910)]
+}
+tracks/51/type = "value"
+tracks/51/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/CapeTail:rotation")
+tracks/51/interp = 1
+tracks/51/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.3352007, 0.3352007, 0.2880952, 0.2651790, 0.3033726, 0.3924912, 0.3224912, 0.4274912, 0.3352007, 0.3352007, 0.3352007]
+}
+tracks/52/type = "value"
+tracks/52/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/CapeTail/Art:scale")
+tracks/52/interp = 1
+tracks/52/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.39000, 1.39000), Vector2(1.39000, 1.39000), Vector2(1.39373, 1.39373), Vector2(1.39555, 1.39555), Vector2(1.39252, 1.39252), Vector2(1.38547, 1.38547), Vector2(1.38547, 1.38547), Vector2(1.38547, 1.38547), Vector2(1.39000, 1.39000), Vector2(1.39000, 1.39000), Vector2(1.39000, 1.39000)]
+}
+tracks/53/type = "value"
+tracks/53/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/CapeTail/Art:position")
+tracks/53/interp = 1
+tracks/53/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-67.86003, -122.62621), Vector2(-67.86003, -122.62621), Vector2(-68.04199, -122.95503), Vector2(-68.13052, -123.11499), Vector2(-67.98298, -122.84839), Vector2(-67.63872, -122.22630), Vector2(-67.63872, -122.22630), Vector2(-67.63872, -122.22630), Vector2(-67.86003, -122.62621), Vector2(-67.86003, -122.62621), Vector2(-67.86003, -122.62621)]
+}
+tracks/54/type = "value"
+tracks/54/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/FarFoot:position")
+tracks/54/interp = 1
+tracks/54/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-34.93852, 172.75433), Vector2(-34.93852, 172.75433), Vector2(-33.99644, 167.90468), Vector2(-33.53813, 165.54538), Vector2(-34.30198, 169.47754), Vector2(-36.08430, 178.65257), Vector2(-36.08430, 178.65257), Vector2(-36.08430, 178.65257), Vector2(-34.93852, 172.75433), Vector2(-34.93852, 172.75433), Vector2(-34.93852, 172.75433)]
+}
+tracks/55/type = "value"
+tracks/55/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/FarFoot:rotation")
+tracks/55/interp = 1
+tracks/55/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.3268239, 0.3268239, -0.0719272, -0.2659142, 0.0573975, 0.8117914, 0.8117914, 0.8117914, 0.3268239, 0.3268239, 0.3268239]
+}
+tracks/56/type = "value"
+tracks/56/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/FarFoot/Art:scale")
+tracks/56/interp = 1
+tracks/56/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.39116, 1.39116), Vector2(1.39116, 1.39116), Vector2(1.39904, 1.39904), Vector2(1.40288, 1.40288), Vector2(1.39649, 1.39649), Vector2(1.38157, 1.38157), Vector2(1.38157, 1.38157), Vector2(1.38157, 1.38157), Vector2(1.39116, 1.39116), Vector2(1.39116, 1.39116), Vector2(1.39116, 1.39116)]
+}
+tracks/57/type = "value"
+tracks/57/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/FarFoot/Art:position")
+tracks/57/interp = 1
+tracks/57/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-51.76507, -61.07194), Vector2(-51.76507, -61.07194), Vector2(-52.05837, -61.41796), Vector2(-52.20105, -61.58630), Vector2(-51.96325, -61.30574), Vector2(-51.40837, -60.65109), Vector2(-51.40837, -60.65109), Vector2(-51.40837, -60.65109), Vector2(-51.76507, -61.07194), Vector2(-51.76507, -61.07194), Vector2(-51.76507, -61.07194)]
+}
+tracks/58/type = "value"
+tracks/58/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm:position")
+tracks/58/interp = 1
+tracks/58/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-65.47815, 77.01633), Vector2(-65.47815, 77.01633), Vector2(-64.80111, 76.65791), Vector2(-64.47174, 76.48354), Vector2(-65.02069, 76.77415), Vector2(-66.30158, 77.45226), Vector2(-66.30158, 77.45226), Vector2(-66.30158, 77.45226), Vector2(-65.47815, 77.01633), Vector2(-65.47815, 77.01633), Vector2(-65.47815, 77.01633)]
+}
+tracks/59/type = "value"
+tracks/59/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm:rotation")
+tracks/59/interp = 1
+tracks/59/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.9344198, 1.9344198, 1.8691078, 1.8373345, 1.8902901, 2.0138532, 2.0138532, 2.0138532, 1.9344198, 1.9344198, 1.9344198]
+}
+tracks/60/type = "value"
+tracks/60/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/Art:scale")
+tracks/60/interp = 1
+tracks/60/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.01177, 1.01177), Vector2(1.01177, 1.01177), Vector2(0.96997, 0.96997), Vector2(0.94963, 0.94963), Vector2(0.98352, 0.98352), Vector2(1.06261, 1.06261), Vector2(1.06261, 1.06261), Vector2(1.06261, 1.06261), Vector2(1.01177, 1.01177), Vector2(1.01177, 1.01177), Vector2(1.01177, 1.01177)]
+}
+tracks/61/type = "value"
+tracks/61/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/Art:position")
+tracks/61/interp = 1
+tracks/61/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-24.47473, -20.74130), Vector2(-24.47473, -20.74130), Vector2(-23.46349, -19.88431), Vector2(-22.97153, -19.46740), Vector2(-23.79146, -20.16225), Vector2(-25.70462, -21.78358), Vector2(-25.70462, -21.78358), Vector2(-25.70462, -21.78358), Vector2(-24.47473, -20.74130), Vector2(-24.47473, -20.74130), Vector2(-24.47473, -20.74130)]
+}
+tracks/62/type = "value"
+tracks/62/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/NearFoot:position")
+tracks/62/interp = 1
+tracks/62/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-25.00614, 213.76661), Vector2(-25.00614, 213.76661), Vector2(-26.27455, 219.56655), Vector2(-26.89161, 222.38815), Vector2(-25.86317, 217.68549), Vector2(-23.46349, 206.71261), Vector2(-23.46349, 206.71261), Vector2(-23.46349, 206.71261), Vector2(-25.00614, 213.76661), Vector2(-25.00614, 213.76661), Vector2(-25.00614, 213.76661)]
+}
+tracks/63/type = "value"
+tracks/63/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/NearFoot:rotation")
+tracks/63/interp = 1
+tracks/63/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.2316026, -0.2316026, -0.1789592, -0.1533489, -0.1960327, -0.2956283, -0.2956283, -0.2956283, -0.2316026, -0.2316026, -0.2316026]
+}
+tracks/64/type = "value"
+tracks/64/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/NearFoot/Art:scale")
+tracks/64/interp = 1
+tracks/64/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.19197, 1.19197), Vector2(1.19197, 1.19197), Vector2(1.21417, 1.21417), Vector2(1.22497, 1.22497), Vector2(1.20697, 1.20697), Vector2(1.16497, 1.16497), Vector2(1.16497, 1.16497), Vector2(1.16497, 1.16497), Vector2(1.19197, 1.19197), Vector2(1.19197, 1.19197), Vector2(1.19197, 1.19197)]
+}
+tracks/65/type = "value"
+tracks/65/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/NearFoot/Art:position")
+tracks/65/interp = 1
+tracks/65/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-90.67295, -49.43088), Vector2(-90.67295, -49.43088), Vector2(-92.36171, -50.35152), Vector2(-93.18327, -50.79940), Vector2(-91.81401, -50.05294), Vector2(-88.61905, -48.31119), Vector2(-88.61905, -48.31119), Vector2(-88.61905, -48.31119), Vector2(-90.67295, -49.43088), Vector2(-90.67295, -49.43088), Vector2(-90.67295, -49.43088)]
+}
+tracks/66/type = "value"
+tracks/66/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Head:position")
+tracks/66/interp = 1
+tracks/66/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(6.05738, -53.48581), Vector2(6.05738, -53.48581), Vector2(1.76016, -51.35535), Vector2(-0.33038, -50.31892), Vector2(3.15385, -52.04631), Vector2(11.28372, -56.07691), Vector2(11.28372, -56.07691), Vector2(11.28372, -56.07691), Vector2(6.05738, -53.48581), Vector2(6.05738, -53.48581), Vector2(6.05738, -53.48581)]
+}
+tracks/67/type = "value"
+tracks/67/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Head:rotation")
+tracks/67/interp = 1
+tracks/67/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.3303822, 0.3303822, 0.2932714, 0.2752174, 0.3053073, 0.3755170, 0.3755170, 0.3755170, 0.3303822, 0.3303822, 0.3303822]
+}
+tracks/68/type = "value"
+tracks/68/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Head/Art:scale")
+tracks/68/interp = 1
+tracks/68/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.01199, 1.01199), Vector2(1.01199, 1.01199), Vector2(1.06948, 1.06948), Vector2(1.09745, 1.09745), Vector2(1.05084, 1.05084), Vector2(0.94206, 0.94206), Vector2(0.94206, 0.94206), Vector2(0.94206, 0.94206), Vector2(1.01199, 1.01199), Vector2(1.01199, 1.01199), Vector2(1.01199, 1.01199)]
+}
+tracks/69/type = "value"
+tracks/69/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Head/Art:position")
+tracks/69/interp = 1
+tracks/69/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-136.21332, -216.00842), Vector2(-136.21332, -216.00842), Vector2(-143.95245, -228.28121), Vector2(-147.71744, -234.25176), Vector2(-141.44246, -224.30085), Vector2(-126.80086, -201.08204), Vector2(-126.80086, -201.08204), Vector2(-126.80086, -201.08204), Vector2(-136.21332, -216.00842), Vector2(-136.21332, -216.00842), Vector2(-136.21332, -216.00842)]
+}
+tracks/70/type = "value"
+tracks/70/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm:position")
+tracks/70/interp = 1
+tracks/70/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-101.04422, 74.70939), Vector2(-101.04422, 74.70939), Vector2(-105.36643, 77.10029), Vector2(-107.46912, 78.26343), Vector2(-103.96463, 76.32486), Vector2(-95.78747, 71.80154), Vector2(-95.78747, 71.80154), Vector2(-95.78747, 71.80154), Vector2(-101.04422, 74.70939), Vector2(-101.04422, 74.70939), Vector2(-101.04422, 74.70939)]
+}
+tracks/71/type = "value"
+tracks/71/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm:rotation")
+tracks/71/interp = 1
+tracks/71/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.2943283, 0.2943283, 0.1770871, 0.1200508, 0.2151112, 0.4369190, 0.4369190, 0.4369190, 0.2943283, 0.2943283, 0.2943283]
+}
+tracks/72/type = "value"
+tracks/72/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/Art:scale")
+tracks/72/interp = 1
+tracks/72/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.28613, 1.28613), Vector2(1.28613, 1.28613), Vector2(1.21840, 1.21840), Vector2(1.18545, 1.18545), Vector2(1.24037, 1.24037), Vector2(1.36850, 1.36850), Vector2(1.36850, 1.36850), Vector2(1.36850, 1.36850), Vector2(1.28613, 1.28613), Vector2(1.28613, 1.28613), Vector2(1.28613, 1.28613)]
+}
+tracks/73/type = "value"
+tracks/73/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/Art:position")
+tracks/73/interp = 1
+tracks/73/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-133.60317, -20.84817), Vector2(-133.60317, -20.84817), Vector2(-126.56749, -19.75028), Vector2(-123.14473, -19.21617), Vector2(-128.84934, -20.10635), Vector2(-142.16008, -22.18343), Vector2(-142.16008, -22.18343), Vector2(-142.16008, -22.18343), Vector2(-133.60317, -20.84817), Vector2(-133.60317, -20.84817), Vector2(-133.60317, -20.84817)]
+}
+tracks/74/type = "value"
+tracks/74/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Shoulder:position")
+tracks/74/interp = 1
+tracks/74/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.50494, -1.06064), Vector2(1.50494, -1.06064), Vector2(1.18751, 17.04633), Vector2(1.03309, 25.85513), Vector2(1.29046, 11.17380), Vector2(1.89099, -23.08264), Vector2(1.89099, -23.08264), Vector2(1.89099, -23.08264), Vector2(1.50494, -1.06064), Vector2(1.50494, -1.06064), Vector2(1.50494, -1.06064)]
+}
+tracks/75/type = "value"
+tracks/75/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Shoulder:rotation")
+tracks/75/interp = 1
+tracks/75/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [4.5652814, 4.5652814, 3.4225563, 2.8666360, 3.7931699, 5.9550823, 5.9550823, 5.9550823, 4.5652814, 4.5652814, 4.5652814]
+}
+tracks/76/type = "value"
+tracks/76/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Shoulder/Art:scale")
+tracks/76/interp = 1
+tracks/76/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.85405, 0.85405), Vector2(0.85405, 0.85405), Vector2(0.85537, 0.85537), Vector2(0.85601, 0.85601), Vector2(0.85494, 0.85494), Vector2(0.85245, 0.85245), Vector2(0.85245, 0.85245), Vector2(0.85245, 0.85245), Vector2(0.85405, 0.85405), Vector2(0.85405, 0.85405), Vector2(0.85405, 0.85405)]
+}
+tracks/77/type = "value"
+tracks/77/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Shoulder/Art:position")
+tracks/77/interp = 1
+tracks/77/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-92.30582, -34.91360), Vector2(-92.30582, -34.91360), Vector2(-92.44845, -34.96755), Vector2(-92.51784, -34.99380), Vector2(-92.40220, -34.95005), Vector2(-92.13235, -34.84799), Vector2(-92.13235, -34.84799), Vector2(-92.13235, -34.84799), Vector2(-92.30582, -34.91360), Vector2(-92.30582, -34.91360), Vector2(-92.30582, -34.91360)]
+}
+tracks/78/type = "value"
+tracks/78/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand:position")
+tracks/78/interp = 1
+tracks/78/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(91.82632, 79.81976), Vector2(91.82632, 79.81976), Vector2(87.56189, 74.41263), Vector2(85.48731, 71.78214), Vector2(88.94495, 76.16630), Vector2(97.01279, 86.39600), Vector2(97.01279, 86.39600), Vector2(97.01279, 86.39600), Vector2(91.82632, 79.81976), Vector2(91.82632, 79.81976), Vector2(91.82632, 79.81976)]
+}
+tracks/79/type = "value"
+tracks/79/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand:rotation")
+tracks/79/interp = 1
+tracks/79/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.5013151, 0.5013151, 0.2431510, 0.1175577, 0.3268799, 0.8152985, 0.8152985, 0.8152985, 0.5013151, 0.5013151, 0.5013151]
+}
+tracks/80/type = "value"
+tracks/80/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Art:scale")
+tracks/80/interp = 1
+tracks/80/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.01725, 1.01725), Vector2(1.01725, 1.01725), Vector2(0.93269, 0.93269), Vector2(0.89156, 0.89156), Vector2(0.96012, 0.96012), Vector2(1.12009, 1.12009), Vector2(1.12009, 1.12009), Vector2(1.12009, 1.12009), Vector2(1.01725, 1.01725), Vector2(1.01725, 1.01725), Vector2(1.01725, 1.01725)]
+}
+tracks/81/type = "value"
+tracks/81/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Art:position")
+tracks/81/interp = 1
+tracks/81/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-22.57280, -45.66441), Vector2(-22.57280, -45.66441), Vector2(-20.69645, -41.86856), Vector2(-19.78362, -40.02194), Vector2(-21.30499, -43.09965), Vector2(-24.85486, -50.28097), Vector2(-24.85486, -50.28097), Vector2(-24.85486, -50.28097), Vector2(-22.57280, -45.66441), Vector2(-22.57280, -45.66441), Vector2(-22.57280, -45.66441)]
+}
+tracks/82/type = "value"
+tracks/82/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/FrontHand:position")
+tracks/82/interp = 1
+tracks/82/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-94.44137, 99.75949), Vector2(-94.44137, 99.75949), Vector2(-90.62770, 94.20860), Vector2(-88.77241, 91.50817), Vector2(-91.86457, 96.00889), Vector2(-99.07961, 106.51058), Vector2(-99.07961, 106.51058), Vector2(-99.07961, 106.51058), Vector2(-94.44137, 99.75949), Vector2(-94.44137, 99.75949), Vector2(-94.44137, 99.75949)]
+}
+tracks/83/type = "value"
+tracks/83/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/FrontHand:rotation")
+tracks/83/interp = 1
+tracks/83/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [3.1466351, 3.1466351, 2.9321904, 2.8278660, 3.0017400, 3.4074462, 3.5274462, 3.4674462, 3.1466351, 3.1466351, 3.1466351]
+}
+tracks/84/type = "value"
+tracks/84/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/FrontHand/Art:scale")
+tracks/84/interp = 1
+tracks/84/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.74861, 0.74861), Vector2(0.74861, 0.74861), Vector2(0.84124, 0.84124), Vector2(0.88630, 0.88630), Vector2(0.81120, 0.81120), Vector2(0.63595, 0.63595), Vector2(0.63595, 0.63595), Vector2(0.63595, 0.63595), Vector2(0.74861, 0.74861), Vector2(0.74861, 0.74861), Vector2(0.74861, 0.74861)]
+}
+tracks/85/type = "value"
+tracks/85/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/FrontHand/Art:position")
+tracks/85/interp = 1
+tracks/85/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-23.49136, -95.99419), Vector2(-23.49136, -95.99419), Vector2(-26.39801, -107.87179), Vector2(-27.81205, -113.65009), Vector2(-25.45531, -104.01960), Vector2(-19.95625, -81.54845), Vector2(-19.95625, -81.54845), Vector2(-19.95625, -81.54845), Vector2(-23.49136, -95.99419), Vector2(-23.49136, -95.99419), Vector2(-23.49136, -95.99419)]
+}
+tracks/86/type = "value"
+tracks/86/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Sword:position")
+tracks/86/interp = 1
+tracks/86/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(33.53859, -6.53324), Vector2(33.53859, -6.53324), Vector2(33.93211, -5.09565), Vector2(34.12355, -4.39629), Vector2(33.80448, -5.56190), Vector2(33.05999, -8.28166), Vector2(33.05999, -8.28166), Vector2(33.05999, -8.28166), Vector2(33.53859, -6.53324), Vector2(33.53859, -6.53324), Vector2(33.53859, -6.53324)]
+}
+tracks/87/type = "value"
+tracks/87/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Sword:rotation")
+tracks/87/interp = 1
+tracks/87/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-2.0735378, -2.0735378, -1.4204020, -1.1026602, -1.6322298, -2.8678923, -2.8678923, -2.8678923, -2.0735378, -2.0735378, -2.0735378]
+}
+tracks/88/type = "value"
+tracks/88/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Sword/Art:scale")
+tracks/88/interp = 1
+tracks/88/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.11348, 1.11348), Vector2(1.11348, 1.11348), Vector2(1.13625, 1.13625), Vector2(1.14733, 1.14733), Vector2(1.12887, 1.12887), Vector2(1.08579, 1.08579), Vector2(1.08579, 1.08579), Vector2(1.08579, 1.08579), Vector2(1.11348, 1.11348), Vector2(1.11348, 1.11348), Vector2(1.11348, 1.11348)]
+}
+tracks/89/type = "value"
+tracks/89/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Sword/Art:position")
+tracks/89/interp = 1
+tracks/89/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-217.37426, -65.77347), Vector2(-217.37426, -65.77347), Vector2(-221.81960, -67.11855), Vector2(-223.98220, -67.77291), Vector2(-220.37787, -66.68231), Vector2(-211.96776, -64.13757), Vector2(-211.96776, -64.13757), Vector2(-211.96776, -64.13757), Vector2(-217.37426, -65.77347), Vector2(-217.37426, -65.77347), Vector2(-217.37426, -65.77347)]
+}
+
+[sub_resource type="Animation" id="Animation_dead_grip_miss"]
+resource_name = "dead_grip_miss"
+length = 1.0
+markers = [{
+"color": Color(1, 1, 1, 1),
+"name": &"windup",
+"time": 0.32
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"contact",
+"time": 0.58
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"hold",
+"time": 0.72
+}]
+tracks/0/type = "value"
+tracks/0/path = NodePath("DeadGripRig:visible")
+tracks/0/interp = 1
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.96),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Skeleton2D:visible")
+tracks/1/interp = 1
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.96),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [true, false, true]
+}
+tracks/2/type = "value"
+tracks/2/path = NodePath("DeadGripRig/Skeleton2D/Pelvis:position")
+tracks/2/interp = 1
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(494.31200, 502.81600), Vector2(494.31200, 502.81600), Vector2(507.39520, 506.84160), Vector2(513.76000, 508.80000), Vector2(503.15200, 505.53600), Vector2(478.40000, 497.92000), Vector2(485.47200, 500.09600), Vector2(493.25120, 502.48960), Vector2(504.92000, 506.08000), Vector2(494.31200, 502.81600), Vector2(494.31200, 502.81600)]
+}
+tracks/3/type = "value"
+tracks/3/path = NodePath("DeadGripRig/Skeleton2D/Pelvis:rotation")
+tracks/3/interp = 1
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0653142, 0.0653142, 0.0530873, 0.0471390, 0.0570528, 0.0801848, 0.0735757, 0.0663056, 0.0554005, 0.0653142, 0.0653142]
+}
+tracks/4/type = "value"
+tracks/4/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Art:scale")
+tracks/4/interp = 1
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.77993, 0.77993), Vector2(0.77993, 0.77993), Vector2(0.79988, 0.79988), Vector2(0.80959, 0.80959), Vector2(0.79341, 0.79341), Vector2(0.75565, 0.75565), Vector2(0.76644, 0.76644), Vector2(0.77831, 0.77831), Vector2(0.79611, 0.79611), Vector2(0.77993, 0.77993), Vector2(0.77993, 0.77993)]
+}
+tracks/5/type = "value"
+tracks/5/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Art:position")
+tracks/5/interp = 1
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-99.53429, -38.06824), Vector2(-99.53429, -38.06824), Vector2(-102.08128, -39.04237), Vector2(-103.32036, -39.51627), Vector2(-101.25523, -38.72644), Vector2(-96.43659, -36.88348), Vector2(-97.81334, -37.41004), Vector2(-99.32777, -37.98925), Vector2(-101.59942, -38.85808), Vector2(-99.53429, -38.06824), Vector2(-99.53429, -38.06824)]
+}
+tracks/6/type = "value"
+tracks/6/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh:position")
+tracks/6/interp = 1
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(82.42533, 45.41247), Vector2(82.42533, 45.41247), Vector2(89.49974, 39.39055), Vector2(92.94134, 36.46096), Vector2(87.20534, 41.34360), Vector2(73.82133, 52.73644), Vector2(77.64533, 49.48134), Vector2(81.85173, 45.90074), Vector2(88.16134, 40.52983), Vector2(82.42533, 45.41247), Vector2(82.42533, 45.41247)]
+}
+tracks/7/type = "value"
+tracks/7/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh:rotation")
+tracks/7/interp = 1
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.7919396, -0.7919396, -0.7894214, -0.7881964, -0.7902381, -0.7950023, -0.7936411, -0.7921438, -0.7898978, -0.7919396, -0.7919396]
+}
+tracks/8/type = "value"
+tracks/8/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/Art:scale")
+tracks/8/interp = 1
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.56141, 1.56141), Vector2(1.56141, 1.56141), Vector2(1.74246, 1.74246), Vector2(1.83053, 1.83053), Vector2(1.68374, 1.68374), Vector2(1.34122, 1.34122), Vector2(1.43908, 1.43908), Vector2(1.54673, 1.54673), Vector2(1.70820, 1.70820), Vector2(1.56141, 1.56141), Vector2(1.56141, 1.56141)]
+}
+tracks/9/type = "value"
+tracks/9/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/Art:position")
+tracks/9/interp = 1
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-81.05277, -55.69548), Vector2(-81.05277, -55.69548), Vector2(-90.45088, -62.15340), Vector2(-95.02293, -65.29509), Vector2(-87.40284, -60.05894), Vector2(-69.62263, -47.84125), Vector2(-74.70269, -51.33202), Vector2(-80.29076, -55.17186), Vector2(-88.67286, -60.93163), Vector2(-81.05277, -55.69548), Vector2(-81.05277, -55.69548)]
+}
+tracks/10/type = "value"
+tracks/10/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso:position")
+tracks/10/interp = 1
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-79.19090, -204.04603), Vector2(-79.19090, -204.04603), Vector2(-97.78755, -211.76838), Vector2(-106.83456, -215.52520), Vector2(-91.75620, -209.26383), Vector2(-56.57335, -194.65397), Vector2(-66.62560, -198.82822), Vector2(-77.68306, -203.41989), Vector2(-94.26926, -210.30739), Vector2(-79.19090, -204.04603), Vector2(-79.19090, -204.04603)]
+}
+tracks/11/type = "value"
+tracks/11/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso:rotation")
+tracks/11/interp = 1
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.5344281, -0.5344281, -0.5671871, -0.5831240, -0.5565626, -0.4945860, -0.5122936, -0.5317719, -0.5609895, -0.5344281, -0.5344281]
+}
+tracks/12/type = "value"
+tracks/12/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Art:scale")
+tracks/12/interp = 1
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.79008, 0.79008), Vector2(0.79008, 0.79008), Vector2(0.81406, 0.81406), Vector2(0.82573, 0.82573), Vector2(0.80629, 0.80629), Vector2(0.76092, 0.76092), Vector2(0.77388, 0.77388), Vector2(0.78814, 0.78814), Vector2(0.80953, 0.80953), Vector2(0.79008, 0.79008), Vector2(0.79008, 0.79008)]
+}
+tracks/13/type = "value"
+tracks/13/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Art:position")
+tracks/13/interp = 1
+tracks/13/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-97.28289, -47.28645), Vector2(-97.28289, -47.28645), Vector2(-100.23563, -48.72170), Vector2(-101.67210, -49.41992), Vector2(-99.27798, -48.25621), Vector2(-93.69172, -45.54089), Vector2(-95.28779, -46.31669), Vector2(-97.04348, -47.17008), Vector2(-99.67700, -48.45016), Vector2(-97.28289, -47.28645), Vector2(-97.28289, -47.28645)]
+}
+tracks/14/type = "value"
+tracks/14/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh:position")
+tracks/14/interp = 1
+tracks/14/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-68.41175, 52.18469), Vector2(-68.41175, 52.18469), Vector2(-77.36929, 55.39339), Vector2(-81.72701, 56.95437), Vector2(-74.46414, 54.35273), Vector2(-57.51745, 48.28222), Vector2(-62.35936, 50.01665), Vector2(-67.68547, 51.92453), Vector2(-75.67462, 54.78633), Vector2(-68.41175, 52.18469), Vector2(-68.41175, 52.18469)]
+}
+tracks/15/type = "value"
+tracks/15/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh:rotation")
+tracks/15/interp = 1
+tracks/15/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.2453652, 1.2453652, 1.2696693, 1.2814929, 1.2617869, 1.2158063, 1.2289436, 1.2433947, 1.2650712, 1.2453652, 1.2453652]
+}
+tracks/16/type = "value"
+tracks/16/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/Art:scale")
+tracks/16/interp = 1
+tracks/16/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.19282, 1.19282), Vector2(1.19282, 1.19282), Vector2(1.23352, 1.23352), Vector2(1.25332, 1.25332), Vector2(1.22032, 1.22032), Vector2(1.14331, 1.14331), Vector2(1.16531, 1.16531), Vector2(1.18952, 1.18952), Vector2(1.22582, 1.22582), Vector2(1.19282, 1.19282), Vector2(1.19282, 1.19282)]
+}
+tracks/17/type = "value"
+tracks/17/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/Art:position")
+tracks/17/interp = 1
+tracks/17/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-61.23915, -40.84200), Vector2(-61.23915, -40.84200), Vector2(-63.32895, -42.23575), Vector2(-64.34562, -42.91379), Vector2(-62.65118, -41.78372), Vector2(-58.69749, -39.14690), Vector2(-59.82711, -39.90028), Vector2(-61.06970, -40.72899), Vector2(-62.93358, -41.97207), Vector2(-61.23915, -40.84200), Vector2(-61.23915, -40.84200)]
+}
+tracks/18/type = "value"
+tracks/18/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Tabard:position")
+tracks/18/interp = 1
+tracks/18/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(31.55818, 37.31593), Vector2(31.55818, 37.31593), Vector2(37.25360, 39.33603), Vector2(40.02434, 40.31878), Vector2(35.40644, 38.68086), Vector2(24.63132, 34.85906), Vector2(27.70992, 35.95101), Vector2(31.09639, 37.15214), Vector2(36.17609, 38.95385), Vector2(31.55818, 37.31593), Vector2(31.55818, 37.31593)]
+}
+tracks/19/type = "value"
+tracks/19/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Tabard:rotation")
+tracks/19/interp = 1
+tracks/19/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.0019656, -0.0019656, 0.0919502, 0.1376389, 0.0614910, -0.1161875, -0.0654222, -0.0095804, 0.0741823, -0.0019656, -0.0019656]
+}
+tracks/20/type = "value"
+tracks/20/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Tabard/Art:scale")
+tracks/20/interp = 1
+tracks/20/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.22169, 1.22169), Vector2(1.22169, 1.22169), Vector2(1.26552, 1.26552), Vector2(1.28684, 1.28684), Vector2(1.25131, 1.25131), Vector2(1.16839, 1.16839), Vector2(1.19208, 1.19208), Vector2(1.21814, 1.21814), Vector2(1.25723, 1.25723), Vector2(1.22169, 1.22169), Vector2(1.22169, 1.22169)]
+}
+tracks/21/type = "value"
+tracks/21/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Tabard/Art:position")
+tracks/21/interp = 1
+tracks/21/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-66.33801, -60.79151), Vector2(-66.33801, -60.79151), Vector2(-68.71775, -62.97229), Vector2(-69.87547, -64.03321), Vector2(-67.94594, -62.26501), Vector2(-63.44372, -58.13922), Vector2(-64.73007, -59.31801), Vector2(-66.14505, -60.61469), Vector2(-68.26753, -62.55971), Vector2(-66.33801, -60.79151), Vector2(-66.33801, -60.79151)]
+}
+tracks/22/type = "value"
+tracks/22/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper:position")
+tracks/22/interp = 1
+tracks/22/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(43.90163, -47.82412), Vector2(43.90163, -47.82412), Vector2(38.73490, -40.55092), Vector2(36.22136, -37.01261), Vector2(40.41060, -42.90979), Vector2(50.18549, -56.66990), Vector2(47.39266, -52.73844), Vector2(44.32056, -48.41384), Vector2(39.71239, -41.92693), Vector2(43.90163, -47.82412), Vector2(43.90163, -47.82412)]
+}
+tracks/23/type = "value"
+tracks/23/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper:rotation")
+tracks/23/interp = 1
+tracks/23/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.2953614, 0.2953614, 0.3793115, 0.4201521, 0.3520845, 0.1932600, 0.2386384, 0.2885547, 0.3634291, 0.2953614, 0.2953614]
+}
+tracks/24/type = "value"
+tracks/24/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/Art:scale")
+tracks/24/interp = 1
+tracks/24/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.10735, 1.10735), Vector2(1.10735, 1.10735), Vector2(1.10256, 1.10256), Vector2(1.10023, 1.10023), Vector2(1.10411, 1.10411), Vector2(1.11317, 1.11317), Vector2(1.11059, 1.11059), Vector2(1.10774, 1.10774), Vector2(1.10347, 1.10347), Vector2(1.10735, 1.10735), Vector2(1.10735, 1.10735)]
+}
+tracks/25/type = "value"
+tracks/25/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/Art:position")
+tracks/25/interp = 1
+tracks/25/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-88.73191, -71.33545), Vector2(-88.73191, -71.33545), Vector2(-88.34813, -71.02691), Vector2(-88.16142, -70.87681), Vector2(-88.47260, -71.12698), Vector2(-89.19868, -71.71071), Vector2(-88.99123, -71.54393), Vector2(-88.76303, -71.36047), Vector2(-88.42073, -71.08528), Vector2(-88.73191, -71.33545), Vector2(-88.73191, -71.33545)]
+}
+tracks/26/type = "value"
+tracks/26/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin:position")
+tracks/26/interp = 1
+tracks/26/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-21.50056, 205.40225), Vector2(-21.50056, 205.40225), Vector2(-29.26650, 222.97930), Vector2(-33.04453, 231.53030), Vector2(-26.74782, 217.27864), Vector2(-12.05549, 184.02475), Vector2(-16.25330, 193.52586), Vector2(-20.87089, 203.97708), Vector2(-27.79727, 219.65391), Vector2(-21.50056, 205.40225), Vector2(-21.50056, 205.40225)]
+}
+tracks/27/type = "value"
+tracks/27/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin:rotation")
+tracks/27/interp = 1
+tracks/27/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.2672592, 0.2672592, 0.6045069, 0.7685733, 0.4951293, -0.1429069, 0.0393892, 0.2399148, 0.5407033, 0.2672592, 0.2672592]
+}
+tracks/28/type = "value"
+tracks/28/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/Art:scale")
+tracks/28/interp = 1
+tracks/28/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.91236, 0.91236), Vector2(0.91236, 0.91236), Vector2(0.87473, 0.87473), Vector2(0.85643, 0.85643), Vector2(0.88693, 0.88693), Vector2(0.95812, 0.95812), Vector2(0.93778, 0.93778), Vector2(0.91541, 0.91541), Vector2(0.88185, 0.88185), Vector2(0.91236, 0.91236), Vector2(0.91236, 0.91236)]
+}
+tracks/29/type = "value"
+tracks/29/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/Art:position")
+tracks/29/interp = 1
+tracks/29/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-69.42121, -33.76631), Vector2(-69.42121, -33.76631), Vector2(-66.55832, -32.37381), Vector2(-65.16557, -31.69638), Vector2(-67.48683, -32.82544), Vector2(-72.90309, -35.45989), Vector2(-71.35559, -34.70719), Vector2(-69.65333, -33.87922), Vector2(-67.09995, -32.63726), Vector2(-69.42121, -33.76631), Vector2(-69.42121, -33.76631)]
+}
+tracks/30/type = "value"
+tracks/30/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm:position")
+tracks/30/interp = 1
+tracks/30/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(42.66171, 48.85767), Vector2(42.66171, 48.85767), Vector2(-32.72582, 31.88754), Vector2(-69.40083, 23.63180), Vector2(-8.27581, 37.39136), Vector2(134.34924, 69.49701), Vector2(93.59922, 60.32397), Vector2(48.77421, 50.23362), Vector2(-18.46332, 35.09810), Vector2(42.66171, 48.85767), Vector2(42.66171, 48.85767)]
+}
+tracks/31/type = "value"
+tracks/31/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm:rotation")
+tracks/31/interp = 1
+tracks/31/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.6225962, -0.6225962, -0.2318336, -0.0417328, -0.3585674, -1.0978481, -0.8866250, -0.6542797, -0.3057616, -0.6225962, -0.6225962]
+}
+tracks/32/type = "value"
+tracks/32/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/Art:scale")
+tracks/32/interp = 1
+tracks/32/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.90349, 0.90349), Vector2(0.90349, 0.90349), Vector2(0.89805, 0.89805), Vector2(0.89540, 0.89540), Vector2(0.89982, 0.89982), Vector2(0.91012, 0.91012), Vector2(0.90717, 0.90717), Vector2(0.90394, 0.90394), Vector2(0.89908, 0.89908), Vector2(0.90349, 0.90349), Vector2(0.90349, 0.90349)]
+}
+tracks/33/type = "value"
+tracks/33/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/Art:position")
+tracks/33/interp = 1
+tracks/33/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-76.00195, -17.22964), Vector2(-76.00195, -17.22964), Vector2(-75.54396, -17.12581), Vector2(-75.32115, -17.07530), Vector2(-75.69250, -17.15949), Vector2(-76.55897, -17.35592), Vector2(-76.31141, -17.29979), Vector2(-76.03909, -17.23806), Vector2(-75.63060, -17.14545), Vector2(-76.00195, -17.22964), Vector2(-76.00195, -17.22964)]
+}
+tracks/34/type = "value"
+tracks/34/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin:position")
+tracks/34/interp = 1
+tracks/34/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(92.06010, 155.32169), Vector2(92.06010, 155.32169), Vector2(95.88130, 154.71810), Vector2(97.74027, 154.42447), Vector2(94.64199, 154.91386), Vector2(87.41268, 156.05577), Vector2(89.47820, 155.72951), Vector2(91.75027, 155.37062), Vector2(95.15837, 154.83229), Vector2(92.06010, 155.32169), Vector2(92.06010, 155.32169)]
+}
+tracks/35/type = "value"
+tracks/35/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin:rotation")
+tracks/35/interp = 1
+tracks/35/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-1.0109161, -1.0109161, -1.0503880, -1.0695906, -1.0375863, -0.9629096, -0.9842458, -1.0077156, -1.0429204, -1.0109161, -1.0109161]
+}
+tracks/36/type = "value"
+tracks/36/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/Art:scale")
+tracks/36/interp = 1
+tracks/36/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.16356, 1.16356), Vector2(1.16356, 1.16356), Vector2(1.20714, 1.20714), Vector2(1.22835, 1.22835), Vector2(1.19301, 1.19301), Vector2(1.11056, 1.11056), Vector2(1.13412, 1.13412), Vector2(1.16003, 1.16003), Vector2(1.19890, 1.19890), Vector2(1.16356, 1.16356), Vector2(1.16356, 1.16356)]
+}
+tracks/37/type = "value"
+tracks/37/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/Art:position")
+tracks/37/interp = 1
+tracks/37/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-64.32177, -41.39958), Vector2(-64.32177, -41.39958), Vector2(-66.73093, -42.95019), Vector2(-67.90295, -43.70454), Vector2(-65.94958, -42.44729), Vector2(-61.39171, -39.51369), Vector2(-62.69396, -40.35186), Vector2(-64.12643, -41.27385), Vector2(-66.27514, -42.65683), Vector2(-64.32177, -41.39958), Vector2(-64.32177, -41.39958)]
+}
+tracks/38/type = "value"
+tracks/38/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck:position")
+tracks/38/interp = 1
+tracks/38/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(5.27736, -3.54991), Vector2(5.27736, -3.54991), Vector2(10.23196, 6.01823), Vector2(12.64231, 10.67299), Vector2(8.62507, 2.91505), Vector2(-0.74850, -15.18683), Vector2(1.92966, -10.01486), Vector2(4.87564, -4.32570), Vector2(9.29461, 4.20804), Vector2(5.27736, -3.54991), Vector2(5.27736, -3.54991)]
+}
+tracks/39/type = "value"
+tracks/39/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck:rotation")
+tracks/39/interp = 1
+tracks/39/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0413951, 0.0413951, 0.1563360, 0.2122531, 0.1190578, -0.0983978, -0.0362676, 0.0320756, 0.1345904, 0.0413951, 0.0413951]
+}
+tracks/40/type = "value"
+tracks/40/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Art:scale")
+tracks/40/interp = 1
+tracks/40/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.75085, 0.75085), Vector2(0.75085, 0.75085), Vector2(0.75504, 0.75504), Vector2(0.75707, 0.75707), Vector2(0.75368, 0.75368), Vector2(0.74575, 0.74575), Vector2(0.74802, 0.74802), Vector2(0.75051, 0.75051), Vector2(0.75424, 0.75424), Vector2(0.75085, 0.75085), Vector2(0.75085, 0.75085)]
+}
+tracks/41/type = "value"
+tracks/41/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Art:position")
+tracks/41/interp = 1
+tracks/41/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-43.34645, -89.72632), Vector2(-43.34645, -89.72632), Vector2(-43.58822, -90.22678), Vector2(-43.70583, -90.47024), Vector2(-43.50980, -90.06447), Vector2(-43.05240, -89.11765), Vector2(-43.18309, -89.38817), Vector2(-43.32684, -89.68574), Vector2(-43.54248, -90.13210), Vector2(-43.34645, -89.72632), Vector2(-43.34645, -89.72632)]
+}
+tracks/42/type = "value"
+tracks/42/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm:position")
+tracks/42/interp = 1
+tracks/42/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(42.61764, 12.31082), Vector2(42.61764, 12.31082), Vector2(92.68526, 32.70765), Vector2(117.04247, 42.63043), Vector2(76.44711, 26.09246), Vector2(-18.27540, -12.49614), Vector2(8.78817, -1.47083), Vector2(38.55810, 10.65702), Vector2(83.21300, 28.84879), Vector2(42.61764, 12.31082), Vector2(42.61764, 12.31082)]
+}
+tracks/43/type = "value"
+tracks/43/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm:rotation")
+tracks/43/interp = 1
+tracks/43/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-4.0174372, -4.0174372, -3.0054212, -2.5130891, -3.3336426, -5.2482675, -4.7012318, -4.0994926, -3.1968837, -4.0174372, -4.0174372]
+}
+tracks/44/type = "value"
+tracks/44/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Art:scale")
+tracks/44/interp = 1
+tracks/44/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.06003, 1.06003), Vector2(1.06003, 1.06003), Vector2(1.10448, 1.10448), Vector2(1.12611, 1.12611), Vector2(1.09006, 1.09006), Vector2(1.00596, 1.00596), Vector2(1.02999, 1.02999), Vector2(1.05642, 1.05642), Vector2(1.09607, 1.09607), Vector2(1.06003, 1.06003), Vector2(1.06003, 1.06003)]
+}
+tracks/45/type = "value"
+tracks/45/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Art:position")
+tracks/45/interp = 1
+tracks/45/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-133.70120, -27.63490), Vector2(-133.70120, -27.63490), Vector2(-139.30826, -28.79383), Vector2(-142.03601, -29.35764), Vector2(-137.48975, -28.41796), Vector2(-126.88181, -26.22539), Vector2(-129.91265, -26.85184), Vector2(-133.24657, -27.54094), Vector2(-138.24746, -28.57458), Vector2(-133.70120, -27.63490), Vector2(-133.70120, -27.63490)]
+}
+tracks/46/type = "value"
+tracks/46/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Clasp:position")
+tracks/46/interp = 1
+tracks/46/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(14.56230, 26.26631), Vector2(14.56230, 26.26631), Vector2(-25.05428, 6.84560), Vector2(-44.32721, -2.60231), Vector2(-12.20566, 13.14421), Vector2(62.74463, 49.88609), Vector2(41.33026, 39.38841), Vector2(17.77446, 27.84096), Vector2(-17.55925, 10.51979), Vector2(14.56230, 26.26631), Vector2(14.56230, 26.26631)]
+}
+tracks/47/type = "value"
+tracks/47/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Clasp:rotation")
+tracks/47/interp = 1
+tracks/47/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.4289544, 0.4289544, 0.4493102, 0.4592130, 0.4427084, 0.4041974, 0.4152005, 0.4273040, 0.4454591, 0.4289544, 0.4289544]
+}
+tracks/48/type = "value"
+tracks/48/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Clasp/Art:scale")
+tracks/48/interp = 1
+tracks/48/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.86548, 0.86548), Vector2(0.86548, 0.86548), Vector2(0.86477, 0.86477), Vector2(0.86442, 0.86442), Vector2(0.86500, 0.86500), Vector2(0.86634, 0.86634), Vector2(0.86596, 0.86596), Vector2(0.86554, 0.86554), Vector2(0.86490, 0.86490), Vector2(0.86548, 0.86548), Vector2(0.86548, 0.86548)]
+}
+tracks/49/type = "value"
+tracks/49/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Clasp/Art:position")
+tracks/49/interp = 1
+tracks/49/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-32.68052, -31.00149), Vector2(-32.68052, -31.00149), Vector2(-32.65372, -30.97606), Vector2(-32.64067, -30.96369), Vector2(-32.66241, -30.98431), Vector2(-32.71313, -31.03242), Vector2(-32.69864, -31.01868), Vector2(-32.68270, -31.00355), Vector2(-32.65879, -30.98087), Vector2(-32.68052, -31.00149), Vector2(-32.68052, -31.00149)]
+}
+tracks/50/type = "value"
+tracks/50/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/CapeTail:position")
+tracks/50/interp = 1
+tracks/50/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(82.07430, 25.85910), Vector2(82.07430, 25.85910), Vector2(86.49992, 42.11358), Vector2(88.65293, 50.02117), Vector2(85.06459, 36.84186), Vector2(76.69179, 6.09012), Vector2(79.08402, 14.87633), Vector2(81.71547, 24.54116), Vector2(85.66264, 39.03841), Vector2(82.07430, 25.85910), Vector2(82.07430, 25.85910)]
+}
+tracks/51/type = "value"
+tracks/51/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/CapeTail:rotation")
+tracks/51/interp = 1
+tracks/51/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.3352007, 0.3352007, 0.2880952, 0.2651790, 0.3033726, 0.3924912, 0.2970288, 0.3740201, 0.2970070, 0.3352007, 0.3352007]
+}
+tracks/52/type = "value"
+tracks/52/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/CapeTail/Art:scale")
+tracks/52/interp = 1
+tracks/52/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.39000, 1.39000), Vector2(1.39000, 1.39000), Vector2(1.39373, 1.39373), Vector2(1.39555, 1.39555), Vector2(1.39252, 1.39252), Vector2(1.38547, 1.38547), Vector2(1.38749, 1.38749), Vector2(1.38970, 1.38970), Vector2(1.39303, 1.39303), Vector2(1.39000, 1.39000), Vector2(1.39000, 1.39000)]
+}
+tracks/53/type = "value"
+tracks/53/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/CapeUpper/CapeTail/Art:position")
+tracks/53/interp = 1
+tracks/53/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-67.86003, -122.62621), Vector2(-67.86003, -122.62621), Vector2(-68.04199, -122.95503), Vector2(-68.13052, -123.11499), Vector2(-67.98298, -122.84839), Vector2(-67.63872, -122.22630), Vector2(-67.73708, -122.40404), Vector2(-67.84528, -122.59955), Vector2(-68.00757, -122.89282), Vector2(-67.86003, -122.62621), Vector2(-67.86003, -122.62621)]
+}
+tracks/54/type = "value"
+tracks/54/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/FarFoot:position")
+tracks/54/interp = 1
+tracks/54/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-34.93852, 172.75433), Vector2(-34.93852, 172.75433), Vector2(-33.99644, 167.90468), Vector2(-33.53813, 165.54538), Vector2(-34.30198, 169.47754), Vector2(-36.08430, 178.65257), Vector2(-35.57506, 176.03113), Vector2(-35.01490, 173.14755), Vector2(-34.17467, 168.82218), Vector2(-34.93852, 172.75433), Vector2(-34.93852, 172.75433)]
+}
+tracks/55/type = "value"
+tracks/55/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/FarFoot:rotation")
+tracks/55/interp = 1
+tracks/55/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.3268239, 0.3268239, -0.0719272, -0.2659142, 0.0573975, 0.8117914, 0.5962503, 0.3591550, 0.0035122, 0.3268239, 0.3268239]
+}
+tracks/56/type = "value"
+tracks/56/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/FarFoot/Art:scale")
+tracks/56/interp = 1
+tracks/56/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.39116, 1.39116), Vector2(1.39116, 1.39116), Vector2(1.39904, 1.39904), Vector2(1.40288, 1.40288), Vector2(1.39649, 1.39649), Vector2(1.38157, 1.38157), Vector2(1.38583, 1.38583), Vector2(1.39052, 1.39052), Vector2(1.39755, 1.39755), Vector2(1.39116, 1.39116), Vector2(1.39116, 1.39116)]
+}
+tracks/57/type = "value"
+tracks/57/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/FarThigh/FarShin/FarFoot/Art:position")
+tracks/57/interp = 1
+tracks/57/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-51.76507, -61.07194), Vector2(-51.76507, -61.07194), Vector2(-52.05837, -61.41796), Vector2(-52.20105, -61.58630), Vector2(-51.96325, -61.30574), Vector2(-51.40837, -60.65109), Vector2(-51.56690, -60.83814), Vector2(-51.74129, -61.04388), Vector2(-52.00288, -61.35250), Vector2(-51.76507, -61.07194), Vector2(-51.76507, -61.07194)]
+}
+tracks/58/type = "value"
+tracks/58/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm:position")
+tracks/58/interp = 1
+tracks/58/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-65.47815, 77.01633), Vector2(-65.47815, 77.01633), Vector2(-64.80111, 76.65791), Vector2(-64.47174, 76.48354), Vector2(-65.02069, 76.77415), Vector2(-66.30158, 77.45226), Vector2(-65.93561, 77.25851), Vector2(-65.53305, 77.04539), Vector2(-64.92920, 76.72572), Vector2(-65.47815, 77.01633), Vector2(-65.47815, 77.01633)]
+}
+tracks/59/type = "value"
+tracks/59/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm:rotation")
+tracks/59/interp = 1
+tracks/59/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.9344198, 1.9344198, 1.8691078, 1.8373345, 1.8902901, 2.0138532, 1.9785495, 1.9397153, 1.8814642, 1.9344198, 1.9344198]
+}
+tracks/60/type = "value"
+tracks/60/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/Art:scale")
+tracks/60/interp = 1
+tracks/60/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.01177, 1.01177), Vector2(1.01177, 1.01177), Vector2(0.96997, 0.96997), Vector2(0.94963, 0.94963), Vector2(0.98352, 0.98352), Vector2(1.06261, 1.06261), Vector2(1.04002, 1.04002), Vector2(1.01516, 1.01516), Vector2(0.97788, 0.97788), Vector2(1.01177, 1.01177), Vector2(1.01177, 1.01177)]
+}
+tracks/61/type = "value"
+tracks/61/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/Art:position")
+tracks/61/interp = 1
+tracks/61/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-24.47473, -20.74130), Vector2(-24.47473, -20.74130), Vector2(-23.46349, -19.88431), Vector2(-22.97153, -19.46740), Vector2(-23.79146, -20.16225), Vector2(-25.70462, -21.78358), Vector2(-25.15800, -21.32034), Vector2(-24.55672, -20.81078), Vector2(-23.65480, -20.04644), Vector2(-24.47473, -20.74130), Vector2(-24.47473, -20.74130)]
+}
+tracks/62/type = "value"
+tracks/62/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/NearFoot:position")
+tracks/62/interp = 1
+tracks/62/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-25.00614, 213.76661), Vector2(-25.00614, 213.76661), Vector2(-26.27455, 219.56655), Vector2(-26.89161, 222.38815), Vector2(-25.86317, 217.68549), Vector2(-23.46349, 206.71261), Vector2(-24.14911, 209.84772), Vector2(-24.90330, 213.29634), Vector2(-26.03458, 218.46927), Vector2(-25.00614, 213.76661), Vector2(-25.00614, 213.76661)]
+}
+tracks/63/type = "value"
+tracks/63/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/NearFoot:rotation")
+tracks/63/interp = 1
+tracks/63/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.2316026, -0.2316026, -0.1789592, -0.1533489, -0.1960327, -0.2956283, -0.2671724, -0.2358709, -0.1889187, -0.2316026, -0.2316026]
+}
+tracks/64/type = "value"
+tracks/64/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/NearFoot/Art:scale")
+tracks/64/interp = 1
+tracks/64/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.19197, 1.19197), Vector2(1.19197, 1.19197), Vector2(1.21417, 1.21417), Vector2(1.22497, 1.22497), Vector2(1.20697, 1.20697), Vector2(1.16497, 1.16497), Vector2(1.17697, 1.17697), Vector2(1.19017, 1.19017), Vector2(1.20997, 1.20997), Vector2(1.19197, 1.19197), Vector2(1.19197, 1.19197)]
+}
+tracks/65/type = "value"
+tracks/65/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/NearThigh/NearShin/NearFoot/Art:position")
+tracks/65/interp = 1
+tracks/65/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-90.67295, -49.43088), Vector2(-90.67295, -49.43088), Vector2(-92.36171, -50.35152), Vector2(-93.18327, -50.79940), Vector2(-91.81401, -50.05294), Vector2(-88.61905, -48.31119), Vector2(-89.53189, -48.80883), Vector2(-90.53602, -49.35624), Vector2(-92.04222, -50.17735), Vector2(-90.67295, -49.43088), Vector2(-90.67295, -49.43088)]
+}
+tracks/66/type = "value"
+tracks/66/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Head:position")
+tracks/66/interp = 1
+tracks/66/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(6.05738, -53.48581), Vector2(6.05738, -53.48581), Vector2(1.76016, -51.35535), Vector2(-0.33038, -50.31892), Vector2(3.15385, -52.04631), Vector2(11.28372, -56.07691), Vector2(8.96090, -54.92531), Vector2(6.40580, -53.65855), Vector2(2.57315, -51.75841), Vector2(6.05738, -53.48581), Vector2(6.05738, -53.48581)]
+}
+tracks/67/type = "value"
+tracks/67/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Head:rotation")
+tracks/67/interp = 1
+tracks/67/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.3303822, 0.3303822, 0.2932714, 0.2752174, 0.3053073, 0.3755170, 0.3554571, 0.3333912, 0.3002923, 0.3303822, 0.3303822]
+}
+tracks/68/type = "value"
+tracks/68/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Head/Art:scale")
+tracks/68/interp = 1
+tracks/68/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.01199, 1.01199), Vector2(1.01199, 1.01199), Vector2(1.06948, 1.06948), Vector2(1.09745, 1.09745), Vector2(1.05084, 1.05084), Vector2(0.94206, 0.94206), Vector2(0.97314, 0.97314), Vector2(1.00732, 1.00732), Vector2(1.05861, 1.05861), Vector2(1.01199, 1.01199), Vector2(1.01199, 1.01199)]
+}
+tracks/69/type = "value"
+tracks/69/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/Neck/Head/Art:position")
+tracks/69/interp = 1
+tracks/69/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-136.21332, -216.00842), Vector2(-136.21332, -216.00842), Vector2(-143.95245, -228.28121), Vector2(-147.71744, -234.25176), Vector2(-141.44246, -224.30085), Vector2(-126.80086, -201.08204), Vector2(-130.98417, -207.71598), Vector2(-135.58582, -215.01332), Vector2(-142.48829, -225.95933), Vector2(-136.21332, -216.00842), Vector2(-136.21332, -216.00842)]
+}
+tracks/70/type = "value"
+tracks/70/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm:position")
+tracks/70/interp = 1
+tracks/70/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-101.04422, 74.70939), Vector2(-101.04422, 74.70939), Vector2(-105.36643, 77.10029), Vector2(-107.46912, 78.26343), Vector2(-103.96463, 76.32486), Vector2(-95.78747, 71.80154), Vector2(-98.12380, 73.09392), Vector2(-100.69377, 74.51553), Vector2(-104.54871, 76.64796), Vector2(-101.04422, 74.70939), Vector2(-101.04422, 74.70939)]
+}
+tracks/71/type = "value"
+tracks/71/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm:rotation")
+tracks/71/interp = 1
+tracks/71/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.2943283, 0.2943283, 0.1770871, 0.1200508, 0.2151112, 0.4369190, 0.3735453, 0.3038343, 0.1992678, 0.2943283, 0.2943283]
+}
+tracks/72/type = "value"
+tracks/72/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/Art:scale")
+tracks/72/interp = 1
+tracks/72/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.28613, 1.28613), Vector2(1.28613, 1.28613), Vector2(1.21840, 1.21840), Vector2(1.18545, 1.18545), Vector2(1.24037, 1.24037), Vector2(1.36850, 1.36850), Vector2(1.33189, 1.33189), Vector2(1.29162, 1.29162), Vector2(1.23121, 1.23121), Vector2(1.28613, 1.28613), Vector2(1.28613, 1.28613)]
+}
+tracks/73/type = "value"
+tracks/73/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/Art:position")
+tracks/73/interp = 1
+tracks/73/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-133.60317, -20.84817), Vector2(-133.60317, -20.84817), Vector2(-126.56749, -19.75028), Vector2(-123.14473, -19.21617), Vector2(-128.84934, -20.10635), Vector2(-142.16008, -22.18343), Vector2(-138.35701, -21.58998), Vector2(-134.17363, -20.93718), Vector2(-127.89857, -19.95799), Vector2(-133.60317, -20.84817), Vector2(-133.60317, -20.84817)]
+}
+tracks/74/type = "value"
+tracks/74/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Shoulder:position")
+tracks/74/interp = 1
+tracks/74/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.50494, -1.06064), Vector2(1.50494, -1.06064), Vector2(1.18751, 17.04633), Vector2(1.03309, 25.85513), Vector2(1.29046, 11.17380), Vector2(1.89099, -23.08264), Vector2(1.71941, -13.29508), Vector2(1.53067, -2.52877), Vector2(1.24757, 13.62069), Vector2(1.50494, -1.06064), Vector2(1.50494, -1.06064)]
+}
+tracks/75/type = "value"
+tracks/75/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Shoulder:rotation")
+tracks/75/interp = 1
+tracks/75/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [4.5652814, 4.5652814, 3.4225563, 2.8666360, 3.7931699, 5.9550823, 5.3373930, 4.6579348, 3.6387476, 4.5652814, 4.5652814]
+}
+tracks/76/type = "value"
+tracks/76/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Shoulder/Art:scale")
+tracks/76/interp = 1
+tracks/76/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.85405, 0.85405), Vector2(0.85405, 0.85405), Vector2(0.85537, 0.85537), Vector2(0.85601, 0.85601), Vector2(0.85494, 0.85494), Vector2(0.85245, 0.85245), Vector2(0.85316, 0.85316), Vector2(0.85394, 0.85394), Vector2(0.85512, 0.85512), Vector2(0.85405, 0.85405), Vector2(0.85405, 0.85405)]
+}
+tracks/77/type = "value"
+tracks/77/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/Shoulder/Art:position")
+tracks/77/interp = 1
+tracks/77/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-92.30582, -34.91360), Vector2(-92.30582, -34.91360), Vector2(-92.44845, -34.96755), Vector2(-92.51784, -34.99380), Vector2(-92.40220, -34.95005), Vector2(-92.13235, -34.84799), Vector2(-92.20945, -34.87715), Vector2(-92.29426, -34.90923), Vector2(-92.42147, -34.95734), Vector2(-92.30582, -34.91360), Vector2(-92.30582, -34.91360)]
+}
+tracks/78/type = "value"
+tracks/78/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand:position")
+tracks/78/interp = 1
+tracks/78/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(91.82632, 79.81976), Vector2(91.82632, 79.81976), Vector2(87.56189, 74.41263), Vector2(85.48731, 71.78214), Vector2(88.94495, 76.16630), Vector2(97.01279, 86.39600), Vector2(94.70769, 83.47323), Vector2(92.17209, 80.25818), Vector2(88.36868, 75.43561), Vector2(91.82632, 79.81976), Vector2(91.82632, 79.81976)]
+}
+tracks/79/type = "value"
+tracks/79/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand:rotation")
+tracks/79/interp = 1
+tracks/79/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.5013151, 0.5013151, 0.2431510, 0.1175577, 0.3268799, 0.8152985, 0.6757504, 0.5222474, 0.2919929, 0.5013151, 0.5013151]
+}
+tracks/80/type = "value"
+tracks/80/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Art:scale")
+tracks/80/interp = 1
+tracks/80/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.01725, 1.01725), Vector2(1.01725, 1.01725), Vector2(0.93269, 0.93269), Vector2(0.89156, 0.89156), Vector2(0.96012, 0.96012), Vector2(1.12009, 1.12009), Vector2(1.07439, 1.07439), Vector2(1.02411, 1.02411), Vector2(0.94869, 0.94869), Vector2(1.01725, 1.01725), Vector2(1.01725, 1.01725)]
+}
+tracks/81/type = "value"
+tracks/81/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Art:position")
+tracks/81/interp = 1
+tracks/81/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-22.57280, -45.66441), Vector2(-22.57280, -45.66441), Vector2(-20.69645, -41.86856), Vector2(-19.78362, -40.02194), Vector2(-21.30499, -43.09965), Vector2(-24.85486, -50.28097), Vector2(-23.84062, -48.22917), Vector2(-22.72494, -45.97218), Vector2(-21.05143, -42.58670), Vector2(-22.57280, -45.66441), Vector2(-22.57280, -45.66441)]
+}
+tracks/82/type = "value"
+tracks/82/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/FrontHand:position")
+tracks/82/interp = 1
+tracks/82/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-94.44137, 99.75949), Vector2(-94.44137, 99.75949), Vector2(-90.62770, 94.20860), Vector2(-88.77241, 91.50817), Vector2(-91.86457, 96.00889), Vector2(-99.07961, 106.51058), Vector2(-97.01817, 103.51010), Vector2(-94.75059, 100.20957), Vector2(-91.34921, 95.25877), Vector2(-94.44137, 99.75949), Vector2(-94.44137, 99.75949)]
+}
+tracks/83/type = "value"
+tracks/83/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/FrontHand:rotation")
+tracks/83/interp = 1
+tracks/83/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [3.1466351, 3.1466351, 2.9321904, 2.8278660, 3.0017400, 3.4074462, 3.2915302, 3.1640225, 2.9727610, 3.1466351, 3.1466351]
+}
+tracks/84/type = "value"
+tracks/84/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/FrontHand/Art:scale")
+tracks/84/interp = 1
+tracks/84/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.74861, 0.74861), Vector2(0.74861, 0.74861), Vector2(0.84124, 0.84124), Vector2(0.88630, 0.88630), Vector2(0.81120, 0.81120), Vector2(0.63595, 0.63595), Vector2(0.68602, 0.68602), Vector2(0.74110, 0.74110), Vector2(0.82371, 0.82371), Vector2(0.74861, 0.74861), Vector2(0.74861, 0.74861)]
+}
+tracks/85/type = "value"
+tracks/85/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/FrontUpperArm/FrontForearm/FrontHand/Art:position")
+tracks/85/interp = 1
+tracks/85/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-23.49136, -95.99419), Vector2(-23.49136, -95.99419), Vector2(-26.39801, -107.87179), Vector2(-27.81205, -113.65009), Vector2(-25.45531, -104.01960), Vector2(-19.95625, -81.54845), Vector2(-21.52741, -87.96878), Vector2(-23.25569, -95.03114), Vector2(-25.84810, -105.62468), Vector2(-23.49136, -95.99419), Vector2(-23.49136, -95.99419)]
+}
+tracks/86/type = "value"
+tracks/86/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Sword:position")
+tracks/86/interp = 1
+tracks/86/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(33.53859, -6.53324), Vector2(33.53859, -6.53324), Vector2(33.93211, -5.09565), Vector2(34.12355, -4.39629), Vector2(33.80448, -5.56190), Vector2(33.05999, -8.28166), Vector2(33.27270, -7.50459), Vector2(33.50668, -6.64980), Vector2(33.85766, -5.36763), Vector2(33.53859, -6.53324), Vector2(33.53859, -6.53324)]
+}
+tracks/87/type = "value"
+tracks/87/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Sword:rotation")
+tracks/87/interp = 1
+tracks/87/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-2.0735378, -2.0735378, -1.4204020, -1.1026602, -1.6322298, -2.8678923, -2.5148459, -2.1264948, -1.5439682, -2.0735378, -2.0735378]
+}
+tracks/88/type = "value"
+tracks/88/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Sword/Art:scale")
+tracks/88/interp = 1
+tracks/88/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.11348, 1.11348), Vector2(1.11348, 1.11348), Vector2(1.13625, 1.13625), Vector2(1.14733, 1.14733), Vector2(1.12887, 1.12887), Vector2(1.08579, 1.08579), Vector2(1.09810, 1.09810), Vector2(1.11164, 1.11164), Vector2(1.13195, 1.13195), Vector2(1.11348, 1.11348), Vector2(1.11348, 1.11348)]
+}
+tracks/89/type = "value"
+tracks/89/path = NodePath("DeadGripRig/Skeleton2D/Pelvis/Torso/RearUpperArm/RearForearm/RearHand/Sword/Art:position")
+tracks/89/interp = 1
+tracks/89/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.32, 0.43, 0.58, 0.66, 0.72, 0.83, 0.96, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-217.37426, -65.77347), Vector2(-217.37426, -65.77347), Vector2(-221.81960, -67.11855), Vector2(-223.98220, -67.77291), Vector2(-220.37787, -66.68231), Vector2(-211.96776, -64.13757), Vector2(-214.37065, -64.86464), Vector2(-217.01383, -65.66441), Vector2(-220.97859, -66.86408), Vector2(-217.37426, -65.77347), Vector2(-217.37426, -65.77347)]
+}
 
 [sub_resource type="AnimationLibrary" id="Library"]
 _data = {
@@ -14103,7 +15866,9 @@ _data = {
 &"bony_grasp": SubResource("Animation_bony_grasp"),
 &"bony_grasp_miss": SubResource("Animation_bony_grasp_miss"),
 &"bone_ram": SubResource("Animation_bone_ram"),
-&"bone_ram_miss": SubResource("Animation_bone_ram_miss")
+&"bone_ram_miss": SubResource("Animation_bone_ram_miss"),
+&"dead_grip": SubResource("Animation_dead_grip"),
+&"dead_grip_miss": SubResource("Animation_dead_grip_miss")
 }
 
 [node name="SkeletonCombatRig" type="Node2D"]
@@ -15030,6 +16795,9 @@ z_index = 28
 texture = ExtResource("GraspDust")
 scale = Vector2(0.65, 0.65)
 modulate = Color(1, 1, 1, 0)
+
+[node name="DeadGripRig" parent="." instance=ExtResource("DeadGripRig")]
+visible = false
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {

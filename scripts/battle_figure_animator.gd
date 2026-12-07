@@ -28,6 +28,9 @@ var _rig_viewport: SubViewport
 var _rig_player: AnimationPlayer
 var _rig_active: bool = false
 var _rig_defeated: bool = false
+var held_ability_id: String = ""
+var grip_return_home: Vector2
+var _grip_release_start: Vector2
 
 
 func _init(node: TextureRect, visual_profile: CombatVisualProfile = null, rig_viewport: SubViewport = null) -> void:
@@ -125,12 +128,57 @@ func reset() -> void:
 	_clear_beam()
 	if not is_instance_valid(figure):
 		return
-	set_pose(IDLE)
+	if not held_ability_id.is_empty() and not _rig_defeated:
+		_show_held_pose()
+	else:
+		set_pose(IDLE)
 	visual_lift = 0.0
 	figure.position = home
 	figure.scale = _idle_scale
 	figure.modulate = _idle_modulate
-	figure.z_index = _idle_z_index
+	figure.z_index = 2 if not held_ability_id.is_empty() and not _rig_defeated else _idle_z_index
+
+
+func _show_held_pose() -> void:
+	set_pose(STRIKE, held_ability_id)
+	if _can_sample_rig(current_pose):
+		_sample_rig(maxf(current_pose.rig_progress, current_pose.rig_hold_progress), current_pose.rig_animation)
+
+
+func hold_grip(ability_id: String, return_home: Vector2) -> void:
+	held_ability_id = ability_id
+	grip_return_home = return_home
+	home = figure.position
+	reset()
+
+
+func clear_grip() -> void:
+	if held_ability_id.is_empty():
+		return
+	held_ability_id = ""
+	home = grip_return_home
+	reset()
+
+
+func dispose() -> void:
+	clear_grip()
+	if is_instance_valid(_pose_sprite):
+		figure.remove_child(_pose_sprite)
+		_pose_sprite.queue_free()
+
+
+func queue_grip_release(tween: Tween, seconds: float) -> void:
+	tween.tween_callback(func() -> void: _grip_release_start = figure.position)
+	tween.tween_method(_advance_grip_release, 0.0, 1.0, seconds)
+	tween.tween_callback(clear_grip)
+
+
+func _advance_grip_release(progress: float) -> void:
+	if held_ability_id.is_empty():
+		return
+	if not _rig_defeated and _can_sample_rig(current_pose):
+		_sample_rig(lerpf(maxf(current_pose.rig_progress, current_pose.rig_hold_progress), 1.0, progress), current_pose.rig_animation)
+	figure.position = _grip_release_start.lerp(grip_return_home, progress)
 
 
 func prepare_attack(target: BattleFigureAnimator, ability_id: String) -> void:
@@ -145,7 +193,7 @@ func strike(target: BattleFigureAnimator, event: Dictionary, strike_scale: float
 	set_pose(STRIKE, ability_id, _attack_rig_animation(pose, event))
 	if profile != null:
 		figure.scale = _idle_scale * strike_scale
-	if receives_hurt(event):
+	if receives_hurt(event) and target.held_ability_id.is_empty():
 		target.set_pose(HURT)
 
 
@@ -186,7 +234,7 @@ func target_contact_point(target_pose: CombatVisualPose, attack_pose: CombatVisu
 func melee_contact(target: BattleFigureAnimator, event: Dictionary, choreography: BattleMeleeChoreography) -> Vector2:
 	var attack_pose: CombatVisualPose = _resolve_pose(STRIKE, str(event.get("ability_id", "")))
 	var hurt_state: StringName = HURT if receives_hurt(event) else IDLE
-	var target_pose: CombatVisualPose = target.profile.resolve_pose(hurt_state) if target.profile != null else null
+	var target_pose: CombatVisualPose = target.current_pose if not target.held_ability_id.is_empty() else (target.profile.resolve_pose(hurt_state) if target.profile != null else null)
 	var target_anchor: Vector2 = target_contact_point(target_pose, attack_pose)
 	var target_point: Vector2 = target.pose_point_at_home(target_pose, target_anchor)
 	var weapon_point: Vector2 = pose_point_at_home(attack_pose, attack_pose.contact_anchor, choreography.strike_scale)
@@ -363,6 +411,9 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		tween.parallel().tween_property(target.figure, "position", evade, minf(contact_seconds, hold_seconds)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	if effect_advance.is_valid():
 		tween.parallel().tween_method(effect_advance, hit_stop, hit_stop + hold_seconds, hold_seconds).set_trans(Tween.TRANS_LINEAR)
+	if event.get("type") == "grip" and not BattleImpactProfile.is_miss(event):
+		tween.tween_callback(func() -> void: hold_grip(ability_id, home))
+		return
 	if not rig_motion:
 		tween.tween_callback(set_pose.bind(IDLE, ""))
 	var move_delay := recover_seconds * clampf(recovery_move_delay_fraction, 0.0, 0.9)

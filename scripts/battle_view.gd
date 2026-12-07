@@ -75,6 +75,7 @@ var _impact_reference_height: float = 0.0
 var _action_emblem: BattleActionEmblem
 var _impact_portraits: Dictionary = {}
 var _impact_animators: Dictionary = {}
+var _grip_visuals: Dictionary = {}
 var _impact_idle: Dictionary = {}
 var _impact_origin: Dictionary = {}
 var _impact_shields: Dictionary = {}
@@ -380,6 +381,7 @@ func _sync_figure_shadows() -> void:
 
 
 func _layout_party_cards() -> void:
+	_clear_grip_visuals()
 	var figures: bool = _has_combat_figures()
 	for party in [_hero_party, _enemy_party]:
 		(party.get_parent() as VBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN if figures else BoxContainer.ALIGNMENT_CENTER
@@ -388,6 +390,42 @@ func _layout_party_cards() -> void:
 	_place_parties_on_ground()
 	if is_instance_valid(_impact_layer):
 		_fit_impact_layer()
+	elif not _is_playing_back:
+		_sync_grip_visuals()
+
+
+func _clear_grip_visuals() -> void:
+	for animator in _grip_visuals.values():
+		if is_instance_valid(animator.figure):
+			animator.dispose()
+	_grip_visuals.clear()
+
+
+func _sync_grip_visuals() -> void:
+	if _combat == null or _is_playing_back:
+		return
+	var context := _combat.battle_state.create_context()
+	for actor_id in context.participants:
+		var grip := context.active_grip(actor_id)
+		if grip.is_empty() or grip.source_id != actor_id:
+			continue
+		var source := _portrait_for_id(actor_id)
+		var target := _portrait_for_id(grip.target_id)
+		if source == null or target == null or source == target or not _figure_profiles.has(source):
+			continue
+		var animator := BattleFigureAnimator.new(source, _figure_profiles.get(source), source.get_node_or_null("CombatIdleViewport") as SubViewport)
+		var target_animator := BattleFigureAnimator.new(target, _figure_profiles.get(target), target.get_node_or_null("CombatIdleViewport") as SubViewport)
+		target_animator.home = source.position + target.global_position - source.global_position
+		var pose_set: CombatVisualPoseSet = animator.profile.ability_poses.get(grip.ability_id)
+		if pose_set == null or pose_set.melee_choreography == null:
+			animator.dispose()
+			target_animator.dispose()
+			continue
+		var return_home := animator.home
+		source.position = animator.melee_contact(target_animator, {"ability_id": grip.ability_id}, pose_set.melee_choreography)
+		animator.hold_grip(grip.ability_id, return_home)
+		_grip_visuals[actor_id] = animator
+		target_animator.dispose()
 
 
 func _create_ground_spacers() -> void:
@@ -689,7 +727,7 @@ func _continue_round() -> void:
 		if actor_id in _combat.battle_state.hero_ids():
 			_select_hero_view(actor_id)
 			var state: BattleState = _combat.battle_state
-			if not AbilityCatalog.has_round_action(state.get_participant(actor_id), state.create_context()) and (_items_session == null or not _items_session.has_usable_combat_item(state)):
+			if state.create_context().action_blocked(actor_id) or (not AbilityCatalog.has_round_action(state.get_participant(actor_id), state.create_context()) and (_items_session == null or not _items_session.has_usable_combat_item(state))):
 				_execute_round_turn()
 				return
 		_refresh_round_controls()
@@ -814,6 +852,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_items_session = session
 	_completion_result = null
 	_disconnect_hero_refresh()
+	_clear_grip_visuals()
 	_combat = combat
 	for actor_id in combat.battle_state.hero_ids():
 		var actor := combat.battle_state.get_participant(actor_id)
@@ -1361,6 +1400,17 @@ func _create_impact_layer() -> void:
 		_status_presenter.attach_impact(actor_id, portrait)
 		# Не hide(): скрытый узел изменил бы расчёт VBoxContainer и сдвинул HUD.
 		original.modulate.a = 0.0
+	var previous_grips: Dictionary = {}
+	for actor_id in _grip_visuals:
+		var held: BattleFigureAnimator = _grip_visuals[actor_id]
+		previous_grips[actor_id] = {"ability_id": held.held_ability_id, "offset": held.grip_return_home - held.home}
+	_clear_grip_visuals()
+	for original in _impact_originals:
+		original.modulate.a = 0.0
+	for actor_id in previous_grips:
+		var animator: BattleFigureAnimator = _impact_animators.get(actor_id)
+		if animator != null:
+			animator.hold_grip(previous_grips[actor_id].ability_id, animator.home + previous_grips[actor_id].offset)
 
 
 func _fit_impact_layer() -> void:
@@ -1446,7 +1496,17 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 		var actor_id: String = str(event.get("actor_id", ""))
 		var ability_id: String = str(event.get("ability_id", ""))
 		var announces: bool = _is_enemy_action(event)
-		if kind in ["attack", "counter"]:
+		if kind == "status_removed" and bool(event.get("immobilizes", false)):
+			_playback.tween_callback(_display_phase_event.bind(event))
+			var holder: BattleFigureAnimator = _impact_animators.get(actor_id)
+			if holder != null and holder.profile != null:
+				var pose_set: CombatVisualPoseSet = holder.profile.ability_poses.get(ability_id)
+				if pose_set != null and pose_set.melee_choreography != null:
+					holder.queue_grip_release(_playback, pose_set.melee_choreography.recover_seconds)
+		elif kind == "grip":
+			_queue_grip_animation(event)
+			has_attack = true
+		elif kind in ["attack", "counter"]:
 			if announces and (not announced.has(actor_id) or announced[actor_id] != ability_id):
 				_queue_action_emblem(event)
 				announced[actor_id] = ability_id
@@ -1484,6 +1544,21 @@ func _queue_action_emblem(event: Dictionary) -> void:
 	_playback.tween_callback(_show_clash_ability.bind(event))
 	_playback.tween_method(_advance_action_emblem, 0.0, 1.0, action_emblem_seconds).set_trans(Tween.TRANS_LINEAR)
 	_playback.tween_callback(_clear_action_emblem)
+
+
+func _queue_grip_animation(event: Dictionary) -> void:
+	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
+	var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
+	var contact := _display_grip.bind(event)
+	if actor != null and target != null and actor != target and actor.queue_melee(_playback, target, event, melee_choreography, contact):
+		return
+	_playback.tween_callback(contact)
+
+
+func _display_grip(event: Dictionary) -> void:
+	_emit_combat_event_log(event)
+	if bool(event.get("dodged", false)):
+		_spawn_number(str(event.get("target_id", "")), "УКЛОНЕНИЕ", Color("#83e7bb"))
 
 
 func _queue_single_attack(event: Dictionary) -> void:
@@ -1959,6 +2034,7 @@ func _after_phase_playback() -> void:
 	if _round_mode:
 		_after_round_playback()
 		return
+	_layout_party_cards()
 	_refresh_accuracy_and_dodge()
 	_refresh_energy_labels()
 	_status_presenter.sync(_combat.battle_state.participants)

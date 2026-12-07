@@ -44,13 +44,10 @@ signal item_use_requested(item_id: String)
 @onready var _enemy_chain_title: Label = %EnemyChainTitle
 
 const ABILITY_SLOT_SCENE: PackedScene = preload("res://scenes/battle_ability_slot.tscn")
-const TURN_GLOW_SHADER: Shader = preload("res://shaders/battle_turn_glow.gdshader")
 const MAX_CHAIN_SLOT_SIDE: float = 116.0
 const MIN_CHAIN_SLOT_SIDE: float = 64.0
 
 var _combat: CombatSession
-var _turn_glow_material := ShaderMaterial.new()
-var _highlighted_portrait: TextureRect
 var _defense_idle_color: Color = Color.WHITE
 var _hero_chain: Array[String] = []
 var _enemy_chain: Array[String] = []
@@ -164,7 +161,6 @@ func _ready() -> void:
 	($OuterMargin/Main/BottomPanel as Control).item_rect_changed.connect(_layout_environment)
 	resized.connect(_layout_environment)
 	_layout_environment()
-	_turn_glow_material.shader = TURN_GLOW_SHADER
 	_hero_health_meter.set_heart_visible(false)
 	_enemy_health_meter.set_heart_visible(false)
 	_sequence_scroll.resized.connect(_resize_chain_slots)
@@ -673,8 +669,6 @@ func _refresh_round_controls() -> void:
 	if not _round_mode or _combat == null:
 		return
 	var actor_id: String = _round_next_actor()
-	if not _is_playing_back:
-		_set_turn_highlight(actor_id)
 	var state: BattleState = _combat.battle_state
 	_round_turn_label.text = "Раунд %d" % max(1, state.round_number)
 	if not actor_id.is_empty():
@@ -1315,17 +1309,6 @@ func _portrait_for_id(actor_id: String) -> TextureRect:
 	return view.portrait_node() if view != null and view.visible else null
 
 
-func _set_turn_highlight(actor_id: String) -> void:
-	var portrait: TextureRect = _portrait_for_id(actor_id)
-	if portrait == _highlighted_portrait:
-		return
-	if is_instance_valid(_highlighted_portrait):
-		_highlighted_portrait.material = null
-	_highlighted_portrait = portrait
-	if portrait != null:
-		portrait.material = _turn_glow_material
-
-
 func _create_impact_layer() -> void:
 	_impact_layer = Control.new()
 	_impact_layer.name = "CombatImpacts"
@@ -1477,7 +1460,6 @@ func _play_phase_events(phase_events: Array) -> void:
 			if event.get("type", "") == "turn":
 				actor_id = str(event.get("actor_id", ""))
 				break
-		_set_turn_highlight(actor_id)
 		_show_turn_frame(actor_id)
 	_create_impact_layer()
 	_playback = create_tween()
@@ -2407,7 +2389,6 @@ func _show_defeat() -> void:
 
 
 func _finish_battle(won: bool) -> void:
-	_set_turn_highlight("")
 	_show_turn_frame("")
 	var ending: Tween = create_tween()
 	ending.tween_interval(0.6)

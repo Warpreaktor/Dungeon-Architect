@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=27 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -14,6 +14,9 @@
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/wind_up.png" id="10_grip_windup"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/strike.png" id="11_grip_strike"]
+
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/wind_up.png" id="12_kick_windup"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/strike.png" id="13_kick_strike"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -188,7 +191,8 @@ rig_horizontal_padding = 650.0
 ability_poses = {
 "skeleton_bony_grip": SubResource("Grasp_poses"),
 "skeleton_bone_ram": SubResource("Ram_poses"),
-"skeleton_dead_grip": SubResource("Dead_grip_poses")
+"skeleton_dead_grip": SubResource("Dead_grip_poses"),
+"skeleton_bone_kick": SubResource("Kick_poses")
 }
 faces_right = false
 idle = SubResource("Pose_idle")

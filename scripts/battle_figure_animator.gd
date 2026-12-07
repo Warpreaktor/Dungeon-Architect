@@ -204,7 +204,7 @@ func mark_defeated() -> void:
 
 
 static func receives_hurt(event: Dictionary) -> bool:
-	return BattleImpactProfile.hp_damage(event) > 0 or (not BattleImpactProfile.is_miss(event) and bool(event.get("equipment_damage_only", false)) and bool(event.get("armor_damaged", false)))
+	return BattleImpactProfile.hp_damage(event) > 0 or int(event.get("energy_loss", 0)) > 0 or (not BattleImpactProfile.is_miss(event) and bool(event.get("equipment_damage_only", false)) and bool(event.get("armor_damaged", false)))
 
 
 func pose_point_at_home(pose: CombatVisualPose, point: Vector2, scale_multiplier: float = 1.0) -> Vector2:

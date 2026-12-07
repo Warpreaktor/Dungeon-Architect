@@ -24,7 +24,7 @@ static func is_miss(event: Dictionary) -> bool:
 
 
 static func is_block(event: Dictionary) -> bool:
-	return block_damage(event) > 0
+	return block_damage(event) > 0 or bool(event.get("energy_strike_blocked", false))
 
 
 static func hp_damage(event: Dictionary) -> int:

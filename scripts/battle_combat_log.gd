@@ -48,6 +48,9 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 			if BattleImpactProfile.is_miss(event):
 				return "    %s → %s: %s, %s" % [actor, target,
 					ability_name(str(event.get("ability_id", ""))), "уклонение" if bool(event.get("dodged", false)) else "промах"]
+			if event.has("energy_loss"):
+				return "    %s → %s: %s, %s" % [actor, target, ability_name(str(event.get("ability_id", ""))),
+					"блок" if bool(event.get("energy_strike_blocked", false)) else "Энергия −%d" % int(event.energy_loss)]
 			var parts: Array[String] = []
 			parts.append("HP −%d (%d/%d)" % [BattleImpactProfile.hp_damage(event),
 				int(event.get("hp_after", 0)), int(event.get("hp_max", 0))])

@@ -2,7 +2,7 @@ class_name AbilityEffectDefinition
 extends Resource
 
 ## Данные эффекта отделены от алгоритма его исполнения.
-enum Kind { DAMAGE, BLOCK, HEAL, APPLY_STATUS, REMOVE_STATUS, WAIT, DRAIN_ENERGY, TRANSFER_ENERGY, BARRIER, DELAYED_DAMAGE, MEDITATE, RESONANCE_SEAL, HP_COST }
+enum Kind { DAMAGE, BLOCK, HEAL, APPLY_STATUS, REMOVE_STATUS, WAIT, DRAIN_ENERGY, TRANSFER_ENERGY, BARRIER, DELAYED_DAMAGE, MEDITATE, RESONANCE_SEAL, HP_COST, ENERGY_STRIKE }
 enum Recipient { SELF, TARGET }
 enum Clock { LEGACY_HERO_PHASE, OWNER_PHASE, INCOMING_ATTACK, BATTLE, MELEE_INCOMING_ATTACK, OUTGOING_ATTACK, SKIPPED_TURN }
 enum Stack { REFRESH, ADD, ONCE }
@@ -151,7 +151,7 @@ func validation_error() -> String:
 			return zone_error
 	if kind == Kind.DRAIN_ENERGY and energy_floor < 0:
 		return "Некорректная нижняя граница Энергии"
-	if kind < Kind.DAMAGE or kind > Kind.HP_COST:
+	if kind < Kind.DAMAGE or kind > Kind.ENERGY_STRIKE:
 		return "Неизвестный тип эффекта"
 	if recipient < Recipient.SELF or recipient > Recipient.TARGET:
 		return "Некорректная цель эффекта"

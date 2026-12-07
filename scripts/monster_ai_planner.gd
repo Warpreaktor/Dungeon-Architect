@@ -239,7 +239,7 @@ static func _has_useful_effect(actor: BattleParticipant, target: BattleParticipa
 					target_status_effects.append(effect)
 				else:
 					self_status_effects.append(effect)
-			AbilityEffectDefinition.Kind.HEAL, AbilityEffectDefinition.Kind.TRANSFER_ENERGY, AbilityEffectDefinition.Kind.DRAIN_ENERGY, AbilityEffectDefinition.Kind.MEDITATE:
+			AbilityEffectDefinition.Kind.HEAL, AbilityEffectDefinition.Kind.TRANSFER_ENERGY, AbilityEffectDefinition.Kind.DRAIN_ENERGY, AbilityEffectDefinition.Kind.ENERGY_STRIKE, AbilityEffectDefinition.Kind.MEDITATE:
 				support_effects.append(effect)
 			AbilityEffectDefinition.Kind.DAMAGE:
 				if not effect.equipment_damage_only or _equipment_target_useful(target):
@@ -281,6 +281,8 @@ static func _effect_useful(actor: BattleParticipant, target: BattleParticipant, 
 			return recipient.health < recipient.max_health and effect.healing_amount(recipient) > 0
 		AbilityEffectDefinition.Kind.TRANSFER_ENERGY:
 			return recipient.energy_enabled and recipient.current_energy() < recipient.max_energy and ability.resource_cost("energy", actor) > 0
+		AbilityEffectDefinition.Kind.ENERGY_STRIKE:
+			return effect.amount > 0 and recipient.energy_enabled and recipient.current_energy() > 0 and (not effect.requires_unblocked_hit or recipient.block_armor <= 0)
 		AbilityEffectDefinition.Kind.DRAIN_ENERGY:
 			return effect.amount > 0 and EnergyAbilityResolver.available_drain(recipient, effect) > 0
 		AbilityEffectDefinition.Kind.BARRIER:

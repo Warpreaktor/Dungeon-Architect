@@ -1,4 +1,4 @@
-[gd_scene load_steps=102 format=3]
+[gd_scene load_steps=105 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/cape_upper.png" id="cape_upper"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/cape_tail.png" id="cape_tail"]
@@ -95,6 +95,8 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/ram/strike_torso_core.png" id="Ram_strike_torso_core"]
 
 [ext_resource type="PackedScene" path="res://scenes/skeleton_dead_grip_rig.tscn" id="DeadGripRig"]
+
+[ext_resource type="PackedScene" path="res://scenes/skeleton_bone_kick_rig.tscn" id="BoneKickRig"]
 
 [sub_resource type="Animation" id="Animation_RESET"]
 resource_name = "RESET"
@@ -2478,6 +2480,15 @@ tracks/243/keys = {
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": [true]
+}
+tracks/244/type = "value"
+tracks/244/path = NodePath("BoneKickRig:visible")
+tracks/244/interp = 1
+tracks/244/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
 }
 
 [sub_resource type="Animation" id="Animation_idle"]
@@ -4864,6 +4875,15 @@ tracks/243/keys = {
 "update": 1,
 "values": [true]
 }
+tracks/244/type = "value"
+tracks/244/path = NodePath("BoneKickRig:visible")
+tracks/244/interp = 1
+tracks/244/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
 
 [sub_resource type="Animation" id="Animation_bony_grasp"]
 resource_name = "bony_grasp"
@@ -7081,6 +7101,15 @@ tracks/243/keys = {
 "update": 1,
 "values": [true]
 }
+tracks/244/type = "value"
+tracks/244/path = NodePath("BoneKickRig:visible")
+tracks/244/interp = 1
+tracks/244/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
 
 [sub_resource type="Animation" id="Animation_bony_grasp_miss"]
 resource_name = "bony_grasp_miss"
@@ -9297,6 +9326,15 @@ tracks/243/keys = {
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": [true]
+}
+tracks/244/type = "value"
+tracks/244/path = NodePath("BoneKickRig:visible")
+tracks/244/interp = 1
+tracks/244/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
 }
 
 [sub_resource type="Animation" id="Animation_bone_ram"]
@@ -11751,6 +11789,15 @@ tracks/244/keys = {
 "update": 1,
 "values": [true]
 }
+tracks/245/type = "value"
+tracks/245/path = NodePath("BoneKickRig:visible")
+tracks/245/interp = 1
+tracks/245/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
 
 [sub_resource type="Animation" id="Animation_bone_ram_miss"]
 resource_name = "bone_ram_miss"
@@ -14204,6 +14251,15 @@ tracks/244/keys = {
 "update": 1,
 "values": [true]
 }
+tracks/245/type = "value"
+tracks/245/path = NodePath("BoneKickRig:visible")
+tracks/245/interp = 1
+tracks/245/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
 
 [sub_resource type="Animation" id="Animation_dead_grip"]
 resource_name = "dead_grip"
@@ -15030,6 +15086,15 @@ tracks/89/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [Vector2(-217.37426, -65.77347), Vector2(-217.37426, -65.77347), Vector2(-221.81960, -67.11855), Vector2(-223.98220, -67.77291), Vector2(-220.37787, -66.68231), Vector2(-211.96776, -64.13757), Vector2(-211.96776, -64.13757), Vector2(-211.96776, -64.13757), Vector2(-217.37426, -65.77347), Vector2(-217.37426, -65.77347), Vector2(-217.37426, -65.77347)]
+}
+tracks/90/type = "value"
+tracks/90/path = NodePath("BoneKickRig:visible")
+tracks/90/interp = 1
+tracks/90/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
 }
 
 [sub_resource type="Animation" id="Animation_dead_grip_miss"]
@@ -15868,7 +15933,9 @@ _data = {
 &"bone_ram": SubResource("Animation_bone_ram"),
 &"bone_ram_miss": SubResource("Animation_bone_ram_miss"),
 &"dead_grip": SubResource("Animation_dead_grip"),
-&"dead_grip_miss": SubResource("Animation_dead_grip_miss")
+&"dead_grip_miss": SubResource("Animation_dead_grip_miss"),
+&"bone_kick": SubResource("Animation_bone_kick"),
+&"bone_kick_miss": SubResource("Animation_bone_kick_miss")
 }
 
 [node name="SkeletonCombatRig" type="Node2D"]
@@ -16797,6 +16864,9 @@ scale = Vector2(0.65, 0.65)
 modulate = Color(1, 1, 1, 0)
 
 [node name="DeadGripRig" parent="." instance=ExtResource("DeadGripRig")]
+visible = false
+
+[node name="BoneKickRig" parent="." instance=ExtResource("BoneKickRig")]
 visible = false
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]

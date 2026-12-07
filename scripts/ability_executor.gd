@@ -147,6 +147,8 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 						_append_weapon_wear(protector, context.counter_ability_id, AbilityDefinition.DamageDelivery.MELEE, [counter_hit], context.rng, event_list)
 					if not recipient.is_alive() and effect.distinct_targets == 0:
 						break
+			AbilityEffectDefinition.Kind.ENERGY_STRIKE:
+				event_list.append(_energy_strike(context, actor, recipient, ability, effect))
 			AbilityEffectDefinition.Kind.BLOCK:
 				var cleared: Array[String] = []
 				for status_id in recipient.statuses:
@@ -230,6 +232,29 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 				event_list.append_array(EnergyAbilityResolver.resolve(context, actor, recipient, ability, effect, energy_before_cast))
 	_finish_action(context, actor, ability, event_list)
 	return {"success": true, "reason": "", "events": event_list}
+
+
+static func _energy_strike(context: BattleContext, actor: BattleParticipant, target: BattleParticipant,
+		ability: AbilityDefinition, effect: AbilityEffectDefinition) -> Dictionary:
+	actor.block_armor = 0
+	actor.block_attack_bonus_percent = 0
+	actor.fury_guard_armed = false
+	var offset: int = effect.accuracy_offset_percent
+	if actor.participant_id == context.focused_attacker_id and target.participant_id == context.focused_target_id:
+		offset += context.focused_accuracy_bonus
+	var dodge := attack_dodge_chance(actor, target, offset, ability.damage_delivery)
+	var dodged: bool = context.rng != null and dodge > 0 and context.rng.randf() < float(dodge) / BattleMath.PERCENT_SCALE
+	var blocked: bool = not dodged and effect.requires_unblocked_hit and target.block_armor > 0
+	target.advance_status_clock(AbilityEffectDefinition.Clock.INCOMING_ATTACK)
+	if ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE:
+		target.advance_status_clock(AbilityEffectDefinition.Clock.MELEE_INCOMING_ATTACK)
+	var loss: int = 0 if dodged or blocked else -target.change_energy(-effect.amount)
+	return {"type": "attack", "actor_id": actor.participant_id, "target_id": target.participant_id,
+		"ability_id": ability.ability_id, "energy_loss": loss, "energy_after": target.current_energy(),
+		"energy_strike_blocked": blocked, "dodged": dodged, "dodge_chance": dodge,
+		"damage": 0, "hp_damage": 0, "hp_after": target.health, "hp_max": target.max_health,
+		"active_block_after": target.block_armor, "dodge_after": target.dodge_percent(),
+		"effective_dodge_after": target.dodge_chance_against(actor), "accuracy_after": target.accuracy_percent()}
 
 
 ## Общий расчёт мощности до защиты для исполнения и подсказок.
@@ -468,7 +493,7 @@ static func _finish_action(context: BattleContext, actor: BattleParticipant, abi
 		var missed: bool = bool(event.get("dodged", false))
 		all_missed = all_missed and missed
 		if not missed:
-			all_blocked = all_blocked and hp_damage == 0 and int(event.get("block_absorbed", 0)) > 0
+			all_blocked = all_blocked and hp_damage == 0 and (int(event.get("block_absorbed", 0)) > 0 or bool(event.get("energy_strike_blocked", false)))
 	if outgoing_hits > 0:
 		for status_id in actor.advance_status_clock(AbilityEffectDefinition.Clock.OUTGOING_ATTACK):
 			events.append({"type": "status_removed", "actor_id": actor.participant_id,

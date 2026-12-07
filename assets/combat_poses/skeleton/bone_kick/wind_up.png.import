@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qsonb12g8ypf"
-path="res://.godot/imported/wind_up.png-cfbb4c5fbfff44e4979696b719d2ca76.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/combat_poses/skeleton/bone_kick/wind_up.png"
-dest_files=["res://.godot/imported/wind_up.png-cfbb4c5fbfff44e4979696b719d2ca76.ctex"]
 
 [params]
 

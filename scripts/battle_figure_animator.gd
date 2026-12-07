@@ -110,6 +110,8 @@ func set_pose(next_state: StringName, ability_id: String = "", animation_overrid
 		figure.self_modulate = _idle_self_modulate
 		return
 	if _can_sample_rig(current_pose):
+		if state == HURT and _rig_player.has_animation(IDLE):
+			_sample_rig(0.0, IDLE)
 		_sample_rig(current_pose.rig_progress, animation_override if not animation_override.is_empty() else current_pose.rig_animation)
 		_pose_sprite.texture = _rig_viewport.get_texture()
 	else:
@@ -205,6 +207,21 @@ func mark_defeated() -> void:
 
 static func receives_hurt(event: Dictionary) -> bool:
 	return BattleImpactProfile.hp_damage(event) > 0 or int(event.get("energy_loss", 0)) > 0 or (not BattleImpactProfile.is_miss(event) and bool(event.get("equipment_damage_only", false)) and bool(event.get("armor_damaged", false)))
+
+
+func _hurt_duration(event: Dictionary, available: float) -> float:
+	if profile == null or not receives_hurt(event):
+		return 0.0
+	var pose := profile.resolve_pose(HURT)
+	if not _can_sample_rig(pose):
+		return 0.0
+	return minf(available, _rig_player.get_animation(pose.rig_animation).length)
+
+
+func _advance_hurt(elapsed: float, duration: float) -> void:
+	if state != HURT or _rig_defeated or not held_ability_id.is_empty() or not _can_sample_rig(current_pose):
+		return
+	_sample_rig(lerpf(current_pose.rig_progress, 1.0, clampf(elapsed / duration, 0.0, 1.0)), current_pose.rig_animation)
 
 
 func pose_point_at_home(pose: CombatVisualPose, point: Vector2, scale_multiplier: float = 1.0) -> Vector2:
@@ -350,13 +367,18 @@ func queue_beam(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	if hit_stop > 0.0:
 		tween.tween_method(effect_advance, 0.0, hit_stop, hit_stop).set_trans(Tween.TRANS_LINEAR)
 	var hold: float = choreography.contact_seconds + choreography.hold_seconds
+	var hurt_duration := target._hurt_duration(event, hold + choreography.recover_seconds)
 	tween.tween_interval(hold)
+	if hurt_duration > 0.0:
+		tween.parallel().tween_method(target._advance_hurt.bind(hurt_duration), 0.0, hold, hold).set_trans(Tween.TRANS_LINEAR)
 	if receives_hurt(event):
 		tween.parallel().tween_property(target.figure, "position", target.home + direction * target.figure.size.x * choreography.hurt_recoil_fraction, choreography.contact_seconds)
 	elif bool(event.get("dodged", false)):
 		tween.parallel().tween_property(target.figure, "position", target.home + direction * target.figure.size.x * dodge_recoil, choreography.contact_seconds)
 	tween.parallel().tween_method(effect_advance, hit_stop, hit_stop + hold, hold).set_trans(Tween.TRANS_LINEAR)
 	tween.tween_method(_fade_beam, 0.0, 1.0, choreography.recover_seconds).set_trans(Tween.TRANS_LINEAR)
+	if hurt_duration > 0.0:
+		tween.parallel().tween_method(target._advance_hurt.bind(hurt_duration), hold, hold + choreography.recover_seconds, choreography.recover_seconds).set_trans(Tween.TRANS_LINEAR)
 	tween.parallel().tween_property(target.figure, "position", target.home, choreography.recover_seconds)
 	tween.parallel().tween_property(target.figure, "modulate", target._idle_modulate, choreography.recover_seconds)
 	tween.parallel().tween_method(effect_advance, hit_stop + hold, hit_stop + hold + choreography.recover_seconds, choreography.recover_seconds).set_trans(Tween.TRANS_LINEAR)
@@ -399,7 +421,10 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 			tween.tween_method(effect_advance, 0.0, hit_stop, hit_stop).set_trans(Tween.TRANS_LINEAR)
 		else:
 			tween.tween_interval(hit_stop)
+	var hurt_duration := target._hurt_duration(event, hold_seconds + recover_seconds)
 	tween.tween_interval(hold_seconds)
+	if hurt_duration > 0.0:
+		tween.parallel().tween_method(target._advance_hurt.bind(hurt_duration), 0.0, hold_seconds, hold_seconds).set_trans(Tween.TRANS_LINEAR)
 	if rig_motion and hold_progress > strike_pose.rig_progress:
 		tween.parallel().tween_method(_sample_rig.bind(attack_animation), strike_pose.rig_progress, hold_progress, hold_seconds).set_trans(Tween.TRANS_LINEAR)
 	var direction: Vector2 = (target.home - home).normalized()
@@ -418,6 +443,8 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		tween.tween_callback(set_pose.bind(IDLE, ""))
 	var move_delay := recover_seconds * clampf(recovery_move_delay_fraction, 0.0, 0.9)
 	tween.tween_property(figure, "position", home, recover_seconds - move_delay).set_delay(move_delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if hurt_duration > 0.0:
+    		tween.parallel().tween_method(target._advance_hurt.bind(hurt_duration), hold_seconds, hold_seconds + recover_seconds, recover_seconds).set_trans(Tween.TRANS_LINEAR)
 	if rig_motion:
 		tween.parallel().tween_method(_sample_rig.bind(attack_animation), hold_progress, 1.0, recover_seconds).set_trans(Tween.TRANS_LINEAR if rig_linear_timing else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(figure, "scale", _idle_scale, recover_seconds)

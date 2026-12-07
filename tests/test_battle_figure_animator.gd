@@ -124,11 +124,11 @@ func _check_pose(animator: BattleFigureAnimator) -> void:
 		assert(not sprite.visible and animator.figure.self_modulate.a == 1.0)
 		return
 	assert(sprite.visible and animator.figure.self_modulate.a == 0.0)
-	assert(sprite.texture == animator.current_pose.texture)
+	assert(sprite.texture == (animator._rig_viewport.get_texture() if animator._can_sample_rig(animator.current_pose) else animator.current_pose.texture))
 	assert(sprite.flip_h == animator.figure.flip_h)
 	var point: Vector2 = sprite.position + CombatVisualPose.point_offset(animator.current_pose.ground_anchor, sprite.size, sprite.flip_h)
 	assert(point.is_equal_approx(animator.ground))
-	assert(sprite.size.is_equal_approx(animator.current_pose.rendered_size(animator.reference_height)))
+	assert(sprite.size.is_equal_approx(animator._pose_size(animator.current_pose)))
 
 
 func _check_idle(animator: BattleFigureAnimator) -> void:

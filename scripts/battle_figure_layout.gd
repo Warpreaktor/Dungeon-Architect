@@ -57,6 +57,12 @@ static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, te
 		instance.free()
 		return
 	var rig := instance as Node2D
+	var animation_player := rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if animation_player != null:
+		for library_name in profile.rig_animation_libraries:
+			var library: AnimationLibrary = profile.rig_animation_libraries[library_name]
+			if library != null and not animation_player.has_animation_library(library_name):
+				animation_player.add_animation_library(library_name, library)
 	var viewport := SubViewport.new()
 	viewport.name = "CombatIdleViewport"
 	var rig_scale: Vector2 = texture.region.size / profile.idle_rig_canvas_size

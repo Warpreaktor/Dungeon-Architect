@@ -27,6 +27,7 @@ var _idle_z_index: int
 var _rig_viewport: SubViewport
 var _rig_player: AnimationPlayer
 var _rig_active: bool = false
+var _rig_defeated: bool = false
 
 
 func _init(node: TextureRect, visual_profile: CombatVisualProfile = null, rig_viewport: SubViewport = null) -> void:
@@ -86,12 +87,13 @@ func _sample_rig(progress: float, animation: StringName) -> void:
 
 
 func _restore_rig_idle() -> void:
-	if not _rig_active:
-		return
-	_rig_active = false
 	if is_instance_valid(_rig_player) and _rig_player.has_animation(IDLE):
-		_rig_player.play(IDLE)
-		_rig_player.advance(0.0)
+		if _rig_active or not _rig_player.is_playing():
+			_rig_player.play(IDLE)
+			_rig_player.advance(0.0)
+		if _rig_defeated:
+			_rig_player.pause()
+	_rig_active = false
 
 
 func set_pose(next_state: StringName, ability_id: String = "") -> void:
@@ -109,6 +111,8 @@ func set_pose(next_state: StringName, ability_id: String = "") -> void:
 		_pose_sprite.texture = _rig_viewport.get_texture()
 	else:
 		_restore_rig_idle()
+		if is_instance_valid(_rig_player):
+			_rig_player.pause()
 		_pose_sprite.texture = current_pose.texture
 	_pose_sprite.size = _pose_size(current_pose)
 	_pose_sprite.position = ground - CombatVisualPose.point_offset(current_pose.ground_anchor, _pose_sprite.size, figure.flip_h)
@@ -144,6 +148,7 @@ func strike(target: BattleFigureAnimator, event: Dictionary, strike_scale: float
 
 
 func mark_defeated() -> void:
+	_rig_defeated = true
 	_idle_modulate = DEFEATED_MODULATE
 	reset()
 

@@ -752,10 +752,13 @@ func _sync_enemy_formation() -> void:
 	_enemy_portrait.texture = _enemy_texture(visual)
 	_enemy_portrait.flip_h = visual.portrait_flip_h
 	_set_combat_figure(_enemy_portrait, visual.combat_visual_profile, false)
+	var primary_actor := state.get_participant(state.enemy_id)
+	BattleFigureLayout.set_idle_rig_playing(_enemy_portrait, primary_actor != null and primary_actor.is_alive())
 	for actor_id in _extra_enemy_views:
 		var card: BattleSupportEnemyView = _extra_enemy_views[actor_id]
 		var actor: BattleParticipant = state.get_participant(actor_id)
 		card.visible = actor != null and not (_mounted_display and actor_id == state.bond_commander_id)
+		BattleFigureLayout.set_idle_rig_playing(card.portrait_node(), card.visible and actor.is_alive())
 	if state.battle_bond != null:
 		var commander: BattleParticipant = state.get_participant(state.bond_commander_id)
 		var card: BattleSupportEnemyView = _extra_enemy_views[state.bond_commander_id]
@@ -815,6 +818,9 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	for actor_id in combat.battle_state.hero_ids():
 		var actor := combat.battle_state.get_participant(actor_id)
 		actor.hero_state_refreshed.connect(_on_hero_state_refreshed.bind(actor_id))
+	for portrait in _figure_profiles.keys():
+		if is_instance_valid(portrait):
+			BattleFigureLayout.set_idle_rig(portrait, null, null)
 	_figure_profiles.clear()
 	_manual_started = false
 	_selected_manual_slot = -2
@@ -1965,6 +1971,7 @@ func _after_phase_playback() -> void:
 	_enemy_health_meter.set_health(_combat.enemy_health, _visible_enemy_max, true)
 	if _combat.battle_state.get_enemy() != null and not _combat.battle_state.get_enemy().is_alive():
 		_enemy_portrait.modulate = BattleFigureAnimator.DEFEATED_MODULATE
+		BattleFigureLayout.set_idle_rig_playing(_enemy_portrait, false)
 	# При нескольких ударах за фазу щит мог сломаться не на последнем.
 	# Берём ID из событий, а не из состояния последнего попадания.
 	for event in _combat.battle_state.last_phase_events:

@@ -1,0 +1,651 @@
+[gd_scene load_steps=28 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/cape_upper.png" id="cape_upper"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/cape_tail.png" id="cape_tail"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/ribcage.png" id="ribcage"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/right_thigh.png" id="right_thigh"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/right_shin.png" id="right_shin"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/right_foot.png" id="right_foot"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/left_thigh.png" id="left_thigh"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/left_shin.png" id="left_shin"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/left_foot.png" id="left_foot"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/tabard.png" id="tabard"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/skirt_right.png" id="skirt_right"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/skirt_left.png" id="skirt_left"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/pelvis.png" id="pelvis"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/sword.png" id="sword"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/right_upper_arm.png" id="right_upper_arm"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/right_forearm.png" id="right_forearm"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/right_hand.png" id="right_hand"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/left_upper_arm.png" id="left_upper_arm"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/left_forearm.png" id="left_forearm"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/left_hand.png" id="left_hand"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/neck.png" id="neck"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/head.png" id="head"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/shoulder.png" id="shoulder"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/scarf.png" id="scarf"]
+
+[sub_resource type="Animation" id="Animation_RESET"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/path = NodePath("Skeleton2D/Pelvis/Spine:rotation")
+tracks/0/interp = 2
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Skeleton2D/Pelvis/Spine/Chest:rotation")
+tracks/1/interp = 2
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/Neck:rotation")
+tracks/2/interp = 2
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/3/type = "value"
+tracks/3/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/Neck/Head:rotation")
+tracks/3/interp = 2
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/4/type = "value"
+tracks/4/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/RightShoulder:rotation")
+tracks/4/interp = 2
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/5/type = "value"
+tracks/5/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/RightUpperArm:rotation")
+tracks/5/interp = 2
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/6/type = "value"
+tracks/6/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm:rotation")
+tracks/6/interp = 2
+tracks/6/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/7/type = "value"
+tracks/7/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/RightHand:rotation")
+tracks/7/interp = 2
+tracks/7/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/8/type = "value"
+tracks/8/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm:rotation")
+tracks/8/interp = 2
+tracks/8/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/9/type = "value"
+tracks/9/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/LeftForearm:rotation")
+tracks/9/interp = 2
+tracks/9/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/10/type = "value"
+tracks/10/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/LeftForearm/LeftHand:rotation")
+tracks/10/interp = 2
+tracks/10/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/11/type = "value"
+tracks/11/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/CapeUpper:rotation")
+tracks/11/interp = 2
+tracks/11/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/12/type = "value"
+tracks/12/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/CapeUpper/CapeTail:rotation")
+tracks/12/interp = 2
+tracks/12/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/13/type = "value"
+tracks/13/path = NodePath("Skeleton2D/Pelvis/Tabard:rotation")
+tracks/13/interp = 2
+tracks/13/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/14/type = "value"
+tracks/14/path = NodePath("Skeleton2D/Pelvis/RightSkirt:rotation")
+tracks/14/interp = 2
+tracks/14/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+tracks/15/type = "value"
+tracks/15/path = NodePath("Skeleton2D/Pelvis/LeftSkirt:rotation")
+tracks/15/interp = 2
+tracks/15/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.00000000]
+}
+
+[sub_resource type="Animation" id="Animation_idle"]
+resource_name = "idle"
+length = 3.6
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("Skeleton2D/Pelvis/Spine:rotation")
+tracks/0/interp = 2
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, 0.00567232, 0.00982475, 0.01134464, 0.00982475, 0.00567232, 0.00000000, -0.00567232, -0.00982475, -0.01134464, -0.00982475, -0.00567232, 0.00000000]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Skeleton2D/Pelvis/Spine/Chest:rotation")
+tracks/1/interp = 2
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, 0.00605812, 0.00894499, 0.00788708, 0.00316785, -0.00394818, -0.01155427, -0.01761239, -0.02049926, -0.01944135, -0.01472213, -0.00760610, 0.00000000]
+}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/Neck:rotation")
+tracks/2/interp = 2
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, 0.00131213, -0.00064480, -0.00534643, -0.01153296, -0.01754671, -0.02177630, -0.02308843, -0.02113150, -0.01642987, -0.01024335, -0.00422960, 0.00000000]
+}
+tracks/3/type = "value"
+tracks/3/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/Neck/Head:rotation")
+tracks/3/interp = 2
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, 0.00013818, -0.00742116, -0.02065250, -0.03601051, -0.04938002, -0.05717869, -0.05731687, -0.04975753, -0.03652620, -0.02116819, -0.00779867, 0.00000000]
+}
+tracks/4/type = "value"
+tracks/4/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/RightShoulder:rotation")
+tracks/4/interp = 2
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, -0.00615672, -0.00883302, -0.00731177, -0.00200059, 0.00567738, 0.01366485, 0.01982157, 0.02249786, 0.02097661, 0.01566544, 0.00798747, 0.00000000]
+}
+tracks/5/type = "value"
+tracks/5/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/RightUpperArm:rotation")
+tracks/5/interp = 2
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, -0.00984606, -0.01560762, -0.01574087, -0.01021011, -0.00049729, 0.01079503, 0.02064110, 0.02640266, 0.02653591, 0.02100514, 0.01129233, 0.00000000]
+}
+tracks/6/type = "value"
+tracks/6/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm:rotation")
+tracks/6/interp = 2
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, 0.00247268, 0.00074110, -0.00473075, -0.01247669, -0.02042122, -0.02643559, -0.02890827, -0.02717669, -0.02170484, -0.01395890, -0.00601437, 0.00000000]
+}
+tracks/7/type = "value"
+tracks/7/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/RightHand:rotation")
+tracks/7/interp = 2
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, 0.00006909, -0.00371058, -0.01032625, -0.01800525, -0.02469001, -0.02858935, -0.02865844, -0.02487877, -0.01826310, -0.01058409, -0.00389934, 0.00000000]
+}
+tracks/8/type = "value"
+tracks/8/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm:rotation")
+tracks/8/interp = 2
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, 0.00823495, 0.01056651, 0.00636994, -0.00323031, -0.01566184, -0.02759364, -0.03582859, -0.03816015, -0.03396357, -0.02436333, -0.01193180, 0.00000000]
+}
+tracks/9/type = "value"
+tracks/9/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/LeftForearm:rotation")
+tracks/9/interp = 2
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, -0.00357164, -0.00107048, 0.00683330, 0.01802189, 0.02949731, 0.03818474, 0.04175638, 0.03925522, 0.03135144, 0.02016285, 0.00868743, 0.00000000]
+}
+tracks/10/type = "value"
+tracks/10/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/LeftForearm/LeftHand:rotation")
+tracks/10/interp = 2
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, -0.00291574, -0.01298051, -0.02749746, -0.04257678, -0.05417799, -0.05919254, -0.05627680, -0.04621204, -0.03169509, -0.01661576, -0.00501456, 0.00000000]
+}
+tracks/11/type = "value"
+tracks/11/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/CapeUpper:rotation")
+tracks/11/interp = 2
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, 0.00185953, -0.00232841, -0.01144167, -0.02303836, -0.03401116, -0.04141991, -0.04327945, -0.03909151, -0.02997824, -0.01838155, -0.00740875, 0.00000000]
+}
+tracks/12/type = "value"
+tracks/12/path = NodePath("Skeleton2D/Pelvis/Spine/Chest/CapeUpper/CapeTail:rotation")
+tracks/12/interp = 2
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, -0.00860797, -0.02650348, -0.04889144, -0.06977302, -0.08355301, -0.08653908, -0.07793111, -0.06003560, -0.03764764, -0.01676606, -0.00298607, 0.00000000]
+}
+tracks/13/type = "value"
+tracks/13/path = NodePath("Skeleton2D/Pelvis/Tabard:rotation")
+tracks/13/interp = 2
+tracks/13/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, -0.00082529, -0.00444708, -0.00989491, -0.01570905, -0.02033159, -0.02252394, -0.02169866, -0.01807687, -0.01262903, -0.00681489, -0.00219235, 0.00000000]
+}
+tracks/14/type = "value"
+tracks/14/path = NodePath("Skeleton2D/Pelvis/RightSkirt:rotation")
+tracks/14/interp = 2
+tracks/14/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, 0.00034397, -0.00092979, -0.00347999, -0.00662329, -0.00951746, -0.01138701, -0.01173098, -0.01045722, -0.00790702, -0.00476371, -0.00186954, 0.00000000]
+}
+tracks/15/type = "value"
+tracks/15/path = NodePath("Skeleton2D/Pelvis/LeftSkirt:rotation")
+tracks/15/interp = 2
+tracks/15/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.00000000, 0.00191694, 0.00536966, 0.00943302, 0.01301824, 0.01516467, 0.01529716, 0.01338023, 0.00992750, 0.00586414, 0.00227892, 0.00013250, 0.00000000]
+}
+
+[sub_resource type="AnimationLibrary" id="Library"]
+_data = {
+&"RESET": SubResource("Animation_RESET"),
+&"idle": SubResource("Animation_idle")
+}
+
+[node name="SkeletonCombatRig" type="Node2D"]
+
+[node name="Skeleton2D" type="Skeleton2D" parent="."]
+
+[node name="Pelvis" type="Bone2D" parent="Skeleton2D"]
+position = Vector2(557, 605)
+rest = Transform2D(1, 0, 0, 1, 557, 605)
+auto_calculate_length_and_angle = false
+length = 88.0227
+bone_angle = -1.593520
+
+[node name="pelvis" type="Sprite2D" parent="Skeleton2D/Pelvis"]
+z_index = 12
+position = Vector2(-176, -159)
+texture = ExtResource("pelvis")
+centered = false
+
+[node name="Spine" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(-2, -88)
+rest = Transform2D(1, 0, 0, 1, -2, -88)
+auto_calculate_length_and_angle = false
+length = 107.4663
+bone_angle = -1.477609
+
+[node name="Chest" type="Bone2D" parent="Skeleton2D/Pelvis/Spine"]
+position = Vector2(10, -107)
+rest = Transform2D(1, 0, 0, 1, 10, -107)
+auto_calculate_length_and_angle = false
+length = 141.5980
+bone_angle = -1.478858
+
+[node name="ribcage" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest"]
+z_index = 2
+position = Vector2(-186, -201)
+texture = ExtResource("ribcage")
+centered = false
+
+[node name="scarf" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest"]
+z_index = 23
+position = Vector2(-268, -266)
+texture = ExtResource("scarf")
+centered = false
+
+[node name="Neck" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest"]
+position = Vector2(13, -141)
+rest = Transform2D(1, 0, 0, 1, 13, -141)
+auto_calculate_length_and_angle = false
+length = 63.0079
+bone_angle = -1.554925
+
+[node name="neck" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/Neck"]
+z_index = 20
+position = Vector2(-55, -49)
+texture = ExtResource("neck")
+centered = false
+
+[node name="Head" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest/Neck"]
+position = Vector2(1, -63)
+rest = Transform2D(1, 0, 0, 1, 1, -63)
+auto_calculate_length_and_angle = false
+length = 24.0000
+bone_angle = 0.000000
+
+[node name="head" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/Neck/Head"]
+z_index = 21
+position = Vector2(-154, -194)
+texture = ExtResource("head")
+centered = false
+
+[node name="CapeUpper" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest"]
+position = Vector2(-185, -110)
+rest = Transform2D(1, 0, 0, 1, -185, -110)
+auto_calculate_length_and_angle = false
+length = 276.8285
+bone_angle = 2.039290
+
+[node name="cape_upper" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/CapeUpper"]
+z_index = 0
+position = Vector2(-380, -237)
+texture = ExtResource("cape_upper")
+centered = false
+
+[node name="CapeTail" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest/CapeUpper"]
+position = Vector2(-125, 247)
+rest = Transform2D(1, 0, 0, 1, -125, 247)
+auto_calculate_length_and_angle = false
+length = 24.0000
+bone_angle = 0.000000
+
+[node name="cape_tail" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/CapeUpper/CapeTail"]
+z_index = 1
+position = Vector2(-255, -35)
+texture = ExtResource("cape_tail")
+centered = false
+
+[node name="RightShoulder" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest"]
+position = Vector2(-111, -120)
+rest = Transform2D(1, 0, 0, 1, -111, -120)
+auto_calculate_length_and_angle = false
+length = 24.0000
+bone_angle = 0.000000
+
+[node name="shoulder" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightShoulder"]
+z_index = 22
+position = Vector2(-102, -78)
+texture = ExtResource("shoulder")
+centered = false
+
+[node name="RightUpperArm" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest"]
+position = Vector2(-156, -59)
+rest = Transform2D(1, 0, 0, 1, -156, -59)
+auto_calculate_length_and_angle = false
+length = 90.7855
+bone_angle = 2.278228
+
+[node name="right_upper_arm" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightUpperArm"]
+z_index = 14
+position = Vector2(-89, -19)
+texture = ExtResource("right_upper_arm")
+centered = false
+
+[node name="RightForearm" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightUpperArm"]
+position = Vector2(-59, 69)
+rest = Transform2D(1, 0, 0, 1, -59, 69)
+auto_calculate_length_and_angle = false
+length = 95.5249
+bone_angle = 2.393215
+
+[node name="right_forearm" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm"]
+z_index = 15
+position = Vector2(-105, -21)
+texture = ExtResource("right_forearm")
+centered = false
+
+[node name="RightHand" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm"]
+position = Vector2(-70, 65)
+rest = Transform2D(1, 0, 0, 1, -70, 65)
+auto_calculate_length_and_angle = false
+length = 59.8164
+bone_angle = 2.237705
+
+[node name="right_hand" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/RightHand"]
+z_index = 16
+position = Vector2(-52, -9)
+texture = ExtResource("right_hand")
+centered = false
+
+[node name="Sword" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/RightHand"]
+position = Vector2(-37, 47)
+rest = Transform2D(1, 0, 0, 1, -37, 47)
+auto_calculate_length_and_angle = false
+length = 24.0000
+bone_angle = 0.000000
+
+[node name="sword" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/RightHand/Sword"]
+z_index = 13
+position = Vector2(-230, -302)
+texture = ExtResource("sword")
+centered = false
+
+[node name="LeftUpperArm" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest"]
+position = Vector2(109, -44)
+rest = Transform2D(1, 0, 0, 1, 109, -44)
+auto_calculate_length_and_angle = false
+length = 74.2496
+bone_angle = 1.125219
+
+[node name="left_upper_arm" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm"]
+z_index = 17
+position = Vector2(-42, -29)
+texture = ExtResource("left_upper_arm")
+centered = false
+
+[node name="LeftForearm" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm"]
+position = Vector2(32, 67)
+rest = Transform2D(1, 0, 0, 1, 32, 67)
+auto_calculate_length_and_angle = false
+length = 79.8311
+bone_angle = 0.214593
+
+[node name="left_forearm" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/LeftForearm"]
+z_index = 18
+position = Vector2(-11, -72)
+texture = ExtResource("left_forearm")
+centered = false
+
+[node name="LeftHand" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/LeftForearm"]
+position = Vector2(78, 17)
+rest = Transform2D(1, 0, 0, 1, 78, 17)
+auto_calculate_length_and_angle = false
+length = 24.0000
+bone_angle = 0.000000
+
+[node name="left_hand" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/LeftForearm/LeftHand"]
+z_index = 19
+position = Vector2(-7, -170)
+texture = ExtResource("left_hand")
+centered = false
+
+[node name="RightThigh" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(-136, 79)
+rest = Transform2D(1, 0, 0, 1, -136, 79)
+auto_calculate_length_and_angle = false
+length = 71.3442
+bone_angle = 3.043319
+
+[node name="right_thigh" type="Sprite2D" parent="Skeleton2D/Pelvis/RightThigh"]
+z_index = 3
+position = Vector2(-84, -116)
+texture = ExtResource("right_thigh")
+centered = false
+
+[node name="RightShin" type="Bone2D" parent="Skeleton2D/Pelvis/RightThigh"]
+position = Vector2(-71, 7)
+rest = Transform2D(1, 0, 0, 1, -71, 7)
+auto_calculate_length_and_angle = false
+length = 257.7305
+bone_angle = 1.886412
+
+[node name="right_shin" type="Sprite2D" parent="Skeleton2D/Pelvis/RightThigh/RightShin"]
+z_index = 4
+position = Vector2(-131, -31)
+texture = ExtResource("right_shin")
+centered = false
+
+[node name="RightFoot" type="Bone2D" parent="Skeleton2D/Pelvis/RightThigh/RightShin"]
+position = Vector2(-80, 245)
+rest = Transform2D(1, 0, 0, 1, -80, 245)
+auto_calculate_length_and_angle = false
+length = 24.0000
+bone_angle = 0.000000
+
+[node name="right_foot" type="Sprite2D" parent="Skeleton2D/Pelvis/RightThigh/RightShin/RightFoot"]
+z_index = 5
+position = Vector2(-214, -40)
+texture = ExtResource("right_foot")
+centered = false
+
+[node name="LeftThigh" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(159, 70)
+rest = Transform2D(1, 0, 0, 1, 159, 70)
+auto_calculate_length_and_angle = false
+length = 81.4923
+bone_angle = 0.247955
+
+[node name="left_thigh" type="Sprite2D" parent="Skeleton2D/Pelvis/LeftThigh"]
+z_index = 6
+position = Vector2(-15, -75)
+texture = ExtResource("left_thigh")
+centered = false
+
+[node name="LeftShin" type="Bone2D" parent="Skeleton2D/Pelvis/LeftThigh"]
+position = Vector2(79, 20)
+rest = Transform2D(1, 0, 0, 1, 79, 20)
+auto_calculate_length_and_angle = false
+length = 204.0221
+bone_angle = 1.869295
+
+[node name="left_shin" type="Sprite2D" parent="Skeleton2D/Pelvis/LeftThigh/LeftShin"]
+z_index = 7
+position = Vector2(-138, -56)
+texture = ExtResource("left_shin")
+centered = false
+
+[node name="LeftFoot" type="Bone2D" parent="Skeleton2D/Pelvis/LeftThigh/LeftShin"]
+position = Vector2(-60, 195)
+rest = Transform2D(1, 0, 0, 1, -60, 195)
+auto_calculate_length_and_angle = false
+length = 24.0000
+bone_angle = 0.000000
+
+[node name="left_foot" type="Sprite2D" parent="Skeleton2D/Pelvis/LeftThigh/LeftShin/LeftFoot"]
+z_index = 8
+position = Vector2(-156, -64)
+texture = ExtResource("left_foot")
+centered = false
+
+[node name="Tabard" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(3, -51)
+rest = Transform2D(1, 0, 0, 1, 3, -51)
+auto_calculate_length_and_angle = false
+length = 24.0000
+bone_angle = 0.000000
+
+[node name="tabard" type="Sprite2D" parent="Skeleton2D/Pelvis/Tabard"]
+z_index = 9
+position = Vector2(-137, -37)
+texture = ExtResource("tabard")
+centered = false
+
+[node name="RightSkirt" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(-127, -32)
+rest = Transform2D(1, 0, 0, 1, -127, -32)
+auto_calculate_length_and_angle = false
+length = 24.0000
+bone_angle = 0.000000
+
+[node name="skirt_right" type="Sprite2D" parent="Skeleton2D/Pelvis/RightSkirt"]
+z_index = 10
+position = Vector2(-81, -46)
+texture = ExtResource("skirt_right")
+centered = false
+
+[node name="LeftSkirt" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(135, -32)
+rest = Transform2D(1, 0, 0, 1, 135, -32)
+auto_calculate_length_and_angle = false
+length = 24.0000
+bone_angle = 0.000000
+
+[node name="skirt_left" type="Sprite2D" parent="Skeleton2D/Pelvis/LeftSkirt"]
+z_index = 11
+position = Vector2(-95, -36)
+texture = ExtResource("skirt_left")
+centered = false
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("Library")
+}
+autoplay = "idle"

@@ -34,13 +34,23 @@ static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
 
 
 static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, texture: AtlasTexture) -> void:
-	var previous := portrait.get_node_or_null("CombatIdleViewport")
+	var previous := portrait.get_node_or_null("CombatIdleViewport") as SubViewport
+	var enabled := texture != null and profile != null and profile.idle_rig_enabled and profile.idle_rig != null and profile.idle_rig_canvas_size.x > 0.0 and profile.idle_rig_canvas_size.y > 0.0
+	if enabled:
+		var rig_scale: Vector2 = texture.region.size / profile.idle_rig_canvas_size
+		var padding: int = roundi(profile.rig_horizontal_padding * rig_scale.x)
+		var viewport_size := Vector2i(texture.region.size) + Vector2i(padding * 2, 0)
+		if previous != null and previous.get_meta(&"rig_scene", null) == profile.idle_rig and previous.size == viewport_size and previous.get_meta(&"rig_scale", Vector2.ZERO) == rig_scale:
+			texture.region.position.x = padding
+			texture.atlas = previous.get_texture()
+			var player := idle_rig_player(portrait)
+			if player != null:
+				player.speed_scale = profile.idle_rig_speed
+			return
 	if previous != null:
 		portrait.remove_child(previous)
 		previous.queue_free()
-	if texture == null or profile == null or profile.idle_rig == null:
-		return
-	if profile.idle_rig_canvas_size.x <= 0.0 or profile.idle_rig_canvas_size.y <= 0.0:
+	if not enabled:
 		return
 	var instance := profile.idle_rig.instantiate()
 	if not instance is Node2D:
@@ -52,6 +62,8 @@ static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, te
 	var rig_scale: Vector2 = texture.region.size / profile.idle_rig_canvas_size
 	var padding: int = roundi(profile.rig_horizontal_padding * rig_scale.x)
 	viewport.size = Vector2i(texture.region.size) + Vector2i(padding * 2, 0)
+	viewport.set_meta(&"rig_scene", profile.idle_rig)
+	viewport.set_meta(&"rig_scale", rig_scale)
 	viewport.disable_3d = true
 	viewport.transparent_bg = true
 	viewport.world_2d = World2D.new()
@@ -60,8 +72,30 @@ static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, te
 	viewport.add_child(rig)
 	rig.scale = rig_scale
 	rig.position.x = padding
+	var player := idle_rig_player(portrait)
+	if player != null:
+		player.speed_scale = profile.idle_rig_speed
 	texture.region.position.x = padding
 	texture.atlas = viewport.get_texture()
+
+
+static func idle_rig_player(portrait: TextureRect) -> AnimationPlayer:
+	var viewport := portrait.get_node_or_null("CombatIdleViewport") as SubViewport
+	if viewport == null or viewport.get_child_count() == 0:
+		return null
+	return viewport.get_child(0).get_node_or_null("AnimationPlayer") as AnimationPlayer
+
+
+static func set_idle_rig_playing(portrait: TextureRect, playing: bool) -> void:
+	var player := idle_rig_player(portrait)
+	if player == null or not player.has_animation(&"idle"):
+		return
+	if playing:
+		if not player.is_playing() or player.assigned_animation != &"idle":
+			player.play(&"idle")
+			player.advance(0.0)
+	else:
+		player.pause()
 
 
 static func slot_side(half_width: float, field_height: float) -> float:

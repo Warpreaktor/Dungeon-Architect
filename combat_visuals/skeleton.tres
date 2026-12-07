@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/wind_up.png" id="4_wind_up"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/strike.png" id="5_strike"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/hurt.png" id="6_hurt"]
+
+[ext_resource type="PackedScene" path="res://scenes/skeleton_combat_rig.tscn" id="7_rig"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -46,6 +48,8 @@ embedded_slash = false
 
 [resource]
 script = ExtResource("1_profile")
+idle_rig = ExtResource("7_rig")
+idle_rig_canvas_size = Vector2(936, 1024)
 faces_right = false
 idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")

@@ -50,7 +50,7 @@ func _run() -> void:
 	assert(texture.region.position.x > 0.0)
 	assert(texture.region.end.x < viewport.size.x)
 	assert(texture.get_size().is_equal_approx(BattleFigureLayout.idle_texture(profile).get_size()))
-	assert((view._enemy_portrait.texture as AtlasTexture).atlas == enemy.combat_visual_profile.idle.texture)
+	assert((view._enemy_portrait.texture as AtlasTexture).atlas == (view._enemy_portrait.get_node("CombatIdleViewport") as SubViewport).get_texture())
 	view._create_impact_layer()
 	var animator: BattleFigureAnimator = view._impact_animators["hero"]
 	assert(animator.figure.texture == texture)
@@ -109,7 +109,7 @@ func _run() -> void:
 	assert(portrait.modulate.a == 1.0)
 	view._set_combat_figure(portrait, profile, false)
 	assert(portrait.flip_h)
-	assert(portrait.get_node("CombatIdleViewport") != viewport)
+	assert(portrait.get_node("CombatIdleViewport") == viewport)
 	assert(portrait.find_children("CombatIdleViewport", "SubViewport", false, false).size() == 1)
 	view._set_combat_figure(portrait, HeroCatalog.get_hero("petushan").combat_visual_profile, true)
 	assert(portrait.get_node_or_null("CombatIdleViewport") == null)

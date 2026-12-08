@@ -95,6 +95,14 @@ func _run() -> void:
 	view._set_combat_figure(portrait, disabled, false)
 	assert(portrait.get_node_or_null("CombatIdleViewport") == null)
 	assert((portrait.texture as AtlasTexture).atlas == profile.idle.texture)
+	var fallback := BattleFigureAnimator.new(portrait, profile)
+	fallback.set_pose(&"wind_up", "skeleton_bone_kick")
+	assert(fallback.current_pose == profile.wind_up and fallback._pose_sprite.texture == profile.wind_up.texture)
+	fallback.set_pose(&"strike", "skeleton_dead_grip")
+	assert(fallback.current_pose == profile.strike and fallback._pose_sprite.texture == profile.strike.texture)
+	fallback.set_pose(&"hurt")
+	assert(fallback.current_pose == profile.idle and not fallback._pose_sprite.visible)
+	fallback.dispose()
 	var faster := profile.duplicate() as CombatVisualProfile
 	faster.idle_rig_speed = 2.0
 	view._set_combat_figure(portrait, faster, false)

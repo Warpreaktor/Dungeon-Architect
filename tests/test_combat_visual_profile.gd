@@ -21,6 +21,7 @@ func _initialize() -> void:
 	assert(luma.beam_visual.motion == BattleBeamVisual.Motion.PROJECTILE)
 	assert(luma.beam_visual.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
 	_check_profile(monster.combat_visual_profile, false)
+	_check_skeleton_rig_only(monster.combat_visual_profile, monster.portrait)
 	_check_profile(MonsterCatalog.get_monster("fallen_hero").combat_visual_profile, false)
 	for hero_id in HeroCatalog.list_ids():
 		var other: HeroDefinition = HeroCatalog.get_hero(hero_id)
@@ -44,11 +45,14 @@ func _check_profile(profile: CombatVisualProfile, faces_right: bool, embedded_sl
 	assert(not profile.should_flip(faces_right) and profile.should_flip(not faces_right))
 	for state in [&"idle", &"wind_up", &"strike", &"hurt"]:
 		var pose: CombatVisualPose = profile.resolve_pose(state)
-		assert(pose != null and pose.texture != null)
-		assert(pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
-		assert(pose.texture.get_width() <= 1024 and pose.texture.get_height() <= 1024)
+		assert(pose != null)
+		if pose.texture != null:
+			assert(pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
+			assert(pose.texture.get_width() <= 1024 and pose.texture.get_height() <= 1024)
+		else:
+			assert(profile.idle_rig != null and not pose.rig_animation.is_empty())
 		assert(pose.embedded_slash == (embedded_slash and state == &"strike"))
-		var size: Vector2 = pose.rendered_size(400.0 * profile.display_scale)
+		var size: Vector2 = pose.rendered_size(400.0 * profile.display_scale, profile.idle_rig_canvas_size if pose.texture == null else Vector2.ZERO)
 		assert(size.x > 0.0 and size.y > 0.0)
 		for point in [pose.ground_anchor, pose.hit_anchor, pose.effect_anchor]:
 			assert(point.x >= 0.0 and point.x <= 1.0 and point.y >= 0.0 and point.y <= 1.0)
@@ -81,3 +85,19 @@ func _check_overrides(base: CombatVisualProfile) -> void:
 	assert(DirAccess.remove_absolute(path) == OK)
 	profile.strike = null
 	assert(profile.resolve_pose(&"strike") == profile.idle)
+
+
+func _check_skeleton_rig_only(profile: CombatVisualProfile, portrait: Texture2D) -> void:
+	for ability_id in profile.ability_poses:
+		for state in [&"wind_up", &"strike"]:
+			var pose := profile.resolve_pose(state, ability_id)
+			assert(pose == profile.ability_poses[ability_id].pose_for(state))
+			assert(pose.texture == null and not pose.rig_animation.is_empty())
+			assert(profile.resolve_pose(state, ability_id, false) == profile.pose_for(state))
+			assert(CombatVisualProfile.texture_for(profile, portrait, state, ability_id) == profile.pose_for(state).texture)
+	assert(profile.resolve_pose(&"hurt") == profile.hurt and profile.hurt.texture == null)
+	assert(CombatVisualProfile.texture_for(profile, portrait, &"hurt") == profile.idle.texture)
+	var disabled := profile.duplicate() as CombatVisualProfile
+	disabled.idle_rig_enabled = false
+	assert(disabled.resolve_pose(&"hurt") == disabled.idle)
+	assert(disabled.resolve_pose(&"strike", "skeleton_bone_kick") == disabled.strike)

@@ -18,16 +18,21 @@ extends CombatVisualPoseSet
 @export var ability_poses: Dictionary[String, CombatVisualPoseSet] = {}
 
 
-func resolve_pose(state: StringName, ability_id: String = "") -> CombatVisualPose:
+func resolve_pose(state: StringName, ability_id: String = "", allow_rig: bool = true) -> CombatVisualPose:
+	var use_rig := allow_rig and state != &"idle"
 	var override_set: CombatVisualPoseSet = ability_poses.get(ability_id)
 	if override_set != null:
 		var override_pose: CombatVisualPose = override_set.pose_for(state)
-		if override_pose != null and override_pose.texture != null:
+		if _has_pose(override_pose, use_rig):
 			return override_pose
 	var pose: CombatVisualPose = pose_for(state)
-	if pose != null and pose.texture != null:
+	if _has_pose(pose, use_rig):
 		return pose
 	return idle if idle != null and idle.texture != null else null
+
+
+func _has_pose(pose: CombatVisualPose, allow_rig: bool) -> bool:
+	return pose != null and (pose.texture != null or (allow_rig and idle_rig_enabled and idle_rig != null and not pose.rig_animation.is_empty()))
 
 
 func should_flip(face_right: bool) -> bool:
@@ -37,7 +42,7 @@ func should_flip(face_right: bool) -> bool:
 static func texture_for(profile: CombatVisualProfile, portrait: Texture2D,
 		state: StringName = &"idle", ability_id: String = "") -> Texture2D:
 	if profile != null:
-		var pose: CombatVisualPose = profile.resolve_pose(state, ability_id)
+		var pose: CombatVisualPose = profile.resolve_pose(state, ability_id, false)
 		if pose != null:
 			return pose.texture
 	return portrait

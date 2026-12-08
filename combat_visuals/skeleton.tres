@@ -1,25 +1,15 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=41 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/idle.png" id="3_idle"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/wind_up.png" id="4_wind_up"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/strike.png" id="5_strike"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/hurt.png" id="6_hurt"]
 
 [ext_resource type="PackedScene" path="res://scenes/skeleton_combat_rig.tscn" id="7_rig"]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 [ext_resource type="Script" path="res://scripts/battle_melee_choreography.gd" id="9_choreography"]
-
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/wind_up.png" id="10_grip_windup"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/dead_grip/strike.png" id="11_grip_strike"]
-
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/wind_up.png" id="12_kick_windup"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/strike.png" id="13_kick_strike"]
-
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/grave_stare/wind_up.png" id="14_grave_windup"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/grave_stare/strike.png" id="15_grave_strike"]
 
 [ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/skeleton_hurt.tres" id="hurt_library"]
 
@@ -53,7 +43,6 @@ embedded_slash = true
 
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
-texture = ExtResource("6_hurt")
 ground_anchor = Vector2(0.521020, 0.974609)
 hit_anchor = Vector2(0.525, 0.43)
 effect_anchor = Vector2(0.525, 0.43)
@@ -63,7 +52,6 @@ rig_animation = &"reaction/hurt"
 
 [sub_resource type="Resource" id="Grasp_windup"]
 script = ExtResource("2_pose")
-texture = ExtResource("4_wind_up")
 ground_anchor = Vector2(0.521020, 0.974609)
 hit_anchor = Vector2(0.36, 0.50)
 rig_animation = &"bony_grasp"
@@ -71,7 +59,6 @@ rig_progress = 0.38
 
 [sub_resource type="Resource" id="Grasp_strike"]
 script = ExtResource("2_pose")
-texture = ExtResource("5_strike")
 ground_anchor = Vector2(0.521020, 0.974609)
 hit_anchor = Vector2(0.32, 0.86)
 contact_anchor = Vector2(0.086763, 0.883531)
@@ -106,7 +93,6 @@ melee_choreography = SubResource("Grasp_choreography")
 
 [sub_resource type="Resource" id="Ram_windup"]
 script = ExtResource("2_pose")
-texture = ExtResource("4_wind_up")
 ground_anchor = Vector2(0.521020, 0.974609)
 hit_anchor = Vector2(0.54, 0.41)
 rig_animation = &"bone_ram"
@@ -114,7 +100,6 @@ rig_progress = 0.34
 
 [sub_resource type="Resource" id="Ram_strike"]
 script = ExtResource("2_pose")
-texture = ExtResource("5_strike")
 ground_anchor = Vector2(0.521020, 0.974609)
 hit_anchor = Vector2(0.39, 0.50)
 contact_anchor = Vector2(0.315, 0.49)
@@ -149,7 +134,6 @@ melee_choreography = SubResource("Ram_choreography")
 
 [sub_resource type="Resource" id="Dead_grip_windup"]
 script = ExtResource("2_pose")
-texture = ExtResource("10_grip_windup")
 ground_anchor = Vector2(0.521020, 0.974609)
 hit_anchor = Vector2(0.50, 0.43)
 rig_animation = &"dead_grip"
@@ -157,7 +141,6 @@ rig_progress = 0.32
 
 [sub_resource type="Resource" id="Dead_grip_strike"]
 script = ExtResource("2_pose")
-texture = ExtResource("11_grip_strike")
 ground_anchor = Vector2(0.521020, 0.974609)
 hit_anchor = Vector2(0.50, 0.43)
 contact_anchor = Vector2(0.328, 0.231)
@@ -191,7 +174,6 @@ melee_choreography = SubResource("Dead_grip_choreography")
 
 [sub_resource type="Resource" id="Kick_windup"]
 script = ExtResource("2_pose")
-texture = ExtResource("12_kick_windup")
 ground_anchor = Vector2(0.558413, 0.974609)
 hit_anchor = Vector2(0.507393, 0.35)
 rig_animation = &"bone_kick"
@@ -199,7 +181,6 @@ rig_progress = 0.42
 
 [sub_resource type="Resource" id="Kick_strike"]
 script = ExtResource("2_pose")
-texture = ExtResource("13_kick_strike")
 ground_anchor = Vector2(0.558413, 0.974609)
 hit_anchor = Vector2(0.507393, 0.35)
 contact_anchor = Vector2(0.052, 0.378)
@@ -234,7 +215,6 @@ melee_choreography = SubResource("Kick_choreography")
 
 [sub_resource type="Resource" id="Grave_stare_windup"]
 script = ExtResource("2_pose")
-texture = ExtResource("14_grave_windup")
 ground_anchor = Vector2(0.521020, 0.974609)
 hit_anchor = Vector2(0.507, 0.34)
 effect_anchor = Vector2(0.415, 0.188)
@@ -243,7 +223,6 @@ rig_progress = 0.36
 
 [sub_resource type="Resource" id="Grave_stare_strike"]
 script = ExtResource("2_pose")
-texture = ExtResource("15_grave_strike")
 ground_anchor = Vector2(0.521020, 0.974609)
 hit_anchor = Vector2(0.507, 0.34)
 effect_anchor = Vector2(0.415, 0.188)

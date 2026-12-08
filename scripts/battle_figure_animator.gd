@@ -71,7 +71,7 @@ func _can_sample_rig(pose: CombatVisualPose) -> bool:
 func _resolve_pose(next_state: StringName, ability_id: String = "") -> CombatVisualPose:
 	var pose: CombatVisualPose = profile.resolve_pose(next_state, ability_id)
 	if pose != null and not pose.rig_animation.is_empty() and not _can_sample_rig(pose):
-		return profile.resolve_pose(next_state)
+		return profile.resolve_pose(next_state, "", false)
 	return pose
 
 
@@ -251,7 +251,7 @@ func target_contact_point(target_pose: CombatVisualPose, attack_pose: CombatVisu
 func melee_contact(target: BattleFigureAnimator, event: Dictionary, choreography: BattleMeleeChoreography) -> Vector2:
 	var attack_pose: CombatVisualPose = _resolve_pose(STRIKE, str(event.get("ability_id", "")))
 	var hurt_state: StringName = HURT if receives_hurt(event) else IDLE
-	var target_pose: CombatVisualPose = target.current_pose if not target.held_ability_id.is_empty() else (target.profile.resolve_pose(hurt_state) if target.profile != null else null)
+	var target_pose: CombatVisualPose = target.current_pose if not target.held_ability_id.is_empty() else (target._resolve_pose(hurt_state) if target.profile != null else null)
 	var target_anchor: Vector2 = target_contact_point(target_pose, attack_pose)
 	var target_point: Vector2 = target.pose_point_at_home(target_pose, target_anchor)
 	var weapon_point: Vector2 = pose_point_at_home(attack_pose, attack_pose.contact_anchor, choreography.strike_scale)
@@ -297,7 +297,7 @@ func _start_beam(target: BattleFigureAnimator, event: Dictionary, config: Battle
 	_clear_beam()
 	set_pose(STRIKE, str(event.get("ability_id", "")))
 	var source: Vector2 = visible_point(current_pose.effect_anchor)
-	var target_pose: CombatVisualPose = target.profile.resolve_pose(HURT if receives_hurt(event) else IDLE) if target.profile != null else null
+	var target_pose: CombatVisualPose = target._resolve_pose(HURT if receives_hurt(event) else IDLE) if target.profile != null else null
 	var end: Vector2 = target.pose_point_at_home(target_pose, target_pose.hit_anchor if target_pose != null else Vector2(0.5, 0.5))
 	if BattleImpactProfile.is_miss(event):
 		end.y -= target.figure.size.y * config.miss_offset_fraction

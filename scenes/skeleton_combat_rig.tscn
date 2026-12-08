@@ -1,4 +1,4 @@
-[gd_scene load_steps=127 format=3]
+[gd_scene load_steps=113 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/cape_upper.png" id="cape_upper"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rig/cape_tail.png" id="cape_tail"]
@@ -103,23 +103,10 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/slash_trail.png" id="RustyTrail"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/ground_impact.png" id="RustyImpact"]
 
-[ext_resource type="Script" path="res://scripts/combat_rig_skin_blend.gd" id="RustySkinBlend"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/head.png" id="Rusty_head"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/scarf.png" id="Rusty_scarf"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/torso.png" id="Rusty_torso"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/shoulder.png" id="Rusty_shoulder"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/pelvis.png" id="Rusty_pelvis"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/tabard.png" id="Rusty_tabard"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/right_upper_arm.png" id="Rusty_right_upper_arm"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/right_forearm.png" id="Rusty_right_forearm"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/right_hand.png" id="Rusty_right_hand"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/left_upper_arm.png" id="Rusty_left_upper_arm"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/left_forearm.png" id="Rusty_left_forearm"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/cape_upper.png" id="Rusty_cape_upper"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/cape_tail.png" id="Rusty_cape_tail"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/right_thigh.png" id="Rusty_right_thigh"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/left_thigh.png" id="Rusty_left_thigh"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/sword.png" id="Rusty_sword"]
+
+[ext_resource type="PackedScene" path="res://scenes/skeleton_rusty_slash_rig.tscn" id="RustyRig"]
+[ext_resource type="Animation" path="res://combat_visuals/animations/skeleton_rusty_slash.tres" id="RustySlash"]
+[ext_resource type="Animation" path="res://combat_visuals/animations/skeleton_rusty_slash_miss.tres" id="RustySlashMiss"]
 
 [sub_resource type="Animation" id="Animation_RESET"]
 resource_name = "RESET"
@@ -2541,13 +2528,31 @@ tracks/247/keys = {
 "values": [0.0]
 }
 tracks/248/type = "value"
-tracks/248/path = NodePath("RustySkin:weight")
+tracks/248/path = NodePath("RustyRig:modulate:a")
 tracks/248/interp = 1
 tracks/248/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/249/type = "value"
+tracks/249/path = NodePath("RustyRig:visible")
+tracks/249/interp = 1
+tracks/249/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/250/type = "value"
+tracks/250/path = NodePath("Skeleton2D:modulate:a")
+tracks/250/interp = 1
+tracks/250/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -4972,13 +4977,31 @@ tracks/247/keys = {
 "values": [0.0]
 }
 tracks/248/type = "value"
-tracks/248/path = NodePath("RustySkin:weight")
+tracks/248/path = NodePath("RustyRig:modulate:a")
 tracks/248/interp = 1
 tracks/248/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/249/type = "value"
+tracks/249/path = NodePath("RustyRig:visible")
+tracks/249/interp = 1
+tracks/249/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/250/type = "value"
+tracks/250/path = NodePath("Skeleton2D:modulate:a")
+tracks/250/interp = 1
+tracks/250/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -7235,13 +7258,31 @@ tracks/247/keys = {
 "values": [0.0]
 }
 tracks/248/type = "value"
-tracks/248/path = NodePath("RustySkin:weight")
+tracks/248/path = NodePath("RustyRig:modulate:a")
 tracks/248/interp = 1
 tracks/248/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/249/type = "value"
+tracks/249/path = NodePath("RustyRig:visible")
+tracks/249/interp = 1
+tracks/249/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/250/type = "value"
+tracks/250/path = NodePath("Skeleton2D:modulate:a")
+tracks/250/interp = 1
+tracks/250/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -9498,13 +9539,31 @@ tracks/247/keys = {
 "values": [0.0]
 }
 tracks/248/type = "value"
-tracks/248/path = NodePath("RustySkin:weight")
+tracks/248/path = NodePath("RustyRig:modulate:a")
 tracks/248/interp = 1
 tracks/248/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/249/type = "value"
+tracks/249/path = NodePath("RustyRig:visible")
+tracks/249/interp = 1
+tracks/249/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/250/type = "value"
+tracks/250/path = NodePath("Skeleton2D:modulate:a")
+tracks/250/interp = 1
+tracks/250/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -11997,13 +12056,31 @@ tracks/248/keys = {
 "values": [0.0]
 }
 tracks/249/type = "value"
-tracks/249/path = NodePath("RustySkin:weight")
+tracks/249/path = NodePath("RustyRig:modulate:a")
 tracks/249/interp = 1
 tracks/249/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/250/type = "value"
+tracks/250/path = NodePath("RustyRig:visible")
+tracks/250/interp = 1
+tracks/250/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/251/type = "value"
+tracks/251/path = NodePath("Skeleton2D:modulate:a")
+tracks/251/interp = 1
+tracks/251/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -14496,13 +14573,31 @@ tracks/248/keys = {
 "values": [0.0]
 }
 tracks/249/type = "value"
-tracks/249/path = NodePath("RustySkin:weight")
+tracks/249/path = NodePath("RustyRig:modulate:a")
 tracks/249/interp = 1
 tracks/249/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/250/type = "value"
+tracks/250/path = NodePath("RustyRig:visible")
+tracks/250/interp = 1
+tracks/250/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/251/type = "value"
+tracks/251/path = NodePath("Skeleton2D:modulate:a")
+tracks/251/interp = 1
+tracks/251/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -15369,13 +15464,31 @@ tracks/93/keys = {
 "values": [0.0]
 }
 tracks/94/type = "value"
-tracks/94/path = NodePath("RustySkin:weight")
+tracks/94/path = NodePath("RustyRig:modulate:a")
 tracks/94/interp = 1
 tracks/94/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/95/type = "value"
+tracks/95/path = NodePath("RustyRig:visible")
+tracks/95/interp = 1
+tracks/95/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/96/type = "value"
+tracks/96/path = NodePath("Skeleton2D:modulate:a")
+tracks/96/interp = 1
+tracks/96/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -16242,13 +16355,31 @@ tracks/93/keys = {
 "values": [0.0]
 }
 tracks/94/type = "value"
-tracks/94/path = NodePath("RustySkin:weight")
+tracks/94/path = NodePath("RustyRig:modulate:a")
 tracks/94/interp = 1
 tracks/94/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/95/type = "value"
+tracks/95/path = NodePath("RustyRig:visible")
+tracks/95/interp = 1
+tracks/95/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/96/type = "value"
+tracks/96/path = NodePath("Skeleton2D:modulate:a")
+tracks/96/interp = 1
+tracks/96/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -17049,13 +17180,31 @@ tracks/87/keys = {
 "values": [0.0]
 }
 tracks/88/type = "value"
-tracks/88/path = NodePath("RustySkin:weight")
+tracks/88/path = NodePath("RustyRig:modulate:a")
 tracks/88/interp = 1
 tracks/88/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/89/type = "value"
+tracks/89/path = NodePath("RustyRig:visible")
+tracks/89/interp = 1
+tracks/89/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/90/type = "value"
+tracks/90/path = NodePath("Skeleton2D:modulate:a")
+tracks/90/interp = 1
+tracks/90/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -17856,13 +18005,31 @@ tracks/87/keys = {
 "values": [0.0]
 }
 tracks/88/type = "value"
-tracks/88/path = NodePath("RustySkin:weight")
+tracks/88/path = NodePath("RustyRig:modulate:a")
 tracks/88/interp = 1
 tracks/88/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/89/type = "value"
+tracks/89/path = NodePath("RustyRig:visible")
+tracks/89/interp = 1
+tracks/89/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/90/type = "value"
+tracks/90/path = NodePath("Skeleton2D:modulate:a")
+tracks/90/interp = 1
+tracks/90/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -17997,13 +18164,31 @@ tracks/13/keys = {
 "values": [0.0]
 }
 tracks/14/type = "value"
-tracks/14/path = NodePath("RustySkin:weight")
+tracks/14/path = NodePath("RustyRig:modulate:a")
 tracks/14/interp = 1
 tracks/14/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/15/type = "value"
+tracks/15/path = NodePath("RustyRig:visible")
+tracks/15/interp = 1
+tracks/15/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/16/type = "value"
+tracks/16/path = NodePath("Skeleton2D:modulate:a")
+tracks/16/interp = 1
+tracks/16/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -18138,13 +18323,31 @@ tracks/13/keys = {
 "values": [0.0]
 }
 tracks/14/type = "value"
-tracks/14/path = NodePath("RustySkin:weight")
+tracks/14/path = NodePath("RustyRig:modulate:a")
 tracks/14/interp = 1
 tracks/14/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
+}
+tracks/15/type = "value"
+tracks/15/path = NodePath("RustyRig:visible")
+tracks/15/interp = 1
+tracks/15/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [false]
+}
+tracks/16/type = "value"
+tracks/16/path = NodePath("Skeleton2D:modulate:a")
+tracks/16/interp = 1
+tracks/16/keys = {
+"times": PackedFloat32Array(0.0000000),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
 
@@ -18161,7 +18364,9 @@ _data = {
 &"bone_kick": SubResource("Animation_bone_kick"),
 &"bone_kick_miss": SubResource("Animation_bone_kick_miss"),
 &"grave_stare": SubResource("Animation_grave_stare"),
-&"grave_stare_miss": SubResource("Animation_grave_stare_miss")
+&"grave_stare_miss": SubResource("Animation_grave_stare_miss"),
+&"rusty_slash": ExtResource("RustySlash"),
+&"rusty_slash_miss": ExtResource("RustySlashMiss")
 }
 
 [node name="SkeletonCombatRig" type="Node2D"]
@@ -19100,170 +19305,25 @@ visible = false
 position = Vector2(116, 14)
 scale = Vector2(0.68, 0.68)
 
-[node name="Rusty_head" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/Neck/Head"]
-visible = false
-z_index = 21
-position = Vector2(-116.480000, -193.440000)
-rotation = 0.0000000
-scale = Vector2(1.040000, 1.040000)
-texture = ExtResource("Rusty_head")
-centered = false
-
-[node name="Rusty_scarf" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest"]
-visible = false
-z_index = 23
-position = Vector2(-7.507206, -258.609242)
-rotation = 0.7200000
-scale = Vector2(0.830000, 0.830000)
-texture = ExtResource("Rusty_scarf")
-centered = false
-
-[node name="Rusty_torso" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest"]
-visible = false
-z_index = 2
-position = Vector2(-121.000000, -173.030000)
-rotation = 0.0000000
-scale = Vector2(1.210000, 1.210000)
-texture = ExtResource("Rusty_torso")
-centered = false
-
-[node name="Rusty_shoulder" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightShoulder"]
-visible = false
-z_index = 22
-position = Vector2(-64.102808, -81.321122)
-rotation = 0.3700000
-scale = Vector2(1.020000, 1.020000)
-texture = ExtResource("Rusty_shoulder")
-centered = false
-
-[node name="Rusty_pelvis" type="Sprite2D" parent="Skeleton2D/Pelvis"]
-visible = false
-z_index = 12
-position = Vector2(-159.500000, -93.500000)
-rotation = 0.0000000
-scale = Vector2(1.100000, 1.100000)
-texture = ExtResource("Rusty_pelvis")
-centered = false
-
-[node name="Rusty_tabard" type="Sprite2D" parent="Skeleton2D/Pelvis/Tabard"]
-visible = false
-z_index = 13
-position = Vector2(-41.150000, 14.560000)
-rotation = 0.0000000
-scale = Vector2(0.930000, 0.930000)
-texture = ExtResource("Rusty_tabard")
-centered = false
-
-[node name="Rusty_right_upper_arm" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightUpperArm"]
-visible = false
-z_index = 14
-position = Vector2(-15.848485, -28.030303)
-rotation = 0.7074315
-scale = Vector2(0.687769, 0.687769)
-texture = ExtResource("Rusty_right_upper_arm")
-centered = false
-
-[node name="Rusty_right_forearm" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm"]
-visible = false
-z_index = 15
-position = Vector2(-24.378443, -32.668378)
-rotation = 0.7432192
-scale = Vector2(0.755757, 0.755757)
-texture = ExtResource("Rusty_right_forearm")
-centered = false
-
-[node name="Rusty_right_hand" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/RightHand"]
-visible = false
-z_index = 17
-position = Vector2(-27.285187, -39.504309)
-rotation = 0.7887506
-scale = Vector2(1.211692, 1.211692)
-texture = ExtResource("Rusty_right_hand")
-centered = false
-
-[node name="Rusty_left_upper_arm" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm"]
-visible = false
-z_index = 17
-position = Vector2(-27.110550, 3.851835)
-rotation = -0.4758710
-scale = Vector2(0.562239, 0.562239)
-texture = ExtResource("Rusty_left_upper_arm")
-centered = false
-
-[node name="Rusty_left_forearm" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/LeftForearm"]
-visible = false
-z_index = 18
-position = Vector2(-11.727057, 22.882184)
-rotation = -1.3482036
-scale = Vector2(0.638628, 0.638628)
-texture = ExtResource("Rusty_left_forearm")
-centered = false
-
-[node name="Rusty_cape_upper" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/CapeUpper"]
-visible = false
-z_index = 0
-position = Vector2(178.037524, 16.543950)
-rotation = 1.9600000
-scale = Vector2(0.950000, 0.950000)
-texture = ExtResource("Rusty_cape_upper")
-centered = false
-
-[node name="Rusty_cape_tail" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/CapeUpper/CapeTail"]
-visible = false
-z_index = 1
-position = Vector2(46.627801, -6.168317)
-rotation = 1.9600000
-scale = Vector2(0.600000, 0.600000)
-texture = ExtResource("Rusty_cape_tail")
-centered = false
-
-[node name="Rusty_right_thigh" type="Sprite2D" parent="Skeleton2D/Pelvis/RightThigh"]
-visible = false
-z_index = 3
-position = Vector2(2.103607, -33.020328)
-rotation = 1.5237595
-scale = Vector2(0.456735, 0.456735)
-texture = ExtResource("Rusty_right_thigh")
-centered = false
-
-[node name="Rusty_left_thigh" type="Sprite2D" parent="Skeleton2D/Pelvis/LeftThigh"]
-visible = false
-z_index = 6
-position = Vector2(-12.366822, 33.324737)
-rotation = -1.3165523
-scale = Vector2(0.512520, 0.512520)
-texture = ExtResource("Rusty_left_thigh")
-centered = false
-
-[node name="Rusty_sword" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/RightHand/Sword"]
-visible = false
-z_index = 16
-position = Vector2(-230.000000, -302.000000)
-rotation = 0.0000000
-scale = Vector2(1.000000, 1.000000)
-texture = ExtResource("Rusty_sword")
-centered = false
-
-[node name="RustySkin" type="Node" parent="."]
-script = ExtResource("RustySkinBlend")
-base_sprites = Array[NodePath]([NodePath("../Skeleton2D/Pelvis/RightThigh/right_thigh"), NodePath("../Skeleton2D/Pelvis/LeftThigh/left_thigh"), NodePath("../Skeleton2D/Pelvis/pelvis"), NodePath("../Skeleton2D/Pelvis/RightSkirt/skirt_right"), NodePath("../Skeleton2D/Pelvis/LeftSkirt/skirt_left"), NodePath("../Skeleton2D/Pelvis/Tabard/tabard"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/ribcage"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/scarf"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/Neck/neck"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/Neck/Head/head"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/CapeUpper/cape_upper"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/CapeUpper/CapeTail/cape_tail"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/RightShoulder/shoulder"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/right_upper_arm"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/right_forearm"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/RightHand/right_hand"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/RightHand/Sword/sword"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/left_upper_arm"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/LeftForearm/left_forearm")])
-alternate_sprites = Array[NodePath]([NodePath("../Skeleton2D/Pelvis/Spine/Chest/Neck/Head/Rusty_head"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/Rusty_scarf"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/Rusty_torso"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/RightShoulder/Rusty_shoulder"), NodePath("../Skeleton2D/Pelvis/Rusty_pelvis"), NodePath("../Skeleton2D/Pelvis/Tabard/Rusty_tabard"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/Rusty_right_upper_arm"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/Rusty_right_forearm"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/RightHand/Rusty_right_hand"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/Rusty_left_upper_arm"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/LeftUpperArm/LeftForearm/Rusty_left_forearm"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/CapeUpper/Rusty_cape_upper"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/CapeUpper/CapeTail/Rusty_cape_tail"), NodePath("../Skeleton2D/Pelvis/RightThigh/Rusty_right_thigh"), NodePath("../Skeleton2D/Pelvis/LeftThigh/Rusty_left_thigh"), NodePath("../Skeleton2D/Pelvis/Spine/Chest/RightUpperArm/RightForearm/RightHand/Sword/Rusty_sword")])
-
 [node name="RustyTrail" type="Sprite2D" parent="."]
-z_index = 25
-position = Vector2(-153.213413, 121.815070)
-scale = Vector2(0.82, 0.82)
+z_index = 30
+position = Vector2(-132.1650000, 170.9600000)
+scale = Vector2(0.8400000, 0.8400000)
 modulate = Color(1, 1, 1, 0)
 texture = ExtResource("RustyTrail")
 centered = false
 
 [node name="RustyImpact" type="Sprite2D" parent="."]
-z_index = 26
-position = Vector2(-213.213413, 880.000000)
-scale = Vector2(0.65, 0.65)
+z_index = 31
+position = Vector2(-43.1250000, 846.3200000)
+scale = Vector2(0.8400000, 0.8400000)
 modulate = Color(1, 1, 1, 0)
 texture = ExtResource("RustyImpact")
 centered = false
+
+[node name="RustyRig" parent="." instance=ExtResource("RustyRig")]
+visible = false
+modulate = Color(1, 1, 1, 0)
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {

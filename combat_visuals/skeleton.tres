@@ -1,10 +1,8 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=35 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/idle.png" id="3_idle"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/wind_up.png" id="4_rusty_wind_up"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/strike.png" id="5_rusty_strike"]
 
 [ext_resource type="PackedScene" path="res://scenes/skeleton_combat_rig.tscn" id="7_rig"]
 
@@ -25,19 +23,23 @@ embedded_slash = false
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
-texture = ExtResource("4_rusty_wind_up")
 ground_anchor = Vector2(0.520930, 0.975000)
 hit_anchor = Vector2(0.55, 0.43)
+rig_animation = &"rusty_slash"
+rig_progress = 0.46
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
-texture = ExtResource("5_rusty_strike")
 ground_anchor = Vector2(0.520930, 0.975000)
 hit_anchor = Vector2(0.53, 0.48)
-effect_anchor = Vector2(0.249010, 0.822085)
-contact_anchor = Vector2(0.249010, 0.822085)
+effect_anchor = Vector2(0.3240049, 0.9298437)
+contact_anchor = Vector2(0.3240049, 0.9298437)
 embedded_slash = true
-target_contact_height_fraction = 0.152915
+target_contact_height_fraction = 0.0451563
+rig_animation = &"rusty_slash"
+rig_miss_animation = &"rusty_slash_miss"
+rig_progress = 0.62
+rig_hold_progress = 0.72
 
 [sub_resource type="Resource" id="Rusty_choreography"]
 script = ExtResource("9_choreography")

@@ -18382,7 +18382,7 @@ bone_angle = -1.593520
 
 [node name="pelvis" type="Sprite2D" parent="Skeleton2D/Pelvis"]
 z_index = 12
-position = Vector2(-176, -159)
+position = Vector2(-210, -150)
 texture = ExtResource("pelvis")
 centered = false
 
@@ -18402,7 +18402,7 @@ bone_angle = -1.478858
 
 [node name="ribcage" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest"]
 z_index = 2
-position = Vector2(-186, -201)
+position = Vector2(-84, -193)
 texture = ExtResource("ribcage")
 centered = false
 
@@ -18421,7 +18421,7 @@ bone_angle = -1.554925
 
 [node name="neck" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/Neck"]
 z_index = 20
-position = Vector2(-55, -49)
+position = Vector2(-53, -21)
 texture = ExtResource("neck")
 centered = false
 
@@ -18434,7 +18434,7 @@ bone_angle = 0.000000
 
 [node name="head" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/Neck/Head"]
 z_index = 21
-position = Vector2(-154, -194)
+position = Vector2(-120, -220)
 texture = ExtResource("head")
 centered = false
 
@@ -18473,7 +18473,7 @@ bone_angle = 0.000000
 
 [node name="shoulder" type="Sprite2D" parent="Skeleton2D/Pelvis/Spine/Chest/RightShoulder"]
 z_index = 22
-position = Vector2(-102, -78)
+position = Vector2(-55, -30)
 texture = ExtResource("shoulder")
 centered = false
 
@@ -18655,7 +18655,7 @@ bone_angle = 0.000000
 
 [node name="tabard" type="Sprite2D" parent="Skeleton2D/Pelvis/Tabard"]
 z_index = 9
-position = Vector2(-137, -37)
+position = Vector2(-120, -50)
 texture = ExtResource("tabard")
 centered = false
 
@@ -18667,6 +18667,7 @@ length = 24.0000
 bone_angle = 0.000000
 
 [node name="skirt_right" type="Sprite2D" parent="Skeleton2D/Pelvis/RightSkirt"]
+visible = false
 z_index = 10
 position = Vector2(-81, -46)
 texture = ExtResource("skirt_right")
@@ -18680,6 +18681,7 @@ length = 24.0000
 bone_angle = 0.000000
 
 [node name="skirt_left" type="Sprite2D" parent="Skeleton2D/Pelvis/LeftSkirt"]
+visible = false
 z_index = 11
 position = Vector2(-95, -36)
 texture = ExtResource("skirt_left")

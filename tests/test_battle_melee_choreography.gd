@@ -97,7 +97,7 @@ func _check_contact(view: BattleView, actor: BattleFigureAnimator, target: Battl
 		var hurt: bool = BattleFigureAnimator.receives_hurt(event)
 		assert(target.state == (BattleFigureAnimator.HURT if hurt else BattleFigureAnimator.IDLE))
 		var weapon: Vector2 = _visible_point(actor, strike, strike.contact_anchor)
-		var point: Vector2 = _visible_point(target, target.current_pose, target.current_pose.hit_anchor if target.profile != null else Vector2(0.5, 0.5))
+		var point: Vector2 = _visible_point(target, target.current_pose, actor.target_contact_point(target.current_pose, strike))
 		impacts.append(point - weapon)))
 	tween.custom_step(config.windup_seconds * 0.5)
 	assert(actor.state == BattleFigureAnimator.WIND_UP and impacts.is_empty())

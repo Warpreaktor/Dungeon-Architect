@@ -80,7 +80,7 @@ func _run() -> void:
 	var animator: BattleFigureAnimator = view._impact_animators["enemy"]
 	for pose in [&"wind_up", &"strike", &"hurt"]:
 		animator.set_pose(pose)
-		assert(animator._pose_sprite.texture == (viewport.get_texture() if pose == &"hurt" else profile.resolve_pose(pose).texture))
+		assert(animator._pose_sprite.texture == viewport.get_texture())
 		assert(not player.is_playing())
 		animator.reset()
 		assert(player.is_playing() and player.assigned_animation == &"idle")
@@ -97,9 +97,9 @@ func _run() -> void:
 	assert((portrait.texture as AtlasTexture).atlas == profile.idle.texture)
 	var fallback := BattleFigureAnimator.new(portrait, profile)
 	fallback.set_pose(&"wind_up", "skeleton_bone_kick")
-	assert(fallback.current_pose == profile.wind_up and fallback._pose_sprite.texture == profile.wind_up.texture)
+	assert(fallback.current_pose == profile.idle and not fallback._pose_sprite.visible)
 	fallback.set_pose(&"strike", "skeleton_dead_grip")
-	assert(fallback.current_pose == profile.strike and fallback._pose_sprite.texture == profile.strike.texture)
+	assert(fallback.current_pose == profile.idle and not fallback._pose_sprite.visible)
 	fallback.set_pose(&"hurt")
 	assert(fallback.current_pose == profile.idle and not fallback._pose_sprite.visible)
 	fallback.dispose()

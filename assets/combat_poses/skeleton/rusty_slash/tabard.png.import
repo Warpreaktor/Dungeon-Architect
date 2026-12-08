@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d310h0hqu661j"
-path="res://.godot/imported/strike.png-24595ea3b6deb7f9ab4f7ff4db62b6f0.ctex"
+uid="uid://bgiglkwnh460o"
+path="res://.godot/imported/tabard.png-34dbef2e7cee359ebb58cb5de848ff97.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/skeleton/strike.png"
-dest_files=["res://.godot/imported/strike.png-24595ea3b6deb7f9ab4f7ff4db62b6f0.ctex"]
+source_file="res://assets/combat_poses/skeleton/rusty_slash/tabard.png"
+dest_files=["res://.godot/imported/tabard.png-34dbef2e7cee359ebb58cb5de848ff97.ctex"]
 
 [params]
 

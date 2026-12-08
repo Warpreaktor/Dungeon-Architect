@@ -1,0 +1,128 @@
+extends SceneTree
+
+const ID := "skeleton_rusty_slash"
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	for dimensions in [Vector2(1280, 800), Vector2(720, 480)]:
+		var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+		var enemy := MonsterCatalog.get_monster("skeleton")
+		var monsters: Array[MonsterDefinition] = [enemy, enemy]
+		var view := preload("res://scenes/battle_view.tscn").instantiate() as BattleView
+		root.add_child(view)
+		view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		view.size = dimensions
+		view.begin(CombatSession.for_encounter(monsters, hero, 4277, [hero]), hero)
+		await process_frame
+		await process_frame
+		var player := BattleFigureLayout.idle_rig_player(view._enemy_portrait)
+		var viewport := view._enemy_portrait.get_node("CombatIdleViewport") as SubViewport
+		var rig := player.get_parent()
+		var skeleton := rig.get_node("Skeleton2D") as Skeleton2D
+		var sword := skeleton.find_child("Sword", true, false) as Bone2D
+		var hand := skeleton.find_child("RightHand", true, false) as Bone2D
+		var free_hand := skeleton.find_child("LeftHand", true, false) as Bone2D
+		var head := skeleton.find_child("Head", true, false) as Bone2D
+		var back_foot := skeleton.find_child("LeftFoot", true, false) as Bone2D
+		var blade := sword.get_node("Rusty_sword") as Sprite2D
+		var base_blade := sword.get_node("sword") as Sprite2D
+		var trail := rig.get_node("RustyTrail") as Sprite2D
+		var dust := rig.get_node("RustyImpact") as Sprite2D
+		var skin := rig.get_node("RustySkin")
+		assert(sword.get_parent() == hand and not free_hand.is_ancestor_of(sword))
+		assert(trail.get_parent() == rig and dust.get_parent() == rig)
+		player.play(&"idle")
+		player.seek(0.0, true)
+		var grip := sword.transform
+		var planted := back_foot.global_position
+		var rest: Array[Transform2D] = []
+		for i in skeleton.get_bone_count():
+			rest.append(skeleton.get_bone(i).transform)
+		var profile := enemy.combat_visual_profile
+		var poses: CombatVisualPoseSet = profile.ability_poses[ID]
+		assert(poses.wind_up.texture == null and poses.strike.texture == null)
+		assert(poses.strike == profile.strike and poses.wind_up == profile.wind_up)
+		for miss in [false, true]:
+			var clip := poses.strike.rig_miss_animation if miss else poses.strike.rig_animation
+			player.play(clip)
+			player.pause()
+			var duration := player.get_animation(clip).length
+			for frame in range(101):
+				player.seek(duration * frame / 100.0, true)
+				assert(sword.transform.is_equal_approx(grip))
+				assert(back_foot.global_position.distance_to(planted) < 1.0, "Rear foot moved")
+				var tip := blade.to_global(Vector2(5, 10))
+				assert(Rect2(Vector2.ZERO, Vector2(viewport.size)).has_point(tip), "Blade clipped at %d: %s" % [frame, tip])
+				if miss:
+					assert(is_zero_approx(dust.modulate.a))
+			player.seek(duration * poses.wind_up.rig_progress, true)
+			assert(blade.visible and is_zero_approx(base_blade.modulate.a))
+			var raised_tip := blade.to_global(Vector2(5, 10))
+			assert(raised_tip.y < head.global_position.y and raised_tip.x > head.global_position.x)
+			player.seek(duration * poses.strike.rig_progress, true)
+			var contact_tip := blade.to_global(Vector2(5, 10))
+			assert(contact_tip.x < head.global_position.x and contact_tip.y > head.global_position.y + 400.0)
+			assert(contact_tip.distance_to(poses.strike.contact_anchor * Vector2(viewport.size)) < 2.0)
+			assert(trail.modulate.a > 0.5 and is_zero_approx(dust.modulate.a))
+			player.seek(duration * 0.70, true)
+			assert(is_zero_approx(dust.modulate.a) if miss else dust.modulate.a > 0.5)
+			player.seek(duration, true)
+			assert(is_zero_approx(float(skin.get("weight"))) and not blade.visible)
+			assert(is_equal_approx(base_blade.modulate.a, 1.0))
+			for i in skeleton.get_bone_count():
+				assert(skeleton.get_bone(i).transform.is_equal_approx(rest[i]))
+		player.play(poses.strike.rig_animation)
+		player.seek(player.get_animation(poses.strike.rig_animation).length * 0.70, true)
+		player.play(&"bone_kick")
+		player.seek(0.0, true)
+		assert(not blade.visible and is_zero_approx(trail.modulate.a) and is_zero_approx(dust.modulate.a))
+		player.play(&"idle")
+		player.advance(0.0)
+		assert(skeleton.visible and is_equal_approx(base_blade.modulate.a, 1.0))
+		view._create_impact_layer()
+		var actor: BattleFigureAnimator = view._impact_animators["enemy"]
+		var target: BattleFigureAnimator = view._impact_animators["hero"]
+		var other := BattleFigureLayout.idle_rig_player(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID))
+		var state := view.current_battle_state()
+		var snapshot := [state.rng.state, state.events.size(), state.get_hero().health]
+		for miss in [false, true]:
+			var event := {"type": "attack", "actor_id": "enemy", "target_id": "hero", "ability_id": ID,
+				"damage": 0 if miss else 2, "hp_damage": 0 if miss else 2, "dodged": miss}
+			var impacts: Array[Vector2] = []
+			var tween := view.create_tween()
+			tween.pause()
+			assert(actor.queue_melee(tween, target, event, view.melee_choreography, func() -> void:
+				impacts.append(target.visible_point(actor.target_contact_point(target.current_pose, poses.strike)) - actor.visible_point(poses.strike.contact_anchor))))
+			tween.custom_step(poses.melee_choreography.windup_seconds * 0.9)
+			assert(impacts.is_empty() and actor.state == BattleFigureAnimator.WIND_UP)
+			for i in range(500):
+				if not impacts.is_empty():
+					break
+				tween.custom_step(0.005)
+			assert(impacts.size() == 1 and actor.state == BattleFigureAnimator.STRIKE)
+			assert(player.assigned_animation == (poses.strike.rig_miss_animation if miss else poses.strike.rig_animation))
+			assert(target.state == (BattleFigureAnimator.IDLE if miss else BattleFigureAnimator.HURT))
+			assert(absf(impacts[0].y) < 0.2)
+			assert(absf(absf(impacts[0].x) - (actor.reference_height * poses.melee_choreography.dodge_gap_fraction if miss else 0.0)) < 0.2)
+			tween.custom_step(10.0)
+			assert(actor.figure.position.is_equal_approx(actor.home) and player.assigned_animation == &"idle")
+			assert(not blade.visible and other.assigned_animation == &"idle")
+		assert(snapshot == [state.rng.state, state.events.size(), state.get_hero().health])
+		view._playback = view.create_tween()
+		view._playback.pause()
+		view._queue_single_attack({"type":"attack", "actor_id":"enemy", "target_id":"hero", "ability_id":ID, "damage":1,"hp_damage":1})
+		for i in range(500):
+			if is_instance_valid(view._active_impact_effect):
+				break
+			view._playback.custom_step(0.005)
+		assert(is_instance_valid(view._active_impact_effect) and not view._active_impact_effect.show_slash)
+		view._cancel_playback()
+		assert(player.assigned_animation == &"idle" and not blade.visible and is_zero_approx(trail.modulate.a))
+		view.queue_free()
+		await process_frame
+	print("Rusty slash rig: right-hand grip, planted foot, blade path, hit/miss, contact, recovery and interruption OK")
+	quit()

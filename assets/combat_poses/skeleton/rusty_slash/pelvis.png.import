@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://m07r000vh20i"
-path="res://.godot/imported/wind_up.png-c353703d3147d64c762860bcc35fe04c.ctex"
+uid="uid://bj70mbnd8y0vi"
+path="res://.godot/imported/pelvis.png-9982fa7c152e8172f145447cf31cf8ab.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/skeleton/wind_up.png"
-dest_files=["res://.godot/imported/wind_up.png-c353703d3147d64c762860bcc35fe04c.ctex"]
+source_file="res://assets/combat_poses/skeleton/rusty_slash/pelvis.png"
+dest_files=["res://.godot/imported/pelvis.png-9982fa7c152e8172f145447cf31cf8ab.ctex"]
 
 [params]
 

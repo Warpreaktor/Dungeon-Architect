@@ -1,10 +1,8 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=34 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/idle.png" id="3_idle"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/wind_up.png" id="4_wind_up"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/strike.png" id="5_strike"]
 
 [ext_resource type="PackedScene" path="res://scenes/skeleton_combat_rig.tscn" id="7_rig"]
 
@@ -12,6 +10,8 @@
 [ext_resource type="Script" path="res://scripts/battle_melee_choreography.gd" id="9_choreography"]
 
 [ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/skeleton_hurt.tres" id="hurt_library"]
+
+[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/skeleton_rusty_slash.tres" id="rusty_library"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -24,22 +24,44 @@ embedded_slash = false
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
-texture = ExtResource("4_wind_up")
-ground_anchor = Vector2(0.52, 0.96)
-hit_anchor = Vector2(0.58, 0.48)
-effect_anchor = Vector2(0.28, 0.02)
-height_scale = 0.98857
-embedded_slash = false
+ground_anchor = Vector2(0.520930, 0.975000)
+hit_anchor = Vector2(0.55, 0.43)
+rig_animation = &"rusty/slash"
+rig_progress = 0.46
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
-texture = ExtResource("5_strike")
-ground_anchor = Vector2(0.65, 0.95)
-hit_anchor = Vector2(0.49, 0.53)
-effect_anchor = Vector2(0.22, 0.91)
-contact_anchor = Vector2(0.12, 0.40)
-height_scale = 0.91387
+ground_anchor = Vector2(0.520930, 0.975000)
+hit_anchor = Vector2(0.53, 0.48)
+effect_anchor = Vector2(0.249010, 0.822085)
+contact_anchor = Vector2(0.249010, 0.822085)
+rig_animation = &"rusty/slash"
+rig_miss_animation = &"rusty/slash_miss"
+rig_progress = 0.62
+rig_hold_progress = 0.72
 embedded_slash = true
+target_contact_height_fraction = 0.152915
+
+[sub_resource type="Resource" id="Rusty_choreography"]
+script = ExtResource("9_choreography")
+windup_seconds = 0.50
+approach_seconds = 0.19
+max_approach_seconds = 0.29
+contact_seconds = 0.06
+hold_seconds = 0.09
+recover_seconds = 0.40
+rig_linear_timing = true
+recovery_move_delay_fraction = 0.15
+windup_fraction = 0.03
+hurt_recoil_fraction = 0.07
+strike_scale = 1.0
+dodge_gap_fraction = 0.22
+
+[sub_resource type="Resource" id="Rusty_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("Pose_wind_up")
+strike = SubResource("Pose_strike")
+melee_choreography = SubResource("Rusty_choreography")
 
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
@@ -256,12 +278,14 @@ melee_choreography = SubResource("Grave_stare_choreography")
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 rig_animation_libraries = {
-&"reaction": ExtResource("hurt_library")
+&"reaction": ExtResource("hurt_library"),
+&"rusty": ExtResource("rusty_library")
 }
 death_animation = &"death"
 idle_rig_canvas_size = Vector2(936, 1024)
 rig_horizontal_padding = 650.0
 ability_poses = {
+"skeleton_rusty_slash": SubResource("Rusty_poses"),
 "skeleton_bony_grip": SubResource("Grasp_poses"),
 "skeleton_bone_ram": SubResource("Ram_poses"),
 "skeleton_dead_grip": SubResource("Dead_grip_poses"),

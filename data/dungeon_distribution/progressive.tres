@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="DungeonDistributionProfile" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="DungeonDistributionProfile" format=3 uid="uid://guxypekx76nf"]
 
-[ext_resource type="Script" path="res://scripts/dungeon_distribution_profile.gd" id="1"]
-
-[sub_resource type="Curve" id="Curve_quantity"]
-_data = [Vector2(0, 0.1), 0.0, 0.0, 1, 1, Vector2(0.35, 0.25), 0.0, 0.0, 1, 1, Vector2(0.7, 0.6), 0.0, 0.0, 1, 1, Vector2(1, 1), 0.0, 0.0, 1, 1]
-point_count = 4
+[ext_resource type="Script" uid="uid://ba88d8xpk6rmq" path="res://scripts/dungeon_distribution_profile.gd" id="1"]
 
 [sub_resource type="Curve" id="Curve_quality"]
 _data = [Vector2(0, 0.15), 0.0, 0.0, 1, 1, Vector2(0.4, 0.35), 0.0, 0.0, 1, 1, Vector2(0.75, 0.7), 0.0, 0.0, 1, 1, Vector2(1, 1), 0.0, 0.0, 1, 1]
+point_count = 4
+
+[sub_resource type="Curve" id="Curve_quantity"]
+_data = [Vector2(0, 0.1), 0.0, 0.0, 1, 1, Vector2(0.35, 0.25), 0.0, 0.0, 1, 1, Vector2(0.7, 0.6), 0.0, 0.0, 1, 1, Vector2(1, 1), 0.0, 0.0, 1, 1]
 point_count = 4
 
 [resource]

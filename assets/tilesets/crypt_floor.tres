@@ -1,12 +1,11 @@
-[gd_resource type="TileSet" load_steps=3 format=3]
+[gd_resource type="TileSet" format=3 uid="uid://wxpsmslxj2od"]
 
-[ext_resource type="Texture2D" path="res://assets/tilesets/crypt_floor.png" id="1_floor"]
+[ext_resource type="Texture2D" uid="uid://dhn77834dpga7" path="res://assets/tilesets/crypt_floor.png" id="1_floor"]
 
 [sub_resource type="TileSetAtlasSource" id="Atlas_floor"]
 texture = ExtResource("1_floor")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
-0:0/0/probability = 1.0
 1:0/0 = 0
 1:0/0/probability = 0.01
 2:0/0 = 0

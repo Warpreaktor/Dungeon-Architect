@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="AdventureAchievementCatalog" load_steps=25 format=3]
+[gd_resource type="Resource" script_class="AdventureAchievementCatalog" format=3 uid="uid://c3xsk1476kj07"]
 
-[ext_resource type="Script" path="res://scripts/adventure_achievement_catalog.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/adventure_achievement_definition.gd" id="2"]
+[ext_resource type="Script" uid="uid://bmpqtqgxx62xq" path="res://scripts/adventure_achievement_catalog.gd" id="1"]
+[ext_resource type="Script" uid="uid://7b1cuageltnt" path="res://scripts/adventure_achievement_definition.gd" id="2"]
 
 [sub_resource type="Resource" id="first_raid"]
 script = ExtResource("2")
@@ -9,7 +9,6 @@ achievement_id = "first_raid"
 title = "Первые шаги во тьме"
 description_template = "Пройдено лабиринтов: не менее {threshold}."
 metric = "completed_count"
-threshold = 1
 
 [sub_resource type="Resource" id="ten_raids"]
 script = ExtResource("2")
@@ -33,7 +32,6 @@ achievement_id = "maximum_map"
 title = "Куда уж больше?"
 description_template = "Пройти лабиринт максимального размера."
 metric = "max_size_raids"
-threshold = 1
 
 [sub_resource type="Resource" id="hundred_monsters"]
 script = ExtResource("2")
@@ -57,7 +55,6 @@ achievement_id = "first_boss"
 title = "Увольнение начальства"
 description_template = "Побеждено боссов: не менее {threshold}."
 metric = "bosses_defeated"
-threshold = 1
 
 [sub_resource type="Resource" id="ten_bosses"]
 script = ExtResource("2")
@@ -73,7 +70,6 @@ achievement_id = "pacifist"
 title = "Мы здесь проездом"
 description_template = "Пройти лабиринт, не убив ни одного монстра."
 metric = "pacifist_raids"
-threshold = 1
 
 [sub_resource type="Resource" id="gold_found"]
 script = ExtResource("2")
@@ -97,7 +93,6 @@ achievement_id = "unique_item"
 title = "Сорвали куш"
 description_template = "Забрать уникальный предмет из добычи."
 metric = "unique_found"
-threshold = 1
 
 [sub_resource type="Resource" id="repair"]
 script = ExtResource("2")
@@ -121,7 +116,6 @@ achievement_id = "last_hp"
 title = "На честном слове"
 description_template = "Пройти лабиринт с единственным выжившим героем, у которого осталось 1 HP."
 metric = "last_hp_raids"
-threshold = 1
 
 [sub_resource type="Resource" id="solo"]
 script = ExtResource("2")
@@ -153,7 +147,6 @@ achievement_id = "first_defeat"
 title = "Короткая командировка"
 description_template = "Погибнуть всем отрядом в первом лабиринте."
 metric = "first_raid_defeat"
-threshold = 1
 
 [sub_resource type="Resource" id="ten_fallen"]
 script = ExtResource("2")
@@ -169,7 +162,6 @@ achievement_id = "full_explore"
 title = "Картографическая одержимость"
 description_template = "Полностью раскрыть проходимые клетки лабиринта."
 metric = "fully_explored_maps"
-threshold = 1
 
 [sub_resource type="Resource" id="last_stand"]
 script = ExtResource("2")
@@ -177,7 +169,6 @@ achievement_id = "last_stand"
 title = "Не сегодня!"
 description_template = "Победить в бою, в котором здоровье последнего живого героя опускалось до 1 HP."
 metric = "last_stand_victories"
-threshold = 1
 
 [resource]
 script = ExtResource("1")

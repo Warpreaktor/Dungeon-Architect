@@ -1,182 +1,25 @@
-[gd_resource type="Resource" script_class="BattleEnvironmentProfile" load_steps=39 format=3]
+[gd_resource type="Resource" script_class="BattleEnvironmentProfile" format=3 uid="uid://db1n07vaes346"]
 
-[ext_resource type="Script" path="res://scripts/battle_environment_profile.gd" id="1_profile"]
-[ext_resource type="Texture2D" path="res://assets/battle_environments/crypt_base.png" id="2_crypt"]
-[ext_resource type="Script" path="res://scripts/battle_environment_layer.gd" id="3_layer"]
-[ext_resource type="Texture2D" path="res://assets/battle_environments/banner_left.png" id="4_banner_left"]
-[ext_resource type="Texture2D" path="res://assets/battle_environments/banner_right.png" id="5_banner_right"]
-[ext_resource type="Texture2D" path="res://assets/battle_environments/curtain_left.png" id="6_curtain_left"]
-[ext_resource type="Texture2D" path="res://assets/battle_environments/curtain_right.png" id="7_curtain_right"]
-[ext_resource type="Texture2D" path="res://assets/battle_environments/torch_left.png" id="8_torch_left"]
-[ext_resource type="Texture2D" path="res://assets/battle_environments/torch_right.png" id="9_torch_right"]
-[ext_resource type="Script" path="res://scripts/battle_environment_light_profile.gd" id="10_light"]
-[ext_resource type="Texture2D" path="res://assets/battle_environments/crypt_base_normal.png" id="11_crypt_normal"]
-[ext_resource type="Script" path="res://scripts/battle_environment_occluder_profile.gd" id="12_occluder"]
-
-[ext_resource type="Script" path="res://scripts/battle_environment_fog_profile.gd" id="13_fog"]
-[ext_resource type="Script" path="res://scripts/battle_environment_particle_profile.gd" id="14_particles"]
-
-[ext_resource type="Script" path="res://scripts/battle_environment_shadow_profile.gd" id="shadow_profile"]
-
-[ext_resource type="Script" path="res://scripts/battle_environment_reaction_profile.gd" id="reaction_profile"]
-
-[sub_resource type="Resource" id="Reactions"]
-script = ExtResource("reaction_profile")
-windup_dim = 0.27
-flash_energy = 2.1
-cloth_gust = 4.5
-flame_gust = 0.8
-fog_multiplier = 2.0
-
-[sub_resource type="Resource" id="Figure_shadows"]
-script = ExtResource("shadow_profile")
-
-[sub_resource type="Resource" id="Light_left"]
-script = ExtResource("10_light")
-anchor_id = "torch_left_flame"
-shadow_color = Color(0, 0, 0, 0.48)
-shadow_smooth = 2.6
-
-[sub_resource type="Resource" id="Light_right"]
-script = ExtResource("10_light")
-anchor_id = "torch_right_flame"
-shadow_color = Color(0, 0, 0, 0.48)
-shadow_smooth = 2.6
-
-[sub_resource type="Resource" id="Layer_banner_left"]
-script = ExtResource("3_layer")
-layer_id = "banner_left"
-bounds = Rect2(0.293660287, 0.023379384, 0.064593301, 0.374070138)
-texture = ExtResource("4_banner_left")
-wave_amplitude = Vector2(0.12, 0.018)
-wave_speed = 0.9
-wave_phase = 0.0
-wave_pin_side = 0
-
-[sub_resource type="Resource" id="Layer_banner_right"]
-script = ExtResource("3_layer")
-layer_id = "banner_right"
-bounds = Rect2(0.651913876, 0.023379384, 0.063995215, 0.366631243)
-texture = ExtResource("5_banner_right")
-wave_amplitude = Vector2(0.10, 0.015)
-wave_speed = 0.78
-wave_phase = 2.3
-wave_pin_side = 0
-
-[sub_resource type="Resource" id="Layer_curtain_left"]
-script = ExtResource("3_layer")
-layer_id = "curtain_left"
-plane = 2
-bounds = Rect2(0.000000000, 0.000000000, 0.113038278, 0.413390011)
-texture = ExtResource("6_curtain_left")
-wave_amplitude = Vector2(0.085, 0.018)
-wave_speed = 0.65
-wave_phase = 1.4
-wave_pin_side = -1
-
-[sub_resource type="Resource" id="Layer_curtain_right"]
-script = ExtResource("3_layer")
-layer_id = "curtain_right"
-plane = 2
-bounds = Rect2(0.897129187, 0.000000000, 0.102870813, 0.332624867)
-texture = ExtResource("7_curtain_right")
-wave_amplitude = Vector2(0.09, 0.016)
-wave_speed = 0.72
-wave_phase = 4.1
-wave_pin_side = 1
-
-[sub_resource type="Resource" id="Layer_torch_left"]
-script = ExtResource("3_layer")
-layer_id = "torch_left"
-bounds = Rect2(0.205143541, 0.201912859, 0.035885167, 0.124335813)
-texture = ExtResource("8_torch_left")
-
-[sub_resource type="Resource" id="Layer_torch_right"]
-script = ExtResource("3_layer")
-layer_id = "torch_right"
-bounds = Rect2(0.768540670, 0.201912859, 0.036483254, 0.124335813)
-texture = ExtResource("9_torch_right")
-
-[sub_resource type="Resource" id="Occluder_left_niche"]
-script = ExtResource("12_occluder")
-occluder_id = "left_niche"
-polygon = PackedVector2Array(0.103000, 0.149000, 0.162000, 0.149000, 0.162000, 0.421000, 0.103000, 0.421000)
-
-[sub_resource type="Resource" id="Occluder_left_arch_pillar"]
-script = ExtResource("12_occluder")
-occluder_id = "left_arch_pillar"
-polygon = PackedVector2Array(0.366000, 0.140000, 0.414000, 0.140000, 0.414000, 0.483000, 0.366000, 0.483000)
-
-[sub_resource type="Resource" id="Occluder_right_arch_pillar"]
-script = ExtResource("12_occluder")
-occluder_id = "right_arch_pillar"
-polygon = PackedVector2Array(0.587000, 0.140000, 0.635000, 0.140000, 0.635000, 0.483000, 0.587000, 0.483000)
-
-[sub_resource type="Resource" id="Occluder_right_niche"]
-script = ExtResource("12_occluder")
-occluder_id = "right_niche"
-polygon = PackedVector2Array(0.833000, 0.149000, 0.891000, 0.149000, 0.891000, 0.421000, 0.833000, 0.421000)
-
-[sub_resource type="Resource" id="Occluder_sarcophagus"]
-script = ExtResource("12_occluder")
-occluder_id = "sarcophagus"
-polygon = PackedVector2Array(0.413000, 0.339000, 0.589000, 0.339000, 0.602000, 0.436000, 0.401000, 0.436000)
-
-[sub_resource type="Resource" id="Occluder_left_rubble"]
-script = ExtResource("12_occluder")
-occluder_id = "left_rubble"
-polygon = PackedVector2Array(0.000000, 0.835000, 0.149000, 0.835000, 0.175000, 1.000000, 0.000000, 1.000000)
-
-[sub_resource type="Resource" id="Occluder_right_rubble"]
-script = ExtResource("12_occluder")
-occluder_id = "right_rubble"
-polygon = PackedVector2Array(0.846000, 0.854000, 1.000000, 0.854000, 1.000000, 1.000000, 0.824000, 1.000000)
-
-[sub_resource type="Resource" id="Fog_far"]
-script = ExtResource("13_fog")
-layer_id = "FarFog"
-plane = 0
-bounds = Rect2(0, 0.29, 1, 0.23)
-color = Color(0.42, 0.49, 0.61, 1)
-density = 0.18
-drift = Vector2(0.018, -0.003)
-noise_scale = Vector2(3.2, 1.3)
-dispersion_strength = 0.28
-
-[sub_resource type="Resource" id="Fog_middle"]
-script = ExtResource("13_fog")
-layer_id = "MiddleFog"
-plane = 1
-bounds = Rect2(0, 0.39, 1, 0.24)
-color = Color(0.54, 0.6, 0.7, 1)
-density = 0.23
-drift = Vector2(-0.036, 0.007)
-noise_scale = Vector2(3.6, 1.1)
-
-[sub_resource type="Resource" id="Fog_floor"]
-script = ExtResource("13_fog")
-layer_id = "FloorFog"
-plane = 1
-bounds = Rect2(0, 0.53, 1, 0.34)
-color = Color(0.58, 0.65, 0.75, 1)
-density = 0.22
-drift = Vector2(0.055, 0.012)
-noise_scale = Vector2(2.7, 1.6)
-
-[sub_resource type="Resource" id="Fog_front"]
-script = ExtResource("13_fog")
-layer_id = "ForegroundFog"
-plane = 2
-bounds = Rect2(0, 0.71, 1, 0.29)
-color = Color(0.57, 0.63, 0.73, 1)
-density = 0.09
-drift = Vector2(-0.073, -0.008)
-noise_scale = Vector2(2.3, 1.2)
+[ext_resource type="Script" uid="uid://ce53gog3go4gw" path="res://scripts/battle_environment_profile.gd" id="1_profile"]
+[ext_resource type="Texture2D" uid="uid://d0nsq1anqdq5v" path="res://assets/battle_environments/crypt_base.png" id="2_crypt"]
+[ext_resource type="Script" uid="uid://6dmfj1mbp2ve" path="res://scripts/battle_environment_layer.gd" id="3_layer"]
+[ext_resource type="Texture2D" uid="uid://bi5jrbv6rx77r" path="res://assets/battle_environments/banner_left.png" id="4_banner_left"]
+[ext_resource type="Texture2D" uid="uid://dpiesytcgqqx1" path="res://assets/battle_environments/banner_right.png" id="5_banner_right"]
+[ext_resource type="Texture2D" uid="uid://bjcfo23d7tsxo" path="res://assets/battle_environments/curtain_left.png" id="6_curtain_left"]
+[ext_resource type="Texture2D" uid="uid://ce0ox877xyulv" path="res://assets/battle_environments/curtain_right.png" id="7_curtain_right"]
+[ext_resource type="Texture2D" uid="uid://cl7ibyd7jdqlj" path="res://assets/battle_environments/torch_left.png" id="8_torch_left"]
+[ext_resource type="Texture2D" uid="uid://rc8odjyc2y2v" path="res://assets/battle_environments/torch_right.png" id="9_torch_right"]
+[ext_resource type="Script" uid="uid://bn26ds4q7r7cr" path="res://scripts/battle_environment_light_profile.gd" id="10_light"]
+[ext_resource type="Texture2D" uid="uid://d2b2s6hien53j" path="res://assets/battle_environments/crypt_base_normal.png" id="11_crypt_normal"]
+[ext_resource type="Script" uid="uid://4gn2l3tduvde" path="res://scripts/battle_environment_occluder_profile.gd" id="12_occluder"]
+[ext_resource type="Script" uid="uid://bovsypvg5spkt" path="res://scripts/battle_environment_fog_profile.gd" id="13_fog"]
+[ext_resource type="Script" uid="uid://d0qi7trv68pfc" path="res://scripts/battle_environment_particle_profile.gd" id="14_particles"]
+[ext_resource type="Script" uid="uid://b0sebr7228qxg" path="res://scripts/battle_environment_reaction_profile.gd" id="reaction_profile"]
+[ext_resource type="Script" uid="uid://dv2n88qv7aqt5" path="res://scripts/battle_environment_shadow_profile.gd" id="shadow_profile"]
 
 [sub_resource type="Resource" id="Particles_dust"]
 script = ExtResource("14_particles")
 layer_id = "Dust"
-plane = 1
 bounds = Rect2(0.04, 0.12, 0.92, 0.65)
 color = Color(0.82, 0.77, 0.64, 0.55)
 amount = 30
@@ -196,20 +39,167 @@ direction = Vector2(-0.4, 1)
 speed_range = Vector2(0.002, 0.005)
 size_range = Vector2(0.0015, 0.0028)
 
+[sub_resource type="Resource" id="Figure_shadows"]
+script = ExtResource("shadow_profile")
+
+[sub_resource type="Resource" id="Fog_far"]
+script = ExtResource("13_fog")
+layer_id = "FarFog"
+plane = 0
+bounds = Rect2(0, 0.29, 1, 0.23)
+color = Color(0.42, 0.49, 0.61, 1)
+density = 0.18
+drift = Vector2(0.018, -0.003)
+noise_scale = Vector2(3.2, 1.3)
+dispersion_strength = 0.28
+
+[sub_resource type="Resource" id="Fog_middle"]
+script = ExtResource("13_fog")
+layer_id = "MiddleFog"
+bounds = Rect2(0, 0.39, 1, 0.24)
+color = Color(0.54, 0.6, 0.7, 1)
+density = 0.23
+drift = Vector2(-0.036, 0.007)
+noise_scale = Vector2(3.6, 1.1)
+
+[sub_resource type="Resource" id="Fog_floor"]
+script = ExtResource("13_fog")
+layer_id = "FloorFog"
+bounds = Rect2(0, 0.53, 1, 0.34)
+color = Color(0.58, 0.65, 0.75, 1)
+density = 0.22
+drift = Vector2(0.055, 0.012)
+noise_scale = Vector2(2.7, 1.6)
+
+[sub_resource type="Resource" id="Fog_front"]
+script = ExtResource("13_fog")
+layer_id = "ForegroundFog"
+plane = 2
+bounds = Rect2(0, 0.71, 1, 0.29)
+color = Color(0.57, 0.63, 0.73, 1)
+density = 0.09
+drift = Vector2(-0.073, -0.008)
+noise_scale = Vector2(2.3, 1.2)
+
+[sub_resource type="Resource" id="Layer_banner_left"]
+script = ExtResource("3_layer")
+layer_id = "banner_left"
+bounds = Rect2(0.29366028, 0.023379384, 0.0645933, 0.37407014)
+texture = ExtResource("4_banner_left")
+wave_amplitude = Vector2(0.12, 0.018)
+wave_speed = 0.9
+
+[sub_resource type="Resource" id="Layer_banner_right"]
+script = ExtResource("3_layer")
+layer_id = "banner_right"
+bounds = Rect2(0.6519139, 0.023379384, 0.06399521, 0.36663124)
+texture = ExtResource("5_banner_right")
+wave_amplitude = Vector2(0.1, 0.015)
+wave_speed = 0.78
+wave_phase = 2.3
+
+[sub_resource type="Resource" id="Layer_curtain_left"]
+script = ExtResource("3_layer")
+layer_id = "curtain_left"
+plane = 2
+bounds = Rect2(0, 0, 0.11303828, 0.41339)
+texture = ExtResource("6_curtain_left")
+wave_amplitude = Vector2(0.085, 0.018)
+wave_speed = 0.65
+wave_phase = 1.4
+wave_pin_side = -1
+
+[sub_resource type="Resource" id="Layer_curtain_right"]
+script = ExtResource("3_layer")
+layer_id = "curtain_right"
+plane = 2
+bounds = Rect2(0.8971292, 0, 0.102870815, 0.33262485)
+texture = ExtResource("7_curtain_right")
+wave_amplitude = Vector2(0.09, 0.016)
+wave_speed = 0.72
+wave_phase = 4.1
+wave_pin_side = 1
+
+[sub_resource type="Resource" id="Layer_torch_left"]
+script = ExtResource("3_layer")
+layer_id = "torch_left"
+bounds = Rect2(0.20514354, 0.20191287, 0.035885166, 0.12433581)
+texture = ExtResource("8_torch_left")
+
+[sub_resource type="Resource" id="Layer_torch_right"]
+script = ExtResource("3_layer")
+layer_id = "torch_right"
+bounds = Rect2(0.7685407, 0.20191287, 0.036483254, 0.12433581)
+texture = ExtResource("9_torch_right")
+
+[sub_resource type="Resource" id="Light_left"]
+script = ExtResource("10_light")
+anchor_id = "torch_left_flame"
+shadow_color = Color(0, 0, 0, 0.48)
+shadow_smooth = 2.6
+
+[sub_resource type="Resource" id="Light_right"]
+script = ExtResource("10_light")
+anchor_id = "torch_right_flame"
+shadow_color = Color(0, 0, 0, 0.48)
+shadow_smooth = 2.6
+
+[sub_resource type="Resource" id="Occluder_left_niche"]
+script = ExtResource("12_occluder")
+occluder_id = "left_niche"
+polygon = PackedVector2Array(0.103, 0.149, 0.162, 0.149, 0.162, 0.421, 0.103, 0.421)
+
+[sub_resource type="Resource" id="Occluder_left_arch_pillar"]
+script = ExtResource("12_occluder")
+occluder_id = "left_arch_pillar"
+polygon = PackedVector2Array(0.366, 0.14, 0.414, 0.14, 0.414, 0.483, 0.366, 0.483)
+
+[sub_resource type="Resource" id="Occluder_right_arch_pillar"]
+script = ExtResource("12_occluder")
+occluder_id = "right_arch_pillar"
+polygon = PackedVector2Array(0.587, 0.14, 0.635, 0.14, 0.635, 0.483, 0.587, 0.483)
+
+[sub_resource type="Resource" id="Occluder_right_niche"]
+script = ExtResource("12_occluder")
+occluder_id = "right_niche"
+polygon = PackedVector2Array(0.833, 0.149, 0.891, 0.149, 0.891, 0.421, 0.833, 0.421)
+
+[sub_resource type="Resource" id="Occluder_sarcophagus"]
+script = ExtResource("12_occluder")
+occluder_id = "sarcophagus"
+polygon = PackedVector2Array(0.413, 0.339, 0.589, 0.339, 0.602, 0.436, 0.401, 0.436)
+
+[sub_resource type="Resource" id="Occluder_left_rubble"]
+script = ExtResource("12_occluder")
+occluder_id = "left_rubble"
+polygon = PackedVector2Array(0, 0.835, 0.149, 0.835, 0.175, 1, 0, 1)
+
+[sub_resource type="Resource" id="Occluder_right_rubble"]
+script = ExtResource("12_occluder")
+occluder_id = "right_rubble"
+polygon = PackedVector2Array(0.846, 0.854, 1, 0.854, 1, 1, 0.824, 1)
+
+[sub_resource type="Resource" id="Reactions"]
+script = ExtResource("reaction_profile")
+windup_dim = 0.27
+flash_energy = 2.1
+cloth_gust = 4.5
+flame_gust = 0.8
+fog_multiplier = 2.0
+
 [resource]
 script = ExtResource("1_profile")
 environment_id = "crypt"
 display_name = "Мрачная крипта"
 background = ExtResource("2_crypt")
 backdrop_color = Color(0.058, 0.059, 0.075, 1)
-ground_line = 0.67
 anchors = Dictionary[String, Vector2]({
-"banner_left_pin": Vector2(0.325242718, 0.026939655),
-"banner_right_pin": Vector2(0.683252427, 0.026939655),
-"curtain_left_pin": Vector2(0.000000000, 0.000000000),
-"curtain_right_pin": Vector2(0.898058252, 0.000000000),
-"torch_left_flame": Vector2(0.222694175, 0.216594828),
-"torch_right_flame": Vector2(0.786407767, 0.216594828)
+"banner_left_pin": Vector2(0.32524273, 0.026939655),
+"banner_right_pin": Vector2(0.68325245, 0.026939655),
+"curtain_left_pin": Vector2(0, 0),
+"curtain_right_pin": Vector2(0.89805824, 0),
+"torch_left_flame": Vector2(0.22269417, 0.21659483),
+"torch_right_flame": Vector2(0.78640777, 0.21659483)
 })
 layers = Array[ExtResource("3_layer")]([SubResource("Layer_banner_left"), SubResource("Layer_banner_right"), SubResource("Layer_curtain_left"), SubResource("Layer_curtain_right"), SubResource("Layer_torch_left"), SubResource("Layer_torch_right")])
 ambient_tint = Color(0.83, 0.86, 0.94, 1)
@@ -219,7 +209,6 @@ occluders = Array[ExtResource("12_occluder")]([SubResource("Occluder_left_niche"
 fog_layers = Array[ExtResource("13_fog")]([SubResource("Fog_far"), SubResource("Fog_middle"), SubResource("Fog_floor"), SubResource("Fog_front")])
 ambient_particles = Array[ExtResource("14_particles")]([SubResource("Particles_dust"), SubResource("Particles_ash")])
 figure_shadows = SubResource("Figure_shadows")
+reactions = SubResource("Reactions")
 parallax_overscan = 0.08
 parallax_depths = Vector3(0.15, 0.3, 0.55)
-parallax_idle_amplitude = Vector2(0, 0)
-reactions = SubResource("Reactions")

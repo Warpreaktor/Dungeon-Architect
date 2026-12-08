@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/idle.png" id="3_idle"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/wind_up.png" id="4_rusty_wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/strike.png" id="5_rusty_strike"]
 
 [ext_resource type="PackedScene" path="res://scenes/skeleton_combat_rig.tscn" id="7_rig"]
 
@@ -11,7 +13,6 @@
 
 [ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/skeleton_hurt.tres" id="hurt_library"]
 
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/skeleton_rusty_slash.tres" id="rusty_library"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -24,21 +25,17 @@ embedded_slash = false
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
+texture = ExtResource("4_rusty_wind_up")
 ground_anchor = Vector2(0.520930, 0.975000)
 hit_anchor = Vector2(0.55, 0.43)
-rig_animation = &"rusty/slash"
-rig_progress = 0.46
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
+texture = ExtResource("5_rusty_strike")
 ground_anchor = Vector2(0.520930, 0.975000)
 hit_anchor = Vector2(0.53, 0.48)
 effect_anchor = Vector2(0.249010, 0.822085)
 contact_anchor = Vector2(0.249010, 0.822085)
-rig_animation = &"rusty/slash"
-rig_miss_animation = &"rusty/slash_miss"
-rig_progress = 0.62
-rig_hold_progress = 0.72
 embedded_slash = true
 target_contact_height_fraction = 0.152915
 
@@ -278,8 +275,7 @@ melee_choreography = SubResource("Grave_stare_choreography")
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 rig_animation_libraries = {
-&"reaction": ExtResource("hurt_library"),
-&"rusty": ExtResource("rusty_library")
+&"reaction": ExtResource("hurt_library")
 }
 death_animation = &"death"
 idle_rig_canvas_size = Vector2(936, 1024)

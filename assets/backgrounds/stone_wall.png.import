@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lokwo1udmjsx"
-path="res://.godot/imported/far_hand.png-4090f50d28505387281a2d01a7892132.ctex"
+uid="uid://c5kcpqcejk58t"
+path="res://.godot/imported/stone_wall.png-14240c42351039837d577d54c2e9b5af.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/far_hand.png"
-dest_files=["res://.godot/imported/far_hand.png-4090f50d28505387281a2d01a7892132.ctex"]
+source_file="res://assets/backgrounds/stone_wall.png"
+dest_files=["res://.godot/imported/stone_wall.png-14240c42351039837d577d54c2e9b5af.ctex"]
 
 [params]
 

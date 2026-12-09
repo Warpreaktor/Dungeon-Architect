@@ -17,11 +17,18 @@ static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
 	var ids: Array[String] = []
 	if participant == null:
 		return ids
-	for id in participant.personal_ability_ids + participant.learned_ability_ids:
+	for stored_id in participant.personal_ability_ids + participant.learned_ability_ids:
+		var id: String = stored_id
+		if participant.monster_loadout_selected and id == participant.monster_weapon_replaced_ability_id:
+			var weapon_id := equipped_weapon_ability_id(participant)
+			if not weapon_id.is_empty():
+				id = weapon_id
 		if MonsterWeaponStrike.is_weapon_strike(id) and id != equipped_weapon_ability_id(participant):
 			continue
 		if get_ability(id) != null and not ids.has(id):
 			ids.append(id)
+	if participant.monster_loadout_selected:
+		return ids
 	for id in COMMON_EQUIPMENT_ABILITIES:
 		if not ids.has(id) and _has_equipment(participant, int(COMMON_EQUIPMENT_ABILITIES[id])):
 			ids.append(id)

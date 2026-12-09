@@ -21,7 +21,7 @@ func configure(actor: BattleParticipant) -> void:
 	if actor != null and actor.team_id == "enemies":
 		for id in AbilityCatalog.known_ability_ids(actor):
 			var ability := AbilityCatalog.get_ability(id)
-			if ability != null and not ability.passive and ability.target == AbilityDefinition.Target.ENEMY:
+			if ability != null and not ability.passive:
 				ids.append(id)
 	visible = not ids.is_empty()
 	if actor == _actor and ids == _ability_ids:

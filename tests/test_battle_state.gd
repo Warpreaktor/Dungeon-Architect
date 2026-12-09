@@ -6,6 +6,8 @@ const FixedMonsterFixture = preload("res://tests/support/fixed_monster_fixture.g
 func _initialize() -> void:
 	var hero := HeroState.new(HeroCatalog.get_hero("petushan"))
 	var monster: MonsterDefinition = FixedMonsterFixture.definition("hunter")
+	monster.guaranteed_card_ids = ["basic_strike"]
+	monster.random_card_count = 1
 	var original_hp: int = hero.health
 	var definition_hp: int = monster.max_health
 	var fight_a: BattleState = BattleState.begin(monster, hero, 42)

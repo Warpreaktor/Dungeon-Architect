@@ -32,11 +32,9 @@ var variant_resolved: bool = false
 @export_range(0, 8, 1) var max_intermission_actions: int = 1
 @export var starting_resources: Dictionary = {}
 @export_range(0, 999, 1) var max_energy: int = 0
-## Обязательные карты в колоде на бой (порядок фиксирован).
-## Если не заданы, обязательная карта берётся из personal_ability_ids.
+## Базовые способности монстра.
 @export var guaranteed_card_ids: Array[String] = []
-## Количество случайных карт из оставшегося пула.
-## Суммарный размер ограничен base_action_slots.
+## Количество дополнительных способностей на бой.
 @export_range(0, 8, 1) var random_card_count: int = 1
 @export_range(0, 100, 1) var weapon_spawn_chance_percent: int = 0
 @export var weapon_replaced_ability_id: String = ""
@@ -71,3 +69,21 @@ func sample_movement_pause(rng: RandomNumberGenerator) -> float:
 	var minimum := maxf(0.0, minf(movement_pause_seconds.x, movement_pause_seconds.y))
 	var maximum := maxf(minimum, maxf(movement_pause_seconds.x, movement_pause_seconds.y))
 	return rng.randf_range(minimum, maximum)
+
+
+func base_ability_ids() -> Array[String]:
+	if not guaranteed_card_ids.is_empty():
+		return guaranteed_card_ids.duplicate()
+	var basic := MonsterAiPlanner._basic_ability_id(self)
+	if personal_ability_ids.has(basic):
+		return [basic]
+	return personal_ability_ids.slice(0, 1)
+
+
+func random_ability_ids() -> Array[String]:
+	var result: Array[String] = []
+	var base := base_ability_ids()
+	for id in personal_ability_ids:
+		if not base.has(id) and not result.has(id):
+			result.append(id)
+	return result

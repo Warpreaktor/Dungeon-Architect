@@ -63,8 +63,8 @@ static func _variant(source: MonsterDefinition, donor: MonsterDefinition, extra:
 	result.agility = _scaled_stat(donor, other, "agility", source.variant_attack_multiplier)
 	var cards: Array[String] = [MonsterAiPlanner._basic_ability_id(donor), extra]
 	result.personal_ability_ids = cards
-	result.guaranteed_card_ids = cards.duplicate()
-	result.random_card_count = 0
+	result.guaranteed_card_ids = [cards[0]]
+	result.random_card_count = 1
 	result.ai_policy = MonsterAiPolicy.new()
 	result.ai_policy.basic_ability_id = result.personal_ability_ids[0]
 	return result

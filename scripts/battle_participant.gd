@@ -24,6 +24,8 @@ var equipped_weapon_id: String = ""
 var equipped_shield_id: String = ""
 var effects: Dictionary = {}
 var variant_loadout: bool = false
+var monster_loadout_selected: bool = false
+var monster_weapon_replaced_ability_id: String = ""
 var personal_ability_ids: Array[String] = []
 var learned_ability_ids: Array[String] = []
 var action_chain: Array[String] = []
@@ -111,6 +113,7 @@ static func from_monster(source: MonsterDefinition, id: String = "enemy") -> Bat
 	participant.accuracy_bonus = source.accuracy_bonus
 	participant.personal_ability_ids = source.personal_ability_ids.duplicate()
 	participant.variant_loadout = not source.variant_base_donor_ids.is_empty()
+	participant.monster_weapon_replaced_ability_id = source.weapon_replaced_ability_id
 	for action in source.intermission_actions:
 		if action != null and not participant.learned_ability_ids.has(action.ability_id):
 			participant.learned_ability_ids.append(action.ability_id)

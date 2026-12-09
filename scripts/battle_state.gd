@@ -155,7 +155,15 @@ func _register_enemy(definition: MonsterDefinition, actor_id: String) -> BattleP
 		return null
 	definition = MonsterVariantFactory.roll(definition, rng)
 	var actor: BattleParticipant = BattleParticipant.from_monster(definition, actor_id)
-	actor.action_chain = MonsterCardDraw.draw(definition, actor, rng)
+	var drawn := MonsterCardDraw.draw(definition, actor, rng)
+	actor.personal_ability_ids = drawn.duplicate()
+	var weapon_id := AbilityCatalog.equipped_weapon_ability_id(actor)
+	var weapon_index := actor.personal_ability_ids.find(weapon_id)
+	if not weapon_id.is_empty() and weapon_index >= 0:
+		actor.personal_ability_ids[weapon_index] = definition.weapon_replaced_ability_id
+		actor.learned_ability_ids.erase(weapon_id)
+	actor.monster_loadout_selected = true
+	actor.action_chain = drawn if MonsterAiPlanner.uses_round_selection(definition) else drawn.slice(0, actor.action_slot_capacity)
 	participants[actor_id] = actor
 	var runtime: EnemyRuntime = _runtime_for(actor_id)
 	runtime.definition = definition
@@ -332,7 +340,7 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 		ability_id = actor.action_chain[slot_index]
 		actor.action_cursor = (actor.action_cursor + 1) % actor.action_chain.size()
 		var enemy_ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
-		if enemy_ability == null or not enemy_ability.unavailable_reason(actor).is_empty() or create_context().target_ids(actor_id, enemy_ability).is_empty():
+		if enemy_ability == null or not AbilityCatalog.can_prepare(actor, ability_id) or create_context().target_ids(actor_id, enemy_ability).is_empty():
 			var available: Array[String] = []
 			var attacks: Array[String] = []
 			for known_id in AbilityCatalog.known_ability_ids(actor):
@@ -1045,12 +1053,29 @@ func _counterattack() -> void:
 	var enemy: BattleParticipant = create_context().opponent_for(hero_id)
 	if hero == null or enemy == null or not hero.is_alive():
 		return
-	var ability: AbilityDefinition = AbilityCatalog.get_ability("basic_strike")
-	if ability == null or ability.effects.is_empty():
+	var definition := enemy_definition_for(enemy.participant_id)
+	var candidates: Array[String] = []
+	if definition != null:
+		candidates = MonsterWeaponStrike.replace_default_card(definition, enemy, definition.base_ability_ids())
+	candidates.append_array(AbilityCatalog.known_ability_ids(enemy))
+	var ability: AbilityDefinition
+	var damage_effect: AbilityEffectDefinition
+	for id in candidates:
+		if not AbilityCatalog.can_prepare(enemy, id):
+			continue
+		var candidate := AbilityCatalog.get_ability(id)
+		for effect in candidate.effects:
+			if effect.kind == AbilityEffectDefinition.Kind.DAMAGE and effect.recipient == AbilityEffectDefinition.Recipient.TARGET and not effect.equipment_damage_only:
+				ability = candidate
+				damage_effect = effect
+				break
+		if ability != null:
+			break
+	if ability == null:
 		return
-	var amount: int = AbilityExecutor.preview_damage(enemy, ability, ability.effects[0])
+	var amount: int = AbilityExecutor.preview_damage(enemy, ability, damage_effect)
 	enemy.block_attack_bonus_percent = 0
-	var hit: Dictionary = AbilityExecutor.apply_damage(enemy, hero, amount, "basic_strike", rng, 0.0, 0, AbilityDefinition.DamageDelivery.MELEE, false)
+	var hit: Dictionary = AbilityExecutor.apply_damage(enemy, hero, amount, ability.ability_id, rng, 0.0, 0, ability.damage_delivery, false)
 	hit["type"] = "counter"
 	hit["turn"] = turn_index
 	last_counter_damage = int(hit["damage"])

@@ -43,7 +43,7 @@ func _run() -> void:
 		var expected: Array[String] = []
 		for id in AbilityCatalog.known_ability_ids(actor):
 			var ability := AbilityCatalog.get_ability(id)
-			if ability != null and not ability.passive and ability.target == AbilityDefinition.Target.ENEMY:
+			if ability != null and not ability.passive:
 				expected.append(id)
 		assert(icons._ability_ids == expected)
 		assert(icons.get_child_count() == expected.size())

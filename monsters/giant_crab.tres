@@ -23,5 +23,7 @@ strength = 6
 agility = 2
 defense = 1
 personal_ability_ids = Array[String](["basic_strike", "guard", "crab_pincer"])
+guaranteed_card_ids = Array[String](["basic_strike"])
+random_card_count = 1
 
 max_energy = 14

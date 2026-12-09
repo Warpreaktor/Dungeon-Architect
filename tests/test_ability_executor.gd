@@ -16,7 +16,7 @@ func _initialize() -> void:
 	monster.defense = 2
 	monster.max_energy = 24
 	monster.personal_ability_ids = ["basic_strike", "guard", "test_heal", "test_curse"]
-	monster.guaranteed_card_ids = ["basic_strike"]
+	monster.guaranteed_card_ids = ["basic_strike", "guard"]
 	monster.random_card_count = 0
 	var battle: BattleState = BattleState.begin(monster, hero, 7)
 	battle.rng = null
@@ -24,6 +24,7 @@ func _initialize() -> void:
 	if not actor.personal_ability_ids.has("basic_strike"):
 		actor.personal_ability_ids.append("basic_strike")
 	var enemy: BattleParticipant = battle.get_enemy()
+	enemy.personal_ability_ids.append_array(["test_heal", "test_curse"])
 	assert(actor.block_armor == 0 and actor.block_attack_bonus_percent == 0)
 	assert(actor.defense == hero.base_defense) # Щит не даёт пассивной брони.
 	var unguarded: int = actor.receive_damage(5)

@@ -65,7 +65,7 @@ static func encode(combat: CombatSession) -> Dictionary:
 		actors[id] = entry
 	return JSON.from_native({"state": _capture(state, STATE_FIELDS), "actors": actors,
 		"flow": _capture(state.flow, FLOW_FIELDS), "rng_seed": state.rng.seed, "rng_state": state.rng.state,
-		"raid_event_cursor": combat.raid_event_cursor})
+		"raid_event_cursor": combat.raid_event_cursor, "monster_loadout_version": 1})
 
 
 static func restore(raw: Variant, session: GameSession) -> CombatSession:
@@ -116,6 +116,19 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			actor._equipment.set_snapshot(copy)
 		elif not _apply(actor.ai_memory, MEMORY_FIELDS, entry.get("memory")) or not _apply(state._runtime_for(id), RUNTIME_FIELDS, entry.get("runtime")):
 			return null
+		if actor.monster_loadout_selected and int(data.get("monster_loadout_version", 0)) == 0:
+			var runtime = state._runtime_for(id)
+			var cards: Array[String] = runtime.initial_chain.duplicate()
+			if state.battle_bond != null and id == state.bond_commander_id and not state.bond_mounted:
+				cards = actor.action_chain.duplicate()
+			actor.personal_ability_ids.clear()
+			for card in cards:
+				var stored := actor.monster_weapon_replaced_ability_id if MonsterWeaponStrike.is_weapon_strike(card) else card
+				if not actor.personal_ability_ids.has(stored):
+					actor.personal_ability_ids.append(stored)
+			for learned in actor.learned_ability_ids.duplicate():
+				if MonsterWeaponStrike.is_weapon_strike(learned):
+					actor.learned_ability_ids.erase(learned)
 	var cursor: Variant = data.get("raid_event_cursor", 0)
 	if not cursor is int or cursor < 0 or cursor > state.events.size():
 		return null

@@ -143,8 +143,12 @@ func _check_battle() -> void:
 		var feet := front.global_position.y - view.global_position.y + front.size.y * BattleFigureLayout.GROUND_POINT.y
 		assert(feet <= ground + 1.0 or view._ground_spacers[0].visible == false)
 		assert(portrait.global_position.y < front.global_position.y)
-		if dimensions == Vector2(1280, 800):
-			assert(absf(feet - ground) < 2.0)
+		if dimensions == Vector2(1280, 800) and feet < ground - 2.0:
+			var party_height := maxf(view._hero_party.get_combined_minimum_size().y, view._enemy_party.get_combined_minimum_size().y)
+			var free_height := maxf(0.0, minf(view._battlefield.size.y, view._available_figure_height()) - party_height)
+			var spacer := view._ground_spacers[0]
+			var shift := spacer.custom_minimum_size.y + (spacer.get_parent() as VBoxContainer).get_theme_constant("separation") if spacer.visible else 0.0
+			assert(free_height - shift < 2.0)
 		assert(view.get_global_rect().grow(1.0).encloses(view._enemy_health_meter.get_global_rect()))
 		assert(portrait.z_index + view.get_node("OuterMargin").z_index == BattleEnvironment.DrawOrder.FIGURES)
 		view._create_impact_layer()

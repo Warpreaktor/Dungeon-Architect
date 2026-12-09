@@ -4,10 +4,11 @@ extends RefCounted
 const GROUND_POINT := Vector2(0.5, 0.95)
 const FIGURE_HEIGHT_FRACTION: float = 0.88
 const SINGLE_SLOT_WIDTH_FRACTION: float = 0.78
-const FIELD_HEIGHT_FRACTION: float = 0.70
+const FIELD_HEIGHT_FRACTION: float = 0.82
 const CARD_INSET: float = 12.0
 const DEPTH_FRACTION: float = 0.12
-const HUD_RESERVE: float = 122.0
+const HUD_RESERVE: float = 182.0
+const GROUP_OVERLAP_SCALE: float = 1.8
 
 
 static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
@@ -115,6 +116,10 @@ static func set_idle_rig_playing(portrait: TextureRect, playing: bool) -> void:
 			player.advance(0.0)
 	else:
 		player.pause()
+
+
+static func hud_reserve(field_height: float) -> float:
+	return clampf(field_height * 0.36, 132.0, HUD_RESERVE)
 
 
 static func slot_side(half_width: float, field_height: float) -> float:

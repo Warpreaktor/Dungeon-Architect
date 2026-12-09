@@ -1,0 +1,5 @@
+[gd_resource type="SystemFont" format=3]
+
+[resource]
+font_names = PackedStringArray("Georgia", "Noto Serif", "DejaVu Serif", "Liberation Serif", "Times New Roman", "serif")
+font_weight = 600

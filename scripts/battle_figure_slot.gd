@@ -4,6 +4,7 @@ extends Control
 var portrait: TextureRect
 var _side: float
 var _depth: float
+var _horizontal_offset: float
 
 
 func attach(value: TextureRect) -> void:
@@ -19,9 +20,10 @@ func attach(value: TextureRect) -> void:
 	gui_input.connect(func(event: InputEvent) -> void: portrait.gui_input.emit(event))
 
 
-func fit(side: float, lane_span: float, depth: float, grouped: bool) -> void:
+func fit(side: float, lane_span: float, depth: float, grouped: bool, horizontal_offset: float = 0.0) -> void:
 	_side = side
 	_depth = depth
+	_horizontal_offset = horizontal_offset
 	custom_minimum_size = Vector2(0.0, side + lane_span)
 	portrait.custom_minimum_size = Vector2.ZERO
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE if grouped else Control.MOUSE_FILTER_STOP
@@ -39,4 +41,4 @@ func _place_portrait() -> void:
 	if not is_instance_valid(portrait):
 		return
 	portrait.size = BattleFigureLayout.portrait_size(portrait, _side)
-	portrait.position = Vector2((size.x - portrait.size.x) * 0.5, _depth)
+	portrait.position = Vector2((size.x - portrait.size.x) * 0.5 + _horizontal_offset, _depth)

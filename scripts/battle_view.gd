@@ -108,6 +108,9 @@ var _turn_frame_overlays: Dictionary = {}
 var _extra_hero_hp: Dictionary = {}
 var _extra_hero_max: Dictionary = {}
 var _hero_energy_label: Label
+var _hero_energy_bar: BattleResourceBar
+var _enemy_energy_bar: BattleResourceBar
+var _enemy_attack_icons: BattleAttackIcons
 var _hero_durability_label: Label
 var _enemy_durability_label: Label
 var _hero_profile: BattleArsenalView
@@ -163,6 +166,13 @@ func _ready() -> void:
 	_layout_environment()
 	_hero_health_meter.set_heart_visible(false)
 	_enemy_health_meter.set_heart_visible(false)
+	_hero_health_meter.set_battle_style(BattleResourceBar.Kind.HERO_HEALTH)
+	_enemy_health_meter.set_battle_style(BattleResourceBar.Kind.MONSTER_HEALTH)
+	for label in [_hero_name, _enemy_name, _hero_chain_title, _enemy_chain_title]:
+		BattleResourceBar.style_name(label)
+	for meter in [_hero_health_meter, _enemy_health_meter]:
+		(meter.get_parent() as VBoxContainer).add_theme_constant_override("separation", 2)
+	(_enemy_portrait.get_parent() as VBoxContainer).add_theme_constant_override("separation", 3)
 	_sequence_scroll.resized.connect(_resize_chain_slots)
 	_combat_items_button.pressed.connect(_on_combat_items_pressed)
 	_combat_items_button.icon = StatIconCatalog.icon("potion")
@@ -237,8 +247,11 @@ func _ready() -> void:
 	_hero_health_meter.get_node("HealthColumn/HealthBar").custom_minimum_size.x = 0.0
 	_battlefield.resized.connect(_layout_party_cards)
 	($OuterMargin/Main/BottomPanel as Control).resized.connect(_layout_party_cards)
+	resized.connect(_resize_battle_margins)
+	resized.connect(_resize_chain_slots)
 	resized.connect(_layout_party_cards)
 	visibility_changed.connect(_layout_party_cards)
+	_resize_battle_margins()
 	_layout_party_cards()
 	_result_text.text = ""
 	modulate.a = 0.0
@@ -282,14 +295,20 @@ func _set_display_energy(actor_id: String, amount: int) -> void:
 		lines[0] = "Эн. %s" % DescriptionTemplate.resource_amount(amount, actor.max_energy)
 	var caption: String = "\n".join(lines)
 	if actor_id == "hero":
-		_hero_energy_label.text = caption
+		_hero_energy_bar.update_energy(actor, amount)
+		var extra := BattleResourceBar.extra_energy_caption(actor, caption)
+		_hero_energy_label.text = caption if extra.is_empty() else extra
+		_hero_energy_label.visible = not extra.is_empty()
 	elif actor_id == "enemy":
-		_enemy_energy_label.text = "%s\n%s" % [_enemy_name_for_id(actor_id), caption] if _mounted_display and not caption.is_empty() else caption
+		_enemy_energy_bar.update_energy(actor, amount)
+		var extra := BattleResourceBar.extra_energy_caption(actor, caption)
+		_enemy_energy_label.text = "%s\n%s" % [_enemy_name_for_id(actor_id), extra] if _mounted_display and not extra.is_empty() else extra
 		_enemy_energy_label.visible = not _enemy_energy_label.text.is_empty()
+		_enemy_attack_icons.configure(actor)
 	else:
 		var view: BattleSupportEnemyView = _extra_hero_views.get(actor_id, _extra_enemy_views.get(actor_id)) as BattleSupportEnemyView
 		if view != null:
-			view.set_energy_text(caption)
+			view.set_energy_text(caption, amount)
 	if _mounted_display and actor_id == _combat.battle_state.bond_commander_id:
 		_mounted_commander_energy = caption
 		_refresh_mounted_details()
@@ -319,11 +338,17 @@ func _build_hero_party() -> void:
 		extra_view.gui_input.connect(_on_target_portrait_input.bind("hero_%d" % index))
 		extra_view.hide()
 		_extra_hero_views["hero_%d" % index] = extra_view
+	_hero_energy_bar = BattleResourceBar.new()
+	_hero_health_meter.get_parent().add_child(_hero_energy_bar)
+	_hero_energy_bar.hide()
 	_hero_energy_label = Label.new()
 	_hero_energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hero_energy_label.add_theme_color_override("font_color", Color("#66c9e8"))
 	_hero_health_meter.get_parent().add_child(_hero_energy_label)
 	_hero_durability_label = _make_durability_label(_hero_health_meter.get_parent())
+	_enemy_energy_bar = BattleResourceBar.new()
+	_enemy_health_meter.get_parent().add_child(_enemy_energy_bar)
+	_enemy_energy_bar.hide()
 	_enemy_energy_label = Label.new()
 	_enemy_energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_enemy_energy_label.add_theme_color_override("font_color", Color("#66c9e8"))
@@ -334,6 +359,8 @@ func _build_hero_party() -> void:
 	_mounted_details.add_theme_color_override("font_color", Color("#d9bc86"))
 	_mounted_details.hide()
 	_enemy_health_meter.get_parent().add_child(_mounted_details)
+	_enemy_attack_icons = BattleAttackIcons.new()
+	_enemy_health_meter.get_parent().add_child(_enemy_attack_icons)
 
 
 func _apply_team_styles() -> void:
@@ -376,9 +403,18 @@ func _sync_figure_shadows() -> void:
 	floor.add_child(_figure_shadows)
 
 
+func _resize_battle_margins() -> void:
+	var margins: MarginContainer = $OuterMargin
+	var vertical := clampi(roundi(size.y * 0.025), 10, 20)
+	for edge in ["margin_top", "margin_bottom"]:
+		margins.add_theme_constant_override(edge, vertical)
+	($OuterMargin/Main as VBoxContainer).add_theme_constant_override("separation", clampi(roundi(size.y * 0.02), 8, 18))
+
+
 func _layout_party_cards() -> void:
 	_clear_grip_visuals()
 	var figures: bool = _has_combat_figures()
+	_battlefield.add_theme_constant_override("separation", clampi(roundi(size.x * 0.045), 24, 88))
 	for party in [_hero_party, _enemy_party]:
 		(party.get_parent() as VBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN if figures else BoxContainer.ALIGNMENT_CENTER
 	_equalize_hero_cards()
@@ -470,15 +506,18 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: L
 	var figures: bool = _has_combat_figures()
 	var side: float = _shared_figure_side(available, field_budget, figures)
 	if count == 1:
-		width = minf(width, maxf(202.0, side + BattleFigureLayout.CARD_INSET) if figures else minf(202.0, side + BattleFigureLayout.CARD_INSET))
+		width = minf(width, 240.0 if figures else 202.0)
 	var depth_span: float = side * BattleFigureLayout.DEPTH_FRACTION
-	var lane_span: float = minf(depth_span, maxf(0.0, field_budget - side - BattleFigureLayout.HUD_RESERVE))
+	var lane_span: float = minf(depth_span, maxf(0.0, field_budget - side - BattleFigureLayout.hud_reserve(field_budget)))
 	if figures and _environment.profile != null:
 		var field_y := (get_global_transform().affine_inverse() * _battlefield.global_position).y
 		var ground_y := _environment.layout_image_rect().position.y + _environment.layout_image_rect().size.y * _environment.profile.ground_line
 		lane_span = minf(lane_span, maxf(0.0, ground_y - field_y - 4.0 - side * BattleFigureLayout.GROUND_POINT.y))
 	var index: int = 0
-	var font_size: int = clampi(floori(width / 8.0), 9, 15)
+	var font_size: int = clampi(floori(width / 8.0), 10, 17)
+	var hud_width := maxf(1.0, width - 8.0)
+	var bar_height_limit := clampf(field_budget * 0.11, 26.0, 52.0)
+	var group_start := (available - width * count - gap * (count - 1)) * 0.5
 	for child in party.get_children():
 		var card: PanelContainer = child as PanelContainer
 		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -490,18 +529,29 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: L
 				margin.add_theme_constant_override(edge, 4)
 		var card_portrait: TextureRect = portrait
 		if card is BattleSupportEnemyView:
-			(card as BattleSupportEnemyView).fit_card(font_size)
+			(card as BattleSupportEnemyView).fit_card(font_size, hud_width, bar_height_limit)
 			card_portrait = (card as BattleSupportEnemyView).portrait_node()
 		var slot: BattleFigureSlot = _figure_slots[card_portrait]
 		var depth := BattleFigureLayout.lane_offset(mini(index, count - 1), count, lane_span)
 		var member_side := side if card_portrait.has_meta(&"combat_figure") else minf(side, 160.0)
-		slot.fit(member_side, lane_span + side - member_side, depth + side - member_side, count > 1)
+		var unit_size := BattleFigureLayout.portrait_size(card_portrait, member_side)
+		var visual := BattleFigureLayout.visual_rect(card_portrait, unit_size)
+		var center := group_start + width * 0.5 + mini(index, count - 1) * (width + gap)
+		var left_limit := unit_size.x * 0.5 - visual.position.x
+		var right_limit := available + unit_size.x * 0.5 - visual.end.x
+		var offset := clampf(center, left_limit, right_limit) - center if left_limit <= right_limit else available * 0.5 - center
+		slot.fit(member_side, lane_span + side - member_side, depth + side - member_side, count > 1, offset)
 		if card.visible:
 			index += 1
 	actor_name.clip_text = true
 	actor_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	actor_name.add_theme_font_size_override("font_size", font_size)
 	_fit_meter(health, font_size)
+	health.fit_battle_style(hud_width, font_size, bar_height_limit)
+	var energy_bar := _hero_energy_bar if party == _hero_party else _enemy_energy_bar
+	energy_bar.fit(hud_width, font_size, bar_height_limit)
+	if party == _enemy_party:
+		_enemy_attack_icons.fit(hud_width)
 	energy.clip_text = true
 	energy.add_theme_font_size_override("font_size", font_size)
 	var durability := _hero_durability_label if party == _hero_party else _enemy_durability_label
@@ -513,7 +563,7 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, actor_name: L
 
 
 func _party_gap(available: float) -> int:
-	return clampi(roundi(available * 0.035), 10, 28)
+	return clampi(roundi(available * 0.012), 4, 10)
 
 
 func _party_card_width(available: float, count: int) -> float:
@@ -524,7 +574,7 @@ func _shared_figure_side(available: float, field_budget: float, figures: bool) -
 	var side: float = BattleFigureLayout.slot_side(available, field_budget)
 	if not figures:
 		side = minf(side, 160.0)
-	side = minf(side, maxf(1.0, field_budget - BattleFigureLayout.HUD_RESERVE))
+	side = minf(side, maxf(1.0, field_budget - BattleFigureLayout.hud_reserve(field_budget)))
 	for party in [_hero_party, _enemy_party]:
 		var members: Array[Control] = []
 		for child in party.get_children():
@@ -538,7 +588,7 @@ func _shared_figure_side(available: float, field_budget: float, figures: bool) -
 			var unit_size := BattleFigureLayout.portrait_size(member, 1.0)
 			var visual := BattleFigureLayout.visual_rect(member, unit_size)
 			var extent: float = maxf(unit_size.x * 0.5 - visual.position.x, visual.end.x - unit_size.x * 0.5)
-			side = minf(side, maxf(1.0, width - BattleFigureLayout.CARD_INSET) / maxf(1.0, 2.0 * extent))
+			side = minf(side, maxf(1.0, width - BattleFigureLayout.CARD_INSET) * BattleFigureLayout.GROUP_OVERLAP_SCALE / maxf(1.0, 2.0 * extent))
 	return side
 
 
@@ -624,6 +674,7 @@ func _show_turn_frame(actor_id: String) -> void:
 func _build_round_controls() -> void:
 	var actions: HBoxContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/Actions
 	_round_turn_label = Label.new()
+	BattleResourceBar.style_name(_round_turn_label)
 	_round_turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_round_turn_label.clip_text = true
 	_round_turn_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -767,6 +818,7 @@ func _configure_enemy_cards() -> void:
 		_set_combat_figure(view.portrait_node(), definition.combat_visual_profile if definition != null else null, false)
 		view.hide_action_slots()
 		if actor != null:
+			view.set_hud_rank(definition)
 			_extra_enemy_hp[actor_id] = actor.health
 			_extra_enemy_max[actor_id] = actor.max_health
 	_sync_enemy_formation()
@@ -785,6 +837,8 @@ func _sync_enemy_formation() -> void:
 	_enemy_portrait.flip_h = visual.portrait_flip_h
 	_set_combat_figure(_enemy_portrait, visual.combat_visual_profile, false)
 	var primary_actor := state.get_participant(state.enemy_id)
+	_enemy_health_meter.set_battle_style(BattleResourceBar.health_kind(primary_actor, primary))
+	_enemy_attack_icons.configure(primary_actor)
 	BattleFigureLayout.set_idle_rig_playing(_enemy_portrait, primary_actor != null and primary_actor.is_alive())
 	for actor_id in _extra_enemy_views:
 		var card: BattleSupportEnemyView = _extra_enemy_views[actor_id]
@@ -1031,7 +1085,8 @@ func _fit_chain_row(scroll: ScrollContainer, row: HBoxContainer) -> void:
 	if count == 0 or scroll.size.x <= 0.0:
 		return
 	var gap: float = float(row.get_theme_constant("separation"))
-	var side: float = BattleAbilitySlot.side_for_width(scroll.size.x, count, gap, MIN_CHAIN_SLOT_SIDE, MAX_CHAIN_SLOT_SIDE)
+	var maximum := clampf(size.y * 0.105, MIN_CHAIN_SLOT_SIDE, MAX_CHAIN_SLOT_SIDE)
+	var side: float = BattleAbilitySlot.side_for_width(scroll.size.x, count, gap, MIN_CHAIN_SLOT_SIDE, maximum)
 	scroll.custom_minimum_size.y = side
 	for child in row.get_children():
 		(child as Control).custom_minimum_size = Vector2.ONE * side
@@ -2198,6 +2253,7 @@ func _refresh_accuracy_and_dodge() -> void:
 	_enemy_attack_value.text = str(_basic_strike_damage(enemy))
 	_refresh_equipment_status(_hero_durability_label, hero)
 	_refresh_equipment_status(_enemy_durability_label, enemy)
+	_enemy_attack_icons.configure(enemy)
 	if _hero_profile != null:
 		_hero_profile.refresh_live_profile()
 	_hero_strength_value.text = "%d" % hero.effective_strength()

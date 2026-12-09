@@ -29,6 +29,8 @@ var _margin: MarginContainer
 var _portrait: TextureRect
 var _name: Label
 var _energy: Label
+var _energy_bar: BattleResourceBar
+var _attack_icons: BattleAttackIcons
 var _durability: Label
 var _health: HealthMeter
 var _attack: Label
@@ -55,7 +57,7 @@ func _ready() -> void:
 		margin.add_theme_constant_override(side, CONTENT_MARGIN)
 	add_child(margin)
 	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", CONTENT_SEPARATION)
+	row.add_theme_constant_override("separation", 3)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	margin.add_child(row)
@@ -70,15 +72,20 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", CONTENT_SEPARATION)
+	column.add_theme_constant_override("separation", 2)
 	row.add_child(column)
 	_name = Label.new()
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name.add_theme_font_size_override("font_size", NAME_FONT_SIZE)
 	column.add_child(_name)
+	BattleResourceBar.style_name(_name)
 	_health = HEALTH_METER_SCENE.instantiate() as HealthMeter
 	column.add_child(_health)
 	_health.set_heart_visible(false)
+	_health.set_battle_style(BattleResourceBar.Kind.MONSTER_HEALTH)
+	_energy_bar = BattleResourceBar.new()
+	column.add_child(_energy_bar)
+	_energy_bar.hide()
 	_energy = Label.new()
 	_energy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_energy.add_theme_color_override("font_color", Color("#66c9e8"))
@@ -120,6 +127,8 @@ func _ready() -> void:
 	_slots.alignment = BoxContainer.ALIGNMENT_CENTER
 	_slots.add_theme_constant_override("separation", SLOT_SEPARATION)
 	column.add_child(_slots)
+	_attack_icons = BattleAttackIcons.new()
+	column.add_child(_attack_icons)
 
 
 func _add_label(parent: Container, font_size: int, tint: Color = Color.WHITE) -> Label:
@@ -141,7 +150,10 @@ func _add_icon(parent: Container, texture: Texture2D) -> TextureRect:
 	return icon
 
 
-func fit_card(font_size: int) -> void:
+func fit_card(font_size: int, width: float = 150.0, height_limit: float = 52.0) -> void:
+	_health.fit_battle_style(width, font_size, height_limit)
+	_energy_bar.fit(width, font_size, height_limit)
+	_attack_icons.fit(width)
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		_margin.add_theme_constant_override(side, 4)
 	for label in [_name, _energy, _durability]:
@@ -157,9 +169,16 @@ func fit_card(font_size: int) -> void:
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
-func set_energy_text(value: String) -> void:
-	_energy.text = value
-	_energy.visible = not value.is_empty()
+func set_energy_text(value: String, amount: int = -1) -> void:
+	_energy.text = BattleResourceBar.extra_energy_caption(_participant, value)
+	_energy.visible = not _energy.text.is_empty()
+	if _participant != null:
+		_energy_bar.update_energy(_participant, _participant.current_energy() if amount < 0 else amount)
+	_attack_icons.configure(_participant)
+
+
+func set_hud_rank(definition: MonsterDefinition) -> void:
+	_health.set_battle_style(BattleResourceBar.health_kind(_participant, definition))
 
 
 func portrait_node() -> TextureRect:
@@ -170,7 +189,10 @@ func configure(participant: BattleParticipant, portrait: Texture2D, display_name
 	_participant = participant
 	visible = participant != null
 	if participant == null:
+		_attack_icons.configure(null)
+		_energy_bar.hide()
 		return
+	set_hud_rank(null)
 	_name.text = display_name
 	_portrait.texture = portrait
 	_portrait.flip_h = flip_h

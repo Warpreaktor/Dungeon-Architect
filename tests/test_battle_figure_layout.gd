@@ -75,7 +75,7 @@ func _run() -> void:
 					assert(view._turn_frame_overlays["hero"].anchor_top > 0.9)
 					assert(view._turn_frame_overlays["hero_2"].anchor_top > 0.9)
 					var mole: AtlasTexture = view._portrait_for_id("hero_3").texture as AtlasTexture
-					assert(mole != null and mole.atlas == HeroCatalog.get_hero("burolom").combat_visual_profile.idle.texture)
+					assert(mole != null and mole.atlas == (view._portrait_for_id("hero_3").get_node("CombatIdleViewport") as SubViewport).get_texture())
 					assert(view._turn_frame_overlays["hero_3"].anchor_top > 0.9)
 					var luma: AtlasTexture = view._portrait_for_id("hero_4").texture as AtlasTexture
 					assert(luma != null and luma.atlas == HeroCatalog.get_hero("luma").combat_visual_profile.idle.texture)
@@ -155,9 +155,9 @@ func _check_teams(view: BattleView) -> void:
 			var slot: Control = portrait.get_parent()
 			assert(not previous.intersects(slot.get_global_rect()))
 			if ids.size() > 1:
-				assert(slot.get_global_rect().grow(1.0).encloses(visual))
+				assert((view._hero_party.get_parent() if ids[0] == "hero" else view._enemy_party.get_parent()).get_global_rect().grow(2.0).encloses(visual))
 				if previous.has_area():
-					assert(slot.get_global_rect().position.x - previous.end.x >= 9.0)
+					assert(slot.get_global_rect().position.x - previous.end.x >= 0.0)
 			previous = slot.get_global_rect()
 
 

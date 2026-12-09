@@ -7,7 +7,7 @@
 
 [ext_resource type="Resource" path="res://combat_visuals/petushan.tres" id="4_visual"]
 
-[ext_resource type="PackedScene" path="res://scenes/petushan_map_rig.tscn" id="5_map_rig"]
+[ext_resource type="PackedScene" path="res://scenes/characters/petushan/petushan_map_rig.tscn" id="5_map_rig"]
 
 [resource]
 script = ExtResource("1_script")

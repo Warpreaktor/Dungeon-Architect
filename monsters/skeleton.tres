@@ -9,7 +9,7 @@
 
 [ext_resource type="Resource" path="res://combat_visuals/skeleton.tres" id="5_visual"]
 
-[ext_resource type="PackedScene" path="res://scenes/skeleton_map_rig.tscn" id="6_map_rig"]
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_map_rig.tscn" id="6_map_rig"]
 
 [ext_resource type="Script" path="res://scripts/monster_ai_policy.gd" id="ai_policy_script"]
 

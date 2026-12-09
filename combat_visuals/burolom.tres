@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/strike.png" id="5_strike"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/hurt.png" id="6_hurt"]
 
-[ext_resource type="PackedScene" path="res://scenes/burolom_combat_rig.tscn" id="7_rig"]
+[ext_resource type="PackedScene" path="res://scenes/characters/burolom/burolom_combat_rig.tscn" id="7_rig"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")

@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/monsters/lost_spirit.png" id="2_icon"]
 [ext_resource type="Resource" path="res://combat_visuals/lost_spirit.tres" id="5_visual"]
 [ext_resource type="Texture2D" path="res://assets/monsters/lost_spirit_portrait.png" id="3_portrait"]
-[ext_resource type="PackedScene" path="res://scenes/lost_spirit_map_rig.tscn" id="4_map_rig"]
+[ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/lost_spirit_map_rig.tscn" id="4_map_rig"]
 
 [ext_resource type="Script" path="res://scripts/monster_ai_policy.gd" id="ai_policy_script"]
 

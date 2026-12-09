@@ -9,7 +9,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 
-[ext_resource type="PackedScene" path="res://scenes/varg_combat_rig.tscn" id="7_rig"]
+[ext_resource type="PackedScene" path="res://scenes/characters/varg/varg_combat_rig.tscn" id="7_rig"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")

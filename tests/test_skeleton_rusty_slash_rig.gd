@@ -33,6 +33,15 @@ func _run() -> void:
 		var trail := rig.get_node("RustyTrail") as Sprite2D
 		var dust := rig.get_node("RustyImpact") as Sprite2D
 		assert(attack_rig.get_bone_count() >= 20)
+		var wind_attachments := ["WindScarf", "WindShoulder", "WindTabard", "WindCapeMiddle", "WindCapeEnd"]
+		var strike_attachments := ["StrikeScarf", "StrikeShoulder", "StrikeTabard", "StrikeCapeLower", "StrikeCapeMiddle", "StrikeCapeSmall", "StrikeCapeTorn", "StrikeCapeEdge"]
+		for attachment_name in wind_attachments + strike_attachments:
+			var attachment := attack_rig.find_child(attachment_name, true, false) as Node2D
+			assert(attachment != null and attachment.get_parent() is Bone2D)
+			assert(attachment.get_node("Sprite") is Sprite2D)
+		for sprite in attack_rig.find_children("*", "Sprite2D", true, false):
+			var texture_path: String = sprite.texture.resource_path
+			assert(texture_path.begins_with("res://assets/combat_poses/skeleton/rusty_slash/windup/") or texture_path.begins_with("res://assets/combat_poses/skeleton/rusty_slash/strike/") or texture_path == "res://assets/combat_poses/skeleton/idle_rig/neck.png")
 		assert(first_hand.get_parent() == sword and second_hand.get_parent() == sword)
 		assert(player.has_animation(&"rusty_slash") and player.has_animation(&"rusty_slash_miss"))
 		var profile := enemy.combat_visual_profile
@@ -55,6 +64,10 @@ func _run() -> void:
 			assert(attack_rig.visible and is_equal_approx(attack_rig.modulate.a, 1.0))
 			assert(is_zero_approx(skeleton.modulate.a))
 			assert(tip.global_position.y < head.global_position.y)
+			for attachment_name in wind_attachments:
+				assert(is_equal_approx(attack_rig.find_child(attachment_name, true, false).modulate.a, 1.0))
+			for attachment_name in strike_attachments:
+				assert(is_zero_approx(attack_rig.find_child(attachment_name, true, false).modulate.a))
 			var raised_grip := sword.global_position
 			var raised_head := head.global_position
 			player.seek(duration * poses.strike.rig_progress, true)
@@ -64,6 +77,10 @@ func _run() -> void:
 			assert(rear_foot.global_position.x > head.global_position.x)
 			assert(tip.global_position.distance_to(poses.strike.contact_anchor * Vector2(viewport.size)) < 2.0)
 			assert(trail.modulate.a > 0.9)
+			for attachment_name in strike_attachments:
+				assert(is_equal_approx(attack_rig.find_child(attachment_name, true, false).modulate.a, 1.0))
+			for attachment_name in wind_attachments:
+				assert(is_zero_approx(attack_rig.find_child(attachment_name, true, false).modulate.a))
 			assert(is_zero_approx(dust.modulate.a) if miss else dust.modulate.a > 0.9)
 			player.seek(duration, true)
 			assert(is_zero_approx(attack_rig.modulate.a) and is_equal_approx(skeleton.modulate.a, 1.0))

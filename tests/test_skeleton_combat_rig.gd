@@ -79,7 +79,7 @@ func _run() -> void:
 	var animator: BattleFigureAnimator = view._impact_animators["enemy"]
 	for pose in [&"wind_up", &"strike", &"hurt"]:
 		animator.set_pose(pose)
-		assert(animator._pose_sprite.texture == viewport.get_texture())
+		assert(animator._pose_sprite.texture == (viewport.get_texture() if pose == &"hurt" else profile.resolve_pose(pose).texture))
 		assert(not player.is_playing())
 		animator.reset()
 		assert(player.is_playing() and player.assigned_animation == &"idle")

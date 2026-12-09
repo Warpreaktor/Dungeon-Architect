@@ -25,6 +25,8 @@ func resolve_pose(state: StringName, ability_id: String = "", allow_rig: bool = 
 		var override_pose: CombatVisualPose = override_set.pose_for(state)
 		if _has_pose(override_pose, use_rig):
 			return override_pose
+		if override_pose != null and not override_pose.rig_animation.is_empty():
+			return idle if idle != null and idle.texture != null else null
 	var pose: CombatVisualPose = pose_for(state)
 	if _has_pose(pose, use_rig):
 		return pose

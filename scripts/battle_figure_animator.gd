@@ -70,7 +70,7 @@ func _can_sample_rig(pose: CombatVisualPose) -> bool:
 func _resolve_pose(next_state: StringName, ability_id: String = "") -> CombatVisualPose:
 	var pose: CombatVisualPose = profile.resolve_pose(next_state, ability_id)
 	if pose != null and not pose.rig_animation.is_empty() and not _can_sample_rig(pose):
-		return profile.resolve_pose(next_state, "", false)
+		return profile.resolve_pose(next_state, ability_id, false)
 	return pose
 
 
@@ -272,7 +272,7 @@ func queue_melee(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	if pose == null or not pose.has_contact_anchor():
 		return false
 	var pose_set: CombatVisualPoseSet = profile.ability_poses.get(str(event.get("ability_id", "")))
-	if _can_sample_rig(pose) and pose_set != null and pose_set.melee_choreography != null:
+	if pose_set != null and pose == pose_set.strike and pose_set.melee_choreography != null:
 		choreography = pose_set.melee_choreography
 	var contact: Vector2 = melee_contact(target, event, choreography)
 	var direction: float = signf(target.home.x - home.x)

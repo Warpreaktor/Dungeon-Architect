@@ -1,8 +1,11 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=33 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/idle.png" id="3_idle"]
+
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/wind_up.png" id="4_wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/rusty_slash/strike.png" id="5_strike"]
 
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_combat_rig.tscn" id="7_rig"]
 
@@ -20,23 +23,21 @@ embedded_slash = false
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
-ground_anchor = Vector2(0.520930, 0.975000)
-hit_anchor = Vector2(0.55, 0.43)
-rig_animation = &"rusty_slash"
-rig_progress = 0.46
+texture = ExtResource("4_wind_up")
+ground_anchor = Vector2(0.50, 0.975)
+hit_anchor = Vector2(0.56, 0.43)
+height_scale = 1.05
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
-ground_anchor = Vector2(0.520930, 0.975000)
+texture = ExtResource("5_strike")
+ground_anchor = Vector2(0.65, 0.95)
 hit_anchor = Vector2(0.53, 0.48)
-effect_anchor = Vector2(0.3240049, 0.9298437)
-contact_anchor = Vector2(0.3240049, 0.9298437)
+effect_anchor = Vector2(0.24, 0.91)
+contact_anchor = Vector2(0.24, 0.91)
+height_scale = 0.88
 embedded_slash = true
-target_contact_height_fraction = 0.0451563
-rig_animation = &"rusty_slash"
-rig_miss_animation = &"rusty_slash_miss"
-rig_progress = 0.62
-rig_hold_progress = 0.72
+target_contact_height_fraction = 0.0352
 
 [sub_resource type="Resource" id="Rusty_choreography"]
 script = ExtResource("9_choreography")
@@ -46,7 +47,6 @@ max_approach_seconds = 0.29
 contact_seconds = 0.06
 hold_seconds = 0.09
 recover_seconds = 0.40
-rig_linear_timing = true
 recovery_move_delay_fraction = 0.15
 windup_fraction = 0.03
 hurt_recoil_fraction = 0.07

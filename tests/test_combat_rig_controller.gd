@@ -18,6 +18,9 @@ func _run() -> void:
 	var profile := MonsterCatalog.get_monster("skeleton").combat_visual_profile
 	for ability_id in profile.ability_poses:
 		var poses: CombatVisualPoseSet = profile.ability_poses[ability_id]
+		if poses.wind_up.texture != null and poses.strike.texture != null:
+			assert(poses.wind_up.rig_animation.is_empty() and poses.strike.rig_animation.is_empty())
+			continue
 		assert(first.has_animation(poses.wind_up.rig_animation))
 		assert(first.has_animation(poses.strike.rig_animation))
 		assert(first.has_animation(poses.strike.rig_miss_animation))

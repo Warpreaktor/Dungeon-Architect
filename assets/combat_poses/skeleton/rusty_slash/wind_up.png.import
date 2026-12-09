@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dh5r26u453rfs"
-path="res://.godot/imported/torso_ribcage.png-c08475a53d90e139cff3817a12a2cf9e.ctex"
+uid="uid://c6gmmjdu8igq3"
+path="res://.godot/imported/wind_up.png-bb62dbc0a6f8dcae43a9c0f730832cfc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/skeleton/rusty_slash/strike/torso_ribcage.png"
-dest_files=["res://.godot/imported/torso_ribcage.png-c08475a53d90e139cff3817a12a2cf9e.ctex"]
+source_file="res://assets/combat_poses/skeleton/rusty_slash/wind_up.png"
+dest_files=["res://.godot/imported/wind_up.png-bb62dbc0a6f8dcae43a9c0f730832cfc.ctex"]
 
 [params]
 

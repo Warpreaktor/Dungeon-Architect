@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dyj2ugch0vctt"
-path="res://.godot/imported/cape_top.png-42618d8223d8cb089cdcfa3d4a725a6a.ctex"
+uid="uid://udaegxgey6xg"
+path="res://.godot/imported/strike.png-a7ce167232727df26a24c16cd8b8af11.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/skeleton/rusty_slash/strike/cape_top.png"
-dest_files=["res://.godot/imported/cape_top.png-42618d8223d8cb089cdcfa3d4a725a6a.ctex"]
+source_file="res://assets/combat_poses/skeleton/rusty_slash/strike.png"
+dest_files=["res://.godot/imported/strike.png-a7ce167232727df26a24c16cd8b8af11.ctex"]
 
 [params]
 

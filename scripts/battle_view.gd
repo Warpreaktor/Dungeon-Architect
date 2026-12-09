@@ -29,7 +29,7 @@ signal item_use_requested(item_id: String)
 @onready var _enemy_portrait: TextureRect = %EnemyPortrait
 @onready var _combat_items_button: Button = %CombatItemsButton
 @onready var _result_text: Label = %ResultText
-@onready var _sequence_slots: HBoxContainer = %SequenceSlots
+@onready var _sequence_slots: BattleAbilityBar = %SequenceSlots
 @onready var _sequence_scroll: ScrollContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceSides/SequenceScroll
 @onready var _enemy_sequence_slots: HBoxContainer = %EnemySequenceSlots
 @onready var _enemy_sequence_scroll: ScrollContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceSides/EnemySequenceScroll
@@ -1028,6 +1028,7 @@ func _refresh_chain_slots() -> void:
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 		var slot: BattleAbilitySlot = ABILITY_SLOT_SCENE.instantiate() as BattleAbilitySlot
 		_sequence_slots.add_child(slot)
+		slot.use_illustrated_cell()
 		var can_use: bool = _round_mode and actor != null and actor.is_alive() and AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty()
 		slot.configure(index, ability, can_use if _round_mode else available.has(index), actor)
 		if _round_mode and not AbilityCatalog.uses_hero_action_slot(ability_id):
@@ -1058,19 +1059,14 @@ func _highlight_round_action() -> void:
 
 
 func _resize_chain_slots() -> void:
-	_fit_chain_row(_sequence_scroll, _sequence_slots)
-
-
-func _fit_chain_row(scroll: ScrollContainer, row: HBoxContainer) -> void:
-	var count: int = row.get_child_count()
-	if count == 0 or scroll.size.x <= 0.0:
+	if _sequence_scroll.size.x <= 0.0:
 		return
-	var gap: float = float(row.get_theme_constant("separation"))
-	var maximum := clampf(size.y * 0.105, MIN_CHAIN_SLOT_SIDE, MAX_CHAIN_SLOT_SIDE)
-	var side: float = BattleAbilitySlot.side_for_width(scroll.size.x, count, gap, MIN_CHAIN_SLOT_SIDE, maximum)
-	scroll.custom_minimum_size.y = side
-	for child in row.get_children():
-		(child as Control).custom_minimum_size = Vector2.ONE * side
+	var preferred_height := clampf(size.y * 0.21, 100.0, 203.0)
+	_sequence_slots.fit_available(_sequence_scroll.size.x, preferred_height)
+	var bar_height := _sequence_slots.panel_size().y
+	if _sequence_slots.get_minimum_size().x > _sequence_scroll.size.x:
+		bar_height += _sequence_scroll.get_h_scroll_bar().get_combined_minimum_size().y
+	_sequence_scroll.custom_minimum_size.y = ceilf(bar_height)
 
 
 func _refresh_enemy_slots() -> void:
@@ -1882,7 +1878,7 @@ func _display_phase_event(event: Dictionary) -> void:
 			# Текущий слот коротко вспыхивает красным, без текстовых предупреждений.
 			var slot_index: int = int(event.get("slot_index", -1))
 			if not _extra_enemy_views.has(actor_id) and not _extra_hero_views.has(actor_id):
-				var row: HBoxContainer = _sequence_slots if actor_id == "hero" else _enemy_sequence_slots
+				var row: Container = _sequence_slots if actor_id == "hero" else _enemy_sequence_slots
 				if slot_index >= 0 and slot_index < row.get_child_count():
 					(row.get_child(slot_index) as BattleAbilitySlot).flash_empty()
 		"resource_spent":

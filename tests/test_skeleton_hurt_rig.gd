@@ -24,11 +24,11 @@ func _check(dimensions: Vector2) -> void:
 	await process_frame
 	await process_frame
 	var state := view.current_battle_state()
-	var player := BattleFigureLayout.idle_rig_player(view._enemy_portrait)
-	var other := BattleFigureLayout.idle_rig_player(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID))
+	var player := (BattleFigureLayout.rig_playback(view._enemy_portrait) as CombatRigController)
+	var other := (BattleFigureLayout.rig_playback(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID)) as CombatRigController)
 	var clip := enemy.combat_visual_profile.hurt.rig_animation
 	assert(player.has_animation(clip) and other.has_animation(clip))
-	var rig := player.get_parent()
+	var rig := player.player_for(&"hurt").get_parent()
 	var chest := rig.get_node("Skeleton2D/Pelvis/Spine/Chest") as Bone2D
 	var head := chest.get_node("Neck/Head") as Bone2D
 	var cape := chest.get_node("CapeUpper/CapeTail") as Bone2D

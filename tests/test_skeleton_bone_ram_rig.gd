@@ -22,10 +22,10 @@ func _run() -> void:
 		var state := view.current_battle_state()
 		var before := [state.rng.state, state.events.duplicate(true), state.get_hero().health, state.get_enemy().health]
 		var viewport := view._enemy_portrait.get_node("CombatIdleViewport") as SubViewport
-		var rig := viewport.get_child(0) as Node2D
+		var player := viewport.get_child(0) as CombatRigController
+		var rig := player.player_for(&"bone_ram").get_parent()
 		var skeleton := rig.get_node("Skeleton2D") as Skeleton2D
-		var player := rig.get_node("AnimationPlayer") as AnimationPlayer
-		var other := BattleFigureLayout.idle_rig_player(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID))
+		var other := (BattleFigureLayout.rig_playback(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID)) as CombatRigController)
 		assert(skeleton.get_bone_count() == 24 and other != player)
 		var hand := skeleton.find_child("RightHand", true, false) as Bone2D
 		var sword := skeleton.find_child("Sword", true, false) as Bone2D
@@ -46,7 +46,7 @@ func _run() -> void:
 		assert(right_foot.global_position.y < standing - 10.0)
 		player.play(&"idle")
 		player.advance(0.0)
-		assert(not windup.visible and not strike.visible and not dust.visible and not blade.visible)
+		assert(not windup.is_visible_in_tree() and not strike.is_visible_in_tree() and not dust.is_visible_in_tree() and not blade.is_visible_in_tree())
 		view._create_impact_layer()
 		var actor: BattleFigureAnimator = view._impact_animators["enemy"]
 		var target: BattleFigureAnimator = view._impact_animators["hero"]
@@ -77,7 +77,7 @@ func _run() -> void:
 			assert(absf(absf(impacts[0].x) - (actor.reference_height * timing.dodge_gap_fraction if miss else 0.0)) < 0.2)
 			tween.custom_step(10.0)
 			assert(impacts.size() == 1 and player.assigned_animation == &"idle" and player.is_playing())
-			assert(not strike.visible and not windup.visible and not dust.visible)
+			assert(not strike.is_visible_in_tree() and not windup.is_visible_in_tree() and not dust.is_visible_in_tree())
 			assert(actor.figure.position.is_equal_approx(actor.home))
 			assert(other.assigned_animation == &"idle")
 		view._playback = view.create_tween()
@@ -89,7 +89,7 @@ func _run() -> void:
 			view._playback.custom_step(0.005)
 		assert(is_instance_valid(view._active_impact_effect) and not view._active_impact_effect.show_slash)
 		view._cancel_playback()
-		assert(player.assigned_animation == &"idle" and player.is_playing() and not dust.visible and not strike.visible)
+		assert(player.assigned_animation == &"idle" and player.is_playing() and not dust.is_visible_in_tree() and not strike.is_visible_in_tree())
 		assert(state.rng.state == before[0] and state.events == before[1])
 		assert(state.get_hero().health == before[2] and state.get_enemy().health == before[3])
 		view.queue_free()

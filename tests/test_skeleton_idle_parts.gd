@@ -6,10 +6,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var rig := preload("res://scenes/skeleton_combat_rig.tscn").instantiate() as Node2D
+	var rig := preload("res://scenes/characters/skeleton/skeleton_combat_rig.tscn").instantiate() as CombatRigController
 	root.add_child(rig)
-	var player := rig.get_node("AnimationPlayer") as AnimationPlayer
-	var skeleton := rig.get_node("Skeleton2D") as Skeleton2D
+	var player := rig
+	var skeleton := player.player_for(&"idle").get_parent().get_node("Skeleton2D") as Skeleton2D
 	player.play(&"idle")
 	player.pause()
 	player.seek(0.0, true)
@@ -42,7 +42,7 @@ func _run() -> void:
 	for name in player.get_animation_list():
 		var animation := player.get_animation(name)
 		for index in animation.get_track_count():
-			assert(rig.has_node(NodePath(animation.track_get_path(index).get_concatenated_names())))
+			assert(player.player_for(name).get_parent().has_node(NodePath(animation.track_get_path(index).get_concatenated_names())))
 		player.play(name)
 		player.pause()
 		player.seek(animation.length * 0.6, true)

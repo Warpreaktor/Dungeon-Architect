@@ -1,0 +1,25 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_rig_controller.gd" id="Controller"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_idle_rig.tscn" id="idle"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_bony_grasp_rig.tscn" id="bony_grasp"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_bone_ram_rig.tscn" id="bone_ram"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_hurt_rig.tscn" id="hurt"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_rusty_slash_rig.tscn" id="rusty_slash"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_bone_kick_rig.tscn" id="bone_kick"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_dead_grip_rig.tscn" id="dead_grip"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_grave_stare_rig.tscn" id="grave_stare"]
+
+[node name="SkeletonCombatRig" type="Node2D"]
+script = ExtResource("Controller")
+rig_scenes = Array[PackedScene]([ExtResource("bony_grasp"), ExtResource("bone_ram"), ExtResource("hurt"), ExtResource("rusty_slash"), ExtResource("bone_kick"), ExtResource("dead_grip"), ExtResource("grave_stare")])
+
+[node name="IdleRig" parent="." instance=ExtResource("idle")]

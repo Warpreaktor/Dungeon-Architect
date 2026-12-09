@@ -18,8 +18,8 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		var state := view.current_battle_state()
-		var player := BattleFigureLayout.idle_rig_player(view._enemy_portrait)
-		var rig := player.get_parent()
+		var player := (BattleFigureLayout.rig_playback(view._enemy_portrait) as CombatRigController)
+		var rig := player.player_for(&"bone_kick").get_parent()
 		var kick := rig.get_node("BoneKickRig") as Node2D
 		var idle := rig.get_node("Skeleton2D") as Skeleton2D
 		var thigh := kick.find_child("KickThigh", true, false) as Bone2D
@@ -61,13 +61,13 @@ func _run() -> void:
 		assert(plant.distance_to(support.global_position) < 0.1)
 		player.play(&"idle")
 		player.advance(0.0)
-		assert(idle.visible and not kick.visible)
+		assert(player.player_for(&"idle").get_parent().is_visible_in_tree() and not kick.is_visible_in_tree())
 		view._create_impact_layer()
 		var actor: BattleFigureAnimator = view._impact_animators["enemy"]
 		var target: BattleFigureAnimator = view._impact_animators["hero"]
 		var poses: CombatVisualPoseSet = actor.profile.ability_poses[ID]
 		var timing := poses.melee_choreography
-		var other := BattleFigureLayout.idle_rig_player(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID))
+		var other := (BattleFigureLayout.rig_playback(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID)) as CombatRigController)
 		var snapshot := [state.rng.state, state.events.size(), state.get_hero().current_energy(), state.get_hero().health]
 		for miss in [false, true]:
 			var event := {"type": "attack", "actor_id": "enemy", "target_id": "hero", "ability_id": ID,
@@ -90,7 +90,7 @@ func _run() -> void:
 			assert(absf(impacts[0].y) < 0.2)
 			assert(absf(absf(impacts[0].x) - (actor.reference_height * timing.dodge_gap_fraction if miss else 0.0)) < 0.2)
 			tween.custom_step(10.0)
-			assert(actor.figure.position.is_equal_approx(actor.home) and idle.visible and not kick.visible)
+			assert(actor.figure.position.is_equal_approx(actor.home) and player.player_for(&"idle").get_parent().is_visible_in_tree() and not kick.is_visible_in_tree())
 			assert(player.assigned_animation == &"idle" and other.assigned_animation == &"idle")
 		assert(snapshot == [state.rng.state, state.events.size(), state.get_hero().current_energy(), state.get_hero().health])
 		view._playback = view.create_tween()
@@ -106,7 +106,7 @@ func _run() -> void:
 		assert(is_instance_valid(view._active_impact_effect) and not view._active_impact_effect.show_slash)
 		assert(int(view._visible_energy["hero"]) == before_energy - 1)
 		view._cancel_playback()
-		assert(player.assigned_animation == &"idle" and idle.visible and not kick.visible)
+		assert(player.assigned_animation == &"idle" and player.player_for(&"idle").get_parent().is_visible_in_tree() and not kick.is_visible_in_tree())
 		view.queue_free()
 		await process_frame
 	print("Bone kick rig: knee, heel, contact, miss, recovery, energy display and isolation OK")

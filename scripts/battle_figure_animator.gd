@@ -25,7 +25,7 @@ var _idle_modulate: Color
 var _idle_scale: Vector2
 var _idle_z_index: int
 var _rig_viewport: SubViewport
-var _rig_player: AnimationPlayer
+var _rig_player: Node
 var _rig_active: bool = false
 var _rig_defeated: bool = false
 var held_ability_id: String = ""
@@ -45,8 +45,7 @@ func _init(node: TextureRect, visual_profile: CombatVisualProfile = null, rig_vi
 		profile = null
 		return
 	_rig_viewport = rig_viewport
-	if is_instance_valid(_rig_viewport) and _rig_viewport.get_child_count() > 0:
-		_rig_player = _rig_viewport.get_child(0).get_node_or_null("AnimationPlayer") as AnimationPlayer
+	_rig_player = BattleFigureLayout.rig_playback_for_viewport(_rig_viewport)
 	current_pose = profile.resolve_pose(IDLE)
 	var idle_rect: Rect2 = BattleFigureLayout.visual_rect(figure)
 	ground = idle_rect.position + CombatVisualPose.point_offset(current_pose.ground_anchor, idle_rect.size, figure.flip_h)

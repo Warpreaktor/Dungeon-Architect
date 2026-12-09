@@ -19,9 +19,9 @@ func _run() -> void:
 		view.begin(CombatSession.for_encounter(monsters, hero, 4277, [hero]), hero)
 		await process_frame
 		await process_frame
-		var player := BattleFigureLayout.idle_rig_player(view._enemy_portrait)
+		var player := (BattleFigureLayout.rig_playback(view._enemy_portrait) as CombatRigController)
 		var viewport := view._enemy_portrait.get_node("CombatIdleViewport") as SubViewport
-		var rig := player.get_parent()
+		var rig := player.player_for(&"rusty_slash").get_parent()
 		var skeleton := rig.get_node("Skeleton2D") as Skeleton2D
 		var attack_rig := rig.get_node("RustyRig") as Skeleton2D
 		var sword := attack_rig.find_child("Sword", true, false) as Bone2D
@@ -88,15 +88,15 @@ func _run() -> void:
 		player.seek(player.get_animation(poses.strike.rig_animation).length * 0.70, true)
 		player.play(&"bone_kick")
 		player.seek(0.0, true)
-		assert(not attack_rig.visible and is_zero_approx(attack_rig.modulate.a))
-		assert(is_zero_approx(trail.modulate.a) and is_zero_approx(dust.modulate.a))
+		assert(not attack_rig.is_visible_in_tree())
+		assert(not trail.is_visible_in_tree() and not dust.is_visible_in_tree())
 		player.play(&"idle")
 		player.advance(0.0)
-		assert(skeleton.visible and is_equal_approx(skeleton.modulate.a, 1.0))
+		assert(player.player_for(&"idle").get_parent().is_visible_in_tree())
 		view._create_impact_layer()
 		var actor: BattleFigureAnimator = view._impact_animators["enemy"]
 		var target: BattleFigureAnimator = view._impact_animators["hero"]
-		var other := BattleFigureLayout.idle_rig_player(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID))
+		var other := (BattleFigureLayout.rig_playback(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID)) as CombatRigController)
 		var state := view.current_battle_state()
 		var snapshot := [state.rng.state, state.events.size(), state.get_hero().health]
 		for miss in [false, true]:
@@ -120,7 +120,7 @@ func _run() -> void:
 			assert(absf(absf(impacts[0].x) - (actor.reference_height * poses.melee_choreography.dodge_gap_fraction if miss else 0.0)) < 0.2)
 			tween.custom_step(10.0)
 			assert(actor.figure.position.is_equal_approx(actor.home) and player.assigned_animation == &"idle")
-			assert(not attack_rig.visible and other.assigned_animation == &"idle")
+			assert(not attack_rig.is_visible_in_tree() and other.assigned_animation == &"idle")
 		assert(snapshot == [state.rng.state, state.events.size(), state.get_hero().health])
 		view._playback = view.create_tween()
 		view._playback.pause()
@@ -131,7 +131,7 @@ func _run() -> void:
 			view._playback.custom_step(0.005)
 		assert(is_instance_valid(view._active_impact_effect) and not view._active_impact_effect.show_slash)
 		view._cancel_playback()
-		assert(player.assigned_animation == &"idle" and not attack_rig.visible and is_zero_approx(trail.modulate.a))
+		assert(player.assigned_animation == &"idle" and not attack_rig.is_visible_in_tree() and not trail.is_visible_in_tree())
 		view.queue_free()
 		await process_frame
 	print("Rusty slash: two-hand grip, authored pose trajectory, hit/miss, contact and interruption OK")

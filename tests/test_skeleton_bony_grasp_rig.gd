@@ -7,7 +7,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
-func _check_turn_and_fall(player: AnimationPlayer, skeleton: Skeleton2D) -> void:
+func _check_turn_and_fall(player: CombatRigController, skeleton: Skeleton2D) -> void:
 	var pelvis := skeleton.find_child("Pelvis", true, false) as Bone2D
 	var chest := skeleton.find_child("Chest", true, false) as Bone2D
 	var head := skeleton.find_child("Head", true, false) as Bone2D
@@ -43,9 +43,11 @@ func _check_turn_and_fall(player: AnimationPlayer, skeleton: Skeleton2D) -> void
 		assert(feet[1].global_position.y > far_foot_y + 20.0)
 		player.play(&"idle")
 		player.advance(0.0)
-		assert(rest_sprite.visible and not profile_sprite.visible)
-		assert(rest_sprite.scale.is_equal_approx(rest_scale))
-		assert(rest_sprite.position.is_equal_approx(rest_position))
+		var idle := player.player_for(&"idle").get_parent().get_node("Skeleton2D")
+		var restored := idle.find_child(rest_sprite.name, true, false) as Sprite2D
+		assert(restored.is_visible_in_tree() and not profile_sprite.is_visible_in_tree())
+		assert(restored.scale.is_equal_approx(rest_scale))
+		assert(restored.position.is_equal_approx(rest_position))
 
 
 func _run() -> void:
@@ -63,10 +65,10 @@ func _run() -> void:
 		var state := view.current_battle_state()
 		var before := [state.rng.state, state.events.duplicate(true), state.get_hero().health, state.get_enemy().health]
 		var viewport := view._enemy_portrait.get_node("CombatIdleViewport") as SubViewport
-		var rig := viewport.get_child(0) as Node2D
+		var player := viewport.get_child(0) as CombatRigController
+		var rig := player.player_for(&"bony_grasp").get_parent()
 		var skeleton := rig.get_node("Skeleton2D") as Skeleton2D
-		var player := rig.get_node("AnimationPlayer") as AnimationPlayer
-		var other := BattleFigureLayout.idle_rig_player(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID))
+		var other := (BattleFigureLayout.rig_playback(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID)) as CombatRigController)
 		assert(skeleton.get_bone_count() == 24 and other != player)
 		var hand := skeleton.find_child("RightHand", true, false) as Bone2D
 		var sword := skeleton.find_child("Sword", true, false) as Bone2D
@@ -110,7 +112,7 @@ func _run() -> void:
 			assert(absf(absf(impacts[0].x) - (actor.reference_height * timing.dodge_gap_fraction if miss else 0.0)) < 0.2)
 			tween.custom_step(10.0)
 			assert(impacts.size() == 1 and player.assigned_animation == &"idle" and player.is_playing())
-			assert(not finger.visible and not dust.visible and is_zero_approx(pelvis.rotation))
+			assert(not finger.is_visible_in_tree() and not dust.is_visible_in_tree() and player.player_for(&"idle").get_parent().is_visible_in_tree())
 			assert(actor.figure.position.is_equal_approx(actor.home))
 			assert(other.assigned_animation == &"idle")
 		# The real presentation pipeline uses the same event, including effect suppression.
@@ -123,7 +125,7 @@ func _run() -> void:
 			view._playback.custom_step(0.005)
 		assert(is_instance_valid(view._active_impact_effect) and not view._active_impact_effect.show_visual)
 		view._cancel_playback()
-		assert(player.assigned_animation == &"idle" and player.is_playing() and not dust.visible and not finger.visible)
+		assert(player.assigned_animation == &"idle" and player.is_playing() and not dust.is_visible_in_tree() and not finger.is_visible_in_tree())
 		assert(state.rng.state == before[0] and state.events == before[1])
 		assert(state.get_hero().health == before[2] and state.get_enemy().health == before[3])
 		view.queue_free()

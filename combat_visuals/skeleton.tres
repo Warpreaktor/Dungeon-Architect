@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=34 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -8,9 +8,6 @@
 
 [ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 [ext_resource type="Script" path="res://scripts/battle_melee_choreography.gd" id="9_choreography"]
-
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/skeleton_hurt.tres" id="hurt_library"]
-
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -69,7 +66,7 @@ hit_anchor = Vector2(0.525, 0.43)
 effect_anchor = Vector2(0.525, 0.43)
 height_scale = 1.0
 embedded_slash = false
-rig_animation = &"reaction/hurt"
+rig_animation = &"hurt"
 
 [sub_resource type="Resource" id="Grasp_windup"]
 script = ExtResource("2_pose")
@@ -276,10 +273,6 @@ melee_choreography = SubResource("Grave_stare_choreography")
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
-rig_animation_libraries = {
-&"reaction": ExtResource("hurt_library")
-}
-death_animation = &"death"
 idle_rig_canvas_size = Vector2(936, 1024)
 rig_horizontal_padding = 650.0
 ability_poses = {

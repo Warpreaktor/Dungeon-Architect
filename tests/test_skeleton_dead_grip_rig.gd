@@ -20,8 +20,8 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		var state := view.current_battle_state()
-		var player := BattleFigureLayout.idle_rig_player(view._enemy_portrait)
-		var rig := player.get_parent()
+		var player := (BattleFigureLayout.rig_playback(view._enemy_portrait) as CombatRigController)
+		var rig := player.player_for(&"dead_grip").get_parent()
 		var grip_rig := rig.get_node("DeadGripRig") as Node2D
 		var idle_rig := rig.get_node("Skeleton2D") as Skeleton2D
 		var hand := grip_rig.find_child("FrontHand", true, false) as Bone2D
@@ -35,7 +35,7 @@ func _run() -> void:
 		assert(grip_rig.visible and not idle_rig.visible and raised.distance_to(hand.global_position) > 50.0)
 		player.play(&"idle")
 		player.advance(0.0)
-		assert(idle_rig.visible and not grip_rig.visible)
+		assert(player.player_for(&"idle").get_parent().is_visible_in_tree() and not grip_rig.is_visible_in_tree())
 		var snapshot := [state.rng.state, state.events.size(), state.get_hero().health]
 		view._create_impact_layer()
 		var actor: BattleFigureAnimator = view._impact_animators["enemy"]

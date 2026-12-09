@@ -43,7 +43,7 @@ static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, te
 		if previous != null and previous.get_meta(&"rig_scene", null) == profile.idle_rig and previous.size == viewport_size and previous.get_meta(&"rig_scale", Vector2.ZERO) == rig_scale:
 			texture.region.position.x = padding
 			texture.atlas = previous.get_texture()
-			var player := idle_rig_player(portrait)
+			var player := rig_playback(portrait)
 			if player != null:
 				player.speed_scale = profile.idle_rig_speed
 			return
@@ -78,22 +78,35 @@ static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, te
 	viewport.add_child(rig)
 	rig.scale = rig_scale
 	rig.position.x = padding
-	var player := idle_rig_player(portrait)
+	var player := rig_playback(portrait)
 	if player != null:
 		player.speed_scale = profile.idle_rig_speed
 	texture.region.position.x = padding
 	texture.atlas = viewport.get_texture()
 
 
-static func idle_rig_player(portrait: TextureRect) -> AnimationPlayer:
-	var viewport := portrait.get_node_or_null("CombatIdleViewport") as SubViewport
-	if viewport == null or viewport.get_child_count() == 0:
+static func rig_playback(portrait: TextureRect) -> Node:
+	return rig_playback_for_viewport(portrait.get_node_or_null("CombatIdleViewport") as SubViewport)
+
+
+static func rig_playback_for_viewport(viewport: SubViewport) -> Node:
+	if not is_instance_valid(viewport) or viewport.get_child_count() == 0:
 		return null
-	return viewport.get_child(0).get_node_or_null("AnimationPlayer") as AnimationPlayer
+	var rig := viewport.get_child(0)
+	if rig is CombatRigController:
+		return rig
+	return rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
+
+
+static func idle_rig_player(portrait: TextureRect) -> AnimationPlayer:
+	var playback := rig_playback(portrait)
+	if playback is CombatRigController:
+		return playback.player_for(&"idle")
+	return playback as AnimationPlayer
 
 
 static func set_idle_rig_playing(portrait: TextureRect, playing: bool) -> void:
-	var player := idle_rig_player(portrait)
+	var player := rig_playback(portrait)
 	if player == null or not player.has_animation(&"idle"):
 		return
 	if playing:

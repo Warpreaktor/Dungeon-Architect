@@ -33,9 +33,8 @@ func _run() -> void:
 	var original_health := state.get_enemy().health
 	var portrait := view._enemy_portrait
 	var viewport := portrait.get_node("CombatIdleViewport") as SubViewport
-	var rig := viewport.get_node("SkeletonCombatRig") as Node2D
-	var skeleton := rig.get_node("Skeleton2D") as Skeleton2D
-	var player := rig.get_node("AnimationPlayer") as AnimationPlayer
+	var player := viewport.get_node("SkeletonCombatRig") as CombatRigController
+	var skeleton := player.player_for(&"idle").get_parent().get_node("Skeleton2D") as Skeleton2D
 	assert(not portrait.flip_h)
 	assert(skeleton.get_bone_count() == 24)
 	assert(player.current_animation == &"idle" and player.is_playing())
@@ -68,7 +67,7 @@ func _run() -> void:
 		cape_moved = cape_moved or not is_equal_approx(cape.rotation, cape_rest)
 	assert(head_moved and cape_moved)
 	var other := view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID)
-	var other_player := BattleFigureLayout.idle_rig_player(other)
+	var other_player := BattleFigureLayout.rig_playback(other) as CombatRigController
 	assert(other_player != null and other_player != player)
 	other_player.seek(0.35, true)
 	player.seek(0.9, true)
@@ -106,13 +105,13 @@ func _run() -> void:
 	var faster := profile.duplicate() as CombatVisualProfile
 	faster.idle_rig_speed = 2.0
 	view._set_combat_figure(portrait, faster, false)
-	assert(is_equal_approx(BattleFigureLayout.idle_rig_player(portrait).speed_scale, 2.0))
+	assert(is_equal_approx((BattleFigureLayout.rig_playback(portrait) as CombatRigController).speed_scale, 2.0))
 	view.queue_free()
 	await process_frame
 	view = _make_view(hero, definition, 1)
 	await process_frame
 	await process_frame
-	assert(BattleFigureLayout.idle_rig_player(view._enemy_portrait).is_playing())
+	assert((BattleFigureLayout.rig_playback(view._enemy_portrait) as CombatRigController).is_playing())
 	view.queue_free()
 	await process_frame
 	print("Skeleton combat rig: OK")

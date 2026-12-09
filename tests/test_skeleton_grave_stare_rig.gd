@@ -26,8 +26,8 @@ func _run() -> void:
 	assert(actor.profile != null and actor.profile.beam_visual == null)
 	var poses: CombatVisualPoseSet = actor.profile.ability_poses[ID]
 	assert(poses != null and poses.wind_up.rig_animation == &"grave_stare")
-	var player := BattleFigureLayout.idle_rig_player(view._enemy_portrait)
-	var rig := player.get_parent()
+	var player := (BattleFigureLayout.rig_playback(view._enemy_portrait) as CombatRigController)
+	var rig := player.player_for(&"grave_stare").get_parent()
 	var stare := rig.get_node("GraveStareRig") as Node2D
 	var idle := rig.get_node("Skeleton2D") as Skeleton2D
 	var glow := stare.get_node("Skeleton2D/root/pelvis/chest/neck/head/gaze_green/Sprite") as Sprite2D

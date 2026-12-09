@@ -17,8 +17,8 @@ func _run() -> void:
 	assert(rig.animation_player.has_animation(&"walk"))
 	rig.start_walk(Vector2.LEFT, 0.5)
 	assert(rig.skeleton.transform.x.x < 0.0)
-	var body := rig.get_node("Skeleton2D/Body") as Bone2D
-	var hip := rig.get_node("Skeleton2D/NearHip") as Bone2D
+	var body := rig.get_node("Skeleton2D/Pelvis/Spine") as Bone2D
+	var hip := rig.get_node("Skeleton2D/Pelvis/RightThigh") as Bone2D
 	var rotation_before := hip.rotation
 	rig.animation_player.seek(0.125, true)
 	assert(not is_equal_approx(hip.rotation, rotation_before))

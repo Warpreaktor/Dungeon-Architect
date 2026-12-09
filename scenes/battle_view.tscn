@@ -108,13 +108,6 @@ texture = ExtResource("4_hero")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HeroName" type="Label" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 18
-text = "Герой"
-horizontal_alignment = 1
-
 [node name="HeroHealthMeter" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn" instance=ExtResource("6_health_meter")]
 layout_mode = 2
 
@@ -297,14 +290,6 @@ mouse_filter = 2
 alignment = 1
 theme_override_constants/separation = 10
 
-[node name="EnemyName" type="Label" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 18
-text = "Монстр"
-horizontal_alignment = 1
-
 [node name="EnemyHealthMeter" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn" instance=ExtResource("6_health_meter")]
 layout_mode = 2
 
@@ -437,31 +422,6 @@ theme_override_constants/margin_bottom = 10
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
-
-[node name="SequenceHeader" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 12
-
-[node name="HeroChainTitle" type="Label" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceHeader"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
-theme_override_font_sizes/font_size = 15
-text = "ГЕРОЙ"
-
-[node name="EnemyChainTitle" type="Label" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceHeader"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.91, 0.50, 0.46, 1)
-theme_override_font_sizes/font_size = 15
-text = "ПРОТИВНИК"
 
 [node name="SequenceSides" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn"]
 layout_mode = 2

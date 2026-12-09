@@ -13,7 +13,6 @@ const ROW_SEPARATION: int = 14
 const STAT_SEPARATION: int = 5
 const STAT_ICON_SIZE: Vector2 = Vector2(24.0, 24.0)
 const PRECISION_SEPARATION: int = 5
-const NAME_FONT_SIZE: int = 18
 const STAT_FONT_SIZE: int = 13
 const PRECISION_FONT_SIZE: int = 12
 const ATTACK_FONT_SIZE: int = 18
@@ -27,7 +26,6 @@ const DEFENSE_ICON: Texture2D = preload("res://assets/icons/stats/24x24/defense.
 
 var _margin: MarginContainer
 var _portrait: TextureRect
-var _name: Label
 var _energy: Label
 var _energy_bar: BattleResourceBar
 var _attack_icons: BattleAttackIcons
@@ -74,11 +72,6 @@ func _ready() -> void:
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 2)
 	row.add_child(column)
-	_name = Label.new()
-	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name.add_theme_font_size_override("font_size", NAME_FONT_SIZE)
-	column.add_child(_name)
-	BattleResourceBar.style_name(_name)
 	_health = HEALTH_METER_SCENE.instantiate() as HealthMeter
 	column.add_child(_health)
 	_health.set_heart_visible(false)
@@ -156,10 +149,9 @@ func fit_card(font_size: int, width: float = 150.0, height_limit: float = 52.0) 
 	_attack_icons.fit(width)
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		_margin.add_theme_constant_override(side, 4)
-	for label in [_name, _energy, _durability]:
+	for label in [_energy, _durability]:
 		label.clip_text = true
 		label.add_theme_font_size_override("font_size", font_size)
-	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_health.get_node("HeartIcon").hide()
 	_health.get_node("HealthColumn/HealthCaption/HealthTitle").hide()
 	var value: Label = _health.get_node("HealthColumn/HealthCaption/HealthValue")
@@ -185,7 +177,7 @@ func portrait_node() -> TextureRect:
 	return _portrait
 
 
-func configure(participant: BattleParticipant, portrait: Texture2D, display_name: String, flip_h: bool = false) -> void:
+func configure(participant: BattleParticipant, portrait: Texture2D, flip_h: bool = false) -> void:
 	_participant = participant
 	visible = participant != null
 	if participant == null:
@@ -193,7 +185,6 @@ func configure(participant: BattleParticipant, portrait: Texture2D, display_name
 		_energy_bar.hide()
 		return
 	set_hud_rank(null)
-	_name.text = display_name
 	_portrait.texture = portrait
 	_portrait.flip_h = flip_h
 	_revealed.clear()

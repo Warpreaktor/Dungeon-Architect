@@ -21,6 +21,10 @@ func _run() -> void:
 	view._is_playing_back = true
 	await process_frame
 	await process_frame
+	assert(view.find_child("HeroName", true, false) == null)
+	assert(view.find_child("EnemyName", true, false) == null)
+	assert(view.find_child("SequenceHeader", true, false) == null)
+	assert(view._round_turn_label.text == "Раунд %d" % maxi(1, combat.battle_state.round_number))
 	assert(view._hero_health_meter._battle_bar.kind == BattleResourceBar.Kind.HERO_HEALTH)
 	assert(view._hero_energy_bar.kind == BattleResourceBar.Kind.HERO_ENERGY)
 	assert(view._enemy_health_meter._battle_bar.kind == BattleResourceBar.Kind.MONSTER_HEALTH)
@@ -38,6 +42,8 @@ func _run() -> void:
 	assert(is_equal_approx(meter._battle_bar.fraction, 1.0))
 	var state := combat.battle_state
 	for actor_id in state.enemy_ids():
+		if actor_id != "enemy":
+			assert(not view._extra_enemy_views[actor_id].get("_name"))
 		var actor := state.get_participant(actor_id)
 		var icons: BattleAttackIcons = view._enemy_attack_icons if actor_id == "enemy" else view._extra_enemy_views[actor_id]._attack_icons
 		var expected: Array[String] = []
@@ -57,6 +63,7 @@ func _run() -> void:
 		if actor_id == "hero":
 			continue
 		var card: BattleSupportEnemyView = view._extra_hero_views[actor_id]
+		assert(not card.get("_name"))
 		assert(not card._attack_icons.visible and card._attack_icons.get_child_count() == 0)
 		assert(card._health._battle_bar.kind == BattleResourceBar.Kind.HERO_HEALTH)
 		assert(card._energy_bar.kind == BattleResourceBar.Kind.HERO_ENERGY)

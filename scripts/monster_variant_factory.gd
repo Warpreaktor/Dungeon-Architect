@@ -15,6 +15,8 @@ static func _owners() -> Dictionary:
 	var result := {}
 	for id in HeroCatalog.list_ids():
 		var hero := HeroCatalog.get_hero(id)
+		if hero == null or hero.hero_id != id:
+			continue
 		for ability_id in hero.personal_ability_ids:
 			if not result.has(ability_id):
 				result[ability_id] = hero

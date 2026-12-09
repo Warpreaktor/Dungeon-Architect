@@ -1,9 +1,8 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=16 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/idle.png" id="3_idle"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/wind_up.png" id="4_wind_up"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/strike.png" id="5_strike"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/hurt.png" id="6_hurt"]
 
@@ -22,10 +21,10 @@ embedded_slash = false
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
-texture = ExtResource("4_wind_up")
-ground_anchor = Vector2(0.49, 0.945)
-hit_anchor = Vector2(0.58, 0.48)
-effect_anchor = Vector2(0.6, 0.09)
+texture = ExtResource("3_idle")
+ground_anchor = Vector2(0.55, 0.965)
+hit_anchor = Vector2(0.55, 0.44)
+effect_anchor = Vector2(0.96, 0.35)
 height_scale = 1.00000
 embedded_slash = false
 
@@ -50,7 +49,6 @@ embedded_slash = false
 
 [sub_resource type="Resource" id="Rig_wind_up"]
 script = ExtResource("2_pose")
-texture = ExtResource("4_wind_up")
 ground_anchor = Vector2(0.52142857, 0.965)
 hit_anchor = Vector2(0.5242857, 0.44)
 rig_animation = &"wolf_lunge"

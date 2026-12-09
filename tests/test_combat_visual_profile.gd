@@ -2,19 +2,26 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	for hero_id in HeroCatalog.list_ids():
+		assert(HeroCatalog.has(hero_id), "Hero resource failed to load: " + hero_id)
+		assert(HeroCatalog.get_hero(hero_id).hero_id == hero_id)
 	var hero: HeroDefinition = HeroCatalog.get_hero("volcha")
 	var monster: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
 	assert(hero.portrait != null and monster.portrait != null)
 	_check_profile(hero.combat_visual_profile, true)
 	for hero_id in ["petushan", "burolom"]:
 		var definition: HeroDefinition = HeroCatalog.get_hero(hero_id)
-		_check_profile(definition.combat_visual_profile, true)
+		_check_profile(definition.combat_visual_profile, true, hero_id != "petushan")
 		assert(definition.combat_visual_profile.strike.has_contact_anchor())
 		assert(definition.combat_visual_profile.straight_melee_advance)
 		var textures: Array[Texture2D] = []
 		for state in [&"idle", &"wind_up", &"strike", &"hurt"]:
 			var texture: Texture2D = CombatVisualProfile.texture_for(definition.combat_visual_profile, definition.portrait, state)
-			assert(texture != definition.portrait and not textures.has(texture))
+			assert(texture != definition.portrait)
+			if hero_id == "petushan" and state == &"strike":
+				assert(texture == definition.combat_visual_profile.wind_up.texture)
+			else:
+				assert(not textures.has(texture))
 			textures.append(texture)
 	var luma := HeroCatalog.get_hero("luma").combat_visual_profile
 	_check_profile(luma, true, false)

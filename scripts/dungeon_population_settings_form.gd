@@ -96,7 +96,7 @@ func _add_species(id: String) -> void:
 	enabled.text = monster.display_name
 	enabled.custom_minimum_size.y = TOUCH_HEIGHT
 	enabled.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	enabled.icon = monster.icon
+	enabled.icon = MonsterTierIcon.compose(monster)
 	enabled.add_theme_constant_override("icon_max_width", 24)
 	panel.add_child(enabled)
 	enabled.toggled.connect(_emit_changed.unbind(1))

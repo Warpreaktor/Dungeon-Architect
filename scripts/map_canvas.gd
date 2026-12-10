@@ -441,6 +441,14 @@ func _monster_map_texture(entity: Dictionary) -> Texture2D:
 	return definition.icon
 
 
+func _draw_monster_icon(entity: Dictionary, rect: Rect2) -> void:
+	var icon := _monster_map_texture(entity)
+	if icon == null:
+		return
+	draw_texture_rect(icon, rect, false)
+	MonsterTierIcon.draw_badges(self, rect, MonsterCatalog.from_entity(entity).tier)
+
+
 func _draw_live_monsters() -> void:
 	for entity in game_session.monster_entities():
 		var state := game_session.monster_movement_state(str(entity["id"]))
@@ -448,9 +456,7 @@ func _draw_live_monsters() -> void:
 			continue
 		if not game_session.debug_open_map and not game_session.is_visible(state.current_cell.x, state.current_cell.y):
 			continue
-		var icon := _monster_map_texture(entity)
-		if icon != null:
-			draw_texture_rect(icon, Rect2(state.visual_cell() * TILE_SIZE, Vector2.ONE * TILE_SIZE), false)
+		_draw_monster_icon(entity, Rect2(state.visual_cell() * TILE_SIZE, Vector2.ONE * TILE_SIZE))
 
 
 func _clear_player_rig() -> void:
@@ -1102,9 +1108,7 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 		elif kind == "monster":
 			if mode == "play":
 				continue
-			var icon := _monster_map_texture(entity)
-			if icon != null:
-				draw_texture_rect(icon, Rect2(origin, Vector2.ONE * TILE_SIZE), false)
+			_draw_monster_icon(entity, Rect2(origin, Vector2.ONE * TILE_SIZE))
 		elif kind == "trap" or (mode == "play" and kind == SlidingPlates.TRIGGER):
 			_draw_trap(origin, entity, mode == "play" and game_session != null and game_session.is_trap_disarmed(entity))
 			if mode == "play" and game_session != null and not game_session.is_trap_disarmed(entity):

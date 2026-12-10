@@ -94,7 +94,7 @@ func _build_monster_slots() -> void:
 				if MonsterCatalog.is_exclusive_encounter(monster):
 					continue
 				var item_index: int = choices.item_count
-				choices.add_icon_item(monster.icon, monster.display_name, item_index)
+				choices.add_icon_item(MonsterTierIcon.compose(monster), monster.display_name, item_index)
 				choices.set_item_metadata(item_index, monster_id)
 			choices.id_pressed.connect(_on_monster_slot_choice.bind(index))
 			button = menu
@@ -126,7 +126,7 @@ func _refresh_monster_slots() -> void:
 		var monster_id: String = _monster_slot_ids[index]
 		var monster: MonsterDefinition = MonsterCatalog.get_monster(monster_id) if not monster_id.is_empty() else null
 		button.disabled = index == 0 or exclusive
-		button.icon = monster.icon if monster != null else null
+		button.icon = MonsterTierIcon.compose(monster)
 		button.text = ("×" if exclusive else "+") if monster == null else ""
 		button.tooltip_text = monster.display_name if monster != null else ""
 

@@ -614,7 +614,7 @@ func _build_interface() -> void:
 			"id": "monster:" + monster.monster_id,
 			"label": monster.display_name,
 			"hint": hint,
-			"icon": monster.icon
+			"icon": MonsterTierIcon.compose(monster)
 		})
 	_palette_tool_group_visibility(monsters_section, common_monsters)
 	_palette_tool_group_visibility(monsters_section, elite_monsters)

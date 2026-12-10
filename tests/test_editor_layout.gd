@@ -84,7 +84,8 @@ func _run() -> void:
 	assert((palette_buttons["monster:kadavr"] as Button).get_parent() == boss_grid)
 	assert((palette_buttons["monster:rabbit_symbiont"] as Button).get_parent() == boss_grid)
 	assert(not palette_buttons.has("monster:rabbit_cadaver"))
-	assert((palette_buttons["monster:kadavr"] as Button).icon == MonsterCatalog.get_monster("kadavr").icon)
+	for monster_id in MonsterCatalog.list_placeable_ids():
+		assert((palette_buttons["monster:" + monster_id] as Button).icon == MonsterTierIcon.compose(MonsterCatalog.definition(monster_id)))
 	var bosses_header := palette_content.get_node("BossesSection/Header") as Button
 	var bosses_content := palette_content.get_node("BossesSection/Content") as Control
 	assert(not bosses_content.visible)

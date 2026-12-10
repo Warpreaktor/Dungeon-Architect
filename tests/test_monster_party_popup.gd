@@ -26,8 +26,8 @@ func _run() -> void:
 	assert(popup._monster_party.visible)
 	assert(popup._monster_slot_buttons.size() == 4)
 	assert(popup._monster_slot_buttons[0].disabled)
-	assert(popup._monster_slot_buttons[0].icon == MonsterCatalog.get_monster("skeleton").icon)
-	assert(popup._monster_slot_buttons[1].icon == MonsterCatalog.get_monster("hunter").icon)
+	assert(popup._monster_slot_buttons[0].icon == MonsterTierIcon.compose(MonsterCatalog.get_monster("skeleton")))
+	assert(popup._monster_slot_buttons[1].icon == MonsterTierIcon.compose(MonsterCatalog.get_monster("hunter")))
 	for index in range(1, 4):
 		var button: MenuButton = popup._monster_slot_buttons[index] as MenuButton
 		assert(not button.disabled)
@@ -37,7 +37,11 @@ func _run() -> void:
 			assert(MonsterCatalog.has(monster_id))
 			assert(not MonsterCatalog.is_bond_companion(monster_id))
 			assert(not MonsterCatalog.is_exclusive_encounter(MonsterCatalog.get_monster(monster_id)))
-			assert(menu.get_item_icon(item_index) == MonsterCatalog.get_monster(monster_id).icon)
+			assert(menu.get_item_icon(item_index) == MonsterTierIcon.compose(MonsterCatalog.get_monster(monster_id)))
+	_choose(popup, 2, "fallen_hero")
+	_choose(popup, 3, "lost_spirit")
+	assert(popup._monster_slot_buttons[2].icon == MonsterTierIcon.compose(MonsterCatalog.definition("fallen_hero")))
+	assert(popup._monster_slot_buttons[3].icon == MonsterTierIcon.compose(MonsterCatalog.definition("lost_spirit")))
 	_choose(popup, 2, "skeleton")
 	_choose(popup, 3, "lobar")
 	assert(popup._selected_monster_party() == ["skeleton", "hunter", "skeleton", "lobar"])

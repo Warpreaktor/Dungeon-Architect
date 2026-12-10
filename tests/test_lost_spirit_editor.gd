@@ -119,7 +119,7 @@ func _test_editor() -> void:
 	var canvas: DungeonCanvas = editor.get("_canvas")
 	var buttons: Dictionary = editor.get("_palette_buttons")
 	assert(buttons.has("monster:" + SPIRIT_ID))
-	assert((buttons["monster:" + SPIRIT_ID] as Button).icon == MonsterCatalog.get_monster(SPIRIT_ID).icon)
+	assert((buttons["monster:" + SPIRIT_ID] as Button).icon == MonsterTierIcon.compose(MonsterCatalog.get_monster(SPIRIT_ID)))
 	canvas.camera_offset = Vector2.ZERO
 	canvas.zoom = 1.0
 	var spawn := Vector2i(5, 5)

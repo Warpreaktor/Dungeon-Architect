@@ -12,6 +12,13 @@ func _run() -> void:
 	assert(rig != null)
 	root.add_child(rig)
 	assert(rig.skeleton.get_bone_count() >= 14)
+	var map_textures: Dictionary = {}
+	for node in rig.skeleton.find_children("*", "Sprite2D", true, false):
+		var sprite := node as Sprite2D
+		assert(sprite.texture != null)
+		assert(sprite.texture.resource_path.begins_with("res://assets/monsters/skeleton/map_rig/"))
+		map_textures[sprite.texture.resource_path] = true
+	assert(map_textures.size() >= 14)
 	assert(is_equal_approx(rig.skeleton.position.x, rig.render_size.x * 0.5))
 	assert(rig.animation_player.has_animation(&"idle"))
 	assert(rig.animation_player.has_animation(&"walk"))

@@ -1,12 +1,17 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
+[ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/petushan/idle.png" id="3_idle"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/petushan/wind_up.png" id="4_wind_up"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/petushan/hurt.png" id="6_hurt"]
 
 [ext_resource type="PackedScene" path="res://scenes/characters/petushan/petushan_combat_rig.tscn" id="7_rig"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/petushan/peck_while_hot/wind_up.png" id="peck_while_hot_wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/petushan/peck_while_hot/strike.png" id="peck_while_hot_strike"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/petushan/not_in_brow_but_eye/wind_up.png" id="not_in_brow_but_eye_wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/petushan/not_in_brow_but_eye/strike.png" id="not_in_brow_but_eye_strike"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -45,6 +50,47 @@ effect_anchor = Vector2(0.6, 0.79)
 height_scale = 1.0
 embedded_slash = false
 
+[sub_resource type="Resource" id="peck_while_hot_wind_up_pose"]
+script = ExtResource("2_pose")
+texture = ExtResource("peck_while_hot_wind_up")
+ground_anchor = Vector2(0.5, 0.96)
+hit_anchor = Vector2(0.63, 0.38)
+effect_anchor = Vector2(0.7, 0.48)
+
+[sub_resource type="Resource" id="peck_while_hot_strike_pose"]
+script = ExtResource("2_pose")
+texture = ExtResource("peck_while_hot_strike")
+ground_anchor = Vector2(0.5, 0.96)
+hit_anchor = Vector2(0.63, 0.38)
+effect_anchor = Vector2(0.84, 0.44)
+contact_anchor = Vector2(0.87, 0.44)
+
+[sub_resource type="Resource" id="peck_while_hot_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("peck_while_hot_wind_up_pose")
+strike = SubResource("peck_while_hot_strike_pose")
+
+[sub_resource type="Resource" id="not_in_brow_but_eye_wind_up_pose"]
+script = ExtResource("2_pose")
+texture = ExtResource("not_in_brow_but_eye_wind_up")
+ground_anchor = Vector2(0.5, 0.99)
+hit_anchor = Vector2(0.63, 0.38)
+effect_anchor = Vector2(0.7, 0.48)
+
+[sub_resource type="Resource" id="not_in_brow_but_eye_strike_pose"]
+script = ExtResource("2_pose")
+texture = ExtResource("not_in_brow_but_eye_strike")
+ground_anchor = Vector2(0.5, 0.99)
+hit_anchor = Vector2(0.63, 0.38)
+effect_anchor = Vector2(0.84, 0.44)
+contact_anchor = Vector2(0.85, 0.45)
+embedded_slash = true
+
+[sub_resource type="Resource" id="not_in_brow_but_eye_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("not_in_brow_but_eye_wind_up_pose")
+strike = SubResource("not_in_brow_but_eye_strike_pose")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
@@ -55,3 +101,8 @@ idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")
 hurt = SubResource("Pose_hurt")
+
+ability_poses = {
+"petushan_peck_while_hot": SubResource("peck_while_hot_poses"),
+"petushan_not_in_brow_but_eye": SubResource("not_in_brow_but_eye_poses")
+}

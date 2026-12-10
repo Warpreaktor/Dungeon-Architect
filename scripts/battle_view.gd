@@ -1572,6 +1572,7 @@ func _play_phase_events(phase_events: Array) -> void:
 func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 	var has_attack: bool = false
 	var announced: Dictionary = {}
+	var casters: Array[BattleFigureAnimator] = []
 	for event in group_events:
 		var kind: String = str(event.get("type", ""))
 		var actor_id: String = str(event.get("actor_id", ""))
@@ -1604,17 +1605,50 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 			if kind in ["tick", "turn"]:
 				if kind == "tick" or announces:
 					_playback.tween_interval(clash_tick_seconds)
-			elif kind == "action_start" and announces:
+			elif kind == "action_start":
 				var failed: bool = group_events.any(func(result: Dictionary) -> bool:
 					return result.get("type") == "failed" and result.get("actor_id") == actor_id and result.get("ability_id") == ability_id)
 				if not failed:
-					_queue_action_emblem(event)
-					announced[actor_id] = ability_id
-				else:
+					if announces:
+						_queue_action_emblem(event)
+						announced[actor_id] = ability_id
+					var caster: BattleFigureAnimator = _queue_ability_without_attack(event, group_events)
+					if caster != null:
+						casters.append(caster)
+						has_attack = true
+				elif announces:
 					_playback.tween_interval(clash_action_start_seconds)
+	if not casters.is_empty():
+		_playback.tween_interval(clash_hold_seconds)
+		for caster in casters:
+			_playback.tween_callback(caster.reset)
 	if not has_attack and group_events.any(func(event: Dictionary) -> bool:
 		return event.get("type", "") not in ["round_started", "round_finished", "turn", "tick", "cycle_completed", "enemy_chain_changed"]):
 		_playback.tween_interval(clash_idle_seconds)
+
+
+func _queue_ability_without_attack(event: Dictionary, group_events: Array[Dictionary]) -> BattleFigureAnimator:
+	var actor_id: String = str(event.get("actor_id", ""))
+	var ability_id: String = str(event.get("ability_id", ""))
+	if ability_id.is_empty():
+		return null
+	var caster: BattleFigureAnimator = _impact_animators.get(actor_id)
+	if caster == null or caster.profile == null:
+		return null
+	for result in group_events:
+		if str(result.get("actor_id", "")) != actor_id or str(result.get("ability_id", "")) != ability_id:
+			continue
+		var kind: String = str(result.get("type", ""))
+		if kind in ["attack", "counter", "grip"]:
+			return null
+		if kind == "status_attempt":
+			var poses: CombatVisualPoseSet = caster.profile.ability_poses.get(ability_id)
+			if poses != null and poses.melee_choreography != null:
+				return null
+	_playback.tween_callback(caster.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
+	_playback.tween_interval(clash_windup_seconds)
+	_playback.tween_callback(caster.set_pose.bind(BattleFigureAnimator.STRIKE, ability_id))
+	return caster
 
 
 func _is_enemy_action(event: Dictionary) -> bool:

@@ -97,7 +97,9 @@ func _check_playback() -> void:
 		var completed: Array[bool] = [false]
 		view._playback.tween_callback(func() -> void: completed[0] = true)
 		view._playback.custom_step(view.clash_idle_seconds + 0.01)
-		assert(completed[0] == (actor_id in combat.battle_state.hero_ids()))
+		assert(not completed[0])
+		view._playback.custom_step(view.action_emblem_seconds + view.clash_windup_seconds + view.clash_hold_seconds + view.clash_idle_seconds + 0.5)
+		assert(completed[0])
 		view._playback.kill()
 		view._clear_action_emblem()
 	view._cancel_playback()

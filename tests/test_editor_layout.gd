@@ -212,10 +212,11 @@ func _run() -> void:
 
 	var canvas: DungeonCanvas = editor.get("_canvas") as DungeonCanvas
 	assert(canvas != null)
-	for monster_id in MonsterCatalog.list_ids():
+	for monster_id in MonsterCatalog.list_placeable_ids():
 		assert(canvas._monster_map_texture({"properties": {"monster_id": monster_id}}) == MonsterCatalog.get_monster(monster_id).icon)
 	for legacy_id in MonsterCatalog.LEGACY_IDS:
 		assert(canvas._monster_map_texture({"properties": {"monster_id": legacy_id}}) == MonsterCatalog.get_monster(legacy_id).icon)
+	assert(canvas._monster_map_texture({"properties": {"monster_id": "rabbit_cadaver"}}) == MonsterCatalog.get_monster("rabbit_symbiont").icon)
 	for trap_id in TrapCatalog.list_ids():
 		var trap: TrapDefinition = TrapCatalog.get_trap(trap_id)
 		assert(canvas._trap_icons[trap_id] == trap.icon)

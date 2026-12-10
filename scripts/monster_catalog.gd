@@ -52,6 +52,19 @@ static func from_entity(entity: Dictionary) -> MonsterDefinition:
 	return get_monster(str(properties.get("monster_id", DEFAULT_MONSTER_ID)))
 
 
+static func map_representative(entity: Dictionary) -> MonsterDefinition:
+	return strongest_by_tier(DungeonMap.monster_party_ids(entity))
+
+
+static func strongest_by_tier(party_ids: Array[String]) -> MonsterDefinition:
+	var strongest: MonsterDefinition
+	for id in party_ids:
+		var monster := definition(id)
+		if monster != null and (strongest == null or monster.tier > strongest.tier):
+			strongest = monster
+	return strongest
+
+
 static func valid_encounter(monsters: Array[MonsterDefinition]) -> bool:
 	if monsters.is_empty() or monsters.size() > MAX_ENCOUNTER_PARTICIPANTS:
 		return false

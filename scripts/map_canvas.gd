@@ -186,6 +186,7 @@ func _on_canvas_resized() -> void:
 
 
 func set_map(value: DungeonMap) -> void:
+	_disconnect_monster_presentation()
 	_clear_monster_rigs()
 	_clear_player_rig()
 	_player_animation = HeroMapAnimation.new()
@@ -273,6 +274,7 @@ func _reset_pointer_state() -> void:
 
 
 func set_game_session(value: GameSession) -> void:
+	_disconnect_monster_presentation()
 	_clear_monster_rigs()
 	_clear_player_rig()
 	_deferred_chest_visuals.clear()
@@ -293,6 +295,7 @@ func set_game_session(value: GameSession) -> void:
 		map_data = value.map_data
 		_player_visual_cell = Vector2(value.player_pos)
 		mode = "play"
+		value.monster_map_presentation_changed.connect(_sync_monster_rigs)
 		_sync_monster_rigs()
 	else:
 		mode = "edit"
@@ -405,48 +408,83 @@ func _sync_player_animation() -> bool:
 	return _player_animation.configure(frames) or changed
 
 
+func _disconnect_monster_presentation() -> void:
+	if game_session != null and game_session.monster_map_presentation_changed.is_connected(_sync_monster_rigs):
+		game_session.monster_map_presentation_changed.disconnect(_sync_monster_rigs)
+
+
+func _monster_map_definition(entity: Dictionary) -> MonsterDefinition:
+	if mode == "play" and game_session != null:
+		return game_session.monster_map_representative(entity)
+	return MonsterCatalog.map_representative(entity)
+
+
 func _sync_monster_rigs() -> void:
 	if game_session == null or map_data == null:
 		return
+	var retained := {}
 	for entity in game_session.monster_entities():
-		var definition := MonsterCatalog.from_entity(entity)
-		var scene := definition.map_rig_scene
+		var definition := _monster_map_definition(entity)
+		var scene := definition.map_rig_scene if definition != null else null
 		var instance_id := str(entity["id"])
-		if scene == null or _monster_rig_viewports.has(instance_id):
+		var previous: SubViewport = _monster_rig_viewports.get(instance_id)
+		if scene == null:
 			continue
+		if is_instance_valid(previous) and previous.get_meta(&"rig_scene", null) == scene:
+			retained[instance_id] = true
+			continue
+		_remove_monster_rig(instance_id)
 		var instance := scene.instantiate()
 		if not instance is MapCharacterRig:
 			instance.free()
 			continue
 		var rig := instance as MapCharacterRig
 		var viewport := MapCharacterRig.create_viewport(rig)
+		viewport.set_meta(&"rig_scene", scene)
 		add_child(viewport)
 		viewport.add_child(rig)
 		_monster_rig_viewports[instance_id] = viewport
+		retained[instance_id] = true
+	for instance_id in _monster_rig_viewports.keys():
+		if not retained.has(instance_id):
+			_remove_monster_rig(instance_id)
+	queue_redraw()
+
+
+func _remove_monster_rig(instance_id: String) -> void:
+	var viewport: SubViewport = _monster_rig_viewports.get(instance_id)
+	_monster_rig_viewports.erase(instance_id)
+	if is_instance_valid(viewport):
+		remove_child(viewport)
+		viewport.queue_free()
 
 
 func _clear_monster_rigs() -> void:
-	for viewport in _monster_rig_viewports.values():
-		remove_child(viewport)
-		viewport.queue_free()
-	_monster_rig_viewports.clear()
+	for instance_id in _monster_rig_viewports.keys():
+		_remove_monster_rig(instance_id)
 
 
-func _monster_map_texture(entity: Dictionary) -> Texture2D:
-	var definition := MonsterCatalog.from_entity(entity)
+func _monster_map_texture(entity: Dictionary, definition: MonsterDefinition = null) -> Texture2D:
+	if definition == null:
+		definition = _monster_map_definition(entity)
+	if definition == null:
+		return null
 	if mode == "play" and definition.map_rig_scene != null:
 		var viewport: SubViewport = _monster_rig_viewports.get(str(entity.get("id", "")))
-		if is_instance_valid(viewport):
+		if is_instance_valid(viewport) and viewport.get_meta(&"rig_scene", null) == definition.map_rig_scene:
 			return viewport.get_texture()
 	return definition.icon
 
 
 func _draw_monster_icon(entity: Dictionary, rect: Rect2) -> void:
-	var icon := _monster_map_texture(entity)
+	var definition := _monster_map_definition(entity)
+	if definition == null:
+		return
+	var icon := _monster_map_texture(entity, definition)
 	if icon == null:
 		return
 	draw_texture_rect(icon, rect, false)
-	MonsterTierIcon.draw_badges(self, rect, MonsterCatalog.from_entity(entity).tier)
+	MonsterTierIcon.draw_badges(self, rect, definition.tier)
 
 
 func _draw_live_monsters() -> void:

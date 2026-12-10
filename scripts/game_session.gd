@@ -3,6 +3,7 @@ extends RefCounted
 
 signal item_durability_changed(instance_id: String)
 signal autosave_failed(message: String)
+signal monster_map_presentation_changed
 
 var _autosave: ProgressAutosave
 var _checkpoint_after_arrival := false
@@ -2293,12 +2294,28 @@ func _stage_population_monster(party_ids: Array[String], cell: Vector2i) -> Dict
 	_population_instances_by_floor[map_data.map_id] = floor
 	_reward_progression = null
 	_register_monster_state(entity)
+	monster_map_presentation_changed.emit()
 	return entity.duplicate(true)
 
 
 func population_instances(floor_id: String) -> Dictionary:
 	var floor: Dictionary = _population_instances_by_floor.get(floor_id, {})
 	return floor.get("instances", {}).duplicate(true)
+
+
+func monster_map_representative(entity: Dictionary) -> MonsterDefinition:
+	var party := DungeonMap.monster_party_ids(entity)
+	var floor: Dictionary = _population_instances_by_floor.get(map_data.map_id, {}) if map_data != null else {}
+	var records: Array = floor.get("health", {}).get(str(entity.get("id", "")), [])
+	if not records.is_empty() and records.size() == party.size():
+		var living: Array[String] = []
+		for index in range(party.size()):
+			if str(records[index]["monster_id"]) != party[index]:
+				return MonsterCatalog.strongest_by_tier(party)
+			if int(records[index]["hp"]) > 0:
+				living.append(party[index])
+		return MonsterCatalog.strongest_by_tier(living)
+	return MonsterCatalog.strongest_by_tier(party)
 
 
 func _record_population_health(battle: BattleState) -> void:
@@ -2322,6 +2339,7 @@ func _record_population_health(battle: BattleState) -> void:
 		floor["health"][encounter_monster_id] = records
 	else:
 		floor["health"].erase(encounter_monster_id)
+	monster_map_presentation_changed.emit()
 
 
 func restore_pending_monster_health(battle: BattleState) -> void:
@@ -2853,6 +2871,7 @@ func win_pending_encounter(battle: BattleState = null) -> bool:
 	var population: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
 	if population.get("instances", {}).has(defeated_id):
 		population["health"].erase(defeated_id)
+	monster_map_presentation_changed.emit()
 	loot_victories += 1
 	var rewards: Array[Dictionary] = _resolve_source_rewards(defeated)
 	for reward in rewards:

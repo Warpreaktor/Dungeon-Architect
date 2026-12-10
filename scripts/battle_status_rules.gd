@@ -193,6 +193,8 @@ static func describe(status: Dictionary) -> String:
 		parts.append("До конца боя")
 	elif int(status.get("clock", -1)) == AbilityEffectDefinition.Clock.INCOMING_ATTACK:
 		parts.append("Осталось входящих атак: %d" % int(status.get("ticks", 0)))
+	elif int(status.get("clock", -1)) == AbilityEffectDefinition.Clock.ROUND:
+		parts.append("До начала хода носителя: %s" % DescriptionTemplate.quantity(int(status.get("ticks", 0)), "раунд", "раунда", "раундов"))
 	else:
 		var instances: Array = status.get("instance_ticks", [])
 		if instances.is_empty():

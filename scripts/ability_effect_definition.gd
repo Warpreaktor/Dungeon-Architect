@@ -123,6 +123,8 @@ func status_duration_description() -> String:
 		return "до следующей собственной атаки"
 	if effective_status_clock() == Clock.BATTLE:
 		return "до конца боя"
+	if effective_status_clock() == Clock.ROUND:
+		return "на %s (снимается в начале хода носителя)" % DescriptionTemplate.quantity(duration_ticks, "раунд", "раунда", "раундов")
 	if effective_status_clock() == Clock.INCOMING_ATTACK:
 		return "до следующей входящей атаки" if duration_ticks == 1 else "на %s" % DescriptionTemplate.quantity(duration_ticks, "входящую атаку", "входящие атаки", "входящих атак")
 	if effective_status_clock() == Clock.OWNER_PHASE and full_owner_turns:

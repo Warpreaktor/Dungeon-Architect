@@ -835,8 +835,17 @@ func _continue_round() -> void:
 	if not _round_mode or _combat == null or _is_playing_back:
 		return
 	var actor_id: String = _round_next_actor()
+	var preparation_event_start: int = _combat.battle_state.events.size()
 	if not (_combat.is_victory or _combat.is_defeat):
 		actor_id = _run_session_action(GameAction.new(GameAction.Kind.BATTLE_NEXT)).battle_next_actor if _action_session != null else _combat.battle_state.prepare_next_round()
+	for event in _combat.battle_state.events.slice(preparation_event_start):
+		if str(event.get("type", "")) != "status_removed":
+			continue
+		_layout_party_cards()
+		_status_presenter.sync(_combat.battle_state.participants)
+		_refresh_accuracy_and_dodge()
+		_refresh_active_hero_card()
+		break
 	if _combat.is_victory or _combat.is_defeat:
 		_is_playing_back = true
 		_play_phase_events(_combat.battle_state.events.slice(_round_event_cursor))

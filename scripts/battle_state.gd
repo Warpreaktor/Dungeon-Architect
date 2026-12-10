@@ -258,6 +258,7 @@ func prepare_next_round() -> String:
 		_prepared_turn_event_start = event_start
 		_prepared_turn_actor = actor_id
 		var actor: BattleParticipant = get_participant(actor_id)
+		_advance_round_status_clocks(actor_id)
 		events.append_array(EnergyAbilityResolver.at_turn_start(create_context(), actor))
 		update_outcome()
 		if is_victory or is_defeat:
@@ -417,6 +418,15 @@ func _complete_round_turn(actor_id: String, tick: int, start_event: int, applied
 	return {"success": true, "actor_id": actor_id, "round": round_number,
 		"round_finished": round_finished, "finished": is_victory or is_defeat,
 		"events": events.slice(start_event)}
+
+
+func _advance_round_status_clocks(actor_id: String) -> void:
+	var actor: BattleParticipant = get_participant(actor_id)
+	if actor == null:
+		return
+	for status_id in actor.advance_status_clock(AbilityEffectDefinition.Clock.ROUND, round_number):
+		events.append({"type": "status_removed", "actor_id": actor_id,
+			"target_id": actor_id, "status_id": status_id, "removed": true})
 
 
 func _advance_round_owner_clocks(actor_id: String, tick: int, applied_consumable: int = ItemDefinition.ConsumableEffect.NONE) -> void:

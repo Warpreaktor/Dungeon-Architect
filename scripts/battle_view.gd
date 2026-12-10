@@ -29,10 +29,13 @@ signal item_use_requested(item_id: String)
 @onready var _enemy_portrait: TextureRect = %EnemyPortrait
 @onready var _combat_items_button: Button = %CombatItemsButton
 @onready var _result_text: Label = %ResultText
+@onready var _active_hero_card: BattleActiveHeroCard = %ActiveHeroCard
+@onready var _bottom_layout: BoxContainer = %BottomLayout
+@onready var _actions_column: VBoxContainer = %ActionsColumn
 @onready var _sequence_slots: BattleAbilityBar = %SequenceSlots
-@onready var _sequence_scroll: ScrollContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceSides/SequenceScroll
+@onready var _sequence_scroll: ScrollContainer = %SequenceScroll
 @onready var _enemy_sequence_slots: HBoxContainer = %EnemySequenceSlots
-@onready var _enemy_sequence_scroll: ScrollContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceSides/EnemySequenceScroll
+@onready var _enemy_sequence_scroll: ScrollContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/SequenceSides/EnemySequenceScroll
 @onready var _environment: BattleEnvironment = $BattleEnvironment
 @onready var _battlefield: HBoxContainer = $OuterMargin/Main/Battlefield
 @onready var _hero_party: HBoxContainer = $OuterMargin/Main/Battlefield/HeroSide/HeroParty
@@ -127,6 +130,7 @@ var _selected_round_ability_id: String = ""
 var _round_slots_refresh_pending: bool = false
 var _visible_support_hero_hp: int = 0
 var _visible_support_hero_max: int = 0
+var _hero_card_baselines: Dictionary = {}
 
 
 # Длительность визуальной вспышки совпадает с паузой события «Блок».
@@ -168,6 +172,7 @@ func _ready() -> void:
 		(meter.get_parent() as VBoxContainer).add_theme_constant_override("separation", 2)
 	(_enemy_portrait.get_parent() as VBoxContainer).add_theme_constant_override("separation", 3)
 	_sequence_scroll.resized.connect(_resize_chain_slots)
+	($OuterMargin/Main/BottomPanel as Control).resized.connect(_refresh_bottom_layout)
 	_combat_items_button.pressed.connect(_on_combat_items_pressed)
 	_combat_items_button.icon = StatIconCatalog.icon("potion")
 	_combat_items_button.tooltip_text = "Боевые зелья"
@@ -246,6 +251,7 @@ func _ready() -> void:
 	resized.connect(_layout_party_cards)
 	visibility_changed.connect(_layout_party_cards)
 	_resize_battle_margins()
+	_refresh_bottom_layout()
 	_layout_party_cards()
 	_result_text.text = ""
 	modulate.a = 0.0
@@ -277,6 +283,7 @@ func _refresh_energy_labels() -> void:
 		var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
 		_visible_energy[actor_id] = actor.current_energy()
 		_set_display_energy(actor_id, actor.current_energy())
+	_refresh_active_hero_card()
 
 
 func _set_display_energy(actor_id: String, amount: int) -> void:
@@ -663,7 +670,7 @@ func _show_turn_frame(actor_id: String) -> void:
 
 
 func _build_round_controls() -> void:
-	var actions: HBoxContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/Actions
+	var actions: HBoxContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/Actions
 	_round_turn_label = Label.new()
 	BattleResourceBar.style_name(_round_turn_label)
 	_round_turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -681,6 +688,63 @@ func _build_round_controls() -> void:
 func _hero_name_for_id(actor_id: String) -> String:
 	var member: HeroState = _combat.hero_sources.get(actor_id) as HeroState
 	return member.definition.display_name if member != null and member.definition != null else actor_id
+
+
+func _refresh_bottom_layout() -> void:
+	var width: float = ($OuterMargin/Main/BottomPanel as Control).size.x
+	_bottom_layout.vertical = width < 1100.0
+	_active_hero_card.custom_minimum_size.x = 0.0 if _bottom_layout.vertical else clampf(width * 0.38, 340.0, 460.0)
+	_active_hero_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_actions_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+func _capture_active_hero_baselines() -> void:
+	_hero_card_baselines.clear()
+	if _combat == null:
+		return
+	for actor_id in _combat.battle_state.hero_ids():
+		var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
+		if actor != null:
+			_hero_card_baselines[actor_id] = _hero_card_baseline(actor)
+
+
+func _hero_card_baseline(actor: BattleParticipant) -> Dictionary:
+	var values: Dictionary = CharacterStats.participant_values(actor)
+	values["health"] = actor.health
+	values["energy"] = actor.current_energy()
+	values["block_armor"] = actor.block_armor
+	return values
+
+
+func _active_hero_card_state(actor_id: String) -> Dictionary:
+	if _combat == null or actor_id.is_empty():
+		return {}
+	var state: BattleState = _combat.battle_state
+	var context := state.create_context()
+	return {
+		"current_turn": _round_mode and _round_next_actor() == actor_id and not _is_playing_back and not (_combat.is_victory or _combat.is_defeat),
+		"action_blocked": context.action_blocked(actor_id),
+		"selected": actor_id == _selected_hero_id,
+		"battle_over": _combat.is_victory or _combat.is_defeat
+	}
+
+
+func _refresh_active_hero_card() -> void:
+	if _active_hero_card == null:
+		return
+	if _combat == null:
+		_active_hero_card.clear()
+		return
+	var actor_id: String = _selected_hero_id
+	if actor_id.is_empty() or not _combat.battle_state.hero_ids().has(actor_id):
+		var fallback: String = _round_next_actor()
+		actor_id = fallback if _combat.battle_state.hero_ids().has(fallback) else ""
+	if actor_id.is_empty():
+		_active_hero_card.clear()
+		return
+	var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
+	var hero: HeroState = _combat.hero_sources.get(actor_id) as HeroState
+	_active_hero_card.show_actor(actor, hero, _hero_card_baselines.get(actor_id, {}), _active_hero_card_state(actor_id))
 
 
 func _select_hero_view(actor_id: String) -> void:
@@ -716,6 +780,7 @@ func _refresh_round_controls() -> void:
 	_refresh_active_turn_frame()
 	_refresh_combat_items_button()
 	_round_skip_button.visible = not _combat_items_button.disabled and not AbilityCatalog.has_round_action(state.get_participant(actor_id), state.create_context()) and _items_session.has_usable_combat_item(state)
+	_refresh_active_hero_card()
 
 
 func _execute_round_turn(target_id: String = "", ability_id: String = "") -> void:
@@ -889,6 +954,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	for actor_id in combat.battle_state.hero_ids():
 		var actor := combat.battle_state.get_participant(actor_id)
 		actor.hero_state_refreshed.connect(_on_hero_state_refreshed.bind(actor_id))
+	_capture_active_hero_baselines()
 	for portrait in _figure_profiles.keys():
 		if is_instance_valid(portrait):
 			BattleFigureLayout.set_idle_rig(portrait, null, null)
@@ -1009,6 +1075,7 @@ func _refresh_changed_round_slots() -> void:
 	_refresh_accuracy_and_dodge()
 	_refresh_energy_labels()
 	_refresh_round_controls()
+	_refresh_active_hero_card()
 
 
 func _refresh_chain_slots() -> void:
@@ -2252,6 +2319,7 @@ func _refresh_accuracy_and_dodge() -> void:
 	_touch_info.refresh_live_text()
 	_hero_dodge_value.tooltip_text = "Собственное уклонение, без учёта меткости противника"
 	_enemy_dodge_value.tooltip_text = "Собственное уклонение, без учёта меткости противника"
+	_refresh_active_hero_card()
 
 
 func _refresh_phase_controls() -> void:

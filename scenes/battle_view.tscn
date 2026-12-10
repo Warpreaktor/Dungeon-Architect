@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_view.gd" id="1_battle_script"]
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="2_theme"]
@@ -16,6 +16,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/accuracy.png" id="stat_accuracy"]
 
 [ext_resource type="Script" path="res://scripts/battle_ability_bar.gd" id="ability_bar"]
+[ext_resource type="PackedScene" path="res://scenes/battle_active_hero_card.tscn" id="10_active_hero_card"]
 
 [node name="BattleView" type="Control"]
 layout_mode = 1
@@ -420,17 +421,32 @@ theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 10
 
-[node name="ActionsColumn" type="VBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin"]
+[node name="BottomLayout" type="BoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin"]
+unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="ActiveHeroCard" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout" instance=ExtResource("10_active_hero_card")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ActionsColumn" type="VBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="SequenceSides" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn"]
+[node name="SequenceSides" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 14
 
-[node name="SequenceScroll" type="ScrollContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceSides"]
+[node name="SequenceScroll" type="ScrollContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/SequenceSides"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 80)
 size_flags_horizontal = 3
@@ -438,14 +454,14 @@ mouse_filter = 1
 horizontal_scroll_mode = 1
 vertical_scroll_mode = 3
 
-[node name="SequenceSlots" type="Container" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceSides/SequenceScroll"]
+[node name="SequenceSlots" type="Container" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/SequenceSides/SequenceScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 script = ExtResource("ability_bar")
 
-[node name="EnemySequenceScroll" type="ScrollContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceSides"]
+[node name="EnemySequenceScroll" type="ScrollContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/SequenceSides"]
 visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(0, 80)
@@ -454,25 +470,25 @@ mouse_filter = 1
 horizontal_scroll_mode = 1
 vertical_scroll_mode = 3
 
-[node name="EnemySequenceSlots" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/SequenceSides/EnemySequenceScroll"]
+[node name="EnemySequenceSlots" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/SequenceSides/EnemySequenceScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Actions" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn"]
+[node name="Actions" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 14
 
-[node name="CombatItemsButton" type="Button" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/Actions"]
+[node name="CombatItemsButton" type="Button" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/Actions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 42)
 layout_mode = 2
 focus_mode = 2
 text = "Зелья"
 
-[node name="ResultText" type="Label" parent="OuterMargin/Main/BottomPanel/ActionsMargin/ActionsColumn/Actions"]
+[node name="ResultText" type="Label" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

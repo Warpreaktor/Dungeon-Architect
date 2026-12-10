@@ -60,9 +60,9 @@ length = 32.768000
 bone_angle = 1.570796
 
 [node name="HeadArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/Head"]
-position = Vector2(-15.709000, -102.400000)
+position = Vector2(-17.500000, -98.000000)
 scale = Vector2(1.151185, 1.083767)
-z_index = 14
+z_index = 17
 texture = ExtResource("part_1")
 
 [node name="Scarf" type="Bone2D" parent="Skeleton2D/Pelvis/Chest"]
@@ -73,9 +73,9 @@ length = 32.768000
 bone_angle = 1.570796
 
 [node name="ScarfArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/Scarf"]
-position = Vector2(47.127000, 29.354667)
+position = Vector2(38.000000, 36.000000)
 scale = Vector2(1.019326, 0.774712)
-z_index = 15
+z_index = 12
 texture = ExtResource("part_2")
 
 [node name="Tail" type="Bone2D" parent="Skeleton2D/Pelvis"]

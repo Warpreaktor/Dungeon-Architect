@@ -11,6 +11,8 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/lost_spirit/beam.png" id="beam"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/battle_block.wav" id="block"]
 
+[ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/lost_spirit_combat_rig.tscn" id="idle_rig"]
+
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
 texture = ExtResource("idle")
@@ -57,6 +59,8 @@ impact_profile = SubResource("Impact_beam")
 
 [resource]
 script = ExtResource("1_profile")
+idle_rig = ExtResource("idle_rig")
+idle_rig_canvas_size = Vector2(680, 797)
 faces_right = true
 shadow_hover_fraction = 0.15
 shadow_opacity = 0.65

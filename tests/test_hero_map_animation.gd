@@ -55,7 +55,7 @@ func _run() -> void:
 	canvas.set_game_session(GameSession.start_for(dungeon, "petushan"))
 	assert(canvas._player_rig != null and canvas._player_rig_scene == HeroCatalog.get_hero("petushan").map_rig_scene)
 	canvas.set_game_session(GameSession.start_for(dungeon, "luma"))
-	assert(canvas._player_rig == null)
+	assert(canvas._player_rig != null and canvas._player_rig_scene == HeroCatalog.get_hero("luma").map_rig_scene)
 	canvas.set_map(dungeon)
 	assert(canvas._player_rig_viewport == null)
 	canvas.queue_free()

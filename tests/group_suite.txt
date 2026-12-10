@@ -10,6 +10,7 @@ test_monster_tiers.gd
 test_monster_tier_icon.gd
 test_monster_map_representative.gd
 test_monster_map_rig.gd
+test_luma_map_rig.gd
 test_dungeon_population_session.gd
 test_manual_hero_turn_selection.gd
 test_round_target_tap.gd

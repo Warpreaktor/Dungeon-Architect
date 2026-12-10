@@ -194,7 +194,7 @@ display_name = "Мрачная крипта"
 background = ExtResource("2_crypt")
 backdrop_color = Color(0.058, 0.059, 0.075, 1)
 background_tint = Color(0.76, 0.77, 0.82, 1)
-crop_alignment = Vector2(0.5, 0.30)
+crop_alignment = Vector2(0.5, 0.3)
 anchors = Dictionary[String, Vector2]({
 "banner_left_pin": Vector2(0.32524273, 0.026939655),
 "banner_right_pin": Vector2(0.68325245, 0.026939655),

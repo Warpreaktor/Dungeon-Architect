@@ -10,6 +10,8 @@
 
 [ext_resource type="Script" path="res://scripts/monster_ai_policy.gd" id="ai_policy_script"]
 
+[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/fallen_hero_map_rig.tscn" id="map_rig"]
+
 [sub_resource type="Resource" id="AiPolicy"]
 script = ExtResource("ai_policy_script")
 basic_ability_id = "fallen_hero_dead_strike"
@@ -24,6 +26,7 @@ display_name = "Павший воин"
 portrait = ExtResource("2_portrait")
 combat_visual_profile = ExtResource("4_visual")
 icon = ExtResource("3_icon")
+map_rig_scene = ExtResource("map_rig")
 personal_ability_ids = Array[String](["fallen_hero_dead_strike", "fallen_hero_rotten_bite", "fallen_hero_meat_shield", "fallen_hero_battle_memory"])
 guaranteed_card_ids = Array[String](["fallen_hero_dead_strike"])
 random_card_count = 2

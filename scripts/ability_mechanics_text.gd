@@ -71,6 +71,8 @@ static func _effect_mechanics(effect: AbilityEffectDefinition) -> PackedStringAr
 				lines.append("Постоянная составляющая урона: %s" % DescriptionTemplate.number(effect.amount))
 			if effect.hit_count > 1:
 				lines.append("Попаданий: %s" % DescriptionTemplate.number(effect.hit_count))
+			if effect.adjacent_targets_each_side > 0:
+				lines.append("Выбранная цель и ближайшие бойцы по обе стороны: по %s с каждой стороны" % DescriptionTemplate.number(effect.adjacent_targets_each_side))
 			if effect.armor_pierce_fraction > 0.0:
 				lines.append("Пробитие блока: %s%%" % DescriptionTemplate.number(effect.armor_pierce_fraction * BattleMath.PERCENT_SCALE))
 			if effect.target_health_below_percent > 0 and effect.vs_low_health_multiplier > 0.0:

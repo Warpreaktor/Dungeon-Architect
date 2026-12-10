@@ -1,4 +1,5 @@
 test_round_group_compositions.gd
+test_burolom_deep_drill.gd
 test_four_enemy_core.gd
 test_four_enemy_battle_view.gd
 test_battle_figure_layout.gd

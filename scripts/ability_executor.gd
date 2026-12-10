@@ -148,7 +148,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 						var counter_hit := apply_damage(protector, actor, counter_damage, context.counter_ability_id, context.rng)
 						event_list.append(counter_hit)
 						_append_weapon_wear(protector, context.counter_ability_id, AbilityDefinition.DamageDelivery.MELEE, [counter_hit], context.rng, event_list)
-					if not recipient.is_alive() and effect.distinct_targets == 0:
+					if not recipient.is_alive() and effect.distinct_targets == 0 and effect.adjacent_targets_each_side == 0:
 						break
 			AbilityEffectDefinition.Kind.ENERGY_STRIKE:
 				event_list.append(_energy_strike(context, actor, recipient, ability, effect))
@@ -462,6 +462,8 @@ static func resolve_stance_reaction(actor: BattleParticipant, recipient: BattleP
 static func _attack_targets(context: BattleContext, actor: BattleParticipant, target: BattleParticipant,
 		ability: AbilityDefinition, effect: AbilityEffectDefinition, hit_count: int) -> Array[String]:
 	var result: Array[String] = []
+	if effect.adjacent_targets_each_side > 0:
+		return context.adjacent_target_ids(actor.participant_id, target.participant_id, ability, effect.adjacent_targets_each_side)
 	if effect.distinct_targets <= 0:
 		for _index in range(hit_count):
 			result.append(target.participant_id)

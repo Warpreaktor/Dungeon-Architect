@@ -34,6 +34,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export var consume_target_status_on_hit: bool = false
 @export_range(1, 20, 1) var hit_count: int = 1
 @export_range(0, 20, 1) var distinct_targets: int = 0
+@export_range(0, 20, 1) var adjacent_targets_each_side: int = 0
 @export var repeat_targets: bool = false
 @export_range(0, 20, 1) var fury_hit_count: int = 0
 @export_range(0.0, 10.0, 0.01) var fury_hit_multiplier: float = 0.0
@@ -151,6 +152,8 @@ func validation_error() -> String:
 		var zone_error := hit_zones_override.validation_error()
 		if not zone_error.is_empty():
 			return zone_error
+	if adjacent_targets_each_side > 0 and (kind != Kind.DAMAGE or hit_count != 1 or distinct_targets != 0 or repeat_targets):
+		return "Атака по соседям несовместима с повторными или случайными целями"
 	if kind == Kind.DRAIN_ENERGY and energy_floor < 0:
 		return "Некорректная нижняя граница Энергии"
 	if kind < Kind.DAMAGE or kind > Kind.ENERGY_STRIKE:

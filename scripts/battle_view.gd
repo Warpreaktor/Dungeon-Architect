@@ -1573,6 +1573,7 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 	var has_attack: bool = false
 	var announced: Dictionary = {}
 	var casters: Array[BattleFigureAnimator] = []
+	var area_actions: Dictionary = {}
 	for event in group_events:
 		var kind: String = str(event.get("type", ""))
 		var actor_id: String = str(event.get("actor_id", ""))
@@ -1595,10 +1596,24 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 			_queue_grip_animation(event)
 			has_attack = true
 		elif kind in ["attack", "counter"]:
+			var area_hits: Array[Dictionary] = []
+			var area_ability := AbilityCatalog.get_ability(ability_id) if kind == "attack" else null
+			if area_ability != null and _is_adjacent_area_attack(area_ability):
+				var area_key := "%s:%s" % [actor_id, ability_id]
+				if area_actions.has(area_key):
+					continue
+				area_actions[area_key] = true
+				for other in group_events:
+					if other != event and str(other.get("type", "")) == "attack" and str(other.get("actor_id", "")) == actor_id and str(other.get("ability_id", "")) == ability_id:
+						area_hits.append(other)
 			if announces and (not announced.has(actor_id) or announced[actor_id] != ability_id):
 				_queue_action_emblem(event)
 				announced[actor_id] = ability_id
-			_queue_single_attack(event)
+			_queue_single_attack(event, area_hits)
+			for extra in area_hits:
+				var extra_target: BattleFigureAnimator = _impact_animators.get(str(extra.get("target_id", "")))
+				if extra_target != null:
+					_queue_attack_defeat(extra, extra_target)
 			has_attack = true
 		else:
 			_playback.tween_callback(_display_phase_event.bind(event))
@@ -1625,6 +1640,13 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 	if not has_attack and group_events.any(func(event: Dictionary) -> bool:
 		return event.get("type", "") not in ["round_started", "round_finished", "turn", "tick", "cycle_completed", "enemy_chain_changed"]):
 		_playback.tween_interval(clash_idle_seconds)
+
+
+func _is_adjacent_area_attack(ability: AbilityDefinition) -> bool:
+	for effect in ability.effects:
+		if effect != null and effect.kind == AbilityEffectDefinition.Kind.DAMAGE and effect.adjacent_targets_each_side > 0:
+			return true
+	return false
 
 
 func _queue_ability_without_attack(event: Dictionary, group_events: Array[Dictionary]) -> BattleFigureAnimator:
@@ -1703,13 +1725,13 @@ func _display_grip(event: Dictionary) -> void:
 		_spawn_number(str(event.get("target_id", "")), "УКЛОНЕНИЕ", Color("#83e7bb"))
 
 
-func _queue_single_attack(event: Dictionary) -> void:
+func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) -> void:
 	var actor_id: String = str(event.get("actor_id", ""))
 	var target_id: String = str(event.get("target_id", ""))
 	var attacker: TextureRect = _impact_portraits.get(actor_id) as TextureRect
 	var target: TextureRect = _impact_portraits.get(target_id) as TextureRect
 	if attacker == null or target == null or attacker == target:
-		_playback.tween_callback(_impact.bind(event))
+		_playback.tween_callback(_impact_area_without_figure.bind(event, area_hits))
 		_playback.tween_interval(clash_hold_seconds)
 		return
 	var animator: BattleFigureAnimator = _impact_animators[actor_id]
@@ -1723,11 +1745,13 @@ func _queue_single_attack(event: Dictionary) -> void:
 	if beam != null and beam.applies_to(ability):
 		var beam_pause: float = config.contact_pause(event) if config != null else 0.0
 		var beam_dodge: float = config.dodge_recoil_fraction if config != null else 0.0
-		if animator.queue_beam(_playback, target_animator, event, melee_choreography, _begin_attack_impact.bind(event, config, false), beam_pause, _advance_attack_impact, _end_attack_impact, beam_dodge):
+		var beam_impact: Callable = _begin_attack_impact.bind(event, config, false) if area_hits.is_empty() else _begin_area_attack_impact.bind(event, config, false, area_hits)
+		if animator.queue_beam(_playback, target_animator, event, melee_choreography, beam_impact, beam_pause, _advance_attack_impact, _end_attack_impact, beam_dodge):
 			_queue_attack_defeat(event, target_animator)
 			return
 	var is_melee: bool = ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE
-	var impact: Callable = _begin_attack_impact.bind(event, config, is_melee or (ability != null and ability.impact_profile != null))
+	var allow_slash: bool = is_melee or (ability != null and ability.impact_profile != null)
+	var impact: Callable = _begin_attack_impact.bind(event, config, allow_slash) if area_hits.is_empty() else _begin_area_attack_impact.bind(event, config, allow_slash, area_hits)
 	var pause: float = config.contact_pause(event) if config != null else 0.0
 	var dodge_recoil: float = config.dodge_recoil_fraction if config != null else 0.0
 	if ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE:
@@ -1753,6 +1777,18 @@ func _queue_single_attack(event: Dictionary) -> void:
 	animator.queue_attack(_playback, target_animator, event, contact, windup, clash_windup_seconds,
 		approach, clash_hold_seconds, clash_recover_seconds, clash_hurt_recoil_fraction, clash_strike_scale, impact, clash_impact_seconds, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil)
 	_queue_attack_defeat(event, target_animator)
+
+
+func _impact_area_without_figure(event: Dictionary, others: Array[Dictionary]) -> void:
+	_impact(event)
+	for other in others:
+		_impact(other)
+
+
+func _begin_area_attack_impact(event: Dictionary, config: BattleImpactProfile, allow_slash: bool, others: Array[Dictionary]) -> void:
+	_begin_attack_impact(event, config, allow_slash)
+	for other in others:
+		_impact(other, config)
 
 
 func _begin_environment_windup(event: Dictionary, config: BattleImpactProfile) -> void:

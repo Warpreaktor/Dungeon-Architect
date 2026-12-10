@@ -138,6 +138,27 @@ func target_ids(source_id: String, ability: AbilityDefinition) -> Array[String]:
 	return result
 
 
+func adjacent_target_ids(source_id: String, target_id: String, ability: AbilityDefinition, each_side: int) -> Array[String]:
+	if not target_error(source_id, target_id, ability).is_empty():
+		return []
+	var target := get_participant(target_id)
+	var formation: Array[String] = []
+	for id in participants:
+		var participant := get_participant(str(id))
+		if participant != null and participant.team_id == target.team_id and participant.is_alive() and participant.is_targetable:
+			formation.append(str(id))
+	var index := formation.find(target_id)
+	if index < 0:
+		return []
+	var targets: Array[String] = [target_id]
+	for distance in range(1, each_side + 1):
+		if index - distance >= 0:
+			targets.append(formation[index - distance])
+		if index + distance < formation.size():
+			targets.append(formation[index + distance])
+	return targets
+
+
 func default_target_id(source_id: String, ability: AbilityDefinition) -> String:
 	var candidates: Array[String] = target_ids(source_id, ability)
 	return candidates[0] if not candidates.is_empty() else ""

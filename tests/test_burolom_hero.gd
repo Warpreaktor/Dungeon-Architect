@@ -37,7 +37,8 @@ func _test_catalog_and_abilities() -> void:
 	assert(definition.base_action_slots == 3 and definition.base_dodge_percent == 0)
 	assert(definition.portrait != null and definition.portrait.get_width() == 320)
 	assert(definition.map_icon != null and definition.map_icon.get_width() == 80)
-	assert(definition.personal_ability_ids == STARTER_ABILITIES)
+	assert(definition.personal_ability_ids.slice(0, STARTER_ABILITIES.size()) == STARTER_ABILITIES)
+	assert(definition.personal_ability_ids.has("burolom_deep_drill"))
 	var hero := HeroState.new(definition)
 	assert(hero.perception == 9)
 	assert(hero.equipped_weapon_id == "burolom_drill")
@@ -51,9 +52,11 @@ func _test_catalog_and_abilities() -> void:
 		assert(ability.icon != null and ability.icon.get_size() == Vector2(64, 64))
 		assert(DescriptionTemplate.unresolved_tokens(ability.get_description()).is_empty())
 		assert(AbilityCatalog.can_prepare(actor, ability_id))
+	var locked_actor := BattleParticipant.from_hero(HeroState.new(HeroCatalog.get_hero("burolom")))
 	for ability_id in FUTURE_ABILITIES:
-		assert(not actor.personal_ability_ids.has(ability_id))
-		assert(not AbilityCatalog.can_prepare(actor, ability_id))
+		assert(not AbilityCatalog.can_prepare(locked_actor, ability_id))
+		if ability_id != "burolom_deep_drill":
+			assert(not actor.personal_ability_ids.has(ability_id))
 	for icon_name in ABILITY_ICONS:
 		var texture: Texture2D = load("res://assets/abilities/burolom/%s.png" % icon_name) as Texture2D
 		assert(texture != null and texture.get_size() == Vector2(64, 64))

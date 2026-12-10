@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -8,6 +8,9 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/hurt.png" id="6_hurt"]
 
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/burolom_combat_rig.tscn" id="7_rig"]
+[ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/deep_drill_wind_up.png" id="9_deep_wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/deep_drill_strike.png" id="10_deep_strike"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -52,6 +55,35 @@ effect_anchor = Vector2(0.6, 0.38)
 height_scale = 0.8
 embedded_slash = false
 
+[sub_resource type="Resource" id="control_pass_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("Pose_wind_up")
+strike = SubResource("Pose_strike")
+
+[sub_resource type="Resource" id="deep_drill_wind_up_pose"]
+script = ExtResource("2_pose")
+texture = ExtResource("9_deep_wind_up")
+ground_anchor = Vector2(0.5, 0.96)
+hit_anchor = Vector2(0.6, 0.4)
+effect_anchor = Vector2(0.9, 0.27)
+height_scale = 1.0
+embedded_slash = true
+
+[sub_resource type="Resource" id="deep_drill_strike_pose"]
+script = ExtResource("2_pose")
+texture = ExtResource("10_deep_strike")
+ground_anchor = Vector2(0.5, 0.98)
+hit_anchor = Vector2(0.5, 0.54)
+effect_anchor = Vector2(0.51, 0.94)
+contact_anchor = Vector2(0.51, 0.94)
+height_scale = 1.0
+embedded_slash = true
+
+[sub_resource type="Resource" id="deep_drill_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("deep_drill_wind_up_pose")
+strike = SubResource("deep_drill_strike_pose")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
@@ -63,3 +95,7 @@ idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")
 hurt = SubResource("Pose_hurt")
+ability_poses = {
+"burolom_control_pass": SubResource("control_pass_poses"),
+"burolom_deep_drill": SubResource("deep_drill_poses")
+}

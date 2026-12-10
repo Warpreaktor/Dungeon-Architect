@@ -22,12 +22,12 @@ func _run() -> void:
 	assert(ability.get_description().contains("ближайшие бойцы"))
 	assert(AbilityMechanicsText.mechanics(ability).size() > 0)
 
-	var locked_state := _state(1, false)
-	var locked_actor := locked_state.get_hero()
-	assert(not AbilityCatalog.can_prepare(locked_actor, ABILITY_ID))
-	var energy_before := locked_actor.current_energy()
-	var locked := locked_state.execute_ability("hero", "enemy", ABILITY_ID)
-	assert(not locked.success and locked_actor.current_energy() == energy_before)
+	var starting_state := _state(1, false)
+	var starting_actor := starting_state.get_hero()
+	assert(AbilityCatalog.can_prepare(starting_actor, ABILITY_ID))
+	var energy_before := starting_actor.current_energy()
+	var used := starting_state.execute_ability("hero", "enemy", ABILITY_ID)
+	assert(used.success and starting_actor.current_energy() == energy_before - ability.resource_cost("energy"))
 
 	var profile := HeroCatalog.get_hero("burolom").combat_visual_profile
 	var pass_poses := profile.ability_poses.get("burolom_control_pass") as CombatVisualPoseSet
@@ -54,7 +54,7 @@ func _run() -> void:
 	_check_no_chain_reaction()
 	_check_validation()
 	await _check_area_animation()
-	print("Burolom deep drill: two phases, one cost, adjacent area damage and locked state OK")
+	print("Burolom deep drill: two phases, one cost, adjacent area damage and starting access OK")
 	quit()
 
 

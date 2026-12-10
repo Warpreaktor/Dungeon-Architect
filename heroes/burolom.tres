@@ -24,5 +24,6 @@ base_action_slots = 3
 base_dodge_percent = 0
 base_accuracy_percent = 85
 starting_weapon_id = "burolom_drill"
-personal_ability_ids = Array[String](["burolom_control_pass", "burolom_notch", "burolom_strata_break", "burolom_brace", "burolom_deep_drill"])
+unlocked_personal_ability_count = 2
+personal_ability_ids = Array[String](["burolom_control_pass", "burolom_deep_drill", "burolom_notch", "burolom_strata_break", "burolom_brace"])
 max_energy = 22

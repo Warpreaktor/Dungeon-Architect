@@ -3,10 +3,10 @@ extends SceneTree
 const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.gd")
 
 const STARTER_ABILITIES: Array[String] = [
-	"burolom_control_pass", "burolom_notch", "burolom_strata_break", "burolom_brace"
+	"burolom_control_pass", "burolom_deep_drill", "burolom_notch", "burolom_strata_break", "burolom_brace"
 ]
 const FUTURE_ABILITIES: Array[String] = [
-	"burolom_deep_drill", "burolom_double_auger", "burolom_seismic_sense",
+	"burolom_double_auger", "burolom_seismic_sense",
 	"burolom_gear_break", "burolom_reverse", "burolom_collapse"
 ]
 const ABILITY_ICONS: Array[String] = [
@@ -55,8 +55,7 @@ func _test_catalog_and_abilities() -> void:
 	var locked_actor := BattleParticipant.from_hero(HeroState.new(HeroCatalog.get_hero("burolom")))
 	for ability_id in FUTURE_ABILITIES:
 		assert(not AbilityCatalog.can_prepare(locked_actor, ability_id))
-		if ability_id != "burolom_deep_drill":
-			assert(not actor.personal_ability_ids.has(ability_id))
+		assert(not actor.personal_ability_ids.has(ability_id))
 	for icon_name in ABILITY_ICONS:
 		var texture: Texture2D = load("res://assets/abilities/burolom/%s.png" % icon_name) as Texture2D
 		assert(texture != null and texture.get_size() == Vector2(64, 64))

@@ -9,7 +9,7 @@ func _verify() -> void:
 	for hero_id in HeroCatalog.list_ids():
 		var hero := HeroState.new(HeroCatalog.get_hero(hero_id))
 		var saved: Array[String] = hero.get_saved_action_slots()
-		var special: String = hero.definition.personal_ability_ids[0]
+		var starter_ids: Array[String] = hero.definition.personal_ability_ids.slice(0, hero.definition.unlocked_personal_ability_count)
 		var weapon_ids: Array[String] = ItemCatalog.equipment_ids()
 		weapon_ids.append_array(ItemCatalog.STARTER_ONLY_EQUIPMENT_IDS)
 		for item_id in weapon_ids:
@@ -24,7 +24,7 @@ func _verify() -> void:
 			var strike: AbilityDefinition = AbilityCatalog.get_ability(strike_id)
 			assert(strike != null and strike.validation_error().is_empty())
 			assert(strike.icon == (weapon.monster_attack_icon if weapon.monster_attack_icon != null else weapon.icon))
-			assert(AbilityCatalog.round_hero_ability_ids(actor) == [special, strike_id])
+			assert(AbilityCatalog.round_hero_ability_ids(actor) == starter_ids + [strike_id])
 			assert(AbilityCatalog.can_prepare(actor, strike_id))
 			assert(not AbilityCatalog.uses_hero_action_slot(strike_id))
 			assert(not hero.can_select_action(strike_id))
@@ -33,7 +33,7 @@ func _verify() -> void:
 			var expected: int = actor.ranged_attack() if weapon.weapon_kind == ItemDefinition.WeaponKind.RANGED else actor.melee_attack()
 			assert(AbilityExecutor.preview_damage(actor, strike, strike.effects[0]) == expected)
 			assert(AbilityExecutor.execute(state.create_context(), "hero", "enemy", strike_id).success)
-			for id in hero.definition.personal_ability_ids.slice(1):
+			for id in hero.definition.personal_ability_ids.slice(hero.definition.unlocked_personal_ability_count):
 				assert(not AbilityCatalog.round_hero_ability_ids(actor).has(id))
 		assert(hero.unequip_item(hero.equipped_weapon_id))
 		var unarmed := BattleParticipant.from_hero(hero)

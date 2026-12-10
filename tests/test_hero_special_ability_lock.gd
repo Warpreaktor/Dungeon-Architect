@@ -6,12 +6,14 @@ func _initialize() -> void:
 		var definition: HeroDefinition = HeroCatalog.get_hero(hero_id)
 		var hero := HeroState.new(definition)
 		assert(not definition.personal_ability_ids.is_empty())
-		var special: String = definition.personal_ability_ids[0]
-		assert(hero.can_select_action(special))
 		var state := BattleState.begin(MonsterCatalog.get_monster("skeleton"), hero)
 		var actor: BattleParticipant = state.get_hero()
-		assert(AbilityCatalog.round_hero_ability_ids(actor).has(special))
-		for index in range(1, definition.personal_ability_ids.size()):
+		for index in range(definition.unlocked_personal_ability_count):
+			var id: String = definition.personal_ability_ids[index]
+			assert(hero.can_select_action(id))
+			assert(not AbilityCatalog.is_personal_ability_locked(actor, id))
+			assert(AbilityCatalog.round_hero_ability_ids(actor).has(id))
+		for index in range(definition.unlocked_personal_ability_count, definition.personal_ability_ids.size()):
 			var id: String = definition.personal_ability_ids[index]
 			assert(AbilityCatalog.knows_ability(actor, id))
 			assert(AbilityCatalog.is_personal_ability_locked(actor, id))

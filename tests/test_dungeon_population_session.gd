@@ -11,6 +11,7 @@ class CancelDuringGeneration extends GenerationCancellation:
 
 func _initialize() -> void:
 	_test_first_entry()
+	_test_mixed_tier_population()
 	_test_cancel_and_empty()
 	_test_saved_floor()
 	_test_legacy_and_test_mode()
@@ -168,3 +169,46 @@ func _test_legacy_and_test_mode() -> void:
 	var editor_test := GameSession.start_for_party(enabled, [HeroCatalog.DEFAULT_HERO_ID], false, _rng(16), true)
 	assert(editor_test != null and not editor_test.population_instances(first.map_id).is_empty())
 	assert(editor_test.progress_snapshot().is_empty() and enabled.to_dict() == before)
+
+
+func _test_mixed_tier_population() -> void:
+	var dungeon := _map("population_mixed_tiers")
+	var prepared := DungeonPopulationParameters.prepare("inferno", {"density": 1.0, "encounter_density": -1.0, "max_monsters": 32, "entrance_protection_distance": 3, "encounter_min_distance": 2, "group_probability": 1.0, "max_group_size": 4, "monster_weights": {"skeleton": 1.0, "fallen_hero": 1.0, "lost_spirit": 1.0}})
+	assert(prepared["ok"])
+	dungeon.metadata[DungeonPopulationConfiguration.METADATA_KEY] = DungeonPopulationConfiguration.encode(true, prepared["parameters"])
+	var session := GameSession.start_for(dungeon, HeroCatalog.DEFAULT_HERO_ID, false, _rng(42))
+	assert(session != null)
+	var population := session.population_instances(dungeon.map_id)
+	assert(not population.is_empty())
+	var mixed := 0
+	var non_first := 0
+	var tiers := {"skeleton": 1, "fallen_hero": 2, "lost_spirit": 3}
+	var restored := GameSession.from_progress_snapshot(JSON.parse_string(JSON.stringify(session.progress_snapshot(), "", true, true)), {dungeon.map_id: dungeon})
+	assert(restored != null and restored.population_instances(dungeon.map_id) == population)
+	for entity: Dictionary in population.values():
+		var party := DungeonMap.monster_party_ids(entity)
+		var expected := party[0]
+		var distinct := {}
+		for member in party:
+			assert(tiers.has(member))
+			distinct[member] = true
+			if tiers[member] > tiers[expected]:
+				expected = member
+		if distinct.size() > 1:
+			mixed += 1
+		if expected != party[0]:
+			non_first += 1
+		assert(session.monster_map_representative(entity).monster_id == expected)
+		assert(restored.monster_map_representative(entity).monster_id == expected)
+		assert(not entity["properties"].has("tier"))
+	assert(mixed > 0 and non_first > 0)
+	var skeleton := MonsterCatalog.definition("skeleton")
+	var old_tier := skeleton.tier
+	skeleton.tier = 4
+	var repeated := GameSession.start_for(dungeon, HeroCatalog.DEFAULT_HERO_ID, false, _rng(42))
+	assert(repeated != null and repeated.population_instances(dungeon.map_id) == population)
+	for entity: Dictionary in population.values():
+		if DungeonMap.monster_party_ids(entity).has("skeleton"):
+			assert(repeated.monster_map_representative(entity) == skeleton)
+	skeleton.tier = old_tier
+	print("Mixed tier population: ", mixed, " mixed groups, ", non_first, " non-first representatives")

@@ -5,6 +5,11 @@ test_battle_figure_layout.gd
 test_ability_icon_layers.gd
 test_monster_party_popup.gd
 test_monster_encounter_party.gd
+test_monster_tiers.gd
+test_monster_tier_icon.gd
+test_monster_map_representative.gd
+test_monster_map_rig.gd
+test_dungeon_population_session.gd
 test_manual_hero_turn_selection.gd
 test_round_target_tap.gd
 test_party_round_scheduler.gd

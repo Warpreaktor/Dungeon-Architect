@@ -53,4 +53,35 @@ func _initialize() -> void:
 	var legacy: DungeonMap = DungeonMap.from_dict(JSON.parse_string(JSON.stringify(dungeon.to_dict())))
 	assert(legacy != null)
 	assert(DungeonMap.monster_party_ids(legacy.entities_at(monster_cell.x, monster_cell.y)[0]) == [first_id])
+	_test_party_orders()
+	print("Monster encounter party: OK")
 	quit()
+
+
+func _test_party_orders() -> void:
+	var ids: Array[String] = ["skeleton", "fallen_hero", "lost_spirit", "hunter"]
+	var tiers: Array[int] = [1, 2, 3, 1]
+	var checked := 0
+	for length in range(1, MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS + 1):
+		for code in range(int(pow(ids.size(), length))):
+			var party: Array[String] = []
+			var representative := ""
+			var max_tier := 0
+			var digits := code
+			for _index in range(length):
+				var digit := digits % ids.size()
+				digits = floori(float(digits) / ids.size())
+				party.append(ids[digit])
+				if tiers[digit] > max_tier:
+					max_tier = tiers[digit]
+					representative = ids[digit]
+			var before := party.duplicate()
+			var chosen := MonsterCatalog.strongest_by_tier(party)
+			assert(chosen.monster_id == representative, str(party))
+			assert(chosen.tier == max_tier and party == before)
+			var entity := {"properties": {"monster_id": party[0], "monster_ids": party.slice(1)}}
+			assert(MonsterCatalog.map_representative(entity) == chosen)
+			assert(DungeonMap.monster_party_ids(entity) == before)
+			checked += 1
+	assert(checked == 340)
+	print("Monster party order combinations: ", checked)

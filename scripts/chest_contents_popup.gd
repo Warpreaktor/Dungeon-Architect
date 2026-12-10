@@ -38,7 +38,7 @@ var _entity_id: String = ""
 var _editing_monster: bool = false
 var _source: Dictionary = {}
 var _monster_slot_ids: Array[String] = []
-var _monster_slot_buttons: Array[Button] = []
+var _monster_slot_buttons: Array[MenuButton] = []
 var _item_checks: Dictionary = {} # id -> CheckBox
 var _item_amounts: Dictionary = {} # id -> SpinBox
 var _unlisted_quantities: Dictionary = {}
@@ -78,26 +78,17 @@ func _ready() -> void:
 
 func _build_monster_slots() -> void:
 	for index in range(DungeonMap.MAX_MONSTERS_PER_ENCOUNTER):
-		var button: Button
-		if index == 0:
-			button = Button.new()
-			button.disabled = true
-			button.add_theme_color_override("icon_disabled_color", Color.WHITE)
-		else:
-			var menu := MenuButton.new()
-			var choices: PopupMenu = menu.get_popup()
-			choices.add_theme_constant_override("icon_max_width", 32)
-			choices.add_item("Очистить", 0)
-			choices.set_item_metadata(0, "")
-			for monster_id in MonsterCatalog.list_placeable_ids():
-				var monster: MonsterDefinition = MonsterCatalog.get_monster(monster_id)
-				if MonsterCatalog.is_exclusive_encounter(monster):
-					continue
-				var item_index: int = choices.item_count
-				choices.add_icon_item(MonsterTierIcon.compose(monster), monster.display_name, item_index)
-				choices.set_item_metadata(item_index, monster_id)
-			choices.id_pressed.connect(_on_monster_slot_choice.bind(index))
-			button = menu
+		var button := MenuButton.new()
+		var choices := button.get_popup()
+		choices.add_theme_constant_override("icon_max_width", 32)
+		choices.add_item("Очистить", 0)
+		choices.set_item_metadata(0, "")
+		for monster_id in MonsterCatalog.list_placeable_ids():
+			var monster := MonsterCatalog.definition(monster_id)
+			var item_index := choices.item_count
+			choices.add_icon_item(MonsterTierIcon.compose(monster), monster.display_name, item_index)
+			choices.set_item_metadata(item_index, monster_id)
+		choices.id_pressed.connect(_on_monster_slot_choice.bind(index))
 		button.name = "MonsterSlot%d" % (index + 1)
 		button.custom_minimum_size = Vector2(48, 56)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -120,38 +111,53 @@ func _configure_monster_slots(monster_ids: Array[String]) -> void:
 
 
 func _refresh_monster_slots() -> void:
-	var exclusive: bool = MonsterCatalog.is_exclusive_encounter(MonsterCatalog.get_monster(_monster_slot_ids[0]))
+	var exclusive := false
+	for monster_id in _selected_monster_party():
+		if MonsterCatalog.is_exclusive_encounter(MonsterCatalog.definition(monster_id)):
+			exclusive = true
+			break
 	for index in range(_monster_slot_buttons.size()):
-		var button: Button = _monster_slot_buttons[index]
-		var monster_id: String = _monster_slot_ids[index]
-		var monster: MonsterDefinition = MonsterCatalog.get_monster(monster_id) if not monster_id.is_empty() else null
-		button.disabled = index == 0 or exclusive
+		var button := _monster_slot_buttons[index]
+		var monster := MonsterCatalog.definition(_monster_slot_ids[index]) if not _monster_slot_ids[index].is_empty() else null
+		button.disabled = exclusive and monster == null
 		button.icon = MonsterTierIcon.compose(monster)
-		button.text = ("×" if exclusive else "+") if monster == null else ""
+		button.text = ("×" if button.disabled else "+") if monster == null else ""
 		button.tooltip_text = monster.display_name if monster != null else ""
+		var choices := button.get_popup()
+		for item_index in range(choices.item_count):
+			var candidate_id := str(choices.get_item_metadata(item_index))
+			choices.set_item_disabled(item_index, not _can_choose_monster(index, candidate_id))
+	%SaveButton.disabled = not DungeonMap.valid_monster_party(_selected_monster_party())
+
+
+func _can_choose_monster(slot_index: int, monster_id: String) -> bool:
+	if monster_id.is_empty():
+		return true
+	return DungeonMap.valid_monster_party(_selected_monster_party(slot_index, monster_id))
 
 
 func _on_monster_slot_choice(item_id: int, slot_index: int) -> void:
-	if not _editing_monster or slot_index <= 0 or slot_index >= _monster_slot_buttons.size():
+	if not _editing_monster or slot_index < 0 or slot_index >= _monster_slot_buttons.size():
 		return
-	var button: MenuButton = _monster_slot_buttons[slot_index] as MenuButton
+	var button := _monster_slot_buttons[slot_index]
 	if button.disabled:
 		return
-	var choices: PopupMenu = button.get_popup()
-	var item_index: int = choices.get_item_index(item_id)
-	if item_index < 0:
+	var choices := button.get_popup()
+	var item_index := choices.get_item_index(item_id)
+	if item_index < 0 or choices.is_item_disabled(item_index):
 		return
-	var monster_id: String = str(choices.get_item_metadata(item_index))
-	if not monster_id.is_empty() and (not MonsterCatalog.has(monster_id) or MonsterCatalog.is_bond_companion(monster_id) or MonsterCatalog.is_exclusive_encounter(MonsterCatalog.get_monster(monster_id))):
+	var monster_id := str(choices.get_item_metadata(item_index))
+	if not _can_choose_monster(slot_index, monster_id):
 		return
 	_monster_slot_ids[slot_index] = monster_id
 	_refresh_monster_slots()
 	_refresh_preview()
 
 
-func _selected_monster_party() -> Array[String]:
+func _selected_monster_party(replaced_slot: int = -1, replacement_id: String = "") -> Array[String]:
 	var party: Array[String] = []
-	for monster_id in _monster_slot_ids:
+	for index in range(_monster_slot_ids.size()):
+		var monster_id := replacement_id if index == replaced_slot else _monster_slot_ids[index]
 		if not monster_id.is_empty():
 			party.append(monster_id)
 	return party
@@ -300,6 +306,7 @@ func configure(entity_id: String, contents: Array[String], gold_amount: int = 5,
 	_reward_level_dropdown.select(level_index)
 	_title.text = "Настройки монстров" if is_monster else ("Содержимое сундука" if DungeonMap.chest_variant(_source) == "chest" else DungeonMap.chest_variant_name(DungeonMap.chest_variant(_source)))
 	_monster_party.visible = is_monster
+	%SaveButton.disabled = false
 	if is_monster:
 		_configure_monster_slots(monster_ids)
 	_unlisted_quantities.clear()

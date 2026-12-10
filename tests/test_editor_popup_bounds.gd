@@ -14,7 +14,7 @@ func _run() -> void:
 	var loot: Array[String] = []
 	monster_popup.configure("monster", loot, 0, true, true, false, {}, monster_ids)
 	assert(monster_popup._monster_slot_buttons.size() == 4)
-	for index in range(1, 4):
+	for index in range(4):
 		var selector: MenuButton = monster_popup._monster_slot_buttons[index] as MenuButton
 		assert(selector.get_theme_constant("icon_max_width") == 44)
 		assert(selector.get_popup().get_theme_constant("icon_max_width") == 32)

@@ -21,7 +21,8 @@ const STATUS_ICONS: Dictionary = {
 	"volcha_predator_response": preload("res://assets/abilities/volcha/predator_response.png"),
 	"volcha_find_weakness": preload("res://assets/abilities/volcha/find_weakness.png"),
 	"volcha_blade_dance": preload("res://assets/abilities/volcha/blade_dance.png"),
-	"volcha_tendon_cut": preload("res://assets/abilities/volcha/cut_tendons.png")
+	"volcha_tendon_cut": preload("res://assets/abilities/volcha/cut_tendons.png"),
+	"volcha_rebound_dodge": preload("res://assets/abilities/volcha/strike_and_rebound.png")
 }
 const STATUS_MARKER_GAP: float = 0.04
 const BLEED_FLASH_IN_SECONDS: float = 0.18

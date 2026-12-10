@@ -4,7 +4,7 @@ extends Resource
 ## Данные эффекта отделены от алгоритма его исполнения.
 enum Kind { DAMAGE, BLOCK, HEAL, APPLY_STATUS, REMOVE_STATUS, WAIT, DRAIN_ENERGY, TRANSFER_ENERGY, BARRIER, DELAYED_DAMAGE, MEDITATE, RESONANCE_SEAL, HP_COST, ENERGY_STRIKE }
 enum Recipient { SELF, TARGET }
-enum Clock { LEGACY_HERO_PHASE, OWNER_PHASE, INCOMING_ATTACK, BATTLE, MELEE_INCOMING_ATTACK, OUTGOING_ATTACK, SKIPPED_TURN }
+enum Clock { LEGACY_HERO_PHASE, OWNER_PHASE, INCOMING_ATTACK, BATTLE, MELEE_INCOMING_ATTACK, OUTGOING_ATTACK, SKIPPED_TURN, ROUND }
 enum Stack { REFRESH, ADD, ONCE }
 enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PERCENT, ARMOR_PIERCE_PERCENT, ARMOR }
 
@@ -14,6 +14,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export_range(0, 9999, 1) var amount: int = 0
 @export var status_id: String = ""
 @export var status_label: String = ""
+@export var hold_combat_pose: bool = false
 ## Configurable damage rules. Only meaningful for DAMAGE.
 @export_range(0.0, 10.0, 0.01) var damage_multiplier: float = 1.0
 @export_range(0.0, 10.0, 0.01) var first_slot_multiplier: float = 0.0

@@ -209,8 +209,8 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 				var before_max_health: int = recipient.max_health
 				if not BattleStatusRules.can_apply(recipient.statuses, effect):
 					continue
-				recipient.apply_status(effect, context.current_tick, actor_id)
-				if effect.immobilizes:
+				recipient.apply_status(effect, context.current_tick, actor_id, context.round_number)
+				if effect.immobilizes or effect.hold_combat_pose:
 					recipient.statuses[effect.status_id]["ability_id"] = ability_id
 				event_list.append({"type": "status_applied", "actor_id": actor_id,
 					"target_id": recipient.participant_id, "ability_id": ability_id, "status_id": effect.status_id,

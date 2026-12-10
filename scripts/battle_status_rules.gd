@@ -32,7 +32,7 @@ static func can_apply(statuses: Dictionary, effect: AbilityEffectDefinition, all
 	return false
 
 
-static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: int, partial_phase: bool, source_id: String = "") -> void:
+static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: int, partial_phase: bool, source_id: String = "", round_number: int = -1) -> void:
 	if not can_apply(statuses, effect):
 		return
 	var previous: Dictionary = statuses.get(effect.status_id, {})
@@ -69,6 +69,10 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 			and effect.effective_status_clock() == AbilityEffectDefinition.Clock.OWNER_PHASE
 			and partial_phase
 	}
+	if effect.effective_status_clock() == AbilityEffectDefinition.Clock.ROUND:
+		statuses[effect.status_id]["applied_round"] = round_number
+	if effect.hold_combat_pose:
+		statuses[effect.status_id]["hold_combat_pose"] = true
 	if effect.immobilizes:
 		statuses[effect.status_id]["immobilizes"] = true
 		statuses[effect.status_id]["source_id"] = source_id
@@ -105,6 +109,8 @@ static func advance(statuses: Dictionary, clock: int, current_tick: int = -1) ->
 		var status: Dictionary = statuses[status_id]
 		if int(status.get("clock", AbilityEffectDefinition.Clock.LEGACY_HERO_PHASE)) != clock:
 			continue
+		if clock == AbilityEffectDefinition.Clock.ROUND and current_tick <= int(status.get("applied_round", -1)):
+			continue
 		var instances: Array = status.get("instance_ticks", [])
 		if not instances.is_empty():
 			var remaining: Array = []
@@ -127,7 +133,7 @@ static func advance(statuses: Dictionary, clock: int, current_tick: int = -1) ->
 				status["ticks"] = int(remaining[0]["ticks"])
 				statuses[status_id] = status
 			continue
-		if current_tick >= 0 and int(status.get("applied_tick", -1)) == current_tick and int(status.get("tick_damage", 0)) <= 0:
+		if clock != AbilityEffectDefinition.Clock.ROUND and current_tick >= 0 and int(status.get("applied_tick", -1)) == current_tick and int(status.get("tick_damage", 0)) <= 0:
 			continue
 		if clock == AbilityEffectDefinition.Clock.OWNER_PHASE and bool(status.get("skip_partial_phase", false)):
 			status["skip_partial_phase"] = false

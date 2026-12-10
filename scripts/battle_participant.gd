@@ -414,9 +414,9 @@ func status_modifier(stat: int) -> int:
 	return BattleStatusRules.modifier(statuses, stat)
 
 
-func apply_status(effect: AbilityEffectDefinition, tick: int, source_id: String = "") -> void:
+func apply_status(effect: AbilityEffectDefinition, tick: int, source_id: String = "", round_number: int = -1) -> void:
 	var partial_phase: bool = not effect.full_owner_turns and action_cursor > 0
-	BattleStatusRules.apply(statuses, effect, tick, partial_phase, source_id)
+	BattleStatusRules.apply(statuses, effect, tick, partial_phase, source_id, round_number)
 	_sync_status_health_limit(false)
 
 

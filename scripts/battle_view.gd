@@ -427,6 +427,18 @@ func _layout_party_cards() -> void:
 		_sync_grip_visuals()
 
 
+func _held_ability_for(actor: BattleParticipant) -> String:
+	if actor == null or not actor.is_alive():
+		return ""
+	for active in actor.statuses.values():
+		if not bool(active.get("hold_combat_pose", false)):
+			continue
+		var ability_id: String = str(active.get("ability_id", ""))
+		if not ability_id.is_empty():
+			return ability_id
+	return ""
+
+
 func _clear_grip_visuals() -> void:
 	for animator in _grip_visuals.values():
 		if is_instance_valid(animator.figure):
@@ -459,6 +471,19 @@ func _sync_grip_visuals() -> void:
 		animator.hold_grip(grip.ability_id, return_home)
 		_grip_visuals[actor_id] = animator
 		target_animator.dispose()
+	for actor_id in context.participants:
+		if _grip_visuals.has(actor_id):
+			continue
+		var actor: BattleParticipant = context.get_participant(actor_id)
+		var held_ability_id: String = _held_ability_for(actor)
+		if held_ability_id.is_empty():
+			continue
+		var source := _portrait_for_id(actor_id)
+		if source == null or not _figure_profiles.has(source):
+			continue
+		var animator := BattleFigureAnimator.new(source, _figure_profiles.get(source), source.get_node_or_null("CombatIdleViewport") as SubViewport)
+		animator.hold_grip(held_ability_id, animator.home)
+		_grip_visuals[actor_id] = animator
 
 
 func _create_ground_spacers() -> void:
@@ -2294,6 +2319,7 @@ func _after_round_playback() -> void:
 			_enemy_health_meter.set_health(actor.health, actor.max_health, true)
 			_enemy_portrait.modulate = Color.WHITE if actor.is_alive() else BattleFigureAnimator.DEFEATED_MODULATE
 	_sync_enemy_formation()
+	_layout_party_cards()
 	_refresh_energy_labels()
 	for event_index in range(_round_event_cursor, state.events.size()):
 		var event: Dictionary = state.events[event_index]

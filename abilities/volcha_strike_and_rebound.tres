@@ -15,12 +15,14 @@ damage_scale_percent = 100
 script = ExtResource("2_effect")
 kind = 3
 recipient = 0
-amount = 10
+amount = 15
 status_id = "volcha_rebound_dodge"
-duration_ticks = 1
+status_label = "Стойка отскока"
+hold_combat_pose = true
 modifier_kind = 1
+status_clock = 7
+duration_ticks = 1
 stack_mode = 2
-expires_on_incoming_attack = true
 
 [resource]
 script = ExtResource("1_script")

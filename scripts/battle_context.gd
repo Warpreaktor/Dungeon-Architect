@@ -4,6 +4,7 @@ extends RefCounted
 var participants: Dictionary = {}
 var rng: RandomNumberGenerator
 var current_tick: int = 0
+var round_number: int = 0
 var positions: Dictionary = {}
 var redirects: Dictionary = {}
 var counter_multiplier: float = 0.0

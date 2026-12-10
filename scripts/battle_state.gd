@@ -696,6 +696,7 @@ func create_context() -> BattleContext:
 		battle_bond.protect_ability_id if battle_bond != null else "",
 		bond_guardian_id if battle_bond != null else "", bond_marked_target_id,
 		battle_bond.marked_accuracy_bonus if battle_bond != null else 0)
+	context.round_number = round_number
 	context.battle_bond = battle_bond
 	context.bond_guardian_id = bond_guardian_id
 	context.bond_commander_id = bond_commander_id

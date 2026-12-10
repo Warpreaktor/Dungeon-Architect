@@ -159,7 +159,7 @@ func weapon_damage(kind: int) -> int:
 		return 0
 	if _hero_snapshot != null:
 		return _equipment.weapon_damage(kind)
-	return _equipment.monster_weapon_damage(weapon)
+	return weapon.weapon_damage
 
 
 func melee_attack_value(include_equipment: bool = true) -> float:

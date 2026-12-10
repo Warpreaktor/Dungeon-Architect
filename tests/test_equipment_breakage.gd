@@ -178,13 +178,19 @@ func _test_shield_breakage() -> void:
 func _test_monster_weapon() -> void:
 	var actor := _target()
 	actor.equipped_weapon_id = "sword"
-	actor._equipment.set_monster_weapon(actor.participant_id, actor.equipped_weapon_id)
-	var instances: Dictionary = actor._equipment._monster_weapon_instances
-	var instance := instances.values()[0] as ItemInstance
-	ItemDurabilityService.damage(instances, instance.instance_id, instance.durability)
-	assert(not actor.has_serviceable_weapon() and actor.weapon_damage(ItemDefinition.WeaponKind.MELEE) == 0)
-	assert(AbilityCatalog.knows_ability(actor, AbilityCatalog.UNARMED_ABILITY_ID))
-	assert(not AbilityCatalog.can_prepare(actor, MonsterWeaponStrike.ability_id("sword")))
+	var weapon := ItemCatalog.get_item(actor.equipped_weapon_id)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var rng_state := rng.state
+	for index in range(weapon.base_durability() + 1):
+		assert(actor._equipment.wear_weapon(weapon.item_id, weapon.weapon_kind, true, rng).is_empty())
+		assert(actor.has_serviceable_weapon())
+		assert(actor.weapon_damage(weapon.weapon_kind) == weapon.weapon_damage)
+	assert(rng.state == rng_state)
+	assert(actor.compact_durability_text().is_empty())
+	assert(actor.durability_details().is_empty())
+	assert(not actor.has_broken_equipment())
+	assert(AbilityCatalog.get_ability(MonsterWeaponStrike.ability_id(weapon.item_id)).unavailable_reason(actor).is_empty())
 
 
 func _test_armor_repair_lifecycle() -> void:

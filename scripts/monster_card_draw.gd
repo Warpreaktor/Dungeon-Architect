@@ -8,7 +8,6 @@ static func draw(definition: MonsterDefinition, participant: BattleParticipant, 
 		return result
 	var found_weapon := MonsterWeaponStrike.draw_weapon(definition, rng)
 	participant.equipped_weapon_id = found_weapon
-	participant._equipment.set_monster_weapon(participant.participant_id, found_weapon)
 	for id in definition.base_ability_ids():
 		var ability := AbilityCatalog.get_ability(id)
 		if ability != null and ability.validation_error().is_empty() and not result.has(id):

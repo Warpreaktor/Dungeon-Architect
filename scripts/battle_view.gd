@@ -111,7 +111,6 @@ var _hero_energy_bar: BattleResourceBar
 var _enemy_energy_bar: BattleResourceBar
 var _enemy_attack_icons: BattleAttackIcons
 var _hero_durability_label: Label
-var _enemy_durability_label: Label
 var _hero_profile: BattleArsenalView
 var _inspection_timer: Timer
 var _inspection_touch_index: int = -1
@@ -214,7 +213,7 @@ func _ready() -> void:
 		view.hide()
 		_extra_enemy_views["enemy_%d" % index] = view
 	_build_hero_party()
-	for card in _extra_hero_views.values() + _extra_enemy_views.values():
+	for card in _extra_hero_views.values():
 		(card as BattleSupportEnemyView).attach_durability_info(_touch_info)
 	_apply_team_styles()
 	_create_ground_spacers()
@@ -321,6 +320,7 @@ func _build_hero_party() -> void:
 	hero_card.mouse_filter = Control.MOUSE_FILTER_PASS
 	hero_card.gui_input.connect(_on_target_portrait_input.bind("hero"))
 	_support_hero_view = BattleSupportEnemyView.new()
+	_support_hero_view.show_equipment_durability = true
 	_support_hero_view.name = "SecondHero"
 	_support_hero_view.theme = hero_card.theme
 	_support_hero_view.info_requested.connect(_touch_info.show_text)
@@ -331,6 +331,7 @@ func _build_hero_party() -> void:
 	_extra_hero_views["hero_2"] = _support_hero_view
 	for index in [3, 4]:
 		var extra_view := BattleSupportEnemyView.new()
+		extra_view.show_equipment_durability = true
 		extra_view.name = "Hero%d" % index
 		extra_view.theme = hero_card.theme
 		extra_view.info_requested.connect(_touch_info.show_text)
@@ -354,7 +355,6 @@ func _build_hero_party() -> void:
 	_enemy_energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_enemy_energy_label.add_theme_color_override("font_color", Color("#66c9e8"))
 	_enemy_health_meter.get_parent().add_child(_enemy_energy_label)
-	_enemy_durability_label = _make_durability_label(_enemy_health_meter.get_parent())
 	_mounted_details = Label.new()
 	_mounted_details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_mounted_details.add_theme_color_override("font_color", Color("#d9bc86"))
@@ -552,8 +552,8 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 		_enemy_attack_icons.fit(hud_width)
 	energy.clip_text = true
 	energy.add_theme_font_size_override("font_size", font_size)
-	var durability := _hero_durability_label if party == _hero_party else _enemy_durability_label
-	durability.add_theme_font_size_override("font_size", font_size)
+	if party == _hero_party:
+		_hero_durability_label.add_theme_font_size_override("font_size", font_size)
 	if party == _enemy_party and _mounted_details != null:
 		_mounted_details.clip_text = true
 		_mounted_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2296,7 +2296,6 @@ func _refresh_accuracy_and_dodge() -> void:
 	_hero_attack_value.text = str(_basic_strike_damage(hero))
 	_enemy_attack_value.text = str(_basic_strike_damage(enemy))
 	_refresh_equipment_status(_hero_durability_label, hero)
-	_refresh_equipment_status(_enemy_durability_label, enemy)
 	_enemy_attack_icons.configure(enemy)
 	if _hero_profile != null:
 		_hero_profile.refresh_live_profile()

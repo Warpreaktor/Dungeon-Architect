@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwjkeeh6gabt8"
-path="res://.godot/imported/lost_spirit_map.png-1ec5dd046ca9484c6c0cfc618fa2a09c.ctex"
+uid="uid://ttpxnhwztfoo"
+path="res://.godot/imported/hair_front.png-08af1bbc8a0c18d0341c4a0a4374f8ac.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/monsters/lost_spirit_map.png"
-dest_files=["res://.godot/imported/lost_spirit_map.png-1ec5dd046ca9484c6c0cfc618fa2a09c.ctex"]
+source_file="res://assets/monsters/lost_spirit/map_rig/hair_front.png"
+dest_files=["res://.godot/imported/hair_front.png-08af1bbc8a0c18d0341c4a0a4374f8ac.ctex"]
 
 [params]
 

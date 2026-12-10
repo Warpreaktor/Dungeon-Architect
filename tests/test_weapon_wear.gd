@@ -59,6 +59,7 @@ func _run() -> void:
 	_test_accumulated_wear(seed, normal.y)
 	_test_probability(normal, armored)
 	_test_monster(seed)
+	_test_legacy_monster_checkpoint()
 	print("Weapon wear: OK")
 	quit()
 
@@ -208,11 +209,46 @@ func _test_monster(seed: int) -> void:
 	target.defense = 0
 	var id := actor.equipped_weapon_id
 	assert(not id.is_empty())
-	state.rng.seed = seed
-	var outcome := AbilityExecutor.execute(state.create_context(), actor.participant_id, target.participant_id, MonsterWeaponStrike.ability_id(id))
-	assert(outcome.success)
-	var events: Array = outcome.events.filter(func(event: Dictionary) -> bool: return event.type == "weapon_wear")
-	assert(events.size() == 1 and events[0].instance_id == "battle:enemy:main_hand" and events[0].amount > 0)
+	var weapon := ItemCatalog.get_item(id)
+	var damage := actor.weapon_damage(weapon.weapon_kind)
+	assert(damage > 0)
+	for index in range(weapon.base_durability() + 1):
+		state.rng.seed = seed
+		target.health = target.max_health
+		target._hero_snapshot.health = target.max_health
+		var outcome := AbilityExecutor.execute(state.create_context(), actor.participant_id, target.participant_id, MonsterWeaponStrike.ability_id(id))
+		assert(outcome.success)
+		assert(outcome.events.any(func(event: Dictionary) -> bool: return event.type == "attack" and event.physical_contact))
+		assert(not outcome.events.any(func(event: Dictionary) -> bool: return event.type == "weapon_wear"))
+		assert(actor.has_serviceable_weapon() and actor.weapon_damage(weapon.weapon_kind) == damage)
+
+
+func _test_legacy_monster_checkpoint() -> void:
+	var dungeon := DungeonMap.create_blank(8, 8)
+	dungeon.map_id = "monster_weapon_checkpoint"
+	assert(dungeon.place_entity("player_spawn", 2, 2))
+	assert(dungeon.place_entity("monster", 3, 2, {"monster_id": "skeleton"}))
+	var session := GameSession.start_for(dungeon, "volcha")
+	session.defer_cell_arrival = false
+	assert(session.execute(GameAction.move(Vector2i.RIGHT)).accepted and session.has_pending_encounter())
+	var combat := session.active_combat
+	var actor := combat.battle_state.get_enemy()
+	actor.equipped_weapon_id = "sword"
+	var weapon := ItemCatalog.get_item(actor.equipped_weapon_id)
+	var instance := ItemInstance.create("battle:enemy:main_hand", weapon, 0)
+	var checkpoint: Dictionary = JSON.to_native(BattleCheckpoint.encode(combat), false)
+	checkpoint.actors.enemy.monster_items = [instance.to_dict()]
+	checkpoint.actors.enemy.wear = {instance.instance_id: weapon.base_durability()}
+	var restored := BattleCheckpoint.restore(JSON.from_native(checkpoint), session)
+	assert(restored != null)
+	var enemy := restored.battle_state.get_enemy()
+	assert(enemy.equipped_weapon_id == weapon.item_id and enemy.has_serviceable_weapon())
+	assert(enemy.weapon_damage(weapon.weapon_kind) == weapon.weapon_damage)
+	assert(enemy._equipment.durability_instances().is_empty())
+	assert(enemy._equipment._pending_durability_wear.is_empty())
+	var saved: Dictionary = JSON.to_native(BattleCheckpoint.encode(restored), false)
+	assert(saved.actors.enemy.monster_items.is_empty() and saved.actors.enemy.wear.is_empty())
+	assert(BattleCheckpoint.restore(JSON.from_native(saved), session) != null)
 
 
 func _test_accumulated_wear(seed: int, damage: int) -> void:

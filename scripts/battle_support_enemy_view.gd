@@ -29,6 +29,7 @@ var _portrait: TextureRect
 var _energy: Label
 var _energy_bar: BattleResourceBar
 var _attack_icons: BattleAttackIcons
+var show_equipment_durability: bool = false
 var _durability: Label
 var _health: HealthMeter
 var _attack: Label
@@ -83,13 +84,14 @@ func _ready() -> void:
 	_energy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_energy.add_theme_color_override("font_color", Color("#66c9e8"))
 	column.add_child(_energy)
-	_durability = Label.new()
-	_durability.name = "Durability"
-	_durability.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_durability.clip_text = true
-	_durability.mouse_filter = Control.MOUSE_FILTER_STOP
-	column.add_child(_durability)
-	_durability.hide()
+	if show_equipment_durability:
+		_durability = Label.new()
+		_durability.name = "Durability"
+		_durability.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_durability.clip_text = true
+		_durability.mouse_filter = Control.MOUSE_FILTER_STOP
+		column.add_child(_durability)
+		_durability.hide()
 	_health.get_node("HealthColumn/HealthBar").custom_minimum_size.x = 0.0
 	var stats := HBoxContainer.new()
 	stats.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -150,6 +152,8 @@ func fit_card(font_size: int, width: float = 150.0, height_limit: float = 52.0) 
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		_margin.add_theme_constant_override(side, 4)
 	for label in [_energy, _durability]:
+		if label == null:
+			continue
 		label.clip_text = true
 		label.add_theme_font_size_override("font_size", font_size)
 	_health.get_node("HeartIcon").hide()
@@ -210,10 +214,11 @@ func refresh_stats(participant: BattleParticipant) -> void:
 	if participant == null:
 		return
 	set_energy_text(participant.energy_display_text())
-	_durability.text = participant.compact_durability_text()
-	_durability.visible = not _durability.text.is_empty()
-	_durability.tooltip_text = "\n".join(participant.durability_details())
-	_durability.add_theme_color_override("font_color", Color("#ef8a81") if participant.has_broken_equipment() else Color("#d9bc86"))
+	if _durability != null:
+		_durability.text = participant.compact_durability_text()
+		_durability.visible = not _durability.text.is_empty()
+		_durability.tooltip_text = "\n".join(participant.durability_details())
+		_durability.add_theme_color_override("font_color", Color("#ef8a81") if participant.has_broken_equipment() else Color("#d9bc86"))
 	_attack.text = str(participant.melee_attack())
 	_strength.text = "%d" % participant.effective_strength()
 	_agility.text = "%d" % participant.effective_agility()
@@ -223,6 +228,8 @@ func refresh_stats(participant: BattleParticipant) -> void:
 
 
 func attach_durability_info(overlay: TouchInfoOverlay) -> void:
+	if _durability == null:
+		return
 	overlay.attach_tap(_durability, func() -> String: return "Прочность\n" + _durability.tooltip_text if _durability.visible and is_visible_in_tree() else "", true)
 
 

@@ -291,7 +291,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 10
+theme_override_constants/separation = 2
 
 [node name="EnemyHealthMeter" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn" instance=ExtResource("6_health_meter")]
 layout_mode = 2

@@ -3,7 +3,6 @@ extends RefCounted
 
 var _hero: HeroState
 var _pending_durability_wear: Dictionary = {}
-var _monster_weapon_instances: Dictionary = {}
 
 
 func _init(hero_snapshot: HeroState = null) -> void:
@@ -16,15 +15,16 @@ func set_snapshot(hero_snapshot: HeroState) -> void:
 
 func durability_instances() -> Array[ItemInstance]:
 	var result: Array[ItemInstance] = []
-	var instances: Dictionary = _hero.item_instances if _hero != null else _monster_weapon_instances
-	var ids: Array = instances.keys() if _hero == null else []
-	if _hero != null:
-		for slot in ["main_hand", "off_hand"] + EquipmentSlotRules.ARMOR_WEAR_SLOT_IDS:
-			ids.append(_hero.equipped_instance_ids.get(slot, ""))
-		for slot in EquipmentSlotRules.SLOT_IDS:
-			var id: String = str(_hero.equipped_instance_ids.get(slot, ""))
-			if not ids.has(id):
-				ids.append(id)
+	if _hero == null:
+		return result
+	var instances := _hero.item_instances
+	var ids: Array = []
+	for slot in ["main_hand", "off_hand"] + EquipmentSlotRules.ARMOR_WEAR_SLOT_IDS:
+		ids.append(_hero.equipped_instance_ids.get(slot, ""))
+	for slot in EquipmentSlotRules.SLOT_IDS:
+		var id: String = str(_hero.equipped_instance_ids.get(slot, ""))
+		if not ids.has(id):
+			ids.append(id)
 	for id in ids:
 		var instance := instances.get(id) as ItemInstance
 		if instance != null and ItemDurabilityService.tracks(ItemCatalog.get_item(instance.item_id)) and not result.has(instance):
@@ -82,37 +82,20 @@ func has_damaged_shield(shield_id: String) -> bool:
 	return shield_durability(shield_id) < full
 
 
-func set_monster_weapon(participant_id: String, item_id: String) -> void:
-	_monster_weapon_instances.clear()
-	var instance := ItemInstance.create("battle:%s:main_hand" % participant_id, ItemCatalog.get_item(item_id))
-	if instance != null:
-		_monster_weapon_instances[instance.instance_id] = instance
-
-
-func monster_weapon_damage(weapon: ItemDefinition) -> int:
-	for instance in _monster_weapon_instances.values():
-		if instance.item_id == weapon.item_id:
-			return ItemMagicCatalog.effective_value(weapon, instance, "weapon_damage")
-	return weapon.weapon_damage
-
-
 func has_weapon(equipped_id: String) -> bool:
 	var item := ItemCatalog.get_item(equipped_id)
 	if item == null or item.equipment_slot != ItemDefinition.EquipmentSlot.WEAPON:
 		return false
 	if _hero != null:
 		return CharacterStats.is_slot_serviceable(_hero, "main_hand")
-	for instance in _monster_weapon_instances.values():
-		if instance.item_id == equipped_id:
-			return not ItemDurabilityService.is_broken(instance, item)
 	return true
 
 
 func wear_weapon(equipped_id: String, weapon_kind: int, armored_contact: bool, rng: RandomNumberGenerator) -> Dictionary:
-	if rng == null:
+	if _hero == null or rng == null:
 		return {}
-	var instances: Dictionary = _hero.item_instances if _hero != null else _monster_weapon_instances
-	var instance_id: String = str(_hero.equipped_instance_ids.get("main_hand", "")) if _hero != null else (str(instances.keys()[0]) if not instances.is_empty() else "")
+	var instances := _hero.item_instances
+	var instance_id: String = str(_hero.equipped_instance_ids.get("main_hand", ""))
 	var instance := instances.get(instance_id) as ItemInstance
 	if instance == null or instance.item_id != equipped_id:
 		return {}
@@ -129,7 +112,7 @@ func wear_weapon(equipped_id: String, weapon_kind: int, armored_contact: bool, r
 
 
 func wear_armor(zone: HitZoneDefinition, damage_override: int = -1, wear_multiplier: float = 1.0) -> Dictionary:
-	if zone == null:
+	if _hero == null or zone == null:
 		return {}
 	var instance := ItemDurabilityService.equipped_armor_instance(_hero, zone.equipment_slot_id)
 	if instance == null:

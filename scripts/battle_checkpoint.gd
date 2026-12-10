@@ -55,7 +55,7 @@ static func encode(combat: CombatSession) -> Dictionary:
 	for id in state.participants:
 		var actor: BattleParticipant = state.participants[id]
 		var entry := {"definition_id": actor.definition_id, "fields": _capture(actor, ACTOR_FIELDS),
-			"monster_items": _items(actor._equipment._monster_weapon_instances), "wear": actor._equipment._pending_durability_wear.duplicate(true)}
+			"monster_items": [], "wear": actor._equipment._pending_durability_wear.duplicate(true)}
 		if actor._hero_snapshot != null:
 			entry["hero"] = actor._hero_snapshot.to_snapshot()
 			entry["hero_items"] = _items(actor._hero_snapshot.item_instances)
@@ -97,10 +97,7 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			return null
 		if not entry.get("monster_items") is Array or not entry.get("wear") is Dictionary:
 			return null
-		actor._equipment._monster_weapon_instances = _restore_items(entry.monster_items)
-		if actor._equipment._monster_weapon_instances.size() != entry.monster_items.size():
-			return null
-		actor._equipment._pending_durability_wear = entry.wear
+		actor._equipment._pending_durability_wear = entry.wear if actor._hero_snapshot != null else {}
 		if actor._hero_snapshot != null:
 			if not entry.get("hero") is Dictionary or not entry.get("hero_items") is Array:
 				return null

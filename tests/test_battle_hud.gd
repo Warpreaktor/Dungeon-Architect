@@ -8,8 +8,13 @@ func _initialize() -> void:
 func _run() -> void:
 	var heroes: Array[HeroState] = []
 	for id in ["volcha", "petushan", "burolom", "luma"]:
-		var member := HeroState.new(HeroCatalog.get_hero(id))
+		var member := HeroState.new(HeroCatalog.get_hero(id), false)
 		member.agility = 100
+		var sword := ItemCatalog.get_item("sword")
+		var instance := ItemInstance.create("hud_weapon_" + id, sword)
+		member.item_instances[instance.instance_id] = instance
+		member.equipped_instance_ids["main_hand"] = instance.instance_id
+		assert(member.equip_item(sword))
 		heroes.append(member)
 	var enemies: Array[MonsterDefinition] = [MonsterCatalog.get_monster("skeleton"), MonsterCatalog.get_monster("fallen_hero"), MonsterCatalog.get_monster("lost_spirit")]
 	var combat := CombatSession.for_encounter(enemies, heroes[0], 7331, heroes)
@@ -21,7 +26,7 @@ func _run() -> void:
 	view._is_playing_back = true
 	await process_frame
 	await process_frame
-	assert(view.find_child("HeroName", true, false) == null)
+	assert(view._hero_party.find_child("HeroName", true, false) == null)
 	assert(view.find_child("EnemyName", true, false) == null)
 	assert(view.find_child("SequenceHeader", true, false) == null)
 	assert(view._round_turn_label.text == "Раунд %d" % maxi(1, combat.battle_state.round_number))
@@ -53,6 +58,10 @@ func _run() -> void:
 				expected.append(id)
 		assert(icons._ability_ids == expected)
 		assert(icons.get_child_count() == expected.size())
+		assert(icons.get_parent().find_child("Durability", false, false) == null)
+		assert(actor.compact_durability_text().is_empty())
+		for child in icons.get_children():
+			assert(child._frame.visible and child._frame.texture != null)
 		var bar: BattleResourceBar = view._enemy_energy_bar if actor_id == "enemy" else view._extra_enemy_views[actor_id]._energy_bar
 		assert(bar.kind == BattleResourceBar.Kind.MONSTER_ENERGY)
 		assert(bar.visible == (actor.max_energy > 0))
@@ -64,14 +73,24 @@ func _run() -> void:
 			continue
 		var card: BattleSupportEnemyView = view._extra_hero_views[actor_id]
 		assert(not card.get("_name"))
+		assert(card._durability != null and card._durability.visible)
 		assert(not card._attack_icons.visible and card._attack_icons.get_child_count() == 0)
 		assert(card._health._battle_bar.kind == BattleResourceBar.Kind.HERO_HEALTH)
 		assert(card._energy_bar.kind == BattleResourceBar.Kind.HERO_ENERGY)
+	assert(view._hero_durability_label.visible)
 	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(720, 480), Vector2(1600, 900)]:
 		view.size = dimensions
 		await process_frame
 		await process_frame
 		await process_frame
+		var icon_row_y := view._enemy_attack_icons.get_global_rect().position.y
+		for actor_id in state.enemy_ids():
+			var icons: BattleAttackIcons = view._enemy_attack_icons if actor_id == "enemy" else view._extra_enemy_views[actor_id]._attack_icons
+			var bar: BattleResourceBar = view._enemy_energy_bar if actor_id == "enemy" else view._extra_enemy_views[actor_id]._energy_bar
+			assert(icons.visible and bar.visible)
+			var gap := icons.get_global_rect().position.y - bar.get_global_rect().end.y
+			assert(gap >= -0.5 and gap <= 3.0, "Enemy ability gap: %s (%s)" % [gap, actor_id])
+			assert(absf(icons.get_global_rect().position.y - icon_row_y) <= 1.0)
 		var bottom: Control = view.get_node("OuterMargin/Main/BottomPanel")
 		assert(view.get_global_rect().grow(2.0).encloses(bottom.get_global_rect()))
 		for actor_id in state.hero_ids() + state.enemy_ids():

@@ -36,6 +36,7 @@ const STAT_ICON_KEYS := {
 @onready var _name: Label = %HeroName
 @onready var _subtitle: Label = %HeroSubtitle
 @onready var _resource_bars: VBoxContainer = %ResourceBars
+@onready var _divider: TextureRect = %Divider
 @onready var _stats_flow: HFlowContainer = %StatsFlow
 @onready var _state_list: VBoxContainer = %StateList
 @onready var _positive_title: Label = %PositiveEffectsTitle
@@ -45,7 +46,6 @@ const STAT_ICON_KEYS := {
 @onready var _no_effects_label: Label = %NoEffectsLabel
 @onready var _portrait_holder: Control = %PortraitHolder
 
-var _health_bar: BattleResourceBar
 var _energy_bar: BattleResourceBar
 
 
@@ -56,6 +56,7 @@ func _ready() -> void:
 	_apply_zone_style(_center_zone, CENTER_ZONE_TINT)
 	_apply_zone_style(_right_zone, RIGHT_ZONE_TINT)
 	_build_resource_bars()
+	_divider.hide()
 	for label in [_name, _subtitle, _positive_title, _negative_title]:
 		label.clip_text = true
 	_name.add_theme_color_override("font_color", TITLE_COLOR)
@@ -72,10 +73,9 @@ func clear() -> void:
 	_portrait.texture = null
 	_name.text = "Нет активного героя"
 	_subtitle.text = DEFAULT_SUBTITLE
-	_health_bar.set_caption("HP —")
-	_health_bar.set_fraction(0.0)
-	_reset_bar_caption_color(_health_bar)
+	_resource_bars.visible = false
 	_energy_bar.hide()
+	_reset_bar_caption_color(_energy_bar)
 	_clear_children(_stats_flow)
 	_clear_children(_state_list)
 	_clear_children(_positive_effects)
@@ -93,10 +93,8 @@ func show_actor(actor: BattleParticipant, hero: HeroState, baseline: Dictionary 
 	_portrait.texture = hero.definition.portrait if hero != null and hero.definition != null else null
 	_name.text = hero.definition.display_name if hero != null and hero.definition != null else actor.participant_id
 	_subtitle.text = _subtitle_for(actor, state)
-	_health_bar.configure(BattleResourceBar.Kind.HERO_HEALTH)
-	_health_bar.set_amount(actor.health, actor.max_health)
-	_set_bar_caption_color(_health_bar, _comparison_color("health", actor.health, baseline))
 	var show_energy: bool = actor.energy_enabled and actor.max_energy > 0
+	_resource_bars.visible = show_energy
 	_energy_bar.visible = show_energy
 	if show_energy:
 		_energy_bar.configure(BattleResourceBar.Kind.HERO_ENERGY)
@@ -113,8 +111,6 @@ func show_actor(actor: BattleParticipant, hero: HeroState, baseline: Dictionary 
 
 
 func _build_resource_bars() -> void:
-	_health_bar = BattleResourceBar.new()
-	_resource_bars.add_child(_health_bar)
 	_energy_bar = BattleResourceBar.new()
 	_resource_bars.add_child(_energy_bar)
 
@@ -153,7 +149,6 @@ func _adapt_layout() -> void:
 	_portrait_holder.custom_minimum_size = Vector2(portrait_side, portrait_side)
 	_portrait.custom_minimum_size = Vector2(portrait_side - 18.0, portrait_side - 18.0)
 	var bar_width: float = clampf(zone_width - 24.0, 168.0, 360.0)
-	_health_bar.fit(bar_width, 14, 40.0)
 	_energy_bar.fit(bar_width, 14, 40.0)
 
 

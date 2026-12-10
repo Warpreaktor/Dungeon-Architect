@@ -8,7 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/hud/battle/active_hero_card/divider_horizontal_gold_star.png" id="6_divider"]
 
 [node name="BattleActiveHeroCard" type="PanelContainer"]
-custom_minimum_size = Vector2(388, 0)
+custom_minimum_size = Vector2(424, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -150,6 +150,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="PortraitFrame" type="TextureRect" parent="Padding/Scroll/Zones/LeftZone/LeftContent/IdentityRow/PortraitHolder"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -185,6 +186,7 @@ text = "Боевые данные появятся здесь"
 theme_override_font_sizes/font_size = 12
 
 [node name="Divider" type="TextureRect" parent="Padding/Scroll/Zones/LeftZone/LeftContent"]
+visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(0, 14)
 mouse_filter = 2

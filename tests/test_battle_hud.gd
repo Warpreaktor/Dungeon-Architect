@@ -26,6 +26,11 @@ func _run() -> void:
 	view._is_playing_back = true
 	await process_frame
 	await process_frame
+	var portrait_frame := view._active_hero_card.get_node("Padding/Scroll/Zones/LeftZone/LeftContent/IdentityRow/PortraitHolder/PortraitFrame") as TextureRect
+	var divider := view._active_hero_card.get_node("Padding/Scroll/Zones/LeftZone/LeftContent/Divider") as TextureRect
+	assert(not portrait_frame.visible)
+	assert(not divider.visible)
+	assert(view._active_hero_card._resource_bars.get_child_count() == 1)
 	assert(view._hero_party.find_child("HeroName", true, false) == null)
 	assert(view.find_child("EnemyName", true, false) == null)
 	assert(view.find_child("SequenceHeader", true, false) == null)
@@ -93,6 +98,9 @@ func _run() -> void:
 			assert(absf(icons.get_global_rect().position.y - icon_row_y) <= 1.0)
 		var bottom: Control = view.get_node("OuterMargin/Main/BottomPanel")
 		assert(view.get_global_rect().grow(2.0).encloses(bottom.get_global_rect()))
+		if not view._bottom_layout.vertical:
+			var ratio := view._active_hero_card.size.x / maxf(view._bottom_layout.size.x, 1.0)
+			assert(ratio >= 0.28 and ratio <= 0.40, "Active hero card width ratio: %s" % ratio)
 		for actor_id in state.hero_ids() + state.enemy_ids():
 			var portrait := view._portrait_for_id(actor_id)
 			var visual := BattleFigureLayout.visual_rect(portrait)

@@ -112,7 +112,7 @@ func _run() -> void:
 	assert(portrait.get_node("CombatIdleViewport") == viewport)
 	assert(portrait.find_children("CombatIdleViewport", "SubViewport", false, false).size() == 1)
 	view._set_combat_figure(portrait, HeroCatalog.get_hero("petushan").combat_visual_profile, true)
-	assert(portrait.get_node_or_null("CombatIdleViewport") == null)
+	assert(portrait.get_node_or_null("CombatIdleViewport") != null and portrait.get_node("CombatIdleViewport") != viewport)
 	view.queue_free()
 	await process_frame
 	print("Varg combat rig: OK")

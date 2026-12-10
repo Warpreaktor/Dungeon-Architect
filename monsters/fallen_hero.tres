@@ -18,6 +18,7 @@ basic_ability_id = "fallen_hero_dead_strike"
 script = ExtResource("1_script")
 ai_policy = SubResource("AiPolicy")
 monster_id = "fallen_hero"
+tier = 2
 creature_type = 1
 display_name = "Павший воин"
 portrait = ExtResource("2_portrait")

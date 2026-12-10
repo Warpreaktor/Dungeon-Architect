@@ -21,6 +21,7 @@ basic_ability_id = "skeleton_rusty_slash"
 script = ExtResource("1_script")
 ai_policy = SubResource("AiPolicy")
 monster_id = "skeleton"
+tier = 1
 creature_type = 1
 display_name = "Скелет"
 portrait = ExtResource("2_portrait")

@@ -16,6 +16,7 @@ basic_ability_id = "basic_strike"
 script = ExtResource("1_script")
 ai_policy = SubResource("AiPolicy")
 monster_id = "lost_spirit"
+tier = 3
 creature_type = 1
 rank = 1
 display_name = "Заблудший Дух"

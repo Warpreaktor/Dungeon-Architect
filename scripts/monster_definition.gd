@@ -7,6 +7,7 @@ enum MapMovement { LOCAL, ETHEREAL }
 
 ## Статические характеристики противника. Состояние здоровья хранится в CombatSession.
 @export var monster_id: String = ""
+@export_range(1, 99, 1, "or_greater") var tier: int = 1
 @export var rank: Rank = Rank.COMMON
 @export var creature_type: CreatureType = CreatureType.OTHER
 @export var loot_profile_id: String = ""

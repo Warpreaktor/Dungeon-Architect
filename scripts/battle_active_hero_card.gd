@@ -36,7 +36,6 @@ const STAT_ICON_KEYS := {
 @onready var _name: Label = %HeroName
 @onready var _subtitle: Label = %HeroSubtitle
 @onready var _resource_bars: VBoxContainer = %ResourceBars
-@onready var _divider: TextureRect = %Divider
 @onready var _stats_flow: HFlowContainer = %StatsFlow
 @onready var _state_list: VBoxContainer = %StateList
 @onready var _positive_title: Label = %PositiveEffectsTitle
@@ -56,7 +55,6 @@ func _ready() -> void:
 	_apply_zone_style(_center_zone, CENTER_ZONE_TINT)
 	_apply_zone_style(_right_zone, RIGHT_ZONE_TINT)
 	_build_resource_bars()
-	_divider.hide()
 	for label in [_name, _subtitle, _positive_title, _negative_title]:
 		label.clip_text = true
 	_name.add_theme_color_override("font_color", TITLE_COLOR)

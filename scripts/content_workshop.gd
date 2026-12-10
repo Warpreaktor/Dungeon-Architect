@@ -57,6 +57,9 @@ var _preview_target: OptionButton
 var _preview_health: SpinBox
 var _preview_owners: Array[Dictionary] = []
 var _preview_targets: Array[Dictionary] = []
+var _tools_bar: BoxContainer
+var _tools_status: Label
+var _audit_issues: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -107,6 +110,24 @@ func _build_ui() -> void:
 	header.add_child(title)
 	_count = _label("", 15, SECONDARY_COLOR)
 	header.add_child(_count)
+
+	_tools_bar = BoxContainer.new()
+	_tools_bar.name = "ContentTools"
+	_tools_bar.add_theme_constant_override("separation", 10)
+	root.add_child(_tools_bar)
+	var audit_button := Button.new()
+	audit_button.name = "AuditButton"
+	audit_button.text = "Проверить данные"
+	audit_button.pressed.connect(_show_audit)
+	_tools_bar.add_child(audit_button)
+	var export_button := Button.new()
+	export_button.name = "ExportButton"
+	export_button.text = "Экспорт CSV"
+	export_button.pressed.connect(_export_csv)
+	_tools_bar.add_child(export_button)
+	_tools_status = _label("", 14, SECONDARY_COLOR)
+	_tools_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tools_bar.add_child(_tools_status)
 
 	_filters = BoxContainer.new()
 	_filters.add_theme_constant_override("separation", 8)
@@ -212,6 +233,7 @@ func _update_layout() -> void:
 	var narrow := size.x - 32.0 < LIST_WIDTH + DETAIL_MIN_WIDTH + 12.0
 	_split.vertical = narrow
 	_filters.vertical = narrow
+	_tools_bar.vertical = narrow
 	_list_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_SHRINK_BEGIN
 	_list_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if narrow else Control.SIZE_EXPAND_FILL
 	_list_panel.custom_minimum_size = Vector2(0, 170) if narrow else Vector2(LIST_WIDTH, 0)
@@ -220,6 +242,44 @@ func _update_layout() -> void:
 			row.vertical = narrow
 	if _edit_actions != null and is_instance_valid(_edit_actions):
 		_edit_actions.vertical = narrow
+
+
+func _show_audit() -> void:
+	if not _request_navigation(_show_audit):
+		return
+	_audit_issues = ContentWorkshopAudit.scan()
+	_clear_detail()
+	var errors := 0
+	var warnings := 0
+	for issue in _audit_issues:
+		if issue["severity"] == ContentWorkshopAudit.ERROR:
+			errors += 1
+		else:
+			warnings += 1
+	_tools_status.text = "Ошибок: %d · Предупреждений: %d" % [errors, warnings]
+	_add_section("Проверка игровых ресурсов")
+	_detail_items.add_child(_label(_tools_status.text, 16, ACCENT_COLOR if errors == 0 else Color("dc8677")))
+	if _audit_issues.is_empty():
+		_detail_items.add_child(_label("Ошибок и предупреждений нет", 15))
+	for issue in _audit_issues:
+		var label_text := "%s · %s/%s · %s: %s" % [
+			"Ошибка" if issue["severity"] == ContentWorkshopAudit.ERROR else "Предупреждение",
+			issue["category"], issue["id"], issue["field"], issue["message"]
+		]
+		var button := Button.new()
+		button.text = label_text
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.pressed.connect(_show_detail.bind(str(issue["category"]), str(issue["id"])))
+		_detail_items.add_child(button)
+
+
+func _export_csv() -> void:
+	if not _pending_edits.is_empty():
+		_tools_status.text = "Есть несохранённые изменения"
+		return
+	var result := ContentWorkshopExport.export_csv()
+	_tools_status.text = "CSV: %s · строк: %d" % [result["path"], result["rows"]] if result.get("ok", false) else str(result.get("error", "Ошибка экспорта"))
 
 
 func _leave_workshop() -> void:

@@ -107,3 +107,7 @@ test_content_workshop_edit.gd
 test_content_workshop_edit_ui.gd
 test_content_ability_preview.gd
 test_content_workshop_preview_ui.gd
+
+test_content_workshop_audit.gd
+test_content_workshop_export.gd
+test_content_workshop_audit_ui.gd

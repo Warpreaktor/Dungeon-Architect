@@ -112,10 +112,10 @@ length = 25.000000
 bone_angle = 1.570796
 
 [node name="HairWispRightArt" type="Sprite2D" parent="Skeleton2D/Body/Head/Hair/HairWispRight"]
-position = Vector2(37.440000, 91.200000)
+position = Vector2(50.880000, 71.040000)
 rotation = 0.13962634
 scale = Vector2(0.655738, 0.654728)
-z_index = 18
+z_index = 15
 texture = ExtResource("part_3")
 modulate = Color(1, 1, 1, 0.96)
 

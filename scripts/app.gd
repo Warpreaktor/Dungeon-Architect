@@ -4,6 +4,7 @@ extends Control
 ## Оба вида прохождения используют одну GameSession и один игровой экран.
 const MENU_SCENE: PackedScene = preload("res://scenes/main_menu.tscn")
 const EDITOR_SCENE: PackedScene = preload("res://scenes/editor.tscn")
+const CONTENT_WORKSHOP_SCENE: PackedScene = preload("res://scenes/content_workshop.tscn")
 
 var _active_screen: Control
 
@@ -32,12 +33,21 @@ func _open_menu(credited_session: GameSession = null) -> void:
 		audio.stop_ambience()
 	var screen := MENU_SCENE.instantiate() as MainMenu
 	screen.editor_requested.connect(_open_editor)
+	screen.content_workshop_requested.connect(_open_content_workshop)
 	screen.exit_requested.connect(_quit_application)
 	screen.game_requested.connect(_open_game)
 	screen.continue_game_requested.connect(_open_resumed_game)
 	_show_screen(screen)
 	if credited_session != null:
 		screen.resume_credited_adventure(credited_session)
+
+
+func _open_content_workshop() -> void:
+	if not DeveloperMode.is_enabled():
+		return
+	var screen := CONTENT_WORKSHOP_SCENE.instantiate() as ContentWorkshop
+	screen.back_requested.connect(_open_menu)
+	_show_screen(screen)
 
 
 func _open_editor() -> void:

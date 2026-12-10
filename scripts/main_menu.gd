@@ -4,6 +4,7 @@ extends Control
 signal transition_finished
 signal exit_requested
 signal editor_requested
+signal content_workshop_requested
 signal game_requested(data: DungeonMap, hero_ids: Array[String], campaign: CampaignDefinition)
 signal continue_game_requested(session: GameSession)
 
@@ -144,6 +145,8 @@ func _ready() -> void:
 	%PersonalMapsButton.pressed.connect(func() -> void: _animate_library(LIBRARY_PERSONAL))
 	_continue_game_button.pressed.connect(_continue_saved_game)
 	%EditorButton.pressed.connect(_request_editor)
+	%ContentWorkshopButton.visible = DeveloperMode.is_enabled()
+	%ContentWorkshopButton.pressed.connect(_request_content_workshop)
 	%BackButton.pressed.connect(_animate_library_back)
 	_start_button.pressed.connect(_start_selected)
 	_entry_group.allow_unpress = false
@@ -312,6 +315,11 @@ func _animate_library_back() -> void:
 func _request_exit() -> void:
 	if not _transitioning and _home.visible:
 		exit_requested.emit()
+
+
+func _request_content_workshop() -> void:
+	if not _transitioning and _home.visible and DeveloperMode.is_enabled():
+		content_workshop_requested.emit()
 
 
 func _request_editor() -> void:

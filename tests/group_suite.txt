@@ -6,6 +6,7 @@ test_battle_hud.gd
 test_ability_icon_layers.gd
 test_monster_party_popup.gd
 test_monster_encounter_party.gd
+test_content_catalog.gd
 test_monster_tiers.gd
 test_monster_tier_icon.gd
 test_monster_map_representative.gd

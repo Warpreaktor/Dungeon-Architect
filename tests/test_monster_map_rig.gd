@@ -39,6 +39,27 @@ func _run() -> void:
 	assert(rig.skeleton.transform.x.x > 0.0)
 	rig.queue_free()
 
+	var spirit := MonsterCatalog.definition("lost_spirit")
+	var spirit_rig := spirit.map_rig_scene.instantiate() as MapCharacterRig
+	root.add_child(spirit_rig)
+	var spirit_body := spirit_rig.get_node("Skeleton2D/Motion/Body") as Sprite2D
+	assert(spirit_body.texture.resource_path == "res://assets/monsters/lost_spirit_map.png")
+	assert((spirit_rig.get_node("Frame") as Sprite2D).texture.resource_path == "res://assets/icons/map_objects/monster_frame.png")
+	assert(spirit_body.texture.get_image().get_size() == Vector2i(512, 512))
+	assert(spirit.icon.get_size() == Vector2(256, 256))
+	assert(MonsterCatalog.definition("fallen_hero").icon.get_size() == Vector2(256, 256))
+	for direction in [Vector2.LEFT, Vector2.RIGHT]:
+		spirit_rig.start_walk(direction, 0.5)
+		for time in [0.0, 0.3, 0.6, 0.9, 1.2]:
+			spirit_rig.animation_player.seek(time, true)
+			assert(spirit_body.global_transform.y.y > 0.0)
+			assert(spirit_body.global_transform.x.x * direction.x > 0.0)
+		spirit_rig.stop_walk()
+		spirit_rig.animation_player.seek(0.95, true)
+		assert(spirit_body.global_transform.y.y > 0.0)
+		assert(spirit_body.global_transform.x.x * direction.x > 0.0)
+	spirit_rig.queue_free()
+
 	var dungeon := DungeonMap.create_blank(9, 9)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
 	assert(dungeon.place_entity("monster", 3, 2, {"monster_id": "skeleton"}))

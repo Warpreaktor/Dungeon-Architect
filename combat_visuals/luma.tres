@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -10,6 +10,8 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/luma/hurt.png" id="hurt"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/luma/projectile.png" id="projectile"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/battle_block.wav" id="block"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/luma/luma_combat_rig.tscn" id="rig"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -60,6 +62,8 @@ impact_profile = SubResource("Impact_light")
 
 [resource]
 script = ExtResource("1_profile")
+idle_rig = ExtResource("rig")
+idle_rig_canvas_size = Vector2(1024, 880)
 faces_right = true
 idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")

@@ -447,6 +447,7 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 14
 
 [node name="SequenceScroll" type="ScrollContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/SequenceSides"]
+unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 80)
 size_flags_horizontal = 3

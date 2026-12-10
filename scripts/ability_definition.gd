@@ -168,6 +168,8 @@ func passive_damage_bonus(participant: BattleParticipant) -> float:
 
 
 func get_description(participant: BattleParticipant = null) -> String:
+	if description.strip_edges().is_empty():
+		return get_mechanics_description()
 	var values: Dictionary = DescriptionTemplate.numeric_values(self)
 	values["damage_heal_percent"] = damage_heal_ratio * BattleMath.PERCENT_SCALE
 	values["cost_energy"] = resource_cost("energy", participant)
@@ -190,3 +192,7 @@ func get_description(participant: BattleParticipant = null) -> String:
 			values[prefix + "low_health_bonus_percent"] = (effect.vs_low_health_multiplier / effect.effective_damage_multiplier() - 1.0) * BattleMath.PERCENT_SCALE
 		values[prefix + "hit_count_text"] = DescriptionTemplate.quantity(effect.hit_count, "удар", "удара", "ударов")
 	return DescriptionTemplate.render(description, values)
+
+
+func get_mechanics_description() -> String:
+	return "\n".join(AbilityMechanicsText.mechanics(self))

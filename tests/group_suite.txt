@@ -101,3 +101,9 @@ test_random_monster_variants.gd
 test_battle_round_potions.gd
 
 test_burolom_combat_rig.gd
+test_content_workshop.gd
+test_content_workshop_access.gd
+test_content_workshop_edit.gd
+test_content_workshop_edit_ui.gd
+test_content_ability_preview.gd
+test_content_workshop_preview_ui.gd

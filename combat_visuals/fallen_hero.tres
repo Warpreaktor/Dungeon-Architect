@@ -1,10 +1,12 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/idle.png" id="idle"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/wind_up.png" id="wind_up"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/strike.png" id="strike"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/fallen_hero_combat_rig.tscn" id="rig"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -45,6 +47,8 @@ embedded_slash = false
 
 [resource]
 script = ExtResource("1_profile")
+idle_rig = ExtResource("rig")
+idle_rig_canvas_size = Vector2(800, 584)
 faces_right = false
 fit_idle_height = true
 idle = SubResource("Pose_idle")

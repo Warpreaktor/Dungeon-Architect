@@ -189,7 +189,7 @@ static func available_abilities(participant: BattleParticipant) -> Array[Ability
 static func can_prepare(participant: BattleParticipant, ability_id: String) -> bool:
 	if participant == null:
 		return false
-	if not knows_ability(participant, ability_id):
+	if not knows_ability(participant, ability_id) or is_personal_ability_locked(participant, ability_id):
 		return false
 	var ability: AbilityDefinition = get_ability(ability_id)
 	return ability != null and ability.validation_error().is_empty() and ability.unavailable_reason(participant).is_empty()
@@ -198,6 +198,8 @@ static func can_prepare(participant: BattleParticipant, ability_id: String) -> b
 static func unavailable_reason(participant: BattleParticipant, ability_id: String) -> String:
 	if participant == null or not knows_ability(participant, ability_id):
 		return "Приём не изучен"
+	if is_personal_ability_locked(participant, ability_id):
+		return "Приём заблокирован"
 	var ability: AbilityDefinition = get_ability(ability_id)
 	if ability == null:
 		return "Неизвестный приём"

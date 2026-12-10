@@ -24,6 +24,8 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 		known = known or ability_id in actor.personal_ability_ids or ability_id in actor.learned_ability_ids
 	if not known:
 		return _failure("Приём не изучен")
+	if AbilityCatalog.is_personal_ability_locked(actor, ability_id):
+		return _failure("Приём заблокирован")
 	var ability_problem: String = ability.validation_error()
 	if ability_problem.is_empty():
 		ability_problem = ability.unavailable_reason(actor)

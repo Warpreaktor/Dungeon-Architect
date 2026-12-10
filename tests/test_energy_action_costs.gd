@@ -47,8 +47,8 @@ func _test_hero(id: String) -> void:
 	var special := AbilityCatalog.get_ability(special_id)
 	assert(special.resource_cost("energy") == 1)
 	assert(AbilityCatalog.round_hero_ability_ids(actor).has(special_id))
-	for index in range(1, definition.personal_ability_ids.size()):
-		assert(AbilityCatalog.is_personal_ability_locked(actor, definition.personal_ability_ids[index]))
+	for index in definition.personal_ability_ids.size():
+		assert(AbilityCatalog.is_personal_ability_locked(actor, definition.personal_ability_ids[index]) == (index >= definition.unlocked_personal_ability_count))
 	var full_stats := CharacterStats.participant_values(actor)
 	var full_hero_stats := CharacterStats.hero_values(hero)
 	var full_damage := AbilityExecutor.preview_damage(actor, special, special.effects[0], target)

@@ -1609,13 +1609,19 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 		return false
 	if saved_quantities is Array:
 		saved_quantities = saved_quantities.duplicate()
-	var saved_bag_instance_ids: Array = snapshot.get("bag_instance_ids", []).duplicate()
+	var saved_bag_instance_ids: Array = []
+	if snapshot.has("bag_instance_ids"):
+		if not (snapshot["bag_instance_ids"] is Array):
+			return false
+		saved_bag_instance_ids = snapshot["bag_instance_ids"].duplicate()
 	if new_slots.size() != INVENTORY_SLOT_COUNT:
 		return false
 	for member in restored_party:
 		for slot_id in ["main_hand", "off_hand"]:
 			var former_item_id: String = _member_equipment_id(member, slot_id)
 			if former_item_id.is_empty():
+				if not str(member.equipped_instance_ids.get(slot_id, "")).is_empty():
+					return false
 				continue
 			var free_index: int = new_slots.find("")
 			if free_index < 0:

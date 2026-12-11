@@ -31,6 +31,8 @@ func _run() -> void:
 	assert(card_background != null)
 	var background_style: StyleBoxFlat = card_background.get_theme_stylebox("panel") as StyleBoxFlat
 	assert(background_style != null and background_style.bg_color.a > 0.9)
+	assert(view._active_hero_card.get_node_or_null("Decor/Frame") == null)
+	assert(view._active_hero_card.get_node_or_null("Decor/Glow") == null)
 	assert(view._active_hero_card.find_child("ResourceBars", true, false) == null)
 	assert(view._active_hero_card.find_child("BackgroundImage", true, false) == null)
 	assert(view._hero_party.find_child("HeroName", true, false) == null)

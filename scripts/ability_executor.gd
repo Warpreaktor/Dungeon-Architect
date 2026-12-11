@@ -159,7 +159,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 				for status_id in recipient.statuses:
 					if int((recipient.statuses[status_id] as Dictionary).get("next_block_penalty", 0)) > 0:
 						cleared.append(str(status_id))
-				recipient.prepare_block(effect.amount)
+				recipient.prepare_block(effect.amount, effect.block_attack_bonus_percent, effect.block_duration_turns)
 				recipient.fury_guard_armed = ability.arms_fury_guard and recipient.fury_rules != null
 				for status_id in cleared:
 					event_list.append({"type": "status_removed", "actor_id": actor_id,

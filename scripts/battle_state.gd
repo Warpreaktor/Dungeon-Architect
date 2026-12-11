@@ -456,6 +456,8 @@ func _advance_round_owner_clocks(actor_id: String, tick: int, applied_consumable
 			"target_id": actor_id, "hp_after": actor.health, "hp_max": actor.max_health,
 			"hp_difference": actor.health - before_health})
 	actor.advance_consumable_phase(applied_consumable)
+	if actor.advance_block_duration():
+		events.append({"type": "block_expired", "actor_id": actor_id, "target_id": actor_id, "tick": tick})
 	events.append_array(EnergyAbilityResolver.at_turn_end(actor))
 	update_outcome()
 
@@ -1057,6 +1059,8 @@ func perform_basic_attack(_legacy_attack_damage: int = 0) -> int:
 func perform_guard() -> Dictionary:
 	if is_victory or is_defeat:
 		return {"success": false, "reason": "Бой завершён", "events": []}
+	if not AbilityCatalog.round_hero_ability_ids(get_hero()).has("guard"):
+		return {"success": false, "reason": "Блок не подготовлен", "events": []}
 	var result: Dictionary = execute_ability(hero_id, hero_id, "guard")
 	if not bool(result.get("success", false)):
 		return result

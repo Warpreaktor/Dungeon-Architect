@@ -9,12 +9,13 @@ script = ExtResource("2_effect")
 kind = 1
 recipient = 0
 amount = 4
+block_attack_bonus_percent = 25
 
 [resource]
 script = ExtResource("1_script")
 ability_id = "burolom_brace"
 display_name = "Упор лапами"
-description = "Активный блок {effect_0_amount} вместо обычного без щита и бонус следующему удару по общим правилам блока."
+description = "Активный блок {effect_0_amount} вместо обычного без щита и бонус следующему удару +{effect_0_block_attack_bonus_percent}%."
 icon = ExtResource("3_icon")
 category = 1
 target = 0

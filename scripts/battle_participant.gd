@@ -38,6 +38,7 @@ var tactic_changes_remaining: int = 0
 # Броня блока действует только на следующее попадание.
 var block_armor: int = 0
 var block_attack_bonus_percent: int = 0
+var block_duration_turns: int = 0
 var last_physical_contact: bool = false
 var last_armor_contact: bool = false
 var last_armor_absorbed: int = 0
@@ -209,14 +210,23 @@ func sync_consumable_from_hero(source: HeroState) -> void:
 	_sync_status_health_limit(false)
 
 
-func prepare_block(base_armor: int) -> void:
-	# Блок доступен без щита. С щитом используем ЕГО броню, а не сумму
-	# с базовой; остаток прочности влияет только на последующие удары.
+func prepare_block(base_armor: int, attack_bonus_percent: int = -1, duration_turns: int = 0) -> void:
 	block_armor = preview_block_armor(base_armor)
+	block_duration_turns = duration_turns + 1 if duration_turns > 0 else 0
 	for status_id in statuses.keys():
 		if int((statuses[status_id] as Dictionary).get("next_block_penalty", 0)) > 0:
 			remove_status(str(status_id))
-	block_attack_bonus_percent += BattleMath.RULES.block_attack_bonus_percent
+	block_attack_bonus_percent += BattleMath.RULES.block_attack_bonus_percent if attack_bonus_percent < 0 and team_id != "heroes" else maxi(attack_bonus_percent, 0)
+
+
+func advance_block_duration() -> bool:
+	if block_duration_turns <= 0:
+		return false
+	block_duration_turns -= 1
+	if block_duration_turns > 0:
+		return false
+	block_armor = 0
+	return true
 
 
 func preview_block_armor(base_armor: int = BattleMath.USE_DEFAULT_BLOCK_ARMOR) -> int:

@@ -7,7 +7,7 @@ signal item_transferred(from_kind: String, from_slot: Variant, to_kind: String, 
 const POSITIONS: Dictionary = {
 	"head": Vector2(0.5, 0.24), "neck": Vector2(0.76, 0.31),
 	"body": Vector2(0.5, 0.49), "main_hand": Vector2(0.18, 0.49),
-	"off_hand": Vector2(0.82, 0.49), "ring_left": Vector2(0.20, 0.64),
+	"ring_left": Vector2(0.20, 0.64),
 	"ring_right": Vector2(0.80, 0.64), "belt": Vector2(0.5, 0.67),
 	"gloves": Vector2(0.31, 0.84), "boots": Vector2(0.69, 0.84)
 }
@@ -64,6 +64,8 @@ func _ready() -> void:
 	_portrait.modulate = Color(0.45, 0.59, 0.69, 0.66)
 	add_child(_portrait)
 	for slot_id in EquipmentSlotRules.SLOT_IDS:
+		if slot_id == "off_hand":
+			continue
 		var slot := EquipmentSlotControl.new()
 		add_child(slot)
 		slot.selected.connect(func(id: String) -> void: slot_selected.emit(id))
@@ -79,11 +81,9 @@ func show_hero(session: GameSession) -> void:
 	if _portrait.texture != portrait:
 		_portrait.texture = portrait
 	_update_stats(member)
-	var weapon: ItemDefinition = ItemCatalog.get_item(member.equipped_weapon_id) if member != null else null
-	var shadow: Texture2D = weapon.icon if weapon != null and weapon.two_handed else null
 	for slot_id in slots:
 		var slot: EquipmentSlotControl = slots[slot_id]
-		slot.configure(str(slot_id), session, shadow if slot_id == "off_hand" else null)
+		slot.configure(str(slot_id), session)
 
 
 func clear_session() -> void:

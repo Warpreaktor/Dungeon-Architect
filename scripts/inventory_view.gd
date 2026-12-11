@@ -510,6 +510,8 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 
 
 func _comparison_slot(item: ItemDefinition) -> String:
+	if item == null or item.equipment_slot in [ItemDefinition.EquipmentSlot.WEAPON, ItemDefinition.EquipmentSlot.SHIELD]:
+		return ""
 	if not _comparison_target.is_empty() and EquipmentSlotRules.accepts(_comparison_target, item):
 		return _comparison_target
 	if _session != null and _selected_index >= 0:

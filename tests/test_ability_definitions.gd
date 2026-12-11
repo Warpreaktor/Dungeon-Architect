@@ -70,7 +70,9 @@ func _initialize() -> void:
 
 
 func _test_equipment_requirements() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var legacy_definition := HeroCatalog.get_hero("volcha").duplicate() as HeroDefinition
+	legacy_definition.personal_armament = null
+	var hero := HeroState.new(legacy_definition)
 	if not hero.equipped_weapon_id.is_empty():
 		assert(hero.unequip_item(hero.equipped_weapon_id))
 	var actor := BattleParticipant.from_hero(hero)

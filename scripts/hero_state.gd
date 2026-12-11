@@ -127,6 +127,8 @@ func save_action_slots(slots: Array[String]) -> bool:
 func equip_item(item: ItemDefinition) -> bool:
 	if item == null or item.category != ItemDefinition.Category.EQUIPMENT:
 		return false
+	if personal_armament != null and item.equipment_slot in [ItemDefinition.EquipmentSlot.WEAPON, ItemDefinition.EquipmentSlot.SHIELD]:
+		return false
 	match item.equipment_slot:
 		ItemDefinition.EquipmentSlot.WEAPON:
 			if equipped_weapon_id == item.item_id:
@@ -149,6 +151,8 @@ func equip_item(item: ItemDefinition) -> bool:
 
 
 func unequip_item(item_id: String) -> bool:
+	if personal_armament != null:
+		return false
 	if item_id.is_empty():
 		return false
 	if equipped_weapon_id == item_id:

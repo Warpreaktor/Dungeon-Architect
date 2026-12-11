@@ -49,7 +49,9 @@ func _run() -> void:
 		assert(not ability.unavailable_reason(actor).is_empty())
 		assert(actor._hero_snapshot.personal_armament.to_snapshot() == before)
 
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var legacy_definition := HeroCatalog.get_hero("volcha").duplicate() as HeroDefinition
+	legacy_definition.personal_armament = null
+	var hero := HeroState.new(legacy_definition)
 	var actor := BattleParticipant.from_hero(hero)
 	var generic := AbilityDefinition.new()
 	generic.ability_id = "generic_weapon_attack"

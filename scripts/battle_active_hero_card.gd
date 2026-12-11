@@ -380,5 +380,3 @@ func _comparison_color(key: String, current: int, baseline: Dictionary) -> Color
 	if current < previous:
 		return DEBUFF_VALUE_COLOR
 	return NORMAL_VALUE_COLOR
-
-

@@ -26,7 +26,7 @@ func _run() -> void:
 	var skeleton := rig.get_node("Skeleton2D") as Skeleton2D
 	var player := rig.get_node("AnimationPlayer") as AnimationPlayer
 	assert(skeleton.get_bone_count() == 21)
-	assert(rig.find_children("*", "Sprite2D", true, false).size() == 42)
+	assert(rig.find_children("*", "Sprite2D", true, false).size() == 43)
 	assert(player.current_animation == "idle" and player.is_playing())
 	assert(player.get_animation("idle").loop_mode == Animation.LOOP_LINEAR)
 	assert(player.has_animation("wolf_lunge"))
@@ -120,7 +120,7 @@ func _run() -> void:
 	assert((rig.get_node("ReboundPose") as Node2D).visible)
 	assert(not (rig.get_node("Skeleton2D") as Node2D).visible)
 	var stance_skeleton := rig.get_node("ReboundPose/Bones") as Skeleton2D
-	assert(stance_skeleton.get_bone_count() == 9)
+	assert(stance_skeleton.get_bone_count() == 10)
 	var torso_joint := stance_skeleton.get_node("Pelvis/Torso") as Bone2D
 	var pelvis_joint := stance_skeleton.get_node("Pelvis") as Bone2D
 	for bone_name in ["Head", "BackArm", "FrontArm", "Cape"]:
@@ -131,6 +131,35 @@ func _run() -> void:
 		assert(joint.global_position.distance_to(pelvis_joint.global_position) / maxf(stance_skeleton.global_transform.get_scale().x, 0.01) < 290.0)
 	var front_leg_joint := pelvis_joint.get_node("FrontLeg") as Bone2D
 	assert(front_leg_joint.global_position.distance_to(torso_joint.global_position) / maxf(stance_skeleton.global_transform.get_scale().x, 0.01) < 210.0)
+	var front_shin := front_leg_joint.get_node("FrontShin") as Bone2D
+	var shin_sprite := front_shin.get_node("FrontLegSprite") as Sprite2D
+	var knee_sprite := front_leg_joint.get_node("Knee") as Sprite2D
+	assert(front_shin != null and shin_sprite != null and knee_sprite != null)
+	assert(knee_sprite.z_index > shin_sprite.z_index)
+	var anchored_sprites := {
+		"Pelvis/Tail": "TailSprite",
+		"Pelvis/BackLeg": "BackLegSprite",
+		"Pelvis/FrontLeg": "Knee",
+		"Pelvis/FrontLeg/FrontShin": "FrontLegSprite",
+		"Pelvis/Torso": "TorsoSprite",
+		"Pelvis/Torso/Cape": "CapeSprite",
+		"Pelvis/Torso/BackArm": "BackArmSprite",
+		"Pelvis/Torso/Head": "HeadSprite",
+		"Pelvis/Torso/FrontArm": "FrontArmSprite"
+	}
+	for bone_path in anchored_sprites:
+		var joint := stance_skeleton.get_node(str(bone_path)) as Bone2D
+		var art := joint.get_node(str(anchored_sprites[bone_path])) as Sprite2D
+		assert(joint != null and art != null)
+		assert(art.get_rect().grow(32.0).has_point(art.to_local(joint.global_position)), str(bone_path))
+		assert(joint.global_position.distance_to(art.global_position) / maxf(stance_skeleton.global_transform.get_scale().x, 0.01) < 235.0, str(bone_path))
+	var torso_sprite := torso_joint.get_node("TorsoSprite") as Sprite2D
+	var resting_torso := torso_sprite.global_position
+	var resting_shin := shin_sprite.global_position
+	front_shin.rotation = 0.15
+	assert(shin_sprite.global_position.distance_to(resting_shin) > 1.0)
+	assert(torso_sprite.global_position.distance_to(resting_torso) < 0.1)
+	front_shin.rotation = 0.0
 	for part_name in ["HeadSprite", "TorsoSprite", "BackArmSprite", "FrontArmSprite", "BackLegSprite", "FrontLegSprite", "CapeSprite", "TailSprite"]:
 		var sprite := stance_skeleton.find_child(part_name, true, false) as Sprite2D
 		assert(sprite != null and sprite.texture != null and sprite.get_parent() is Bone2D)

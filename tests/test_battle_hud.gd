@@ -10,11 +10,8 @@ func _run() -> void:
 	for id in ["volcha", "petushan", "burolom", "luma"]:
 		var member := HeroState.new(HeroCatalog.get_hero(id), false)
 		member.agility = 100
-		var sword := ItemCatalog.get_item("sword")
-		var instance := ItemInstance.create("hud_weapon_" + id, sword)
-		member.item_instances[instance.instance_id] = instance
-		member.equipped_instance_ids["main_hand"] = instance.instance_id
-		assert(member.equip_item(sword))
+		assert(member.personal_armament != null)
+		assert(member.equipped_weapon_id.is_empty())
 		heroes.append(member)
 	var enemies: Array[MonsterDefinition] = [MonsterCatalog.get_monster("skeleton"), MonsterCatalog.get_monster("fallen_hero"), MonsterCatalog.get_monster("lost_spirit")]
 	var combat := CombatSession.for_encounter(enemies, heroes[0], 7331, heroes)
@@ -30,7 +27,14 @@ func _run() -> void:
 	var divider := view._active_hero_card.get_node("Padding/Scroll/Zones/LeftZone/LeftContent/Divider") as TextureRect
 	assert(not portrait_frame.visible)
 	assert(not divider.visible)
-	assert(view._active_hero_card._resource_bars.get_child_count() == 1)
+	var card_background: Panel = view._active_hero_card.get_node("Decor/Background") as Panel
+	assert(card_background != null)
+	var background_style: StyleBoxFlat = card_background.get_theme_stylebox("panel") as StyleBoxFlat
+	assert(background_style != null and background_style.bg_color.a > 0.9)
+	assert(view._active_hero_card.get_node_or_null("Decor/Frame") == null)
+	assert(view._active_hero_card.get_node_or_null("Decor/Glow") == null)
+	assert(view._active_hero_card.find_child("ResourceBars", true, false) == null)
+	assert(view._active_hero_card.find_child("BackgroundImage", true, false) == null)
 	assert(view._hero_party.find_child("HeroName", true, false) == null)
 	assert(view.find_child("EnemyName", true, false) == null)
 	assert(view.find_child("SequenceHeader", true, false) == null)
@@ -78,11 +82,11 @@ func _run() -> void:
 			continue
 		var card: BattleSupportEnemyView = view._extra_hero_views[actor_id]
 		assert(not card.get("_name"))
-		assert(card._durability != null and card._durability.visible)
+		assert(card._durability != null and not card._durability.visible)
 		assert(not card._attack_icons.visible and card._attack_icons.get_child_count() == 0)
 		assert(card._health._battle_bar.kind == BattleResourceBar.Kind.HERO_HEALTH)
 		assert(card._energy_bar.kind == BattleResourceBar.Kind.HERO_ENERGY)
-	assert(view._hero_durability_label.visible)
+	assert(not view._hero_durability_label.visible)
 	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(720, 480), Vector2(1600, 900)]:
 		view.size = dimensions
 		await process_frame

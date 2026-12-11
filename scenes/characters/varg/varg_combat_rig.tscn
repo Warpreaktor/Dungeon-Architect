@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://cta5jqrd4c3oa" path="res://assets/combat_poses/varg/rebound_idle_rig/tail.png" id="35_hhee0"]
 [ext_resource type="Texture2D" uid="uid://bfxrphovunrsy" path="res://assets/combat_poses/varg/rebound_idle_rig/cloak.png" id="36_4vpow"]
 [ext_resource type="Texture2D" uid="uid://ctt3qyu7ds14m" path="res://assets/combat_poses/varg/rebound_idle_rig/left_leg.png" id="37_34qc0"]
+[ext_resource type="Texture2D" uid="uid://dysws5m6lv6up" path="res://assets/combat_poses/varg/rebound_idle_rig/knee.png" id="38_4vpow"]
 [ext_resource type="Texture2D" uid="uid://b1iqg08mqs2vy" path="res://assets/combat_poses/varg/rebound_idle_rig/right_leg.png" id="38_e5q0n"]
 [ext_resource type="Texture2D" uid="uid://cshahdaqpf2h6" path="res://assets/combat_poses/varg/rebound_idle_rig/torso.png" id="39_1crok"]
 [ext_resource type="Texture2D" uid="uid://bcv53pjfgsx4x" path="res://assets/combat_poses/varg/rebound_idle_rig/head.png" id="40_mh26o"]
@@ -1195,7 +1196,7 @@ tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.9, 1.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [Vector2(650, 780), Vector2(650, 776), Vector2(650, 780)]
+"values": [Vector2(1242.85714, 757.14286), Vector2(1242.85714, 753.14286), Vector2(1242.85714, 757.14286)]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
@@ -2563,54 +2564,62 @@ scale = Vector2(0.35, 0.35)
 [node name="Bones" type="Skeleton2D" parent="ReboundPose" unique_id=349824244]
 
 [node name="Pelvis" type="Bone2D" parent="ReboundPose/Bones" unique_id=760529665]
-position = Vector2(650, 780)
-rest = Transform2D(1, 0, 0, 1, 650, 780)
+position = Vector2(1242.85714, 757.14286)
+rest = Transform2D(1, 0, 0, 1, 1242.85714, 757.14286)
 auto_calculate_length_and_angle = false
 length = 50.0
 bone_angle = 0.0
 
 [node name="Tail" type="Bone2D" parent="ReboundPose/Bones/Pelvis" unique_id=1047083719]
-position = Vector2(-270, -20)
+position = Vector2(-177.14286, -74.28571)
 rotation = -0.038
-rest = Transform2D(1, 0, 0, 1, -270, -20)
+rest = Transform2D(1, 0, 0, 1, -177.14286, -74.28571)
 auto_calculate_length_and_angle = false
 length = 50.0
 bone_angle = 0.0
 
 [node name="TailSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Tail" unique_id=697672397]
-z_index = -12
-position = Vector2(103.65124, -18.933008)
-scale = Vector2(1.32, 1.32)
+z_index = -15
+position = Vector2(-46.79968, -47.52653)
+rotation = 0.3707638
 texture = ExtResource("35_hhee0")
 centered = false
 offset = Vector2(-330, -115)
 
 [node name="BackLeg" type="Bone2D" parent="ReboundPose/Bones/Pelvis" unique_id=1711981334]
-position = Vector2(-220, 30)
-rest = Transform2D(1, 0, 0, 1, -220, 30)
+position = Vector2(-182.85714, 20)
+rest = Transform2D(1, 0, 0, 1, -182.85714, 20)
 auto_calculate_length_and_angle = false
 length = 140.0
 bone_angle = 0.0
 
 [node name="BackLegSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/BackLeg" unique_id=1097242040]
 z_index = -6
-position = Vector2(24.285702, -18.571415)
-rotation = 0.186174
-scale = Vector2(1.19, 1.19)
+position = Vector2(-8.5715, 0.00001)
+rotation = -0.0066144317
+scale = Vector2(1.5, 1.5)
 texture = ExtResource("38_e5q0n")
 centered = false
 offset = Vector2(-305, -70)
 
 [node name="FrontLeg" type="Bone2D" parent="ReboundPose/Bones/Pelvis" unique_id=674119185]
-position = Vector2(155, -15)
-rest = Transform2D(1, 0, 0, 1, 155, -15)
+position = Vector2(225.71429, -5.71429)
+rest = Transform2D(1, 0, 0, 1, 225.71429, -5.71429)
 auto_calculate_length_and_angle = false
 length = 140.0
 bone_angle = 0.0
 
-[node name="FrontLegSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/FrontLeg" unique_id=1245342874]
+[node name="FrontShin" type="Bone2D" parent="ReboundPose/Bones/Pelvis/FrontLeg"]
+position = Vector2(122.85714, 71.42857)
+rest = Transform2D(1, 0, 0, 1, 122.85714, 71.42857)
+auto_calculate_length_and_angle = false
+length = 170.0
+bone_angle = 0.0
+
+
+[node name="FrontLegSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/FrontLeg/FrontShin" unique_id=1245342874]
 z_index = -4
-position = Vector2(57.857132, 89.28571)
+position = Vector2(-185.71427, -20.00001)
 rotation = -0.03395562
 scale = Vector2(-1.5, 1.5)
 texture = ExtResource("37_34qc0")
@@ -2618,49 +2627,55 @@ centered = false
 offset = Vector2(-240, -80)
 flip_h = true
 
+[node name="Knee" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/FrontLeg" unique_id=275493555]
+position = Vector2(-57.14283, 8.57143)
+scale = Vector2(1.2, 1.2)
+texture = ExtResource("38_4vpow")
+
 [node name="Torso" type="Bone2D" parent="ReboundPose/Bones/Pelvis" unique_id=1879299990]
-position = Vector2(25, -90)
-rest = Transform2D(1, 0, 0, 1, 25, -90)
+position = Vector2(45.71429, -62.85714)
+rest = Transform2D(1, 0, 0, 1, 45.71429, -62.85714)
 auto_calculate_length_and_angle = false
 length = 100.0
 bone_angle = 0.0
 
 [node name="TorsoSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Torso" unique_id=287912237]
-position = Vector2(79.28571, -67.14285)
-rotation = 0.57705814
+position = Vector2(-199.99999, -42.85713)
+rotation = -0.01348656
 scale = Vector2(1.5, 1.5)
 texture = ExtResource("39_1crok")
 centered = false
 offset = Vector2(-200, -150)
 
 [node name="Cape" type="Bone2D" parent="ReboundPose/Bones/Pelvis/Torso" unique_id=412468]
-position = Vector2(-15, -125)
+position = Vector2(-11.42857, -180)
 rotation = 0.018
-scale = Vector2(0.9999999, 0.9999999)
-rest = Transform2D(1, 0, 0, 1, -15, -125)
+scale = Vector2(0.99999964, 0.99999964)
+rest = Transform2D(1, 0, 0, 1, -11.42857, -180)
 auto_calculate_length_and_angle = false
 length = 100.0
 bone_angle = 0.0
 
 [node name="CapeSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Torso/Cape" unique_id=450408676]
 z_index = -15
-position = Vector2(57.455032, 16.82569)
+position = Vector2(-70.1828, 69.84597)
+rotation = 0.4028979
 scale = Vector2(1.7, 1.7)
 texture = ExtResource("36_4vpow")
 centered = false
 offset = Vector2(-385, -280)
 
 [node name="BackArm" type="Bone2D" parent="ReboundPose/Bones/Pelvis/Torso" unique_id=1236895350]
-position = Vector2(115, -160)
+position = Vector2(68.57143, -197.14286)
 rotation = 0.012
-rest = Transform2D(1, 0, 0, 1, 115, -160)
+rest = Transform2D(1, 0, 0, 1, 68.57143, -197.14286)
 auto_calculate_length_and_angle = false
 length = 100.0
 bone_angle = 0.0
 
 [node name="BackArmSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Torso/BackArm" unique_id=832706212]
 z_index = -2
-position = Vector2(275.4373, -24.73552)
+position = Vector2(189.00365, 34.87738)
 rotation = 6.3059545
 scale = Vector2(1.25, 1.25)
 texture = ExtResource("41_8jq6x")
@@ -2668,33 +2683,34 @@ centered = false
 offset = Vector2(-220, -260)
 
 [node name="Head" type="Bone2D" parent="ReboundPose/Bones/Pelvis/Torso" unique_id=785674190]
-position = Vector2(25, -120)
-rest = Transform2D(1, 0, 0, 1, 25, -120)
+position = Vector2(77.14286, -148.57143)
+rest = Transform2D(1, 0, 0, 1, 77.14286, -148.57143)
 auto_calculate_length_and_angle = false
 length = 55.0
 bone_angle = 0.0
 
 [node name="HeadSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Torso/Head" unique_id=248894131]
 z_index = 2
-position = Vector2(111.42856, -95.71427)
-rotation = 0.27464437
-scale = Vector2(0.96, 0.96)
+position = Vector2(25.71431, 25.71425)
+rotation = 0.104540735
+scale = Vector2(1.2, 1.2)
 texture = ExtResource("40_mh26o")
 centered = false
 offset = Vector2(-175, -300)
 
 [node name="FrontArm" type="Bone2D" parent="ReboundPose/Bones/Pelvis/Torso" unique_id=1515842814]
-position = Vector2(-75, -110)
+position = Vector2(-40, -122.85714)
 rotation = -0.014
-rest = Transform2D(1, 0, 0, 1, -75, -110)
+rest = Transform2D(1, 0, 0, 1, -40, -122.85714)
 auto_calculate_length_and_angle = false
 length = 110.0
 bone_angle = 0.0
 
 [node name="FrontArmSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Torso/FrontArm" unique_id=15830639]
 z_index = 4
-position = Vector2(-25.511757, -14.644297)
-scale = Vector2(1.2, 1.2)
+position = Vector2(25.15193, 40.35606)
+rotation = 0.111550406
+scale = Vector2(1.3, 1.3)
 texture = ExtResource("42_bqabj")
 centered = false
 offset = Vector2(-105, -70)

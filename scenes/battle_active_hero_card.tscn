@@ -1,11 +1,15 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_active_hero_card.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/hud/battle/active_hero_card/panel_main_stone_ember.png" id="2_bg"]
-[ext_resource type="Texture2D" path="res://assets/hud/battle/active_hero_card/panel_frame_plain.png" id="3_frame"]
-[ext_resource type="Texture2D" path="res://assets/hud/battle/active_hero_card/panel_frame_active_blue_glow.png" id="4_glow"]
 [ext_resource type="Texture2D" path="res://assets/hud/battle/active_hero_card/portrait_frame_helmet.png" id="5_portrait_frame"]
 [ext_resource type="Texture2D" path="res://assets/hud/battle/active_hero_card/divider_horizontal_gold_star.png" id="6_divider"]
+
+[sub_resource type="StyleBoxFlat" id="CardBackground"]
+bg_color = Color(0.055, 0.075, 0.105, 0.98)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
 
 [node name="BattleActiveHeroCard" type="PanelContainer"]
 custom_minimum_size = Vector2(424, 0)
@@ -21,56 +25,13 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Background" type="NinePatchRect" parent="Decor"]
+[node name="Background" type="Panel" parent="Decor"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-texture = ExtResource("2_bg")
-patch_margin_left = 68
-patch_margin_top = 42
-patch_margin_right = 68
-patch_margin_bottom = 38
-axis_stretch_horizontal = 2
-axis_stretch_vertical = 2
-
-[node name="Glow" type="NinePatchRect" parent="Decor"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = -4.0
-mouse_filter = 2
-modulate = Color(1, 1, 1, 0.46)
-texture = ExtResource("4_glow")
-patch_margin_left = 44
-patch_margin_top = 34
-patch_margin_right = 44
-patch_margin_bottom = 34
-axis_stretch_horizontal = 2
-axis_stretch_vertical = 2
-
-[node name="Frame" type="NinePatchRect" parent="Decor"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = -8.0
-mouse_filter = 2
-texture = ExtResource("3_frame")
-patch_margin_left = 34
-patch_margin_top = 30
-patch_margin_right = 34
-patch_margin_bottom = 30
-axis_stretch_horizontal = 2
-axis_stretch_vertical = 2
+theme_override_styles/panel = SubResource("CardBackground")
 
 [node name="Padding" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -193,12 +154,6 @@ mouse_filter = 2
 texture = ExtResource("6_divider")
 expand_mode = 1
 stretch_mode = 3
-
-[node name="ResourceBars" type="VBoxContainer" parent="Padding/Scroll/Zones/LeftZone/LeftContent"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
 
 [node name="CenterZone" type="PanelContainer" parent="Padding/Scroll/Zones"]
 unique_name_in_owner = true

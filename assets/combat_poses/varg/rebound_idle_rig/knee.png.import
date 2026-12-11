@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://484x4irhmyq7"
-path="res://.godot/imported/panel_frame_active_blue_glow.png-3561c75aec17fdba88d1cb740723a0dd.ctex"
+uid="uid://dysws5m6lv6up"
+path="res://.godot/imported/knee.png-8fc6e11a4f7c95d03c388f8910398101.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/hud/battle/active_hero_card/panel_frame_active_blue_glow.png"
-dest_files=["res://.godot/imported/panel_frame_active_blue_glow.png-3561c75aec17fdba88d1cb740723a0dd.ctex"]
+source_file="res://assets/combat_poses/varg/rebound_idle_rig/knee.png"
+dest_files=["res://.godot/imported/knee.png-8fc6e11a4f7c95d03c388f8910398101.ctex"]
 
 [params]
 

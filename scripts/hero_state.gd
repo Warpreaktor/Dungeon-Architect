@@ -57,7 +57,7 @@ func _init(hero_definition: HeroDefinition = null, with_starting_equipment: bool
 	agility = definition.agility
 	perception = definition.perception
 	base_defense = definition.base_defense
-	equipped_weapon_id = definition.starting_weapon_id if with_starting_equipment else ""
+	equipped_weapon_id = definition.starting_weapon_id if with_starting_equipment and personal_armament == null else ""
 	_recalculate_equipment_stats()
 	for ability_id in definition.personal_ability_ids:
 		if saved_action_slots.size() >= action_slot_capacity():

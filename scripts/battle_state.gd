@@ -297,7 +297,13 @@ func _open_round() -> void:
 	events.append({"type": "round_started", "round": round_number, "order": round_order.duplicate()})
 
 
-func run_round_turn(selected_target_id: String = "", selected_ability_id: String = "") -> Dictionary:
+func skip_round_turn() -> Dictionary:
+	return run_round_turn("", "", true)
+
+
+func run_round_turn(selected_target_id: String = "", selected_ability_id: String = "", voluntary_skip: bool = false) -> Dictionary:
+	if voluntary_skip and (not selected_target_id.is_empty() or not selected_ability_id.is_empty()):
+		return {"success": false, "reason": "Пропуск хода не требует цели или приёма", "events": []}
 	if not round_combat_active or is_victory or is_defeat:
 		return {"success": false, "reason": "Бой не активен", "events": []}
 	var actor_id: String = prepare_next_round()
@@ -305,6 +311,8 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 		return {"success": false, "reason": "Нет живых участников", "events": []}
 	var actor: BattleParticipant = get_participant(actor_id)
 	var is_hero: bool = actor_id in hero_ids()
+	if voluntary_skip and (not is_hero or actor == null or not actor.is_alive()):
+		return {"success": false, "reason": "Пропуск доступен только живому герою в его ход", "events": []}
 	var ability_id: String = selected_ability_id
 	var slot_index: int = -1
 	var skipped: bool = false
@@ -313,7 +321,9 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 	if create_context().action_blocked(actor_id):
 		skipped = true
 	elif is_hero:
-		if ability_id.is_empty():
+		if voluntary_skip:
+			skipped = true
+		elif ability_id.is_empty():
 			if AbilityCatalog.has_round_action(actor, create_context()):
 				return {"success": false, "reason": "Выберите приём", "events": []}
 			skipped = true
@@ -362,7 +372,8 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 	events.append({"type": "turn", "round": round_number, "tick": tick, "actor_id": actor_id,
 		"slot_index": slot_index})
 	if skipped:
-		events.append({"type": "turn_skipped", "actor_id": actor_id, "tick": tick})
+		events.append({"type": "turn_skipped", "actor_id": actor_id, "tick": tick,
+			"voluntary": voluntary_skip and is_hero})
 		_consume_grip_turn(actor_id)
 	else:
 		events.append({"type": "action_start", "actor_id": actor_id,

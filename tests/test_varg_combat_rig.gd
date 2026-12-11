@@ -26,10 +26,12 @@ func _run() -> void:
 	var skeleton := rig.get_node("Skeleton2D") as Skeleton2D
 	var player := rig.get_node("AnimationPlayer") as AnimationPlayer
 	assert(skeleton.get_bone_count() == 21)
-	assert(rig.find_children("*", "Sprite2D", true, false).size() == 34)
+	assert(rig.find_children("*", "Sprite2D", true, false).size() == 42)
 	assert(player.current_animation == "idle" and player.is_playing())
 	assert(player.get_animation("idle").loop_mode == Animation.LOOP_LINEAR)
 	assert(player.has_animation("wolf_lunge"))
+	assert(player.has_animation("rebound_idle"))
+	assert(player.get_animation("rebound_idle").loop_mode == Animation.LOOP_LINEAR)
 	assert(player.get_animation("wolf_lunge").loop_mode == Animation.LOOP_NONE)
 	var attack_parts: Array[String] = ["Snarl", "LeadShoulder", "LeadForearm", "LeadGrip", "AttackCape", "AttackEmblem", "AttackTrailing", "SlashArc", "SlashSparks", "GroundDust"]
 	var idle_parts: Array[String] = ["wolf_head", "right_upper_arm", "right_shoulder", "right_forearm", "right_hand", "left_saber", "cape"]
@@ -80,7 +82,9 @@ func _run() -> void:
 	assert(CombatVisualProfile.texture_for(profile, null, &"strike", ability_id) == strike_pose.texture)
 	assert(windup_pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
 	assert(strike_pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
-	assert(profile.resolve_pose(&"strike", "volcha_strike_and_rebound").rig_animation == &"strike_and_rebound")
+	var rebound_pose := profile.resolve_pose(&"strike", "volcha_strike_and_rebound")
+	assert(rebound_pose.rig_animation == &"strike_and_rebound")
+	assert(rebound_pose.rig_hold_animation == &"rebound_idle")
 	tween.custom_step(choreography.windup_seconds * 0.5)
 	assert(animator.state == BattleFigureAnimator.WIND_UP)
 	assert(animator.current_pose == windup_pose)
@@ -109,6 +113,15 @@ func _run() -> void:
 	assert(not animator._pose_sprite.visible and animator.figure.self_modulate.a == 1.0)
 	animator.set_pose(&"strike", ability_id)
 	assert(animator._pose_sprite.texture == strike_pose.texture)
+	animator.hold_grip("volcha_strike_and_rebound", animator.home)
+	await process_frame
+	await process_frame
+	assert(player.current_animation == "rebound_idle" and player.is_playing())
+	assert((rig.get_node("ReboundPose") as Node2D).visible)
+	assert(not (rig.get_node("Skeleton2D") as Node2D).visible)
+	animator.clear_grip()
+	await process_frame
+	assert(player.current_animation == "idle" and player.is_playing())
 	view._clear_impact_layer()
 	assert(player.current_animation == "idle" and player.is_playing())
 	for name in attack_parts:

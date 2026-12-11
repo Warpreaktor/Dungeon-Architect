@@ -88,6 +88,14 @@ func _sample_rig(progress: float, animation: StringName) -> void:
 	_rig_player.seek(clampf(progress, 0.0, 1.0) * _rig_player.get_animation(animation).length, true)
 
 
+func _play_live_rig(animation: StringName) -> void:
+	if not is_instance_valid(_rig_player) or not _rig_player.has_animation(animation):
+		return
+	_rig_player.play(animation)
+	_rig_player.advance(0.0)
+	_rig_active = true
+
+
 func _restore_rig_idle() -> void:
 	if is_instance_valid(_rig_player) and _rig_player.has_animation(IDLE):
 		if _rig_active or not _rig_player.is_playing():
@@ -143,7 +151,10 @@ func reset() -> void:
 func _show_held_pose() -> void:
 	set_pose(STRIKE, held_ability_id)
 	if _can_sample_rig(current_pose):
-		_sample_rig(maxf(current_pose.rig_progress, current_pose.rig_hold_progress), current_pose.rig_animation)
+		if not current_pose.rig_hold_animation.is_empty() and is_instance_valid(_rig_player) and _rig_player.has_animation(current_pose.rig_hold_animation):
+			_play_live_rig(current_pose.rig_hold_animation)
+		else:
+			_sample_rig(maxf(current_pose.rig_progress, current_pose.rig_hold_progress), current_pose.rig_animation)
 
 
 func hold_grip(ability_id: String, return_home: Vector2) -> void:

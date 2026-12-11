@@ -80,6 +80,7 @@ hit_anchor = Vector2(0.59, 0.5)
 effect_anchor = Vector2(0.86, 0.54)
 contact_anchor = Vector2(0.86, 0.54)
 rig_animation = &"strike_and_rebound"
+rig_hold_animation = &"rebound_idle"
 rig_hold_progress = 0.86
 rig_progress = 0.55
 embedded_slash = true

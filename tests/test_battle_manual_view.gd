@@ -9,6 +9,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	hero.bonus_action_slots = 1
 	assert(not hero.equip_item(ItemCatalog.get_item("dagger")))
 	hero.agility = 100
 	var prepared: Array[String] = ["volcha_wolf_lunge", "volcha_strike_and_rebound", "volcha_cut_tendons"]
@@ -39,7 +40,7 @@ func _run() -> void:
 	var resting := HeroState.new(UnlockedHeroFixture.definition("volcha"))
 	resting.agility = 100
 	resting.energy = 0
-	assert(resting.save_action_slots(["", "", ""]))
+	assert(resting.save_action_slots(["", ""]))
 	var rest_combat := CombatSession.new(monster, resting)
 	var rest_view: BattleView = scene.instantiate() as BattleView
 	root.add_child(rest_view)

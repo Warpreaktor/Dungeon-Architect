@@ -97,7 +97,9 @@ func action_slot_capacity() -> int:
 
 
 func can_select_action(ability_id: String) -> bool:
-	return not definition.is_personal_ability_locked(ability_id) and AbilityCatalog.uses_hero_action_slot(ability_id) and (ability_id in definition.personal_ability_ids or ability_id in learned_ability_ids)
+	if definition == null or definition.is_personal_ability_locked(ability_id) or not AbilityCatalog.uses_hero_action_slot(ability_id):
+		return false
+	return ability_id in definition.personal_ability_ids or ability_id in learned_ability_ids
 
 
 func get_saved_action_slots() -> Array[String]:

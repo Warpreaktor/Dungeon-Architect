@@ -15,7 +15,7 @@ extends Resource
 @export var personal_armament: PersonalArmamentDefinition
 @export_range(0, 999, 1) var max_energy: int = 0
 ## Сколько действий в алгоритме доступно без артефактов и усилений.
-@export_range(1, 8, 1) var base_action_slots: int = 3
+@export_range(1, 8, 1) var base_action_slots: int = 2
 @export_range(1, 999, 1) var max_health: int = 1
 ## Вклад Силы в ближнюю атаку задают общие боевые правила.
 @export_range(0, 999, 1) var strength: int = 0

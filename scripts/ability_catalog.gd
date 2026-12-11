@@ -8,9 +8,7 @@ const ABILITY_DIRECTORY: String = "res://abilities"
 ## Список расширяется новыми правилами без особых веток для героев.
 const UNARMED_ABILITY_ID: String = "basic_strike"
 
-const COMMON_EQUIPMENT_ABILITIES: Dictionary = {
-	"guard": ItemDefinition.EquipmentSlot.SHIELD
-}
+const COMMON_EQUIPMENT_ABILITIES: Dictionary = {}
 
 
 static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
@@ -31,9 +29,6 @@ static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
 			ids.append(id)
 	if participant.monster_loadout_selected:
 		return ids
-	for id in COMMON_EQUIPMENT_ABILITIES:
-		if not ids.has(id) and _has_equipment(participant, int(COMMON_EQUIPMENT_ABILITIES[id])):
-			ids.append(id)
 	if participant.team_id != "heroes" and not participant.variant_loadout and not ids.has(UNARMED_ABILITY_ID):
 		ids.append(UNARMED_ABILITY_ID)
 	return ids
@@ -49,7 +44,7 @@ static func equipped_weapon_ability_id(participant: BattleParticipant) -> String
 
 
 static func is_automatic_equipment_ability(ability_id: String) -> bool:
-	return ability_id == UNARMED_ABILITY_ID or COMMON_EQUIPMENT_ABILITIES.has(ability_id) or MonsterWeaponStrike.is_weapon_strike(ability_id)
+	return ability_id == UNARMED_ABILITY_ID or MonsterWeaponStrike.is_weapon_strike(ability_id)
 
 
 static func is_personal_ability_locked(participant: BattleParticipant, ability_id: String) -> bool:
@@ -111,15 +106,6 @@ static func passive_damage_multiplier(participant: BattleParticipant) -> float:
 
 static func knows_ability(participant: BattleParticipant, ability_id: String) -> bool:
 	return ability_id in known_ability_ids(participant)
-
-
-static func _has_equipment(participant: BattleParticipant, slot: int) -> bool:
-	if participant == null:
-		return false
-	match slot:
-		ItemDefinition.EquipmentSlot.SHIELD:
-			return participant.has_serviceable_shield()
-	return false
 
 
 static func get_ability(ability_id: String) -> AbilityDefinition:

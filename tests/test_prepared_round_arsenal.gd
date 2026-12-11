@@ -11,8 +11,9 @@ func _run() -> void:
 	var rooster := HeroState.new(UnlockedHeroFixture.definition("petushan"))
 	var wolf := HeroState.new(UnlockedHeroFixture.definition("volcha"))
 	rooster.agility = 100
+	rooster.bonus_action_slots = 1
 	wolf.agility = 90
-	wolf.bonus_action_slots = 2
+	wolf.bonus_action_slots = 3
 	var chosen: Array[String] = ["petushan_feathers_up", "petushan_peck_while_hot", "petushan_last_crow"]
 	var wolf_chosen: Array[String] = ["volcha_cut_tendons", "volcha_wolf_lunge", "volcha_last_fang", "", "volcha_hunting_instinct"]
 	assert(rooster.save_action_slots(chosen))
@@ -62,13 +63,13 @@ func _run() -> void:
 	assert(not AbilityCatalog.round_hero_ability_ids(next.get_hero()).has("petushan_peck_while_hot"))
 	var unprepared := HeroState.new(HeroCatalog.get_hero("petushan"))
 	unprepared.energy = 0
-	assert(unprepared.save_action_slots(["", "", ""]))
+	assert(unprepared.save_action_slots(["", ""]))
 	var profile := BattleArsenalView.new()
 	root.add_child(profile)
 	profile.open_for(unprepared)
 	profile._toggle_ability("petushan_peck_while_hot")
-	assert(unprepared.get_saved_action_slots() == ["petushan_peck_while_hot", "", ""])
-	assert(profile._slots_label.text.ends_with("1 / 3"))
+	assert(unprepared.get_saved_action_slots() == ["petushan_peck_while_hot", ""])
+	assert(profile._slots_label.text.ends_with("1 / 2"))
 	profile.dismiss()
 	profile.free()
 	var saved: HeroState = HeroState.from_snapshot(unprepared.to_snapshot())

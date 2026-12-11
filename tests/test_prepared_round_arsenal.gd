@@ -25,7 +25,8 @@ func _run() -> void:
 	over_capacity.append("petushan_rooster_whirlwind")
 	assert(not rooster.save_action_slots(over_capacity))
 	assert(rooster.get_saved_action_slots() == chosen)
-	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), rooster, null, 4277, [rooster, wolf])
+	var party: Array[HeroState] = [rooster, wolf]
+	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), rooster, null, 4277, party)
 	var state: BattleState = combat.battle_state
 	var actor: BattleParticipant = state.get_hero()
 	var view := (load("res://scenes/battle_view.tscn") as PackedScene).instantiate() as BattleView

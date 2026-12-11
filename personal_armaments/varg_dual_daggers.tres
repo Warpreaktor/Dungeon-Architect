@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PersonalArmamentDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/personal_armament_definition.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/abilities/volcha/blade_dance.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/heroes/volcha/rig/dagger.png" id="3_combat"]
+
+[resource]
+script = ExtResource("1_script")
+armament_id = "varg_dual_daggers"
+display_name = "Парные кинжалы Варга"
+icon = ExtResource("2_icon")
+combat_icon = ExtResource("3_combat")
+physical_source = 1

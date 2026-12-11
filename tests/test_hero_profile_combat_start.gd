@@ -27,7 +27,7 @@ func _verify() -> void:
 		assert(view._round_mode)
 		assert(combat.battle_state.round_combat_active)
 		assert(not view.has_node("%PunchButton"))
-		assert(view._hero_chain == [hero.definition.personal_ability_ids[0], hero.definition.personal_ability_ids[1], AbilityCatalog.UNARMED_ABILITY_ID])
+		assert(view._hero_chain == [hero.definition.personal_ability_ids[0], hero.definition.personal_ability_ids[1]])
 		view.queue_free()
 		if hero_id == "petushan":
 			assert(hero.save_action_slots(["", "", ""]))
@@ -36,7 +36,7 @@ func _verify() -> void:
 			root.add_child(empty_view)
 			empty_view.begin(empty_battle, hero)
 			assert(empty_view._round_mode and empty_battle.battle_state.round_combat_active)
-			assert(empty_view._hero_chain == [AbilityCatalog.UNARMED_ABILITY_ID])
-			assert(empty_view._sequence_slots.get_child_count() == 1)
+			assert(empty_view._hero_chain.is_empty())
+			assert(empty_view._sequence_slots.get_child_count() == 0)
 			empty_view.queue_free()
 	quit()

@@ -19,6 +19,8 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 		return _failure("Участник связан захватом")
 	if ability == null:
 		return _failure("Неизвестный приём")
+	if actor.team_id == "heroes" and (ability_id == AbilityCatalog.UNARMED_ABILITY_ID or MonsterWeaponStrike.is_weapon_strike(ability_id)):
+		return _failure("Приём недоступен герою")
 	var known := AbilityCatalog.knows_ability(actor, ability_id)
 	if not actor.monster_loadout_selected or (ability_id != actor.monster_weapon_replaced_ability_id and not MonsterWeaponStrike.is_weapon_strike(ability_id)):
 		known = known or ability_id in actor.personal_ability_ids or ability_id in actor.learned_ability_ids

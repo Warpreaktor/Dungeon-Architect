@@ -19,6 +19,8 @@ static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
 		return ids
 	for stored_id in participant.personal_ability_ids + participant.learned_ability_ids:
 		var id: String = stored_id
+		if participant.team_id == "heroes" and (id == UNARMED_ABILITY_ID or MonsterWeaponStrike.is_weapon_strike(id)):
+			continue
 		if participant.monster_loadout_selected and id == participant.monster_weapon_replaced_ability_id:
 			var weapon_id := equipped_weapon_ability_id(participant)
 			if not weapon_id.is_empty():
@@ -32,19 +34,13 @@ static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
 	for id in COMMON_EQUIPMENT_ABILITIES:
 		if not ids.has(id) and _has_equipment(participant, int(COMMON_EQUIPMENT_ABILITIES[id])):
 			ids.append(id)
-	if participant.team_id == "heroes":
-		var weapon_id: String = equipped_weapon_ability_id(participant)
-		if not weapon_id.is_empty() and not ids.has(weapon_id):
-			ids.append(weapon_id)
-		elif weapon_id.is_empty() and not ids.has(UNARMED_ABILITY_ID):
-			ids.append(UNARMED_ABILITY_ID)
-	elif not participant.variant_loadout and not ids.has(UNARMED_ABILITY_ID):
+	if participant.team_id != "heroes" and not participant.variant_loadout and not ids.has(UNARMED_ABILITY_ID):
 		ids.append(UNARMED_ABILITY_ID)
 	return ids
 
 
 static func equipped_weapon_ability_id(participant: BattleParticipant) -> String:
-	if participant == null:
+	if participant == null or participant.team_id == "heroes":
 		return ""
 	var weapon: ItemDefinition = participant.serviceable_weapon_with_grip()
 	if weapon == null or weapon.equipment_slot != ItemDefinition.EquipmentSlot.WEAPON:
@@ -77,14 +73,6 @@ static func round_hero_ability_ids(participant: BattleParticipant) -> Array[Stri
 	for index in range(mini(participant.action_slot_capacity, participant.action_chain.size())):
 		var id: String = participant.action_chain[index]
 		if id in known and not is_personal_ability_locked(participant, id) and uses_hero_action_slot(id) and not ids.has(id):
-			ids.append(id)
-	var weapon_id: String = equipped_weapon_ability_id(participant)
-	if not weapon_id.is_empty() and weapon_id in known:
-		ids.append(weapon_id)
-	elif weapon_id.is_empty() and UNARMED_ABILITY_ID in known:
-		ids.append(UNARMED_ABILITY_ID)
-	for id in COMMON_EQUIPMENT_ABILITIES:
-		if id in known:
 			ids.append(id)
 	return ids
 

@@ -37,52 +37,40 @@ func _context(actor: BattleParticipant, enemy: BattleParticipant) -> BattleConte
 func _test_hero(id: String) -> void:
 	var definition := HeroCatalog.get_hero(id)
 	var hero := HeroState.new(definition)
-	if id in ["volcha", "petushan"]:
-		assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	var actor := BattleParticipant.from_hero(hero)
 	actor.action_chain = hero.get_saved_action_slots()
 	var target := _enemy()
 	var context := _context(actor, target)
-	var special_id := definition.personal_ability_ids[0]
-	var special := AbilityCatalog.get_ability(special_id)
-	assert(special.resource_cost("energy") == 1)
-	assert(AbilityCatalog.round_hero_ability_ids(actor).has(special_id))
+	var basic_id: String = definition.personal_ability_ids[0]
+	var basic: AbilityDefinition = AbilityCatalog.get_ability(basic_id)
+	assert(basic.resource_cost("energy") == 0)
+	assert(AbilityCatalog.round_hero_ability_ids(actor).has(basic_id))
+	assert(not AbilityCatalog.round_hero_ability_ids(actor).has("basic_strike"))
 	for index in definition.personal_ability_ids.size():
 		assert(AbilityCatalog.is_personal_ability_locked(actor, definition.personal_ability_ids[index]) == (index >= definition.unlocked_personal_ability_count))
 	var full_stats := CharacterStats.participant_values(actor)
 	var full_hero_stats := CharacterStats.hero_values(hero)
-	var full_damage := AbilityExecutor.preview_damage(actor, special, special.effects[0], target)
-	actor.change_energy(1 - actor.current_energy())
-	assert(not AbilityExecutor.execute(context, "hero", "hero", special_id).success)
-	assert(actor.current_energy() == 1)
-	var outcome := AbilityExecutor.execute(context, "hero", "enemy", special_id)
+	var full_damage := AbilityExecutor.preview_damage(actor, basic, basic.effects[0], target)
+	actor.change_energy(-actor.current_energy())
+	assert(not AbilityExecutor.execute(context, "hero", "hero", basic_id).success)
+	assert(actor.current_energy() == 0)
+	var outcome := AbilityExecutor.execute(context, "hero", "enemy", basic_id)
 	assert(outcome.success and actor.current_energy() == 0)
-	var costs: Array = outcome.events.filter(func(event: Dictionary) -> bool: return event.type == "resource_spent")
-	assert(costs.size() == 1 and costs[0].amount == 1 and costs[0].remaining == 0)
-	assert(not AbilityExecutor.execute(context, "hero", "enemy", special_id).success)
-	assert(AbilityCatalog.round_hero_unavailable_reason(actor, special_id).contains("Энергии"))
-	assert(CharacterStats.participant_values(actor) == full_stats)
-	assert(AbilityExecutor.preview_damage(actor, special, special.effects[0], target) == full_damage)
-	var basic_id := AbilityCatalog.equipped_weapon_ability_id(actor)
-	if basic_id.is_empty():
-		basic_id = AbilityCatalog.UNARMED_ABILITY_ID
-	var basic := AbilityCatalog.get_ability(basic_id)
-	assert(basic.resource_cost("energy") == 0)
-	assert(BattleAbilityTooltip.describe(basic, actor).contains("Стоимость: 0 Энергии"))
-	assert(BattleAbilityTooltip.describe(special, actor).contains("Стоимость: 1 Энергии"))
+	assert(not outcome.events.any(func(event: Dictionary) -> bool: return event.type == "resource_spent"))
 	assert(AbilityCatalog.round_hero_unavailable_reason(actor, basic_id).is_empty())
-	var free_attack := AbilityExecutor.execute(context, "hero", "enemy", basic_id)
-	assert(free_attack.success and actor.current_energy() == 0)
-	assert(not free_attack.events.any(func(event: Dictionary) -> bool: return event.type == "resource_spent"))
-	var hp_before := actor.health
-	EnergyAbilityResolver.at_turn_end(actor)
-	EnergyAbilityResolver.at_turn_start(context, actor)
-	actor.end_phase()
-	assert(actor.current_energy() == 0 and actor.health == hp_before)
+	assert(CharacterStats.participant_values(actor) == full_stats)
+	assert(AbilityExecutor.preview_damage(actor, basic, basic.effects[0], target) == full_damage)
+	assert(BattleAbilityTooltip.describe(basic, actor).contains("Стоимость: 0 Энергии"))
+	assert(not AbilityExecutor.execute(context, "hero", "enemy", "basic_strike").success)
+	var slots: Array[String] = hero.get_saved_action_slots()
+	slots[0] = ""
+	assert(hero.save_action_slots(slots))
+	var unloaded := BattleParticipant.from_hero(hero)
+	unloaded.action_chain = hero.get_saved_action_slots()
+	assert(not AbilityCatalog.round_hero_ability_ids(unloaded).has(basic_id))
 	actor.commit_hero_result(hero)
 	assert(hero.energy == 0 and CharacterStats.hero_values(hero) == full_hero_stats)
 	assert(BattleParticipant.from_hero(hero).current_energy() == 0)
-
 
 func _test_monster_fallback() -> void:
 	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
@@ -98,7 +86,7 @@ func _test_monster_fallback() -> void:
 	assert(battle.start_round_combat().success)
 	assert(battle.prepare_next_round() == "hero")
 	assert(not battle.run_round_turn().success)
-	assert(battle.run_round_turn("enemy", "basic_strike").success)
+	assert(battle.run_round_turn("enemy", hero.definition.personal_ability_ids[0]).success)
 	var result := battle.run_round_turn()
 	assert(result.success and enemy.current_energy() == 0)
 	assert(result.events.any(func(e: Dictionary) -> bool: return e.type == "action_start" and e.actor_id == "enemy" and AbilityCatalog.get_ability(e.ability_id).resource_cost("energy", enemy) == 0))
@@ -160,13 +148,12 @@ func _test_persistence() -> void:
 		session.party[index].energy = expected[index]
 	session.party[0].agility = 100
 	assert(session._receive_item("dagger", 1) == 1)
-	if session.hero.equipped_weapon_id != "dagger":
-		assert(session.equip_item("dagger"))
+	assert(session.hero.equipped_weapon_id.is_empty())
 	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), session.hero, null, 105, session.party)
 	assert(combat.prepare_round_combat().success)
 	assert(combat.battle_state.prepare_next_round() == "hero")
 	assert(combat.play_round_turn("enemy", "volcha_wolf_lunge").success)
-	expected[0] = 0
+	expected[0] = 1
 	assert(session.party[0].energy == expected[0])
 	combat.sync_hero_results()
 	assert(session.move_by(1, 0))

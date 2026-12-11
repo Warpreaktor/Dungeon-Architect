@@ -9,7 +9,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
-	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
+	assert(not hero.equip_item(ItemCatalog.get_item("dagger")))
 	hero.agility = 100
 	var prepared: Array[String] = ["volcha_wolf_lunge", "volcha_strike_and_rebound", "volcha_cut_tendons"]
 	assert(hero.save_action_slots(prepared))
@@ -21,8 +21,8 @@ func _run() -> void:
 	view.begin(combat, hero)
 	view._continue_round()
 	assert(view._round_mode and combat.battle_state.round_combat_active)
-	assert(view._sequence_slots.get_child_count() == prepared.size() + 1)
-	assert(view._hero_chain == prepared + [MonsterWeaponStrike.ability_id("dagger")])
+	assert(view._sequence_slots.get_child_count() == prepared.size())
+	assert(view._hero_chain == prepared)
 	view._on_slot_selected(0)
 	assert(view._selected_round_ability_id == prepared[0])
 	assert(not view.has_node("%PunchButton"))
@@ -45,17 +45,12 @@ func _run() -> void:
 	root.add_child(rest_view)
 	rest_view.begin(rest_combat, resting)
 	rest_view._continue_round()
-	assert(rest_view._sequence_slots.get_child_count() == 1)
-	assert(rest_view._hero_chain == ["basic_strike"])
+	assert(rest_view._sequence_slots.get_child_count() == 0)
+	assert(rest_view._hero_chain.is_empty())
 	assert(rest_combat.battle_state.round_turn_count == 0)
-	assert(not rest_view._is_playing_back)
-	rest_view._on_slot_selected(0)
-	rest_view._on_target_portrait_input(_tap_event(), "enemy")
-	assert(rest_combat.battle_state.round_turn_count == 1)
+	assert(rest_combat.battle_state.default_chain("hero").is_empty())
+	assert(not rest_combat.battle_state.run_round_turn("enemy", "basic_strike").success)
 	assert(rest_combat.battle_state.get_hero().current_energy() == 0)
-	assert(rest_combat.battle_state.events.any(func(event: Dictionary) -> bool:
-		return event.get("type") == "action_start" and event.get("actor_id") == "hero" and event.get("ability_id") == "basic_strike"))
-	assert(rest_view._is_playing_back)
 	rest_view.queue_free()
 	quit()
 

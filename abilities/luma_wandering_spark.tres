@@ -38,4 +38,4 @@ damage_delivery = 2
 damage_source = 2
 uses_personal_magic_bonus = true
 effects = Array[Resource]([SubResource("Effect0"), SubResource("Blindness")])
-resource_costs = {"energy": 1}
+resource_costs = {"energy": 0}

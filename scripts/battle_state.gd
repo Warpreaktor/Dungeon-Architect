@@ -943,6 +943,8 @@ func default_chain(participant_id: String) -> Array[String]:
 	var participant: BattleParticipant = get_participant(participant_id)
 	if participant == null:
 		return []
+	if participant_id in hero_ids():
+		return AbilityCatalog.round_hero_ability_ids(participant)
 	if participant_id in enemy_ids() and not participant.action_chain.is_empty():
 		return participant.action_chain.duplicate()
 	var defense_id: String = ""
@@ -1018,14 +1020,10 @@ func perform_basic_attack(_legacy_attack_damage: int = 0) -> int:
 		return 0
 	last_counter_damage = 0
 	last_blocked_damage = 0
-	var attack_id: String = AbilityCatalog.equipped_weapon_ability_id(get_hero())
-	if attack_id.is_empty() and AbilityCatalog.can_prepare(get_hero(), "basic_strike"):
-		attack_id = "basic_strike"
-	for id in get_hero().personal_ability_ids + get_hero().learned_ability_ids:
-		if not attack_id.is_empty():
-			break
+	var attack_id: String = ""
+	for id in AbilityCatalog.round_hero_ability_ids(get_hero()):
 		var definition: AbilityDefinition = AbilityCatalog.get_ability(id)
-		if definition != null and definition.category == AbilityDefinition.Category.ATTACK and not AbilityCatalog.is_personal_ability_locked(get_hero(), id):
+		if definition != null and definition.category == AbilityDefinition.Category.ATTACK and AbilityCatalog.round_hero_unavailable_reason(get_hero(), id).is_empty():
 			attack_id = id
 			break
 	if attack_id.is_empty():

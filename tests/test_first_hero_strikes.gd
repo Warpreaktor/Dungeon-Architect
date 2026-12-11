@@ -52,7 +52,7 @@ func _strike(actor: BattleParticipant, target: BattleParticipant) -> Dictionary:
 	var hits: Array = outcome.events.filter(func(event: Dictionary) -> bool: return event.type == "attack")
 	assert(hits.size() == 1)
 	assert(hits[0].raw_damage == expected)
-	assert(actor.current_energy() == energy - 1)
+	assert(actor.current_energy() == energy - AbilityCatalog.get_ability(ability_id).resource_cost("energy", actor))
 	return hits[0]
 
 
@@ -347,7 +347,7 @@ func _test_round_arsenal_matrix() -> void:
 					enemy.health = 1000
 					assert(battle.start_round_combat().success)
 					assert(battle.prepare_next_round() == "hero")
-					var allowed: bool = prepared and enough_energy
+					var allowed: bool = prepared
 					assert(AbilityCatalog.round_hero_ability_ids(actor).has(ability_id) == prepared)
 					assert(AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty() == allowed)
 					var energy := actor.current_energy()
@@ -360,7 +360,7 @@ func _test_round_arsenal_matrix() -> void:
 					assert(actor.action_chain == slots and source.get_saved_action_slots() == slots)
 					if allowed:
 						assert(actor.current_energy() == energy - cost and battle.round_turn_count == 1)
-						assert(turn.events.filter(func(e: Dictionary) -> bool: return e.type == "resource_spent").size() == 1)
+						assert(turn.events.filter(func(e: Dictionary) -> bool: return e.type == "resource_spent").is_empty())
 					else:
 						assert(actor.current_energy() == energy and enemy.health == hp)
 						assert(battle.events.size() == events and battle.round_turn_count == 0 and battle.rng.state == rng_state)

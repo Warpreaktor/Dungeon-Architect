@@ -61,6 +61,11 @@ func _run() -> void:
 	assert(CharacterStats.participant_values(base_actor)["melee_weapon_damage"] == 5)
 	assert(hero.personal_armament.install_component("edge", "sharpening"))
 	assert(hero.personal_armament.set_upgrade_level("mastery", 2))
+	assert(not hero.personal_armament.set_upgrade_level("mastery", 6))
+	var invalid_upgrade_snapshot: Dictionary = hero.personal_armament.to_snapshot()
+	invalid_upgrade_snapshot["upgrade_levels"]["mastery"] = 6
+	var rejected := PersonalArmamentState.new(armament)
+	assert(not rejected.restore_snapshot(invalid_upgrade_snapshot))
 	var actor := BattleParticipant.from_hero(hero)
 	var combined: int = 5 + 3 + 2 * 2
 	assert(actor.personal_armament_damage() == combined)
@@ -115,7 +120,9 @@ func _run() -> void:
 	var boosted_spark: int = AbilityExecutor.preview_damage(caster, real_spark, real_spark.effects[0])
 	assert(boosted_spark >= original_spark)
 	assert(AbilityCatalog.get_ability("luma_star_spear").uses_personal_magic_bonus)
-	var save := HeroState.from_snapshot(luma.to_snapshot())
-	assert(save == null or save.personal_armament != null)
+	var saved_state := PersonalArmamentState.new(armament)
+	assert(saved_state.restore_snapshot(luma.personal_armament.to_snapshot()))
+	assert(saved_state.upgrade_levels == luma.personal_armament.upgrade_levels)
+	assert(saved_state.installed_components == luma.personal_armament.installed_components)
 	print("DA-4.27.7: physical, ranged, magical and bodily sources, upgrades and shared formula OK")
 	quit()

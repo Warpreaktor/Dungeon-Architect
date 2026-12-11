@@ -20,6 +20,9 @@ func install_component(slot_id: String, component_id: String) -> bool:
 func set_upgrade_level(upgrade_id: String, level: int) -> bool:
 	if upgrade_id.is_empty() or level < 0:
 		return false
+	var upgrade: PersonalArmamentUpgradeDefinition = definition.upgrade_by_id(upgrade_id) if definition != null else null
+	if upgrade != null and level > upgrade.maximum_level:
+		return false
 	if level == 0:
 		upgrade_levels.erase(upgrade_id)
 	else:
@@ -51,6 +54,9 @@ func restore_snapshot(data: Dictionary) -> bool:
 		return false
 	for upgrade_id in levels:
 		if typeof(upgrade_id) != TYPE_STRING or str(upgrade_id).is_empty() or typeof(levels[upgrade_id]) != TYPE_INT or int(levels[upgrade_id]) < 0:
+			return false
+		var upgrade: PersonalArmamentUpgradeDefinition = definition.upgrade_by_id(str(upgrade_id))
+		if upgrade != null and int(levels[upgrade_id]) > upgrade.maximum_level:
 			return false
 	for slot_id in components:
 		if typeof(slot_id) != TYPE_STRING or typeof(components[slot_id]) != TYPE_STRING or not definition.supports_component(str(slot_id), str(components[slot_id])):

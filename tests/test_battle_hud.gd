@@ -33,7 +33,9 @@ func _run() -> void:
 	assert(hud.find_child("PositiveEffects", true, false) == null)
 	assert(hud.find_child("StatsTitle", true, false) == null)
 	assert(stats_grid.columns == 2)
-	assert(stats_grid.get_child_count() >= 7)
+	var active_actor: BattleParticipant = combat.battle_state.get_hero()
+	var expected_stats: int = 6 + int(active_actor.block_armor > 0 or active_actor.has_serviceable_shield())
+	assert(stats_grid.get_child_count() == expected_stats)
 	for stat_button in stats_grid.get_children():
 		var button := stat_button as Button
 		assert(button != null and button.icon != null)
@@ -111,7 +113,7 @@ func _run() -> void:
 			assert(absf(icons.get_global_rect().position.y - icon_row_y) <= 1.0)
 		var bottom: Control = view.get_node("OuterMargin/Main/BottomPanel")
 		assert(view.get_global_rect().grow(2.0).encloses(bottom.get_global_rect()))
-		assert(view._active_hero_card.position.x <= view._actions_column.position.x)
+		assert(view._active_hero_card.global_position.x <= view._actions_column.global_position.x + 1.0)
 		if not view._bottom_layout.vertical:
 			assert(view._active_hero_card.size.x < view._actions_column.size.x)
 		for actor_id in state.hero_ids() + state.enemy_ids():

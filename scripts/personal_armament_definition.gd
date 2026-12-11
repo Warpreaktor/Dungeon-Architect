@@ -1,0 +1,76 @@
+class_name PersonalArmamentDefinition
+extends Resource
+
+enum PhysicalSource { NONE, MELEE, RANGED }
+
+@export var armament_id: String = ""
+@export var display_name: String = ""
+@export var icon: Texture2D
+@export var combat_icon: Texture2D
+@export var physical_source: PhysicalSource = PhysicalSource.NONE
+@export var physical_damage: int = 0
+@export var magical_damage: int = 0
+@export var protection: int = 0
+@export var enables_block: bool = false
+@export var enables_parry: bool = false
+@export var component_slots: PackedStringArray = []
+@export var allowed_components: Array[PersonalArmamentComponentDefinition] = []
+
+
+func component_by_id(component_id: String) -> PersonalArmamentComponentDefinition:
+	for component in allowed_components:
+		if component != null and component.component_id == component_id and component_slots.has(component.slot_id):
+			return component
+	return null
+
+
+func supports_component(slot_id: String, component_id: String) -> bool:
+	var component: PersonalArmamentComponentDefinition = component_by_id(component_id)
+	return component != null and component.slot_id == slot_id
+
+
+func physical_damage_with_components(installed_components: Dictionary) -> int:
+	var result: int = physical_damage
+	for slot_id in installed_components:
+		var component: PersonalArmamentComponentDefinition = component_by_id(str(installed_components[slot_id]))
+		if component != null and component.slot_id == str(slot_id):
+			result += component.physical_damage
+	return result
+
+
+func magical_damage_with_components(installed_components: Dictionary) -> int:
+	var result: int = magical_damage
+	for slot_id in installed_components:
+		var component: PersonalArmamentComponentDefinition = component_by_id(str(installed_components[slot_id]))
+		if component != null and component.slot_id == str(slot_id):
+			result += component.magical_damage
+	return result
+
+
+func protection_with_components(installed_components: Dictionary) -> int:
+	var result: int = protection
+	for slot_id in installed_components:
+		var component: PersonalArmamentComponentDefinition = component_by_id(str(installed_components[slot_id]))
+		if component != null and component.slot_id == str(slot_id):
+			result += component.protection
+	return result
+
+
+func can_block_with_components(installed_components: Dictionary) -> bool:
+	if enables_block:
+		return true
+	for slot_id in installed_components:
+		var component: PersonalArmamentComponentDefinition = component_by_id(str(installed_components[slot_id]))
+		if component != null and component.slot_id == str(slot_id) and component.enables_block:
+			return true
+	return false
+
+
+func can_parry_with_components(installed_components: Dictionary) -> bool:
+	if enables_parry:
+		return true
+	for slot_id in installed_components:
+		var component: PersonalArmamentComponentDefinition = component_by_id(str(installed_components[slot_id]))
+		if component != null and component.slot_id == str(slot_id) and component.enables_parry:
+			return true
+	return false

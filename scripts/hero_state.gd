@@ -23,6 +23,7 @@ var learned_ability_ids: Array[String] = []
 var saved_action_slots: Array[String] = []
 ## Будущие артефакты и эффекты смогут изменять число доступных слотов.
 var bonus_action_slots: int = 0
+var personal_armament: PersonalArmamentState
 var equipped_weapon_id: String = ""
 var equipped_shield_id: String = ""
 var equipped_accessories: Dictionary = {}
@@ -47,6 +48,8 @@ var _potion_phase_progress: int = 0
 
 func _init(hero_definition: HeroDefinition = null, with_starting_equipment: bool = true) -> void:
 	definition = hero_definition if hero_definition != null else HeroCatalog.get_hero(HeroCatalog.DEFAULT_HERO_ID)
+	if definition.personal_armament != null:
+		personal_armament = PersonalArmamentState.new(definition.personal_armament)
 	max_health = definition.max_health
 	health = max_health
 	energy = definition.max_energy
@@ -417,6 +420,7 @@ func copy_for_battle() -> HeroState:
 	copy.base_defense = base_defense
 	copy.defense = defense
 	copy.instance_id = instance_id
+	copy.personal_armament = personal_armament.copy() if personal_armament != null else null
 	copy.learned_ability_ids = learned_ability_ids.duplicate()
 	copy.saved_action_slots = get_saved_action_slots()
 	copy.bonus_action_slots = bonus_action_slots
@@ -489,6 +493,7 @@ func to_snapshot() -> Dictionary:
 	return {
 		"hero_id": definition.hero_id,
 		"instance_id": instance_id,
+		"personal_armament": personal_armament.to_snapshot() if personal_armament != null else {},
 		"max_health": max_health,
 		"health": health,
 		"energy": energy,
@@ -555,6 +560,15 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 			if typeof(trap_id) != TYPE_STRING or str(trap_id).is_empty() or typeof(trap_knowledge[map_id][trap_id]) != TYPE_BOOL or not trap_knowledge[map_id][trap_id]:
 				return null
 	var result := HeroState.new(HeroCatalog.get_hero(hero_id))
+	if data.has("personal_armament"):
+		if not (data["personal_armament"] is Dictionary):
+			return null
+		var armament_data: Dictionary = data["personal_armament"]
+		if result.personal_armament == null:
+			if not armament_data.is_empty():
+				return null
+		elif not result.personal_armament.restore_snapshot(armament_data):
+			return null
 	result.known_traps_by_map = trap_knowledge.duplicate(true)
 	result.max_health = int(data["max_health"])
 	result.health = int(data["health"])

@@ -1,0 +1,67 @@
+class_name PersonalArmamentState
+extends RefCounted
+
+var definition: PersonalArmamentDefinition
+var upgrade_levels: Dictionary = {}
+var installed_components: Dictionary = {}
+
+
+func _init(source: PersonalArmamentDefinition) -> void:
+	definition = source
+
+
+func install_component(slot_id: String, component_id: String) -> bool:
+	if definition == null or not definition.supports_component(slot_id, component_id):
+		return false
+	installed_components[slot_id] = component_id
+	return true
+
+
+func remove_component(slot_id: String) -> bool:
+	if not installed_components.has(slot_id):
+		return false
+	installed_components.erase(slot_id)
+	return true
+
+
+func set_upgrade_level(upgrade_id: String, level: int) -> bool:
+	if upgrade_id.is_empty() or level < 0:
+		return false
+	if level == 0:
+		upgrade_levels.erase(upgrade_id)
+	else:
+		upgrade_levels[upgrade_id] = level
+	return true
+
+
+func copy() -> PersonalArmamentState:
+	var result := PersonalArmamentState.new(definition)
+	result.upgrade_levels = upgrade_levels.duplicate(true)
+	result.installed_components = installed_components.duplicate(true)
+	return result
+
+
+func to_snapshot() -> Dictionary:
+	return {
+		"armament_id": definition.armament_id,
+		"upgrade_levels": upgrade_levels.duplicate(true),
+		"installed_components": installed_components.duplicate(true)
+	}
+
+
+func restore_snapshot(data: Dictionary) -> bool:
+	if definition == null or str(data.get("armament_id", "")) != definition.armament_id:
+		return false
+	var levels: Variant = data.get("upgrade_levels", {})
+	var components: Variant = data.get("installed_components", {})
+	if not (levels is Dictionary) or not (components is Dictionary):
+		return false
+	for upgrade_id in levels:
+		if typeof(upgrade_id) != TYPE_STRING or str(upgrade_id).is_empty() or typeof(levels[upgrade_id]) != TYPE_INT or int(levels[upgrade_id]) < 0:
+			return false
+	for slot_id in components:
+		if typeof(slot_id) != TYPE_STRING or typeof(components[slot_id]) != TYPE_STRING or not definition.supports_component(str(slot_id), str(components[slot_id])):
+			return false
+	upgrade_levels = levels.duplicate(true)
+	installed_components = components.duplicate(true)
+	return true

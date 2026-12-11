@@ -115,6 +115,10 @@ static func from_monster(source: MonsterDefinition, id: String = "enemy") -> Bat
 	participant.personal_ability_ids = source.personal_ability_ids.duplicate()
 	participant.variant_loadout = not source.variant_base_donor_ids.is_empty()
 	participant.monster_weapon_replaced_ability_id = source.weapon_replaced_ability_id
+	if not source.shield_item_id.is_empty():
+		var shield: ItemDefinition = ItemCatalog.get_item(source.shield_item_id)
+		if shield != null and shield.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD:
+			participant.equipped_shield_id = shield.item_id
 	for action in source.intermission_actions:
 		if action != null and not participant.learned_ability_ids.has(action.ability_id):
 			participant.learned_ability_ids.append(action.ability_id)

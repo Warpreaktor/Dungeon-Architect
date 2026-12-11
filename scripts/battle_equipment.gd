@@ -43,7 +43,8 @@ func shield_durability(shield_id: String) -> int:
 
 
 func has_shield(shield_id: String) -> bool:
-	if shield_id.is_empty():
+	var item: ItemDefinition = ItemCatalog.get_item(shield_id)
+	if item == null or item.equipment_slot != ItemDefinition.EquipmentSlot.SHIELD:
 		return false
 	if _hero == null:
 		return true
@@ -51,16 +52,18 @@ func has_shield(shield_id: String) -> bool:
 
 
 func block_armor(shield_id: String, unarmed_armor: int) -> int:
-	if _hero != null and has_shield(shield_id):
-		var shield: ItemDefinition = ItemCatalog.get_item(shield_id)
-		if shield != null:
+	if has_shield(shield_id):
+		if _hero != null:
 			return CharacterStats.slot_item_value(_hero, "off_hand", "defense_bonus")
+		return (ItemCatalog.get_item(shield_id) as ItemDefinition).defense_bonus
 	return unarmed_armor
 
 
 func absorb(shield_id: String, incoming: int, blocked: int, wear_multiplier: float = 1.0) -> Dictionary:
-	if _hero == null or not has_shield(shield_id) or blocked <= 0:
+	if not has_shield(shield_id) or blocked <= 0:
 		return {"blocked": blocked, "shield_blocked": 0, "broken": ""}
+	if _hero == null:
+		return {"blocked": blocked, "shield_blocked": blocked, "broken": ""}
 	var actual: int = _hero.consume_shield_block(incoming, blocked, wear_multiplier)
 	var instance := CharacterStats._slot_instance(_hero, "off_hand", shield_id)
 	if instance != null and instance.durability != _hero.current_shield_durability(shield_id):

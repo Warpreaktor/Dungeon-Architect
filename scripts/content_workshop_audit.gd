@@ -70,6 +70,10 @@ static func check_resource(category: String, resource_id: String, resource: Reso
 			issues.append_array(_references(category, resource_id, "variant_base_donor_ids", monster.variant_base_donor_ids, ContentCatalog.MONSTER))
 			if not monster.weapon_replaced_ability_id.is_empty() and ContentCatalog.get_resource(ContentCatalog.ABILITY, monster.weapon_replaced_ability_id) == null:
 				issues.append(_issue(ERROR, category, resource_id, "weapon_replaced_ability_id", "Неизвестная способность: " + monster.weapon_replaced_ability_id))
+			if not monster.shield_item_id.is_empty():
+				var shield: ItemDefinition = ItemCatalog.get_item(monster.shield_item_id)
+				if shield == null or shield.equipment_slot != ItemDefinition.EquipmentSlot.SHIELD:
+					issues.append(_issue(ERROR, category, resource_id, "shield_item_id", "Неизвестный щит: " + monster.shield_item_id))
 			if not monster.loot_profile_id.is_empty() and LootProfileCatalog.get_profile(monster.loot_profile_id) == null:
 				issues.append(_issue(ERROR, category, resource_id, "loot_profile_id", "Неизвестный профиль добычи: " + monster.loot_profile_id))
 		ContentCatalog.ABILITY:

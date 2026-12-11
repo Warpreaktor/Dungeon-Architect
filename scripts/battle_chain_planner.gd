@@ -15,7 +15,12 @@ static func validate(chain: Array[String], participant: BattleParticipant, check
 		return "Слишком длинная цепочка (максимум %d действий)" % MAX_ACTIONS
 	if chain.size() > participant.action_slot_capacity:
 		return "Участнику доступно только %d слота" % participant.action_slot_capacity
+	var chosen: Dictionary = {}
 	for action_id in chain:
+		if participant.team_id == "heroes":
+			if chosen.has(action_id) or not AbilityCatalog.uses_hero_action_slot(action_id):
+				return "Некорректная подготовка приёма: %s" % action_id
+			chosen[action_id] = true
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(action_id)
 		if ability == null or ability.passive or not AbilityCatalog.knows_ability(participant, action_id) or AbilityCatalog.is_personal_ability_locked(participant, action_id):
 			return "Недоступный приём: %s" % action_id

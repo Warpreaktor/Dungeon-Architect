@@ -8,6 +8,9 @@ static func draw(definition: MonsterDefinition, participant: BattleParticipant, 
 		return result
 	var found_weapon := MonsterWeaponStrike.draw_weapon(definition, rng)
 	participant.equipped_weapon_id = found_weapon
+	var weapon: ItemDefinition = ItemCatalog.get_item(found_weapon)
+	if weapon != null and weapon.two_handed:
+		participant.equipped_shield_id = ""
 	for id in definition.base_ability_ids():
 		var ability := AbilityCatalog.get_ability(id)
 		if ability != null and ability.validation_error().is_empty() and not result.has(id):

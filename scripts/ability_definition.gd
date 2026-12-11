@@ -24,6 +24,7 @@ const UNLIMITED_RANGE: int = -1
 ## Сила применяется только к ближним атакующим эффектам.
 @export var damage_delivery: DamageDelivery = DamageDelivery.MELEE
 @export var damage_source: DamageSource = DamageSource.LEGACY
+@export var uses_personal_magic_bonus: bool = false
 @export var requirements: Array[AbilityRequirementDefinition] = []
 @export var effects: Array[AbilityEffectDefinition] = []
 ## Необязательные затраты для будущих способностей: {"mana": 4, "rage": 2}.
@@ -93,16 +94,32 @@ func requirements_failure(participant: BattleParticipant) -> String:
 	if participant == null or not participant.is_alive():
 		return "Участник боя недоступен"
 	if damage_source == DamageSource.WEAPON:
-		var weapon: ItemDefinition = participant.serviceable_weapon_with_grip()
 		var expected_kind: int = ItemDefinition.WeaponKind.RANGED if damage_delivery == DamageDelivery.RANGED else ItemDefinition.WeaponKind.MELEE
-		if weapon == null or weapon.weapon_kind != expected_kind:
-			return "Нужно подходящее исправное оружие"
+		if is_personal_armament_action(participant):
+			var armament: PersonalArmamentDefinition = participant._hero_snapshot.personal_armament.definition
+			var expected_source: int = PersonalArmamentDefinition.PhysicalSource.RANGED if damage_delivery == DamageDelivery.RANGED else PersonalArmamentDefinition.PhysicalSource.MELEE
+			if armament.physical_source != expected_source:
+				return "Неподходящий источник физической атаки"
+		else:
+			var weapon: ItemDefinition = participant.serviceable_weapon_with_grip()
+			if weapon == null or weapon.weapon_kind != expected_kind:
+				return "Нужно подходящее исправное оружие"
 	for requirement in requirements:
 		if requirement == null:
 			return "Некорректное требование"
 		if not requirement.is_met(participant):
 			return requirement.failure_reason()
 	return ""
+
+
+
+func is_personal_armament_action(participant: BattleParticipant) -> bool:
+	if damage_source not in [DamageSource.WEAPON, DamageSource.LEGACY] or damage_delivery == DamageDelivery.MAGIC or MonsterWeaponStrike.is_weapon_strike(ability_id):
+		return false
+	if participant == null or participant._hero_snapshot == null:
+		return false
+	var personal: PersonalArmamentState = participant._hero_snapshot.personal_armament
+	return personal != null and personal.definition != null
 
 
 func uses_weapon_damage(participant: BattleParticipant) -> bool:

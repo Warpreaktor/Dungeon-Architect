@@ -34,12 +34,16 @@ static func describe(ability: AbilityDefinition, participant: BattleParticipant 
 				if effect.hit_count > 1:
 					lines.append("Ударов: %d" % effect.hit_count)
 			AbilityEffectDefinition.Kind.BLOCK:
-				if participant != null and participant.fury_rules != null:
+				if participant != null:
 					lines.append("Блок: %d" % participant.preview_block_armor(effect.amount))
 				else:
-					lines.append("Защищает от следующего попадания или до собственной атаки; сила блока зависит от щита")
+					lines.append("Блок: %d" % effect.amount)
 				lines.append("После атакующего приёма блок пропадает")
-				lines.append("+%d%% базового урона к следующей атаке за каждый блок (через фазы)" % BattleMath.RULES.block_attack_bonus_percent)
+				if effect.block_duration_turns > 0:
+					lines.append("Срок блока: %d ходов владельца" % effect.block_duration_turns)
+				var attack_bonus: int = BattleMath.RULES.block_attack_bonus_percent if effect.block_attack_bonus_percent < 0 and participant != null and participant.team_id != "heroes" else maxi(effect.block_attack_bonus_percent, 0)
+				if attack_bonus > 0:
+					lines.append("+%d%% базового урона к следующей атаке" % attack_bonus)
 			AbilityEffectDefinition.Kind.HEAL:
 				if effect.heal_percent_max > 0:
 					lines.append("Лечение: %d%% максимального HP цели" % effect.heal_percent_max)

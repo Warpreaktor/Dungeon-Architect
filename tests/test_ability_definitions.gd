@@ -37,7 +37,7 @@ func _initialize() -> void:
 	assert(battle.get_enemy().personal_ability_ids.has("hunter_shot"))
 	assert(AbilityCatalog.can_prepare(battle.get_enemy(), "hunter_shot"))
 	var rooster_actor: BattleParticipant = BattleParticipant.from_hero(rooster)
-	assert(not AbilityCatalog.can_prepare(rooster_actor, "petushan_peck_while_hot"))
+	assert(AbilityCatalog.can_prepare(rooster_actor, "petushan_peck_while_hot"))
 	rooster.equip_weapon(ItemCatalog.get_item("sword"))
 	rooster_actor = BattleParticipant.from_hero(rooster)
 	assert(AbilityCatalog.can_prepare(rooster_actor, "petushan_peck_while_hot"))
@@ -70,7 +70,9 @@ func _initialize() -> void:
 
 
 func _test_equipment_requirements() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var legacy_definition := HeroCatalog.get_hero("volcha").duplicate() as HeroDefinition
+	legacy_definition.personal_armament = null
+	var hero := HeroState.new(legacy_definition)
 	if not hero.equipped_weapon_id.is_empty():
 		assert(hero.unequip_item(hero.equipped_weapon_id))
 	var actor := BattleParticipant.from_hero(hero)

@@ -706,7 +706,7 @@ func _build_round_controls() -> void:
 	_round_skip_button.text = "Пропустить"
 	_round_skip_button.custom_minimum_size.y = 42.0
 	_round_skip_button.hide()
-	_round_skip_button.pressed.connect(func() -> void: _execute_round_turn())
+	_round_skip_button.pressed.connect(func() -> void: _execute_round_turn("", "", true))
 	actions.add_child(_round_skip_button)
 
 
@@ -804,17 +804,19 @@ func _refresh_round_controls() -> void:
 	_refresh_target_outlines()
 	_refresh_active_turn_frame()
 	_refresh_combat_items_button()
-	_round_skip_button.visible = not _combat_items_button.disabled and not AbilityCatalog.has_round_action(state.get_participant(actor_id), state.create_context()) and _items_session.has_usable_combat_item(state)
+	_round_skip_button.visible = actor_id in state.hero_ids() and state.get_participant(actor_id) != null and state.get_participant(actor_id).is_alive()
+	_round_skip_button.disabled = _is_playing_back or _combat.is_victory or _combat.is_defeat
 	_refresh_active_hero_card()
 
 
-func _execute_round_turn(target_id: String = "", ability_id: String = "") -> void:
+func _execute_round_turn(target_id: String = "", ability_id: String = "", voluntary_skip: bool = false) -> void:
 	if _is_playing_back or _combat == null or _combat.is_victory or _combat.is_defeat:
 		return
 	_hide_combat_item_picker()
 	_combat_items_button.disabled = true
 	_round_skip_button.hide()
-	var result: Dictionary = _run_session_action(GameAction.battle_turn(target_id, ability_id)).battle_result if _action_session != null else _combat.play_round_turn(target_id, ability_id)
+	var action: GameAction = GameAction.battle_skip() if voluntary_skip else GameAction.battle_turn(target_id, ability_id)
+	var result: Dictionary = _run_session_action(action).battle_result if _action_session != null else (_combat.skip_round_turn() if voluntary_skip else _combat.play_round_turn(target_id, ability_id))
 	if _completion_result != null and not bool(result.get("success", false)):
 		_is_playing_back = true
 		_play_phase_events(_combat.battle_state.events.slice(_round_event_cursor))
@@ -856,7 +858,7 @@ func _continue_round() -> void:
 		if actor_id in _combat.battle_state.hero_ids():
 			_select_hero_view(actor_id)
 			var state: BattleState = _combat.battle_state
-			if state.create_context().action_blocked(actor_id) or (not AbilityCatalog.has_round_action(state.get_participant(actor_id), state.create_context()) and (_items_session == null or not _items_session.has_usable_combat_item(state))):
+			if state.create_context().action_blocked(actor_id):
 				_execute_round_turn()
 				return
 		_refresh_round_controls()

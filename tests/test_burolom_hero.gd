@@ -41,10 +41,11 @@ func _test_catalog_and_abilities() -> void:
 	assert(definition.personal_ability_ids.has("burolom_deep_drill"))
 	var hero := HeroState.new(definition)
 	assert(hero.perception == 9)
-	assert(hero.equipped_weapon_id == "burolom_drill")
+	assert(hero.equipped_weapon_id.is_empty())
+	assert(hero.personal_armament.definition.armament_id == "burolom_personal_drill")
 	assert(hero.get_saved_action_slots() == STARTER_ABILITIES.slice(0, 3))
 	var actor := BattleParticipant.from_hero(hero)
-	assert(actor.equipped_weapon_id == "burolom_drill")
+	assert(actor.equipped_weapon_id.is_empty())
 	assert(BattleMath.accuracy_total(actor.agility, actor.accuracy_bonus, 0) == 85)
 	for ability_id in STARTER_ABILITIES:
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
@@ -118,8 +119,7 @@ func _test_block_and_equipment_requirement() -> void:
 	assert(attacker.block_armor == 4)
 	assert(attacker.block_attack_bonus_percent == BattleMath.RULES.block_attack_bonus_percent)
 	attacker.equipped_weapon_id = ""
-	assert(not state.execute_ability("hero", "hero", "burolom_brace").success)
-	attacker.equipped_weapon_id = "burolom_drill"
+	assert(state.execute_ability("hero", "hero", "burolom_brace").success)
 	var crack: AbilityEffectDefinition = AbilityCatalog.get_ability("burolom_notch").effects[1]
 	defender.apply_status(crack, 1)
 	assert(defender.statuses.has("burolom_crack"))
@@ -147,24 +147,20 @@ func _test_party_save_and_editor() -> void:
 	var session: GameSession = GameSession.start_for_party(map_data, ["burolom", "petushan", "volcha"])
 	assert(session != null and session.party.size() == 3)
 	assert(session.party[0].definition.hero_id == "burolom")
-	assert(int(session.carried_items.get("burolom_drill", 0)) == 1)
+	assert(session.carried_items.is_empty())
+	assert(session.party[0].personal_armament.definition.armament_id == "burolom_personal_drill")
 	var legacy_data: Dictionary = session.party[0].to_snapshot()
 	legacy_data.erase("perception")
 	var compatible_hero: HeroState = HeroState.from_snapshot(legacy_data)
 	assert(compatible_hero != null and compatible_hero.perception == 9)
-	var starting_id: String = session.equipment_instance_id("main_hand", session.party[0])
-	assert(not starting_id.is_empty())
-	assert(session.item_instance(starting_id).item_id == "burolom_drill")
+	assert(session.equipment_instance_id("main_hand", session.party[0]).is_empty())
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))
 	var restored: GameSession = GameSession.from_progress_snapshot(snapshot, {map_data.map_id: map_data})
 	assert(restored != null and restored.party.size() == 3)
 	assert(restored.party[0].perception == 9)
 	assert(restored.party[0].definition.hero_id == "burolom")
-	assert(restored.equipment_instance_id("main_hand", restored.party[0]) == starting_id)
-	restored.inventory_member = restored.party[0]
-	assert(restored.unequip_equipment_slot("main_hand"))
 	assert(restored.equipment_instance_id("main_hand", restored.party[0]).is_empty())
-	assert(restored.inventory_slot_ids().has("burolom_drill"))
+	assert(restored.party[0].personal_armament.definition.armament_id == "burolom_personal_drill")
 	var picker: HeroSelection = load("res://scenes/hero_selection.tscn").instantiate() as HeroSelection
 	root.add_child(picker)
 	var card: Button = picker._catalog.tiles.get("burolom") as Button

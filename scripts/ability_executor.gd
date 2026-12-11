@@ -19,6 +19,8 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 		return _failure("Участник связан захватом")
 	if ability == null:
 		return _failure("Неизвестный приём")
+	if actor.team_id == "heroes" and (ability_id == AbilityCatalog.UNARMED_ABILITY_ID or MonsterWeaponStrike.is_weapon_strike(ability_id)):
+		return _failure("Приём недоступен герою")
 	var known := AbilityCatalog.knows_ability(actor, ability_id)
 	if not actor.monster_loadout_selected or (ability_id != actor.monster_weapon_replaced_ability_id and not MonsterWeaponStrike.is_weapon_strike(ability_id)):
 		known = known or ability_id in actor.personal_ability_ids or ability_id in actor.learned_ability_ids
@@ -157,7 +159,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 				for status_id in recipient.statuses:
 					if int((recipient.statuses[status_id] as Dictionary).get("next_block_penalty", 0)) > 0:
 						cleared.append(str(status_id))
-				recipient.prepare_block(effect.amount)
+				recipient.prepare_block(effect.amount, effect.block_attack_bonus_percent, effect.block_duration_turns)
 				recipient.fury_guard_armed = ability.arms_fury_guard and recipient.fury_rules != null
 				for status_id in cleared:
 					event_list.append({"type": "status_removed", "actor_id": actor_id,
@@ -271,16 +273,18 @@ static func _energy_strike(context: BattleContext, actor: BattleParticipant, tar
 static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, target: BattleParticipant = null, slot_index: int = -1, energy_before: int = -999999, ignore_target_block: bool = false) -> int:
 	if actor == null or ability == null or effect == null or effect.kind != AbilityEffectDefinition.Kind.DAMAGE:
 		return 0
-	var personal: bool = actor.team_id == "heroes" and ability.ability_id in actor.personal_ability_ids
-	var weapon_power: int = 0
+	var source_power: int = 0
 	var stat_power: float = 0.0
-	if ability.damage_delivery != AbilityDefinition.DamageDelivery.MAGIC:
+	if ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC:
+		if ability.damage_source == AbilityDefinition.DamageSource.MAGIC and ability.uses_personal_magic_bonus:
+			source_power = actor.personal_armament_damage(true)
+	else:
 		var ranged: bool = ability.damage_delivery == AbilityDefinition.DamageDelivery.RANGED
 		var weapon_kind: int = ItemDefinition.WeaponKind.RANGED if ranged else ItemDefinition.WeaponKind.MELEE
 		stat_power = actor.ranged_attack_value(false) if ranged else actor.melee_attack_value(false)
 		if ability.uses_weapon_damage(actor):
-			weapon_power = actor.weapon_damage(weapon_kind)
-	var base: float = stat_power + float(weapon_power) + float(effect.effective_base_damage())
+			source_power = actor.personal_armament_damage(false, ranged) if ability.is_personal_armament_action(actor) else actor.weapon_damage(weapon_kind)
+	var base: float = stat_power + float(source_power) + float(effect.effective_base_damage())
 	if actor.energy_enabled and effect.energy_damage_factor > 0.0:
 		var current: int = actor.current_energy() if energy_before == -999999 else energy_before
 		base += minf(float(maxi(current, 0)) * effect.energy_damage_factor, float(effect.energy_damage_cap))
@@ -317,12 +321,7 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 		fury_factor += actor.fury_rules.physical_bonus
 	var passive_factor: float = AbilityCatalog.passive_damage_multiplier(actor) * maxf(actor.outgoing_damage_multiplier, 0.0)
 	var total: float = _damage_power(base, scale, target_factor, attack_modifier, fury_factor, passive_factor)
-	var damage: int = maxi(floori(total), 0)
-	if personal and weapon_power > 0 and scale > 0.0 and total > 0.0:
-		var unarmed: float = _damage_power(base - float(weapon_power), scale, target_factor, attack_modifier, fury_factor, passive_factor)
-		# Положительная мощность оружия не должна исчезать при округлении спецудара.
-		damage = maxi(damage, maxi(floori(unarmed), 0) + 1)
-	return damage
+	return maxi(floori(total), 0)
 
 
 static func _damage_power(base: float, scale: float, target_factor: float, attack_modifier: int, fury_factor: float, passive_factor: float) -> float:
@@ -391,6 +390,11 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		"shield_blocked": 0 if dodged else target.last_shield_blocked,
 		"block_absorbed": 0 if dodged else target.last_block_absorbed,
 		"shield_broken": "" if dodged else target.last_shield_broken}
+	var source_ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
+	if actor._hero_snapshot != null and actor._hero_snapshot.personal_armament != null and source_ability != null:
+		var armament: PersonalArmamentDefinition = actor._hero_snapshot.personal_armament.definition
+		if armament != null and (source_ability.is_personal_armament_action(actor) or (delivery == AbilityDefinition.DamageDelivery.MAGIC and source_ability.uses_personal_magic_bonus)):
+			result["personal_armament_id"] = armament.armament_id
 	if int(result.shield_blocked) > 0 and target._hero_snapshot != null:
 		var shield_instance := CharacterStats._slot_instance(target._hero_snapshot, "off_hand", shield_before)
 		if shield_instance != null:
@@ -548,6 +552,9 @@ static func _finish_action(context: BattleContext, actor: BattleParticipant, abi
 static func _append_weapon_wear(actor: BattleParticipant, ability_id: String, delivery: int,
 		hits: Array, rng: RandomNumberGenerator, events: Array[Dictionary]) -> void:
 	if delivery == AbilityDefinition.DamageDelivery.MAGIC:
+		return
+	var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
+	if ability != null and ability.is_personal_armament_action(actor):
 		return
 	var contact := false
 	var armored := false

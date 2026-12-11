@@ -240,7 +240,7 @@ func _refresh() -> void:
 	for ability in AbilityCatalog.available_abilities(_actor):
 		var locked: bool = _hero.definition.is_personal_ability_locked(ability.ability_id)
 		var selectable: bool = _hero.can_select_action(ability.ability_id)
-		if not selectable and not locked and not ability.passive and not AbilityCatalog.is_automatic_equipment_ability(ability.ability_id):
+		if not selectable and not locked and not ability.passive:
 			continue
 		var slot: BattleAbilitySlot = SLOT_SCENE.instantiate() as BattleAbilitySlot
 		_skills_grid.add_child(slot)
@@ -249,9 +249,9 @@ func _refresh() -> void:
 		slot.custom_minimum_size = Vector2(side, side)
 		slot.configure(index, ability, selectable, _actor)
 		slot.set_locked(locked)
-		if AbilityCatalog.is_automatic_equipment_ability(ability.ability_id):
+		if ability.passive:
 			slot.set_slot_number_visible(false)
-		var selected: bool = active.has(ability.ability_id) or MonsterWeaponStrike.is_weapon_strike(ability.ability_id) or ability.ability_id == AbilityCatalog.UNARMED_ABILITY_ID
+		var selected: bool = active.has(ability.ability_id)
 		slot.set_current(selected)
 		if locked:
 			slot.modulate = Color.WHITE

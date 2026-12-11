@@ -536,11 +536,11 @@ func _refresh_locations(preferred_id: String = "", preferred_bag_index: int = -1
 		if (not preferred_id.is_empty() and instance_id == preferred_id) or (preferred_bag_index == index and not bag[index].is_empty()):
 			_selection = {"kind": "bag", "slot": index}
 	_mannequin.show_hero(_session)
-	for id in EquipmentSlotRules.SLOT_IDS:
+	for id in _mannequin.slots:
 		var item := ItemCatalog.get_item(_session.equipment_item_id(id))
 		var instance_id := _session.equipment_instance_id(id)
 		var slot: EquipmentSlotControl = _mannequin.slots[id]
-		slot.tooltip_text = item.display_name + "\n" + item.get_description(_session.item_instance(instance_id)) if item != null else str(EquipmentSlotRules.LABELS[id])
+		slot.tooltip_text = item.display_name + "\n" + item.get_description(_session.item_instance(instance_id)) if item != null else (_session._inventory_equipment_member().personal_armament.definition.display_name if id == "main_hand" and _session._inventory_equipment_member().personal_armament != null else str(EquipmentSlotRules.LABELS[id]))
 		if not preferred_id.is_empty() and instance_id == preferred_id:
 			_selection = {"kind": "equipment", "slot": id}
 	if was_editing and _selection.is_empty():

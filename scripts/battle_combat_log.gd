@@ -117,6 +117,8 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 			return "    %s: расход %s −%d (осталось %d)" % [actor,
 				str(event.get("resource_id", "")), int(event.get("amount", 0)),
 				int(event.get("remaining", 0))]
+		"block_expired":
+			return "    %s: блок завершён" % actor
 		"turn_skipped":
 			return "    %s: пропуск хода" % actor
 		"energy_restored":

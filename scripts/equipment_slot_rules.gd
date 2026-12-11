@@ -4,7 +4,7 @@ extends RefCounted
 const SLOT_IDS: Array[String] = EquipmentSlotIds.SLOT_IDS
 const ARMOR_WEAR_SLOT_IDS: Array[String] = EquipmentSlotIds.ARMOR_WEAR_SLOT_IDS
 const LABELS: Dictionary = {
-	"head": "Голова", "neck": "Шея", "body": "Броня", "main_hand": "Правая рука",
+	"head": "Голова", "neck": "Шея", "body": "Броня", "main_hand": "Личное вооружение",
 	"off_hand": "Левая рука", "ring_left": "Кольцо", "ring_right": "Кольцо",
 	"belt": "Пояс", "gloves": "Перчатки", "boots": "Обувь"
 }

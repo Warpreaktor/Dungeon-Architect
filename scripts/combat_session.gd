@@ -105,6 +105,13 @@ func prepare_round_combat() -> Dictionary:
 	return battle_state.start_round_combat()
 
 
+func skip_round_turn() -> Dictionary:
+	var result: Dictionary = battle_state.skip_round_turn()
+	if bool(result.get("success", false)):
+		sync_hero_results()
+	return result
+
+
 func play_round_turn(target_id: String = "", ability_id: String = "") -> Dictionary:
 	var result: Dictionary = battle_state.run_round_turn(target_id, ability_id)
 	if bool(result.get("success", false)):

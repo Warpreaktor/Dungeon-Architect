@@ -126,14 +126,23 @@ static func hero_values(hero: Variant, include_temporary: bool = true) -> Dictio
 	var accuracy_bonus: int = definition.accuracy_bonus if definition != null else 0
 	if definition != null and definition.base_accuracy_percent >= 0:
 		accuracy_bonus += definition.base_accuracy_percent - BattleMath.accuracy_total(definition.agility, 0, 0)
+	var personal_melee: int = 0
+	var personal_ranged: int = 0
+	if hero.personal_armament != null and hero.personal_armament.definition != null:
+		var armament: PersonalArmamentDefinition = hero.personal_armament.definition
+		var physical: int = armament.physical_damage_with_components(hero.personal_armament.installed_components, hero.personal_armament.upgrade_levels)
+		if armament.physical_source == PersonalArmamentDefinition.PhysicalSource.MELEE:
+			personal_melee = physical
+		elif armament.physical_source == PersonalArmamentDefinition.PhysicalSource.RANGED:
+			personal_ranged = physical
 	var base: Dictionary = {
 		"max_health": hero.max_health, "strength": hero.strength, "agility": hero.agility,
 		"perception": hero.perception, "defense": hero.base_defense,
 		"base_dodge_percent": definition.base_dodge_percent if definition != null else 0,
 		"accuracy_bonus": accuracy_bonus,
 		"attack_power_bonus": hero.strength_bonus if hero.strength_phases > 0 else 0,
-		"melee_weapon_damage": equipment["melee_weapon_damage"],
-		"ranged_weapon_damage": equipment["ranged_weapon_damage"],
+		"melee_weapon_damage": equipment["melee_weapon_damage"] + personal_melee,
+		"ranged_weapon_damage": equipment["ranged_weapon_damage"] + personal_ranged,
 		"block_rating": equipment["block_rating"]
 	}
 	var statuses: Dictionary = hero.overworld_statuses if include_temporary else {}
@@ -149,8 +158,8 @@ static func participant_values(participant: Variant) -> Dictionary:
 		"defense": participant.defense, "base_dodge_percent": participant.base_dodge_percent,
 		"accuracy_bonus": participant.accuracy_bonus,
 		"attack_power_bonus": int(participant.effects.get("strength_bonus", 0)) if int(participant.effects.get("strength_phases", 0)) > 0 else 0,
-		"melee_weapon_damage": participant.weapon_damage(ItemDefinition.WeaponKind.MELEE),
-		"ranged_weapon_damage": participant.weapon_damage(ItemDefinition.WeaponKind.RANGED),
+		"melee_weapon_damage": participant.weapon_damage(ItemDefinition.WeaponKind.MELEE) + participant.personal_armament_damage(),
+		"ranged_weapon_damage": participant.weapon_damage(ItemDefinition.WeaponKind.RANGED) + participant.personal_armament_damage(false, true),
 		"block_rating": participant.block_armor
 	}
 	return resolve(base, {}, participant.statuses)

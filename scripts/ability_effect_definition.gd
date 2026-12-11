@@ -12,6 +12,8 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export var kind: Kind = Kind.DAMAGE
 @export var recipient: Recipient = Recipient.TARGET
 @export_range(0, 9999, 1) var amount: int = 0
+@export_range(-1, 1000, 1) var block_attack_bonus_percent: int = -1
+@export_range(0, 999, 1) var block_duration_turns: int = 0
 @export_range(-1, 1000, 1) var base_damage: int = -1
 @export var status_id: String = ""
 @export var status_label: String = ""

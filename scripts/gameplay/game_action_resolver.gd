@@ -32,7 +32,7 @@ static func _resolve(session: GameSession, action: GameAction) -> GameActionResu
 		if session.expedition.stage != ExpeditionState.EXPLORATION:
 			if session.expedition.stage not in [ExpeditionState.HIRE, ExpeditionState.PREPARATION] or action.kind not in [GameAction.Kind.USE_ITEM, GameAction.Kind.TRANSFER_ITEM, GameAction.Kind.SAVE_ARSENAL]:
 				return result
-	if action.kind in [GameAction.Kind.BATTLE_PREPARE, GameAction.Kind.BATTLE_NEXT, GameAction.Kind.BATTLE_TURN, GameAction.Kind.BATTLE_MANUAL_PREPARE, GameAction.Kind.BATTLE_MANUAL_TICK, GameAction.Kind.BATTLE_ITEM]:
+	if action.kind in [GameAction.Kind.BATTLE_PREPARE, GameAction.Kind.BATTLE_NEXT, GameAction.Kind.BATTLE_TURN, GameAction.Kind.BATTLE_MANUAL_PREPARE, GameAction.Kind.BATTLE_MANUAL_TICK, GameAction.Kind.BATTLE_ITEM, GameAction.Kind.BATTLE_SKIP]:
 		return _execute_battle(session, action, result)
 	if session.is_party_defeated() or session.has_pending_encounter() or session.has_pending_arrival():
 		return result
@@ -191,6 +191,8 @@ static func _execute_battle(session: GameSession, action: GameAction, result: Ga
 			result.battle_result = {"success": true}
 		GameAction.Kind.BATTLE_TURN:
 			result.battle_result = combat.play_round_turn(action.target_id, action.ability_id)
+		GameAction.Kind.BATTLE_SKIP:
+			result.battle_result = combat.skip_round_turn()
 		GameAction.Kind.BATTLE_MANUAL_PREPARE:
 			result.battle_result = combat.prepare_manual_combat(action.chain)
 		GameAction.Kind.BATTLE_MANUAL_TICK:

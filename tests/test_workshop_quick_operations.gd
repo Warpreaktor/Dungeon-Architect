@@ -11,6 +11,9 @@ func _options() -> Dictionary:
 
 func _run() -> void:
 	var previous_mode := DeveloperMode.is_enabled()
+	var burolom_definition := HeroCatalog.get_hero("burolom")
+	var previous_starting_weapon := burolom_definition.starting_weapon_id
+	burolom_definition.starting_weapon_id = "burolom_drill"
 	assert(DeveloperMode.set_enabled(true))
 	var map := DungeonMap.create_blank(8, 8)
 	assert(map.place_entity("player_spawn", 2, 2))
@@ -117,5 +120,6 @@ func _run() -> void:
 	dialog.hide()
 	dialog.queue_free()
 	DeveloperMode.set_enabled(previous_mode)
+	burolom_definition.starting_weapon_id = previous_starting_weapon
 	print("Workshop quick operations: protected items, atomic unequip, confirmations, exact deletion, reset and roundtrip OK")
 	quit()

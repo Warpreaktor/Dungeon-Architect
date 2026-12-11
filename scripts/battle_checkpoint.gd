@@ -91,7 +91,13 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 	for id in state.participants:
 		var actor: BattleParticipant = state.participants[id]
 		var entry: Variant = data.actors.get(id)
-		if not entry is Dictionary or entry.get("definition_id") != actor.definition_id or not _apply(actor, ACTOR_FIELDS, entry.get("fields")):
+		if not entry is Dictionary or entry.get("definition_id") != actor.definition_id:
+			return null
+		var fields: Variant = entry.get("fields", {})
+		if fields is Dictionary and not fields.has("block_duration_turns"):
+			fields = fields.duplicate()
+			fields["block_duration_turns"] = 0
+		if not _apply(actor, ACTOR_FIELDS, fields):
 			return null
 		if actor.health < 0 or actor.health > actor.max_health or actor.max_health < 1 or actor.action_cursor < 0 or actor.action_cursor > actor.action_chain.size():
 			return null

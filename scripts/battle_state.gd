@@ -297,7 +297,13 @@ func _open_round() -> void:
 	events.append({"type": "round_started", "round": round_number, "order": round_order.duplicate()})
 
 
-func run_round_turn(selected_target_id: String = "", selected_ability_id: String = "") -> Dictionary:
+func skip_round_turn() -> Dictionary:
+	return run_round_turn("", "", true)
+
+
+func run_round_turn(selected_target_id: String = "", selected_ability_id: String = "", voluntary_skip: bool = false) -> Dictionary:
+	if voluntary_skip and (not selected_target_id.is_empty() or not selected_ability_id.is_empty()):
+		return {"success": false, "reason": "Пропуск хода не требует цели или приёма", "events": []}
 	if not round_combat_active or is_victory or is_defeat:
 		return {"success": false, "reason": "Бой не активен", "events": []}
 	var actor_id: String = prepare_next_round()
@@ -305,6 +311,8 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 		return {"success": false, "reason": "Нет живых участников", "events": []}
 	var actor: BattleParticipant = get_participant(actor_id)
 	var is_hero: bool = actor_id in hero_ids()
+	if voluntary_skip and (not is_hero or actor == null or not actor.is_alive()):
+		return {"success": false, "reason": "Пропуск доступен только живому герою в его ход", "events": []}
 	var ability_id: String = selected_ability_id
 	var slot_index: int = -1
 	var skipped: bool = false
@@ -313,7 +321,9 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 	if create_context().action_blocked(actor_id):
 		skipped = true
 	elif is_hero:
-		if ability_id.is_empty():
+		if voluntary_skip:
+			skipped = true
+		elif ability_id.is_empty():
 			if AbilityCatalog.has_round_action(actor, create_context()):
 				return {"success": false, "reason": "Выберите приём", "events": []}
 			skipped = true
@@ -362,7 +372,8 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 	events.append({"type": "turn", "round": round_number, "tick": tick, "actor_id": actor_id,
 		"slot_index": slot_index})
 	if skipped:
-		events.append({"type": "turn_skipped", "actor_id": actor_id, "tick": tick})
+		events.append({"type": "turn_skipped", "actor_id": actor_id, "tick": tick,
+			"voluntary": voluntary_skip and is_hero})
 		_consume_grip_turn(actor_id)
 	else:
 		events.append({"type": "action_start", "actor_id": actor_id,
@@ -445,6 +456,8 @@ func _advance_round_owner_clocks(actor_id: String, tick: int, applied_consumable
 			"target_id": actor_id, "hp_after": actor.health, "hp_max": actor.max_health,
 			"hp_difference": actor.health - before_health})
 	actor.advance_consumable_phase(applied_consumable)
+	if actor.advance_block_duration():
+		events.append({"type": "block_expired", "actor_id": actor_id, "target_id": actor_id, "tick": tick})
 	events.append_array(EnergyAbilityResolver.at_turn_end(actor))
 	update_outcome()
 
@@ -943,6 +956,8 @@ func default_chain(participant_id: String) -> Array[String]:
 	var participant: BattleParticipant = get_participant(participant_id)
 	if participant == null:
 		return []
+	if participant_id in hero_ids():
+		return AbilityCatalog.round_hero_ability_ids(participant)
 	if participant_id in enemy_ids() and not participant.action_chain.is_empty():
 		return participant.action_chain.duplicate()
 	var defense_id: String = ""
@@ -1018,14 +1033,10 @@ func perform_basic_attack(_legacy_attack_damage: int = 0) -> int:
 		return 0
 	last_counter_damage = 0
 	last_blocked_damage = 0
-	var attack_id: String = AbilityCatalog.equipped_weapon_ability_id(get_hero())
-	if attack_id.is_empty() and AbilityCatalog.can_prepare(get_hero(), "basic_strike"):
-		attack_id = "basic_strike"
-	for id in get_hero().personal_ability_ids + get_hero().learned_ability_ids:
-		if not attack_id.is_empty():
-			break
+	var attack_id: String = ""
+	for id in AbilityCatalog.round_hero_ability_ids(get_hero()):
 		var definition: AbilityDefinition = AbilityCatalog.get_ability(id)
-		if definition != null and definition.category == AbilityDefinition.Category.ATTACK and not AbilityCatalog.is_personal_ability_locked(get_hero(), id):
+		if definition != null and definition.category == AbilityDefinition.Category.ATTACK and AbilityCatalog.round_hero_unavailable_reason(get_hero(), id).is_empty():
 			attack_id = id
 			break
 	if attack_id.is_empty():
@@ -1048,6 +1059,8 @@ func perform_basic_attack(_legacy_attack_damage: int = 0) -> int:
 func perform_guard() -> Dictionary:
 	if is_victory or is_defeat:
 		return {"success": false, "reason": "Бой завершён", "events": []}
+	if not AbilityCatalog.round_hero_ability_ids(get_hero()).has("guard"):
+		return {"success": false, "reason": "Блок не подготовлен", "events": []}
 	var result: Dictionary = execute_ability(hero_id, hero_id, "guard")
 	if not bool(result.get("success", false)):
 		return result

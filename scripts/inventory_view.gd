@@ -54,6 +54,7 @@ var _shop_offer_source: Control
 var _shop_hero_context: HeroState
 var _rest_quote: Dictionary = {}
 var _repair_quote: Dictionary = {}
+var _armament_upgrades: VBoxContainer
 var _service_touch_button: Button
 var _rest_touch_index := -1
 var _rest_touch_started := 0
@@ -107,6 +108,9 @@ func _ready() -> void:
 	for slot: EquipmentSlotControl in _mannequin.slots.values():
 		slot.drag_started.connect(_hide_item_tooltip)
 	_build_shop_controls()
+	_armament_upgrades = VBoxContainer.new()
+	_armament_upgrades.name = "PersonalArmamentUpgrades"
+	_details.add_child(_armament_upgrades)
 	_columns.resized.connect(_layout_body)
 	get_viewport().size_changed.connect(_resize_card)
 	_resize_card()
@@ -331,7 +335,8 @@ func _restore_selection() -> void:
 		if _selected_index < 0 or _selected_index >= _entries.size() or _entries[_selected_index] != _selected_item_id:
 			_selected_index = _entries.find(_selected_item_id)
 	if not _selected_equipped_slot.is_empty() and _session.equipment_item_id(_selected_equipped_slot).is_empty():
-		_selected_equipped_slot = ""
+		if _selected_equipped_slot != "main_hand" or _selected_member == null or _selected_member.personal_armament == null:
+			_selected_equipped_slot = ""
 	if _selected_equipped_slot.is_empty() and (_selected_index < 0 or _selected_index >= _entries.size() or _entries[_selected_index].is_empty()):
 		_selected_index = _first_occupied_slot()
 		_comparison_target = ""
@@ -344,7 +349,11 @@ func _update_selection() -> void:
 		_bag_slots[_selected_index].set_selected(true)
 	_highlighted_index = _selected_index
 	_mannequin.set_selected_slot(_selected_equipped_slot)
-	if not _selected_equipped_slot.is_empty():
+	if _selected_equipped_slot == "main_hand" and _selected_member != null and _selected_member.personal_armament != null:
+		_selected_instance_id = ""
+		_selected_item_id = ""
+		_show_personal_armament(_selected_member)
+	elif not _selected_equipped_slot.is_empty():
 		_selected_instance_id = _session.equipment_instance_id(_selected_equipped_slot)
 		_selected_item_id = _session.equipment_item_id(_selected_equipped_slot)
 		_show_item_definition(_selected_item_id, -1, _selected_equipped_slot)
@@ -396,7 +405,7 @@ func _select_equipped(slot_id: String) -> void:
 		return
 	_hide_item_tooltip()
 	_reset_selection()
-	if not _session.equipment_item_id(slot_id).is_empty():
+	if not _session.equipment_item_id(slot_id).is_empty() or (slot_id == "main_hand" and _selected_member != null and _selected_member.personal_armament != null):
 		_selected_equipped_slot = slot_id
 	_update_selection()
 	if not _selected_equipped_slot.is_empty():
@@ -420,6 +429,10 @@ func _clear_item_info() -> void:
 	_unequip_button.hide()
 	_use_button.hide()
 	_hide_item_tooltip()
+	if _armament_upgrades != null:
+		for entry in _armament_upgrades.get_children():
+			_armament_upgrades.remove_child(entry)
+			entry.queue_free()
 
 
 func _on_bag_slot_activated(index: int) -> void:
@@ -510,6 +523,8 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 
 
 func _comparison_slot(item: ItemDefinition) -> String:
+	if item == null or item.equipment_slot in [ItemDefinition.EquipmentSlot.WEAPON, ItemDefinition.EquipmentSlot.SHIELD]:
+		return ""
 	if not _comparison_target.is_empty() and EquipmentSlotRules.accepts(_comparison_target, item):
 		return _comparison_target
 	if _session != null and _selected_index >= 0:
@@ -1113,7 +1128,7 @@ func _shop_signature() -> Array:
 		instances.append(instance.to_dict())
 	var recovery: Array = []
 	for hero in _session.party:
-		recovery.append([hero.instance_id, hero.health, hero.effective_max_health(), hero.energy, hero.definition.max_energy])
+		recovery.append([hero.instance_id, hero.health, hero.effective_max_health(), hero.energy, hero.definition.max_energy, hero.personal_armament.upgrade_levels.duplicate(true) if hero.personal_armament != null else {}])
 	var profile := ShopTradeService.service_profile(_session)
 	return [profile.rest_price, profile.repair_value_percent, profile.repair_minimum_price, recovery, _session.gold, ShopTradeService._revision(_session), ShopTradeService._shop(_session), _session.inventory_slot_ids(), _session._bag_quantities.duplicate(), _session._bag_instance_ids.duplicate(), member.instance_id, member.equipped_instance_ids.duplicate(), instances]
 
@@ -1197,7 +1212,81 @@ func _inspect_shop_hero(index: int) -> void:
 	_rest_button.text = "Отдохнуть за %d монет" % int(_rest_quote.get("price", 0))
 	_rest_button.tooltip_text = str(_rest_quote.get("reason", ""))
 	_set_repair_quote(ShopTradeService.repair_all_quote(_session, member.instance_id))
+	_populate_personal_upgrades(member)
 	_show_item_tooltip()
+
+
+
+func _show_personal_armament(member: HeroState) -> void:
+	_clear_item_info()
+	var state: PersonalArmamentState = member.personal_armament
+	if state == null or state.definition == null:
+		return
+	var armament: PersonalArmamentDefinition = state.definition
+	_item_icon.texture = armament.icon
+	_item_name.text = armament.display_name
+	_item_properties.text = "Физический урон: %d\nМагический урон: %d" % [
+		armament.physical_damage_with_components(state.installed_components, state.upgrade_levels),
+		armament.magical_damage_with_components(state.installed_components, state.upgrade_levels)]
+	_item_properties.show()
+	_populate_personal_upgrades(member)
+	_show_item_tooltip()
+
+
+func _populate_personal_upgrades(member: HeroState) -> void:
+	if member == null or member.personal_armament == null:
+		return
+	var state: PersonalArmamentState = member.personal_armament
+	for upgrade: PersonalArmamentUpgradeDefinition in state.definition.allowed_upgrades:
+		if upgrade == null:
+			continue
+		var level: int = int(state.upgrade_levels.get(upgrade.upgrade_id, 0))
+		var row := VBoxContainer.new()
+		_armament_upgrades.add_child(row)
+		var heading := Label.new()
+		heading.text = "%s: %d / %d" % [upgrade.display_name, level, upgrade.level_limit()]
+		row.add_child(heading)
+		var physical: int = upgrade.damage_bonus(level)
+		var magical: int = upgrade.damage_bonus(level, true)
+		var details := PackedStringArray()
+		if physical > 0:
+			details.append("Физический урон +%d" % physical)
+		if magical > 0:
+			details.append("Магический урон +%d" % magical)
+		if not details.is_empty():
+			var stats := Label.new()
+			stats.text = ", ".join(details)
+			row.add_child(stats)
+		if not _shop_mode or _session == null:
+			continue
+		var quote: Dictionary = PersonalArmamentUpgradeService.quote(_session, member.instance_id, upgrade.upgrade_id)
+		var next_level: PersonalArmamentUpgradeLevelDefinition = upgrade.level_definition(level + 1)
+		if next_level == null:
+			continue
+		var button := Button.new()
+		button.text = "Улучшить за %d монет" % int(quote.get("price", next_level.gold_price))
+		button.disabled = not quote.get("available", false)
+		button.pressed.connect(_purchase_personal_upgrade.bind(member, upgrade.upgrade_id, quote))
+		row.add_child(button)
+
+
+func _purchase_personal_upgrade(member: HeroState, upgrade_id: String, displayed_quote: Dictionary) -> void:
+	if not _shop_mode or _session == null or not _session.party.has(member) or member.health <= 0:
+		return
+	var current_quote: Dictionary = PersonalArmamentUpgradeService.quote(_session, member.instance_id, upgrade_id)
+	if current_quote != displayed_quote or not current_quote.get("available", false):
+		_refresh_contents()
+		return
+	var from_portrait: bool = _shop_hero_context == member
+	if not PersonalArmamentUpgradeService.purchase(_session, current_quote):
+		_refresh_contents()
+		return
+	_refresh_contents()
+	if from_portrait:
+		var index: int = _selector_members.find(member)
+		if index >= 0:
+			_inspect_shop_hero(index)
+
 
 
 func _rest_selected() -> void:

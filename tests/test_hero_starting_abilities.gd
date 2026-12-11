@@ -32,7 +32,7 @@ func _verify() -> void:
 			var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 			assert(ability != null and ability.validation_error().is_empty())
 		if hero_id in ["petushan", "volcha"]:
-			assert(hero.equip_item(ItemCatalog.get_item("dagger")))
+			assert(not hero.equip_item(ItemCatalog.get_item("dagger")))
 		var actor := BattleParticipant.from_hero(hero)
 		actor.action_chain = saved.duplicate()
 		for ability_id: String in expected:

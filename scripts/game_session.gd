@@ -739,7 +739,7 @@ func swap_inventory_slots(source: int, destination: int) -> bool:
 
 func _equipment_snapshot(member: HeroState = null) -> Dictionary:
 	var selected: HeroState = member if member != null else _inventory_equipment_member()
-	var current: Dictionary = {}
+	var current: Dictionary = {"off_hand": _member_equipment_id(selected, "off_hand")}
 	for slot_id in EquipmentSlotRules.SLOT_IDS:
 		current[slot_id] = _member_equipment_id(selected, slot_id)
 	return current
@@ -1603,11 +1603,40 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 			"gold_at_death": int(location.get("gold_at_death", 0))
 		})
 	var new_carried: Dictionary = snapshot["carried_items"].duplicate(true)
-	var new_slots: Array = snapshot["inventory_slots"]
+	var new_slots: Array = snapshot["inventory_slots"].duplicate()
 	var saved_quantities: Variant = snapshot.get("bag_quantities", [])
 	if snapshot.has("bag_quantities") and (not (saved_quantities is Array) or saved_quantities.size() != INVENTORY_SLOT_COUNT):
 		return false
-	if new_slots.size() != INVENTORY_SLOT_COUNT or not _valid_snapshot_inventory(new_carried, new_slots, restored_party, saved_quantities):
+	if saved_quantities is Array:
+		saved_quantities = saved_quantities.duplicate()
+	var saved_bag_instance_ids: Array = []
+	if snapshot.has("bag_instance_ids"):
+		if not (snapshot["bag_instance_ids"] is Array):
+			return false
+		saved_bag_instance_ids = snapshot["bag_instance_ids"].duplicate()
+	if new_slots.size() != INVENTORY_SLOT_COUNT:
+		return false
+	for member in restored_party:
+		for slot_id in ["main_hand", "off_hand"]:
+			var former_item_id: String = _member_equipment_id(member, slot_id)
+			if former_item_id.is_empty():
+				if not str(member.equipped_instance_ids.get(slot_id, "")).is_empty():
+					return false
+				continue
+			var free_index: int = new_slots.find("")
+			if free_index < 0:
+				return false
+			new_slots[free_index] = former_item_id
+			if saved_quantities.size() == INVENTORY_SLOT_COUNT:
+				saved_quantities[free_index] = 1
+			if saved_bag_instance_ids.size() == INVENTORY_SLOT_COUNT:
+				saved_bag_instance_ids[free_index] = str(member.equipped_instance_ids.get(slot_id, ""))
+			member.equipped_instance_ids.erase(slot_id)
+			if slot_id == "main_hand":
+				member.equipped_weapon_id = ""
+			else:
+				member.equipped_shield_id = ""
+	if not _valid_snapshot_inventory(new_carried, new_slots, restored_party, saved_quantities):
 		return false
 	if not (snapshot.get("steps") is int) and not (snapshot.get("steps") is float):
 		return false
@@ -1641,11 +1670,11 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 			if not instance.instance_id.begins_with("item_") or not number_text.is_valid_int() or int(number_text) < 1 or int(number_text) > restored_serial:
 				return false
 			restored_instances[instance.instance_id] = instance
-		if snapshot["bag_instance_ids"].size() != INVENTORY_SLOT_COUNT:
+		if saved_bag_instance_ids.size() != INVENTORY_SLOT_COUNT:
 			return false
 		var assigned: Dictionary = {}
 		for i in range(INVENTORY_SLOT_COUNT):
-			var bag_binding_id: Variant = snapshot["bag_instance_ids"][i]
+			var bag_binding_id: Variant = saved_bag_instance_ids[i]
 			if typeof(bag_binding_id) != TYPE_STRING:
 				return false
 			restored_bag_instances.append(bag_binding_id)

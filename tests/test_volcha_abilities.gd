@@ -138,7 +138,6 @@ func _test_new_abilities() -> void:
 	var hero := battle.get_hero()
 	var enemy := battle.get_enemy()
 	var expected: Array[String] = source.definition.personal_ability_ids.duplicate()
-	expected.append(AbilityCatalog.UNARMED_ABILITY_ID)
 	assert(AbilityCatalog.known_ability_ids(hero) == expected)
 	assert(source.get_saved_action_slots() == ["volcha_wolf_lunge", "volcha_strike_and_rebound", "volcha_wolf_instinct"])
 	var stance: AbilityDefinition = AbilityCatalog.get_ability("volcha_predator_response")

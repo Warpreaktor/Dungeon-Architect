@@ -119,6 +119,26 @@ func _run() -> void:
 	assert(player.current_animation == "rebound_idle" and player.is_playing())
 	assert((rig.get_node("ReboundPose") as Node2D).visible)
 	assert(not (rig.get_node("Skeleton2D") as Node2D).visible)
+	var stance_skeleton := rig.get_node("ReboundPose/Bones") as Skeleton2D
+	assert(stance_skeleton.get_bone_count() == 9)
+	var torso_joint := stance_skeleton.get_node("Pelvis/Torso") as Bone2D
+	var pelvis_joint := stance_skeleton.get_node("Pelvis") as Bone2D
+	for bone_name in ["Head", "BackArm", "FrontArm", "Cape"]:
+		var joint := torso_joint.get_node(bone_name) as Bone2D
+		assert(joint.global_position.distance_to(torso_joint.global_position) / maxf(stance_skeleton.global_transform.get_scale().x, 0.01) < 240.0)
+	for bone_name in ["BackLeg", "FrontLeg", "Tail"]:
+		var joint := pelvis_joint.get_node(bone_name) as Bone2D
+		assert(joint.global_position.distance_to(pelvis_joint.global_position) / maxf(stance_skeleton.global_transform.get_scale().x, 0.01) < 290.0)
+	var front_leg_joint := pelvis_joint.get_node("FrontLeg") as Bone2D
+	assert(front_leg_joint.global_position.distance_to(torso_joint.global_position) / maxf(stance_skeleton.global_transform.get_scale().x, 0.01) < 210.0)
+	for part_name in ["HeadSprite", "TorsoSprite", "BackArmSprite", "FrontArmSprite", "BackLegSprite", "FrontLegSprite", "CapeSprite", "TailSprite"]:
+		var sprite := stance_skeleton.find_child(part_name, true, false) as Sprite2D
+		assert(sprite != null and sprite.texture != null and sprite.get_parent() is Bone2D)
+	player.seek(0.0, true)
+	var head_position := (torso_joint.get_node("Head") as Bone2D).global_position
+	player.seek(0.9, true)
+	var movement := head_position.distance_to((torso_joint.get_node("Head") as Bone2D).global_position)
+	assert(movement > 0.2 and movement < 10.0)
 	animator.clear_grip()
 	await process_frame
 	assert(player.current_animation == "idle" and player.is_playing())

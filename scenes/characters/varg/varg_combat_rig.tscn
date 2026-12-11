@@ -1158,14 +1158,12 @@ tracks/45/keys = {
 
 [sub_resource type="Animation" id="Animation_r4gah"]
 resource_name = "rebound_idle"
+length = 1.8
 loop_mode = 1
 step = 0.01
 tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
 tracks/0/path = NodePath("Skeleton2D:visible")
 tracks/0/interp = 1
-tracks/0/loop_wrap = true
 tracks/0/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
@@ -1173,11 +1171,8 @@ tracks/0/keys = {
 "values": [false]
 }
 tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
 tracks/1/path = NodePath("ReboundPose:visible")
 tracks/1/interp = 1
-tracks/1/loop_wrap = true
 tracks/1/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
@@ -1185,136 +1180,85 @@ tracks/1/keys = {
 "values": [true]
 }
 tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("ReboundPose:position")
+tracks/2/path = NodePath("ReboundPose/Bones/Pelvis:position")
 tracks/2/interp = 1
-tracks/2/loop_wrap = true
 tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.8, 1.6),
+"times": PackedFloat32Array(0, 0.9, 1.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [Vector2(4, 118), Vector2(6, 114), Vector2(4, 118)]
+"values": [Vector2(650, 780), Vector2(650, 776), Vector2(650, 780)]
 }
 tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("ReboundPose/Torso:rotation")
+tracks/3/path = NodePath("ReboundPose/Bones/Pelvis/Torso:rotation")
 tracks/3/interp = 1
-tracks/3/loop_wrap = true
 tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.8, 1.6),
+"times": PackedFloat32Array(0, 0.9, 1.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [0.02, -0.015, 0.02]
+"values": [0.0, 0.012, 0.0]
 }
 tracks/4/type = "value"
-tracks/4/imported = false
-tracks/4/enabled = true
-tracks/4/path = NodePath("ReboundPose/Head:rotation")
+tracks/4/path = NodePath("ReboundPose/Bones/Pelvis/Torso/Head:rotation")
 tracks/4/interp = 1
-tracks/4/loop_wrap = true
 tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.8, 1.6),
+"times": PackedFloat32Array(0, 0.9, 1.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [-0.03, 0.02, -0.03]
+"values": [0.0, -0.018, 0.0]
 }
 tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("ReboundPose/Head:position")
+tracks/5/path = NodePath("ReboundPose/Bones/Pelvis/Torso/Cape:rotation")
 tracks/5/interp = 1
-tracks/5/loop_wrap = true
 tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.8, 1.6),
+"times": PackedFloat32Array(0, 0.9, 1.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [Vector2(213.5, 213.5), Vector2(211.5, 209.5), Vector2(213.5, 213.5)]
+"values": [0.018, -0.026, 0.018]
 }
 tracks/6/type = "value"
-tracks/6/imported = false
-tracks/6/enabled = true
-tracks/6/path = NodePath("ReboundPose/Cloak:rotation")
+tracks/6/path = NodePath("ReboundPose/Bones/Pelvis/Tail:rotation")
 tracks/6/interp = 1
-tracks/6/loop_wrap = true
 tracks/6/keys = {
-"times": PackedFloat32Array(0, 0.8, 1.6),
+"times": PackedFloat32Array(0, 0.9, 1.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [0.03, -0.02, 0.03]
+"values": [-0.038, 0.048, -0.038]
 }
 tracks/7/type = "value"
-tracks/7/imported = false
-tracks/7/enabled = true
-tracks/7/path = NodePath("ReboundPose/Cloak:position")
+tracks/7/path = NodePath("ReboundPose/Bones/Pelvis/Torso/BackArm:rotation")
 tracks/7/interp = 1
-tracks/7/loop_wrap = true
 tracks/7/keys = {
-"times": PackedFloat32Array(0, 0.8, 1.6),
+"times": PackedFloat32Array(0, 0.9, 1.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [Vector2(209.5, 1039), Vector2(205.5, 1033), Vector2(209.5, 1039)]
+"values": [0.012, -0.024, 0.012]
 }
 tracks/8/type = "value"
-tracks/8/imported = false
-tracks/8/enabled = true
-tracks/8/path = NodePath("ReboundPose/Tail:rotation")
+tracks/8/path = NodePath("ReboundPose/Bones/Pelvis/Torso/FrontArm:rotation")
 tracks/8/interp = 1
-tracks/8/loop_wrap = true
 tracks/8/keys = {
-"times": PackedFloat32Array(0, 0.8, 1.6),
+"times": PackedFloat32Array(0, 0.9, 1.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [-0.04, 0.05, -0.04]
+"values": [-0.014, 0.012, -0.014]
 }
 tracks/9/type = "value"
-tracks/9/imported = false
-tracks/9/enabled = true
-tracks/9/path = NodePath("ReboundPose/LeftArm:rotation")
+tracks/9/path = NodePath("ReboundPose/Bones/Pelvis/BackLeg:rotation")
 tracks/9/interp = 1
-tracks/9/loop_wrap = true
 tracks/9/keys = {
-"times": PackedFloat32Array(0, 0.8, 1.6),
+"times": PackedFloat32Array(0, 0.9, 1.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [0.03, -0.03, 0.03]
+"values": [0.0, 0.006, 0.0]
 }
 tracks/10/type = "value"
-tracks/10/imported = false
-tracks/10/enabled = true
-tracks/10/path = NodePath("ReboundPose/RightArm:rotation")
+tracks/10/path = NodePath("ReboundPose/Bones/Pelvis/FrontLeg:rotation")
 tracks/10/interp = 1
-tracks/10/loop_wrap = true
 tracks/10/keys = {
-"times": PackedFloat32Array(0, 0.8, 1.6),
+"times": PackedFloat32Array(0, 0.9, 1.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [-0.02, 0.02, -0.02]
-}
-tracks/11/type = "value"
-tracks/11/imported = false
-tracks/11/enabled = true
-tracks/11/path = NodePath("ReboundPose/LeftLeg:rotation")
-tracks/11/interp = 1
-tracks/11/loop_wrap = true
-tracks/11/keys = {
-"times": PackedFloat32Array(0, 0.8, 1.6),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.01, -0.01, 0.01]
-}
-tracks/12/type = "value"
-tracks/12/imported = false
-tracks/12/enabled = true
-tracks/12/path = NodePath("ReboundPose/RightLeg:rotation")
-tracks/12/interp = 1
-tracks/12/loop_wrap = true
-tracks/12/keys = {
-"times": PackedFloat32Array(0, 0.8, 1.6),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.01, 0.01, -0.01]
+"values": [0.0, -0.004, 0.0]
 }
 
 [sub_resource type="Animation" id="Animation_strike_and_rebound"]
@@ -2575,39 +2519,131 @@ centered = false
 libraries/ = SubResource("Library")
 autoplay = &"idle"
 
-[node name="ReboundPose" type="Node2D" parent="." unique_id=525087404]
+[node name="ReboundPose" type="Node2D" parent="."]
 visible = false
-position = Vector2(4, 118)
-scale = Vector2(0.34, 0.34)
+position = Vector2(24, 60)
+scale = Vector2(0.35, 0.35)
 
-[node name="Tail" type="Sprite2D" parent="ReboundPose" unique_id=414417880]
-position = Vector2(620.5, 1060)
+[node name="Bones" type="Skeleton2D" parent="ReboundPose"]
+
+[node name="Pelvis" type="Bone2D" parent="ReboundPose/Bones"]
+position = Vector2(650, 780)
+rest = Transform2D(1, 0, 0, 1, 650, 780)
+auto_calculate_length_and_angle = false
+length = 50.0
+bone_angle = 0.0
+
+[node name="Tail" type="Bone2D" parent="ReboundPose/Bones/Pelvis"]
+position = Vector2(-270, -20)
+rest = Transform2D(1, 0, 0, 1, -270, -20)
+auto_calculate_length_and_angle = false
+length = 50.0
+bone_angle = 0.0
+
+[node name="TailSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Tail"]
+z_index = -12
+centered = false
+offset = Vector2(-330, -115)
+scale = Vector2(1.32, 1.32)
 texture = ExtResource("35_hhee0")
 
-[node name="Cloak" type="Sprite2D" parent="ReboundPose" unique_id=1100482652]
-position = Vector2(209.5, 1039)
-texture = ExtResource("36_4vpow")
+[node name="BackLeg" type="Bone2D" parent="ReboundPose/Bones/Pelvis"]
+position = Vector2(-220, 30)
+rest = Transform2D(1, 0, 0, 1, -220, 30)
+auto_calculate_length_and_angle = false
+length = 140.0
+bone_angle = 0.0
 
-[node name="LeftLeg" type="Sprite2D" parent="ReboundPose" unique_id=1147215196]
-position = Vector2(584, 618.5)
-texture = ExtResource("37_34qc0")
-
-[node name="RightLeg" type="Sprite2D" parent="ReboundPose" unique_id=478840384]
-position = Vector2(1034.5, 611)
+[node name="BackLegSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/BackLeg"]
+z_index = -6
+centered = false
+offset = Vector2(-305, -70)
+scale = Vector2(1.19, 1.19)
 texture = ExtResource("38_e5q0n")
 
-[node name="Torso" type="Sprite2D" parent="ReboundPose" unique_id=580156447]
-position = Vector2(628, 212)
+[node name="FrontLeg" type="Bone2D" parent="ReboundPose/Bones/Pelvis"]
+position = Vector2(155, -15)
+rest = Transform2D(1, 0, 0, 1, 155, -15)
+auto_calculate_length_and_angle = false
+length = 140.0
+bone_angle = 0.0
+
+[node name="FrontLegSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/FrontLeg"]
+z_index = -4
+centered = false
+offset = Vector2(-240, -80)
+scale = Vector2(-1.3, 1.3)
+texture = ExtResource("37_34qc0")
+
+[node name="Torso" type="Bone2D" parent="ReboundPose/Bones/Pelvis"]
+position = Vector2(25, -90)
+rest = Transform2D(1, 0, 0, 1, 25, -90)
+auto_calculate_length_and_angle = false
+length = 100.0
+bone_angle = 0.0
+
+[node name="TorsoSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Torso"]
+z_index = 0
+centered = false
+offset = Vector2(-200, -150)
+rotation = -0.08726646
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("39_1crok")
 
-[node name="Head" type="Sprite2D" parent="ReboundPose" unique_id=364930333]
-position = Vector2(213.5, 213.5)
-texture = ExtResource("40_mh26o")
+[node name="Cape" type="Bone2D" parent="ReboundPose/Bones/Pelvis/Torso"]
+position = Vector2(-15, -125)
+rest = Transform2D(1, 0, 0, 1, -15, -125)
+auto_calculate_length_and_angle = false
+length = 100.0
+bone_angle = 0.0
 
-[node name="LeftArm" type="Sprite2D" parent="ReboundPose" unique_id=193581292]
-position = Vector2(1050.5, 195)
+[node name="CapeSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Torso/Cape"]
+z_index = -15
+centered = false
+offset = Vector2(-385, -280)
+scale = Vector2(1.7, 1.7)
+texture = ExtResource("36_4vpow")
+
+[node name="BackArm" type="Bone2D" parent="ReboundPose/Bones/Pelvis/Torso"]
+position = Vector2(115, -160)
+rest = Transform2D(1, 0, 0, 1, 115, -160)
+auto_calculate_length_and_angle = false
+length = 100.0
+bone_angle = 0.0
+
+[node name="BackArmSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Torso/BackArm"]
+z_index = -2
+centered = false
+offset = Vector2(-220, -260)
+rotation = 0.78539816
+scale = Vector2(1.25, 1.25)
 texture = ExtResource("41_8jq6x")
 
-[node name="RightArm" type="Sprite2D" parent="ReboundPose" unique_id=2009362629]
-position = Vector2(216.5, 615)
+[node name="Head" type="Bone2D" parent="ReboundPose/Bones/Pelvis/Torso"]
+position = Vector2(25, -120)
+rest = Transform2D(1, 0, 0, 1, 25, -120)
+auto_calculate_length_and_angle = false
+length = 55.0
+bone_angle = 0.0
+
+[node name="HeadSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Torso/Head"]
+z_index = 2
+centered = false
+offset = Vector2(-175, -300)
+rotation = 0.10471976
+scale = Vector2(0.96, 0.96)
+texture = ExtResource("40_mh26o")
+
+[node name="FrontArm" type="Bone2D" parent="ReboundPose/Bones/Pelvis/Torso"]
+position = Vector2(-75, -110)
+rest = Transform2D(1, 0, 0, 1, -75, -110)
+auto_calculate_length_and_angle = false
+length = 110.0
+bone_angle = 0.0
+
+[node name="FrontArmSprite" type="Sprite2D" parent="ReboundPose/Bones/Pelvis/Torso/FrontArm"]
+z_index = 4
+centered = false
+offset = Vector2(-105, -70)
+scale = Vector2(1.58, 1.58)
 texture = ExtResource("42_bqabj")

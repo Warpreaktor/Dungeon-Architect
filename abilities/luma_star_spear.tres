@@ -8,6 +8,7 @@
 script = ExtResource("2_effect")
 kind = 0
 amount = 4
+base_damage = 7
 energy_damage_factor = 0.25
 energy_damage_cap = 6
 
@@ -15,7 +16,7 @@ energy_damage_cap = 6
 script = ExtResource("1_script")
 ability_id = "luma_star_spear"
 display_name = "Звёздное копьё"
-description = "Магический удар с базовой мощностью {effect_0_amount} и бонусом от текущей Энергии до {effect_0_energy_damage_cap}."
+description = "Магический удар с базовым уроном {effect_0_base_damage} и бонусом от текущей Энергии до {effect_0_energy_damage_cap}."
 icon = ExtResource("3_icon")
 category = 0
 target = 1

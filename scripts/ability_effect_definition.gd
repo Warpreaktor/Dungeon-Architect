@@ -12,6 +12,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export var kind: Kind = Kind.DAMAGE
 @export var recipient: Recipient = Recipient.TARGET
 @export_range(0, 9999, 1) var amount: int = 0
+@export_range(-1, 1000, 1) var base_damage: int = -1
 @export var status_id: String = ""
 @export var status_label: String = ""
 @export var hold_combat_pose: bool = false
@@ -86,6 +87,10 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 
 func effective_damage_multiplier() -> float:
 	return float(damage_scale_percent) / 100.0 if damage_scale_percent > 0 else damage_multiplier
+
+
+func effective_base_damage() -> int:
+	return base_damage if base_damage >= 0 else amount
 
 
 func effective_status_stat() -> int:

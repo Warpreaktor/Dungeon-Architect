@@ -58,6 +58,7 @@ var energy_enabled: bool = true
 var energy_barrier_hp: int = 0
 var energy_meditation_pending: int = 0
 var energy_delayed_attacks: Dictionary = {}
+var outgoing_damage_multiplier: float = 1.0
 var energy_resonance_charges: int = 0
 var energy_resonance_turns: int = 0
 var energy_resonance_restore: int = 0

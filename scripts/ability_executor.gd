@@ -280,7 +280,7 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 		stat_power = actor.ranged_attack_value(false) if ranged else actor.melee_attack_value(false)
 		if ability.uses_weapon_damage(actor):
 			weapon_power = actor.weapon_damage(weapon_kind)
-	var base: float = stat_power + float(weapon_power) + float(effect.amount)
+	var base: float = stat_power + float(weapon_power) + float(effect.effective_base_damage())
 	if actor.energy_enabled and effect.energy_damage_factor > 0.0:
 		var current: int = actor.current_energy() if energy_before == -999999 else energy_before
 		base += minf(float(maxi(current, 0)) * effect.energy_damage_factor, float(effect.energy_damage_cap))
@@ -315,7 +315,7 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 	var fury_factor: float = 1.0
 	if actor.is_fury_unleashed() and ability.damage_delivery != AbilityDefinition.DamageDelivery.MAGIC:
 		fury_factor += actor.fury_rules.physical_bonus
-	var passive_factor: float = AbilityCatalog.passive_damage_multiplier(actor)
+	var passive_factor: float = AbilityCatalog.passive_damage_multiplier(actor) * maxf(actor.outgoing_damage_multiplier, 0.0)
 	var total: float = _damage_power(base, scale, target_factor, attack_modifier, fury_factor, passive_factor)
 	var damage: int = maxi(floori(total), 0)
 	if personal and weapon_power > 0 and scale > 0.0 and total > 0.0:

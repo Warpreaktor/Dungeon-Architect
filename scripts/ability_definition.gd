@@ -188,6 +188,7 @@ func get_description(participant: BattleParticipant = null) -> String:
 		values[prefix + "stack_description"] = effect.stack_description()
 		values[prefix + "armor_pierce_percent"] = effect.armor_pierce_fraction * BattleMath.PERCENT_SCALE
 		values[prefix + "damage_multiplier"] = effect.effective_damage_multiplier()
+		values[prefix + "base_damage"] = effect.effective_base_damage()
 		if effect.vs_low_health_multiplier > 0.0 and effect.effective_damage_multiplier() > 0.0:
 			values[prefix + "low_health_bonus_percent"] = (effect.vs_low_health_multiplier / effect.effective_damage_multiplier() - 1.0) * BattleMath.PERCENT_SCALE
 		values[prefix + "hit_count_text"] = DescriptionTemplate.quantity(effect.hit_count, "удар", "удара", "ударов")

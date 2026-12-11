@@ -12,6 +12,11 @@ func _run() -> void:
 	var config: BattleBeamVisual = profile.beam_visual
 	assert(config.motion == BattleBeamVisual.Motion.PROJECTILE and config.magic_only)
 	assert(not config.applies_to(AbilityCatalog.get_ability("basic_strike")))
+	var star_spear_profile: CombatVisualPoseSet = profile.ability_poses.get("luma_star_spear")
+	assert(star_spear_profile != null and star_spear_profile.wind_up.texture != null and star_spear_profile.strike.texture != null)
+	assert(profile.resolve_beam_visual("luma_star_spear") != null and profile.resolve_beam_visual("luma_star_spear") != config)
+	assert(profile.resolve_pose(&"wind_up", "luma_star_spear").texture == star_spear_profile.wind_up.texture)
+	assert(profile.resolve_pose(&"strike", "luma_star_spear").texture == star_spear_profile.strike.texture)
 	var textures: Array[Texture2D] = []
 	for pose_name in [&"idle", &"wind_up", &"strike", &"hurt"]:
 		var pose: CombatVisualPose = profile.resolve_pose(pose_name)
@@ -110,9 +115,10 @@ func _check_reverse(profile: CombatVisualProfile) -> void:
 	layer.add_child(target_figure)
 	var actor := BattleFigureAnimator.new(figure, profile)
 	var target := BattleFigureAnimator.new(target_figure)
-	var config: BattleBeamVisual = profile.beam_visual
+	var config: BattleBeamVisual = profile.resolve_beam_visual("luma_star_spear")
 	actor._start_beam(target, {"ability_id": "luma_star_spear", "hp_damage": 1}, config)
-	assert(actor._beam.position.is_equal_approx(actor.visible_point(profile.strike.effect_anchor)))
+	var strike_pose: CombatVisualPose = profile.resolve_pose(&"strike", "luma_star_spear")
+	assert(actor._beam.position.is_equal_approx(actor.visible_point(strike_pose.effect_anchor)))
 	assert(actor._pose_sprite.flip_h and cos(actor._beam.rotation) < 0.0)
 	actor._advance_beam(1.0)
 	assert(actor._beam.position.is_equal_approx(target.visible_point(Vector2(0.5, 0.5))))

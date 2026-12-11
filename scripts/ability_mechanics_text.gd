@@ -66,9 +66,7 @@ static func _effect_mechanics(effect: AbilityEffectDefinition) -> PackedStringAr
 	var target := "На себя" if effect.recipient == AbilityEffectDefinition.Recipient.SELF else "На цель"
 	match effect.kind:
 		AbilityEffectDefinition.Kind.DAMAGE:
-			lines.append("%s · Урон: ×%s" % [target, DescriptionTemplate.number(effect.effective_damage_multiplier())])
-			if effect.amount > 0:
-				lines.append("Постоянная составляющая урона: %s" % DescriptionTemplate.number(effect.amount))
+			lines.append("%s · Урон: база %s ×%s" % [target, DescriptionTemplate.number(effect.effective_base_damage()), DescriptionTemplate.number(effect.effective_damage_multiplier())])
 			if effect.hit_count > 1:
 				lines.append("Попаданий: %s" % DescriptionTemplate.number(effect.hit_count))
 			if effect.adjacent_targets_each_side > 0:

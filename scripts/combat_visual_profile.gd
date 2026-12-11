@@ -7,7 +7,6 @@ extends CombatVisualPoseSet
 @export_range(0.1, 4.0, 0.05) var idle_rig_speed: float = 1.0
 @export var idle_rig_canvas_size: Vector2 = Vector2.ZERO
 @export_range(0.0, 2048.0, 1.0) var rig_horizontal_padding: float = 0.0
-@export var beam_visual: BattleBeamVisual
 @export var straight_melee_advance: bool = false
 @export var faces_right: bool = true
 @export_range(0.1, 4.0, 0.01) var display_scale: float = 1.0
@@ -31,6 +30,13 @@ func resolve_pose(state: StringName, ability_id: String = "", allow_rig: bool = 
 	if _has_pose(pose, use_rig):
 		return pose
 	return idle if idle != null and idle.texture != null else null
+
+
+func resolve_beam_visual(ability_id: String = "") -> BattleBeamVisual:
+	var override_set: CombatVisualPoseSet = ability_poses.get(ability_id)
+	if override_set != null and override_set.beam_visual != null:
+		return override_set.beam_visual
+	return beam_visual
 
 
 func _has_pose(pose: CombatVisualPose, allow_rig: bool) -> bool:

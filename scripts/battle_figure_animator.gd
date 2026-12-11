@@ -347,10 +347,10 @@ func _fade_beam(progress: float) -> void:
 func queue_beam(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		choreography: BattleMeleeChoreography, impact: Callable, hit_stop: float,
 		effect_advance: Callable, effect_finish: Callable, dodge_recoil: float) -> bool:
-	if profile == null or profile.beam_visual == null or not profile.beam_visual.applies_to(AbilityCatalog.get_ability(str(event.get("ability_id", "")))) or choreography == null:
-		return false
-	var config: BattleBeamVisual = profile.beam_visual
 	var ability_id: String = str(event.get("ability_id", ""))
+	var config: BattleBeamVisual = profile.resolve_beam_visual(ability_id) if profile != null else null
+	if profile == null or config == null or not config.applies_to(AbilityCatalog.get_ability(ability_id)) or choreography == null:
+		return false
 	var direction: Vector2 = (target.home - home).normalized()
 	tween.tween_callback(prepare_attack.bind(target, ability_id))
 	tween.tween_interval(choreography.windup_seconds)

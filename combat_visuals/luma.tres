@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -12,6 +12,10 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/battle_block.wav" id="block"]
 
 [ext_resource type="PackedScene" path="res://scenes/characters/luma/luma_combat_rig.tscn" id="rig"]
+[ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="pose_set"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/luma/star_spear/wind_up.png" id="star_wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/luma/star_spear/strike.png" id="star_strike"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/luma/star_spear/projectile.png" id="star_projectile"]
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -60,6 +64,45 @@ travel_seconds = 0.3
 height_fraction = 0.22
 impact_profile = SubResource("Impact_light")
 
+[sub_resource type="Resource" id="Pose_star_spear_wind_up"]
+script = ExtResource("2_pose")
+texture = ExtResource("star_wind_up")
+ground_anchor = Vector2(0.516, 0.985)
+hit_anchor = Vector2(0.51, 0.42)
+effect_anchor = Vector2(0.918, 0.274)
+height_scale = 0.995
+
+[sub_resource type="Resource" id="Pose_star_spear_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("star_strike")
+ground_anchor = Vector2(0.516, 0.986)
+hit_anchor = Vector2(0.49, 0.405)
+effect_anchor = Vector2(0.976, 0.159)
+height_scale = 0.996
+
+[sub_resource type="Resource" id="Impact_star_spear"]
+script = ExtResource("4_impact")
+slash_enabled = false
+hit_color = Color(1, 0.82, 0.35, 1)
+critical_color = Color(1, 0.96, 0.7, 1)
+block_sound = ExtResource("block")
+
+[sub_resource type="Resource" id="Projectile_star_spear"]
+script = ExtResource("3_beam")
+motion = 1
+magic_only = true
+projectile_anchor = Vector2(0.5, 0.5)
+texture = ExtResource("star_projectile")
+travel_seconds = 0.22
+height_fraction = 0.16
+impact_profile = SubResource("Impact_star_spear")
+
+[sub_resource type="Resource" id="Star_spear_poses"]
+script = ExtResource("pose_set")
+wind_up = SubResource("Pose_star_spear_wind_up")
+strike = SubResource("Pose_star_spear_strike")
+beam_visual = SubResource("Projectile_star_spear")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("rig")
@@ -70,3 +113,6 @@ wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")
 hurt = SubResource("Pose_hurt")
 beam_visual = SubResource("Projectile")
+ability_poses = {
+"luma_star_spear": SubResource("Star_spear_poses")
+}

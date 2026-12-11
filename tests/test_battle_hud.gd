@@ -23,18 +23,29 @@ func _run() -> void:
 	view._is_playing_back = true
 	await process_frame
 	await process_frame
-	var portrait_frame := view._active_hero_card.get_node("Padding/Scroll/Zones/LeftZone/LeftContent/IdentityRow/PortraitHolder/PortraitFrame") as TextureRect
-	var divider := view._active_hero_card.get_node("Padding/Scroll/Zones/LeftZone/LeftContent/Divider") as TextureRect
-	assert(not portrait_frame.visible)
-	assert(not divider.visible)
-	var card_background: Panel = view._active_hero_card.get_node("Decor/Background") as Panel
-	assert(card_background != null)
-	var background_style: StyleBoxFlat = card_background.get_theme_stylebox("panel") as StyleBoxFlat
-	assert(background_style != null and background_style.bg_color.a > 0.9)
-	assert(view._active_hero_card.get_node_or_null("Decor/Frame") == null)
-	assert(view._active_hero_card.get_node_or_null("Decor/Glow") == null)
-	assert(view._active_hero_card.find_child("ResourceBars", true, false) == null)
-	assert(view._active_hero_card.find_child("BackgroundImage", true, false) == null)
+	var hud: BattleActiveHeroCard = view._active_hero_card
+	var portrait: TextureRect = hud.get_node("Portrait") as TextureRect
+	var stats_grid: GridContainer = hud.get_node("StatsGrid") as GridContainer
+	assert(portrait.texture == heroes[0].definition.portrait)
+	assert(portrait.tooltip_text == heroes[0].definition.display_name)
+	assert(hud.get_node_or_null("Scroll") == null)
+	assert(hud.find_child("StateList", true, false) == null)
+	assert(hud.find_child("PositiveEffects", true, false) == null)
+	assert(hud.find_child("StatsTitle", true, false) == null)
+	assert(stats_grid.columns == 2)
+	var active_actor: BattleParticipant = combat.battle_state.get_hero()
+	var expected_stats: int = 6 + int(active_actor.block_armor > 0 or active_actor.has_serviceable_shield())
+	assert(stats_grid.get_child_count() == expected_stats)
+	for stat_button in stats_grid.get_children():
+		var button := stat_button as Button
+		assert(button != null and button.icon != null)
+		assert(button.text.is_valid_int() or (button.text.ends_with("%") and button.text.trim_suffix("%").is_valid_int()))
+		assert(button.tooltip_text.contains("\n"))
+	var first_stat: Button = stats_grid.get_child(0) as Button
+	first_stat.pressed.emit()
+	assert(view._touch_info.is_open())
+	assert(view._touch_info._heading.text == "Ближний урон")
+	view._touch_info.hide_info()
 	assert(view._hero_party.find_child("HeroName", true, false) == null)
 	assert(view.find_child("EnemyName", true, false) == null)
 	assert(view.find_child("SequenceHeader", true, false) == null)
@@ -102,9 +113,9 @@ func _run() -> void:
 			assert(absf(icons.get_global_rect().position.y - icon_row_y) <= 1.0)
 		var bottom: Control = view.get_node("OuterMargin/Main/BottomPanel")
 		assert(view.get_global_rect().grow(2.0).encloses(bottom.get_global_rect()))
+		assert(view._active_hero_card.global_position.x <= view._actions_column.global_position.x + 1.0)
 		if not view._bottom_layout.vertical:
-			var ratio := view._active_hero_card.size.x / maxf(view._bottom_layout.size.x, 1.0)
-			assert(ratio >= 0.28 and ratio <= 0.40, "Active hero card width ratio: %s" % ratio)
+			assert(view._active_hero_card.size.x < view._actions_column.size.x)
 		for actor_id in state.hero_ids() + state.enemy_ids():
 			var portrait := view._portrait_for_id(actor_id)
 			var visual := BattleFigureLayout.visual_rect(portrait)

@@ -93,16 +93,30 @@ func requirements_failure(participant: BattleParticipant) -> String:
 	if participant == null or not participant.is_alive():
 		return "Участник боя недоступен"
 	if damage_source == DamageSource.WEAPON:
-		var weapon: ItemDefinition = participant.serviceable_weapon_with_grip()
 		var expected_kind: int = ItemDefinition.WeaponKind.RANGED if damage_delivery == DamageDelivery.RANGED else ItemDefinition.WeaponKind.MELEE
-		if weapon == null or weapon.weapon_kind != expected_kind:
-			return "Нужно подходящее исправное оружие"
+		if is_personal_armament_action(participant):
+			var armament: PersonalArmamentDefinition = participant._hero_snapshot.personal_armament.definition
+			var expected_source: int = PersonalArmamentDefinition.PhysicalSource.RANGED if damage_delivery == DamageDelivery.RANGED else PersonalArmamentDefinition.PhysicalSource.MELEE
+			if armament.physical_source != expected_source:
+				return "Неподходящий источник физической атаки"
+		else:
+			var weapon: ItemDefinition = participant.serviceable_weapon_with_grip()
+			if weapon == null or weapon.weapon_kind != expected_kind:
+				return "Нужно подходящее исправное оружие"
 	for requirement in requirements:
 		if requirement == null:
 			return "Некорректное требование"
 		if not requirement.is_met(participant):
 			return requirement.failure_reason()
 	return ""
+
+
+
+func is_personal_armament_action(participant: BattleParticipant) -> bool:
+	if participant == null or participant._hero_snapshot == null or participant._hero_snapshot.definition == null:
+		return false
+	var personal: PersonalArmamentState = participant._hero_snapshot.personal_armament
+	return personal != null and personal.definition != null and ability_id in participant._hero_snapshot.definition.personal_ability_ids
 
 
 func uses_weapon_damage(participant: BattleParticipant) -> bool:

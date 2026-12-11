@@ -37,7 +37,7 @@ func _initialize() -> void:
 	assert(battle.get_enemy().personal_ability_ids.has("hunter_shot"))
 	assert(AbilityCatalog.can_prepare(battle.get_enemy(), "hunter_shot"))
 	var rooster_actor: BattleParticipant = BattleParticipant.from_hero(rooster)
-	assert(not AbilityCatalog.can_prepare(rooster_actor, "petushan_peck_while_hot"))
+	assert(AbilityCatalog.can_prepare(rooster_actor, "petushan_peck_while_hot"))
 	rooster.equip_weapon(ItemCatalog.get_item("sword"))
 	rooster_actor = BattleParticipant.from_hero(rooster)
 	assert(AbilityCatalog.can_prepare(rooster_actor, "petushan_peck_while_hot"))

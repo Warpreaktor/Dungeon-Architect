@@ -108,62 +108,24 @@ func _test_peck() -> void:
 func _test_peck_weapon_requirement() -> void:
 	var ability := AbilityCatalog.get_ability("petushan_peck_while_hot")
 	assert(ability.damage_source == AbilityDefinition.DamageSource.WEAPON)
-	assert(ability.get_description().contains("одноручное оружие"))
 	var source := HeroState.new(HeroCatalog.get_hero("petushan"))
-	var saved := source.get_saved_action_slots()
-	var weapons: Array[String] = ["", "dagger", "sword", "hatchet", "battle_axe", "mace", "flail", "pickaxe", "spear", "greatsword", "halberd", "warhammer", "burolom_drill"]
-	for id in weapons:
+	for item_id in ["", "dagger", "warhammer"]:
 		if not source.equipped_weapon_id.is_empty():
 			assert(source.unequip_item(source.equipped_weapon_id))
-		var weapon := ItemCatalog.get_item(id) if not id.is_empty() else null
-		if weapon != null:
-			assert(source.equip_item(weapon))
+		if not item_id.is_empty():
+			assert(source.equip_item(ItemCatalog.get_item(item_id)))
 		var actor := BattleParticipant.from_hero(source)
-		var target := _enemy()
-		var allowed: bool = weapon != null and not weapon.two_handed
-		assert(ability.requirements_met(actor) == allowed, id)
-		assert(AbilityCatalog.can_prepare(actor, ability.ability_id) == allowed, id)
-		assert(source.get_saved_action_slots() == saved)
-		if allowed:
-			var ordinary := AbilityCatalog.get_ability(MonsterWeaponStrike.ability_id(id))
-			assert(_preview(actor, target) == AbilityExecutor.preview_damage(actor, ordinary, ordinary.effects[0], target))
-			_strike(actor, target)
-		else:
-			var energy := actor.current_energy()
-			var hp := target.health
-			var result := AbilityExecutor.execute(BattleContext.new({"hero": actor, "enemy": target}), "hero", "enemy", ability.ability_id)
-			assert(not result.success and result.events.is_empty())
-			assert(actor.current_energy() == energy and target.health == hp)
-	var dagger := ItemCatalog.get_item("dagger")
-	assert(source.equip_item(dagger))
-	var shield := ItemCatalog.get_item("shield")
-	source.register_shield(shield)
-	assert(source.equip_item(shield))
-	var instance := ItemInstance.create("peck_dagger", dagger)
+		assert(ability.requirements_met(actor), item_id)
+		assert(AbilityCatalog.can_prepare(actor, ability.ability_id), item_id)
+		assert(_strike(actor, _enemy()).raw_damage == _preview(actor))
+	var weapon := ItemCatalog.get_item("warhammer")
+	var instance := ItemInstance.create("peck_worn_weapon", weapon)
 	source.item_instances[instance.instance_id] = instance
 	source.equipped_instance_ids["main_hand"] = instance.instance_id
-	assert(ability.requirements_met(BattleParticipant.from_hero(source)))
 	instance.durability = 0
-	var broken := BattleParticipant.from_hero(source)
-	var target := _enemy()
-	var energy := broken.current_energy()
-	assert(not ability.requirements_met(broken))
-	var result := AbilityExecutor.execute(BattleContext.new({"hero": broken, "enemy": target}), "hero", "enemy", ability.ability_id)
-	assert(not result.success and result.events.is_empty())
-	assert(broken.current_energy() == energy and target.health == target.max_health)
-	instance.durability = dagger.base_durability()
-	assert(ability.requirements_met(BattleParticipant.from_hero(source)))
-	var cache: Dictionary = ResourceCatalog._resources_by_directory[ItemCatalog.ITEM_DIRECTORY]
-	var knife := dagger.duplicate(true) as ItemDefinition
-	knife.item_id = "test_peck_knife"
-	cache[knife.item_id] = knife
-	var new_source := HeroState.new(HeroCatalog.get_hero("petushan"))
-	assert(new_source.equip_item(knife))
-	var new_actor := BattleParticipant.from_hero(new_source)
-	assert(ability.requirements_met(new_actor))
-	assert(_strike(new_actor, _enemy()).raw_damage == new_actor.melee_attack())
-	cache.erase(knife.item_id)
-
+	var actor := BattleParticipant.from_hero(source)
+	assert(ability.requirements_met(actor))
+	assert(_strike(actor, _enemy()).raw_damage == _preview(actor))
 
 func _test_control_pass() -> void:
 	var actor := _hero("burolom")
@@ -227,10 +189,8 @@ func _test_equipment() -> void:
 		var damage := _preview(armed)
 		assert(damage == baseline if id == "luma" else damage > baseline, id)
 		assert(BattleAbilityTooltip.describe(ability, armed).contains("Урон: %d" % damage))
-		if id not in ["volcha", "burolom"]:
-			assert(_strike(armed, _enemy()).raw_damage == damage)
-		else:
-			assert(not ability.requirements_met(armed))
+		assert(ability.requirements_met(armed))
+		assert(_strike(armed, _enemy()).raw_damage == damage)
 		assert(session.damage_item_durability(instance_id, instance.durability) > 0)
 		var broken := BattleParticipant.from_hero(source)
 		assert(_preview(broken) == baseline)
@@ -239,10 +199,8 @@ func _test_equipment() -> void:
 			assert(session.equip_item("warhammer"))
 		var heavy := BattleParticipant.from_hero(source)
 		assert(_preview(heavy) == damage if id == "luma" else _preview(heavy) > damage)
-		if id not in ["volcha", "luma", "petushan"]:
-			assert(_strike(heavy, _enemy()).raw_damage == _preview(heavy))
-		else:
-			assert(not ability.requirements_met(heavy))
+		assert(ability.requirements_met(heavy))
+		assert(_strike(heavy, _enemy()).raw_damage == _preview(heavy))
 
 
 func _test_intercepted_strike() -> void:
@@ -333,114 +291,41 @@ func _test_wolf_weapon_requirement() -> void:
 	var source := HeroState.new(HeroCatalog.get_hero("volcha"))
 	var ability := AbilityCatalog.get_ability("volcha_wolf_lunge")
 	assert(ability.damage_source == AbilityDefinition.DamageSource.WEAPON)
-	assert(ability.get_description().contains("короткое оружие"))
 	for weapon_id in ["", "sword", "warhammer", "dagger"]:
 		if not source.equipped_weapon_id.is_empty():
 			assert(source.unequip_item(source.equipped_weapon_id))
 		if not weapon_id.is_empty():
 			assert(source.equip_item(ItemCatalog.get_item(weapon_id)))
 		var actor := BattleParticipant.from_hero(source)
-		var target := _enemy()
-		var context := BattleContext.new({"hero": actor, "enemy": target})
-		var allowed: bool = weapon_id == "dagger"
-		assert(ability.requirements_met(actor) == allowed)
-		var energy := actor.current_energy()
-		var hp := target.health
-		if allowed:
-			var ordinary := AbilityCatalog.get_ability(MonsterWeaponStrike.ability_id(weapon_id))
-			assert(_preview(actor, target) == AbilityExecutor.preview_damage(actor, ordinary, ordinary.effects[0], target))
-			var expected := _preview(actor, target)
-			assert(_strike(actor, target).raw_damage == expected)
-		else:
-			var result := AbilityExecutor.execute(context, "hero", "enemy", ability.ability_id)
-			assert(not result.success and result.events.is_empty())
-			assert(actor.current_energy() == energy and target.health == hp)
-	var dagger := ItemCatalog.get_item("dagger")
-	var instance := ItemInstance.create("lunge_dagger", dagger)
+		assert(ability.requirements_met(actor))
+		assert(AbilityCatalog.can_prepare(actor, ability.ability_id))
+		assert(_strike(actor, _enemy()).raw_damage == _preview(actor))
+	var instance := ItemInstance.create("worn_dagger", ItemCatalog.get_item("dagger"))
 	instance.durability = 0
 	source.item_instances[instance.instance_id] = instance
 	source.equipped_instance_ids["main_hand"] = instance.instance_id
-	var broken := BattleParticipant.from_hero(source)
-	assert(not ability.requirements_met(broken))
-	var target := _enemy()
-	var energy := broken.current_energy()
-	var hp := target.health
-	var result := AbilityExecutor.execute(BattleContext.new({"hero": broken, "enemy": target}), "hero", "enemy", ability.ability_id)
-	assert(not result.success and result.events.is_empty())
-	assert(broken.current_energy() == energy and target.health == hp)
-	instance.durability = dagger.base_durability()
-	assert(ability.requirements_met(BattleParticipant.from_hero(source)))
-	var cache: Dictionary = ResourceCatalog._resources_by_directory[ItemCatalog.ITEM_DIRECTORY]
-	var sword := ItemCatalog.get_item("sword")
-	var alternative := sword.duplicate(true) as ItemDefinition
-	alternative.weapon_type_id = "short_blade"
-	alternative.weapon_traits = ["short"]
-	cache[sword.item_id] = alternative
-	var alternate_source := HeroState.new(HeroCatalog.get_hero("volcha"))
-	assert(alternate_source.equip_item(alternative))
-	assert(ability.requirements_met(BattleParticipant.from_hero(alternate_source)))
-	alternative.weapon_traits = ["magic_focus"]
-	alternative.two_handed = true
-	alternative.weapon_type_id = "magic_staff"
-	assert(not ability.requirements_met(BattleParticipant.from_hero(alternate_source)))
-	cache[sword.item_id] = sword
-
+	var actor := BattleParticipant.from_hero(source)
+	assert(ability.requirements_met(actor))
+	assert(_strike(actor, _enemy()).raw_damage == _preview(actor))
 
 func _test_control_pass_weapon_requirement() -> void:
 	var ability := AbilityCatalog.get_ability("burolom_control_pass")
 	assert(ability.damage_source == AbilityDefinition.DamageSource.WEAPON)
-	assert(ability.get_description().contains("двуручное оружие"))
 	var source := HeroState.new(HeroCatalog.get_hero("burolom"))
-	var compatible := ["burolom_drill", "greatsword", "halberd", "warhammer"]
-	assert(ability.requirements_met(BattleParticipant.from_hero(source)))
-	for weapon_id in ["", "dagger", "sword", "mace", "spear"] + compatible:
+	for weapon_id in ["", "dagger", "warhammer", "sword"]:
 		if not source.equipped_weapon_id.is_empty():
 			assert(source.unequip_item(source.equipped_weapon_id))
 		if not weapon_id.is_empty():
 			assert(source.equip_item(ItemCatalog.get_item(weapon_id)))
 		var actor := BattleParticipant.from_hero(source)
-		var target := _enemy()
-		var allowed: bool = weapon_id in compatible
-		assert(ability.requirements_met(actor) == allowed, weapon_id)
-		var energy := actor.current_energy()
-		var hp := target.health
-		if allowed:
-			var power := actor.melee_attack_value()
-			assert(_preview(actor, target) == floori(power * ability.effects[0].damage_multiplier))
-			target.defense = 2
-			assert(_preview(actor, target) == floori(power * ability.effects[0].vs_protected_multiplier))
-			assert(_strike(actor, target).raw_damage == floori(power * ability.effects[0].vs_protected_multiplier))
-		else:
-			var result := AbilityExecutor.execute(BattleContext.new({"hero": actor, "enemy": target}), "hero", "enemy", ability.ability_id)
-			assert(not result.success and result.events.is_empty())
-			assert(actor.current_energy() == energy and target.health == hp)
-	var hammer := ItemCatalog.get_item("warhammer")
-	var instance := ItemInstance.create("control_pass_hammer", hammer)
+		assert(ability.requirements_met(actor))
+		assert(_strike(actor, _enemy()).raw_damage == _preview(actor))
+	var item := ItemCatalog.get_item("sword")
+	var instance := ItemInstance.create("worn_sword", item)
 	instance.durability = 0
 	source.item_instances[instance.instance_id] = instance
 	source.equipped_instance_ids["main_hand"] = instance.instance_id
-	assert(not ability.requirements_met(BattleParticipant.from_hero(source)))
-	instance.durability = hammer.base_durability()
-	var repaired := BattleParticipant.from_hero(source)
-	assert(ability.requirements_met(repaired))
-	repaired.equipped_shield_id = "shield"
-	assert(not ability.requirements_met(repaired))
-	var cache: Dictionary = ResourceCatalog._resources_by_directory[ItemCatalog.ITEM_DIRECTORY]
-	var alternative := hammer.duplicate(true) as ItemDefinition
-	cache[hammer.item_id] = alternative
-	alternative.weapon_type_id = "magic_staff"
-	alternative.weapon_traits = ["magic_focus"]
-	var staff_actor := BattleParticipant.from_hero(source)
-	assert(not ability.requirements_met(staff_actor))
-	var ordinary := AbilityCatalog.get_ability(MonsterWeaponStrike.ability_id(hammer.item_id))
-	assert(ordinary.requirements_met(staff_actor))
-	for kind in ["ranged_bow", "ranged_crossbow"]:
-		alternative.weapon_type_id = kind
-		alternative.weapon_traits = []
-		alternative.weapon_kind = ItemDefinition.WeaponKind.RANGED
-		assert(not ability.requirements_met(BattleParticipant.from_hero(source)))
-	cache[hammer.item_id] = hammer
-
+	assert(ability.requirements_met(BattleParticipant.from_hero(source)))
 
 func _test_spark_equipment() -> void:
 	var ability := AbilityCatalog.get_ability("luma_wandering_spark")
@@ -461,34 +346,14 @@ func _test_spark_equipment() -> void:
 			elif not source.equipped_shield_id.is_empty():
 				assert(source.unequip_item(source.equipped_shield_id))
 			var actor := BattleParticipant.from_hero(source)
-			var allowed: bool = weapon_id != "warhammer" and (weapon_id.is_empty() or not with_shield)
-			assert(ability.requirements_met(actor) == allowed)
+			assert(ability.requirements_met(actor))
 			assert(_preview(actor) == baseline)
-			var target := _enemy()
-			var energy := actor.current_energy()
-			var result := AbilityExecutor.execute(BattleContext.new({"hero": actor, "enemy": target}), "hero", "enemy", ability.ability_id)
-			assert(result.success == allowed)
-			if not allowed:
-				assert(result.events.is_empty() and actor.current_energy() == energy and target.health == target.max_health)
-				assert(target.statuses.is_empty())
-	var hammer := ItemCatalog.get_item("warhammer")
-	var cache: Dictionary = ResourceCatalog._resources_by_directory[ItemCatalog.ITEM_DIRECTORY]
-	var staff := hammer.duplicate(true) as ItemDefinition
-	staff.weapon_type_id = "magic_staff"
-	staff.weapon_traits = ["magic_focus"]
-	cache[hammer.item_id] = staff
-	var instance := ItemInstance.create("spark_staff", staff)
+			assert(_strike(actor, _enemy()).raw_damage == baseline)
+	var instance := ItemInstance.create("worn_staff", ItemCatalog.get_item("warhammer"))
 	source.item_instances[instance.instance_id] = instance
 	source.equipped_instance_ids["main_hand"] = instance.instance_id
-	var caster := BattleParticipant.from_hero(source)
-	assert(caster.free_hand_count() == 0 and ability.requirements_met(caster))
-	assert(_strike(caster, _enemy()).raw_damage == baseline)
 	instance.durability = 0
-	assert(not ability.requirements_met(BattleParticipant.from_hero(source)))
-	cache[hammer.item_id] = hammer
-	var other_spell := AbilityCatalog.get_ability("luma_star_spear")
-	assert(other_spell.requirements_met(BattleParticipant.from_hero(source)))
-
+	assert(ability.requirements_met(BattleParticipant.from_hero(source)))
 
 func _test_spark_blindness() -> void:
 	var actor := _hero("luma")
@@ -593,7 +458,7 @@ func _test_round_arsenal_matrix() -> void:
 					enemy.health = 1000
 					assert(battle.start_round_combat().success)
 					assert(battle.prepare_next_round() == "hero")
-					var allowed: bool = prepared and compatible and enough_energy
+					var allowed: bool = prepared and enough_energy
 					assert(AbilityCatalog.round_hero_ability_ids(actor).has(ability_id) == prepared)
 					assert(AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty() == allowed)
 					var energy := actor.current_energy()

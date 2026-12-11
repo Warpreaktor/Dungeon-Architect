@@ -17,13 +17,6 @@ func install_component(slot_id: String, component_id: String) -> bool:
 	return true
 
 
-func remove_component(slot_id: String) -> bool:
-	if not installed_components.has(slot_id):
-		return false
-	installed_components.erase(slot_id)
-	return true
-
-
 func set_upgrade_level(upgrade_id: String, level: int) -> bool:
 	if upgrade_id.is_empty() or level < 0:
 		return false

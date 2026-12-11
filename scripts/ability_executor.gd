@@ -390,6 +390,11 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		"shield_blocked": 0 if dodged else target.last_shield_blocked,
 		"block_absorbed": 0 if dodged else target.last_block_absorbed,
 		"shield_broken": "" if dodged else target.last_shield_broken}
+	var source_ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
+	if actor._hero_snapshot != null and actor._hero_snapshot.personal_armament != null and source_ability != null:
+		var armament: PersonalArmamentDefinition = actor._hero_snapshot.personal_armament.definition
+		if armament != null and (source_ability.is_personal_armament_action(actor) or (delivery == AbilityDefinition.DamageDelivery.MAGIC and source_ability.uses_personal_magic_bonus)):
+			result["personal_armament_id"] = armament.armament_id
 	if int(result.shield_blocked) > 0 and target._hero_snapshot != null:
 		var shield_instance := CharacterStats._slot_instance(target._hero_snapshot, "off_hand", shield_before)
 		if shield_instance != null:
@@ -547,6 +552,9 @@ static func _finish_action(context: BattleContext, actor: BattleParticipant, abi
 static func _append_weapon_wear(actor: BattleParticipant, ability_id: String, delivery: int,
 		hits: Array, rng: RandomNumberGenerator, events: Array[Dictionary]) -> void:
 	if delivery == AbilityDefinition.DamageDelivery.MAGIC:
+		return
+	var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
+	if ability != null and ability.is_personal_armament_action(actor):
 		return
 	var contact := false
 	var armored := false

@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1_script")
 armament_id = "greb_crimson_spur"
-display_name = "Багровая Шпора"
+display_name = "Стальное перо"
 icon = ExtResource("2_icon")
 combat_icon = ExtResource("3_combat")
 physical_source = 1

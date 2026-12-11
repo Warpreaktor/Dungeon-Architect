@@ -24,6 +24,7 @@ const UNLIMITED_RANGE: int = -1
 ## Сила применяется только к ближним атакующим эффектам.
 @export var damage_delivery: DamageDelivery = DamageDelivery.MELEE
 @export var damage_source: DamageSource = DamageSource.LEGACY
+@export var uses_personal_magic_bonus: bool = false
 @export var requirements: Array[AbilityRequirementDefinition] = []
 @export var effects: Array[AbilityEffectDefinition] = []
 ## Необязательные затраты для будущих способностей: {"mana": 4, "rage": 2}.
@@ -113,10 +114,12 @@ func requirements_failure(participant: BattleParticipant) -> String:
 
 
 func is_personal_armament_action(participant: BattleParticipant) -> bool:
-	if participant == null or participant._hero_snapshot == null or participant._hero_snapshot.definition == null:
+	if damage_source not in [DamageSource.WEAPON, DamageSource.LEGACY] or damage_delivery == DamageDelivery.MAGIC or MonsterWeaponStrike.is_weapon_strike(ability_id):
+		return false
+	if participant == null or participant._hero_snapshot == null:
 		return false
 	var personal: PersonalArmamentState = participant._hero_snapshot.personal_armament
-	return personal != null and personal.definition != null and ability_id in participant._hero_snapshot.definition.personal_ability_ids
+	return personal != null and personal.definition != null
 
 
 func uses_weapon_damage(participant: BattleParticipant) -> bool:

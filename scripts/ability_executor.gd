@@ -271,16 +271,18 @@ static func _energy_strike(context: BattleContext, actor: BattleParticipant, tar
 static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, target: BattleParticipant = null, slot_index: int = -1, energy_before: int = -999999, ignore_target_block: bool = false) -> int:
 	if actor == null or ability == null or effect == null or effect.kind != AbilityEffectDefinition.Kind.DAMAGE:
 		return 0
-	var personal: bool = actor.team_id == "heroes" and ability.ability_id in actor.personal_ability_ids
-	var weapon_power: int = 0
+	var source_power: int = 0
 	var stat_power: float = 0.0
-	if ability.damage_delivery != AbilityDefinition.DamageDelivery.MAGIC:
+	if ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC:
+		if ability.damage_source == AbilityDefinition.DamageSource.MAGIC and ability.uses_personal_magic_bonus:
+			source_power = actor.personal_armament_damage(true)
+	else:
 		var ranged: bool = ability.damage_delivery == AbilityDefinition.DamageDelivery.RANGED
 		var weapon_kind: int = ItemDefinition.WeaponKind.RANGED if ranged else ItemDefinition.WeaponKind.MELEE
 		stat_power = actor.ranged_attack_value(false) if ranged else actor.melee_attack_value(false)
 		if ability.uses_weapon_damage(actor):
-			weapon_power = actor.weapon_damage(weapon_kind)
-	var base: float = stat_power + float(weapon_power) + float(effect.effective_base_damage())
+			source_power = actor.personal_armament_damage(false, ranged) if ability.is_personal_armament_action(actor) else actor.weapon_damage(weapon_kind)
+	var base: float = stat_power + float(source_power) + float(effect.effective_base_damage())
 	if actor.energy_enabled and effect.energy_damage_factor > 0.0:
 		var current: int = actor.current_energy() if energy_before == -999999 else energy_before
 		base += minf(float(maxi(current, 0)) * effect.energy_damage_factor, float(effect.energy_damage_cap))
@@ -317,12 +319,7 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 		fury_factor += actor.fury_rules.physical_bonus
 	var passive_factor: float = AbilityCatalog.passive_damage_multiplier(actor) * maxf(actor.outgoing_damage_multiplier, 0.0)
 	var total: float = _damage_power(base, scale, target_factor, attack_modifier, fury_factor, passive_factor)
-	var damage: int = maxi(floori(total), 0)
-	if personal and weapon_power > 0 and scale > 0.0 and total > 0.0:
-		var unarmed: float = _damage_power(base - float(weapon_power), scale, target_factor, attack_modifier, fury_factor, passive_factor)
-		# Положительная мощность оружия не должна исчезать при округлении спецудара.
-		damage = maxi(damage, maxi(floori(unarmed), 0) + 1)
-	return damage
+	return maxi(floori(total), 0)
 
 
 static func _damage_power(base: float, scale: float, target_factor: float, attack_modifier: int, fury_factor: float, passive_factor: float) -> float:

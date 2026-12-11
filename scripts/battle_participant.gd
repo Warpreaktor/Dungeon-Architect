@@ -158,6 +158,20 @@ func refresh_from_hero() -> void:
 	hero_state_refreshed.emit()
 
 
+func personal_armament_damage(magical: bool = false, ranged: bool = false) -> int:
+	if _hero_snapshot == null or _hero_snapshot.personal_armament == null:
+		return 0
+	var personal: PersonalArmamentState = _hero_snapshot.personal_armament
+	if personal.definition == null:
+		return 0
+	if magical:
+		return personal.definition.magical_damage_with_components(personal.installed_components, personal.upgrade_levels)
+	var source: int = PersonalArmamentDefinition.PhysicalSource.RANGED if ranged else PersonalArmamentDefinition.PhysicalSource.MELEE
+	if personal.definition.physical_source != source:
+		return 0
+	return personal.definition.physical_damage_with_components(personal.installed_components, personal.upgrade_levels)
+
+
 func weapon_damage(kind: int) -> int:
 	var weapon: ItemDefinition = serviceable_weapon_with_grip()
 	if weapon == null or weapon.weapon_kind != kind:

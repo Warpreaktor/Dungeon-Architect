@@ -15,6 +15,24 @@ enum PhysicalSource { NONE, MELEE, RANGED }
 @export var enables_parry: bool = false
 @export var component_slots: PackedStringArray = []
 @export var allowed_components: Array[PersonalArmamentComponentDefinition] = []
+@export var allowed_upgrades: Array[PersonalArmamentUpgradeDefinition] = []
+
+
+func upgrade_by_id(upgrade_id: String) -> PersonalArmamentUpgradeDefinition:
+	for upgrade in allowed_upgrades:
+		if upgrade != null and upgrade.upgrade_id == upgrade_id:
+			return upgrade
+	return null
+
+
+func damage_from_upgrades(upgrade_levels: Dictionary, magical: bool = false) -> int:
+	var result: int = 0
+	for upgrade_id in upgrade_levels:
+		var upgrade: PersonalArmamentUpgradeDefinition = upgrade_by_id(str(upgrade_id))
+		if upgrade != null:
+			var level: int = clampi(int(upgrade_levels[upgrade_id]), 0, upgrade.maximum_level)
+			result += level * (upgrade.magical_damage_per_level if magical else upgrade.physical_damage_per_level)
+	return result
 
 
 func component_by_id(component_id: String) -> PersonalArmamentComponentDefinition:
@@ -29,8 +47,8 @@ func supports_component(slot_id: String, component_id: String) -> bool:
 	return component != null and component.slot_id == slot_id
 
 
-func physical_damage_with_components(installed_components: Dictionary) -> int:
-	var result: int = physical_damage
+func physical_damage_with_components(installed_components: Dictionary, upgrade_levels: Dictionary = {}) -> int:
+	var result: int = physical_damage + damage_from_upgrades(upgrade_levels)
 	for slot_id in installed_components:
 		var component: PersonalArmamentComponentDefinition = component_by_id(str(installed_components[slot_id]))
 		if component != null and component.slot_id == str(slot_id):
@@ -38,8 +56,8 @@ func physical_damage_with_components(installed_components: Dictionary) -> int:
 	return result
 
 
-func magical_damage_with_components(installed_components: Dictionary) -> int:
-	var result: int = magical_damage
+func magical_damage_with_components(installed_components: Dictionary, upgrade_levels: Dictionary = {}) -> int:
+	var result: int = magical_damage + damage_from_upgrades(upgrade_levels, true)
 	for slot_id in installed_components:
 		var component: PersonalArmamentComponentDefinition = component_by_id(str(installed_components[slot_id]))
 		if component != null and component.slot_id == str(slot_id):

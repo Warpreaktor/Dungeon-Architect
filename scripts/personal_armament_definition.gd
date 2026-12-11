@@ -30,8 +30,8 @@ func damage_from_upgrades(upgrade_levels: Dictionary, magical: bool = false) -> 
 	for upgrade_id in upgrade_levels:
 		var upgrade: PersonalArmamentUpgradeDefinition = upgrade_by_id(str(upgrade_id))
 		if upgrade != null:
-			var level: int = clampi(int(upgrade_levels[upgrade_id]), 0, upgrade.maximum_level)
-			result += level * (upgrade.magical_damage_per_level if magical else upgrade.physical_damage_per_level)
+			var level: int = clampi(int(upgrade_levels[upgrade_id]), 0, upgrade.level_limit())
+			result += upgrade.damage_bonus(level, magical)
 	return result
 
 

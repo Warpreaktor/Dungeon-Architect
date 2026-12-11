@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PersonalArmamentUpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/personal_armament_upgrade_definition.gd" id="1_upgrade"]
+[ext_resource type="Script" path="res://scripts/personal_armament_upgrade_level_definition.gd" id="2_level"]
+
+[sub_resource type="Resource" id="Level1"]
+script = ExtResource("2_level")
+gold_price = 25
+physical_damage = 1
+magical_damage = 0
+
+[resource]
+script = ExtResource("1_upgrade")
+upgrade_id = "greb_feather_edge"
+display_name = "Заточка Стального пера"
+levels = Array[ExtResource("2_level")]([SubResource("Level1")])

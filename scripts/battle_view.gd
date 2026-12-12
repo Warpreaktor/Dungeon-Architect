@@ -180,6 +180,7 @@ func _ready() -> void:
 	_touch_info = TouchInfoOverlay.new()
 	add_child(_touch_info)
 	_item_picker.info_requested.connect(_touch_info.show_text)
+	_active_hero_card.stat_info_requested.connect(_touch_info.show_text)
 	for label in [_hero_strength_value, _enemy_strength_value]:
 		label.tooltip_text = BattleAttributeTooltip.strength_description()
 	for label in [_hero_agility_value, _enemy_agility_value]:
@@ -717,9 +718,8 @@ func _hero_name_for_id(actor_id: String) -> String:
 
 func _refresh_bottom_layout() -> void:
 	var width: float = ($OuterMargin/Main/BottomPanel as Control).size.x
-	_bottom_layout.vertical = width < 1100.0
-	_active_hero_card.custom_minimum_size.x = 0.0 if _bottom_layout.vertical else clampf(width * 0.38, 340.0, 460.0)
-	_active_hero_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bottom_layout.vertical = width < 640.0
+	_active_hero_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_actions_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
@@ -741,19 +741,6 @@ func _hero_card_baseline(actor: BattleParticipant) -> Dictionary:
 	return values
 
 
-func _active_hero_card_state(actor_id: String) -> Dictionary:
-	if _combat == null or actor_id.is_empty():
-		return {}
-	var state: BattleState = _combat.battle_state
-	var context := state.create_context()
-	return {
-		"current_turn": _round_mode and _round_next_actor() == actor_id and not _is_playing_back and not (_combat.is_victory or _combat.is_defeat),
-		"action_blocked": context.action_blocked(actor_id),
-		"selected": actor_id == _selected_hero_id,
-		"battle_over": _combat.is_victory or _combat.is_defeat
-	}
-
-
 func _refresh_active_hero_card() -> void:
 	if _active_hero_card == null:
 		return
@@ -769,7 +756,7 @@ func _refresh_active_hero_card() -> void:
 		return
 	var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
 	var hero: HeroState = _combat.hero_sources.get(actor_id) as HeroState
-	_active_hero_card.show_actor(actor, hero, _hero_card_baselines.get(actor_id, {}), _active_hero_card_state(actor_id))
+	_active_hero_card.show_actor(actor, hero, _hero_card_baselines.get(actor_id, {}))
 
 
 func _select_hero_view(actor_id: String) -> void:

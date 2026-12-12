@@ -1021,7 +1021,7 @@ func _check_energy_independence() -> void:
 		for ability_id in AbilityCatalog.known_ability_ids(actor):
 			var ability := AbilityCatalog.get_ability(ability_id)
 			assert(ability.resource_cost("energy", actor) == 0, ability_id)
-			assert(BattleAbilityTooltip.describe(ability, actor).contains("Стоимость: 0 Энергии") or ability.passive)
+			assert(not BattleAbilityTooltip.describe(ability, actor).contains("Стоимость: 0 Энергии"))
 		var saved := actor.current_energy()
 		assert(actor.change_energy(-999) == 0 and actor.change_energy(999) == 0)
 		assert(actor.current_energy() == saved)

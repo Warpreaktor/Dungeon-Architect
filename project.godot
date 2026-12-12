@@ -22,6 +22,7 @@ buses/gui_theme_bus="UI"
 [autoload]
 
 AudioManager="*res://scripts/audio/audio_manager.gd"
+GameTooltipService="*res://scripts/game_tooltip_service.gd"
 
 [display]
 
@@ -39,6 +40,7 @@ enabled=PackedStringArray("res://addons/dungeon_tests/plugin.cfg")
 [gui]
 
 theme/default_font_size=15
+timers/tooltip_delay_sec=86400.0
 
 [input]
 

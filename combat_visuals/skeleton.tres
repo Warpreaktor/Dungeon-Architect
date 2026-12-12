@@ -10,6 +10,9 @@
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 [ext_resource type="Script" uid="uid://sxi05maf1qfu" path="res://scripts/battle_melee_choreography.gd" id="9_choreography"]
 
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/wind_up.webp" id="10_kick_windup"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/strike.webp" id="11_kick_strike"]
+
 [sub_resource type="Resource" id="Kick_choreography"]
 script = ExtResource("9_choreography")
 windup_seconds = 0.46
@@ -17,7 +20,6 @@ approach_seconds = 0.14
 contact_seconds = 0.06
 hold_seconds = 0.06
 recover_seconds = 0.34
-rig_linear_timing = true
 recovery_move_delay_fraction = 0.04
 windup_fraction = 0.035
 hurt_recoil_fraction = 0.11
@@ -26,22 +28,19 @@ dodge_gap_fraction = 0.22
 
 [sub_resource type="Resource" id="Kick_strike"]
 script = ExtResource("2_pose")
-ground_anchor = Vector2(0.558413, 0.974609)
-hit_anchor = Vector2(0.507393, 0.35)
-effect_anchor = Vector2(0.052, 0.378)
-contact_anchor = Vector2(0.052, 0.378)
-rig_animation = &"bone_kick"
-rig_miss_animation = &"bone_kick_miss"
-rig_hold_progress = 0.69
+texture = ExtResource("11_kick_strike")
+ground_anchor = Vector2(0.55, 0.971)
+hit_anchor = Vector2(0.566, 0.32)
+effect_anchor = Vector2(0.105, 0.395)
+contact_anchor = Vector2(0.105, 0.395)
+height_scale = 0.80
 target_contact_height_fraction = 0.56
-rig_progress = 0.6
 
 [sub_resource type="Resource" id="Kick_windup"]
 script = ExtResource("2_pose")
-ground_anchor = Vector2(0.558413, 0.974609)
-hit_anchor = Vector2(0.507393, 0.35)
-rig_animation = &"bone_kick"
-rig_progress = 0.42
+texture = ExtResource("10_kick_windup")
+ground_anchor = Vector2(0.566, 0.976)
+hit_anchor = Vector2(0.553, 0.293)
 
 [sub_resource type="Resource" id="Kick_poses"]
 script = ExtResource("8_pose_set")

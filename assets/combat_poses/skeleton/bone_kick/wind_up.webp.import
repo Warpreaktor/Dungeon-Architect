@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c664tsmggngjp"
-path="res://.godot/imported/cape_top.png-d7e604cb4ded589bc4b5bc974cb6d1de.ctex"
+uid="uid://cd6idnjxn4cye"
+path="res://.godot/imported/wind_up.webp-2f0f42bc83b4e9816b322ea2e0f66be7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/skeleton/bone_kick/cape_top.png"
-dest_files=["res://.godot/imported/cape_top.png-d7e604cb4ded589bc4b5bc974cb6d1de.ctex"]
+source_file="res://assets/combat_poses/skeleton/bone_kick/wind_up.webp"
+dest_files=["res://.godot/imported/wind_up.webp-2f0f42bc83b4e9816b322ea2e0f66be7.ctex"]
 
 [params]
 

@@ -5,8 +5,8 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/idle.png" id="3_idle"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/strike.png" id="5_strike"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/hurt.png" id="6_hurt"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/wolf_lunge/wind_up.png" id="9_wolf_lunge_wind_up"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/wolf_lunge/strike.png" id="10_wolf_lunge_strike"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/wolf_lunge/wind_up.webp" id="9_wolf_lunge_wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/wolf_lunge/strike.webp" id="10_wolf_lunge_strike"]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 
@@ -58,10 +58,10 @@ hit_anchor = Vector2(0.59, 0.46)
 [sub_resource type="Resource" id="Wolf_lunge_strike"]
 script = ExtResource("2_pose")
 texture = ExtResource("10_wolf_lunge_strike")
-ground_anchor = Vector2(0.52, 0.965)
+ground_anchor = Vector2(0.52, 0.935)
 hit_anchor = Vector2(0.63, 0.49)
-effect_anchor = Vector2(0.96, 0.43)
-contact_anchor = Vector2(0.96, 0.43)
+effect_anchor = Vector2(0.98, 0.44)
+contact_anchor = Vector2(0.98, 0.44)
 embedded_slash = true
 
 

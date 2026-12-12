@@ -39,8 +39,8 @@ enabled=PackedStringArray("res://addons/dungeon_tests/plugin.cfg")
 
 [gui]
 
-theme/default_font_size=15
 timers/tooltip_delay_sec=86400.0
+theme/default_font_size=15
 
 [input]
 

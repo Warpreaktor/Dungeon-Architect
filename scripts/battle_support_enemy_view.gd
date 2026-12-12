@@ -139,7 +139,6 @@ func _add_icon(parent: Container, texture: Texture2D) -> TextureRect:
 
 
 func fit_card(font_size: int, width: float = 150.0, height_limit: float = 52.0) -> void:
-	_health.fit_battle_style(width, font_size, height_limit)
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		_margin.add_theme_constant_override(side, 4)
 	for label in [_energy, _durability]:
@@ -165,6 +164,10 @@ func set_energy_text(value: String, amount: int = -1) -> void:
 
 func set_hud_rank(definition: MonsterDefinition) -> void:
 	_health.set_battle_style(BattleResourceBar.health_kind(_participant, definition))
+
+
+func resource_meter() -> HealthMeter:
+	return _health
 
 
 func portrait_node() -> TextureRect:

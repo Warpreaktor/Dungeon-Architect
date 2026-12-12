@@ -182,6 +182,10 @@ func _check_figures(view: BattleView, hero_id: String = "volcha") -> void:
 		var slot := portrait.get_parent() as Control
 		assert(absf(ground[-1].x - slot.get_global_rect().get_center().x) < 1.0)
 		var meter := view._hero_health_meter if portrait == view._hero_portrait else view._enemy_health_meter
+		assert(slot is BattleActorView)
+		assert((slot as BattleActorView).resource_meter == meter)
+		assert(meter.get_parent() == slot)
+		assert(meter.global_position.y >= ground[-1].y)
 		assert(absf(ground[-1].x - meter.get_global_rect().get_center().x) < 2.0)
 		rect.position += portrait.global_position
 		assert(view.get_global_rect().grow(1.0).encloses(rect))

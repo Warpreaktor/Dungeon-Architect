@@ -551,14 +551,14 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 		if card is BattleSupportEnemyView:
 			(card as BattleSupportEnemyView).fit_card(font_size, hud_width, bar_height_limit)
 			card_portrait = (card as BattleSupportEnemyView).portrait_node()
-		var slot: BattleFigureSlot = _figure_slots[card_portrait]
+		var slot: BattleActorView = _figure_slots[card_portrait]
 		var depth := BattleFigureLayout.lane_offset(mini(index, count - 1), count, lane_span)
 		var member_side := side if card_portrait.has_meta(&"combat_figure") else minf(side, 160.0)
 		slot.fit(member_side, lane_span + side - member_side, depth + side - member_side, count > 1)
+		slot.fit_resources(hud_width, font_size, bar_height_limit)
 		if card.visible:
 			index += 1
 	_fit_meter(health, font_size)
-	health.fit_battle_style(hud_width, font_size, bar_height_limit)
 	energy.clip_text = true
 	energy.add_theme_font_size_override("font_size", font_size)
 	if party == _hero_party:
@@ -675,6 +675,9 @@ func _register_turn_frame(actor_id: String, portrait: TextureRect) -> void:
 	frame.add_theme_stylebox_override("panel", style)
 	portrait.add_child(frame)
 	_turn_frame_overlays[actor_id] = frame
+	var actor_view := _figure_slots.get(portrait) as BattleActorView
+	if actor_view != null:
+		actor_view.set_turn_marker(frame)
 
 
 func _refresh_active_turn_frame() -> void:
@@ -2478,9 +2481,23 @@ func _highlight_manual_selection() -> void:
 
 func _bind_target_portrait(portrait: TextureRect, actor_id: String) -> void:
 	portrait.z_index = BattleEnvironment.DrawOrder.FIGURES - BattleEnvironment.DrawOrder.HUD
-	var slot := BattleFigureSlot.new()
+	var slot := BattleActorView.new()
 	slot.attach(portrait)
 	_figure_slots[portrait] = slot
+	var meter: HealthMeter
+	if actor_id == "hero":
+		meter = _hero_health_meter
+	elif actor_id == "enemy":
+		meter = _enemy_health_meter
+	elif _extra_hero_views.has(actor_id):
+		meter = (_extra_hero_views[actor_id] as BattleSupportEnemyView).resource_meter()
+	elif _extra_enemy_views.has(actor_id):
+		meter = (_extra_enemy_views[actor_id] as BattleSupportEnemyView).resource_meter()
+	if meter != null:
+		slot.attach_resources(meter)
+	var existing_marker := _turn_frame_overlays.get(actor_id) as Panel
+	if existing_marker != null:
+		slot.set_turn_marker(existing_marker)
 	portrait.gui_input.connect(_on_target_portrait_input.bind(actor_id))
 	var outline := Panel.new()
 	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE

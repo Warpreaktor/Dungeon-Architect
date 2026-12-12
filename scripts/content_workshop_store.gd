@@ -148,6 +148,7 @@ static func save(resource: Resource, prepared: Dictionary) -> Dictionary:
 		return {"ok": false, "error": "Не удалось заменить исходный файл"}
 	for key in root_updates:
 		resource.set(key, root_updates[key])
+	ResourceCatalog.invalidate_content()
 	resource.emit_changed()
 	return {"ok": true, "path": path}
 

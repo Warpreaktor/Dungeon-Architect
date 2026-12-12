@@ -610,7 +610,6 @@ func _build_interface() -> void:
 	bosses_section.add_child(boss_monsters)
 	var monster_ids := MonsterCatalog.list_placeable_ids()
 	phase = _editor_perf_checkpoint("interface/monster catalog and groups", phase)
-	var bounds_usec: int = 0
 	var icons_usec: int = 0
 	var buttons_usec: int = 0
 	for monster_id in monster_ids:
@@ -621,19 +620,13 @@ func _build_interface() -> void:
 		elif monster.rank == MonsterDefinition.Rank.ELITE:
 			target_grid = elite_monsters
 		var sample := Time.get_ticks_usec()
-		var stats := MonsterVariantFactory.bounds(monster)
-		bounds_usec += Time.get_ticks_usec() - sample
-		var hint := "Здоровье: %d · Сила: %d · Ловкость: %d" % [monster.max_health, monster.strength, monster.agility]
-		if not monster.variant_base_donor_ids.is_empty():
-			hint = "Здоровье: %d–%d · Сила: %d–%d · Ловкость: %d–%d" % [stats.min_health, stats.max_health, stats.min_strength, stats.max_strength, stats.min_agility, stats.max_agility]
-		sample = Time.get_ticks_usec()
 		var icon := MonsterTierIcon.compose(monster)
 		icons_usec += Time.get_ticks_usec() - sample
 		sample = Time.get_ticks_usec()
 		_add_tool_button(target_grid, {
 			"id": "monster:" + monster.monster_id,
 			"label": monster.display_name,
-			"hint": hint,
+			"monster": monster,
 			"icon": icon
 		})
 		buttons_usec += Time.get_ticks_usec() - sample
@@ -642,7 +635,6 @@ func _build_interface() -> void:
 	(bosses_section.get_parent() as Control).visible = boss_monsters.get_child_count() > 0
 
 	phase = _editor_perf_checkpoint("interface/monster palette (%d monsters)" % monster_ids.size(), phase)
-	_log_editor_duration("interface/monster palette/bounds (included)", bounds_usec)
 	_log_editor_duration("interface/monster palette/icons (included)", icons_usec)
 	_log_editor_duration("interface/monster palette/buttons (included)", buttons_usec)
 	phase = Time.get_ticks_usec()
@@ -763,7 +755,14 @@ func _tool_grid() -> GridContainer:
 
 func _add_tool_button(grid: GridContainer, tool: Dictionary) -> void:
 	var key: String = str(tool["id"])
-	var button := Button.new()
+	var monster := tool.get("monster") as MonsterDefinition
+	var button: Button
+	if monster != null:
+		var monster_button := MonsterPaletteButton.new()
+		monster_button.definition = monster
+		button = monster_button
+	else:
+		button = Button.new()
 	var icon: Texture2D = tool.get("icon", TOOL_ICONS.get(key)) as Texture2D
 	if key == "portal" and icon == null:
 		icon = ImageAsset.texture("res://assets/icons/portals/portal_gateway.png")
@@ -775,7 +774,7 @@ func _add_tool_button(grid: GridContainer, tool: Dictionary) -> void:
 		button.tooltip_text += "\n" + str(tool["hint"])
 	button.pressed.connect(_on_tool_button_pressed.bind(button, key))
 	grid.add_child(button)
-	_touch_info.attach_long_press(button, func() -> String: return button.tooltip_text)
+	_touch_info.attach_long_press(button, func() -> String: return button.get_tooltip(Vector2.ZERO))
 	_palette_buttons[key] = button
 	if TerrainStyleCatalog.DEFAULT_IDS.has(key):
 		_refresh_terrain_brush_button(key)

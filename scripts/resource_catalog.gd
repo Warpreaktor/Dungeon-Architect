@@ -6,6 +6,20 @@ const RESOURCE_EXTENSION: String = ".tres"
 static var _ids_by_directory: Dictionary = {}
 static var _resources_by_directory: Dictionary = {}
 static var _mutex := Mutex.new()
+static var _content_revision: int = 0
+
+
+static func content_revision() -> int:
+	_mutex.lock()
+	var revision := _content_revision
+	_mutex.unlock()
+	return revision
+
+
+static func invalidate_content() -> void:
+	_mutex.lock()
+	_content_revision += 1
+	_mutex.unlock()
 
 
 static func list_ids(directory: String) -> Array[String]:
@@ -45,6 +59,8 @@ static func load_by_id(directory: String, resource_id: String) -> Resource:
 		_mutex.lock()
 		if not resources.has(resource_id):
 			resources[resource_id] = resource
+			if not resource.changed.is_connected(invalidate_content):
+				resource.changed.connect(invalidate_content)
 		resource = resources[resource_id] as Resource
 		_mutex.unlock()
 	return resource

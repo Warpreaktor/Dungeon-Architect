@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ndwu7eif078s"
-path="res://.godot/imported/far_shin.png-40bdd85741b2b441274e87d4130117a4.ctex"
+uid="uid://b5enjfc6crafk"
+path="res://.godot/imported/near_thigh.png-8942d8c6816bad7dd940ed9d7d1c0cb6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/volcha/rig/far_shin.png"
-dest_files=["res://.godot/imported/far_shin.png-40bdd85741b2b441274e87d4130117a4.ctex"]
+source_file="res://assets/heroes/varg/map_rig/near_thigh.png"
+dest_files=["res://.godot/imported/near_thigh.png-8942d8c6816bad7dd940ed9d7d1c0cb6.ctex"]
 
 [params]
 

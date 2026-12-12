@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwum3kpncqjdk"
-path="res://.godot/imported/pelvis.png-c48f4e57e47767049b2958416ef769ba.ctex"
+uid="uid://dylwrup67ectn"
+path="res://.godot/imported/far_thigh.png-91903a84fb9ecf3074d9b1227c047d4a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/volcha/rig/pelvis.png"
-dest_files=["res://.godot/imported/pelvis.png-c48f4e57e47767049b2958416ef769ba.ctex"]
+source_file="res://assets/heroes/varg/map_rig/far_thigh.png"
+dest_files=["res://.godot/imported/far_thigh.png-91903a84fb9ecf3074d9b1227c047d4a.ctex"]
 
 [params]
 

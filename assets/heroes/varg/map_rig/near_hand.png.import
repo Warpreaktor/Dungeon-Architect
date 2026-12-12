@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b582ktalyvnrp"
-path="res://.godot/imported/near_shin.png-e7b9f52d606ccaa957aeb8b205fd2e6d.ctex"
+uid="uid://36fhb5npygvd"
+path="res://.godot/imported/near_hand.png-fc9c4f2c953348b2edeb9fa7f86059fd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/volcha/rig/near_shin.png"
-dest_files=["res://.godot/imported/near_shin.png-e7b9f52d606ccaa957aeb8b205fd2e6d.ctex"]
+source_file="res://assets/heroes/varg/map_rig/near_hand.png"
+dest_files=["res://.godot/imported/near_hand.png-fc9c4f2c953348b2edeb9fa7f86059fd.ctex"]
 
 [params]
 

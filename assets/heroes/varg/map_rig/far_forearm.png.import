@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://debatoiq2ybrt"
-path="res://.godot/imported/cape.png-360e9274c61845a9b884ab0a571326a4.ctex"
+uid="uid://i0bnbjtm7m0e"
+path="res://.godot/imported/far_forearm.png-1b6b4401ca3264ed470be71af3b293af.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/volcha/rig/cape.png"
-dest_files=["res://.godot/imported/cape.png-360e9274c61845a9b884ab0a571326a4.ctex"]
+source_file="res://assets/heroes/varg/map_rig/far_forearm.png"
+dest_files=["res://.godot/imported/far_forearm.png-1b6b4401ca3264ed470be71af3b293af.ctex"]
 
 [params]
 

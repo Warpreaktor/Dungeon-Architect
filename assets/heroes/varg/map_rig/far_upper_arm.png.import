@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kjf1uotq7l6t"
-path="res://.godot/imported/dagger.png-7bef8981465f5074eee42c891998c279.ctex"
+uid="uid://bcda88ybv4trl"
+path="res://.godot/imported/far_upper_arm.png-e11da3f7c930a3fb2303304d46cde1af.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/volcha/rig/dagger.png"
-dest_files=["res://.godot/imported/dagger.png-7bef8981465f5074eee42c891998c279.ctex"]
+source_file="res://assets/heroes/varg/map_rig/far_upper_arm.png"
+dest_files=["res://.godot/imported/far_upper_arm.png-e11da3f7c930a3fb2303304d46cde1af.ctex"]
 
 [params]
 

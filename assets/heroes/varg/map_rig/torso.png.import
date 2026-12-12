@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dylwrup67ectn"
-path="res://.godot/imported/far_thigh.png-ed643df66a694529176341e68c5c2faf.ctex"
+uid="uid://bx5h7r3tk3lci"
+path="res://.godot/imported/torso.png-f0202a18897a0f4fc754366755eadbdf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/volcha/rig/far_thigh.png"
-dest_files=["res://.godot/imported/far_thigh.png-ed643df66a694529176341e68c5c2faf.ctex"]
+source_file="res://assets/heroes/varg/map_rig/torso.png"
+dest_files=["res://.godot/imported/torso.png-f0202a18897a0f4fc754366755eadbdf.ctex"]
 
 [params]
 

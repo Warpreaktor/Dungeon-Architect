@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnlx8wygdfohu"
-path="res://.godot/imported/near_foot.png-5cff1eb3941e642a79ec87bb8824acc8.ctex"
+path="res://.godot/imported/near_foot.png-cbac0c8577210f2dca1043465354bf15.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/volcha/rig/near_foot.png"
-dest_files=["res://.godot/imported/near_foot.png-5cff1eb3941e642a79ec87bb8824acc8.ctex"]
+source_file="res://assets/heroes/varg/map_rig/near_foot.png"
+dest_files=["res://.godot/imported/near_foot.png-cbac0c8577210f2dca1043465354bf15.ctex"]
 
 [params]
 

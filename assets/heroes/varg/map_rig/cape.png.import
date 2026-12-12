@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://36fhb5npygvd"
-path="res://.godot/imported/near_hand.png-461b7dbb2ce548aac0d809f9bd917d37.ctex"
+uid="uid://debatoiq2ybrt"
+path="res://.godot/imported/cape.png-ab427bb8392f1cb25ffd18d448b5da9c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/volcha/rig/near_hand.png"
-dest_files=["res://.godot/imported/near_hand.png-461b7dbb2ce548aac0d809f9bd917d37.ctex"]
+source_file="res://assets/heroes/varg/map_rig/cape.png"
+dest_files=["res://.godot/imported/cape.png-ab427bb8392f1cb25ffd18d448b5da9c.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brlvmrgfmcrea"
-path="res://.godot/imported/head.png-efb5031247b12cc70b5cbc0f3dfe33f6.ctex"
+uid="uid://bhhtw0bdpxt8r"
+path="res://.godot/imported/far_hand.png-268fe4753410eb448e2ddd491f59cbfc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/volcha/rig/head.png"
-dest_files=["res://.godot/imported/head.png-efb5031247b12cc70b5cbc0f3dfe33f6.ctex"]
+source_file="res://assets/heroes/varg/map_rig/far_hand.png"
+dest_files=["res://.godot/imported/far_hand.png-268fe4753410eb448e2ddd491f59cbfc.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5enjfc6crafk"
-path="res://.godot/imported/near_thigh.png-52531eb81d54750d1ae96b1e64da05d7.ctex"
+uid="uid://cp23y1g51351m"
+path="res://.godot/imported/tail.png-849a2ac187d3d80cd94acc97579ca1e7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/volcha/rig/near_thigh.png"
-dest_files=["res://.godot/imported/near_thigh.png-52531eb81d54750d1ae96b1e64da05d7.ctex"]
+source_file="res://assets/heroes/varg/map_rig/tail.png"
+dest_files=["res://.godot/imported/tail.png-849a2ac187d3d80cd94acc97579ca1e7.ctex"]
 
 [params]
 

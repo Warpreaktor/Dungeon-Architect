@@ -150,17 +150,23 @@ func _refresh_profile() -> void:
 	hp.text = "%d / %d HP" % [_actor.health, _actor.max_health] if _read_only else "%d / %d HP" % [_hero.health, int(totals["max_health"])]
 	hp.add_theme_color_override("font_color", Color("#dc7178"))
 	health_row.add_child(hp)
+	if _actor.energy_enabled:
+		var energy_row := HBoxContainer.new()
+		energy_row.add_theme_constant_override("separation", 5)
+		heading.add_child(energy_row)
+		StatIconCatalog.add_icon(energy_row, "magic", 22.0)
+		var energy := Label.new()
+		energy.text = "Энергия  %s" % DescriptionTemplate.resource_amount(_actor.current_energy() if _read_only else _hero.energy, _actor.max_energy)
+		energy.add_theme_color_override("font_color", Color("#66c9e8"))
+		energy_row.add_child(energy)
 
 	var values: Array[Dictionary] = [
 		{"stat": "strength", "text": "Сила  %d" % int(totals["strength"])},
 		{"stat": "agility", "text": "Ловкость  %d" % int(totals["agility"])},
 		{"stat": "attack", "text": "Атака  %d" % int(totals["melee_attack"])},
-		{"stat": "defense", "text": "Броня  %d" % int(totals["defense"])},
 		{"stat": "evasion", "text": "Уклонение  %d%%" % int(totals["dodge_percent"])},
 		{"stat": "accuracy", "text": "Меткость  %d%%" % int(totals["accuracy_percent"])}
 	]
-	if _actor.energy_enabled:
-		values.append({"stat": "magic", "text": "Энергия  %s" % DescriptionTemplate.resource_amount(_actor.current_energy() if _read_only else _hero.energy, _actor.max_energy)})
 	if not _read_only:
 		values.append({"stat": "combat_slots", "text": "Боевые слоты  %d" % _hero.action_slot_capacity()})
 		if _session != null:

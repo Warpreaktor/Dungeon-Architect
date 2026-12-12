@@ -74,13 +74,17 @@ embedded_slash = true
 height_scale = 0.8415
 
 
-[sub_resource type="Resource" id="Rig_rebound_wind_up"]
-script = ExtResource("2_pose")
-texture = ExtResource("11_rebound_windup")
-ground_anchor = Vector2(0.48, 0.96)
-hit_anchor = Vector2(0.6, 0.48)
-height_scale = 1.0488
-
+[ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
+[ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
+[ext_resource type="Texture2D" uid="uid://bju1oyfjky8yj" path="res://assets/combat_poses/varg/idle.png" id="3_idle"]
+[ext_resource type="Texture2D" uid="uid://de26xkwwej2rc" path="res://assets/combat_poses/varg/strike.png" id="5_strike"]
+[ext_resource type="Texture2D" uid="uid://cecs34aatw45w" path="res://assets/combat_poses/varg/hurt.png" id="6_hurt"]
+[ext_resource type="PackedScene" uid="uid://bhdqdufxjkf6p" path="res://scenes/characters/varg/varg_combat_rig.tscn" id="7_rig"]
+[ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
+[ext_resource type="Texture2D" uid="uid://b4fted808ridi" path="res://assets/combat_poses/varg/wolf_lunge/wind_up.webp" id="9_wolf_lunge_wind_up"]
+[ext_resource type="Texture2D" uid="uid://7bw1q1nmfwnd" path="res://assets/combat_poses/varg/wolf_lunge/strike.webp" id="10_wolf_lunge_strike"]
+[ext_resource type="Texture2D" uid="uid://cuqjps88skwh" path="res://assets/combat_poses/varg/strike_and_rebound/wind_up.webp" id="11_rebound_windup"]
+[ext_resource type="Texture2D" uid="uid://pg1dywn0ey54" path="res://assets/combat_poses/varg/strike_and_rebound/strike.webp" id="12_rebound_strike"]
 
 [sub_resource type="Resource" id="Rig_rebound_strike"]
 script = ExtResource("2_pose")
@@ -91,7 +95,15 @@ effect_anchor = Vector2(0.98, 0.45)
 contact_anchor = Vector2(0.98, 0.45)
 embedded_slash = true
 height_scale = 0.8293
+embedded_slash = true
+rig_hold_animation = &"rebound_idle"
 
+[sub_resource type="Resource" id="Rig_rebound_wind_up"]
+script = ExtResource("2_pose")
+texture = ExtResource("11_rebound_windup")
+ground_anchor = Vector2(0.48, 0.96)
+hit_anchor = Vector2(0.6, 0.48)
+height_scale = 1.0488
 
 [sub_resource type="Resource" id="Rebound_status_pose"]
 script = ExtResource("2_pose")
@@ -104,20 +116,69 @@ script = ExtResource("8_pose_set")
 wind_up = SubResource("Rig_rebound_wind_up")
 strike = SubResource("Rig_rebound_strike")
 
+[sub_resource type="Resource" id="Wolf_lunge_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("10_wolf_lunge_strike")
+ground_anchor = Vector2(0.52, 0.935)
+hit_anchor = Vector2(0.63, 0.49)
+effect_anchor = Vector2(0.98, 0.44)
+contact_anchor = Vector2(0.98, 0.44)
+height_scale = 0.8415
+embedded_slash = true
+
+[sub_resource type="Resource" id="Wolf_lunge_wind_up"]
+script = ExtResource("2_pose")
+texture = ExtResource("9_wolf_lunge_wind_up")
+ground_anchor = Vector2(0.52, 0.965)
+hit_anchor = Vector2(0.59, 0.46)
+
 [sub_resource type="Resource" id="Wolf_lunge_poses"]
 script = ExtResource("8_pose_set")
 wind_up = SubResource("Wolf_lunge_wind_up")
 strike = SubResource("Wolf_lunge_strike")
 
+[sub_resource type="Resource" id="Pose_hurt"]
+script = ExtResource("2_pose")
+texture = ExtResource("6_hurt")
+ground_anchor = Vector2(0.6, 0.97)
+hit_anchor = Vector2(0.48, 0.49)
+effect_anchor = Vector2(0.9, 0.3)
+height_scale = 1.0366
+
+[sub_resource type="Resource" id="Pose_idle"]
+script = ExtResource("2_pose")
+texture = ExtResource("3_idle")
+ground_anchor = Vector2(0.55, 0.965)
+hit_anchor = Vector2(0.55, 0.44)
+effect_anchor = Vector2(0.96, 0.35)
+
+[sub_resource type="Resource" id="Pose_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("5_strike")
+ground_anchor = Vector2(0.48, 0.875)
+hit_anchor = Vector2(0.58, 0.48)
+effect_anchor = Vector2(0.97, 0.43)
+contact_anchor = Vector2(0.97, 0.42)
+height_scale = 0.9634
+embedded_slash = true
+
+[sub_resource type="Resource" id="Pose_wind_up"]
+script = ExtResource("2_pose")
+texture = ExtResource("3_idle")
+ground_anchor = Vector2(0.55, 0.965)
+hit_anchor = Vector2(0.55, 0.44)
+effect_anchor = Vector2(0.96, 0.35)
+height_scale = 1.0732
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(525, 700)
-idle_rig_ground_anchor = Vector2(0.40, 0.845)
+idle_rig_ground_anchor = Vector2(0.4, 0.845)
 idle_body_height_fraction = 0.82
 stance_width_fraction = 0.52
 rig_horizontal_padding = 300.0
-ability_poses = {
+ability_poses = Dictionary[String, ExtResource("8_pose_set")]({
 "volcha_strike_and_rebound": SubResource("Strike_and_rebound_poses"),
 "volcha_wolf_lunge": SubResource("Wolf_lunge_poses")
 }

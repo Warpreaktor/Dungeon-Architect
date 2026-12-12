@@ -246,7 +246,7 @@ _data = {
 [node name="VargReboundIdleRig" type="Node2D" unique_id=246591509]
 
 [node name="ReboundPose" type="Node2D" parent="." unique_id=510461212]
-position = Vector2(-7, -78)
+position = Vector2(-20, -283)
 scale = Vector2(0.55, 0.55)
 
 [node name="Bones" type="Skeleton2D" parent="ReboundPose" unique_id=349824244]
@@ -338,7 +338,7 @@ offset = Vector2(-200, -150)
 [node name="Cape" type="Bone2D" parent="ReboundPose/Bones/Pelvis/Torso" unique_id=412468]
 position = Vector2(-11.42857, -180)
 rotation = 0.018
-scale = Vector2(0.9999994, 0.9999994)
+scale = Vector2(0.99999934, 0.99999934)
 rest = Transform2D(1, 0, 0, 1, -11.42857, -180)
 auto_calculate_length_and_angle = false
 length = 100.0

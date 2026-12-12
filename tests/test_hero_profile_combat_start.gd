@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _verify() -> void:
-	for hero_id in ["petushan", "volcha"]:
+	for hero_id in ["petushan", "varg"]:
 		var hero := HeroState.new(HeroCatalog.get_hero(hero_id))
 		assert(hero.get_saved_action_slots() == [hero.definition.personal_ability_ids[0], hero.definition.personal_ability_ids[1]])
 		var member := PartyPortraitSlot.new()

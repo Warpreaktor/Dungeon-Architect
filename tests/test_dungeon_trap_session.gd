@@ -231,7 +231,7 @@ func _test_runtime_lifecycle() -> void:
 	var before_first := JSON.stringify(first.to_dict())
 	var before_second := JSON.stringify(second.to_dict())
 	var maps := {first.map_id: first, second.map_id: second}
-	var session := GameSession.start_for_party(first, ["petushan", "volcha"], false, _rng(61))
+	var session := GameSession.start_for_party(first, ["petushan", "varg"], false, _rng(61))
 	assert(session != null)
 	var layout := session.generated_trap_layout(first.map_id)
 	var accessible: Array[Dictionary] = []

@@ -17,7 +17,7 @@ func _initialize() -> void:
 func _session() -> GameSession:
 	var dungeon: DungeonMap = DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	return GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	return GameSession.start_for_party(dungeon, ["petushan", "varg"])
 
 
 func _test_identity_and_quality() -> void:
@@ -124,11 +124,11 @@ func _test_selected_member_consumable() -> void:
 func _assert_wolf_arsenal(session: GameSession, available: bool) -> void:
 	var wolf: HeroState = session.hero
 	assert(wolf.learned_ability_ids == ["hunter_shot"])
-	assert(wolf.get_saved_action_slots() == ["hunter_shot", "", "volcha_wolf_lunge"])
+	assert(wolf.get_saved_action_slots() == ["hunter_shot", "", "varg_wolf_lunge"])
 	var battle := BattleState.begin(MonsterCatalog.get_monster("skeleton"), wolf, 4269)
 	var actor := battle.get_hero()
-	assert("volcha_wolf_lunge" in AbilityCatalog.round_hero_ability_ids(actor))
-	assert(AbilityCatalog.round_hero_unavailable_reason(actor, "volcha_wolf_lunge").is_empty() == available)
+	assert("varg_wolf_lunge" in AbilityCatalog.round_hero_ability_ids(actor))
+	assert(AbilityCatalog.round_hero_unavailable_reason(actor, "varg_wolf_lunge").is_empty() == available)
 	var strike_id := MonsterWeaponStrike.ability_id(wolf.equipped_weapon_id)
 	assert(strike_id in AbilityCatalog.round_hero_ability_ids(actor))
 	assert(AbilityCatalog.round_hero_unavailable_reason(actor, strike_id).is_empty())
@@ -152,11 +152,11 @@ func _test_legacy_weapon_map_and_arsenal() -> void:
 	var author_before := JSON.stringify(loaded.to_dict())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4269
-	var session := GameSession.start_for_party(loaded, ["volcha"], false, rng)
+	var session := GameSession.start_for_party(loaded, ["varg"], false, rng)
 	assert(session != null)
 	var wolf := session.hero
 	wolf.learned_ability_ids.append("hunter_shot")
-	assert(wolf.save_action_slots(["hunter_shot", "", "volcha_wolf_lunge"]))
+	assert(wolf.save_action_slots(["hunter_shot", "", "varg_wolf_lunge"]))
 	assert(session._receive_item("sword", 1) == 1)
 	assert(wolf.equipped_weapon_id == "sword")
 	_assert_wolf_arsenal(session, false)
@@ -188,7 +188,7 @@ func _test_legacy_weapon_map_and_arsenal() -> void:
 	assert(broken.equipment_instance_id("main_hand") == dagger_id)
 	assert(broken.hero.get_saved_action_slots() == wolf.get_saved_action_slots())
 	var broken_actor := BattleState.begin(MonsterCatalog.get_monster("skeleton"), broken.hero, 4269).get_hero()
-	assert(not AbilityCatalog.round_hero_unavailable_reason(broken_actor, "volcha_wolf_lunge").is_empty())
+	assert(not AbilityCatalog.round_hero_unavailable_reason(broken_actor, "varg_wolf_lunge").is_empty())
 	assert(AbilityCatalog.round_hero_unavailable_reason(broken_actor, AbilityCatalog.UNARMED_ABILITY_ID).is_empty())
 	var old: Dictionary = snapshot.duplicate(true)
 	old["version"] = ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION
@@ -237,7 +237,7 @@ func _test_unclassified_weapon() -> void:
 	var slot := session.inventory_slot_ids().find("sword")
 	assert(session.transfer_inventory_item("bag", slot, "equipment", "main_hand"))
 	var wolf := session.party[1]
-	assert(wolf.save_action_slots(["", "volcha_wolf_lunge", ""]))
+	assert(wolf.save_action_slots(["", "varg_wolf_lunge", ""]))
 	var snapshot := session.party_state_snapshot()
 	var restored := _session()
 	assert(restored.restore_party_state(JSON.parse_string(JSON.stringify(snapshot))))
@@ -249,11 +249,11 @@ func _test_unclassified_weapon() -> void:
 	var actor := battle.get_hero()
 	var strike_id := MonsterWeaponStrike.ability_id("sword")
 	assert(AbilityCatalog.round_hero_unavailable_reason(actor, strike_id).is_empty())
-	assert(not AbilityCatalog.round_hero_unavailable_reason(actor, "volcha_wolf_lunge").is_empty())
+	assert(not AbilityCatalog.round_hero_unavailable_reason(actor, "varg_wolf_lunge").is_empty())
 	var energy := actor.current_energy()
 	var target := battle.get_enemy()
 	var hp := target.health
-	var denied := AbilityExecutor.execute(battle.create_context(), actor.participant_id, target.participant_id, "volcha_wolf_lunge")
+	var denied := AbilityExecutor.execute(battle.create_context(), actor.participant_id, target.participant_id, "varg_wolf_lunge")
 	assert(not denied.success and denied.events.is_empty())
 	assert(actor.current_energy() == energy and target.health == hp)
 	var attack := AbilityExecutor.execute(battle.create_context(), actor.participant_id, target.participant_id, strike_id)
@@ -270,7 +270,7 @@ func _test_unclassified_weapon() -> void:
 func _test_random_weapon_arsenal() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42610
-	var cases := {"volcha": "dagger", "burolom": "warhammer", "luma": "sword", "petushan": "mace"}
+	var cases := {"varg": "dagger", "burolom": "warhammer", "luma": "sword", "petushan": "mace"}
 	var rewards: Dictionary = {}
 	for attempt in range(1000):
 		var reward := ItemCatalog.roll_loot(rng, ItemCatalog.LOOT_TABLE, ItemCatalog.LOOT_TABLE.maximum_stage())

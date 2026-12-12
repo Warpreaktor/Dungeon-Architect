@@ -18,11 +18,11 @@ const STATUS_ICONS: Dictionary = {
 	"burolom_crack": preload("res://assets/abilities/burolom/notch.png"),
 	"skeleton_dead_grip": preload("res://assets/abilities/skeleton/dead_grip.png"),
 	"kadavr_grip": preload("res://assets/abilities/kadavr/kadavr_curse.png"),
-	"volcha_predator_response": preload("res://assets/abilities/volcha/predator_response.png"),
-	"volcha_find_weakness": preload("res://assets/abilities/volcha/find_weakness.png"),
-	"volcha_blade_dance": preload("res://assets/abilities/volcha/blade_dance.png"),
-	"volcha_tendon_cut": preload("res://assets/abilities/volcha/cut_tendons.png"),
-	"volcha_rebound_dodge": preload("res://assets/abilities/volcha/strike_and_rebound.png")
+	"varg_predator_response": preload("res://assets/abilities/varg/predator_response.png"),
+	"varg_find_weakness": preload("res://assets/abilities/varg/find_weakness.png"),
+	"varg_blade_dance": preload("res://assets/abilities/varg/blade_dance.png"),
+	"varg_tendon_cut": preload("res://assets/abilities/varg/cut_tendons.png"),
+	"varg_rebound_dodge": preload("res://assets/abilities/varg/strike_and_rebound.png")
 }
 const STATUS_MARKER_GAP: float = 0.04
 const BLEED_FLASH_IN_SECONDS: float = 0.18

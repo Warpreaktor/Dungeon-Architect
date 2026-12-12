@@ -17,7 +17,7 @@ func _initialize() -> void:
 	var restored: DungeonMap = DungeonMap.from_dict(dungeon.to_dict())
 	assert(MonsterCatalog.from_entity(restored.entities_at(3, 2)[0]) == definition)
 	var party: Array[HeroState] = []
-	for id in ["volcha", "petushan", "burolom", "luma"]:
+	for id in ["varg", "petushan", "burolom", "luma"]:
 		party.append(HeroState.new(HeroCatalog.get_hero(id)))
 		var encounter: BattleState = BattleState.begin_for_party(definition, party, 53)
 		assert(encounter.get_enemy().max_health == definition.max_health)

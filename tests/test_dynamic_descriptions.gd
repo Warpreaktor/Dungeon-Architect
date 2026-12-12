@@ -49,7 +49,7 @@ func _check_item() -> void:
 
 
 func _check_ability() -> void:
-	var original: AbilityDefinition = AbilityCatalog.get_ability("volcha_broken_rhythm")
+	var original: AbilityDefinition = AbilityCatalog.get_ability("varg_broken_rhythm")
 	var ability: AbilityDefinition = original.duplicate() as AbilityDefinition
 	ability.effects = []
 	var damage: AbilityEffectDefinition = original.effects[0].duplicate() as AbilityEffectDefinition
@@ -57,7 +57,7 @@ func _check_ability() -> void:
 	damage.hit_count = 7
 	assert(ability.get_description().contains("7 ударов"))
 	assert(BattleAbilityTooltip.describe(ability).contains("Ударов: 7"))
-	var instinct: AbilityDefinition = AbilityCatalog.get_ability("volcha_wolf_instinct")
+	var instinct: AbilityDefinition = AbilityCatalog.get_ability("varg_wolf_instinct")
 	ability = instinct.duplicate() as AbilityDefinition
 	ability.effects = []
 	var status: AbilityEffectDefinition = instinct.effects[0].duplicate() as AbilityEffectDefinition

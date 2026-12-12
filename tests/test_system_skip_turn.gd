@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _hero(empty_slots: bool = false) -> HeroState:
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	hero.agility = 100
 	hero.energy = 0
 	if empty_slots:
@@ -34,7 +34,7 @@ func _verify() -> void:
 		var enemy_hp: int = battle.get_enemy().health
 		var original_tick: int = battle.round_turn_count
 		var original_events: int = battle.events.size()
-		assert(not battle.run_round_turn("enemy", "volcha_wolf_lunge", true).success)
+		assert(not battle.run_round_turn("enemy", "varg_wolf_lunge", true).success)
 		assert(battle.events.size() == original_events)
 		var turn: Dictionary = combat.skip_round_turn()
 		assert(turn.success and turn.actor_id == "hero")

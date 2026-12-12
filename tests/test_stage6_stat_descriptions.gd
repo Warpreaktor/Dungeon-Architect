@@ -68,7 +68,7 @@ func _test_temporary_stats_once() -> void:
 func _test_comparison_and_inventory() -> void:
 	var dungeon: DungeonMap = DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	var hero: HeroState = session.party[0]
 	var item: ItemDefinition = ItemCatalog.get_item("armor_chain_shirt")
 	assert(session._receive_item(item.item_id, 1) == 1)

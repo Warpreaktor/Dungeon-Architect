@@ -4,11 +4,11 @@ const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.g
 
 
 func _initialize() -> void:
-	var hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var hero := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	var enemy: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
 	var battle := BattleState.begin(enemy, hero, 2224)
 	assert(battle.add_support_enemy(enemy) != null)
-	var chain: Array[String] = ["volcha_wolf_instinct", "volcha_wolf_instinct", "volcha_wolf_instinct"]
+	var chain: Array[String] = ["varg_wolf_instinct", "varg_wolf_instinct", "varg_wolf_instinct"]
 	var result: Dictionary = BattlePhaseTestDriver.run_phase(battle, chain, battle.get_enemy().action_chain)
 	assert(bool(result.get("success", false)))
 	var events: Array = result["events"]

@@ -35,7 +35,7 @@ window/handheld/orientation=4
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/dungeon_tests/plugin.cfg")
+enabled=PackedStringArray("res://addons/dungeon_tests/plugin.cfg", "res://addons/combat_canvas_guides/plugin.cfg")
 
 [gui]
 

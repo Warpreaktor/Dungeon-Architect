@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var enemies: Array[MonsterDefinition] = [MonsterCatalog.get_monster("skeleton"), MonsterCatalog.get_monster("skeleton")]
 	var view := load("res://scenes/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)

@@ -36,7 +36,7 @@ func _verify() -> void:
 	assert(fighter.block_armor == fighter.preview_block_armor(brace.effects[0].amount))
 	assert(fighter.block_attack_bonus_percent == brace.effects[0].block_attack_bonus_percent)
 
-	var ordinary := BattleParticipant.from_hero(HeroState.new(HeroCatalog.get_hero("volcha")))
+	var ordinary := BattleParticipant.from_hero(HeroState.new(HeroCatalog.get_hero("varg")))
 	ordinary.prepare_block(3, 0)
 	assert(ordinary.block_armor == 3)
 	assert(ordinary.block_attack_bonus_percent == 0)

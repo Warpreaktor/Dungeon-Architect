@@ -40,9 +40,8 @@ func _append_sample(result: Array[Dictionary], figure: TextureRect, visual: Comb
 	var pose := visual.resolve_pose(BattleFigureAnimator.IDLE)
 	if pose == null:
 		return
-	var rect := BattleFigureLayout.visual_rect(figure)
-	var anchor := rect.position + CombatVisualPose.point_offset(pose.ground_anchor, rect.size, figure.flip_h)
-	var reference_height := rect.size.y / pose.height_scale
+	var anchor := BattleFigureLayout.ground_point(figure)
+	var reference_height := BattleFigureLayout.reference_height(figure, visual)
 	if animator != null:
 		anchor = animator.ground
 		reference_height = animator.reference_height

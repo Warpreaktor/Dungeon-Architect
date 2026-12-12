@@ -24,7 +24,7 @@ func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var dimensions := [Vector2i(640, 360), Vector2i(360, 640), Vector2i(600, 900), Vector2i(1280, 800), Vector2i(1920, 1080)]
 	var fallen: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero("luma")), HeroState.new(HeroCatalog.get_hero("burolom")), HeroState.new(HeroCatalog.get_hero("petushan"))]
-	var survivor := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var survivor := HeroState.new(HeroCatalog.get_hero("varg"))
 	for mode in ["exit", "credit", "casualties", "transition", "game_over"]:
 		var view: VictoryView = load("res://scenes/victory_view.tscn").instantiate()
 		root.add_child(view)

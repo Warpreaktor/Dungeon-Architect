@@ -21,7 +21,7 @@ func _test_combat_death_keeps_enemy() -> void:
 	var dungeon: DungeonMap = _map()
 	assert(dungeon.place_entity("monster", 3, 2, {"monster_id": "skeleton"}))
 	var session := GameSession.start_for(dungeon)
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	var fallen: HeroState = session.hero
 	assert(not session.move_by(1, 0) and session.has_pending_encounter())
 	var participant: BattleParticipant = BattleParticipant.from_hero(fallen)
@@ -44,7 +44,7 @@ func _test_trap_death_and_continuation() -> void:
 	var dungeon: DungeonMap = _map()
 	assert(dungeon.place_entity("trap", 3, 2, {"trap_id": "spikes"}))
 	var session := GameSession.start_for(dungeon)
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	for member in session.party_members():
 		member.perception = TrapCatalog.get_trap("spikes").detection_difficulty - 1
 		member.health = 1
@@ -71,7 +71,7 @@ func _test_trap_death_and_continuation() -> void:
 
 func _test_status_death_is_permanent() -> void:
 	var session := GameSession.start_for(_map())
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	var fallen: HeroState = session.hero
 	fallen.health = 1
 	fallen.learned_ability_ids.append("skeleton_grave_stare")
@@ -92,7 +92,7 @@ func _test_several_deaths_across_floors() -> void:
 	first.map_id = "permadeath_regression_first"
 	second.map_id = "permadeath_regression_second"
 	var session := GameSession.start_for(first)
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	assert(session.add_party_member("petushan"))
 	var first_fallen: HeroState = session.hero
 	session.gold = 31
@@ -134,7 +134,7 @@ func _test_several_deaths_across_floors() -> void:
 
 func _test_survivor_shield_durabilities() -> void:
 	var session := GameSession.start_for(_map())
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	var fallen: HeroState = session.hero
 	var survivor: HeroState = session.party[1]
 	assert(session._receive_item("shield", 3) == 3)
@@ -157,7 +157,7 @@ func _test_survivor_shield_durabilities() -> void:
 
 func _test_simultaneous_deaths_and_full_bag() -> void:
 	var session := GameSession.start_for(_map())
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	assert(session._receive_item("sword", 41) == 41)
 	assert(session.inventory_slot_ids().find("") == -1)
 	var members: Array[HeroState] = session.party_members()
@@ -186,7 +186,7 @@ func _test_defeat_screen() -> void:
 	var view: VictoryView = (load("res://scenes/victory_view.tscn") as PackedScene).instantiate() as VictoryView
 	root.add_child(view)
 	var fallen := HeroState.new(HeroCatalog.get_hero("petushan"))
-	var survivor := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var survivor := HeroState.new(HeroCatalog.get_hero("varg"))
 	var fallen_party: Array[HeroState] = [fallen]
 	view.show_party_defeat(5, fallen_party, survivor)
 	assert(view.is_party_defeat)

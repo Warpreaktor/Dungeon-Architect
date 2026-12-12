@@ -17,7 +17,7 @@ func _run() -> void:
 	var misses := 0
 	var choices := 0
 	for seed_value in range(1, 150):
-		var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+		var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 		var battle := BattleState.begin(monster, hero, seed_value)
 		var enemy := battle.get_enemy()
 		assert(ID in AbilityCatalog.known_ability_ids(enemy))

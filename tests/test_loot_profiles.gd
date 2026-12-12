@@ -331,7 +331,7 @@ func _test_special_reward() -> void:
 func _seeded_session(dungeon: DungeonMap, seed_value: int) -> GameSession:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	return GameSession.start_for(dungeon, "volcha", false, rng)
+	return GameSession.start_for(dungeon, "varg", false, rng)
 
 
 func _test_resolved_reward_replay() -> void:

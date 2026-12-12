@@ -4,7 +4,7 @@ const ARMOR_ITEMS := {
 	"body": "armor_iron_cuirass", "head": "helmet_iron_shishak",
 	"gloves": "gloves_cloth_wraps", "boots": "boots_bast_shoes", "belt": "belt_rope"
 }
-const HERO_IDS: Array[String] = ["petushan", "volcha", "burolom", "luma"]
+const HERO_IDS: Array[String] = ["petushan", "varg", "burolom", "luma"]
 const TRIALS_PER_HERO := 8
 
 

@@ -19,7 +19,7 @@ func _map() -> DungeonMap:
 func _session(dungeon: DungeonMap) -> GameSession:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4277
-	return GameSession.start_for(dungeon, "volcha", false, rng)
+	return GameSession.start_for(dungeon, "varg", false, rng)
 
 
 func _test_portal_and_floor() -> void:

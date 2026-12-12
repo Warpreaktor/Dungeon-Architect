@@ -41,7 +41,7 @@ func _session(with_armor: bool = true, with_shield: bool = false) -> GameSession
 	var map := DungeonMap.create_blank(8, 8)
 	map.map_id = "armor_wear_roundtrip"
 	assert(map.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(map, ["petushan", "volcha"])
+	var session := GameSession.start_for_party(map, ["petushan", "varg"])
 	assert(session != null)
 	if with_armor:
 		assert(session._receive_item("armor_iron_cuirass", 2) == 2)

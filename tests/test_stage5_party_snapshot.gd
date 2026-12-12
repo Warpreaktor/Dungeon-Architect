@@ -26,7 +26,7 @@ func _round_trip(data: Dictionary) -> Dictionary:
 
 func _test_two_heroes_and_shared_inventory() -> void:
 	var dungeon: DungeonMap = _map()
-	var source: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var source: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	assert(source != null)
 	assert(source._receive_item("sword", 3) == 3)
 	assert(source._receive_item("shield", 3, [3, 7, 11]) == 3)
@@ -50,7 +50,7 @@ func _test_two_heroes_and_shared_inventory() -> void:
 	source.gold = 41
 	second.bonus_action_slots = 1
 	second.learned_ability_ids.append("hunter_shot")
-	second.saved_action_slots = ["hunter_shot", "", "volcha_wolf_lunge", ""]
+	second.saved_action_slots = ["hunter_shot", "", "varg_wolf_lunge", ""]
 	second.strength_bonus = 4
 	second.strength_phases = 3
 	second.vision_bonus = 1
@@ -76,7 +76,7 @@ func _test_two_heroes_and_shared_inventory() -> void:
 	assert(restored.party[1].health == second.health)
 	assert(restored.gold == 41)
 	assert(restored.party[1].learned_ability_ids == ["hunter_shot"])
-	assert(restored.party[1].get_saved_action_slots() == ["hunter_shot", "", "volcha_wolf_lunge", ""])
+	assert(restored.party[1].get_saved_action_slots() == ["hunter_shot", "", "varg_wolf_lunge", ""])
 	assert(_round_trip(restored.party[1].overworld_statuses) == _round_trip(second.overworld_statuses))
 	assert(restored.party[1]._potion_phase_progress == 2)
 	assert(restored.inventory_slot_ids()[39] == "shield")
@@ -96,7 +96,7 @@ func _test_two_heroes_and_shared_inventory() -> void:
 
 func _test_fallen_hero_and_defeat() -> void:
 	var dungeon: DungeonMap = _map()
-	var source: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var source: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	assert(source._receive_item("shield", 1, [5]) == 1)
 	var fallen: HeroState = source.party[0]
 	source.gold = 23
@@ -170,7 +170,7 @@ func _test_map_objects_use_palette_art() -> void:
 
 func _test_rebalanced_health() -> void:
 	var dungeon: DungeonMap = _map()
-	var source: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var source: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	var first: HeroState = source.party[0]
 	var second: HeroState = source.party[1]
 	first.max_health *= 2

@@ -9,7 +9,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_check_avoided_block_metadata()
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var monsters: Array[MonsterDefinition] = [MonsterCatalog.get_monster("skeleton"), MonsterCatalog.get_monster("skeleton")]
 	var view: BattleView = load("res://scenes/battle_view.tscn").instantiate()
 	root.add_child(view)
@@ -90,9 +90,9 @@ func _check_reaction(view: BattleView, result: Dictionary, blocked: bool, penetr
 
 func _check_multi_hit(view: BattleView, step: float) -> void:
 	var events: Array[Dictionary] = [
-		_event({"ability_id": "volcha_broken_rhythm", "hit_index": 0, "hit_count": 3, "hp_damage": 0, "block_absorbed": 2, "hp_after": 10}),
-		_event({"ability_id": "volcha_broken_rhythm", "hit_index": 1, "hit_count": 3, "hp_damage": 0, "dodged": true, "hp_after": 10}),
-		_event({"ability_id": "volcha_broken_rhythm", "hit_index": 2, "hit_count": 3, "hp_damage": 2, "hp_after": 8})]
+		_event({"ability_id": "varg_broken_rhythm", "hit_index": 0, "hit_count": 3, "hp_damage": 0, "block_absorbed": 2, "hp_after": 10}),
+		_event({"ability_id": "varg_broken_rhythm", "hit_index": 1, "hit_count": 3, "hp_damage": 0, "dodged": true, "hp_after": 10}),
+		_event({"ability_id": "varg_broken_rhythm", "hit_index": 2, "hit_count": 3, "hp_damage": 2, "hp_after": 8})]
 	var log: Array[String] = []
 	var collect: Callable = func(line: String) -> void: log.append(line)
 	view.combat_log_line.connect(collect)
@@ -133,7 +133,7 @@ func _check_avoided_block_metadata() -> void:
 
 
 func _check_real_multi_hit(view: BattleView) -> void:
-	var source := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var source := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	var battle := BattleState.begin(MonsterCatalog.get_monster("skeleton"), source)
 	var actor: BattleParticipant = battle.get_hero()
 	var target: BattleParticipant = battle.get_enemy()
@@ -142,7 +142,7 @@ func _check_real_multi_hit(view: BattleView) -> void:
 	target.health = 1000
 	target.max_health = 1000
 	battle.rng.seed = 42
-	var ability: AbilityDefinition = AbilityCatalog.get_ability("volcha_broken_rhythm")
+	var ability: AbilityDefinition = AbilityCatalog.get_ability("varg_broken_rhythm")
 	var result: Dictionary = battle.execute_definition("hero", "enemy", ability)
 	assert(result.success)
 	var hits: Array[Dictionary] = []

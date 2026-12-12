@@ -50,7 +50,7 @@ func _battle(definition: MonsterDefinition, seed: int = 170) -> BattleState:
 	if definition.monster_id == "test_monster":
 		definition.guaranteed_card_ids = definition.personal_ability_ids.duplicate()
 		definition.random_card_count = 0
-	var heroes: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero("volcha")), HeroState.new(HeroCatalog.get_hero("petushan"))]
+	var heroes: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero("varg")), HeroState.new(HeroCatalog.get_hero("petushan"))]
 	return BattleState.begin_for_party(definition, heroes, seed)
 
 
@@ -843,7 +843,7 @@ func _check_boss_fury() -> void:
 
 
 func _bond_battle(seed: int = 4276) -> BattleState:
-	var heroes: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero("volcha")), HeroState.new(HeroCatalog.get_hero("petushan"))]
+	var heroes: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero("varg")), HeroState.new(HeroCatalog.get_hero("petushan"))]
 	return BattleState.begin_for_encounter([MonsterCatalog.definition("rabbit_symbiont")], heroes, seed)
 
 

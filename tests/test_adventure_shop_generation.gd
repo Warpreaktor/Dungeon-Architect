@@ -92,7 +92,7 @@ func _canonical(data: Variant) -> String:
 func _test_energy() -> void:
 	var map_ref := DungeonMap.create_blank(5, 5)
 	assert(map_ref.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for(map_ref, "volcha")
+	var session := GameSession.start_for(map_ref, "varg")
 	assert(session._receive_item("potion_energy_small", 3) == 3)
 	var item := ItemCatalog.get_item("potion_energy_small")
 	assert(item != null and item.icon != null and DescriptionTemplate.unresolved_tokens(item.get_description()).is_empty())
@@ -117,7 +117,7 @@ func _test_energy() -> void:
 
 func _test_session() -> void:
 	var session := GameSession.create_adventure(null, 42, "inferno")
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	assert(session.adventure_generate_shop_stock().is_empty())
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []

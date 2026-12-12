@@ -26,12 +26,12 @@ func _initialize() -> void:
 	monster.random_card_count = 0
 	assert(MonsterCardDraw.draw(monster, participant, rng) == ["basic_strike"])
 	monster.random_card_count = 1
-	var wolf := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var wolf := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	assert(wolf.equip_item(ItemCatalog.get_item("dagger")))
 	var combat := BattleState.begin(monster, wolf)
 	var deck: Array[String] = combat.default_chain("enemy")
 	assert(deck.size() == 2 and deck[0] == "basic_strike")
-	var hero_chain: Array[String] = ["volcha_wolf_lunge", "volcha_strike_and_rebound", "volcha_wolf_instinct"]
+	var hero_chain: Array[String] = ["varg_wolf_lunge", "varg_strike_and_rebound", "varg_wolf_instinct"]
 	var result: Dictionary = BattlePhaseTestDriver.run_phase(combat, hero_chain, ["guard"])
 	assert(result.success)
 	assert(combat.get_enemy().action_chain == deck)

@@ -109,7 +109,7 @@ func _check_battle() -> void:
 	var heroes: Array[HeroState] = []
 	var enemies: Array[MonsterDefinition] = []
 	for i in range(4):
-		heroes.append(HeroState.new(HeroCatalog.get_hero("volcha")))
+		heroes.append(HeroState.new(HeroCatalog.get_hero("varg")))
 		enemies.append(MonsterCatalog.get_monster("skeleton"))
 	var combat := CombatSession.for_encounter(enemies, heroes[0], 778, heroes)
 	var view := load("res://scenes/battle_view.tscn").instantiate() as BattleView
@@ -140,7 +140,7 @@ func _check_battle() -> void:
 		var ground := env.layout_image_rect().position.y + env.layout_image_rect().size.y * env.profile.ground_line
 		var portrait := view._hero_portrait
 		var front := view._portrait_for_id(state.hero_ids()[-1])
-		var feet := front.global_position.y - view.global_position.y + front.size.y * BattleFigureLayout.GROUND_POINT.y
+		var feet := front.global_position.y - view.global_position.y + BattleFigureLayout.ground_point(front).y
 		assert(feet <= ground + 1.0 or view._ground_spacers[0].visible == false)
 		assert(portrait.global_position.y < front.global_position.y)
 		if dimensions == Vector2(1280, 800) and feet < ground - 2.0:

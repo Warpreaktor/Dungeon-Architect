@@ -23,15 +23,15 @@ func _initialize() -> void:
 	var invalid: Array[AbilityDefinition] = [broken]
 	assert(not AbilityCatalog.validate_definitions(invalid).is_empty())
 
-	var wolf := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var wolf := HeroState.new(HeroCatalog.get_hero("varg"))
 	assert(wolf.equip_item(ItemCatalog.get_item("dagger")))
 	var rooster := HeroState.new(HeroCatalog.get_hero("petushan"))
 	var hunter: MonsterDefinition = FixedMonsterFixture.definition("hunter")
 	var battle: BattleState = BattleState.begin(hunter, wolf)
 	var wolf_actor: BattleParticipant = battle.get_hero()
-	assert(wolf_actor.personal_ability_ids.has("volcha_wolf_lunge"))
+	assert(wolf_actor.personal_ability_ids.has("varg_wolf_lunge"))
 	assert(not wolf_actor.personal_ability_ids.has("rooster_crush"))
-	assert(AbilityCatalog.can_prepare(wolf_actor, "volcha_wolf_lunge"))
+	assert(AbilityCatalog.can_prepare(wolf_actor, "varg_wolf_lunge"))
 	assert(not AbilityCatalog.can_prepare(wolf_actor, "rooster_crush"))
 	assert(not AbilityCatalog.can_prepare(wolf_actor, "unknown"))
 	assert(battle.get_enemy().personal_ability_ids.has("hunter_shot"))
@@ -70,7 +70,7 @@ func _initialize() -> void:
 
 
 func _test_equipment_requirements() -> void:
-	var legacy_definition := HeroCatalog.get_hero("volcha").duplicate() as HeroDefinition
+	var legacy_definition := HeroCatalog.get_hero("varg").duplicate() as HeroDefinition
 	legacy_definition.personal_armament = null
 	var hero := HeroState.new(legacy_definition)
 	if not hero.equipped_weapon_id.is_empty():

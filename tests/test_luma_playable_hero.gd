@@ -60,7 +60,7 @@ func _test_abilities() -> void:
 	var hero: BattleParticipant = _fighter()
 	var enemy: BattleParticipant = BattleParticipant.from_monster(MonsterCatalog.get_monster("lobar"))
 	var second: BattleParticipant = BattleParticipant.from_monster(MonsterCatalog.get_monster("giant_crab"))
-	var ally: BattleParticipant = BattleParticipant.from_hero(HeroState.new(UnlockedHeroFixture.definition("volcha")), "hero_2")
+	var ally: BattleParticipant = BattleParticipant.from_hero(HeroState.new(UnlockedHeroFixture.definition("varg")), "hero_2")
 	hero.accuracy_bonus += 100
 	for target in [enemy, second]:
 		target.health = 1000
@@ -134,7 +134,7 @@ func _test_abilities() -> void:
 func _test_party_and_saves() -> void:
 	var dungeon: DungeonMap = DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session: GameSession = GameSession.start_for_party(dungeon, ["luma", "volcha", "petushan", "burolom"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["luma", "varg", "petushan", "burolom"])
 	assert(session != null and session.party.size() == 4)
 	var luma: HeroState = session.party[0]
 	luma.energy = 13

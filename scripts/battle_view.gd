@@ -467,18 +467,26 @@ func _sync_grip_visuals() -> void:
 		_grip_visuals[actor_id] = animator
 		target_animator.dispose()
 	for actor_id in context.participants:
-		if _grip_visuals.has(actor_id):
-			continue
 		var actor: BattleParticipant = context.get_participant(actor_id)
-		var held_ability_id: String = _held_ability_for(actor)
-		if held_ability_id.is_empty():
+		if actor == null or not actor.is_alive():
 			continue
 		var source := _portrait_for_id(actor_id)
 		if source == null or not _figure_profiles.has(source):
 			continue
-		var animator := BattleFigureAnimator.new(source, _figure_profiles.get(source), source.get_node_or_null("CombatIdleViewport") as SubViewport)
-		animator.hold_grip(held_ability_id, animator.home)
-		_grip_visuals[actor_id] = animator
+		var profile: CombatVisualProfile = _figure_profiles.get(source)
+		if profile == null:
+			continue
+		var held_ability_id := _held_ability_for(actor)
+		var has_status_pose := profile.resolve_status_pose(actor.statuses) != null
+		var animator: BattleFigureAnimator = _grip_visuals.get(actor_id)
+		if animator == null:
+			if held_ability_id.is_empty() and not has_status_pose:
+				continue
+			animator = BattleFigureAnimator.new(source, profile, source.get_node_or_null("CombatIdleViewport") as SubViewport)
+			_grip_visuals[actor_id] = animator
+			if not held_ability_id.is_empty() and not has_status_pose:
+				animator.hold_grip(held_ability_id, animator.home)
+		animator.set_status_poses(actor.statuses)
 
 
 func _create_ground_spacers() -> void:
@@ -498,7 +506,7 @@ func _place_parties_on_ground() -> void:
 		return
 	var field_origin: Vector2 = get_global_transform().affine_inverse() * _battlefield.global_position
 	var ground_y: float = _environment.layout_image_rect().position.y + _environment.layout_image_rect().size.y * _environment.profile.ground_line
-	var portrait_side: float = _hero_portrait.size.y
+	var portrait_side: float = _figure_slots[_hero_portrait]._side
 	var slot_height: float = _figure_slots[_hero_portrait].custom_minimum_size.y
 	var top_inset: float = ($OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin as MarginContainer).get_theme_constant("margin_top")
 	var base_y: float = field_origin.y + top_inset + slot_height - portrait_side * (1.0 - BattleFigureLayout.GROUND_POINT.y)
@@ -536,9 +544,16 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 		lane_span = minf(lane_span, maxf(0.0, ground_y - field_y - 4.0 - side * BattleFigureLayout.GROUND_POINT.y))
 	var index: int = 0
 	var font_size: int = clampi(floori(width / 8.0), 10, 17)
-	var hud_width := maxf(1.0, width - 8.0)
+	var common_width := width
+	for team in [_hero_party, _enemy_party]:
+		var team_count := 0
+		for member in team.get_children():
+			if member.visible:
+				team_count += 1
+		if team_count > 0:
+			common_width = minf(common_width, _party_card_width(available, team_count))
+	var hud_width := maxf(1.0, common_width - 8.0)
 	var bar_height_limit := clampf(field_budget * 0.11, 26.0, 52.0)
-	var group_start := (available - width * count - gap * (count - 1)) * 0.5
 	for child in party.get_children():
 		var card: PanelContainer = child as PanelContainer
 		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -552,20 +567,14 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 		if card is BattleSupportEnemyView:
 			(card as BattleSupportEnemyView).fit_card(font_size, hud_width, bar_height_limit)
 			card_portrait = (card as BattleSupportEnemyView).portrait_node()
-		var slot: BattleFigureSlot = _figure_slots[card_portrait]
+		var slot: BattleActorView = _figure_slots[card_portrait]
 		var depth := BattleFigureLayout.lane_offset(mini(index, count - 1), count, lane_span)
 		var member_side := side if card_portrait.has_meta(&"combat_figure") else minf(side, 160.0)
-		var unit_size := BattleFigureLayout.portrait_size(card_portrait, member_side)
-		var visual := BattleFigureLayout.visual_rect(card_portrait, unit_size)
-		var center := group_start + width * 0.5 + mini(index, count - 1) * (width + gap)
-		var left_limit := unit_size.x * 0.5 - visual.position.x
-		var right_limit := available + unit_size.x * 0.5 - visual.end.x
-		var offset := clampf(center, left_limit, right_limit) - center if left_limit <= right_limit else available * 0.5 - center
-		slot.fit(member_side, lane_span + side - member_side, depth + side - member_side, count > 1, offset)
+		slot.fit(member_side, lane_span + side - member_side, depth + side - member_side, count > 1)
+		slot.fit_resources(hud_width, font_size, bar_height_limit)
 		if card.visible:
 			index += 1
 	_fit_meter(health, font_size)
-	health.fit_battle_style(hud_width, font_size, bar_height_limit)
 	energy.clip_text = true
 	energy.add_theme_font_size_override("font_size", font_size)
 	if party == _hero_party:
@@ -594,15 +603,26 @@ func _shared_figure_side(available: float, field_budget: float, figures: bool) -
 		for child in party.get_children():
 			if child.visible:
 				members.append(child)
-		if members.size() <= 1:
+		if members.is_empty():
 			continue
 		var width := _party_card_width(available, members.size())
-		for child in members:
+		if members.size() == 1:
+			width = minf(width, 240.0 if figures else 202.0)
+		var gap := _party_gap(available)
+		var first_center := (available - width * members.size() - gap * (members.size() - 1)) * 0.5 + width * 0.5
+		for index in range(members.size()):
+			var child := members[index]
 			var member: TextureRect = child.portrait_node() if child is BattleSupportEnemyView else (_hero_portrait if party == _hero_party else _enemy_portrait)
 			var unit_size := BattleFigureLayout.portrait_size(member, 1.0)
 			var visual := BattleFigureLayout.visual_rect(member, unit_size)
-			var extent: float = maxf(unit_size.x * 0.5 - visual.position.x, visual.end.x - unit_size.x * 0.5)
-			side = minf(side, maxf(1.0, width - BattleFigureLayout.CARD_INSET) * BattleFigureLayout.GROUP_OVERLAP_SCALE / maxf(1.0, 2.0 * extent))
+			var anchor := BattleFigureLayout.ground_point(member, unit_size)
+			var center := first_center + index * (width + gap)
+			side = minf(side, field_budget * BattleFigureLayout.FIELD_HEIGHT_FRACTION / maxf(anchor.y - visual.position.y, 0.01))
+			side = minf(side, center / maxf(anchor.x - visual.position.x, 0.01))
+			side = minf(side, (available - center) / maxf(visual.end.x - anchor.x, 0.01))
+			if members.size() > 1:
+				var extent := maxf(anchor.x - visual.position.x, visual.end.x - anchor.x)
+				side = minf(side, maxf(1.0, width - BattleFigureLayout.CARD_INSET) * BattleFigureLayout.GROUP_OVERLAP_SCALE / maxf(1.0, 2.0 * extent))
 	return side
 
 
@@ -626,18 +646,20 @@ func _has_combat_figures() -> bool:
 func _set_combat_figure(portrait: TextureRect, profile: CombatVisualProfile, faces_right: bool) -> void:
 	_figure_profiles.erase(portrait)
 	portrait.remove_meta(&"combat_figure")
+	portrait.remove_meta(&"combat_profile")
 	var texture: AtlasTexture = BattleFigureLayout.idle_texture(profile)
 	BattleFigureLayout.set_idle_rig(portrait, profile, texture)
 	if texture != null:
 		portrait.texture = texture
 		portrait.flip_h = profile.should_flip(faces_right)
 		portrait.set_meta(&"combat_figure", true)
+		portrait.set_meta(&"combat_profile", profile)
 		_figure_profiles[portrait] = profile
 	for collection in [_turn_frame_overlays, _target_outlines]:
 		for marker in collection.values():
 			var panel: Panel = marker as Panel
 			if panel != null and panel.get_parent() == portrait:
-				BattleFigureLayout.configure_marker(panel, texture != null, collection == _turn_frame_overlays)
+				BattleFigureLayout.configure_marker(panel, texture != null, collection == _turn_frame_overlays, profile)
 
 
 func _fit_meter(health: HealthMeter, font_size: int) -> void:
@@ -670,6 +692,9 @@ func _register_turn_frame(actor_id: String, portrait: TextureRect) -> void:
 	frame.add_theme_stylebox_override("panel", style)
 	portrait.add_child(frame)
 	_turn_frame_overlays[actor_id] = frame
+	var actor_view := _figure_slots.get(portrait) as BattleActorView
+	if actor_view != null:
+		actor_view.set_turn_marker(frame)
 
 
 func _refresh_active_turn_frame() -> void:
@@ -686,6 +711,15 @@ func _show_turn_frame(actor_id: String) -> void:
 	var frame: Control = _turn_frame_overlays.get(_display_actor_id(actor_id)) as Control
 	if frame != null:
 		frame.visible = true
+	for impact in _impact_portraits.values():
+		var marker := (impact as TextureRect).get_node_or_null("TurnFrame") as Control
+		if marker != null:
+			marker.visible = false
+	var active_impact := _impact_portraits.get(actor_id) as TextureRect
+	if active_impact != null:
+		var marker := active_impact.get_node_or_null("TurnFrame") as Control
+		if marker != null:
+			marker.visible = true
 
 
 func _build_round_controls() -> void:
@@ -1499,6 +1533,7 @@ func _create_impact_layer() -> void:
 		portrait.flip_h = original.flip_h
 		if original.has_meta(&"combat_figure"):
 			portrait.set_meta(&"combat_figure", true)
+			portrait.set_meta(&"combat_profile", original.get_meta(&"combat_profile"))
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1513,7 +1548,7 @@ func _create_impact_layer() -> void:
 		_impact_portraits[actor_id] = portrait
 		_impact_animators[actor_id] = BattleFigureAnimator.new(portrait, _figure_profiles.get(original) as CombatVisualProfile, original.get_node_or_null("CombatIdleViewport") as SubViewport)
 		var turn_frame: Control = _turn_frame_overlays.get(visual_id) as Control
-		if turn_frame != null and turn_frame.visible:
+		if turn_frame != null:
 			var frame: Control = turn_frame.duplicate() as Control
 			portrait.add_child(frame)
 		var shield_icon := TextureRect.new()
@@ -1536,14 +1571,16 @@ func _create_impact_layer() -> void:
 	var previous_grips: Dictionary = {}
 	for actor_id in _grip_visuals:
 		var held: BattleFigureAnimator = _grip_visuals[actor_id]
-		previous_grips[actor_id] = {"ability_id": held.held_ability_id, "offset": held.grip_return_home - held.home}
+		previous_grips[actor_id] = {"ability_id": held.held_ability_id, "offset": held.grip_return_home - held.home, "statuses": held.active_status_poses.duplicate()}
 	_clear_grip_visuals()
 	for original in _impact_originals:
 		original.modulate.a = 0.0
 	for actor_id in previous_grips:
 		var animator: BattleFigureAnimator = _impact_animators.get(actor_id)
 		if animator != null:
-			animator.hold_grip(previous_grips[actor_id].ability_id, animator.home + previous_grips[actor_id].offset)
+			animator.set_status_poses(previous_grips[actor_id].statuses)
+			if not str(previous_grips[actor_id].ability_id).is_empty():
+				animator.hold_grip(previous_grips[actor_id].ability_id, animator.home + previous_grips[actor_id].offset)
 
 
 func _fit_impact_layer() -> void:
@@ -1563,6 +1600,7 @@ func _clear_impact_layer() -> void:
 		_environment.reset_reactions()
 	_clear_action_emblem()
 	for animator in _impact_animators.values():
+		(animator as BattleFigureAnimator).active_status_poses.clear()
 		(animator as BattleFigureAnimator).reset()
 	_impact_animators.clear()
 	for flash in _shield_flash_tweens.values():
@@ -1932,6 +1970,13 @@ func _clear_action_emblem() -> void:
 	_action_emblem = null
 
 
+func _update_impact_status_pose(event: Dictionary, active: bool) -> void:
+	var target_id := str(event.get("target_id", event.get("actor_id", "")))
+	var animator: BattleFigureAnimator = _impact_animators.get(target_id)
+	if animator != null:
+		animator.update_status_pose(str(event.get("status_id", "")), active)
+
+
 func _display_phase_event(event: Dictionary) -> void:
 	var actor_id: String = str(event.get("actor_id", ""))
 	var kind: String = str(event.get("type", ""))
@@ -2035,9 +2080,11 @@ func _display_phase_event(event: Dictionary) -> void:
 			elif _extra_enemy_views.has(target_id):
 				_set_extra_enemy_health(target_id, actual_hp, actual_max)
 		"status_applied":
+			_update_impact_status_pose(event, true)
 			_set_accuracy_and_dodge_from_event(event)
 			_status_presenter.flash(str(event.get("target_id", "")), str(event.get("status_id", "")))
 		"status_removed":
+			_update_impact_status_pose(event, false)
 			_status_presenter.set_visible(str(event.get("target_id", "")), str(event.get("status_id", "")), false)
 		"status_tick", "health_spent":
 			var target_id: String = str(event.get("target_id", actor_id))
@@ -2463,9 +2510,23 @@ func _highlight_manual_selection() -> void:
 
 func _bind_target_portrait(portrait: TextureRect, actor_id: String) -> void:
 	portrait.z_index = BattleEnvironment.DrawOrder.FIGURES - BattleEnvironment.DrawOrder.HUD
-	var slot := BattleFigureSlot.new()
+	var slot := BattleActorView.new()
 	slot.attach(portrait)
 	_figure_slots[portrait] = slot
+	var meter: HealthMeter
+	if actor_id == "hero":
+		meter = _hero_health_meter
+	elif actor_id == "enemy":
+		meter = _enemy_health_meter
+	elif _extra_hero_views.has(actor_id):
+		meter = (_extra_hero_views[actor_id] as BattleSupportEnemyView).resource_meter()
+	elif _extra_enemy_views.has(actor_id):
+		meter = (_extra_enemy_views[actor_id] as BattleSupportEnemyView).resource_meter()
+	if meter != null:
+		slot.attach_resources(meter)
+	var existing_marker := _turn_frame_overlays.get(actor_id) as Panel
+	if existing_marker != null:
+		slot.set_turn_marker(existing_marker)
 	portrait.gui_input.connect(_on_target_portrait_input.bind(actor_id))
 	var outline := Panel.new()
 	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE

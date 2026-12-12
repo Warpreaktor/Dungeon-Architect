@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _verify() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var initial: Array[String] = hero.get_saved_action_slots()
 	assert(initial == [hero.definition.personal_ability_ids[0], hero.definition.personal_ability_ids[1]])
 	var monster := MonsterCatalog.get_monster("lobar")

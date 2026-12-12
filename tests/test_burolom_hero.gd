@@ -144,7 +144,7 @@ func _test_block_and_equipment_requirement() -> void:
 func _test_party_save_and_editor() -> void:
 	var map_data: DungeonMap = DungeonMap.create_blank(8, 8)
 	assert(map_data.place_entity("player_spawn", 2, 2))
-	var session: GameSession = GameSession.start_for_party(map_data, ["burolom", "petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(map_data, ["burolom", "petushan", "varg"])
 	assert(session != null and session.party.size() == 3)
 	assert(session.party[0].definition.hero_id == "burolom")
 	assert(session.carried_items.is_empty())
@@ -177,6 +177,6 @@ func _test_party_save_and_editor() -> void:
 	picker.queue_free()
 	var panel := EditorTestHeroPanel.new()
 	root.add_child(panel)
-	panel.select_party(["petushan", "volcha", "burolom"])
-	assert(panel.selected_party() == ["petushan", "volcha", "burolom"])
+	panel.select_party(["petushan", "varg", "burolom"])
+	assert(panel.selected_party() == ["petushan", "varg", "burolom"])
 	panel.queue_free()

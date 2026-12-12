@@ -1,7 +1,9 @@
 class_name BattleFigureLayout
 extends RefCounted
 
-const GROUND_POINT := Vector2(0.5, 0.95)
+const GROUND_POINT := Vector2(0.5, 0.88)
+const MARKER_WIDTH_FACTOR: float = 1.20
+const MARKER_DEPTH_RATIO: float = 0.26
 const FIGURE_HEIGHT_FRACTION: float = 0.88
 const SINGLE_SLOT_WIDTH_FRACTION: float = 0.78
 const FIELD_HEIGHT_FRACTION: float = 0.90
@@ -18,8 +20,10 @@ static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
 	if pose == null:
 		return null
 	var source_size: Vector2 = pose.texture.get_size()
-	var anchor: Vector2 = pose.ground_anchor.clamp(Vector2.ZERO, Vector2.ONE) * source_size
-	var logical_height: float = source_size.y / (FIGURE_HEIGHT_FRACTION * pose.height_scale * profile.display_scale)
+	if profile.idle_rig_enabled and profile.idle_rig != null and profile.idle_rig_canvas_size.x > 0.0 and profile.idle_rig_canvas_size.y > 0.0:
+		source_size = profile.idle_rig_canvas_size
+	var anchor: Vector2 = profile.activity_center_anchor() * source_size
+	var logical_height: float = source_size.y * profile.idle_body_height_fraction / (FIGURE_HEIGHT_FRACTION * pose.height_scale * profile.display_scale)
 	logical_height = maxf(logical_height, anchor.y / GROUND_POINT.y)
 	logical_height = maxf(logical_height, (source_size.y - anchor.y) / (1.0 - GROUND_POINT.y))
 	var logical_width: float = maxf(logical_height, maxf(anchor.x / GROUND_POINT.x, (source_size.x - anchor.x) / (1.0 - GROUND_POINT.x)))
@@ -130,6 +134,12 @@ static func portrait_size(portrait: TextureRect, side: float) -> Vector2:
 	if portrait.has_meta(&"combat_figure") and portrait.texture != null:
 		var canvas_size := portrait.texture.get_size()
 		if canvas_size.y > 0.0:
+			var atlas := portrait.texture as AtlasTexture
+			var profile := portrait.get_meta(&"combat_profile", null) as CombatVisualProfile
+			if atlas != null and profile != null:
+				var body_height := atlas.region.size.y * profile.idle_body_height_fraction
+				if body_height > 0.0:
+					return canvas_size * (side * FIGURE_HEIGHT_FRACTION * profile.display_scale / body_height)
 			return Vector2(side * canvas_size.x / canvas_size.y, side)
 	return Vector2.ONE * side
 
@@ -153,15 +163,84 @@ static func visual_rect(portrait: TextureRect, layout_size: Vector2 = Vector2.ZE
 	return Rect2(origin + offset * factor, texture.region.size * factor)
 
 
-static func configure_marker(panel: Panel, figure: bool, active_turn: bool) -> void:
+static func ground_point(portrait: TextureRect, layout_size: Vector2 = Vector2.ZERO) -> Vector2:
+	if layout_size == Vector2.ZERO:
+		layout_size = portrait.size
+	if not portrait.has_meta(&"combat_figure"):
+		return layout_size * GROUND_POINT
+	var rect := visual_rect(portrait, layout_size)
+	var profile := portrait.get_meta(&"combat_profile", null) as CombatVisualProfile
+	if profile == null:
+		return layout_size * GROUND_POINT
+	return rect.position + CombatVisualPose.point_offset(profile.activity_center_anchor(), rect.size, portrait.flip_h)
+
+
+static func reference_height(portrait: TextureRect, profile: CombatVisualProfile) -> float:
+	return visual_rect(portrait).size.y * profile.idle_body_height_fraction / profile.idle.height_scale
+
+
+static func marker_size_for_body_height(body_height: float, stance_width_fraction: float) -> Vector2:
+	var width := body_height * stance_width_fraction * MARKER_WIDTH_FACTOR
+	return Vector2(width, width * MARKER_DEPTH_RATIO)
+
+
+static func marker_size(portrait: TextureRect, profile: CombatVisualProfile) -> Vector2:
+	return marker_size_for_body_height(visual_rect(portrait).size.y * profile.idle_body_height_fraction, profile.stance_width_fraction)
+
+
+static func configure_marker(panel: Panel, figure: bool, active_turn: bool, profile: CombatVisualProfile = null) -> void:
 	if not panel.has_meta(&"portrait_style"):
 		panel.set_meta(&"portrait_style", panel.get_theme_stylebox("panel"))
+	var indicator := panel.get_node_or_null("ActiveTurnIndicator") as TextureRect
+	if indicator != null:
+		indicator.hide()
+	panel.show_behind_parent = false
+	panel.z_index = 1
 	if not figure:
 		panel.add_theme_stylebox_override("panel", panel.get_meta(&"portrait_style") as StyleBox)
 		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		return
+	if active_turn:
+		panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if indicator == null:
+			indicator = TextureRect.new()
+			indicator.name = "ActiveTurnIndicator"
+			indicator.texture = preload("res://assets/hud/battle/active_turn_indicator.webp")
+			indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			indicator.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			indicator.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			panel.add_child(indicator)
+		var portrait := panel.get_parent() as TextureRect
+		var center := GROUND_POINT
+		var width := 0.60
+		var height := 0.156
+		if profile != null and portrait != null and portrait.texture != null:
+			var canvas := portrait.texture.get_size()
+			var atlas := portrait.texture as AtlasTexture
+			if atlas != null:
+				var point := atlas.margin.position + profile.activity_center_anchor() * atlas.region.size
+				if portrait.flip_h:
+					point.x = canvas.x - point.x
+				center = point / canvas
+				var marker := marker_size_for_body_height(atlas.region.size.y * profile.idle_body_height_fraction, profile.stance_width_fraction)
+				width = marker.x / canvas.x
+				height = marker.y / canvas.y
+		panel.show_behind_parent = true
+		panel.z_index = 0
+		indicator.stretch_mode = TextureRect.STRETCH_SCALE
+		indicator.anchor_left = center.x - width * 0.5
+		indicator.anchor_right = center.x + width * 0.5
+		indicator.anchor_top = center.y - height * 0.5
+		indicator.anchor_bottom = center.y + height * 0.5
+		indicator.offset_left = 0.0
+		indicator.offset_right = 0.0
+		indicator.offset_top = 0.0
+		indicator.offset_bottom = 0.0
+		indicator.show()
+		return
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#ffe0a0") if active_turn else Color("#f5c568")
+	style.bg_color = Color("#f5c568")
 	style.set_corner_radius_all(3)
 	panel.add_theme_stylebox_override("panel", style)
 	panel.anchor_left = 0.36 if active_turn else 0.28

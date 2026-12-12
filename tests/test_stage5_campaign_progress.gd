@@ -52,7 +52,7 @@ func _test_campaign_roundtrip_and_legacy() -> void:
 	var original_maps: Dictionary = {}
 	for map_id in maps:
 		original_maps[map_id] = JSON.stringify(maps[map_id].to_dict())
-	var session: GameSession = GameSession.start_for_party(first, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(first, ["petushan", "varg"])
 	assert(session != null and session.set_campaign(campaign))
 	assert(session.move_by(1, 0))
 	assert(session.enter_map(second))

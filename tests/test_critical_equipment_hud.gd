@@ -16,7 +16,7 @@ func _run() -> void:
 	var map := DungeonMap.create_blank(8, 8)
 	map.map_id = "critical_equipment_hud"
 	assert(map.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(map, ["petushan", "volcha", "burolom", "luma"])
+	var session := GameSession.start_for_party(map, ["petushan", "varg", "burolom", "luma"])
 	var hero := session.hero
 	for slot_id in ITEMS:
 		assert(session._receive_item(ITEMS[slot_id], 1) == 1)
@@ -146,7 +146,7 @@ func _run() -> void:
 
 
 func _check_full_party_layout(editor: Control, hud: HeroHUD, map: DungeonMap) -> GameSession:
-	var session := GameSession.start_for_party(map, ["petushan", "volcha", "burolom", "luma"])
+	var session := GameSession.start_for_party(map, ["petushan", "varg", "burolom", "luma"])
 	assert(session != null)
 	for slot_id in ITEMS:
 		var item_id: String = ITEMS[slot_id]

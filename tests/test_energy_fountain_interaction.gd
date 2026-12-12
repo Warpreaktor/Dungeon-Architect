@@ -40,7 +40,7 @@ func _test_session() -> void:
 	var id: String = fountain["id"]
 	var original := JSON.stringify(first.to_dict())
 	var maps := {first.map_id: first, second.map_id: second}
-	var session := GameSession.start_for_party(first, ["volcha", "petushan"])
+	var session := GameSession.start_for_party(first, ["varg", "petushan"])
 	var member := session.party[1]
 	member.energy = maxi(member.definition.max_energy - 3, 0)
 	var before := member.energy
@@ -108,7 +108,7 @@ func _test_party() -> void:
 	assert(dungeon.place_entity(KIND, 3, 2, {"recipient": "party", "uses": 3, "energy_amount": 2}))
 	var fountain: Dictionary = dungeon.entities_at(3, 2)[0]
 	var id: String = fountain["id"]
-	var session := GameSession.start_for_party(dungeon, ["volcha", "petushan", "burolom", "luma"], false, null, true)
+	var session := GameSession.start_for_party(dungeon, ["varg", "petushan", "burolom", "luma"], false, null, true)
 	var request := _open(session, id)
 	assert(not request.messages[0]["choices"].has("restore_energy"))
 	assert(session.execute(GameAction.choose(request.interaction_id, "cancel")).accepted)
@@ -135,7 +135,7 @@ func _test_ui() -> void:
 	var dungeon := _map()
 	assert(dungeon.place_entity(KIND, 3, 2, {"uses": 2}))
 	editor.call("_set_map", dungeon)
-	var heroes: Array[String] = ["volcha", "petushan", "burolom", "luma"]
+	var heroes: Array[String] = ["varg", "petushan", "burolom", "luma"]
 	editor.set("_test_party_ids", heroes)
 	editor.call("_start_play_mode")
 	await process_frame

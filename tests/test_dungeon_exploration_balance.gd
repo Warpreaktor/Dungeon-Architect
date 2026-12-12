@@ -79,7 +79,7 @@ func _test_routes_and_rewards() -> void:
 		assert(DungeonReachability.route_is_traversable(map, comparison.route))
 		assert(comparison.completion_probability >= direct.completion_probability)
 		var second_stage: Dictionary = comparison.forecast.stages.filter(func(stage: Dictionary) -> bool: return stage.cell == Vector2i(8, 4)).front()
-		assert(second_stage.prepared.heroes.volcha.equipment.main_hand.greatsword == 1.0)
+		assert(second_stage.prepared.heroes.varg.equipment.main_hand.greatsword == 1.0)
 		assert(second_stage.consumed.get("potion_health_small", 0.0) > 0.0)
 	print("Direct completion: ", direct.completion_probability, "; detours: ", result.comparisons[1].completion_probability, " / ", result.comparisons[2].completion_probability)
 	assert(map.to_dict() == before)
@@ -153,7 +153,7 @@ func _test_keys_and_invalid() -> void:
 	assert(result.direct_route_requires_key_detour and not result.comparisons.is_empty())
 	for comparison in result.comparisons:
 		assert(DungeonReachability.route_is_traversable(map, comparison.route))
-	var source := GameSession.create_forecast_party(["volcha"])
+	var source := GameSession.create_forecast_party(["varg"])
 	assert(source._receive_item("key", 1) == 1)
 	var source_before := source.party_state_snapshot()
 	var with_key := DungeonExplorationBalance.plan(map, [], _parameters(), "restless", 5, source)

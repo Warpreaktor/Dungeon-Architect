@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _session() -> GameSession:
 	var map := DungeonMap.create_blank(8, 8)
 	assert(map.place_entity("player_spawn", 2, 2))
-	return GameSession.start_for_party(map, ["volcha", "burolom"], false, null, true)
+	return GameSession.start_for_party(map, ["varg", "burolom"], false, null, true)
 
 
 func _options() -> Dictionary:

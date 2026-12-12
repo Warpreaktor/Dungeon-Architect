@@ -22,7 +22,7 @@ func _run() -> void:
 	var definition := MonsterCatalog.get_monster("skeleton")
 	var profile := definition.combat_visual_profile
 	assert(profile.idle_rig != null and profile.idle_rig_enabled)
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	hero.agility = 100
 	var view := _make_view(hero, definition, 4)
 	await process_frame

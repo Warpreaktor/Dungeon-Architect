@@ -78,7 +78,7 @@ func _test_runtime() -> void:
 		assert(map.set_monster_wander_forbidden(cell, true))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11014
-	var session := GameSession.start_for(map, "volcha", false, rng)
+	var session := GameSession.start_for(map, "varg", false, rng)
 	var state := session.monster_movement_state(str(entity["id"]))
 	state.pause_remaining = 0.0
 	assert(session.advance_monsters(1.0 / 60.0))
@@ -99,7 +99,7 @@ func _test_runtime() -> void:
 	var encounter_map := DungeonMap.create_blank(6, 6)
 	assert(encounter_map.place_entity("player_spawn", 2, 2))
 	assert(encounter_map.place_entity("monster", 3, 2, {"monster_id": SPIRIT_ID}))
-	var encounter := GameSession.start_for(encounter_map, "volcha")
+	var encounter := GameSession.start_for(encounter_map, "varg")
 	assert(encounter.execute(GameAction.move(Vector2i.RIGHT)).status == GameActionResult.Status.BATTLE_STARTED)
 	assert(encounter.pending_monster_definitions()[0].monster_id == SPIRIT_ID)
 	assert(encounter.active_combat != null)

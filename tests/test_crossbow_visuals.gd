@@ -46,7 +46,7 @@ func _test_events() -> void:
 		var dungeon: DungeonMap = _door_map(axis)
 		var door: Dictionary = dungeon.entities_at(CELL.x, CELL.y)[0]
 		for avoided in [false, true]:
-			var session := GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+			var session := GameSession.start_for_party(dungeon, ["petushan", "varg"])
 			_prepare(session, avoided)
 			var before: Array[int] = [session.party[0].health, session.party[1].health]
 			var rng_before: int = session.trap_random.state

@@ -131,7 +131,7 @@ func _test_party_and_worker() -> void:
 	assert(map.place_population_monster(["skeleton", "skeleton"], Vector2i(35, 5), "group"))
 	assert(map.set_chest_contents("reward_9", ["potion_health_small", "gold"], 10))
 	var parameters := _parameters({"max_traps": 12})
-	var source := GameSession.create_forecast_party(["volcha", "petushan"])
+	var source := GameSession.create_forecast_party(["varg", "petushan"])
 	assert(source != null)
 	assert(source._receive_item("dagger", 1) == 1)
 	var party_before := source.party_state_snapshot()

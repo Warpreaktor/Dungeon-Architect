@@ -13,7 +13,7 @@ func _encounter() -> GameSession:
 	assert(dungeon.place_entity("monster", 3, 2, {"monster_id": "skeleton"}))
 	var session: GameSession = GameSession.start_for(dungeon)
 	assert(session != null)
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	assert(not session.move_by(1, 0))
 	assert(session.has_pending_encounter())
 	return session

@@ -176,7 +176,7 @@ func _test_critical_equipment() -> void:
 	var map := DungeonMap.create_blank(8, 8)
 	map.map_id = "critical_equipment_roundtrip"
 	assert(map.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(map, ["petushan", "volcha", "burolom", "luma"])
+	var session := GameSession.start_for_party(map, ["petushan", "varg", "burolom", "luma"])
 	var hero := session.party[0]
 	var companion := session.party[1]
 	assert(ItemDurabilityService.critical_equipment(null).is_empty())
@@ -281,7 +281,7 @@ func _test_critical_boundaries() -> void:
 		var item := ItemCatalog.get_item(id)
 		var untracked := ItemInstance.create(id, item)
 		assert(untracked.durability == 0 and not ItemDurabilityService.is_critical(untracked, item))
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	hero.item_instances[instance.instance_id] = instance
 	hero.equipped_instance_ids["body"] = instance.instance_id
 	assert(hero.critical_equipment().is_empty())

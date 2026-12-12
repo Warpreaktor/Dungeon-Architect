@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for dimensions in [Vector2(1280, 800), Vector2(640, 360)]:
-		var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+		var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 		var enemy := MonsterCatalog.get_monster("skeleton")
 		var monsters: Array[MonsterDefinition] = [enemy, enemy]
 		var view := preload("res://scenes/battle_view.tscn").instantiate() as BattleView

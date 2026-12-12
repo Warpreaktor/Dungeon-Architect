@@ -1,7 +1,7 @@
 extends SceneTree
 
 const STARTER_ABILITIES := {
-	"volcha": "volcha_wolf_lunge",
+	"varg": "varg_wolf_lunge",
 	"burolom": "burolom_control_pass",
 	"petushan": "petushan_peck_while_hot",
 	"luma": "luma_wandering_spark"
@@ -74,7 +74,7 @@ func _run() -> void:
 	var enemy: BattleParticipant = monster.get_enemy()
 	assert(AbilityCatalog.known_ability_ids(enemy).has("basic_strike"))
 	assert(AbilityCatalog.get_ability("basic_strike") != null)
-	var other := AbilityCatalog.get_ability("volcha_strike_and_rebound")
+	var other := AbilityCatalog.get_ability("varg_strike_and_rebound")
 	assert(other != null and other.resource_cost("energy") > 0)
 	assert(AbilityCatalog.get_ability("luma_star_spear").resource_cost("energy") > 0)
 	print("DA-4.27.8: personal zero-cost starters, removable slots, no hero fallback, monster attacks OK")

@@ -10,10 +10,10 @@ func _initialize() -> void:
 	assert(play != null)
 	assert(play.party_members().size() == 1)
 	assert(play.add_party_member("petushan"))
-	assert(play.add_party_member("volcha"))
+	assert(play.add_party_member("varg"))
 	assert(play.add_party_member("petushan"))
 	assert(play.party_members().size() == GameSession.MAX_PARTY_SIZE)
-	assert(not play.add_party_member("volcha"))
+	assert(not play.add_party_member("varg"))
 	assert(not play.add_party_member("missing_hero"))
 
 	var trap: TrapDefinition = TrapCatalog.from_entity(trap_entity)

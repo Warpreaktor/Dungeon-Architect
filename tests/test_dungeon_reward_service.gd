@@ -113,7 +113,7 @@ func _test_replace() -> void:
 func _test_limits_and_context() -> void:
 	var map := _map()
 	var parameters := _parameters({"category_weights": {"consumable": 1.0}, "item_limits": {"potion_health_small": 1}})
-	var source := GameSession.create_forecast_party(["volcha"])
+	var source := GameSession.create_forecast_party(["varg"])
 	assert(source != null)
 	var before := DungeonHeroForecast.snapshot(source)
 	var entries: Array[Vector2i] = [Vector2i(21, 5)]

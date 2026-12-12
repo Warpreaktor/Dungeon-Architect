@@ -2,7 +2,7 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var sword := ItemInstance.create("load_sword", ItemCatalog.get_item("sword"))
 	hero.item_instances[sword.instance_id] = sword
 	hero.equipped_instance_ids["main_hand"] = sword.instance_id

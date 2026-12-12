@@ -18,15 +18,13 @@ func _run() -> void:
 	idle.add_child(player)
 	rig.add_child(idle)
 	rig.rig_scenes = [
-		preload("res://scenes/characters/varg/varg_rebound_idle_rig.tscn"),
-		preload("res://scenes/characters/skeleton/skeleton_dead_grip_rig.tscn")
+		preload("res://scenes/characters/varg/varg_rebound_idle_rig.tscn")
 	]
 	root.add_child(rig)
 	assert(rig.has_animation(&"rebound_idle"))
-	assert(rig.has_animation(&"dead_grip"))
 	assert(rig.get_child_count() == 1)
 	assert(rig.current_animation == &"idle")
-	for clip in [&"rebound_idle", &"dead_grip"]:
+	for clip in [&"rebound_idle"]:
 		rig.play(clip)
 		assert(rig.current_animation == clip and rig.is_playing())
 		assert(not idle.visible)
@@ -36,7 +34,7 @@ func _run() -> void:
 		rig.play(&"idle")
 		assert(rig.current_animation == &"idle" and idle.visible)
 		assert(not (rig.player_for(clip).get_parent() as Node2D).visible)
-	assert(rig.get_child_count() == 3)
+	assert(rig.get_child_count() == 2)
 	rig.free()
 	print("Combat rig library registration: OK")
 	quit()

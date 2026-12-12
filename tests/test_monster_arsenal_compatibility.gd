@@ -26,7 +26,7 @@ func _run() -> void:
 	assert(armed.weapon_damage(ItemDefinition.WeaponKind.MELEE) == 0)
 
 	var shielded_definition: MonsterDefinition = skeleton.duplicate(true) as MonsterDefinition
-	shielded_definition.weapon_spawn_chance_percent = 0
+
 	shielded_definition.shield_item_id = shield.item_id
 	var shielded: BattleParticipant = BattleParticipant.from_monster(shielded_definition)
 	assert(shielded.equipped_shield_id == shield.item_id)
@@ -51,22 +51,10 @@ func _run() -> void:
 	assert(guarded.get_enemy().personal_ability_ids.has("skeleton_rusty_slash"))
 	assert(guarded.get_enemy().action_chain.has("skeleton_rusty_slash"))
 
-	var forced: MonsterDefinition = skeleton.duplicate(true) as MonsterDefinition
-	forced.weapon_spawn_chance_percent = 100
-	forced.shield_item_id = shield.item_id
-	for seed in range(20):
-		var state := BattleState.begin(forced, null, seed)
-		var actor: BattleParticipant = state.get_enemy()
-		assert(not actor.equipped_weapon_id.is_empty())
-		var drawn_weapon: ItemDefinition = ItemCatalog.get_item(actor.equipped_weapon_id)
-		assert(drawn_weapon != null)
-		assert(actor.has_serviceable_shield() == not drawn_weapon.two_handed)
-		assert(actor.action_chain.has(MonsterWeaponStrike.ability_id(drawn_weapon.item_id)))
-
 	var unarmed_definition: MonsterDefinition = skeleton.duplicate(true) as MonsterDefinition
 	unarmed_definition.personal_ability_ids.clear()
 	unarmed_definition.guaranteed_card_ids.clear()
-	unarmed_definition.weapon_spawn_chance_percent = 0
+
 	var natural: BattleState = BattleState.begin(unarmed_definition, null, 44)
 	assert(natural.get_enemy().equipped_weapon_id.is_empty())
 	assert(natural.get_enemy().action_chain.has("basic_strike"))

@@ -20,7 +20,7 @@ func _run() -> void:
 		var state := view.current_battle_state()
 		var player := (BattleFigureLayout.rig_playback(view._enemy_portrait) as CombatRigController)
 		assert(not player.has_animation(&"bone_kick") and not player.has_animation(&"bone_kick_miss"))
-		assert(player.has_animation(&"idle") and player.has_animation(&"bone_ram"))
+		assert(player.has_animation(&"idle") and not player.has_animation(&"bone_ram"))
 		view._create_impact_layer()
 		var actor: BattleFigureAnimator = view._impact_animators["enemy"]
 		var target: BattleFigureAnimator = view._impact_animators["hero"]

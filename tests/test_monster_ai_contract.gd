@@ -6,7 +6,7 @@ func _initialize() -> void:
 	var available_heroes: Array[String] = HeroCatalog.list_ids()
 	assert(not available_monsters.is_empty() and not available_heroes.is_empty())
 	var definition: MonsterDefinition = MonsterCatalog.get_monster("skeleton").duplicate() as MonsterDefinition
-	definition.weapon_spawn_chance_percent = 0
+
 	definition.ai_policy = null
 	var hero_state := HeroState.new(HeroCatalog.get_hero(available_heroes[0]))
 	var seed: int = 2187

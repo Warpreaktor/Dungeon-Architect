@@ -17,7 +17,7 @@ var reference_height: float
 var visual_lift: float = 0.0
 var _pose_sprite: TextureRect
 var _beam: Sprite2D
-var _motion_trail: Node2D
+var _motion_trail: BattleMotionTrail
 var _beam_motion: BattleBeamVisual.Motion
 var _beam_origin: Vector2
 var _beam_destination: Vector2
@@ -389,13 +389,20 @@ func _clear_motion_trail() -> void:
 	_motion_trail = null
 
 
-func _begin_motion_trail(scene: PackedScene, start: Vector2, destination: Vector2, lift: float) -> void:
+func _begin_motion_trail(scene: PackedScene, pose: CombatVisualPose, start: Vector2, destination: Vector2, lift: float) -> void:
+	if pose == null or pose.texture == null or not is_instance_valid(figure) or figure.get_parent() == null:
+		return
 	if not is_instance_valid(_motion_trail):
-		_motion_trail = scene.instantiate() as Node2D
+		var instance := scene.instantiate()
+		_motion_trail = instance as BattleMotionTrail
+		if _motion_trail == null:
+			if is_instance_valid(instance):
+				instance.free()
+			return
 		figure.get_parent().add_child(_motion_trail)
-	var anchor := figure.get_transform() * (ground - Vector2(0.0, reference_height * 0.48)) - figure.position
-	_motion_trail.begin(start + anchor, destination + anchor, reference_height * absf(figure.scale.y), lift)
-
+	var size := pose.rendered_size(reference_height) * figure.scale.abs()
+	var anchor := figure.get_transform() * ground - figure.position
+	_motion_trail.begin(pose.texture, start + anchor, destination + anchor, size, pose.ground_anchor, figure.flip_h, lift)
 
 func _advance_motion_trail(progress: float, fade_end: bool) -> void:
 	if is_instance_valid(_motion_trail):
@@ -555,7 +562,7 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	if rig_motion:
 		tween.parallel().tween_method(_advance_rig_windup.bind(windup_pose.rig_progress, attack_animation), 0.0, 1.0, windup_seconds).set_trans(Tween.TRANS_LINEAR if rig_linear_timing else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if trail_scene != null:
-		tween.tween_callback(_begin_motion_trail.bind(trail_scene, windup, contact, reference_height * lift_fraction))
+		tween.tween_callback(_begin_motion_trail.bind(trail_scene, windup_pose, windup, contact, reference_height * lift_fraction))
 	if lift_fraction > 0.0 and reference_height > 0.0:
 		tween.tween_method(_approach_with_lift.bind(windup, contact, reference_height * lift_fraction), 0.0, 1.0, approach_seconds).set_trans(Tween.TRANS_LINEAR)
 	else:
@@ -595,7 +602,7 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		tween.tween_callback(set_pose.bind(IDLE, ""))
 	var move_delay := recover_seconds * clampf(recovery_move_delay_fraction, 0.0, 0.9)
 	if trail_scene != null and recover_seconds > 0.0:
-		tween.tween_callback(_begin_motion_trail.bind(trail_scene, contact, home, 0.0))
+		tween.tween_callback(_begin_motion_trail.bind(trail_scene, strike_pose, contact, home, 0.0))
 	tween.tween_property(figure, "position", home, recover_seconds - move_delay).set_delay(move_delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if trail_scene != null and recover_seconds > 0.0:
 		tween.parallel().tween_method(_advance_motion_trail.bind(true), 0.0, 1.0, recover_seconds - move_delay).set_delay(move_delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

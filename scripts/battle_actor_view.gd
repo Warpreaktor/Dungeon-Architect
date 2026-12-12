@@ -55,7 +55,7 @@ func _place_resources() -> void:
 	if not is_instance_valid(resource_meter) or not is_instance_valid(portrait):
 		return
 	var anchor := portrait.position + BattleFigureLayout.ground_point(portrait)
-	var profile := portrait.get_meta(&"combat_profile", null) as CombatVisualProfile
+	var profile := BattleFigureLayout.combat_profile(portrait)
 	var marker_depth := 0.0
 	if profile != null:
 		marker_depth = BattleFigureLayout.marker_size(portrait, profile).y

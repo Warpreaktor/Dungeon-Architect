@@ -104,6 +104,7 @@ func _check_playback() -> void:
 		view._clear_action_emblem()
 	_check_attack_preparation(view, "enemy", "hero", "skeleton_rusty_slash", true)
 	_check_attack_preparation(view, "hero", "enemy", "varg_strike_and_rebound", true)
+	_check_attack_preparation(view, "hero", "enemy", "varg_wolf_lunge", true)
 	_check_attack_preparation(view, "hero_2", "enemy", "basic_strike", true)
 	_check_attack_preparation(view, "enemy", "hero", "skeleton_rusty_slash", false)
 	view._cancel_playback()
@@ -146,9 +147,15 @@ func _check_attack_preparation(view: BattleView, actor_id: String, target_id: St
 		view._playback.custom_step(0.01)
 	assert(actor.state == BattleFigureAnimator.STRIKE)
 	assert(target.state == BattleFigureAnimator.HURT)
+	if ability_id == "varg_strike_and_rebound":
+		assert(is_instance_valid(actor._motion_trail))
+		assert(actor._motion_trail._clones[0].texture == actor.profile.resolve_pose(BattleFigureAnimator.WIND_UP, ability_id).texture)
+	else:
+		assert(not is_instance_valid(actor._motion_trail))
 	view._playback.custom_step(10.0)
 	assert(actor.state == BattleFigureAnimator.IDLE and target.state == BattleFigureAnimator.IDLE)
 	assert(actor.figure.position.is_equal_approx(actor.home))
+	assert(not is_instance_valid(actor._motion_trail))
 	assert(not is_instance_valid(view._action_emblem))
 
 

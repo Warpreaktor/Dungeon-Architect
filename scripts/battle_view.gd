@@ -1585,9 +1585,10 @@ func _create_impact_layer() -> void:
 		portrait.texture = original.texture
 		portrait.material = original.material
 		portrait.flip_h = original.flip_h
-		if original.has_meta(&"combat_figure"):
+		var visual_profile := BattleFigureLayout.combat_profile(original)
+		if original.has_meta(&"combat_figure") and visual_profile != null:
 			portrait.set_meta(&"combat_figure", true)
-			portrait.set_meta(&"combat_profile", original.get_meta(&"combat_profile"))
+			portrait.set_meta(&"combat_profile", visual_profile)
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE

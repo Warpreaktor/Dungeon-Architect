@@ -130,12 +130,16 @@ static func slot_side(half_width: float, field_height: float) -> float:
 	return maxf(1.0, floorf(minf(half_width * SINGLE_SLOT_WIDTH_FRACTION - CARD_INSET, field_height * FIELD_HEIGHT_FRACTION)))
 
 
+static func combat_profile(portrait: TextureRect) -> CombatVisualProfile:
+	return portrait.get_meta(&"combat_profile") as CombatVisualProfile if portrait.has_meta(&"combat_profile") else null
+
+
 static func portrait_size(portrait: TextureRect, side: float) -> Vector2:
 	if portrait.has_meta(&"combat_figure") and portrait.texture != null:
 		var canvas_size := portrait.texture.get_size()
 		if canvas_size.y > 0.0:
 			var atlas := portrait.texture as AtlasTexture
-			var profile := portrait.get_meta(&"combat_profile", null) as CombatVisualProfile
+			var profile := combat_profile(portrait)
 			if atlas != null and profile != null:
 				var body_height := atlas.region.size.y * profile.idle_body_height_fraction
 				if body_height > 0.0:
@@ -169,7 +173,7 @@ static func ground_point(portrait: TextureRect, layout_size: Vector2 = Vector2.Z
 	if not portrait.has_meta(&"combat_figure"):
 		return layout_size * GROUND_POINT
 	var rect := visual_rect(portrait, layout_size)
-	var profile := portrait.get_meta(&"combat_profile", null) as CombatVisualProfile
+	var profile := combat_profile(portrait)
 	if profile == null:
 		return layout_size * GROUND_POINT
 	return rect.position + CombatVisualPose.point_offset(profile.activity_center_anchor(), rect.size, portrait.flip_h)

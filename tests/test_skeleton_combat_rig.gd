@@ -36,7 +36,7 @@ func _run() -> void:
 	var player := viewport.get_node("SkeletonCombatRig") as CombatRigController
 	var skeleton := player.player_for(&"idle").get_parent().get_node("Skeleton2D") as Skeleton2D
 	assert(not portrait.flip_h)
-	assert(skeleton.get_bone_count() == 24)
+	assert(skeleton.get_bone_count() == 23)
 	assert(player.current_animation == &"idle" and player.is_playing())
 	var animation := player.get_animation(&"idle")
 	assert(animation.loop_mode == Animation.LOOP_LINEAR)
@@ -48,7 +48,7 @@ func _run() -> void:
 	var sword := skeleton.find_child("Sword", true, false) as Bone2D
 	var free_hand := skeleton.find_child("LeftHand", true, false) as Bone2D
 	var head := skeleton.find_child("Head", true, false) as Bone2D
-	var cape := skeleton.find_child("CapeTail", true, false) as Bone2D
+	var cape := skeleton.find_child("CapeUpper", true, false) as Bone2D
 	assert(sword.get_parent() == hand)
 	assert(not free_hand.is_ancestor_of(sword))
 	player.seek(0.0, true)

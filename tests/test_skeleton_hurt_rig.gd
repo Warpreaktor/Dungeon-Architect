@@ -31,7 +31,7 @@ func _check(dimensions: Vector2) -> void:
 	var rig := player.player_for(&"hurt").get_parent()
 	var chest := rig.get_node("Skeleton2D/Pelvis/Spine/Chest") as Bone2D
 	var head := chest.get_node("Neck/Head") as Bone2D
-	var cape := chest.get_node("CapeUpper/CapeTail") as Bone2D
+	var cape := chest.get_node("CapeUpper") as Bone2D
 	var hand := chest.get_node("RightUpperArm/RightForearm/RightHand") as Bone2D
 	var sword := hand.get_node("Sword") as Bone2D
 	var snapshot := [state.rng.state, state.events.size(), state.get_enemy().health]

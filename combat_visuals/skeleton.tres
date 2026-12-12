@@ -5,16 +5,14 @@
 [ext_resource type="Texture2D" uid="uid://c3uxx680b1kcm" path="res://assets/combat_poses/skeleton/idle.png" id="3_idle"]
 [ext_resource type="Texture2D" uid="uid://c6gmmjdu8igq3" path="res://assets/combat_poses/skeleton/rusty_slash/wind_up.png" id="4_wind_up"]
 [ext_resource type="Texture2D" uid="uid://udaegxgey6xg" path="res://assets/combat_poses/skeleton/rusty_slash/strike.png" id="5_strike"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/hurt.webp" id="6_hurt"]
+[ext_resource type="Texture2D" uid="uid://q0o7kefmdwvc" path="res://assets/combat_poses/skeleton/hurt.webp" id="6_hurt"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_combat_rig.tscn" id="7_rig"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 [ext_resource type="Script" uid="uid://sxi05maf1qfu" path="res://scripts/battle_melee_choreography.gd" id="9_choreography"]
-
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/wind_up.webp" id="10_kick_windup"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/strike.webp" id="11_kick_strike"]
-
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/grave_stare/wind_up.webp" id="12_grave_windup"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/grave_stare/strike.webp" id="13_grave_strike"]
+[ext_resource type="Texture2D" uid="uid://cd6idnjxn4cye" path="res://assets/combat_poses/skeleton/bone_kick/wind_up.webp" id="10_kick_windup"]
+[ext_resource type="Texture2D" uid="uid://b7nrkcn52m207" path="res://assets/combat_poses/skeleton/bone_kick/strike.webp" id="11_kick_strike"]
+[ext_resource type="Texture2D" uid="uid://c60m6umddf1bp" path="res://assets/combat_poses/skeleton/grave_stare/wind_up.webp" id="12_grave_windup"]
+[ext_resource type="Texture2D" uid="uid://ih0hclpmd27e" path="res://assets/combat_poses/skeleton/grave_stare/strike.webp" id="13_grave_strike"]
 
 [sub_resource type="Resource" id="Kick_choreography"]
 script = ExtResource("9_choreography")
@@ -36,7 +34,7 @@ ground_anchor = Vector2(0.55, 0.971)
 hit_anchor = Vector2(0.566, 0.32)
 effect_anchor = Vector2(0.105, 0.395)
 contact_anchor = Vector2(0.105, 0.395)
-height_scale = 0.80
+height_scale = 0.8
 target_contact_height_fraction = 0.56
 
 [sub_resource type="Resource" id="Kick_windup"]

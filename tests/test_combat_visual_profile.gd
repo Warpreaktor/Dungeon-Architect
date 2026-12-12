@@ -43,6 +43,7 @@ func _initialize() -> void:
 	assert(MonsterDefinition.new().combat_visual_profile == null)
 	assert(CombatVisualProfile.texture_for(null, hero.portrait, &"strike") == hero.portrait)
 	_check_overrides(hero.combat_visual_profile)
+	_check_activity_center()
 	assert(CombatVisualProfile.texture_for(CombatVisualProfile.new(), hero.portrait, &"hurt") == hero.portrait)
 	quit()
 
@@ -114,3 +115,16 @@ func _check_skeleton_poses(profile: CombatVisualProfile, portrait: Texture2D) ->
 	assert(disabled.resolve_pose(&"hurt") == disabled.idle)
 	assert(disabled.resolve_pose(&"strike", "skeleton_bone_kick") == disabled.idle)
 	assert(disabled.resolve_pose(&"strike", "skeleton_rusty_slash") == profile.strike)
+
+
+func _check_activity_center() -> void:
+	var profile := CombatVisualProfile.new()
+	profile.idle = CombatVisualPose.new()
+	profile.idle.ground_anchor = Vector2(0.25, 0.9)
+	assert(profile.activity_center_anchor().is_equal_approx(Vector2(0.5, 0.9)))
+	profile.idle_rig = PackedScene.new()
+	profile.idle_rig_ground_anchor = Vector2(0.8, 0.75)
+	assert(profile.activity_center_anchor().is_equal_approx(Vector2(0.5, 0.75)))
+	var marker := BattleFigureLayout.marker_size_for_body_height(100.0, 0.5)
+	assert(is_equal_approx(marker.x, 100.0 * 0.5 * BattleFigureLayout.MARKER_WIDTH_FACTOR))
+	assert(is_equal_approx(marker.y, marker.x * BattleFigureLayout.MARKER_DEPTH_RATIO))

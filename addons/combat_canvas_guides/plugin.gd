@@ -87,7 +87,7 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 		if idle == null:
 			return
 		anchor = idle.get("ground_anchor")
-	var ground := anchor * canvas
+	var ground := CombatVisualProfile.centered_ground_anchor(anchor).clamp(Vector2.ZERO, Vector2.ONE) * canvas
 	var padding: float = _profile.get("rig_horizontal_padding")
 	var body_height: float = canvas.y * float(_profile.get("idle_body_height_fraction"))
 	var display_scale: float = _profile.get("display_scale")
@@ -111,10 +111,16 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 		_label(overlay, transform * Vector2(0, own_y) + Vector2(5, -5), "Высота персонажа: %d%%" % roundi(display_scale * 100.0), HEIGHT_COLOR)
 	_dashed(overlay, transform * Vector2(ground.x, 0), transform * Vector2(ground.x, canvas.y), FLOOR_COLOR)
 	overlay.draw_line(transform * Vector2(left, ground.y), transform * Vector2(right, ground.y), FLOOR_COLOR, 2.0, true)
+	var marker := BattleFigureLayout.marker_size_for_body_height(body_height, float(_profile.get("stance_width_fraction")))
+	var ellipse := PackedVector2Array()
+	for index in range(65):
+		var angle := TAU * float(index) / 64.0
+		ellipse.append(transform * (ground + Vector2(cos(angle), sin(angle)) * marker * 0.5))
+	overlay.draw_polyline(ellipse, FLOOR_COLOR, 1.5, true)
 	var foot := transform * ground
 	overlay.draw_line(foot - Vector2(8, 0), foot + Vector2(8, 0), FLOOR_COLOR, 2.0, true)
 	overlay.draw_line(foot - Vector2(0, 8), foot + Vector2(0, 8), FLOOR_COLOR, 2.0, true)
-	_label(overlay, foot + Vector2(10, 17), "Пол / опора (%.1f; %.1f)" % [ground.x, ground.y], FLOOR_COLOR)
+	_label(overlay, foot + Vector2(10, 17), "Пол / центр активности (%.1f; %.1f)" % [ground.x, ground.y], FLOOR_COLOR)
 
 
 func _outline(overlay: Control, transform: Transform2D, rect: Rect2, color: Color, dashed: bool) -> void:

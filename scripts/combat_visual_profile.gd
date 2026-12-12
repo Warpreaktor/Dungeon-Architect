@@ -14,6 +14,14 @@ extends CombatVisualPoseSet
 func idle_ground_anchor() -> Vector2:
 	return idle_rig_ground_anchor if idle_rig_enabled and idle_rig != null and idle_rig_ground_anchor.x >= 0.0 else idle.ground_anchor
 
+static func centered_ground_anchor(anchor: Vector2) -> Vector2:
+	return Vector2(0.5, anchor.y)
+
+
+func activity_center_anchor() -> Vector2:
+	return centered_ground_anchor(idle_ground_anchor()).clamp(Vector2.ZERO, Vector2.ONE)
+
+
 @export_range(0.0, 2048.0, 1.0) var rig_horizontal_padding: float = 0.0
 @export var straight_melee_advance: bool = false
 @export var faces_right: bool = true

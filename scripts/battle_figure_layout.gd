@@ -22,7 +22,7 @@ static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
 	var source_size: Vector2 = pose.texture.get_size()
 	if profile.idle_rig_enabled and profile.idle_rig != null and profile.idle_rig_canvas_size.x > 0.0 and profile.idle_rig_canvas_size.y > 0.0:
 		source_size = profile.idle_rig_canvas_size
-	var anchor: Vector2 = profile.idle_ground_anchor().clamp(Vector2.ZERO, Vector2.ONE) * source_size
+	var anchor: Vector2 = profile.activity_center_anchor() * source_size
 	var logical_height: float = source_size.y * profile.idle_body_height_fraction / (FIGURE_HEIGHT_FRACTION * pose.height_scale * profile.display_scale)
 	logical_height = maxf(logical_height, anchor.y / GROUND_POINT.y)
 	logical_height = maxf(logical_height, (source_size.y - anchor.y) / (1.0 - GROUND_POINT.y))
@@ -172,16 +172,20 @@ static func ground_point(portrait: TextureRect, layout_size: Vector2 = Vector2.Z
 	var profile := portrait.get_meta(&"combat_profile", null) as CombatVisualProfile
 	if profile == null:
 		return layout_size * GROUND_POINT
-	return rect.position + CombatVisualPose.point_offset(profile.idle_ground_anchor(), rect.size, portrait.flip_h)
+	return rect.position + CombatVisualPose.point_offset(profile.activity_center_anchor(), rect.size, portrait.flip_h)
 
 
 static func reference_height(portrait: TextureRect, profile: CombatVisualProfile) -> float:
 	return visual_rect(portrait).size.y * profile.idle_body_height_fraction / profile.idle.height_scale
 
 
-static func marker_size(portrait: TextureRect, profile: CombatVisualProfile) -> Vector2:
-	var width := reference_height(portrait, profile) * profile.idle.height_scale * profile.stance_width_fraction * MARKER_WIDTH_FACTOR
+static func marker_size_for_body_height(body_height: float, stance_width_fraction: float) -> Vector2:
+	var width := body_height * stance_width_fraction * MARKER_WIDTH_FACTOR
 	return Vector2(width, width * MARKER_DEPTH_RATIO)
+
+
+static func marker_size(portrait: TextureRect, profile: CombatVisualProfile) -> Vector2:
+	return marker_size_for_body_height(visual_rect(portrait).size.y * profile.idle_body_height_fraction, profile.stance_width_fraction)
 
 
 static func configure_marker(panel: Panel, figure: bool, active_turn: bool, profile: CombatVisualProfile = null) -> void:
@@ -215,13 +219,13 @@ static func configure_marker(panel: Panel, figure: bool, active_turn: bool, prof
 			var canvas := portrait.texture.get_size()
 			var atlas := portrait.texture as AtlasTexture
 			if atlas != null:
-				var point := atlas.margin.position + profile.idle_ground_anchor() * atlas.region.size
+				var point := atlas.margin.position + profile.activity_center_anchor() * atlas.region.size
 				if portrait.flip_h:
 					point.x = canvas.x - point.x
 				center = point / canvas
-				var marker_width := atlas.region.size.y * profile.idle_body_height_fraction * profile.stance_width_fraction * MARKER_WIDTH_FACTOR
-				width = marker_width / canvas.x
-				height = marker_width * MARKER_DEPTH_RATIO / canvas.y
+				var marker := marker_size_for_body_height(atlas.region.size.y * profile.idle_body_height_fraction, profile.stance_width_fraction)
+				width = marker.x / canvas.x
+				height = marker.y / canvas.y
 		panel.show_behind_parent = true
 		panel.z_index = 0
 		indicator.stretch_mode = TextureRect.STRETCH_SCALE

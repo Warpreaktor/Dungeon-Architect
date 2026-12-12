@@ -467,18 +467,26 @@ func _sync_grip_visuals() -> void:
 		_grip_visuals[actor_id] = animator
 		target_animator.dispose()
 	for actor_id in context.participants:
-		if _grip_visuals.has(actor_id):
-			continue
 		var actor: BattleParticipant = context.get_participant(actor_id)
-		var held_ability_id: String = _held_ability_for(actor)
-		if held_ability_id.is_empty():
+		if actor == null or not actor.is_alive():
 			continue
 		var source := _portrait_for_id(actor_id)
 		if source == null or not _figure_profiles.has(source):
 			continue
-		var animator := BattleFigureAnimator.new(source, _figure_profiles.get(source), source.get_node_or_null("CombatIdleViewport") as SubViewport)
-		animator.hold_grip(held_ability_id, animator.home)
-		_grip_visuals[actor_id] = animator
+		var profile: CombatVisualProfile = _figure_profiles.get(source)
+		if profile == null:
+			continue
+		var held_ability_id := _held_ability_for(actor)
+		var has_status_pose := profile.resolve_status_pose(actor.statuses) != null
+		var animator: BattleFigureAnimator = _grip_visuals.get(actor_id)
+		if animator == null:
+			if held_ability_id.is_empty() and not has_status_pose:
+				continue
+			animator = BattleFigureAnimator.new(source, profile, source.get_node_or_null("CombatIdleViewport") as SubViewport)
+			_grip_visuals[actor_id] = animator
+			if not held_ability_id.is_empty() and not has_status_pose:
+				animator.hold_grip(held_ability_id, animator.home)
+		animator.set_status_poses(actor.statuses)
 
 
 func _create_ground_spacers() -> void:
@@ -1563,14 +1571,16 @@ func _create_impact_layer() -> void:
 	var previous_grips: Dictionary = {}
 	for actor_id in _grip_visuals:
 		var held: BattleFigureAnimator = _grip_visuals[actor_id]
-		previous_grips[actor_id] = {"ability_id": held.held_ability_id, "offset": held.grip_return_home - held.home}
+		previous_grips[actor_id] = {"ability_id": held.held_ability_id, "offset": held.grip_return_home - held.home, "statuses": held.active_status_poses.duplicate()}
 	_clear_grip_visuals()
 	for original in _impact_originals:
 		original.modulate.a = 0.0
 	for actor_id in previous_grips:
 		var animator: BattleFigureAnimator = _impact_animators.get(actor_id)
 		if animator != null:
-			animator.hold_grip(previous_grips[actor_id].ability_id, animator.home + previous_grips[actor_id].offset)
+			animator.set_status_poses(previous_grips[actor_id].statuses)
+			if not str(previous_grips[actor_id].ability_id).is_empty():
+				animator.hold_grip(previous_grips[actor_id].ability_id, animator.home + previous_grips[actor_id].offset)
 
 
 func _fit_impact_layer() -> void:
@@ -1590,6 +1600,7 @@ func _clear_impact_layer() -> void:
 		_environment.reset_reactions()
 	_clear_action_emblem()
 	for animator in _impact_animators.values():
+		(animator as BattleFigureAnimator).active_status_poses.clear()
 		(animator as BattleFigureAnimator).reset()
 	_impact_animators.clear()
 	for flash in _shield_flash_tweens.values():
@@ -1959,6 +1970,13 @@ func _clear_action_emblem() -> void:
 	_action_emblem = null
 
 
+func _update_impact_status_pose(event: Dictionary, active: bool) -> void:
+	var target_id := str(event.get("target_id", event.get("actor_id", "")))
+	var animator: BattleFigureAnimator = _impact_animators.get(target_id)
+	if animator != null:
+		animator.update_status_pose(str(event.get("status_id", "")), active)
+
+
 func _display_phase_event(event: Dictionary) -> void:
 	var actor_id: String = str(event.get("actor_id", ""))
 	var kind: String = str(event.get("type", ""))
@@ -2062,9 +2080,11 @@ func _display_phase_event(event: Dictionary) -> void:
 			elif _extra_enemy_views.has(target_id):
 				_set_extra_enemy_health(target_id, actual_hp, actual_max)
 		"status_applied":
+			_update_impact_status_pose(event, true)
 			_set_accuracy_and_dodge_from_event(event)
 			_status_presenter.flash(str(event.get("target_id", "")), str(event.get("status_id", "")))
 		"status_removed":
+			_update_impact_status_pose(event, false)
 			_status_presenter.set_visible(str(event.get("target_id", "")), str(event.get("status_id", "")), false)
 		"status_tick", "health_spent":
 			var target_id: String = str(event.get("target_id", actor_id))

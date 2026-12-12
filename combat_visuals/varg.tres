@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=19 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -89,9 +89,14 @@ ground_anchor = Vector2(0.52, 0.91)
 hit_anchor = Vector2(0.63, 0.48)
 effect_anchor = Vector2(0.98, 0.45)
 contact_anchor = Vector2(0.98, 0.45)
-rig_hold_animation = &"rebound_idle"
 embedded_slash = true
 height_scale = 0.8293
+
+
+[sub_resource type="Resource" id="Rebound_status_pose"]
+script = ExtResource("2_pose")
+rig_animation = &"rebound_idle"
+hit_anchor = Vector2(0.5, 0.44)
 
 
 [sub_resource type="Resource" id="Strike_and_rebound_poses"]
@@ -115,6 +120,9 @@ rig_horizontal_padding = 300.0
 ability_poses = {
 "volcha_strike_and_rebound": SubResource("Strike_and_rebound_poses"),
 "volcha_wolf_lunge": SubResource("Wolf_lunge_poses")
+}
+status_poses = {
+"volcha_rebound_dodge": SubResource("Rebound_status_pose")
 }
 faces_right = true
 idle = SubResource("Pose_idle")

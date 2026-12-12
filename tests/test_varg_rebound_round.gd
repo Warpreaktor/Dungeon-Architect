@@ -59,7 +59,6 @@ func _exercise(acts_first: bool) -> void:
 				varg_acted_in_first_round = true
 				assert(varg.statuses.has("volcha_rebound_dodge"))
 				assert(varg.statuses["volcha_rebound_dodge"].get("ability_id", "") == "volcha_strike_and_rebound")
-				assert(varg.statuses["volcha_rebound_dodge"].get("hold_combat_pose", false))
 				assert(varg.dodge_percent() == baseline + 15)
 			if round_index == 0:
 				assert(varg.statuses.has("volcha_rebound_dodge") == varg_acted_in_first_round)
@@ -118,7 +117,6 @@ func _initialize() -> void:
 	assert(ability.effects.size() == 2)
 	assert(ability.effects[0].kind == AbilityEffectDefinition.Kind.DAMAGE)
 	assert(ability.effects[1].effective_status_clock() == AbilityEffectDefinition.Clock.ROUND)
-	assert(ability.effects[1].hold_combat_pose)
 	assert(ability.effects[1].effective_status_modifier() == 15)
 	assert(ability.effects[1].duration_ticks == 1)
 	assert(ability.effects[1].status_duration_description().contains("снимается в начале хода носителя"))
@@ -134,6 +132,8 @@ func _initialize() -> void:
 		var pose := profile.resolve_pose(state, "volcha_strike_and_rebound")
 		assert(pose.texture != null and pose.rig_animation.is_empty())
 	assert(profile.ability_poses.has("volcha_strike_and_rebound"))
+	assert(profile.resolve_status_pose({"volcha_rebound_dodge": {}}).rig_animation == &"rebound_idle")
+	assert(profile.resolve_status_pose({}) == null)
 	rig.free()
 	_exercise(true)
 	_exercise(false)

@@ -18,7 +18,6 @@ recipient = 0
 amount = 15
 status_id = "volcha_rebound_dodge"
 status_label = "Стойка отскока"
-hold_combat_pose = true
 modifier_kind = 1
 status_clock = 7
 duration_ticks = 1

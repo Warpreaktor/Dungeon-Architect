@@ -31,6 +31,15 @@ func activity_center_anchor() -> Vector2:
 @export_range(0.0, 1.0, 0.01) var shadow_hover_fraction: float = 0.0
 @export_range(0.0, 1.0, 0.01) var shadow_opacity: float = 1.0
 @export var ability_poses: Dictionary[String, CombatVisualPoseSet] = {}
+@export var status_poses: Dictionary[String, CombatVisualPose] = {}
+
+
+func resolve_status_pose(active_statuses: Dictionary) -> CombatVisualPose:
+	for status_id in status_poses:
+		var pose: CombatVisualPose = status_poses[status_id]
+		if active_statuses.has(status_id) and _has_pose(pose, true):
+			return pose
+	return null
 
 
 func resolve_pose(state: StringName, ability_id: String = "", allow_rig: bool = true) -> CombatVisualPose:

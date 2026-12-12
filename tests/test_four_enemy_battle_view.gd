@@ -40,7 +40,7 @@ func _check_team(view: BattleView, actor_ids: Array[String], side: Control) -> v
 		var portrait: TextureRect = view._portrait_for_id(actor_id)
 		assert(portrait != null and portrait.is_visible_in_tree())
 		assert(portrait.texture != null and portrait.size.x > 0.0 and portrait.size.y > 0.0)
-		assert(portrait.size.is_equal_approx(BattleFigureLayout.portrait_size(portrait, portrait.size.y)))
+		assert(portrait.size.is_equal_approx(BattleFigureLayout.portrait_size(portrait, (portrait.get_parent() as BattleFigureSlot)._side)))
 		var slot := portrait.get_parent() as BattleFigureSlot
 		var rect: Rect2 = slot.get_global_rect()
 		var visual := BattleFigureLayout.visual_rect(portrait)

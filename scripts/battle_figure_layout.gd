@@ -20,6 +20,8 @@ static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
 	if pose == null:
 		return null
 	var source_size: Vector2 = pose.texture.get_size()
+	if profile.idle_rig_enabled and profile.idle_rig != null and profile.idle_rig_canvas_size.x > 0.0 and profile.idle_rig_canvas_size.y > 0.0:
+		source_size = profile.idle_rig_canvas_size
 	var anchor: Vector2 = profile.idle_ground_anchor().clamp(Vector2.ZERO, Vector2.ONE) * source_size
 	var logical_height: float = source_size.y * profile.idle_body_height_fraction / (FIGURE_HEIGHT_FRACTION * pose.height_scale * profile.display_scale)
 	logical_height = maxf(logical_height, anchor.y / GROUND_POINT.y)
@@ -132,6 +134,12 @@ static func portrait_size(portrait: TextureRect, side: float) -> Vector2:
 	if portrait.has_meta(&"combat_figure") and portrait.texture != null:
 		var canvas_size := portrait.texture.get_size()
 		if canvas_size.y > 0.0:
+			var atlas := portrait.texture as AtlasTexture
+			var profile := portrait.get_meta(&"combat_profile", null) as CombatVisualProfile
+			if atlas != null and profile != null:
+				var body_height := atlas.region.size.y * profile.idle_body_height_fraction
+				if body_height > 0.0:
+					return canvas_size * (side * FIGURE_HEIGHT_FRACTION * profile.display_scale / body_height)
 			return Vector2(side * canvas_size.x / canvas_size.y, side)
 	return Vector2.ONE * side
 
@@ -169,6 +177,11 @@ static func ground_point(portrait: TextureRect, layout_size: Vector2 = Vector2.Z
 
 static func reference_height(portrait: TextureRect, profile: CombatVisualProfile) -> float:
 	return visual_rect(portrait).size.y * profile.idle_body_height_fraction / profile.idle.height_scale
+
+
+static func marker_size(portrait: TextureRect, profile: CombatVisualProfile) -> Vector2:
+	var width := reference_height(portrait, profile) * profile.idle.height_scale * profile.stance_width_fraction * MARKER_WIDTH_FACTOR
+	return Vector2(width, width * MARKER_DEPTH_RATIO)
 
 
 static func configure_marker(panel: Panel, figure: bool, active_turn: bool, profile: CombatVisualProfile = null) -> void:

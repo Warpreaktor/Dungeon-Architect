@@ -498,7 +498,7 @@ func _place_parties_on_ground() -> void:
 		return
 	var field_origin: Vector2 = get_global_transform().affine_inverse() * _battlefield.global_position
 	var ground_y: float = _environment.layout_image_rect().position.y + _environment.layout_image_rect().size.y * _environment.profile.ground_line
-	var portrait_side: float = _hero_portrait.size.y
+	var portrait_side: float = _figure_slots[_hero_portrait]._side
 	var slot_height: float = _figure_slots[_hero_portrait].custom_minimum_size.y
 	var top_inset: float = ($OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin as MarginContainer).get_theme_constant("margin_top")
 	var base_y: float = field_origin.y + top_inset + slot_height - portrait_side * (1.0 - BattleFigureLayout.GROUND_POINT.y)
@@ -536,7 +536,15 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 		lane_span = minf(lane_span, maxf(0.0, ground_y - field_y - 4.0 - side * BattleFigureLayout.GROUND_POINT.y))
 	var index: int = 0
 	var font_size: int = clampi(floori(width / 8.0), 10, 17)
-	var hud_width := maxf(1.0, width - 8.0)
+	var common_width := width
+	for team in [_hero_party, _enemy_party]:
+		var team_count := 0
+		for member in team.get_children():
+			if member.visible:
+				team_count += 1
+		if team_count > 0:
+			common_width = minf(common_width, _party_card_width(available, team_count))
+	var hud_width := maxf(1.0, common_width - 8.0)
 	var bar_height_limit := clampf(field_budget * 0.11, 26.0, 52.0)
 	for child in party.get_children():
 		var card: PanelContainer = child as PanelContainer
@@ -601,6 +609,7 @@ func _shared_figure_side(available: float, field_budget: float, figures: bool) -
 			var visual := BattleFigureLayout.visual_rect(member, unit_size)
 			var anchor := BattleFigureLayout.ground_point(member, unit_size)
 			var center := first_center + index * (width + gap)
+			side = minf(side, field_budget * BattleFigureLayout.FIELD_HEIGHT_FRACTION / maxf(anchor.y - visual.position.y, 0.01))
 			side = minf(side, center / maxf(anchor.x - visual.position.x, 0.01))
 			side = minf(side, (available - center) / maxf(visual.end.x - anchor.x, 0.01))
 			if members.size() > 1:

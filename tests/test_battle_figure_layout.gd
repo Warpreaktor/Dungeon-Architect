@@ -59,7 +59,7 @@ func _run() -> void:
 				await process_frame
 				assert(view._enemy_portrait.size.y <= single_size.y + 1.0)
 				assert(view._hero_portrait.size.y <= single_size.y + 1.0)
-				assert(view._hero_portrait.size.is_equal_approx(view._enemy_portrait.size))
+				assert(is_equal_approx(view._figure_slots[view._hero_portrait]._side, view._figure_slots[view._enemy_portrait]._side))
 				if enemy_count == 1 and hero_count == 1:
 					assert(view._enemy_portrait.size.is_equal_approx(single_size))
 				_check_figures(view)
@@ -130,7 +130,7 @@ func _check_fallen_height() -> void:
 		var skeleton := group._enemy_portrait
 		var rect := BattleFigureLayout.visual_rect(fallen)
 		assert(rect.size.y <= expected_height + 1.0)
-		assert(absf(rect.size.y - BattleFigureLayout.visual_rect(skeleton).size.y) < 1.0)
+		assert(absf(BattleFigureLayout.reference_height(fallen, fallen.get_meta(&"combat_profile")) - BattleFigureLayout.reference_height(skeleton, skeleton.get_meta(&"combat_profile"))) < 1.0)
 		rect.position += fallen.global_position
 		assert(group.get_global_rect().grow(1.0).encloses(rect))
 		group._create_impact_layer()
@@ -147,8 +147,8 @@ func _check_teams(view: BattleView) -> void:
 		for id in ids:
 			var portrait: TextureRect = view._portrait_for_id(id)
 			var primary := view._portrait_for_id(ids[0])
-			var expected := primary.size.y if portrait.has_meta(&"combat_figure") else minf(primary.size.y, 160.0)
-			assert(is_equal_approx(portrait.size.y, expected))
+			var slot_side := (portrait.get_parent() as BattleFigureSlot)._side
+			assert(portrait.size.is_equal_approx(BattleFigureLayout.portrait_size(portrait, slot_side)))
 			var visual := BattleFigureLayout.visual_rect(portrait)
 			visual.position += portrait.global_position
 			assert(view.get_global_rect().grow(1.0).encloses(visual))
@@ -189,7 +189,7 @@ func _check_figures(view: BattleView, hero_id: String = "volcha") -> void:
 		assert(absf(ground[-1].x - meter.get_global_rect().get_center().x) < 2.0)
 		rect.position += portrait.global_position
 		assert(view.get_global_rect().grow(1.0).encloses(rect))
-	assert(absf(ground[0].y - ground[1].y) <= maxf(view._hero_portrait.size.y, view._enemy_portrait.size.y) * BattleFigureLayout.DEPTH_FRACTION + 2.0)
+	assert(absf(ground[0].y - ground[1].y) <= maxf(view._figure_slots[view._hero_portrait]._side, view._figure_slots[view._enemy_portrait]._side) * BattleFigureLayout.DEPTH_FRACTION + 2.0)
 	assert(ground[0].x < ground[1].x)
 	assert(not (view._hero_portrait.get_parent() as Control).get_global_rect().intersects((view._enemy_portrait.get_parent() as Control).get_global_rect()))
 

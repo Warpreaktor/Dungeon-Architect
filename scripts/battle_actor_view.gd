@@ -43,7 +43,6 @@ func _refresh_resource_space() -> void:
 	if not is_instance_valid(resource_meter):
 		return
 	_resource_height = resource_meter.get_combined_minimum_size().y
-	_resource_placeholder.custom_minimum_size.y = _resource_height
 	_place_resources()
 
 
@@ -59,9 +58,10 @@ func _place_resources() -> void:
 	var profile := portrait.get_meta(&"combat_profile", null) as CombatVisualProfile
 	var marker_depth := 0.0
 	if profile != null:
-		marker_depth = BattleFigureLayout.reference_height(portrait, profile) * profile.idle.height_scale * profile.stance_width_fraction * BattleFigureLayout.MARKER_WIDTH_FACTOR * BattleFigureLayout.MARKER_DEPTH_RATIO
+		marker_depth = BattleFigureLayout.marker_size(portrait, profile).y
 	_resource_gap = maxf(4.0, _side * 0.025)
 	var width := minf(size.x, _resource_width) if _resource_width > 0.0 else size.x
 	resource_meter.size = Vector2(maxf(width, 1.0), _resource_height)
 	resource_meter.position = Vector2(anchor.x - resource_meter.size.x * 0.5, anchor.y + marker_depth * 0.5 + _resource_gap)
 	resource_meter.z_index = 1
+	_resource_placeholder.custom_minimum_size.y = maxf(0.0, resource_meter.position.y + resource_meter.size.y - custom_minimum_size.y)

@@ -120,7 +120,8 @@ const LONG_PRESS_SECONDS: float = 0.55
 const LONG_PRESS_MOVE_TOLERANCE: float = 24.0
 var _enemy_energy_label: Label
 var _selected_hero_id: String = "hero"
-var _selected_enemy_id: String = "enemy"
+var _selected_enemy_id: String = ""
+var _hovered_enemy_id: String = ""
 var _round_turn_label: Label
 var _round_skip_button: Button
 var _round_mode: bool = false
@@ -183,6 +184,7 @@ func _ready() -> void:
 	_active_hero_card.stat_info_requested.connect(_touch_info.show_text)
 	_active_enemy_card.stat_info_requested.connect(_touch_info.show_text)
 	_active_enemy_card.mirror_portrait()
+	_active_enemy_card.reserve_stat_space()
 	_sequence_slots.align_left = true
 	for label in [_hero_strength_value, _enemy_strength_value]:
 		label.tooltip_text = BattleAttributeTooltip.strength_description()
@@ -703,9 +705,6 @@ func _refresh_active_turn_frame() -> void:
 
 
 func _show_turn_frame(actor_id: String) -> void:
-	if _combat != null and actor_id in _combat.battle_state.enemy_ids():
-		_selected_enemy_id = actor_id
-		_refresh_active_enemy_card()
 	for frame in _turn_frame_overlays.values():
 		(frame as Control).visible = false
 	var frame: Control = _turn_frame_overlays.get(_display_actor_id(actor_id)) as Control
@@ -787,27 +786,81 @@ func _refresh_active_hero_card() -> void:
 	_active_hero_card.show_actor(actor, hero, _hero_card_baselines.get(actor_id, {}))
 
 
-func _refresh_active_enemy_card() -> void:
-	if _active_enemy_card == null or _combat == null:
+func _enemy_inspection_alive(actor_id: String) -> bool:
+	if _combat == null or actor_id.is_empty() or not _combat.battle_state.enemy_ids().has(actor_id):
+		return false
+	var actor := _combat.battle_state.get_participant(actor_id)
+	if actor == null:
+		return false
+	if _is_playing_back:
+		return _visible_enemy_hp > 0 if actor_id == "enemy" else int(_extra_enemy_hp.get(actor_id, 0)) > 0
+	return actor.is_alive()
+
+
+func _on_enemy_hover_entered(actor_id: String) -> void:
+	if not _enemy_inspection_alive(actor_id) or _hovered_enemy_id == actor_id:
 		return
-	var state: BattleState = _combat.battle_state
-	var actor: BattleParticipant = state.get_participant(_selected_enemy_id)
-	if actor == null or not actor.is_alive():
-		actor = null
-		for enemy_id in state.enemy_ids():
-			var candidate: BattleParticipant = state.get_participant(enemy_id)
-			if candidate != null and candidate.is_alive():
-				_selected_enemy_id = enemy_id
-				actor = candidate
-				break
+	_hovered_enemy_id = actor_id
+	_refresh_active_enemy_card()
+
+
+func _on_enemy_hover_exited(actor_id: String) -> void:
+	if _hovered_enemy_id == actor_id:
+		_finish_enemy_hover.call_deferred(actor_id)
+
+
+func _finish_enemy_hover(actor_id: String) -> void:
+	if _hovered_enemy_id != actor_id or not is_inside_tree():
+		return
+	var portrait := _portrait_for_id(actor_id)
+	var slot := _figure_slots.get(portrait) as Control
+	var hovered := get_viewport().gui_get_hovered_control()
+	if is_instance_valid(slot) and is_instance_valid(hovered) and (hovered == slot or slot.is_ancestor_of(hovered)):
+		return
+	_hovered_enemy_id = ""
+	_refresh_active_enemy_card()
+
+
+func _pin_enemy_inspection(actor_id: String) -> void:
+	if not _enemy_inspection_alive(actor_id):
+		return
+	_selected_enemy_id = actor_id
+	_hovered_enemy_id = ""
+	_refresh_active_enemy_card()
+
+
+func _clear_enemy_inspection_on_death(actor_id: String, health: int) -> void:
+	if health > 0:
+		return
+	var changed := false
+	if _selected_enemy_id == actor_id:
+		_selected_enemy_id = ""
+		changed = true
+	if _hovered_enemy_id == actor_id:
+		_hovered_enemy_id = ""
+		changed = true
+	if changed:
+		_refresh_active_enemy_card()
+
+
+func _refresh_active_enemy_card() -> void:
+	if _active_enemy_card == null:
+		return
+	if not _enemy_inspection_alive(_selected_enemy_id):
+		_selected_enemy_id = ""
+	if not _enemy_inspection_alive(_hovered_enemy_id):
+		_hovered_enemy_id = ""
+	var actor_id := _hovered_enemy_id if not _hovered_enemy_id.is_empty() else _selected_enemy_id
 	for child in _enemy_abilities.get_children():
 		_enemy_abilities.remove_child(child)
 		child.queue_free()
-	if actor == null:
+	if actor_id.is_empty():
 		_active_enemy_card.clear()
 		return
-	var definition: MonsterDefinition = state.enemy_definition_for(_selected_enemy_id)
-	_active_enemy_card.show_participant(actor, _enemy_texture(definition) if definition != null else null, _enemy_name_for_id(_selected_enemy_id))
+	var state: BattleState = _combat.battle_state
+	var actor: BattleParticipant = state.get_participant(actor_id)
+	var definition: MonsterDefinition = state.enemy_definition_for(actor_id)
+	_active_enemy_card.show_participant(actor, _enemy_texture(definition) if definition != null else null, _enemy_name_for_id(actor_id))
 	for ability_id in AbilityCatalog.known_ability_ids(actor):
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 		if ability == null:
@@ -1048,7 +1101,8 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_round_mode = true
 	_round_event_cursor = combat.battle_state.events.size() if combat.battle_state.round_combat_active else 0
 	_selected_hero_id = "hero"
-	_selected_enemy_id = "enemy"
+	_selected_enemy_id = ""
+	_hovered_enemy_id = ""
 	_combat_items_button.show()
 	_configure_enemy_cards()
 	_extra_hero_hp.clear()
@@ -2071,6 +2125,7 @@ func _display_phase_event(event: Dictionary) -> void:
 				_visible_enemy_hp = actual_hp
 				_visible_enemy_max = actual_max
 				_enemy_health_meter.set_health(actual_hp, actual_max, true)
+				_clear_enemy_inspection_on_death(target_id, actual_hp)
 			elif _extra_enemy_views.has(target_id):
 				_set_extra_enemy_health(target_id, actual_hp, actual_max)
 		"status_applied":
@@ -2092,6 +2147,7 @@ func _display_phase_event(event: Dictionary) -> void:
 			elif target_id == "enemy":
 				_visible_enemy_hp -= amount
 				_enemy_health_meter.set_health(_visible_enemy_hp, _visible_enemy_max, true)
+				_clear_enemy_inspection_on_death(target_id, _visible_enemy_hp)
 			elif _extra_enemy_views.has(target_id):
 				_set_extra_enemy_health(target_id, int(_extra_enemy_hp.get(target_id, 0)) - amount, int(_extra_enemy_max.get(target_id, 0)))
 			if amount > 0:
@@ -2180,6 +2236,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 		_visible_enemy_hp = int(event.get("hp_after", _visible_enemy_hp - hp_damage))
 		_visible_enemy_max = int(event.get("hp_max", _visible_enemy_max))
 		_enemy_health_meter.set_health(_visible_enemy_hp, _visible_enemy_max, true)
+		_clear_enemy_inspection_on_death(target_id, _visible_enemy_hp)
 	elif _extra_enemy_views.has(target_id):
 		_set_extra_enemy_health(target_id, int(event.get("hp_after", int(_extra_enemy_hp.get(target_id, 0)) - hp_damage)), int(event.get("hp_max", _extra_enemy_max.get(target_id, 0))))
 	if target == null:
@@ -2425,6 +2482,7 @@ func _set_extra_hero_health(actor_id: String, health: int, maximum: int) -> void
 func _set_extra_enemy_health(actor_id: String, health: int, maximum: int) -> void:
 	_extra_enemy_hp[actor_id] = health
 	_extra_enemy_max[actor_id] = maximum
+	_clear_enemy_inspection_on_death(actor_id, health)
 	if actor_id == BattleState.SUPPORT_ENEMY_ID:
 		_visible_support_hp = health
 		_visible_support_max = maximum
@@ -2522,6 +2580,10 @@ func _bind_target_portrait(portrait: TextureRect, actor_id: String) -> void:
 	if existing_marker != null:
 		slot.set_turn_marker(existing_marker)
 	portrait.gui_input.connect(_on_target_portrait_input.bind(actor_id))
+	if actor_id == "enemy" or _extra_enemy_views.has(actor_id):
+		for control in [portrait, slot]:
+			control.mouse_entered.connect(_on_enemy_hover_entered.bind(actor_id))
+			control.mouse_exited.connect(_on_enemy_hover_exited.bind(actor_id))
 	var outline := Panel.new()
 	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.add_child(outline)
@@ -2602,12 +2664,11 @@ func _on_target_portrait_input(event: InputEvent, actor_id: String) -> void:
 			pressed = touch.pressed
 	else:
 		return
+	if pressed and actor_id in _combat.battle_state.enemy_ids():
+		_pin_enemy_inspection(actor_id)
 	if _round_mode:
 		if not pressed or _is_playing_back:
 			return
-		if actor_id in _combat.battle_state.enemy_ids():
-			_selected_enemy_id = actor_id
-			_refresh_active_enemy_card()
 		var current_id: String = _round_next_actor()
 		if current_id not in _combat.battle_state.hero_ids():
 			return

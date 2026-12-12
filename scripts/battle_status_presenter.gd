@@ -16,7 +16,6 @@ const STATUS_ICONS: Dictionary = {
 	"fallen_hero_infection": preload("res://assets/abilities/fallen_hero/rotten_bite.png"),
 	"rabbit_master_mark": preload("res://assets/abilities/statuses/rabbit_master_mark.png"),
 	"burolom_crack": preload("res://assets/abilities/burolom/notch.png"),
-	"skeleton_dead_grip": preload("res://assets/abilities/skeleton/dead_grip.png"),
 	"kadavr_grip": preload("res://assets/abilities/kadavr/kadavr_curse.png"),
 	"varg_predator_response": preload("res://assets/abilities/varg/predator_response.png"),
 	"varg_find_weakness": preload("res://assets/abilities/varg/find_weakness.png"),

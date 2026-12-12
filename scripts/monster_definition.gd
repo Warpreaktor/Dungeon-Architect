@@ -37,7 +37,7 @@ var variant_resolved: bool = false
 @export var guaranteed_card_ids: Array[String] = []
 ## Количество дополнительных способностей на бой.
 @export_range(0, 8, 1) var random_card_count: int = 1
-@export_range(0, 100, 1) var weapon_spawn_chance_percent: int = 0
+@export var personal_armament: PersonalArmamentDefinition
 @export var weapon_replaced_ability_id: String = ""
 @export var shield_item_id: String = ""
 ## Сколько действий в алгоритме доступно без артефактов и усилений.

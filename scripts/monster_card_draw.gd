@@ -6,11 +6,6 @@ static func draw(definition: MonsterDefinition, participant: BattleParticipant, 
 	var result: Array[String] = []
 	if definition == null or participant == null or rng == null:
 		return result
-	var found_weapon := MonsterWeaponStrike.draw_weapon(definition, rng)
-	participant.equipped_weapon_id = found_weapon
-	var weapon: ItemDefinition = ItemCatalog.get_item(found_weapon)
-	if weapon != null and weapon.two_handed:
-		participant.equipped_shield_id = ""
 	for id in definition.base_ability_ids():
 		var ability := AbilityCatalog.get_ability(id)
 		if ability != null and ability.validation_error().is_empty() and not result.has(id):
@@ -29,4 +24,4 @@ static func draw(definition: MonsterDefinition, participant: BattleParticipant, 
 	result.append_array(candidates.slice(0, count))
 	if result.is_empty() and definition.personal_ability_ids.is_empty():
 		result.append(AbilityCatalog.UNARMED_ABILITY_ID)
-	return MonsterWeaponStrike.replace_default_card(definition, participant, result)
+	return result

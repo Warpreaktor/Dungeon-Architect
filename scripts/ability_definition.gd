@@ -96,7 +96,7 @@ func requirements_failure(participant: BattleParticipant) -> String:
 	if damage_source == DamageSource.WEAPON:
 		var expected_kind: int = ItemDefinition.WeaponKind.RANGED if damage_delivery == DamageDelivery.RANGED else ItemDefinition.WeaponKind.MELEE
 		if is_personal_armament_action(participant):
-			var armament: PersonalArmamentDefinition = participant._hero_snapshot.personal_armament.definition
+			var armament: PersonalArmamentDefinition = participant.personal_armament_state().definition
 			var expected_source: int = PersonalArmamentDefinition.PhysicalSource.RANGED if damage_delivery == DamageDelivery.RANGED else PersonalArmamentDefinition.PhysicalSource.MELEE
 			if armament.physical_source != expected_source:
 				return "Неподходящий источник физической атаки"
@@ -116,9 +116,9 @@ func requirements_failure(participant: BattleParticipant) -> String:
 func is_personal_armament_action(participant: BattleParticipant) -> bool:
 	if damage_source not in [DamageSource.WEAPON, DamageSource.LEGACY] or damage_delivery == DamageDelivery.MAGIC or MonsterWeaponStrike.is_weapon_strike(ability_id):
 		return false
-	if participant == null or participant._hero_snapshot == null:
+	if participant == null or (participant.team_id == "enemies" and damage_source != DamageSource.WEAPON):
 		return false
-	var personal: PersonalArmamentState = participant._hero_snapshot.personal_armament
+	var personal := participant.personal_armament_state()
 	return personal != null and personal.definition != null
 
 

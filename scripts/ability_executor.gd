@@ -391,8 +391,9 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		"block_absorbed": 0 if dodged else target.last_block_absorbed,
 		"shield_broken": "" if dodged else target.last_shield_broken}
 	var source_ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
-	if actor._hero_snapshot != null and actor._hero_snapshot.personal_armament != null and source_ability != null:
-		var armament: PersonalArmamentDefinition = actor._hero_snapshot.personal_armament.definition
+	var personal := actor.personal_armament_state()
+	if personal != null and source_ability != null:
+		var armament: PersonalArmamentDefinition = personal.definition
 		if armament != null and (source_ability.is_personal_armament_action(actor) or (delivery == AbilityDefinition.DamageDelivery.MAGIC and source_ability.uses_personal_magic_bonus)):
 			result["personal_armament_id"] = armament.armament_id
 	if int(result.shield_blocked) > 0 and target._hero_snapshot != null:

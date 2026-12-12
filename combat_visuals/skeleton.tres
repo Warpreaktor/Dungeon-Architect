@@ -51,127 +51,6 @@ wind_up = SubResource("Kick_windup")
 strike = SubResource("Kick_strike")
 melee_choreography = SubResource("Kick_choreography")
 
-[sub_resource type="Resource" id="Ram_choreography"]
-script = ExtResource("9_choreography")
-windup_seconds = 0.54
-approach_seconds = 0.24
-max_approach_seconds = 0.38
-hold_seconds = 0.1
-recover_seconds = 0.48
-rig_linear_timing = true
-recovery_move_delay_fraction = 0.05
-windup_fraction = 0.05
-hurt_recoil_fraction = 0.07
-strike_scale = 1.0
-dodge_gap_fraction = 0.18
-
-[sub_resource type="Resource" id="Ram_strike"]
-script = ExtResource("2_pose")
-ground_anchor = Vector2(0.52102, 0.974609)
-hit_anchor = Vector2(0.39, 0.5)
-effect_anchor = Vector2(0.315, 0.49)
-contact_anchor = Vector2(0.315, 0.49)
-embedded_slash = true
-rig_animation = &"bone_ram"
-rig_miss_animation = &"bone_ram_miss"
-rig_hold_progress = 0.69
-target_contact_height_fraction = 0.485
-rig_progress = 0.6
-
-[sub_resource type="Resource" id="Ram_windup"]
-script = ExtResource("2_pose")
-ground_anchor = Vector2(0.52102, 0.974609)
-hit_anchor = Vector2(0.54, 0.41)
-rig_animation = &"bone_ram"
-rig_progress = 0.34
-
-[sub_resource type="Resource" id="Ram_poses"]
-script = ExtResource("8_pose_set")
-wind_up = SubResource("Ram_windup")
-strike = SubResource("Ram_strike")
-melee_choreography = SubResource("Ram_choreography")
-
-[sub_resource type="Resource" id="Grasp_choreography"]
-script = ExtResource("9_choreography")
-windup_seconds = 0.66
-approach_seconds = 0.4
-max_approach_seconds = 0.6
-contact_seconds = 0.1
-hold_seconds = 0.3
-recover_seconds = 0.78
-rig_linear_timing = true
-recovery_move_delay_fraction = 0.32
-windup_fraction = 0.03
-hurt_recoil_fraction = 0.0
-strike_scale = 1.0
-dodge_gap_fraction = 0.2
-
-[sub_resource type="Resource" id="Grasp_strike"]
-script = ExtResource("2_pose")
-ground_anchor = Vector2(0.52102, 0.974609)
-hit_anchor = Vector2(0.32, 0.86)
-effect_anchor = Vector2(0.086763, 0.883531)
-contact_anchor = Vector2(0.086763, 0.883531)
-rig_animation = &"bony_grasp"
-rig_miss_animation = &"bony_grasp_miss"
-rig_hold_progress = 0.66
-target_contact_height_fraction = 0.091078
-suppress_impact_visual = true
-rig_progress = 0.56
-
-[sub_resource type="Resource" id="Grasp_windup"]
-script = ExtResource("2_pose")
-ground_anchor = Vector2(0.52102, 0.974609)
-hit_anchor = Vector2(0.36, 0.5)
-rig_animation = &"bony_grasp"
-rig_progress = 0.38
-
-[sub_resource type="Resource" id="Grasp_poses"]
-script = ExtResource("8_pose_set")
-wind_up = SubResource("Grasp_windup")
-strike = SubResource("Grasp_strike")
-melee_choreography = SubResource("Grasp_choreography")
-
-[sub_resource type="Resource" id="Dead_grip_choreography"]
-script = ExtResource("9_choreography")
-windup_seconds = 0.5
-approach_seconds = 0.35
-max_approach_seconds = 0.55
-contact_seconds = 0.1
-hold_seconds = 0.3
-recover_seconds = 0.45
-rig_linear_timing = true
-windup_fraction = 0.03
-hurt_recoil_fraction = 0.0
-strike_scale = 1.0
-dodge_gap_fraction = 0.2
-
-[sub_resource type="Resource" id="Dead_grip_strike"]
-script = ExtResource("2_pose")
-ground_anchor = Vector2(0.52102, 0.974609)
-hit_anchor = Vector2(0.5, 0.43)
-effect_anchor = Vector2(0.328, 0.231)
-contact_anchor = Vector2(0.328, 0.231)
-rig_animation = &"dead_grip"
-rig_miss_animation = &"dead_grip_miss"
-rig_hold_progress = 0.72
-target_contact_height_fraction = 0.743
-suppress_impact_visual = true
-rig_progress = 0.58
-
-[sub_resource type="Resource" id="Dead_grip_windup"]
-script = ExtResource("2_pose")
-ground_anchor = Vector2(0.52102, 0.974609)
-hit_anchor = Vector2(0.5, 0.43)
-rig_animation = &"dead_grip"
-rig_progress = 0.32
-
-[sub_resource type="Resource" id="Dead_grip_poses"]
-script = ExtResource("8_pose_set")
-wind_up = SubResource("Dead_grip_windup")
-strike = SubResource("Dead_grip_strike")
-melee_choreography = SubResource("Dead_grip_choreography")
-
 [sub_resource type="Resource" id="Grave_stare_choreography"]
 script = ExtResource("9_choreography")
 windup_seconds = 0.34
@@ -260,13 +139,9 @@ effect_anchor = Vector2(0.04, 0.25)
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(936, 1024)
-rig_horizontal_padding = 650.0
 faces_right = false
 ability_poses = Dictionary[String, ExtResource("8_pose_set")]({
 "skeleton_bone_kick": SubResource("Kick_poses"),
-"skeleton_bone_ram": SubResource("Ram_poses"),
-"skeleton_bony_grip": SubResource("Grasp_poses"),
-"skeleton_dead_grip": SubResource("Dead_grip_poses"),
 "skeleton_grave_stare": SubResource("Grave_stare_poses"),
 "skeleton_rusty_slash": SubResource("Rusty_poses")
 })

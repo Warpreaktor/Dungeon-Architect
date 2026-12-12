@@ -69,6 +69,7 @@ const PERCENT_SCALE: int = BattleMath.PERCENT_SCALE
 # Снимок героя остаётся изолирован от прогресса прохождения.
 # Работу с предметами делегируем адаптеру экипировки.
 var _hero_snapshot: HeroState
+var monster_personal_armament: PersonalArmamentState
 var _equipment: BattleEquipment = BattleEquipment.new()
 
 
@@ -114,6 +115,8 @@ static func from_monster(source: MonsterDefinition, id: String = "enemy") -> Bat
 	participant.base_dodge_percent = source.base_dodge_percent
 	participant.accuracy_bonus = source.accuracy_bonus
 	participant.personal_ability_ids = source.personal_ability_ids.duplicate()
+	if source.personal_armament != null:
+		participant.monster_personal_armament = PersonalArmamentState.new(source.personal_armament)
 	participant.variant_loadout = not source.variant_base_donor_ids.is_empty()
 	participant.monster_weapon_replaced_ability_id = source.weapon_replaced_ability_id
 	if not source.shield_item_id.is_empty():
@@ -158,11 +161,13 @@ func refresh_from_hero() -> void:
 	hero_state_refreshed.emit()
 
 
+func personal_armament_state() -> PersonalArmamentState:
+	return _hero_snapshot.personal_armament if _hero_snapshot != null else monster_personal_armament
+
+
 func personal_armament_damage(magical: bool = false, ranged: bool = false) -> int:
-	if _hero_snapshot == null or _hero_snapshot.personal_armament == null:
-		return 0
-	var personal: PersonalArmamentState = _hero_snapshot.personal_armament
-	if personal.definition == null:
+	var personal := personal_armament_state()
+	if personal == null or personal.definition == null:
 		return 0
 	if magical:
 		return personal.definition.magical_damage_with_components(personal.installed_components, personal.upgrade_levels)

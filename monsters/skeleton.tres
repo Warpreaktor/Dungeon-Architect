@@ -13,6 +13,8 @@
 
 [ext_resource type="Script" path="res://scripts/monster_ai_policy.gd" id="ai_policy_script"]
 
+[ext_resource type="Resource" path="res://personal_armaments/skeleton_rusty_blade.tres" id="personal_weapon"]
+
 [sub_resource type="Resource" id="AiPolicy"]
 script = ExtResource("ai_policy_script")
 basic_ability_id = "skeleton_rusty_slash"
@@ -28,12 +30,11 @@ portrait = ExtResource("2_portrait")
 combat_visual_profile = ExtResource("5_visual")
 icon = ExtResource("3_icon")
 map_rig_scene = ExtResource("6_map_rig")
-personal_ability_ids = Array[String](["skeleton_rusty_slash", "skeleton_bone_kick", "skeleton_bone_ram", "skeleton_grave_stare", "skeleton_bony_grip", "skeleton_dead_grip"])
-guaranteed_card_ids = Array[String](["skeleton_rusty_slash"])
-random_card_count = 1
+personal_ability_ids = Array[String](["skeleton_rusty_slash", "skeleton_bone_kick", "skeleton_grave_stare"])
+guaranteed_card_ids = Array[String](["skeleton_rusty_slash", "skeleton_bone_kick", "skeleton_grave_stare"])
+random_card_count = 0
 ai_profiles = Array[ExtResource("1_h25de")]([ExtResource("4_profile")])
-weapon_spawn_chance_percent = 50
-weapon_replaced_ability_id = "skeleton_rusty_slash"
+personal_armament = ExtResource("personal_weapon")
 max_health = 6
 strength = 5
 agility = 3

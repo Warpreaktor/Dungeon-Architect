@@ -1730,12 +1730,15 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 				if pose_set != null and pose_set.melee_choreography != null:
 					holder.queue_grip_release(_playback, pose_set.melee_choreography.recover_seconds)
 		elif kind == "status_attempt":
-			if announces and (not announced.has(actor_id) or announced[actor_id] != ability_id):
-				_queue_action_emblem(event)
+			if not announced.has(actor_id) or announced[actor_id] != ability_id:
+				_queue_action_preparation(event, group_events)
 				announced[actor_id] = ability_id
 			_queue_status_attempt(event)
 			has_attack = true
 		elif kind == "grip":
+			if not announced.has(actor_id) or announced[actor_id] != ability_id:
+				_queue_action_preparation(event, group_events)
+				announced[actor_id] = ability_id
 			_queue_grip_animation(event)
 			has_attack = true
 		elif kind in ["attack", "counter"]:
@@ -1749,8 +1752,8 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 				for other in group_events:
 					if other != event and str(other.get("type", "")) == "attack" and str(other.get("actor_id", "")) == actor_id and str(other.get("ability_id", "")) == ability_id:
 						area_hits.append(other)
-			if announces and (not announced.has(actor_id) or announced[actor_id] != ability_id):
-				_queue_action_emblem(event)
+			if not announced.has(actor_id) or announced[actor_id] != ability_id:
+				_queue_action_preparation(event, group_events)
 				announced[actor_id] = ability_id
 			_queue_single_attack(event, area_hits)
 			for extra in area_hits:
@@ -1767,9 +1770,8 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 				var failed: bool = group_events.any(func(result: Dictionary) -> bool:
 					return result.get("type") == "failed" and result.get("actor_id") == actor_id and result.get("ability_id") == ability_id)
 				if not failed:
-					if announces:
-						_queue_action_emblem(event)
-						announced[actor_id] = ability_id
+					_queue_action_preparation(event, group_events)
+					announced[actor_id] = ability_id
 					var caster: BattleFigureAnimator = _queue_ability_without_attack(event, group_events)
 					if caster != null:
 						casters.append(caster)
@@ -1822,6 +1824,42 @@ func _is_enemy_action(event: Dictionary) -> bool:
 	var actor_id: String = str(event.get("actor_id", ""))
 	var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
 	return actor != null and actor.team_id == "enemies" and actor_id not in _combat.battle_state.hero_ids()
+
+
+func _queue_action_preparation(event: Dictionary, group_events: Array[Dictionary]) -> void:
+	var actor_id: String = str(event.get("actor_id", ""))
+	var ability_id: String = str(event.get("ability_id", ""))
+	var actor: BattleFigureAnimator = _impact_animators.get(actor_id)
+	var prepares_attack: bool = false
+	if actor != null:
+		for result in group_events:
+			if str(result.get("actor_id", "")) != actor_id or str(result.get("ability_id", "")) != ability_id:
+				continue
+			if _has_attack_playback(result, actor):
+				_playback.tween_callback(actor.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
+				prepares_attack = true
+				break
+	if _is_enemy_action(event):
+		_queue_action_emblem(event)
+	elif prepares_attack:
+		_playback.tween_interval(action_emblem_seconds)
+
+
+func _has_attack_playback(event: Dictionary, actor: BattleFigureAnimator) -> bool:
+	var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
+	if target == null or target == actor:
+		return false
+	var kind: String = str(event.get("type", ""))
+	if kind in ["attack", "counter"]:
+		return true
+	var ability_id: String = str(event.get("ability_id", ""))
+	if kind == "grip" and actor.profile != null:
+		var pose := actor.profile.resolve_pose(BattleFigureAnimator.STRIKE, ability_id)
+		return melee_choreography != null and pose != null and pose.has_contact_anchor()
+	if kind == "status_attempt":
+		var ability := AbilityCatalog.get_ability(ability_id)
+		return ability != null and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE
+	return false
 
 
 func _queue_action_emblem(event: Dictionary) -> void:

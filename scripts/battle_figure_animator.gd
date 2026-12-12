@@ -33,6 +33,7 @@ var held_ability_id: String = ""
 var active_status_poses: Dictionary = {}
 var grip_return_home: Vector2
 var _grip_release_start: Vector2
+var _rig_windup_start: float = 0.0
 
 
 func _init(node: TextureRect, visual_profile: CombatVisualProfile = null, rig_viewport: SubViewport = null) -> void:
@@ -268,6 +269,16 @@ func prepare_attack(target: BattleFigureAnimator, ability_id: String) -> void:
 	figure.z_index = 2
 	target.figure.z_index = 1
 	set_pose(WIND_UP, ability_id)
+
+
+func _prepare_rig_attack(target: BattleFigureAnimator, ability_id: String, pose: CombatVisualPose, animation: StringName) -> void:
+	_rig_windup_start = pose.rig_progress if state == WIND_UP and current_pose == pose else 0.0
+	prepare_attack(target, ability_id)
+	_sample_rig(_rig_windup_start, animation)
+
+
+func _advance_rig_windup(progress: float, destination: float, animation: StringName) -> void:
+	_sample_rig(lerpf(_rig_windup_start, destination, progress), animation)
 
 
 func strike(target: BattleFigureAnimator, event: Dictionary, strike_scale: float) -> void:
@@ -536,12 +547,13 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	var pose_set: CombatVisualPoseSet = profile.ability_poses.get(ability_id) if profile != null else null
 	var trail_scene: PackedScene = pose_set.motion_trail if pose_set != null and approach_seconds > 0.0 and not windup.is_equal_approx(contact) else null
 	var hold_progress := maxf(strike_pose.rig_progress, strike_pose.rig_hold_progress) if rig_motion else 0.0
-	tween.tween_callback(prepare_attack.bind(target, ability_id))
 	if rig_motion:
-		tween.tween_callback(_sample_rig.bind(0.0, attack_animation))
+		tween.tween_callback(_prepare_rig_attack.bind(target, ability_id, windup_pose, attack_animation))
+	else:
+		tween.tween_callback(prepare_attack.bind(target, ability_id))
 	tween.tween_property(figure, "position", windup, windup_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if rig_motion:
-		tween.parallel().tween_method(_sample_rig.bind(attack_animation), 0.0, windup_pose.rig_progress, windup_seconds).set_trans(Tween.TRANS_LINEAR if rig_linear_timing else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_method(_advance_rig_windup.bind(windup_pose.rig_progress, attack_animation), 0.0, 1.0, windup_seconds).set_trans(Tween.TRANS_LINEAR if rig_linear_timing else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if trail_scene != null:
 		tween.tween_callback(_begin_motion_trail.bind(trail_scene, windup, contact, reference_height * lift_fraction))
 	if lift_fraction > 0.0 and reference_height > 0.0:

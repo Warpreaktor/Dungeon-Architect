@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	for dimensions in [Vector2(1280, 800), Vector2(640, 360)]:
 		await _check(dimensions)
-	print("Skeleton hurt: contact, recoil, miss, recovery and independent rigs OK")
+	print("Skeleton hurt: static hit pose, miss, recovery and independent rigs OK")
 	quit()
 
 
@@ -26,16 +26,13 @@ func _check(dimensions: Vector2) -> void:
 	var state := view.current_battle_state()
 	var player := (BattleFigureLayout.rig_playback(view._enemy_portrait) as CombatRigController)
 	var other := (BattleFigureLayout.rig_playback(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID)) as CombatRigController)
-	var clip := enemy.combat_visual_profile.hurt.rig_animation
-	assert(player.has_animation(clip) and other.has_animation(clip))
-	var rig := player.player_for(&"hurt").get_parent()
-	var chest := rig.get_node("Skeleton2D/Pelvis/Spine/Chest") as Bone2D
-	var head := chest.get_node("Neck/Head") as Bone2D
-	var cape := chest.get_node("CapeUpper") as Bone2D
-	var hand := chest.get_node("RightUpperArm/RightForearm/RightHand") as Bone2D
-	var sword := hand.get_node("Sword") as Bone2D
+	var pose := enemy.combat_visual_profile.hurt
+	assert(pose.texture != null and pose.rig_animation.is_empty())
+	assert(pose.texture.resource_path == "res://assets/combat_poses/skeleton/hurt.webp")
+	assert(not player.has_animation(&"hurt") and not other.has_animation(&"hurt"))
 	var snapshot := [state.rng.state, state.events.size(), state.get_enemy().health]
 	view._create_impact_layer()
+	var target: BattleFigureAnimator = view._impact_animators["enemy"]
 	for miss in [false, true, false]:
 		view._playback = view.create_tween()
 		view._playback.pause()
@@ -43,17 +40,19 @@ func _check(dimensions: Vector2) -> void:
 			"damage":0 if miss else 1, "hp_damage":0 if miss else 1, "dodged":miss,
 			"hp_after":state.get_enemy().health - (0 if miss else 1), "hp_max":state.get_enemy().max_health})
 		var saw_hurt := false
-		var saw_motion := false
 		for index in range(500):
 			if not view._playback.is_valid():
 				break
 			view._playback.custom_step(0.005)
 			assert(other.assigned_animation == &"idle")
-			if player.assigned_animation == clip:
+			if target.state == BattleFigureAnimator.HURT:
 				saw_hurt = true
-				saw_motion = saw_motion or (chest.rotation > 0.02 and head.rotation > 0.02 and absf(cape.rotation) > 0.02)
-				assert(sword.get_parent() == hand and sword.get_node("sword").visible)
-		assert(saw_hurt == not miss and saw_motion == not miss)
+				assert(target.current_pose == pose)
+				assert(target._pose_sprite.visible and target._pose_sprite.texture == pose.texture)
+				assert(not player.is_playing())
+		assert(saw_hurt == not miss)
+		assert(not target._pose_sprite.visible)
+
 		assert(player.assigned_animation == &"idle" and player.is_playing())
 	assert(snapshot == [state.rng.state, state.events.size(), state.get_enemy().health])
 	view._cancel_playback()

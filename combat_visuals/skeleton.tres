@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://c3uxx680b1kcm" path="res://assets/combat_poses/skeleton/idle.png" id="3_idle"]
 [ext_resource type="Texture2D" uid="uid://c6gmmjdu8igq3" path="res://assets/combat_poses/skeleton/rusty_slash/wind_up.png" id="4_wind_up"]
 [ext_resource type="Texture2D" uid="uid://udaegxgey6xg" path="res://assets/combat_poses/skeleton/rusty_slash/strike.png" id="5_strike"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/hurt.webp" id="6_hurt"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_combat_rig.tscn" id="7_rig"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 [ext_resource type="Script" uid="uid://sxi05maf1qfu" path="res://scripts/battle_melee_choreography.gd" id="9_choreography"]
@@ -246,10 +247,10 @@ melee_choreography = SubResource("Rusty_choreography")
 
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
-ground_anchor = Vector2(0.52102, 0.974609)
-hit_anchor = Vector2(0.525, 0.43)
-effect_anchor = Vector2(0.525, 0.43)
-rig_animation = &"hurt"
+texture = ExtResource("6_hurt")
+ground_anchor = Vector2(0.432, 0.96)
+hit_anchor = Vector2(0.54, 0.37)
+effect_anchor = Vector2(0.54, 0.37)
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")

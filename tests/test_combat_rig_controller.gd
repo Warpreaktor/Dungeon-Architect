@@ -24,7 +24,8 @@ func _run() -> void:
 		assert(first.has_animation(poses.wind_up.rig_animation))
 		assert(first.has_animation(poses.strike.rig_animation))
 		assert(first.has_animation(poses.strike.rig_miss_animation))
-	assert(first.has_animation(profile.hurt.rig_animation))
+	assert(profile.hurt.texture != null and profile.hurt.rig_animation.is_empty())
+	assert(not first.has_animation(&"hurt"))
 	assert(first.get_child_count() == 1)
 	first.speed_scale = 1.5
 	var idle_player := first.player_for(&"idle")

@@ -108,11 +108,12 @@ func _check_skeleton_poses(profile: CombatVisualProfile, portrait: Texture2D) ->
 				assert(pose.texture == null and not pose.rig_animation.is_empty())
 				assert(profile.resolve_pose(state, ability_id, false) == profile.idle)
 				assert(CombatVisualProfile.texture_for(profile, portrait, state, ability_id) == profile.idle.texture)
-	assert(profile.resolve_pose(&"hurt") == profile.hurt and profile.hurt.texture == null)
-	assert(CombatVisualProfile.texture_for(profile, portrait, &"hurt") == profile.idle.texture)
+	assert(profile.resolve_pose(&"hurt") == profile.hurt and profile.hurt.texture != null)
+	assert(profile.hurt.rig_animation.is_empty())
+	assert(CombatVisualProfile.texture_for(profile, portrait, &"hurt") == profile.hurt.texture)
 	var disabled := profile.duplicate() as CombatVisualProfile
 	disabled.idle_rig_enabled = false
-	assert(disabled.resolve_pose(&"hurt") == disabled.idle)
+	assert(disabled.resolve_pose(&"hurt") == profile.hurt)
 	assert(disabled.resolve_pose(&"strike", "skeleton_bone_kick") == disabled.idle)
 	assert(disabled.resolve_pose(&"strike", "skeleton_rusty_slash") == profile.strike)
 

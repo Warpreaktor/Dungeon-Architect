@@ -58,6 +58,7 @@ static func check_resource(category: String, resource_id: String, resource: Reso
 	match category:
 		ContentCatalog.HERO:
 			var hero := resource as HeroDefinition
+			issues.append_array(_visual_references(category, resource_id, hero, hero.personal_armament))
 			issues.append_array(_references(category, resource_id, "personal_ability_ids", hero.personal_ability_ids, ContentCatalog.ABILITY))
 			if not hero.starting_weapon_id.is_empty() and ContentCatalog.get_resource(ContentCatalog.ITEM, hero.starting_weapon_id) == null:
 				issues.append(_issue(ERROR, category, resource_id, "starting_weapon_id", "Неизвестный предмет: " + hero.starting_weapon_id))
@@ -65,6 +66,7 @@ static func check_resource(category: String, resource_id: String, resource: Reso
 				issues.append(_issue(WARNING, category, resource_id, "unlocked_personal_ability_count", "Открытых способностей больше, чем указано в составе"))
 		ContentCatalog.MONSTER:
 			var monster := resource as MonsterDefinition
+			issues.append_array(_visual_references(category, resource_id, monster, monster.personal_armament))
 			issues.append_array(_references(category, resource_id, "personal_ability_ids", monster.personal_ability_ids, ContentCatalog.ABILITY))
 			issues.append_array(_references(category, resource_id, "guaranteed_card_ids", monster.guaranteed_card_ids, ContentCatalog.ABILITY))
 			issues.append_array(_references(category, resource_id, "variant_base_donor_ids", monster.variant_base_donor_ids, ContentCatalog.MONSTER))
@@ -88,6 +90,31 @@ static func check_resource(category: String, resource_id: String, resource: Reso
 			var item := resource as ItemDefinition
 			for token in DescriptionTemplate.unresolved_tokens(item.get_description()):
 				issues.append(_issue(ERROR, category, resource_id, "description", "Неизвестная подстановка: " + token))
+	return issues
+
+
+static func _visual_references(category: String, resource_id: String, definition: CharacterVisualDefinition, armament: PersonalArmamentDefinition) -> Array[Dictionary]:
+	var issues: Array[Dictionary] = []
+	var paths := {"combat_visual_profile_path": definition.combat_visual_profile_path, "map_rig_scene_path": definition.map_rig_scene_path}
+	if definition is MonsterDefinition:
+		var monster := definition as MonsterDefinition
+		paths["portrait_path"] = monster.portrait_path
+		if monster.battle_bond != null:
+			paths["commander_separated_portrait_path"] = monster.battle_bond.commander_separated_portrait_path
+	if armament != null:
+		paths["combat_icon_path"] = armament.combat_icon_path
+	for field in paths:
+		var path: String = paths[field]
+		if path.is_empty():
+			continue
+		if not ResourceLoader.exists(path):
+			issues.append(_issue(ERROR, category, resource_id, field, "Отсутствует визуальный ресурс: " + path))
+			continue
+		var visual := ResourceLoader.load(path)
+		var valid: bool = (field == "combat_visual_profile_path" and visual is CombatVisualProfile) or (field == "map_rig_scene_path" and visual is PackedScene) or (field in ["combat_icon_path", "portrait_path", "commander_separated_portrait_path"] and visual is Texture2D)
+		if not valid:
+			issues.append(_issue(ERROR, category, resource_id, field, "Несоответствующий тип визуального ресурса: " + path))
+		issues.append_array(_check_dependencies(category, resource_id, path))
 	return issues
 
 

@@ -6,7 +6,12 @@ enum PhysicalSource { NONE, MELEE, RANGED }
 @export var armament_id: String = ""
 @export var display_name: String = ""
 @export var icon: Texture2D
-@export var combat_icon: Texture2D
+@export_file var combat_icon_path: String = ""
+
+var combat_icon: Texture2D:
+	get:
+		return ResourceLoader.load(combat_icon_path) as Texture2D if not combat_icon_path.is_empty() else null
+
 @export var physical_source: PhysicalSource = PhysicalSource.NONE
 @export var physical_damage: int = 0
 @export var magical_damage: int = 0

@@ -1,0 +1,7 @@
+[gd_resource type="AtlasTexture" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/monsters/rabbit_symbiont_portrait.png" id="1_portrait"]
+
+[resource]
+atlas = ExtResource("1_portrait")
+region = Rect2(38, 8, 164, 164)

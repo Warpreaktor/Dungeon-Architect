@@ -57,6 +57,11 @@ var _spirit_layer: ColorRect
 var _spirit_material: ShaderMaterial
 
 var map_data: DungeonMap
+var _perf_map_generation: int = 0
+var _perf_map_started: int = 0
+var _perf_first_map_draw_pending: bool = false
+var _perf_fitted_draw_pending: bool = false
+var _perf_fitted_frame_callback: Callable
 var game_session: GameSession
 var mode: String = "edit" # edit | play | preview
 var _preview_overview: ImageTexture
@@ -185,7 +190,23 @@ func _on_canvas_resized() -> void:
 		queue_redraw()
 
 
+func _reset_map_perf() -> void:
+	if not OS.is_debug_build():
+		return
+	_perf_map_generation += 1
+	_perf_map_started = 0
+	_perf_first_map_draw_pending = false
+	_perf_fitted_draw_pending = false
+	if _perf_fitted_frame_callback.is_valid() and RenderingServer.frame_post_draw.is_connected(_perf_fitted_frame_callback):
+		RenderingServer.frame_post_draw.disconnect(_perf_fitted_frame_callback)
+	_perf_fitted_frame_callback = Callable()
+
+
 func set_map(value: DungeonMap) -> void:
+	_reset_map_perf()
+	if OS.is_debug_build() and value != null:
+		_perf_map_started = Time.get_ticks_usec()
+		_perf_first_map_draw_pending = true
 	_disconnect_monster_presentation()
 	_clear_monster_rigs()
 	_clear_player_rig()
@@ -214,6 +235,7 @@ func set_map(value: DungeonMap) -> void:
 
 
 func set_preview_map(value: DungeonMap) -> void:
+	_reset_map_perf()
 	set_map(value)
 	mode = "preview"
 	mouse_force_pass_scroll_events = false
@@ -274,6 +296,7 @@ func _reset_pointer_state() -> void:
 
 
 func set_game_session(value: GameSession) -> void:
+	_reset_map_perf()
 	_disconnect_monster_presentation()
 	_clear_monster_rigs()
 	_clear_player_rig()
@@ -307,6 +330,7 @@ func set_game_session(value: GameSession) -> void:
 # Дожидаемся размеров контейнера: при первой загрузке прежний deferred fit
 # иногда выполнялся до окончательной раскладки интерфейса.
 func _fit_after_layout() -> void:
+	var perf_generation := _perf_map_generation
 	for frame in range(2):
 		if not is_inside_tree():
 			return
@@ -314,7 +338,26 @@ func _fit_after_layout() -> void:
 	if not is_inside_tree():
 		return
 	if mode == "edit":
+		var fit_started := Time.get_ticks_usec()
 		fit_to_view()
+		if _perf_map_started > 0 and perf_generation == _perf_map_generation:
+			var map_started := _perf_map_started
+			_perf_map_started = 0
+			var fit_finished := Time.get_ticks_usec()
+			_perf_fitted_draw_pending = true
+			print("[EditorPerf] fit map CPU: %.2f ms" % (float(fit_finished - fit_started) / 1000.0))
+			print("[EditorPerf] set map to layout fit: %.2f ms" % (float(fit_finished - map_started) / 1000.0))
+			if DisplayServer.get_name() != "headless":
+				_perf_fitted_frame_callback = _on_fitted_map_frame.bind(perf_generation, map_started, fit_finished)
+				RenderingServer.frame_post_draw.connect(_perf_fitted_frame_callback, CONNECT_ONE_SHOT)
+
+
+func _on_fitted_map_frame(generation: int, map_started: int, fit_finished: int) -> void:
+	if generation != _perf_map_generation or mode != "edit" or not is_inside_tree():
+		return
+	var drawn_at := Time.get_ticks_usec()
+	print("[EditorPerf] set map to fitted frame: %.2f ms" % (float(drawn_at - map_started) / 1000.0))
+	print("[EditorPerf] layout fit to rendered frame: %.2f ms" % (float(drawn_at - fit_finished) / 1000.0))
 
 
 ## Во время шага и воспроизведения ловушки новые команды перемещения не принимаются.
@@ -783,6 +826,8 @@ func _draw_monster_wander_marks(bounds: Rect2i) -> void:
 
 
 func _draw() -> void:
+	var profile_draw := (_perf_first_map_draw_pending or _perf_fitted_draw_pending) and mode == "edit"
+	var draw_started := Time.get_ticks_usec() if profile_draw else 0
 	var fog_enabled: bool = mode == "play" and game_session != null and not game_session.debug_open_map
 	draw_rect(Rect2(Vector2.ZERO, size), FOG_COLOR if fog_enabled else Color("#131a22"))
 	if map_data == null:
@@ -849,6 +894,11 @@ func _draw() -> void:
 	if not fog_enabled:
 		draw_rect(Rect2(0, 0, map_data.width * TILE_SIZE, map_data.height * TILE_SIZE), Color("#9da5ab"), false, 2.0 / zoom)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if profile_draw:
+		var stage := "first and fitted" if _perf_first_map_draw_pending and _perf_fitted_draw_pending else ("first" if _perf_first_map_draw_pending else "fitted")
+		_perf_first_map_draw_pending = false
+		_perf_fitted_draw_pending = false
+		print("[EditorPerf] %s map draw CPU (%d visible cells): %.2f ms" % [stage, (max_x - min_x) * (max_y - min_y), float(Time.get_ticks_usec() - draw_started) / 1000.0])
 
 
 func _draw_preview_overview() -> void:

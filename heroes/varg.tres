@@ -1,13 +1,9 @@
-[gd_resource type="Resource" script_class="HeroDefinition" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="HeroDefinition" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/hero_definition.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/heroes/varg_portrait.png" id="2_portrait"]
 
 [ext_resource type="Texture2D" path="res://assets/heroes/varg_map.png" id="3_map"]
-
-[ext_resource type="PackedScene" path="res://scenes/characters/varg/varg_map_rig.tscn" id="4_rig"]
-
-[ext_resource type="Resource" path="res://combat_visuals/varg.tres" id="5_visual"]
 
 [ext_resource type="Resource" path="res://personal_armaments/varg_dual_daggers.tres" id="6_armament"]
 
@@ -17,9 +13,9 @@ personal_armament = ExtResource("6_armament")
 hero_id = "varg"
 display_name = "Варг"
 portrait = ExtResource("2_portrait")
-combat_visual_profile = ExtResource("5_visual")
+combat_visual_profile_path = "res://combat_visuals/varg.tres"
 map_icon = ExtResource("3_map")
-map_rig_scene = ExtResource("4_rig")
+map_rig_scene_path = "res://scenes/characters/varg/varg_map_rig.tscn"
 max_health = 24
 strength = 6
 agility = 6

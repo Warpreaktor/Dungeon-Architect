@@ -95,7 +95,7 @@ func _test_monster_fallback() -> void:
 	assert(not spirit.get_enemy().action_chain.has("wait"))
 	var exhausted := MonsterDefinition.new()
 	exhausted.personal_ability_ids = ["skeleton_bone_kick"]
-	exhausted.guaranteed_card_ids = ["skeleton_bone_kick"]
+	exhausted.basic_ability_id = "skeleton_bone_kick"
 	var fallback := BattleState.begin(exhausted, hero, 105)
 	assert(fallback.get_enemy().action_chain == ["skeleton_bone_kick"])
 

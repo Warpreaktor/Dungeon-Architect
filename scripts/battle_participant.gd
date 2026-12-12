@@ -130,7 +130,7 @@ static func from_monster(source: MonsterDefinition, id: String = "enemy") -> Bat
 	if participant.fury_rules != null:
 		participant.resource_amounts["fury"] = 0
 	participant.resource_amounts.erase("energy")
-	participant.action_slot_capacity = clampi(source.base_action_slots, 1, BattleChainPlanner.MAX_ACTIONS)
+	participant.action_slot_capacity = source.action_slot_capacity()
 	return participant
 
 

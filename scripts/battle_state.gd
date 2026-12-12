@@ -157,6 +157,8 @@ func _register_enemy(definition: MonsterDefinition, actor_id: String) -> BattleP
 	var actor: BattleParticipant = BattleParticipant.from_monster(definition, actor_id)
 	var drawn := MonsterCardDraw.draw(definition, actor, rng)
 	actor.personal_ability_ids = drawn.duplicate()
+	if definition.uses_tiered_loadout():
+		actor.learned_ability_ids.clear()
 	var weapon_id := AbilityCatalog.equipped_weapon_ability_id(actor)
 	var weapon_index := actor.personal_ability_ids.find(weapon_id)
 	if not weapon_id.is_empty() and weapon_index >= 0:

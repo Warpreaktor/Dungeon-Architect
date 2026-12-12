@@ -206,7 +206,7 @@ func _test_monster(seed: int) -> void:
 	var target := state.get_hero()
 	actor.accuracy_bonus = 100
 	target.defense = 0
-	var id := monster.ai_policy.basic_ability_id
+	var id := monster.basic_ability_id
 	var weapon := actor.personal_armament_state()
 	assert(weapon.definition == monster.personal_armament)
 	for index in range(20):

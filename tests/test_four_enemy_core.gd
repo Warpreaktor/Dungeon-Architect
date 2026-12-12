@@ -93,6 +93,7 @@ func _initialize() -> void:
 func _test_individual_tactics() -> void:
 	var monster := MonsterDefinition.new()
 	monster.monster_id = "tactics_fixture"
+	monster.variant_resolved = true
 	monster.max_health = 100
 	monster.max_energy = 100
 	monster.agility = 3

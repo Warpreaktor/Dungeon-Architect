@@ -16,7 +16,7 @@ func _initialize() -> void:
 			assert(actor.personal_armament_state().definition == armament)
 			assert(other.personal_armament_state().definition == armament)
 			assert(actor.personal_armament_state() != other.personal_armament_state())
-			var basic := AbilityCatalog.get_ability(definition.ai_policy.basic_ability_id)
+			var basic := AbilityCatalog.get_ability(definition.basic_ability_id)
 			assert(basic.is_personal_armament_action(actor) and basic.requirements_met(actor))
 			assert(AbilityCatalog.can_prepare(actor, basic.ability_id))
 			assert(actor._equipment.durability_instances().is_empty())

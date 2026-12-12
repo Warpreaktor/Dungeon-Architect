@@ -153,12 +153,14 @@ static func visual_rect(portrait: TextureRect, layout_size: Vector2 = Vector2.ZE
 	return Rect2(origin + offset * factor, texture.region.size * factor)
 
 
-static func configure_marker(panel: Panel, figure: bool, active_turn: bool) -> void:
+static func configure_marker(panel: Panel, figure: bool, active_turn: bool, profile: CombatVisualProfile = null) -> void:
 	if not panel.has_meta(&"portrait_style"):
 		panel.set_meta(&"portrait_style", panel.get_theme_stylebox("panel"))
 	var indicator := panel.get_node_or_null("ActiveTurnIndicator") as TextureRect
 	if indicator != null:
 		indicator.hide()
+	panel.show_behind_parent = false
+	panel.z_index = 1
 	if not figure:
 		panel.add_theme_stylebox_override("panel", panel.get_meta(&"portrait_style") as StyleBox)
 		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -174,10 +176,22 @@ static func configure_marker(panel: Panel, figure: bool, active_turn: bool) -> v
 			indicator.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			indicator.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			panel.add_child(indicator)
-		indicator.anchor_left = 0.23
-		indicator.anchor_right = 0.77
-		indicator.anchor_top = 0.83
-		indicator.anchor_bottom = 1.03
+		var center := GROUND_POINT
+		var portrait := panel.get_parent() as TextureRect
+		if profile != null and portrait != null:
+			var atlas := portrait.texture as AtlasTexture
+			if atlas != null:
+				var canvas := atlas.get_size()
+				var point := atlas.margin.position + profile.idle_ground_anchor() * atlas.region.size
+				if portrait.flip_h:
+					point.x = canvas.x - point.x
+				center = point / canvas
+		panel.show_behind_parent = true
+		panel.z_index = 0
+		indicator.anchor_left = center.x - 0.40
+		indicator.anchor_right = center.x + 0.40
+		indicator.anchor_top = center.y - 0.16
+		indicator.anchor_bottom = center.y + 0.16
 		indicator.offset_left = 0.0
 		indicator.offset_right = 0.0
 		indicator.offset_top = 0.0

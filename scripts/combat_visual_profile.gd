@@ -6,6 +6,12 @@ extends CombatVisualPoseSet
 @export var idle_rig_enabled: bool = true
 @export_range(0.1, 4.0, 0.05) var idle_rig_speed: float = 1.0
 @export var idle_rig_canvas_size: Vector2 = Vector2.ZERO
+@export var idle_rig_ground_anchor: Vector2 = Vector2(-1.0, -1.0)
+
+
+func idle_ground_anchor() -> Vector2:
+	return idle_rig_ground_anchor if idle_rig_enabled and idle_rig != null and idle_rig_ground_anchor.x >= 0.0 else idle.ground_anchor
+
 @export_range(0.0, 2048.0, 1.0) var rig_horizontal_padding: float = 0.0
 @export var straight_melee_advance: bool = false
 @export var faces_right: bool = true

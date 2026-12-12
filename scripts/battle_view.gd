@@ -637,7 +637,7 @@ func _set_combat_figure(portrait: TextureRect, profile: CombatVisualProfile, fac
 		for marker in collection.values():
 			var panel: Panel = marker as Panel
 			if panel != null and panel.get_parent() == portrait:
-				BattleFigureLayout.configure_marker(panel, texture != null, collection == _turn_frame_overlays)
+				BattleFigureLayout.configure_marker(panel, texture != null, collection == _turn_frame_overlays, profile)
 
 
 func _fit_meter(health: HealthMeter, font_size: int) -> void:
@@ -686,6 +686,15 @@ func _show_turn_frame(actor_id: String) -> void:
 	var frame: Control = _turn_frame_overlays.get(_display_actor_id(actor_id)) as Control
 	if frame != null:
 		frame.visible = true
+	for impact in _impact_portraits.values():
+		var marker := (impact as TextureRect).get_node_or_null("TurnFrame") as Control
+		if marker != null:
+			marker.visible = false
+	var active_impact := _impact_portraits.get(actor_id) as TextureRect
+	if active_impact != null:
+		var marker := active_impact.get_node_or_null("TurnFrame") as Control
+		if marker != null:
+			marker.visible = true
 
 
 func _build_round_controls() -> void:
@@ -1513,7 +1522,7 @@ func _create_impact_layer() -> void:
 		_impact_portraits[actor_id] = portrait
 		_impact_animators[actor_id] = BattleFigureAnimator.new(portrait, _figure_profiles.get(original) as CombatVisualProfile, original.get_node_or_null("CombatIdleViewport") as SubViewport)
 		var turn_frame: Control = _turn_frame_overlays.get(visual_id) as Control
-		if turn_frame != null and turn_frame.visible:
+		if turn_frame != null:
 			var frame: Control = turn_frame.duplicate() as Control
 			portrait.add_child(frame)
 		var shield_icon := TextureRect.new()

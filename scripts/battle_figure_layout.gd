@@ -1,7 +1,9 @@
 class_name BattleFigureLayout
 extends RefCounted
 
-const GROUND_POINT := Vector2(0.5, 0.95)
+const GROUND_POINT := Vector2(0.5, 0.88)
+const MARKER_WIDTH_FACTOR: float = 1.20
+const MARKER_DEPTH_RATIO: float = 0.26
 const FIGURE_HEIGHT_FRACTION: float = 0.88
 const SINGLE_SLOT_WIDTH_FRACTION: float = 0.78
 const FIELD_HEIGHT_FRACTION: float = 0.90
@@ -18,8 +20,8 @@ static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
 	if pose == null:
 		return null
 	var source_size: Vector2 = pose.texture.get_size()
-	var anchor: Vector2 = pose.ground_anchor.clamp(Vector2.ZERO, Vector2.ONE) * source_size
-	var logical_height: float = source_size.y / (FIGURE_HEIGHT_FRACTION * pose.height_scale * profile.display_scale)
+	var anchor: Vector2 = profile.idle_ground_anchor().clamp(Vector2.ZERO, Vector2.ONE) * source_size
+	var logical_height: float = source_size.y * profile.idle_body_height_fraction / (FIGURE_HEIGHT_FRACTION * pose.height_scale * profile.display_scale)
 	logical_height = maxf(logical_height, anchor.y / GROUND_POINT.y)
 	logical_height = maxf(logical_height, (source_size.y - anchor.y) / (1.0 - GROUND_POINT.y))
 	var logical_width: float = maxf(logical_height, maxf(anchor.x / GROUND_POINT.x, (source_size.x - anchor.x) / (1.0 - GROUND_POINT.x)))
@@ -153,6 +155,22 @@ static func visual_rect(portrait: TextureRect, layout_size: Vector2 = Vector2.ZE
 	return Rect2(origin + offset * factor, texture.region.size * factor)
 
 
+static func ground_point(portrait: TextureRect, layout_size: Vector2 = Vector2.ZERO) -> Vector2:
+	if layout_size == Vector2.ZERO:
+		layout_size = portrait.size
+	if not portrait.has_meta(&"combat_figure"):
+		return layout_size * GROUND_POINT
+	var rect := visual_rect(portrait, layout_size)
+	var profile := portrait.get_meta(&"combat_profile", null) as CombatVisualProfile
+	if profile == null:
+		return layout_size * GROUND_POINT
+	return rect.position + CombatVisualPose.point_offset(profile.idle_ground_anchor(), rect.size, portrait.flip_h)
+
+
+static func reference_height(portrait: TextureRect, profile: CombatVisualProfile) -> float:
+	return visual_rect(portrait).size.y * profile.idle_body_height_fraction / profile.idle.height_scale
+
+
 static func configure_marker(panel: Panel, figure: bool, active_turn: bool, profile: CombatVisualProfile = null) -> void:
 	if not panel.has_meta(&"portrait_style"):
 		panel.set_meta(&"portrait_style", panel.get_theme_stylebox("panel"))
@@ -176,22 +194,28 @@ static func configure_marker(panel: Panel, figure: bool, active_turn: bool, prof
 			indicator.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			indicator.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			panel.add_child(indicator)
-		var center := GROUND_POINT
 		var portrait := panel.get_parent() as TextureRect
-		if profile != null and portrait != null:
+		var center := GROUND_POINT
+		var width := 0.60
+		var height := 0.156
+		if profile != null and portrait != null and portrait.texture != null:
+			var canvas := portrait.texture.get_size()
 			var atlas := portrait.texture as AtlasTexture
 			if atlas != null:
-				var canvas := atlas.get_size()
 				var point := atlas.margin.position + profile.idle_ground_anchor() * atlas.region.size
 				if portrait.flip_h:
 					point.x = canvas.x - point.x
 				center = point / canvas
+				var marker_width := atlas.region.size.y * profile.idle_body_height_fraction * profile.stance_width_fraction * MARKER_WIDTH_FACTOR
+				width = marker_width / canvas.x
+				height = marker_width * MARKER_DEPTH_RATIO / canvas.y
 		panel.show_behind_parent = true
 		panel.z_index = 0
-		indicator.anchor_left = center.x - 0.40
-		indicator.anchor_right = center.x + 0.40
-		indicator.anchor_top = center.y - 0.16
-		indicator.anchor_bottom = center.y + 0.16
+		indicator.stretch_mode = TextureRect.STRETCH_SCALE
+		indicator.anchor_left = center.x - width * 0.5
+		indicator.anchor_right = center.x + width * 0.5
+		indicator.anchor_top = center.y - height * 0.5
+		indicator.anchor_bottom = center.y + height * 0.5
 		indicator.offset_left = 0.0
 		indicator.offset_right = 0.0
 		indicator.offset_top = 0.0

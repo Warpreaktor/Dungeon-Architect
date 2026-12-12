@@ -7,6 +7,8 @@ extends CombatVisualPoseSet
 @export_range(0.1, 4.0, 0.05) var idle_rig_speed: float = 1.0
 @export var idle_rig_canvas_size: Vector2 = Vector2.ZERO
 @export var idle_rig_ground_anchor: Vector2 = Vector2(-1.0, -1.0)
+@export_range(0.1, 1.0, 0.01) var idle_body_height_fraction: float = 1.0
+@export_range(0.1, 1.5, 0.01) var stance_width_fraction: float = 0.50
 
 
 func idle_ground_anchor() -> Vector2:

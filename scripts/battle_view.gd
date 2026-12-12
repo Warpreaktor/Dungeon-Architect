@@ -538,7 +538,6 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 	var font_size: int = clampi(floori(width / 8.0), 10, 17)
 	var hud_width := maxf(1.0, width - 8.0)
 	var bar_height_limit := clampf(field_budget * 0.11, 26.0, 52.0)
-	var group_start := (available - width * count - gap * (count - 1)) * 0.5
 	for child in party.get_children():
 		var card: PanelContainer = child as PanelContainer
 		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -555,13 +554,7 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 		var slot: BattleFigureSlot = _figure_slots[card_portrait]
 		var depth := BattleFigureLayout.lane_offset(mini(index, count - 1), count, lane_span)
 		var member_side := side if card_portrait.has_meta(&"combat_figure") else minf(side, 160.0)
-		var unit_size := BattleFigureLayout.portrait_size(card_portrait, member_side)
-		var visual := BattleFigureLayout.visual_rect(card_portrait, unit_size)
-		var center := group_start + width * 0.5 + mini(index, count - 1) * (width + gap)
-		var left_limit := unit_size.x * 0.5 - visual.position.x
-		var right_limit := available + unit_size.x * 0.5 - visual.end.x
-		var offset := clampf(center, left_limit, right_limit) - center if left_limit <= right_limit else available * 0.5 - center
-		slot.fit(member_side, lane_span + side - member_side, depth + side - member_side, count > 1, offset)
+		slot.fit(member_side, lane_span + side - member_side, depth + side - member_side, count > 1)
 		if card.visible:
 			index += 1
 	_fit_meter(health, font_size)
@@ -594,15 +587,25 @@ func _shared_figure_side(available: float, field_budget: float, figures: bool) -
 		for child in party.get_children():
 			if child.visible:
 				members.append(child)
-		if members.size() <= 1:
+		if members.is_empty():
 			continue
 		var width := _party_card_width(available, members.size())
-		for child in members:
+		if members.size() == 1:
+			width = minf(width, 240.0 if figures else 202.0)
+		var gap := _party_gap(available)
+		var first_center := (available - width * members.size() - gap * (members.size() - 1)) * 0.5 + width * 0.5
+		for index in range(members.size()):
+			var child := members[index]
 			var member: TextureRect = child.portrait_node() if child is BattleSupportEnemyView else (_hero_portrait if party == _hero_party else _enemy_portrait)
 			var unit_size := BattleFigureLayout.portrait_size(member, 1.0)
 			var visual := BattleFigureLayout.visual_rect(member, unit_size)
-			var extent: float = maxf(unit_size.x * 0.5 - visual.position.x, visual.end.x - unit_size.x * 0.5)
-			side = minf(side, maxf(1.0, width - BattleFigureLayout.CARD_INSET) * BattleFigureLayout.GROUP_OVERLAP_SCALE / maxf(1.0, 2.0 * extent))
+			var anchor := BattleFigureLayout.ground_point(member, unit_size)
+			var center := first_center + index * (width + gap)
+			side = minf(side, center / maxf(anchor.x - visual.position.x, 0.01))
+			side = minf(side, (available - center) / maxf(visual.end.x - anchor.x, 0.01))
+			if members.size() > 1:
+				var extent := maxf(anchor.x - visual.position.x, visual.end.x - anchor.x)
+				side = minf(side, maxf(1.0, width - BattleFigureLayout.CARD_INSET) * BattleFigureLayout.GROUP_OVERLAP_SCALE / maxf(1.0, 2.0 * extent))
 	return side
 
 
@@ -626,12 +629,14 @@ func _has_combat_figures() -> bool:
 func _set_combat_figure(portrait: TextureRect, profile: CombatVisualProfile, faces_right: bool) -> void:
 	_figure_profiles.erase(portrait)
 	portrait.remove_meta(&"combat_figure")
+	portrait.remove_meta(&"combat_profile")
 	var texture: AtlasTexture = BattleFigureLayout.idle_texture(profile)
 	BattleFigureLayout.set_idle_rig(portrait, profile, texture)
 	if texture != null:
 		portrait.texture = texture
 		portrait.flip_h = profile.should_flip(faces_right)
 		portrait.set_meta(&"combat_figure", true)
+		portrait.set_meta(&"combat_profile", profile)
 		_figure_profiles[portrait] = profile
 	for collection in [_turn_frame_overlays, _target_outlines]:
 		for marker in collection.values():
@@ -1508,6 +1513,7 @@ func _create_impact_layer() -> void:
 		portrait.flip_h = original.flip_h
 		if original.has_meta(&"combat_figure"):
 			portrait.set_meta(&"combat_figure", true)
+			portrait.set_meta(&"combat_profile", original.get_meta(&"combat_profile"))
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE

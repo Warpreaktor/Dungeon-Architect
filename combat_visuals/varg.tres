@@ -31,7 +31,7 @@ ground_anchor = Vector2(0.55, 0.965)
 hit_anchor = Vector2(0.55, 0.44)
 effect_anchor = Vector2(0.96, 0.35)
 embedded_slash = false
-height_scale = 0.88
+height_scale = 1.0732
 
 
 [sub_resource type="Resource" id="Pose_strike"]
@@ -42,7 +42,7 @@ hit_anchor = Vector2(0.58, 0.48)
 effect_anchor = Vector2(0.97, 0.43)
 contact_anchor = Vector2(0.97, 0.42)
 embedded_slash = true
-height_scale = 0.79
+height_scale = 0.9634
 
 
 [sub_resource type="Resource" id="Pose_hurt"]
@@ -52,7 +52,7 @@ ground_anchor = Vector2(0.6, 0.97)
 hit_anchor = Vector2(0.48, 0.49)
 effect_anchor = Vector2(0.9, 0.3)
 embedded_slash = false
-height_scale = 0.85
+height_scale = 1.0366
 
 
 [sub_resource type="Resource" id="Wolf_lunge_wind_up"]
@@ -60,7 +60,7 @@ script = ExtResource("2_pose")
 texture = ExtResource("9_wolf_lunge_wind_up")
 ground_anchor = Vector2(0.52, 0.965)
 hit_anchor = Vector2(0.59, 0.46)
-height_scale = 0.82
+height_scale = 1.0000
 
 
 [sub_resource type="Resource" id="Wolf_lunge_strike"]
@@ -71,7 +71,7 @@ hit_anchor = Vector2(0.63, 0.49)
 effect_anchor = Vector2(0.98, 0.44)
 contact_anchor = Vector2(0.98, 0.44)
 embedded_slash = true
-height_scale = 0.69
+height_scale = 0.8415
 
 
 [sub_resource type="Resource" id="Rig_rebound_wind_up"]
@@ -79,7 +79,7 @@ script = ExtResource("2_pose")
 texture = ExtResource("11_rebound_windup")
 ground_anchor = Vector2(0.48, 0.96)
 hit_anchor = Vector2(0.6, 0.48)
-height_scale = 0.86
+height_scale = 1.0488
 
 
 [sub_resource type="Resource" id="Rig_rebound_strike"]
@@ -91,7 +91,7 @@ effect_anchor = Vector2(0.98, 0.45)
 contact_anchor = Vector2(0.98, 0.45)
 rig_hold_animation = &"rebound_idle"
 embedded_slash = true
-height_scale = 0.68
+height_scale = 0.8293
 
 
 [sub_resource type="Resource" id="Strike_and_rebound_poses"]
@@ -108,7 +108,9 @@ strike = SubResource("Wolf_lunge_strike")
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(525, 700)
-idle_rig_ground_anchor = Vector2(0.40, 0.87)
+idle_rig_ground_anchor = Vector2(0.40, 0.845)
+idle_body_height_fraction = 0.82
+stance_width_fraction = 0.52
 rig_horizontal_padding = 300.0
 ability_poses = {
 "volcha_strike_and_rebound": SubResource("Strike_and_rebound_poses"),

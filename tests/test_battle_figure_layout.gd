@@ -72,14 +72,14 @@ func _run() -> void:
 					assert(greben != null and greben.atlas == HeroCatalog.get_hero("petushan").combat_visual_profile.idle.texture)
 					assert(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID).texture == view._enemy_texture(MonsterCatalog.get_monster("hunter")))
 					assert(view._portrait_for_id("enemy_3").has_meta(&"combat_figure"))
-					assert(view._turn_frame_overlays["hero"].anchor_top > 0.9)
-					assert(view._turn_frame_overlays["hero_2"].anchor_top > 0.9)
+					assert(view._turn_frame_overlays["hero"].get_node_or_null("ActiveTurnIndicator") != null)
+					assert(view._turn_frame_overlays["hero_2"].get_node_or_null("ActiveTurnIndicator") != null)
 					var mole: AtlasTexture = view._portrait_for_id("hero_3").texture as AtlasTexture
 					assert(mole != null and mole.atlas == (view._portrait_for_id("hero_3").get_node("CombatIdleViewport") as SubViewport).get_texture())
-					assert(view._turn_frame_overlays["hero_3"].anchor_top > 0.9)
+					assert(view._turn_frame_overlays["hero_3"].get_node_or_null("ActiveTurnIndicator") != null)
 					var luma: AtlasTexture = view._portrait_for_id("hero_4").texture as AtlasTexture
 					assert(luma != null and luma.atlas == HeroCatalog.get_hero("luma").combat_visual_profile.idle.texture)
-					assert(view._turn_frame_overlays["hero_4"].anchor_top > 0.9)
+					assert(view._turn_frame_overlays["hero_4"].get_node_or_null("ActiveTurnIndicator") != null)
 					_check_playback(view, "hero_3", "enemy_3")
 					_check_playback(view, "enemy_3", "hero_3")
 					_check_playback(view, "enemy_3", "hero")
@@ -102,7 +102,7 @@ func _run() -> void:
 	assert(legacy._has_combat_figures())
 	assert((legacy._hero_portrait.texture as AtlasTexture).atlas == HeroCatalog.get_hero("luma").combat_visual_profile.idle.texture)
 	assert(legacy._enemy_portrait.texture == legacy._enemy_texture(MonsterCatalog.get_monster("hunter")))
-	assert(legacy._turn_frame_overlays["hero"].anchor_top > 0.9)
+	assert(legacy._turn_frame_overlays["hero"].get_node_or_null("ActiveTurnIndicator") != null)
 	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
 	hero.agility = 100
 	legacy.begin(CombatSession.new(MonsterCatalog.get_monster("skeleton"), hero), hero)
@@ -178,7 +178,11 @@ func _check_figures(view: BattleView, hero_id: String = "volcha") -> void:
 		assert(not portrait.flip_h)
 		var rect: Rect2 = BattleFigureLayout.visual_rect(portrait)
 		assert(Rect2(Vector2.ZERO, portrait.size).grow(1.0).encloses(rect))
-		ground.append(portrait.global_position + rect.position + CombatVisualPose.point_offset(profile.idle.ground_anchor, rect.size, portrait.flip_h))
+		ground.append(portrait.global_position + BattleFigureLayout.ground_point(portrait))
+		var slot := portrait.get_parent() as Control
+		assert(absf(ground[-1].x - slot.get_global_rect().get_center().x) < 1.0)
+		var meter := view._hero_health_meter if portrait == view._hero_portrait else view._enemy_health_meter
+		assert(absf(ground[-1].x - meter.get_global_rect().get_center().x) < 2.0)
 		rect.position += portrait.global_position
 		assert(view.get_global_rect().grow(1.0).encloses(rect))
 	assert(absf(ground[0].y - ground[1].y) <= maxf(view._hero_portrait.size.y, view._enemy_portrait.size.y) * BattleFigureLayout.DEPTH_FRACTION + 2.0)

@@ -35,7 +35,9 @@ signal item_use_requested(item_id: String)
 @onready var _sequence_slots: BattleAbilityBar = %SequenceSlots
 @onready var _sequence_scroll: ScrollContainer = %SequenceScroll
 @onready var _enemy_sequence_slots: HBoxContainer = %EnemySequenceSlots
-@onready var _enemy_sequence_scroll: ScrollContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/SequenceSides/EnemySequenceScroll
+@onready var _enemy_sequence_scroll: ScrollContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/EnemyHud/EnemySequenceScroll
+@onready var _active_enemy_card: BattleActiveHeroCard = %ActiveEnemyCard
+@onready var _enemy_abilities: HBoxContainer = %EnemyAbilities
 @onready var _environment: BattleEnvironment = $BattleEnvironment
 @onready var _battlefield: HBoxContainer = $OuterMargin/Main/Battlefield
 @onready var _hero_party: HBoxContainer = $OuterMargin/Main/Battlefield/HeroSide/HeroParty
@@ -121,6 +123,7 @@ const LONG_PRESS_SECONDS: float = 0.55
 const LONG_PRESS_MOVE_TOLERANCE: float = 24.0
 var _enemy_energy_label: Label
 var _selected_hero_id: String = "hero"
+var _selected_enemy_id: String = "enemy"
 var _round_turn_label: Label
 var _round_skip_button: Button
 var _round_mode: bool = false
@@ -181,6 +184,9 @@ func _ready() -> void:
 	add_child(_touch_info)
 	_item_picker.info_requested.connect(_touch_info.show_text)
 	_active_hero_card.stat_info_requested.connect(_touch_info.show_text)
+	_active_enemy_card.stat_info_requested.connect(_touch_info.show_text)
+	_active_enemy_card.mirror_portrait()
+	_sequence_slots.align_left = true
 	for label in [_hero_strength_value, _enemy_strength_value]:
 		label.tooltip_text = BattleAttributeTooltip.strength_description()
 	for label in [_hero_agility_value, _enemy_agility_value]:
@@ -688,6 +694,9 @@ func _refresh_active_turn_frame() -> void:
 
 
 func _show_turn_frame(actor_id: String) -> void:
+	if _combat != null and actor_id in _combat.battle_state.enemy_ids():
+		_selected_enemy_id = actor_id
+		_refresh_active_enemy_card()
 	for frame in _turn_frame_overlays.values():
 		(frame as Control).visible = false
 	var frame: Control = _turn_frame_overlays.get(_display_actor_id(actor_id)) as Control
@@ -718,7 +727,7 @@ func _hero_name_for_id(actor_id: String) -> String:
 
 func _refresh_bottom_layout() -> void:
 	var width: float = ($OuterMargin/Main/BottomPanel as Control).size.x
-	_bottom_layout.vertical = width < 640.0
+	_bottom_layout.vertical = width < 900.0
 	_active_hero_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_actions_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -742,6 +751,7 @@ func _hero_card_baseline(actor: BattleParticipant) -> Dictionary:
 
 
 func _refresh_active_hero_card() -> void:
+	_refresh_active_enemy_card()
 	if _active_hero_card == null:
 		return
 	if _combat == null:
@@ -757,6 +767,40 @@ func _refresh_active_hero_card() -> void:
 	var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
 	var hero: HeroState = _combat.hero_sources.get(actor_id) as HeroState
 	_active_hero_card.show_actor(actor, hero, _hero_card_baselines.get(actor_id, {}))
+
+
+func _refresh_active_enemy_card() -> void:
+	if _active_enemy_card == null or _combat == null:
+		return
+	var state: BattleState = _combat.battle_state
+	var actor: BattleParticipant = state.get_participant(_selected_enemy_id)
+	if actor == null or not actor.is_alive():
+		actor = null
+		for enemy_id in state.enemy_ids():
+			var candidate: BattleParticipant = state.get_participant(enemy_id)
+			if candidate != null and candidate.is_alive():
+				_selected_enemy_id = enemy_id
+				actor = candidate
+				break
+	for child in _enemy_abilities.get_children():
+		_enemy_abilities.remove_child(child)
+		child.queue_free()
+	if actor == null:
+		_active_enemy_card.clear()
+		return
+	var definition: MonsterDefinition = state.enemy_definition_for(_selected_enemy_id)
+	_active_enemy_card.show_participant(actor, _enemy_texture(definition) if definition != null else null, _enemy_name_for_id(_selected_enemy_id))
+	for ability_id in AbilityCatalog.known_ability_ids(actor):
+		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
+		if ability == null:
+			continue
+		var button := Button.new()
+		button.icon = BattleAbilitySlot.visual_icon(ability)
+		button.expand_icon = true
+		button.custom_minimum_size = Vector2(44, 44)
+		button.tooltip_text = BattleAbilityTooltip.describe(ability, actor, -1)
+		button.pressed.connect(_touch_info.show_text.bind(button.tooltip_text))
+		_enemy_abilities.add_child(button)
 
 
 func _select_hero_view(actor_id: String) -> void:
@@ -987,6 +1031,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_round_mode = true
 	_round_event_cursor = combat.battle_state.events.size() if combat.battle_state.round_combat_active else 0
 	_selected_hero_id = "hero"
+	_selected_enemy_id = "enemy"
 	_combat_items_button.show()
 	_configure_enemy_cards()
 	_extra_hero_hp.clear()
@@ -2523,6 +2568,9 @@ func _on_target_portrait_input(event: InputEvent, actor_id: String) -> void:
 	if _round_mode:
 		if not pressed or _is_playing_back:
 			return
+		if actor_id in _combat.battle_state.enemy_ids():
+			_selected_enemy_id = actor_id
+			_refresh_active_enemy_card()
 		var current_id: String = _round_next_actor()
 		if current_id not in _combat.battle_state.hero_ids():
 			return

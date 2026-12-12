@@ -36,11 +36,22 @@ func show_actor(actor: BattleParticipant, hero: HeroState, baseline: Dictionary 
 	if actor == null:
 		clear()
 		return
-	_portrait.texture = hero.definition.portrait if hero != null and hero.definition != null else null
-	_portrait.tooltip_text = hero.definition.display_name if hero != null and hero.definition != null else actor.participant_id
+	show_participant(actor, hero.definition.portrait if hero != null and hero.definition != null else null, hero.definition.display_name if hero != null and hero.definition != null else actor.participant_id, baseline)
+
+
+func show_participant(actor: BattleParticipant, texture: Texture2D, caption: String, baseline: Dictionary = {}) -> void:
+	if actor == null:
+		clear()
+		return
+	_portrait.texture = texture
+	_portrait.tooltip_text = caption
 	_clear_stats()
 	for stat in _stat_entries(actor):
 		_stats_grid.add_child(_make_stat_button(stat, baseline))
+
+
+func mirror_portrait() -> void:
+	move_child(_portrait, get_child_count() - 1)
 
 
 func _clear_stats() -> void:

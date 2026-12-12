@@ -1,11 +1,11 @@
-[gd_scene load_steps=4 format=3 uid="uid://bhdqdufxjkf6p"]
+[gd_scene format=3 uid="uid://bhdqdufxjkf6p"]
 
-[ext_resource type="Script" path="res://scripts/combat_rig_controller.gd" id="Controller"]
-[ext_resource type="PackedScene" path="res://scenes/characters/varg/varg_idle_rig.tscn" id="idle"]
-[ext_resource type="PackedScene" path="res://scenes/characters/varg/varg_rebound_idle_rig.tscn" id="rebound_idle"]
+[ext_resource type="Script" uid="uid://carjaf6fmlnwh" path="res://scripts/combat_rig_controller.gd" id="Controller"]
+[ext_resource type="PackedScene" uid="uid://d4mvtx88fdfd6" path="res://scenes/characters/varg/varg_idle_rig.tscn" id="idle"]
+[ext_resource type="PackedScene" uid="uid://bu0hq0vq14tti" path="res://scenes/characters/varg/varg_rebound_idle_rig.tscn" id="rebound_idle"]
 
-[node name="VargCombatRig" type="Node2D"]
+[node name="VargCombatRig" type="Node2D" unique_id=782846082]
 script = ExtResource("Controller")
 rig_scenes = Array[PackedScene]([ExtResource("rebound_idle")])
 
-[node name="IdleRig" parent="." instance=ExtResource("idle")]
+[node name="IdleRig" parent="." unique_id=626524056 instance=ExtResource("idle")]

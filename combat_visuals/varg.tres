@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=23 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" format=3 uid="uid://ccupyr40pxg0k"]
 
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -28,12 +28,6 @@ texture = ExtResource("11_rebound_windup")
 ground_anchor = Vector2(0.48, 0.96)
 hit_anchor = Vector2(0.6, 0.48)
 height_scale = 1.0488
-
-[sub_resource type="Resource" id="Rebound_status_pose"]
-script = ExtResource("2_pose")
-rig_animation = &"rebound_idle"
-hit_anchor = Vector2(0.5, 0.44)
-
 
 [sub_resource type="Resource" id="Strike_and_rebound_poses"]
 script = ExtResource("8_pose_set")
@@ -76,6 +70,11 @@ ground_anchor = Vector2(0.55, 0.965)
 hit_anchor = Vector2(0.55, 0.44)
 effect_anchor = Vector2(0.96, 0.35)
 
+[sub_resource type="Resource" id="Resource_3cwyo"]
+script = ExtResource("2_pose")
+rig_animation = &"rebound_idle"
+metadata/_custom_type_script = "uid://rv457fg0l5oc"
+
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
 texture = ExtResource("5_strike")
@@ -107,9 +106,8 @@ ability_poses = Dictionary[String, ExtResource("8_pose_set")]({
 "varg_wolf_lunge": SubResource("Wolf_lunge_poses")
 })
 status_poses = Dictionary[String, ExtResource("2_pose")]({
-"varg_rebound_dodge": SubResource("Rebound_status_pose")
+"varg_rebound_dodge": SubResource("Resource_3cwyo")
 })
-faces_right = true
 idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")

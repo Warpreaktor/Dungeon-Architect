@@ -66,6 +66,8 @@ var _item_picker: BattleItemPicker
 ## Временные портреты поверх поля: движение не меняет настоящие UI-узлы.
 var _impact_layer: Control
 var _ground_spacers: Array[Control] = []
+var _formation_placeholders: Dictionary[Control, Control] = {}
+var _formation_edge_spacers: Dictionary[Control, Control] = {}
 var _environment_id: String = BattleEnvironmentCatalog.DEFAULT_ID
 var _active_impact_effect: BattleImpactEffect
 var _impact_shake: Vector2 = Vector2.ZERO
@@ -222,6 +224,7 @@ func _ready() -> void:
 	for card in _extra_hero_views.values():
 		(card as BattleSupportEnemyView).attach_durability_info(_touch_info)
 	_apply_team_styles()
+	_create_formation_placeholders()
 	_create_ground_spacers()
 	_build_round_controls()
 	_hero_profile = BattleArsenalView.new()
@@ -411,10 +414,9 @@ func _resize_battle_margins() -> void:
 
 func _layout_party_cards() -> void:
 	_clear_grip_visuals()
-	var figures: bool = _has_combat_figures()
 	_battlefield.add_theme_constant_override("separation", clampi(roundi(size.x * 0.045), 24, 88))
 	for party in [_hero_party, _enemy_party]:
-		(party.get_parent() as VBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN if figures else BoxContainer.ALIGNMENT_CENTER
+		(party.get_parent() as VBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN
 	_equalize_hero_cards()
 	_equalize_enemy_cards()
 	_place_parties_on_ground()
@@ -491,6 +493,28 @@ func _sync_grip_visuals() -> void:
 		animator.set_status_poses(actor.statuses)
 
 
+func _create_formation_placeholders() -> void:
+	for party in [_hero_party, _enemy_party]:
+		for card in party.get_children():
+			var placeholder := Control.new()
+			placeholder.name = "EmptySlot%d" % (_formation_placeholders.size() + 1)
+			placeholder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			placeholder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			placeholder.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			party.add_child(placeholder)
+			party.move_child(placeholder, card.get_index() + 1)
+			placeholder.visible = not card.visible
+			_formation_placeholders[card] = placeholder
+		var edge := Control.new()
+		edge.name = "FormationInset"
+		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		edge.hide()
+		party.add_child(edge)
+		if party == _hero_party:
+			party.move_child(edge, 0)
+		_formation_edge_spacers[party] = edge
+
+
 func _create_ground_spacers() -> void:
 	for party in [_hero_party, _enemy_party]:
 		var side: VBoxContainer = party.get_parent()
@@ -508,13 +532,14 @@ func _place_parties_on_ground() -> void:
 		return
 	var field_origin: Vector2 = get_global_transform().affine_inverse() * _battlefield.global_position
 	var ground_y: float = _environment.layout_image_rect().position.y + _environment.layout_image_rect().size.y * _environment.profile.ground_line
-	var portrait_side: float = _figure_slots[_hero_portrait]._side
 	var slot_height: float = _figure_slots[_hero_portrait].custom_minimum_size.y
-	var top_inset: float = ($OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin as MarginContainer).get_theme_constant("margin_top")
-	var base_y: float = field_origin.y + top_inset + slot_height - portrait_side * (1.0 - BattleFigureLayout.GROUND_POINT.y)
-	var party_height: float = maxf(_hero_party.get_combined_minimum_size().y, _enemy_party.get_combined_minimum_size().y)
-	var free_height: float = maxf(0.0, minf(_battlefield.size.y, _available_figure_height()) - party_height)
-	var shift: float = clampf(ground_y - base_y, 0.0, free_height) if _has_combat_figures() else 0.0
+	var margin: MarginContainer = $OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin
+	var top_inset: float = margin.get_theme_constant("margin_top")
+	var base_y: float = field_origin.y + top_inset + slot_height * BattleFigureLayout.GROUND_POINT.y
+	var field_budget := _available_figure_height()
+	var row_height := slot_height + _party_bar_height_limit(field_budget) + top_inset + margin.get_theme_constant("margin_bottom")
+	var free_height := maxf(0.0, field_budget - row_height)
+	var shift: float = clampf(ground_y - base_y, 0.0, free_height)
 	for spacer in _ground_spacers:
 		var separation: float = (spacer.get_parent() as VBoxContainer).get_theme_constant("separation")
 		spacer.custom_minimum_size.y = maxf(0.0, floorf(shift - separation))
@@ -522,44 +547,41 @@ func _place_parties_on_ground() -> void:
 
 
 func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: HealthMeter, energy: Label) -> void:
-	var count: int = 0
-	for child in party.get_children():
-		if child.visible:
-			count += 1
-	if count == 0:
-		return
+	var count: int = HeroPartyRules.MAX_PARTY_SIZE if party == _hero_party else MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS
 	var margins: MarginContainer = $OuterMargin
 	var available: float = maxf(size.x - margins.get_theme_constant("margin_left") - margins.get_theme_constant("margin_right") - _battlefield.get_theme_constant("separation"), 0.0) * 0.5
 	var gap: int = _party_gap(available)
 	party.add_theme_constant_override("separation", gap)
-	var width: float = _party_card_width(available, count)
 	var field_budget: float = _available_figure_height()
-	var figures: bool = _has_combat_figures()
-	var side: float = _shared_figure_side(available, field_budget, figures)
-	if count == 1:
-		width = minf(width, 240.0 if figures else 202.0)
-	var depth_span: float = side * BattleFigureLayout.DEPTH_FRACTION
-	var lane_span: float = minf(depth_span, maxf(0.0, field_budget - side - BattleFigureLayout.hud_reserve(field_budget)))
-	if figures and _environment.profile != null:
-		var field_y := (get_global_transform().affine_inverse() * _battlefield.global_position).y
-		var ground_y := _environment.layout_image_rect().position.y + _environment.layout_image_rect().size.y * _environment.profile.ground_line
-		lane_span = minf(lane_span, maxf(0.0, ground_y - field_y - 4.0 - side * BattleFigureLayout.GROUND_POINT.y))
+	var side: float = _shared_figure_side(available, field_budget)
+	var edge_margin := float(mini(margins.get_theme_constant("margin_left"), margins.get_theme_constant("margin_right")))
+	var outer_clearance := maxf(0.0, side * BattleFigureLayout.FORMATION_EDGE_CLEARANCE - edge_margin)
+	var inner_clearance := maxf(0.0, side * BattleFigureLayout.FORMATION_INNER_CLEARANCE - _battlefield.get_theme_constant("separation") * 0.5)
+	var edge_spacer: Control = _formation_edge_spacers[party]
+	var edge_shift := maxf(0.0, outer_clearance - inner_clearance)
+	edge_spacer.visible = edge_shift > gap
+	edge_spacer.custom_minimum_size.x = maxf(0.0, edge_shift - gap)
+	if not edge_spacer.visible:
+		edge_shift = 0.0
+	var width := _party_card_width(available, count, outer_clearance, edge_shift)
+	var bar_height_limit := _party_bar_height_limit(field_budget)
+	var depth_span := minf(side * BattleFigureLayout.DEPTH_FRACTION, maxf(0.0, field_budget - side - bar_height_limit - 8.0 - side * BattleFigureLayout.FORMATION_HEADROOM_FRACTION))
+	var visible_count: int = 0
+	for child in party.get_children():
+		if child is PanelContainer and child.visible:
+			visible_count += 1
 	var index: int = 0
 	var font_size: int = clampi(floori(width / 8.0), 10, 17)
-	var common_width := width
-	for team in [_hero_party, _enemy_party]:
-		var team_count := 0
-		for member in team.get_children():
-			if member.visible:
-				team_count += 1
-		if team_count > 0:
-			common_width = minf(common_width, _party_card_width(available, team_count))
-	var hud_width := maxf(1.0, common_width - 8.0)
-	var bar_height_limit := clampf(field_budget * 0.11, 26.0, 52.0)
+	var hud_width := maxf(1.0, width - 8.0)
 	for child in party.get_children():
-		var card: PanelContainer = child as PanelContainer
+		var card := child as PanelContainer
+		if card == null:
+			continue
+		var placeholder: Control = _formation_placeholders[card]
+		placeholder.custom_minimum_size = Vector2(width, side)
+		placeholder.visible = not card.visible
 		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if figures else Control.SIZE_SHRINK_CENTER
+		card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		card.custom_minimum_size = Vector2(width, 0)
 		var margin: MarginContainer = card.get_child(0) as MarginContainer
 		if margin != null:
@@ -570,12 +592,11 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 			(card as BattleSupportEnemyView).fit_card(font_size, hud_width, bar_height_limit)
 			card_portrait = (card as BattleSupportEnemyView).portrait_node()
 		var slot: BattleActorView = _figure_slots[card_portrait]
-		var depth := BattleFigureLayout.lane_offset(mini(index, count - 1), count, lane_span)
+		var depth := BattleFigureLayout.lane_offset(index, count, depth_span) - depth_span
 		var member_side := side if card_portrait.has_meta(&"combat_figure") else minf(side, 160.0)
-		slot.fit(member_side, lane_span + side - member_side, depth + side - member_side, count > 1)
+		slot.fit(member_side, side - member_side, depth + (side - member_side) * BattleFigureLayout.GROUND_POINT.y, visible_count > 1)
 		slot.fit_resources(hud_width, font_size, bar_height_limit)
-		if card.visible:
-			index += 1
+		index += 1
 	_fit_meter(health, font_size)
 	energy.clip_text = true
 	energy.add_theme_font_size_override("font_size", font_size)
@@ -587,45 +608,24 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 		_mounted_details.add_theme_font_size_override("font_size", font_size)
 
 
+func _party_bar_height_limit(field_budget: float) -> float:
+	return clampf(field_budget * 0.11, 26.0, 52.0)
+
+
 func _party_gap(available: float) -> int:
 	return clampi(roundi(available * 0.012), 4, 10)
 
 
-func _party_card_width(available: float, count: int) -> float:
-	return maxf(1.0, floorf((available - _party_gap(available) * (count - 1)) / count))
+func _party_card_width(available: float, count: int, outer_clearance: float, edge_shift: float) -> float:
+	var gap := _party_gap(available)
+	var row_width := minf(available * BattleFigureLayout.FORMATION_WIDTH_FRACTION, available - edge_shift)
+	var width := (row_width - gap * (count - 1)) / count
+	var edge_width := (available + edge_shift - 2.0 * outer_clearance) / maxf(float(count - 1), 1.0) - gap
+	return maxf(1.0, floorf(minf(width, edge_width)))
 
 
-func _shared_figure_side(available: float, field_budget: float, figures: bool) -> float:
-	var side: float = BattleFigureLayout.slot_side(available, field_budget)
-	if not figures:
-		side = minf(side, 160.0)
-	side = minf(side, maxf(1.0, field_budget - BattleFigureLayout.hud_reserve(field_budget)))
-	for party in [_hero_party, _enemy_party]:
-		var members: Array[Control] = []
-		for child in party.get_children():
-			if child.visible:
-				members.append(child)
-		if members.is_empty():
-			continue
-		var width := _party_card_width(available, members.size())
-		if members.size() == 1:
-			width = minf(width, 240.0 if figures else 202.0)
-		var gap := _party_gap(available)
-		var first_center := (available - width * members.size() - gap * (members.size() - 1)) * 0.5 + width * 0.5
-		for index in range(members.size()):
-			var child := members[index]
-			var member: TextureRect = child.portrait_node() if child is BattleSupportEnemyView else (_hero_portrait if party == _hero_party else _enemy_portrait)
-			var unit_size := BattleFigureLayout.portrait_size(member, 1.0)
-			var visual := BattleFigureLayout.visual_rect(member, unit_size)
-			var anchor := BattleFigureLayout.ground_point(member, unit_size)
-			var center := first_center + index * (width + gap)
-			side = minf(side, field_budget * BattleFigureLayout.FIELD_HEIGHT_FRACTION / maxf(anchor.y - visual.position.y, 0.01))
-			side = minf(side, center / maxf(anchor.x - visual.position.x, 0.01))
-			side = minf(side, (available - center) / maxf(visual.end.x - anchor.x, 0.01))
-			if members.size() > 1:
-				var extent := maxf(anchor.x - visual.position.x, visual.end.x - anchor.x)
-				side = minf(side, maxf(1.0, width - BattleFigureLayout.CARD_INSET) * BattleFigureLayout.GROUP_OVERLAP_SCALE / maxf(1.0, 2.0 * extent))
-	return side
+func _shared_figure_side(available: float, field_budget: float) -> float:
+	return minf(BattleFigureLayout.slot_side(available, field_budget), maxf(1.0, field_budget - BattleFigureLayout.hud_reserve(field_budget)))
 
 
 func _available_figure_height() -> float:

@@ -46,8 +46,6 @@ func _check_team(view: BattleView, actor_ids: Array[String], side: Control) -> v
 		var visual := BattleFigureLayout.visual_rect(portrait)
 		visual.position += portrait.global_position
 		assert(view.get_global_rect().grow(1.0).encloses(visual))
-		if actor_ids.size() > 1:
-			assert(side.get_global_rect().grow(2.0).encloses(visual))
 		assert(side.get_global_rect().grow(1.0).encloses(rect))
 		assert(view.get_global_rect().grow(1.0).encloses(rect))
 		assert(rect.position.x > previous_x)

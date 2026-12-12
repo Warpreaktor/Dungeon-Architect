@@ -10,7 +10,10 @@ const FIELD_HEIGHT_FRACTION: float = 0.90
 const CARD_INSET: float = 12.0
 const DEPTH_FRACTION: float = 0.12
 const HUD_RESERVE: float = 112.0
-const GROUP_OVERLAP_SCALE: float = 1.8
+const FORMATION_WIDTH_FRACTION: float = 0.68
+const FORMATION_EDGE_CLEARANCE: float = 0.61
+const FORMATION_INNER_CLEARANCE: float = 0.35
+const FORMATION_HEADROOM_FRACTION: float = 0.04
 
 
 static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:

@@ -50,6 +50,7 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		var single_size := single._enemy_portrait.size
+		var single_hero_size := single._hero_portrait.size
 		single.queue_free()
 		await process_frame
 		for hero_count in range(1, 5):
@@ -57,11 +58,9 @@ func _run() -> void:
 				var view: BattleView = _make_view(HERO_IDS.slice(0, hero_count), ENEMY_IDS.slice(0, enemy_count), dimensions)
 				await process_frame
 				await process_frame
-				assert(view._enemy_portrait.size.y <= single_size.y + 1.0)
-				assert(view._hero_portrait.size.y <= single_size.y + 1.0)
+				assert(view._enemy_portrait.size.is_equal_approx(single_size))
+				assert(view._hero_portrait.size.is_equal_approx(single_hero_size))
 				assert(is_equal_approx(view._figure_slots[view._hero_portrait]._side, view._figure_slots[view._enemy_portrait]._side))
-				if enemy_count == 1 and hero_count == 1:
-					assert(view._enemy_portrait.size.is_equal_approx(single_size))
 				_check_figures(view)
 				_check_teams(view)
 				if enemy_count > 1:
@@ -129,7 +128,7 @@ func _check_fallen_height() -> void:
 		var fallen := group._portrait_for_id(group.current_battle_state().enemy_ids()[1])
 		var skeleton := group._enemy_portrait
 		var rect := BattleFigureLayout.visual_rect(fallen)
-		assert(rect.size.y <= expected_height + 1.0)
+		assert(is_equal_approx(rect.size.y, expected_height))
 		assert(absf(BattleFigureLayout.reference_height(fallen, fallen.get_meta(&"combat_profile")) - BattleFigureLayout.reference_height(skeleton, skeleton.get_meta(&"combat_profile"))) < 1.0)
 		rect.position += fallen.global_position
 		assert(group.get_global_rect().grow(1.0).encloses(rect))
@@ -154,10 +153,10 @@ func _check_teams(view: BattleView) -> void:
 			assert(view.get_global_rect().grow(1.0).encloses(visual))
 			var slot: Control = portrait.get_parent()
 			assert(not previous.intersects(slot.get_global_rect()))
-			if ids.size() > 1:
-				assert((view._hero_party.get_parent() if ids[0] == "hero" else view._enemy_party.get_parent()).get_global_rect().grow(2.0).encloses(visual))
-				if previous.has_area():
-					assert(slot.get_global_rect().position.x - previous.end.x >= 0.0)
+			var team: Control = view._hero_party.get_parent() if ids[0] == "hero" else view._enemy_party.get_parent()
+			assert(team.get_global_rect().grow(2.0).encloses(slot.get_global_rect()))
+			if previous.has_area():
+				assert(slot.get_global_rect().position.x - previous.end.x >= 0.0)
 			previous = slot.get_global_rect()
 
 

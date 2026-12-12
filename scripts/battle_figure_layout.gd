@@ -156,12 +156,36 @@ static func visual_rect(portrait: TextureRect, layout_size: Vector2 = Vector2.ZE
 static func configure_marker(panel: Panel, figure: bool, active_turn: bool) -> void:
 	if not panel.has_meta(&"portrait_style"):
 		panel.set_meta(&"portrait_style", panel.get_theme_stylebox("panel"))
+	var indicator := panel.get_node_or_null("ActiveTurnIndicator") as TextureRect
+	if indicator != null:
+		indicator.hide()
 	if not figure:
 		panel.add_theme_stylebox_override("panel", panel.get_meta(&"portrait_style") as StyleBox)
 		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		return
+	if active_turn:
+		panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if indicator == null:
+			indicator = TextureRect.new()
+			indicator.name = "ActiveTurnIndicator"
+			indicator.texture = preload("res://assets/hud/battle/active_turn_indicator.webp")
+			indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			indicator.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			indicator.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			panel.add_child(indicator)
+		indicator.anchor_left = 0.23
+		indicator.anchor_right = 0.77
+		indicator.anchor_top = 0.83
+		indicator.anchor_bottom = 1.03
+		indicator.offset_left = 0.0
+		indicator.offset_right = 0.0
+		indicator.offset_top = 0.0
+		indicator.offset_bottom = 0.0
+		indicator.show()
+		return
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#ffe0a0") if active_turn else Color("#f5c568")
+	style.bg_color = Color("#f5c568")
 	style.set_corner_radius_all(3)
 	panel.add_theme_stylebox_override("panel", style)
 	panel.anchor_left = 0.36 if active_turn else 0.28

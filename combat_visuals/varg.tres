@@ -98,7 +98,7 @@ strike = SubResource("Wolf_lunge_strike")
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
-idle_rig_canvas_size = Vector2(450, 600)
+idle_rig_canvas_size = Vector2(525, 700)
 rig_horizontal_padding = 300.0
 ability_poses = {
 "volcha_strike_and_rebound": SubResource("Strike_and_rebound_poses"),

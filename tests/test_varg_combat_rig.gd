@@ -208,6 +208,27 @@ func _run() -> void:
 		for track in animation.get_track_count():
 			assert(idle_rig.has_node(NodePath(str(animation.track_get_path(track)).get_slice(":", 0))))
 	assert(portrait.modulate.a == 1.0)
+	var actor := combat.battle_state.get_hero()
+	var effect: AbilityEffectDefinition = AbilityCatalog.get_ability("volcha_strike_and_rebound").effects[1]
+	actor.apply_status(effect, 0, actor.participant_id, combat.battle_state.round_number)
+	view._is_playing_back = false
+	view._layout_party_cards()
+	var persistent: BattleFigureAnimator = view._grip_visuals.get("hero")
+	assert(persistent != null and persistent.current_pose == status_pose)
+	assert(persistent.held_ability_id.is_empty())
+	assert(rig.assigned_animation == &"rebound_idle")
+	view._create_impact_layer()
+	var playback: BattleFigureAnimator = view._impact_animators["hero"]
+	assert(playback.current_pose == status_pose)
+	assert(playback._pose_sprite.texture == viewport.get_texture())
+	actor.remove_status(effect.status_id)
+	view._update_impact_status_pose({"target_id": "hero", "status_id": effect.status_id}, false)
+	assert(playback.current_pose == profile.idle)
+	assert(rig.assigned_animation == &"idle")
+	view._clear_impact_layer()
+	view._layout_party_cards()
+	assert(not view._grip_visuals.has("hero"))
+	assert(rig.assigned_animation == &"idle")
 	view._set_combat_figure(portrait, profile, false)
 	assert(portrait.flip_h)
 	assert(portrait.get_node("CombatIdleViewport") == viewport)

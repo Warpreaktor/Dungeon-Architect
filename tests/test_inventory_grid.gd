@@ -46,7 +46,7 @@ func _initialize() -> void:
 
 
 func _test_reuse(view: InventoryView, dungeon: DungeonMap) -> void:
-	var session := GameSession.start_for_party(dungeon, ["petushan", "volcha", "burolom", "luma"])
+	var session := GameSession.start_for_party(dungeon, ["petushan", "varg", "burolom", "luma"])
 	assert(session.party.size() == 4)
 	assert(session._receive_item("potion_health_small", 2) == 2)
 	assert(session._receive_item("sword", 3) == 3)

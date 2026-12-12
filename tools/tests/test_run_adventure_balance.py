@@ -12,7 +12,7 @@ import run_adventure_balance as balance
 
 
 class BalanceRunnerTests(unittest.TestCase):
-    job = (42, "quiet_descent", "volcha", "normal", 3, None)
+    job = (42, "quiet_descent", "varg", "normal", 3, None)
 
     def test_isolated_runs_and_defeat(self):
         summary = {"type": "summary", "outcome": "defeat", "completed": 2}

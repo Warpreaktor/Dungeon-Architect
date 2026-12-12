@@ -200,27 +200,23 @@ func _test_probability(normal: Vector2i, armored: Vector2i) -> void:
 
 
 func _test_monster(seed: int) -> void:
-	var monster := MonsterCatalog.get_monster("skeleton").duplicate() as MonsterDefinition
-	monster.weapon_spawn_chance_percent = 100
+	var monster := MonsterCatalog.get_monster("skeleton")
 	var state := BattleState.begin(monster, HeroState.new(), 77)
 	var actor := state.get_enemy()
 	var target := state.get_hero()
 	actor.accuracy_bonus = 100
 	target.defense = 0
-	var id := actor.equipped_weapon_id
-	assert(not id.is_empty())
-	var weapon := ItemCatalog.get_item(id)
-	var damage := actor.weapon_damage(weapon.weapon_kind)
-	assert(damage > 0)
-	for index in range(weapon.base_durability() + 1):
+	var id := monster.ai_policy.basic_ability_id
+	var weapon := actor.personal_armament_state()
+	assert(weapon.definition == monster.personal_armament)
+	for index in range(20):
 		state.rng.seed = seed
 		target.health = target.max_health
 		target._hero_snapshot.health = target.max_health
-		var outcome := AbilityExecutor.execute(state.create_context(), actor.participant_id, target.participant_id, MonsterWeaponStrike.ability_id(id))
+		var outcome := AbilityExecutor.execute(state.create_context(), actor.participant_id, target.participant_id, id)
 		assert(outcome.success)
-		assert(outcome.events.any(func(event: Dictionary) -> bool: return event.type == "attack" and event.physical_contact))
 		assert(not outcome.events.any(func(event: Dictionary) -> bool: return event.type == "weapon_wear"))
-		assert(actor.has_serviceable_weapon() and actor.weapon_damage(weapon.weapon_kind) == damage)
+		assert(actor.equipped_weapon_id.is_empty() and actor.personal_armament_state() == weapon)
 
 
 func _test_legacy_monster_checkpoint() -> void:
@@ -228,7 +224,7 @@ func _test_legacy_monster_checkpoint() -> void:
 	dungeon.map_id = "monster_weapon_checkpoint"
 	assert(dungeon.place_entity("player_spawn", 2, 2))
 	assert(dungeon.place_entity("monster", 3, 2, {"monster_id": "skeleton"}))
-	var session := GameSession.start_for(dungeon, "volcha")
+	var session := GameSession.start_for(dungeon, "varg")
 	session.defer_cell_arrival = false
 	assert(session.execute(GameAction.move(Vector2i.RIGHT)).accepted and session.has_pending_encounter())
 	var combat := session.active_combat
@@ -237,13 +233,14 @@ func _test_legacy_monster_checkpoint() -> void:
 	var weapon := ItemCatalog.get_item(actor.equipped_weapon_id)
 	var instance := ItemInstance.create("battle:enemy:main_hand", weapon, 0)
 	var checkpoint: Dictionary = JSON.to_native(BattleCheckpoint.encode(combat), false)
+	checkpoint.monster_loadout_version = 1
 	checkpoint.actors.enemy.monster_items = [instance.to_dict()]
 	checkpoint.actors.enemy.wear = {instance.instance_id: weapon.base_durability()}
 	var restored := BattleCheckpoint.restore(JSON.from_native(checkpoint), session)
 	assert(restored != null)
 	var enemy := restored.battle_state.get_enemy()
-	assert(enemy.equipped_weapon_id == weapon.item_id and enemy.has_serviceable_weapon())
-	assert(enemy.weapon_damage(weapon.weapon_kind) == weapon.weapon_damage)
+	assert(enemy.equipped_weapon_id.is_empty() and not enemy.has_serviceable_weapon())
+	assert(enemy.personal_armament_state().definition == MonsterCatalog.get_monster("skeleton").personal_armament)
 	assert(enemy._equipment.durability_instances().is_empty())
 	assert(enemy._equipment._pending_durability_wear.is_empty())
 	var saved: Dictionary = JSON.to_native(BattleCheckpoint.encode(restored), false)

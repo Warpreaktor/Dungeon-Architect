@@ -99,7 +99,7 @@ func _test_map_and_session() -> void:
 
 func _test_party_detection() -> void:
 	var dungeon := _map()
-	var session := GameSession.start_for_party(dungeon, ["petushan", "volcha", "burolom", "luma"], false, null, true)
+	var session := GameSession.start_for_party(dungeon, ["petushan", "varg", "burolom", "luma"], false, null, true)
 	for member in session.party:
 		member.perception = 0
 	session.party[2].perception = DungeonMap.DEFAULT_SECRET_DIFFICULTY

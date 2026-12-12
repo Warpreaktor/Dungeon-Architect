@@ -32,7 +32,7 @@ func _event(view: BattleView, actor: String, target: String, damage: int = 1, do
 
 
 func _run() -> void:
-	var view: BattleView = _make_view(["volcha", "petushan"], ["skeleton", "skeleton"])
+	var view: BattleView = _make_view(["varg", "petushan"], ["skeleton", "skeleton"])
 	await process_frame
 	await process_frame
 	view._create_impact_layer()
@@ -140,7 +140,7 @@ func _check_idle(animator: BattleFigureAnimator) -> void:
 
 
 func _check_profile_overrides() -> void:
-	var base: CombatVisualProfile = HeroCatalog.get_hero("volcha").combat_visual_profile
+	var base: CombatVisualProfile = HeroCatalog.get_hero("varg").combat_visual_profile
 	var original_poses := base.ability_poses.duplicate()
 	var profile: CombatVisualProfile = base.duplicate() as CombatVisualProfile
 	var special := CombatVisualPoseSet.new()

@@ -68,6 +68,8 @@ static func check_resource(category: String, resource_id: String, resource: Reso
 			issues.append_array(_references(category, resource_id, "personal_ability_ids", monster.personal_ability_ids, ContentCatalog.ABILITY))
 			issues.append_array(_references(category, resource_id, "guaranteed_card_ids", monster.guaranteed_card_ids, ContentCatalog.ABILITY))
 			issues.append_array(_references(category, resource_id, "variant_base_donor_ids", monster.variant_base_donor_ids, ContentCatalog.MONSTER))
+			if monster.tier == 1 and monster.rank == MonsterDefinition.Rank.COMMON and monster.variant_base_donor_ids.is_empty() and monster.personal_ability_ids.size() > 3:
+				issues.append(_issue(ERROR, category, resource_id, "personal_ability_ids", "Не более трёх способностей"))
 			if not monster.weapon_replaced_ability_id.is_empty() and ContentCatalog.get_resource(ContentCatalog.ABILITY, monster.weapon_replaced_ability_id) == null:
 				issues.append(_issue(ERROR, category, resource_id, "weapon_replaced_ability_id", "Неизвестная способность: " + monster.weapon_replaced_ability_id))
 			if not monster.shield_item_id.is_empty():

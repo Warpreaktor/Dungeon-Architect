@@ -10,8 +10,8 @@ func _session(difficulty: String, seed_value: int, context: TradePriceContext = 
 	profile.shop_profile = profile.shop_profile.duplicate() as AdventureShopProfile
 	profile.shop_profile.price_context = context
 	var session := GameSession.create_adventure(profile, seed_value, difficulty)
-	assert(session.adventure_hire(session.expedition.revision, "volcha"))
-	assert(session.gold == profile.starting_gold - profile.hire_price("volcha"))
+	assert(session.adventure_hire(session.expedition.revision, "varg"))
+	assert(session.gold == profile.starting_gold - profile.hire_price("varg"))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(profile.offer_count):
@@ -111,7 +111,7 @@ func _test_budget() -> void:
 			var severe := _potion_cost(hero.max_health - 1, ItemDefinition.ConsumableEffect.HEAL, assortment) + _potion_cost(hero.max_energy, ItemDefinition.ConsumableEffect.ENERGY, assortment)
 			assert(small < price and severe > price, id)
 	var affordable_equipment_baskets := 0
-	var budget := profile.starting_gold - profile.hire_price("volcha")
+	var budget := profile.starting_gold - profile.hire_price("varg")
 	for sample in range(64):
 		var shop := AdventureShopGenerator.generate(first, 631377 + sample)
 		var health := ItemPriceService.MAX_AMOUNT

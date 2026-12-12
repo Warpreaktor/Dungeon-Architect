@@ -31,7 +31,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var hero := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	hero.agility = 100
 	var view := _view(hero)
@@ -51,18 +51,18 @@ func _run() -> void:
 	for child in actions.get_children():
 		if child is Button:
 			assert((child as Button).text != "Применить")
-	var strike_index: int = view._hero_chain.find("volcha_wolf_lunge")
+	var strike_index: int = view._hero_chain.find("varg_wolf_lunge")
 	assert(strike_index >= 0)
 	view._on_slot_selected(strike_index)
-	assert(view._selected_round_ability_id == "volcha_wolf_lunge")
+	assert(view._selected_round_ability_id == "varg_wolf_lunge")
 	assert(view._combat.battle_state.round_turn_count == 0)
 	view._on_target_portrait_input(_tap_event(), "hero")
 	assert(view._combat.battle_state.round_turn_count == 0)
-	assert(view._selected_round_ability_id == "volcha_wolf_lunge")
+	assert(view._selected_round_ability_id == "varg_wolf_lunge")
 	view._on_target_portrait_input(_tap_event(), "enemy")
 	assert(view._combat.battle_state.round_turn_count == 1)
 	assert(view._combat.battle_state.events.any(func(e: Dictionary) -> bool:
-		return e.get("type") == "action_start" and e.get("actor_id") == "hero" and e.get("ability_id") == "volcha_wolf_lunge"))
+		return e.get("type") == "action_start" and e.get("actor_id") == "hero" and e.get("ability_id") == "varg_wolf_lunge"))
 	assert(view._is_playing_back)
 	assert((view._impact_portraits["hero"] as TextureRect).material == null)
 	assert((view._impact_portraits["hero"] as TextureRect).has_node("TurnFrame"))
@@ -73,10 +73,10 @@ func _run() -> void:
 	assert(view._combat.battle_state.round_turn_count == 1)
 	view.queue_free()
 
-	var self_hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var self_hero := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	self_hero.agility = 100
 	var self_view := _view(self_hero)
-	var instinct_index: int = self_view._hero_chain.find("volcha_wolf_instinct")
+	var instinct_index: int = self_view._hero_chain.find("varg_wolf_instinct")
 	assert(instinct_index >= 0)
 	self_view._on_slot_selected(instinct_index)
 	self_view._on_target_portrait_input(_tap_event(), "enemy")
@@ -84,10 +84,10 @@ func _run() -> void:
 	self_view._on_target_portrait_input(_tap_event(), "hero")
 	assert(self_view._combat.battle_state.round_turn_count == 1)
 	assert(self_view._combat.battle_state.events.any(func(e: Dictionary) -> bool:
-		return e.get("type") == "action_start" and e.get("ability_id") == "volcha_wolf_instinct" and e.get("actor_id") == "hero"))
+		return e.get("type") == "action_start" and e.get("ability_id") == "varg_wolf_instinct" and e.get("actor_id") == "hero"))
 	self_view.queue_free()
 
-	var test_hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var test_hero := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	test_hero.agility = 100
 	var rest_view := _view(test_hero)
 	rest_view._on_slot_selected(rest_view._hero_chain.size())
@@ -95,7 +95,7 @@ func _run() -> void:
 	rest_view.queue_free()
 
 	var rooster := HeroState.new(UnlockedHeroFixture.definition("petushan"))
-	var wolf := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var wolf := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	rooster.agility = 10
 	wolf.agility = 100
 	var party: Array[HeroState] = [rooster, wolf]
@@ -108,7 +108,7 @@ func _run() -> void:
 	duo_view._select_hero_view("hero")
 	assert(duo_view._support_hero_view.portrait_node().material == null)
 	duo_view._select_hero_view("hero_2")
-	var duo_instinct_index: int = duo_view._hero_chain.find("volcha_wolf_instinct")
+	var duo_instinct_index: int = duo_view._hero_chain.find("varg_wolf_instinct")
 	assert(duo_instinct_index >= 0)
 	duo_view._on_slot_selected(duo_instinct_index)
 	duo_view._on_target_portrait_input(_tap_event(), "hero")
@@ -118,7 +118,7 @@ func _run() -> void:
 	duo_view._on_target_portrait_input(_touch_event(false), "hero_2")
 	assert(duo_view._combat.battle_state.round_turn_count == 1)
 	assert(duo_view._combat.battle_state.events.any(func(e: Dictionary) -> bool:
-		return e.get("type") == "action_start" and e.get("actor_id") == "hero_2" and e.get("ability_id") == "volcha_wolf_instinct"))
+		return e.get("type") == "action_start" and e.get("actor_id") == "hero_2" and e.get("ability_id") == "varg_wolf_instinct"))
 	assert((duo_view._impact_portraits["hero_2"] as TextureRect).material == null)
 	assert((duo_view._impact_portraits["hero_2"] as TextureRect).has_node("TurnFrame"))
 	duo_view._playback.kill()
@@ -127,7 +127,7 @@ func _run() -> void:
 	assert(duo_view._support_hero_view.portrait_node().material == null)
 	duo_view.queue_free()
 
-	var slow_hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var slow_hero := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	slow_hero.agility = 0
 	var enemy_view := _view(slow_hero)
 	assert(enemy_view._is_playing_back)

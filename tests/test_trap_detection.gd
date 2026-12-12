@@ -52,7 +52,7 @@ func _test_threshold_and_equipment() -> void:
 	assert(not below.last_move_detected_trap and below.is_trap_disarmed(entity))
 	assert(not below.is_trap_known_by(entity, below.hero))
 
-	var equal: GameSession = GameSession.start_for(map_ref, "volcha")
+	var equal: GameSession = GameSession.start_for(map_ref, "varg")
 	equal.hero.perception = trap.detection_difficulty
 	_assert_stopped(equal, entity)
 	assert(equal.is_trap_known_by(entity, equal.hero))
@@ -85,7 +85,7 @@ func _test_personal_knowledge() -> void:
 	var difficulty: int = TrapCatalog.from_entity(entity).detection_difficulty
 	var session: GameSession = GameSession.start_for(map_ref, "petushan")
 	assert(session.add_party_member("petushan"))
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	assert(session.add_party_member("burolom"))
 	var members: Array[HeroState] = session.party_members()
 	members[0].perception = difficulty - 1
@@ -173,7 +173,7 @@ func _test_discovery_precedes_chest() -> void:
 	assert(map_ref.place_entity("chest", 3, 2))
 	var chest: Dictionary = map_ref.entities_at(3, 2)[1]
 	assert(map_ref.set_chest_contents(str(chest["id"]), ["gold"], 10, false, false, {"gold": 10}))
-	var session: GameSession = GameSession.start_for(map_ref, "volcha")
+	var session: GameSession = GameSession.start_for(map_ref, "varg")
 	session.hero.perception = TrapCatalog.from_entity(entity).detection_difficulty
 	var gold: int = session.gold
 	_assert_stopped(session, entity)
@@ -191,7 +191,7 @@ func _test_save_and_return() -> void:
 	var entity: Dictionary = first.entities_at(3, 2)[0]
 	var other_entity: Dictionary = second.entities_at(3, 2)[0]
 	other_entity["id"] = entity["id"]
-	var session: GameSession = GameSession.start_for_party(first, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(first, ["petushan", "varg"])
 	var difficulty: int = TrapCatalog.from_entity(entity).detection_difficulty
 	session.party[0].perception = difficulty - 1
 	session.party[1].perception = difficulty
@@ -224,7 +224,7 @@ func _test_held_movement() -> void:
 	var map_ref: DungeonMap = _map("detection_input")
 	assert(map_ref.place_entity("trap", 2, 3, {"trap_id": "spikes"}))
 	editor.call("_set_map", map_ref)
-	var hero_ids: Array[String] = ["volcha"]
+	var hero_ids: Array[String] = ["varg"]
 	editor.set("_test_party_ids", hero_ids)
 	editor.call("_start_play_mode")
 	var session: GameSession = editor.get("game_session") as GameSession

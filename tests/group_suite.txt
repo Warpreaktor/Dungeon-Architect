@@ -93,7 +93,7 @@ test_ability_phase_visuals.gd
 
 test_battle_melee_choreography.gd
 
-test_skeleton_hurt_rig.gd
+test_skeleton_hurt.gd
 test_skeleton_rusty_slash_rig.gd
 
 test_battle_attack_outcomes.gd

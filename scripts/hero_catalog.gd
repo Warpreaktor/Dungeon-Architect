@@ -1,7 +1,7 @@
 class_name HeroCatalog
 extends RefCounted
 
-const DEFAULT_HERO_ID: String = "volcha"
+const DEFAULT_HERO_ID: String = "varg"
 const HERO_DIRECTORY: String = "res://heroes"
 
 

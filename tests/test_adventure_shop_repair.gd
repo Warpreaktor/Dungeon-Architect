@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _session(difficulty: String = "quiet_descent") -> GameSession:
 	var session := GameSession.create_adventure(null, 73945612124398173, difficulty)
 	session.gold = 1000
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	assert(session.add_party_member("petushan"))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []

@@ -8,11 +8,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var hero := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	hero.bonus_action_slots = 1
 	assert(not hero.equip_item(ItemCatalog.get_item("dagger")))
 	hero.agility = 100
-	var prepared: Array[String] = ["volcha_wolf_lunge", "volcha_strike_and_rebound", "volcha_cut_tendons"]
+	var prepared: Array[String] = ["varg_wolf_lunge", "varg_strike_and_rebound", "varg_cut_tendons"]
 	assert(hero.save_action_slots(prepared))
 	var monster: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
 	var combat := CombatSession.new(monster, hero)
@@ -37,7 +37,7 @@ func _run() -> void:
 	assert(combat.battle_state.round_turn_count == 1)
 	view.queue_free()
 
-	var resting := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var resting := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	resting.agility = 100
 	resting.energy = 0
 	assert(resting.save_action_slots(["", ""]))

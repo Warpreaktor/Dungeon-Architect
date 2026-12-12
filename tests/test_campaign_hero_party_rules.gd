@@ -1,6 +1,6 @@
 extends SceneTree
 
-const REQUIRED_HERO := "volcha"
+const REQUIRED_HERO := "varg"
 const OPTIONAL_HERO := "petushan"
 const BLOCKED_HERO := "luma"
 

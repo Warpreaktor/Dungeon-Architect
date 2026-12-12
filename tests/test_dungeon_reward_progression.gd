@@ -114,7 +114,7 @@ func _test_session_lifecycle() -> void:
 	var first: Dictionary = dungeon.entities_at(2, 2)[0]
 	var last: Dictionary = dungeon.entities_at(21, 2)[0]
 	var stairs: Dictionary = dungeon.entities_at(22, 2)[0]
-	var session := GameSession.start_for(dungeon, "volcha", false, _rng(199))
+	var session := GameSession.start_for(dungeon, "varg", false, _rng(199))
 	assert(session != null)
 	assert(session.move_by(1, 0) and session.is_chest_open(first))
 	var first_rewards: Array = session.take_message_events()[0].loot
@@ -159,8 +159,8 @@ func _test_fixed_rewards() -> void:
 	assert(dungeon.place_entity("chest", 2, 2, {}, "fixed"))
 	assert(dungeon.set_chest_contents("fixed", ["warhammer", "key", "gold"], 13, false))
 	var source: Dictionary = dungeon.entities_at(2, 2)[0]
-	var session := GameSession.start_for(dungeon, "volcha", false, _rng(123))
-	var replay := GameSession.start_for(dungeon, "volcha", false, _rng(123))
+	var session := GameSession.start_for(dungeon, "varg", false, _rng(123))
+	var replay := GameSession.start_for(dungeon, "varg", false, _rng(123))
 	var expected := DungeonRewardPayload.from_entity(source).roll(replay.trap_random, replay.loot_victories, replay.loot_depth())
 	for i in range(expected.size()):
 		expected[i] = replay._materialize_reward(expected[i], replay.trap_random)

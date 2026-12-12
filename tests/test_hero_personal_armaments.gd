@@ -1,7 +1,7 @@
 extends SceneTree
 
 const PERSONAL_ARMAMENTS := {
-	"volcha": "varg_dual_daggers",
+	"varg": "varg_dual_daggers",
 	"burolom": "burolom_personal_drill",
 	"luma": "luma_midnight_heart",
 	"petushan": "greb_crimson_spur"

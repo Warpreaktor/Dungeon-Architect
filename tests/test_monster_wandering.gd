@@ -12,7 +12,7 @@ func _initialize() -> void:
 func _session(map: DungeonMap) -> GameSession:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11012
-	return GameSession.start_for(map, "volcha", false, rng)
+	return GameSession.start_for(map, "varg", false, rng)
 
 
 func _test_profiles() -> void:

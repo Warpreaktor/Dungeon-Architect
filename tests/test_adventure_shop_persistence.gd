@@ -23,7 +23,7 @@ func _offers(session: GameSession, prefix: String) -> void:
 
 func _run() -> void:
 	var session := GameSession.create_adventure(null, 73945612124398173, "quiet_descent")
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	var profile := session.adventure_profile.duplicate() as AdventureProfile
 	profile.shop_profile = profile.shop_profile.duplicate() as AdventureShopProfile
 	var context := TradePriceContext.new()

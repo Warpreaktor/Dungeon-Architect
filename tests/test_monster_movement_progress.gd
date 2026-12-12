@@ -49,7 +49,7 @@ func _test_roundtrip() -> void:
 	var original_map := JSON.stringify(first.to_dict())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11015
-	var session := GameSession.start_for(first, "volcha", false, rng)
+	var session := GameSession.start_for(first, "varg", false, rng)
 	var spirit := session.monster_movement_state(spirit_id)
 	spirit.pause_remaining = 0.0
 	session.monster_movement_state(dead_id).pause_remaining = 100.0
@@ -112,7 +112,7 @@ func _test_roundtrip() -> void:
 	assert(GameSession.from_progress_snapshot(bad, maps) == null)
 	assert(first.set_monster_wander_forbidden(Vector2i(11, 11), true))
 	assert(GameSession.from_progress_snapshot(snapshot, maps) == null)
-	var test_session := GameSession.start_for_party(second, ["volcha"], false, null, true)
+	var test_session := GameSession.start_for_party(second, ["varg"], false, null, true)
 	assert(test_session.progress_snapshot().is_empty())
 	var definition := MonsterCatalog.get_monster("lost_spirit")
 	var fallen := MonsterCatalog.get_monster("fallen_hero")
@@ -130,7 +130,7 @@ func _test_legacy() -> void:
 	var living := _id_at(first, Vector2i(6, 6))
 	var dead := _id_at(first, Vector2i(7, 7))
 	var maps := {first.map_id: first, second.map_id: second}
-	var session := GameSession.start_for(first, "volcha")
+	var session := GameSession.start_for(first, "varg")
 	session.removed_entities[dead] = true
 	assert(session.enter_map(second))
 	var snapshot := session.progress_snapshot()

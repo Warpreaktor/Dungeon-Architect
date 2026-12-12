@@ -1,6 +1,6 @@
 extends SceneTree
 
-const HEROES: Array[String] = ["petushan", "volcha", "burolom", "luma"]
+const HEROES: Array[String] = ["petushan", "varg", "burolom", "luma"]
 const SEEDS := 12
 const TURN_LIMIT := 120
 

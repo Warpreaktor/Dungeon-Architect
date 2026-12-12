@@ -114,7 +114,7 @@ func _test_two_handed_rejection() -> void:
 
 func _test_casualty_shield_order() -> void:
 	var session := _session()
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	assert(session._receive_item("shield", 3, [3, 7, 11]) == 3)
 	var fallen: HeroState = session.hero
 	fallen.health = 0
@@ -131,7 +131,7 @@ func _test_casualty_shield_order() -> void:
 func _test_read_only_inventory_and_starter() -> void:
 	var dungeon := DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(dungeon, ["burolom", "volcha", "petushan", "luma"])
+	var session := GameSession.start_for_party(dungeon, ["burolom", "varg", "petushan", "luma"])
 	assert(session != null)
 	var starter_id: String = str(session.hero.equipped_instance_ids.get("main_hand", ""))
 	assert(starter_id.is_empty())

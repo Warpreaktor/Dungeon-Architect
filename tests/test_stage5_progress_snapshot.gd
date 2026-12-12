@@ -39,7 +39,7 @@ func _test_json_roundtrip_with_multiple_floors() -> void:
 	assert(first.set_chest_contents(str(chest["id"]), ["gold"], 13, false, false, {"gold": 13}))
 	assert(second.place_entity("trap", 3, 3, {"trap_id": "spikes"}))
 	var map_source: String = JSON.stringify(first.to_dict())
-	var session: GameSession = GameSession.start_for_party(first, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(first, ["petushan", "varg"])
 	assert(session._receive_item("shield", 2, [2, 9]) == 2)
 	session.party[1].health -= 4
 	assert(session.move_by(1, 0))

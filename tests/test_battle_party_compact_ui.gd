@@ -24,7 +24,7 @@ func _verify() -> void:
 		assert(not (view.get_node(node_path) as Control).visible)
 
 	var party: Array[HeroState] = []
-	for hero_id in ["volcha", "petushan", "burolom", "luma"]:
+	for hero_id in ["varg", "petushan", "burolom", "luma"]:
 		party.append(HeroState.new(HeroCatalog.get_hero(hero_id)))
 	party[0].agility = 100
 	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), party[0], null, 7742, party)

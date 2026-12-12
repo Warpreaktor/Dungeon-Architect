@@ -99,7 +99,7 @@ func _test_discovery_and_disarm() -> void:
 	assert(_place(dungeon))
 	var trap: Dictionary = dungeon.entities_at(CENTER.x, CENTER.y)[0]
 	var definition: TrapDefinition = TrapCatalog.from_entity(trap)
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	session.party[0].perception = 0
 	session.party[1].perception = definition.detection_difficulty
 	for member in session.party:

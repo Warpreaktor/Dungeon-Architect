@@ -36,7 +36,7 @@ func _initialize() -> void:
 	var battle: BattleState = _battle()
 	var hero_chain: Array[String] = ["basic_strike", "guard", "basic_strike"]
 	var enemy_chain: Array[String] = ["guard", "basic_strike"]
-	assert(battle.tick_policy.priority("volcha_wolf_lunge") == battle.tick_policy.other_priority)
+	assert(battle.tick_policy.priority("varg_wolf_lunge") == battle.tick_policy.other_priority)
 	var result: Dictionary = BattlePhaseTestDriver.run_phase(battle, hero_chain, enemy_chain)
 	assert(result.success and result.ticks == 3)
 	var decisions: Array[String] = []

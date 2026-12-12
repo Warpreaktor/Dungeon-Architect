@@ -15,7 +15,7 @@ func _test_heroes_do_not_resurrect() -> void:
 	var original: String = JSON.stringify(dungeon.to_dict())
 	var session := GameSession.start_for(dungeon)
 	assert(session != null)
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	var first: HeroState = session.hero
 	first.learned_ability_ids.append("test_ability")
 	first.bonus_action_slots = 1

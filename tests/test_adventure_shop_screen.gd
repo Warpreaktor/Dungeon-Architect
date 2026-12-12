@@ -84,7 +84,7 @@ func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1280, 800)
 	var session := GameSession.create_adventure(null, 73945612124398173, "quiet_descent")
-	assert(session.adventure_hire(session.expedition.revision, "volcha"))
+	assert(session.adventure_hire(session.expedition.revision, "varg"))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(3):

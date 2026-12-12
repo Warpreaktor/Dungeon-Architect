@@ -99,7 +99,7 @@ python tools/run_adventure_balance.py --help
 Для проверки поздних тиров без прохождения всех предыдущих карт:
 
 ```bash
-python tools/run_adventure_balance.py --heroes volcha --strategies expert --probe-raids 1 8 20 40 60 61 --output tiers.jsonl
+python tools/run_adventure_balance.py --heroes varg --strategies expert --probe-raids 1 8 20 40 60 61 --output tiers.jsonl
 ```
 
 Такой режим (`probe`) использует эталонный отряд и стартовое снаряжение тира, а не реально накопленный прогресс. Для проверки выживаемости всей экспедиции используй обычный режим с `--max-raids 61`. Большие карты и боевые прогнозы могут потребовать увеличения `--timeout` (секунд на сценарий).

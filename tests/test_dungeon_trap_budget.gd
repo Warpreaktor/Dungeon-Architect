@@ -41,7 +41,7 @@ func _test_danger() -> void:
 	for roll in range(1, spikes.check_die_sides + 1):
 		successes += int(spikes.check_roll(baseline.hero, roll, true))
 	assert(is_equal_approx(float(successes) / spikes.check_die_sides, known.best_disarm_probability))
-	var party := GameSession.create_forecast_party(["volcha", "petushan", "luma", "burolom"])
+	var party := GameSession.create_forecast_party(["varg", "petushan", "luma", "burolom"])
 	assert(party != null)
 	var floor_estimate := DungeonTrapDanger.estimate(spikes, party, true)
 	var door_estimate := DungeonTrapDanger.estimate(crossbow, party, true)
@@ -161,7 +161,7 @@ func _test_limits_and_combinations() -> void:
 	assert(heavy.reason == "heavy_combat_buffer", str(heavy))
 	assert(not dense.evaluate("spikes", Vector2i(31, 2), true).ok)
 	assert(dense.evaluate("spikes", Vector2i(8, 2)).ok)
-	var source := GameSession.create_forecast_party(["volcha", "petushan"])
+	var source := GameSession.create_forecast_party(["varg", "petushan"])
 	var before := source.party_state_snapshot()
 	var floor_before := source.floor_state_snapshot()
 	var random_before := source.trap_random.state

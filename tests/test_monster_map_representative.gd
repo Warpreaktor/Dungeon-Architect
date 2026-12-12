@@ -38,7 +38,7 @@ func _run() -> void:
 	var restored_entity: Dictionary = restored.entities_at(3, 2)[0]
 	assert(DungeonMap.monster_party_ids(restored_entity) == party)
 	assert(MonsterCatalog.map_representative(restored_entity) == spirit)
-	var session := GameSession.start_for(restored, "volcha")
+	var session := GameSession.start_for(restored, "varg")
 	assert(session != null)
 	canvas.set_game_session(session)
 	var viewport: SubViewport = canvas._monster_rig_viewports[id]

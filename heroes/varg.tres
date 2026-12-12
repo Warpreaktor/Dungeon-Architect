@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="HeroDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/hero_definition.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/heroes/varg_portrait.png" id="2_portrait"]
+
+[ext_resource type="Texture2D" path="res://assets/heroes/varg_map.png" id="3_map"]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/varg/varg_map_rig.tscn" id="4_rig"]
+
+[ext_resource type="Resource" path="res://combat_visuals/varg.tres" id="5_visual"]
+
+[ext_resource type="Resource" path="res://personal_armaments/varg_dual_daggers.tres" id="6_armament"]
+
+[resource]
+script = ExtResource("1_script")
+personal_armament = ExtResource("6_armament")
+hero_id = "varg"
+display_name = "Варг"
+portrait = ExtResource("2_portrait")
+combat_visual_profile = ExtResource("5_visual")
+map_icon = ExtResource("3_map")
+map_rig_scene = ExtResource("4_rig")
+max_health = 24
+strength = 6
+agility = 6
+perception = 7
+base_defense = 0
+unlocked_personal_ability_count = 2
+personal_ability_ids = Array[String](["varg_wolf_lunge", "varg_strike_and_rebound", "varg_wolf_instinct", "varg_broken_rhythm", "varg_cut_tendons", "varg_predator_response", "varg_find_weakness", "varg_blade_dance", "varg_hunting_instinct", "varg_last_fang"])
+max_energy = 12

@@ -55,7 +55,7 @@ func _check_dialog(weapons: String) -> void:
 	assert(DeveloperMode.set_enabled(true))
 	var map := DungeonMap.create_blank(8, 8)
 	assert(map.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(map, ["volcha", "burolom"], false, null, true)
+	var session := GameSession.start_for_party(map, ["varg", "burolom"], false, null, true)
 	var dialog := DeveloperInventoryDialog.new()
 	root.add_child(dialog)
 	dialog.open_for(session)

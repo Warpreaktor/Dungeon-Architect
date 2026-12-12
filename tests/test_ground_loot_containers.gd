@@ -20,7 +20,7 @@ func _session() -> GameSession:
 
 func _test_survivors_keep_bag_and_gear() -> void:
 	var session := _session()
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	var fallen: HeroState = session.hero
 	var survivor: HeroState = session.party[1]
 	session.gold = 25
@@ -57,7 +57,7 @@ func _test_survivors_keep_bag_and_gear() -> void:
 
 func _test_full_bag_and_shield_durability() -> void:
 	var session := _session()
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	session._receive_item("sword", 41)
 	session._receive_item("shield", 1)
 	session.hero.shield_durabilities["shield"] = [3]
@@ -103,7 +103,7 @@ func _test_last_hero_drops_shared_bag() -> void:
 
 func _test_floor_persistence_and_loot_removal() -> void:
 	var session := _session()
-	assert(session.add_party_member("volcha"))
+	assert(session.add_party_member("varg"))
 	session.gold = 6
 	session.hero.health = 0
 	session.record_casualties()

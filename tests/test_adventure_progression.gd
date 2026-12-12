@@ -123,8 +123,8 @@ func _compute(job: Dictionary) -> Dictionary:
 func _test_party_independence(profile: AdventureProfile) -> void:
 	var map_ref := _generated_map()
 	var before := map_ref.to_dict()
-	var solo := _session(profile, ["volcha"], 8)
-	var full := _session(profile, ["volcha", "petushan", "burolom", "luma"], 8)
+	var solo := _session(profile, ["varg"], 8)
+	var full := _session(profile, ["varg", "petushan", "burolom", "luma"], 8)
 	full.gold = 9999
 	full.hero.health = 1
 	full.hero.energy = 0
@@ -146,7 +146,7 @@ func _test_party_independence(profile: AdventureProfile) -> void:
 	assert(not ExpeditionPreparation.decode_content(content_a.content, map_ref, int(first.seed), first.progression).is_empty())
 	var json_job: Dictionary = JSON.parse_string(JSON.stringify(first, "", true, true))
 	assert(not ExpeditionPreparation.restore(json_job, map_ref, "inferno", 8, solo.expedition.expedition_id).is_empty())
-	var boss_session := _session(profile, ["volcha"], 9)
+	var boss_session := _session(profile, ["varg"], 9)
 	var boss_job := ExpeditionPreparation.create(boss_session, map_ref, "inferno")
 	var boss_content := _compute(boss_job)
 	assert(not boss_content.is_empty())
@@ -165,7 +165,7 @@ func _test_boss_cycle(profile: AdventureProfile) -> void:
 	var custom := profile.duplicate() as AdventureProfile
 	custom.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
 	custom.size_profile.steps = []
-	var session := _session(custom, ["volcha"], 1, "quiet_descent")
+	var session := _session(custom, ["varg"], 1, "quiet_descent")
 	for raid in range(1, 4):
 		assert(session.adventure_finish_hiring(session.expedition.revision))
 		var maps: Array[DungeonMap] = [_map("raid_%d_a" % raid), _map("raid_%d_b" % raid), _map("raid_%d_c" % raid)]

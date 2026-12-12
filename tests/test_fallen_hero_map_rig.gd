@@ -75,7 +75,7 @@ func _run() -> void:
 	assert(dungeon.place_entity("monster", 5, 5, {"monster_id": "fallen_hero"}))
 	var entity: Dictionary = dungeon.entities_at(5, 5)[0]
 	var id: String = entity["id"]
-	var session := GameSession.start_for(dungeon, "volcha")
+	var session := GameSession.start_for(dungeon, "varg")
 	var canvas := DungeonCanvas.new()
 	canvas.size = Vector2(640, 480)
 	root.add_child(canvas)

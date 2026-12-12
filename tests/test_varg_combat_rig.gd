@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var definition := HeroCatalog.get_hero("volcha")
+	var definition := HeroCatalog.get_hero("varg")
 	var profile := definition.combat_visual_profile
 	assert(profile.idle_rig != null)
 	var hero := HeroState.new(definition)
@@ -33,7 +33,7 @@ func _run() -> void:
 	assert(player.get_animation("idle").loop_mode == Animation.LOOP_LINEAR)
 	assert(not rig.has_animation(&"wolf_lunge"))
 	assert(rig.has_animation(&"rebound_idle"))
-	assert(rig.has_animation(&"strike_and_rebound"))
+	assert(not rig.has_animation(&"strike_and_rebound"))
 	var attack_parts: Array[String] = ["Snarl", "LeadShoulder", "LeadForearm", "LeadGrip", "AttackCape", "AttackEmblem", "AttackTrailing", "SlashArc", "SlashSparks", "GroundDust"]
 	var idle_parts: Array[String] = ["wolf_head", "left_arm", "left_knife", "right_arm", "right_knife", "cape"]
 	for name in attack_parts:
@@ -65,7 +65,7 @@ func _run() -> void:
 	animator.reset()
 	assert(not animator._pose_sprite.visible and animator.figure.self_modulate.a == 1.0)
 	var target: BattleFigureAnimator = view._impact_animators["enemy"]
-	var ability_id := "volcha_wolf_lunge"
+	var ability_id := "varg_wolf_lunge"
 	var event := {"type": "attack", "actor_id": "hero", "target_id": "enemy", "ability_id": ability_id, "damage": 1, "hp_damage": 1, "hp_after": 5, "hp_max": 6}
 	var choreography := BattleMeleeChoreography.new()
 	var impacts: Array[int] = []
@@ -83,9 +83,15 @@ func _run() -> void:
 	assert(CombatVisualProfile.texture_for(profile, null, &"strike", ability_id) == strike_pose.texture)
 	assert(windup_pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
 	assert(strike_pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
-	var rebound_pose := profile.resolve_pose(&"strike", "volcha_strike_and_rebound")
-	assert(rebound_pose.rig_animation == &"strike_and_rebound")
-	assert(rebound_pose.rig_hold_animation == &"rebound_idle")
+	var rebound_pose := profile.resolve_pose(&"strike", "varg_strike_and_rebound")
+	assert(rebound_pose.rig_animation.is_empty())
+	assert(rebound_pose.texture.resource_path == "res://assets/combat_poses/varg/strike_and_rebound/strike.webp")
+	var rebound_windup := profile.resolve_pose(&"wind_up", "varg_strike_and_rebound")
+	assert(rebound_windup.rig_animation.is_empty())
+	assert(rebound_windup.texture.resource_path == "res://assets/combat_poses/varg/strike_and_rebound/wind_up.webp")
+	assert(rebound_pose.rig_hold_animation.is_empty())
+	var status_pose := profile.resolve_status_pose({"varg_rebound_dodge": {}})
+	assert(status_pose != null and status_pose.rig_animation == &"rebound_idle")
 	tween.custom_step(choreography.windup_seconds * 0.5)
 	assert(animator.state == BattleFigureAnimator.WIND_UP)
 	assert(animator.current_pose == windup_pose)
@@ -114,7 +120,15 @@ func _run() -> void:
 	assert(not animator._pose_sprite.visible and animator.figure.self_modulate.a == 1.0)
 	animator.set_pose(&"strike", ability_id)
 	assert(animator._pose_sprite.texture == strike_pose.texture)
-	animator.hold_grip("volcha_strike_and_rebound", animator.home)
+	animator.reset()
+	animator.update_status_pose("varg_rebound_dodge", true)
+	assert(animator.current_pose == status_pose)
+	assert(animator._pose_sprite.texture == viewport.get_texture())
+	assert(animator._pose_sprite.visible and animator.figure.self_modulate.a == 0.0)
+	animator.set_pose(&"strike", "varg_strike_and_rebound")
+	assert(animator._pose_sprite.texture == rebound_pose.texture)
+	animator.reset()
+	assert(animator.current_pose == status_pose)
 	await process_frame
 	await process_frame
 	assert(rig.current_animation == "rebound_idle" and rig.is_playing())
@@ -123,9 +137,6 @@ func _run() -> void:
 	assert(stance_player.get_animation(&"rebound_idle").loop_mode == Animation.LOOP_LINEAR)
 	assert(stance_rig.visible and not idle_rig.visible)
 	assert(stance_rig.find_children("*", "Skeleton2D", true, false).size() == 1)
-	var strike_rig := rig.player_for(&"strike_and_rebound").get_parent() as Node2D
-	assert(strike_rig != idle_rig and strike_rig != stance_rig)
-	assert(strike_rig.find_children("*", "Skeleton2D", true, false).size() == 1)
 	var stance_skeleton := stance_rig.get_node("ReboundPose/Bones") as Skeleton2D
 	assert(stance_skeleton.get_bone_count() == 10)
 	var torso_joint := stance_skeleton.get_node("Pelvis/Torso") as Bone2D
@@ -175,7 +186,9 @@ func _run() -> void:
 	stance_player.seek(0.9, true)
 	var movement := head_position.distance_to((torso_joint.get_node("Head") as Bone2D).global_position)
 	assert(movement > 0.2 and movement < 10.0)
-	animator.clear_grip()
+	animator.update_status_pose("varg_rebound_dodge", false)
+	assert(animator.current_pose == profile.idle)
+	assert(not animator._pose_sprite.visible and animator.figure.self_modulate.a == 1.0)
 	await process_frame
 	assert(player.current_animation == "idle" and player.is_playing())
 	view._clear_impact_layer()
@@ -194,8 +207,28 @@ func _run() -> void:
 		var animation := player.get_animation(animation_name)
 		for track in animation.get_track_count():
 			assert(idle_rig.has_node(NodePath(str(animation.track_get_path(track)).get_slice(":", 0))))
-	assert(strike_rig.find_children("*", "Bone2D", true, false).size() == 15)
 	assert(portrait.modulate.a == 1.0)
+	var actor := combat.battle_state.get_hero()
+	var effect: AbilityEffectDefinition = AbilityCatalog.get_ability("varg_strike_and_rebound").effects[1]
+	actor.apply_status(effect, 0, actor.participant_id, combat.battle_state.round_number)
+	view._is_playing_back = false
+	view._layout_party_cards()
+	var persistent: BattleFigureAnimator = view._grip_visuals.get("hero")
+	assert(persistent != null and persistent.current_pose == status_pose)
+	assert(persistent.held_ability_id.is_empty())
+	assert(rig.assigned_animation == &"rebound_idle")
+	view._create_impact_layer()
+	var playback: BattleFigureAnimator = view._impact_animators["hero"]
+	assert(playback.current_pose == status_pose)
+	assert(playback._pose_sprite.texture == viewport.get_texture())
+	actor.remove_status(effect.status_id)
+	view._update_impact_status_pose({"target_id": "hero", "status_id": effect.status_id}, false)
+	assert(playback.current_pose == profile.idle)
+	assert(rig.assigned_animation == &"idle")
+	view._clear_impact_layer()
+	view._layout_party_cards()
+	assert(not view._grip_visuals.has("hero"))
+	assert(rig.assigned_animation == &"idle")
 	view._set_combat_figure(portrait, profile, false)
 	assert(portrait.flip_h)
 	assert(portrait.get_node("CombatIdleViewport") == viewport)

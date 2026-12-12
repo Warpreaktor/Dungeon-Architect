@@ -9,5 +9,5 @@ priority = 1
 weight = 1
 minimum_health_percent = 0
 maximum_health_percent = 50
-card_ids = Array[String](["skeleton_bone_ram", "skeleton_rusty_slash", "skeleton_bone_kick"])
+card_ids = Array[String](["skeleton_bone_kick", "skeleton_rusty_slash", "skeleton_grave_stare"])
 shuffle_cards = false

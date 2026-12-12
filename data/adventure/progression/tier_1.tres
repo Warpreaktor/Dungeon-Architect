@@ -5,7 +5,7 @@
 
 [sub_resource type="Resource" id="Forecast"]
 script = ExtResource("2")
-hero_ids = Array[String](["volcha"])
+hero_ids = Array[String](["varg"])
 
 [resource]
 script = ExtResource("1")

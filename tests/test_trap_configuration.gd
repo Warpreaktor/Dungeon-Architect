@@ -93,7 +93,7 @@ func _test_progress() -> void:
 	var other_trap: Dictionary = _at(second, 3, 2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 121
-	var session: GameSession = GameSession.start_for_party(first, ["petushan", "volcha"], false, rng)
+	var session: GameSession = GameSession.start_for_party(first, ["petushan", "varg"], false, rng)
 	session.party[0].perception = 0
 	session.party[1].perception = TrapCatalog.get_trap("spikes").detection_difficulty
 	for member in session.party:
@@ -146,7 +146,7 @@ func _test_door_overrides() -> void:
 	assert(dungeon.attach_door_trap(door["id"], "door_crossbow"))
 	assert(dungeon.set_trap_configuration(door["id"], {"hidden": false, "avoidance_difficulty": 0, "avoidance_stat": "perception"}))
 	var source: Dictionary = _json(dungeon.to_dict())
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	var before_rng: int = session.trap_random.state
 	assert(not session.move_by(1, 0))
 	assert(not session.has_pending_trap_choice() and not session.has_pending_door_trap())

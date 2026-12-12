@@ -1,7 +1,7 @@
 extends SceneTree
 
 const STARTER := {
-	"volcha": "volcha_wolf_lunge",
+	"varg": "varg_wolf_lunge",
 	"burolom": "burolom_control_pass",
 	"petushan": "petushan_peck_while_hot",
 	"luma": "luma_wandering_spark"
@@ -61,15 +61,15 @@ func _run() -> void:
 
 	var initial_snapshot: Dictionary = session.party_state_snapshot()
 	var before_gold: int = session.gold
-	var first: HeroState = heroes["volcha"]
-	var first_quote: Dictionary = PersonalArmamentUpgradeService.quote(session, first.instance_id, upgrades["volcha"])
+	var first: HeroState = heroes["varg"]
+	var first_quote: Dictionary = PersonalArmamentUpgradeService.quote(session, first.instance_id, upgrades["varg"])
 	assert(first_quote.available)
 	var tampered := first_quote.duplicate(true)
 	tampered.price = 1
 	assert(not PersonalArmamentUpgradeService.purchase(session, tampered))
 	assert(session.party_state_snapshot() == initial_snapshot and session.gold == before_gold)
 	session.gold = 24
-	assert(not PersonalArmamentUpgradeService.quote(session, first.instance_id, upgrades["volcha"]).available)
+	assert(not PersonalArmamentUpgradeService.quote(session, first.instance_id, upgrades["varg"]).available)
 	assert(not PersonalArmamentUpgradeService.purchase(session, first_quote))
 	assert(first.personal_armament.upgrade_levels.is_empty())
 	session.gold = 100

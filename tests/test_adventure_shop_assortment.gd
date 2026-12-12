@@ -79,9 +79,9 @@ func _test_independence(profile: AdventureProfile) -> void:
 	var solo := GameSession.create_adventure(profile, 42, "quiet_descent")
 	var full := GameSession.create_adventure(profile, 99, "inferno")
 	assert(solo != null and full != null)
-	assert(solo.add_party_member("volcha"))
+	assert(solo.add_party_member("varg"))
 	full.gold = 99999
-	for id in ["volcha", "petushan", "burolom", "luma"]:
+	for id in ["varg", "petushan", "burolom", "luma"]:
 		assert(full.add_party_member(id))
 	full.hero.health = 1
 	full.hero.energy = 0

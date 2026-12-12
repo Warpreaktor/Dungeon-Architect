@@ -1238,10 +1238,10 @@
 	"metadata": {
 		"hero_party": {
 			"allowed_ids": [
-				"volcha"
+				"varg"
 			],
 			"required_ids": [
-				"volcha"
+				"varg"
 			]
 		},
 		"loot_depth": 1.0,

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-hero_ids = Array[String](["volcha"])
+hero_ids = Array[String](["varg"])
 heal_target_fraction = 1.0
 use_combat_buffs = true
 auto_equip = true

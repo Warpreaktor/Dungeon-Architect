@@ -1,6 +1,6 @@
 extends SceneTree
 
-const PARTY_IDS: Array[String] = ["volcha", "petushan", "burolom", "luma"]
+const PARTY_IDS: Array[String] = ["varg", "petushan", "burolom", "luma"]
 
 
 func _initialize() -> void:
@@ -25,12 +25,12 @@ func _verify() -> void:
 	picker.get_node("%StartPartyButton").pressed.emit()
 	assert(chosen_parties.size() == 1 and chosen_parties[0] == PARTY_IDS)
 
-	var wolf_button: Button = picker._catalog.tiles["volcha"] as Button
-	picker._remove_hero("volcha")
+	var wolf_button: Button = picker._catalog.tiles["varg"] as Button
+	picker._remove_hero("varg")
 	assert(picker.selected_party() == ["petushan", "burolom", "luma"])
 	wolf_button.pressed.emit()
-	picker._catalog.hero_add_requested.emit("volcha")
-	assert(picker.selected_party() == ["petushan", "burolom", "luma", "volcha"])
+	picker._catalog.hero_add_requested.emit("varg")
+	assert(picker.selected_party() == ["petushan", "burolom", "luma", "varg"])
 	picker.reset_selection()
 	assert(picker.selected_party().is_empty())
 	assert((picker.get_node("%StartPartyButton") as Button).disabled)
@@ -47,14 +47,14 @@ func _verify() -> void:
 	test_panel.party_selected.connect(func(ids: Array[String]) -> void: changes.append(ids))
 	test_panel._toggle_hero("burolom")
 	assert(changes.is_empty() and test_panel.selected_party() == ["burolom"])
-	(test_panel._tiles["volcha"] as Button).pressed.emit()
-	assert(test_panel.selected_party() == ["burolom", "volcha"])
-	test_panel._drop_party(Vector2.ZERO, {"panel": test_panel, "hero_id": "volcha"}, 0)
-	assert(test_panel.selected_party() == ["volcha", "burolom"])
-	assert(test_panel._party_portraits[0].texture == HeroCatalog.get_hero("volcha").portrait)
-	assert((test_panel._tiles["volcha"] as HeroCatalogTile)._party_position == 1)
+	(test_panel._tiles["varg"] as Button).pressed.emit()
+	assert(test_panel.selected_party() == ["burolom", "varg"])
+	test_panel._drop_party(Vector2.ZERO, {"panel": test_panel, "hero_id": "varg"}, 0)
+	assert(test_panel.selected_party() == ["varg", "burolom"])
+	assert(test_panel._party_portraits[0].texture == HeroCatalog.get_hero("varg").portrait)
+	assert((test_panel._tiles["varg"] as HeroCatalogTile)._party_position == 1)
 	(test_panel._tiles["burolom"] as Button).pressed.emit()
-	assert(changes == [["burolom", "volcha"], ["volcha", "burolom"], ["volcha"]])
+	assert(changes == [["burolom", "varg"], ["varg", "burolom"], ["varg"]])
 	test_panel._page_capacity = 2
 	test_panel._refresh_page()
 	assert((test_panel._tiles[test_panel._hero_ids[0]] as Control).visible)
@@ -75,8 +75,8 @@ func _verify() -> void:
 	for index in range(PARTY_IDS.size()):
 		assert(session.party[index].definition.hero_id == PARTY_IDS[index])
 	assert(GameSession.start_for_party(dungeon, []) == null)
-	assert(GameSession.start_for_party(dungeon, ["volcha", "petushan", "burolom", "luma", "volcha"]) == null)
-	assert(GameSession.start_for_party(dungeon, ["volcha", "volcha"]) == null)
+	assert(GameSession.start_for_party(dungeon, ["varg", "petushan", "burolom", "luma", "varg"]) == null)
+	assert(GameSession.start_for_party(dungeon, ["varg", "varg"]) == null)
 
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))
 	var restored: GameSession = GameSession.from_progress_snapshot(snapshot, {dungeon.map_id: dungeon})

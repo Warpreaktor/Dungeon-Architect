@@ -2,7 +2,7 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var wolf := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var wolf := HeroState.new(HeroCatalog.get_hero("varg"))
 	var rooster := HeroState.new(HeroCatalog.get_hero("petushan"))
 	var shield: ItemDefinition = ItemCatalog.get_item("shield")
 	rooster.register_shield(shield)
@@ -22,7 +22,7 @@ func _initialize() -> void:
 	assert(fighter_wolf != fighter_rooster)
 	assert(fighter_wolf._hero_snapshot != wolf)
 	assert(fighter_rooster._hero_snapshot != rooster)
-	assert(fighter_wolf.definition_id == "volcha")
+	assert(fighter_wolf.definition_id == "varg")
 	assert(fighter_rooster.definition_id == "petushan")
 	assert(fighter_rooster.equipped_shield_id == "shield")
 	assert(fighter_rooster.learned_ability_ids.has("basic_strike"))
@@ -55,7 +55,7 @@ func _initialize() -> void:
 	assert(battle.is_defeat and battle.living_hero_ids().is_empty())
 	combat.sync_hero_results()
 	assert(rooster.health == 0)
-	var solo := CombatSession.new(monster, HeroState.new(HeroCatalog.get_hero("volcha")), null, 4274)
+	var solo := CombatSession.new(monster, HeroState.new(HeroCatalog.get_hero("varg")), null, 4274)
 	assert(solo.battle_state.hero_ids() == ["hero"])
 	assert(solo.battle_state.get_participant("hero_2") == null)
 	quit()

@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var heroes: Array[HeroState] = []
-	for id in ["volcha", "petushan", "burolom", "luma"]:
+	for id in ["varg", "petushan", "burolom", "luma"]:
 		var member := HeroState.new(HeroCatalog.get_hero(id), false)
 		member.agility = 100
 		assert(member.personal_armament != null)

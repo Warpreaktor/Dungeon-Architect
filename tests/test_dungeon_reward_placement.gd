@@ -137,7 +137,7 @@ func _test_reward_on_monster() -> void:
 	assert(map.place_entity(placement.entity_type, 4, 1, placement.options, "reward"))
 	assert(map.set_chest_contents("reward", ["gold"], 20))
 	assert(DungeonMap.from_dict(map.to_dict()) != null)
-	var session := GameSession.start_for(map, "volcha", false)
+	var session := GameSession.start_for(map, "varg", false)
 	assert(session != null)
 	assert(session.move_by(1, 0) and session.move_by(1, 0))
 	assert(not session.move_by(1, 0) and session.has_pending_encounter())
@@ -165,7 +165,7 @@ func _test_monster_on_reward() -> void:
 	var copy := map.copy_for_population()
 	assert(copy.place_population_monster(["skeleton"], Vector2i(2, 1), "editor"))
 	assert(copy.entities_at(2, 1).size() == 2 and map.to_dict() == before)
-	var session := GameSession.start_for(map, "volcha", false)
+	var session := GameSession.start_for(map, "varg", false)
 	assert(session != null and session.population_instances(map.map_id).size() == 1)
 	var guard: String = session.population_instances(map.map_id).keys()[0]
 	var snapshot := JSON.parse_string(JSON.stringify(session.progress_snapshot(), "", true, true)) as Dictionary

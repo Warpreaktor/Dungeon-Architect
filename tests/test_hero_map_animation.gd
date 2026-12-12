@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var hero := HeroCatalog.get_hero("volcha")
+	var hero := HeroCatalog.get_hero("varg")
 	assert(hero.map_rig_scene != null and hero.map_sprite_frames == null)
 	assert(hero.map_icon != null)
 	var rig := hero.map_rig_scene.instantiate() as HeroMapRig
@@ -32,7 +32,7 @@ func _run() -> void:
 
 	var dungeon := DungeonMap.create_blank(9, 9)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for(dungeon, "volcha")
+	var session := GameSession.start_for(dungeon, "varg")
 	assert(session != null)
 	var canvas := DungeonCanvas.new()
 	canvas.size = Vector2(640, 480)

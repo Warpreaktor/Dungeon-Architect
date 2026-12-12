@@ -5,7 +5,7 @@
 
 [sub_resource type="Resource" id="Forecast"]
 script = ExtResource("2")
-hero_ids = Array[String](["volcha", "petushan", "burolom"])
+hero_ids = Array[String](["varg", "petushan", "burolom"])
 starting_rewards = Array[Dictionary]([{"item_id": "armor_militia_brigandine", "quantity": 3}, {"item_id": "helmet_infantry_sallet", "quantity": 3}])
 
 [resource]

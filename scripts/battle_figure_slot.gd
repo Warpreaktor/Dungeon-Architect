@@ -41,4 +41,5 @@ func _place_portrait() -> void:
 	if not is_instance_valid(portrait):
 		return
 	portrait.size = BattleFigureLayout.portrait_size(portrait, _side)
-	portrait.position = Vector2((size.x - portrait.size.x) * 0.5 + _horizontal_offset, _depth)
+	var ground := BattleFigureLayout.ground_point(portrait)
+	portrait.position = Vector2(size.x * 0.5 - ground.x, _depth + _side * BattleFigureLayout.GROUND_POINT.y - ground.y)

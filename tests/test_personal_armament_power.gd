@@ -49,7 +49,7 @@ func _run() -> void:
 	armament.allowed_components = [blade]
 	armament.allowed_upgrades = [upgrade]
 
-	var hero := _hero_with_armament("volcha", armament)
+	var hero := _hero_with_armament("varg", armament)
 	var base_actor := BattleParticipant.from_hero(hero)
 	var physical := _ability("physical_attack_fixture", AbilityDefinition.DamageDelivery.MELEE, AbilityDefinition.DamageSource.WEAPON, _effect(1.0))
 	assert(physical.is_personal_armament_action(base_actor))
@@ -81,10 +81,10 @@ func _run() -> void:
 	assert(AbilityExecutor.preview_damage(base_actor, physical, physical.effects[0]) == baseline)
 	var body := _ability("body_fixture", AbilityDefinition.DamageDelivery.MELEE, AbilityDefinition.DamageSource.UNARMED, _effect())
 	assert(AbilityExecutor.preview_damage(actor, body, body.effects[0]) == floori(BattleMath.melee_power(0, 0, actor.effective_strength())))
-	var ordinary: AbilityDefinition = AbilityCatalog.get_ability("volcha_wolf_lunge")
+	var ordinary: AbilityDefinition = AbilityCatalog.get_ability("varg_wolf_lunge")
 	assert(ordinary != null and ordinary.damage_source == AbilityDefinition.DamageSource.WEAPON)
 	assert(AbilityExecutor.preview_damage(actor, ordinary, ordinary.effects[0]) == expected)
-	var paid: AbilityDefinition = AbilityCatalog.get_ability("volcha_strike_and_rebound")
+	var paid: AbilityDefinition = AbilityCatalog.get_ability("varg_strike_and_rebound")
 	assert(paid != null)
 	if paid.damage_source == AbilityDefinition.DamageSource.WEAPON:
 		var effect: AbilityEffectDefinition = paid.effects[0]
@@ -93,7 +93,7 @@ func _run() -> void:
 	var ranged_armament := armament.duplicate(true) as PersonalArmamentDefinition
 	ranged_armament.armament_id = "ranged_fixture"
 	ranged_armament.physical_source = PersonalArmamentDefinition.PhysicalSource.RANGED
-	var ranged_hero := _hero_with_armament("volcha", ranged_armament)
+	var ranged_hero := _hero_with_armament("varg", ranged_armament)
 	var ranger := BattleParticipant.from_hero(ranged_hero)
 	var ranged := _ability("ranged_fixture", AbilityDefinition.DamageDelivery.RANGED, AbilityDefinition.DamageSource.WEAPON, _effect())
 	assert(not physical.requirements_met(ranger))

@@ -68,7 +68,7 @@ func _run() -> void:
 			assert(menu._preview_meta.text == "1 глава")
 			menu._start_button.pressed.emit()
 			assert(menu._hero_selection.visible)
-			assert(menu._hero_selection.selected_party() == ["volcha"])
+			assert(menu._hero_selection.selected_party() == ["varg"])
 			assert(not menu._hero_selection._start_button.disabled)
 			var launched: Array = []
 			menu.continue_game_requested.connect(func(game: GameSession) -> void:
@@ -77,7 +77,7 @@ func _run() -> void:
 					ids.append(member.definition.hero_id)
 				launched.append(ids))
 			menu._hero_selection._confirm_party()
-			assert(launched == [["volcha"]])
+			assert(launched == [["varg"]])
 			assert(store.delete_slot(PlaythroughCategory.CAMPAIGN, 1, store.slot_token(PlaythroughCategory.CAMPAIGN, 1)))
 			menu._hero_selection.back_requested.emit()
 			break
@@ -112,7 +112,7 @@ func _run() -> void:
 	(menu.get_node("%PlayBackButton") as Button).pressed.emit()
 	await _wait_transition(menu)
 	assert(menu._home.visible and not menu._play_actions.visible)
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	assert(session != null)
 	session.steps = 19
 	session.party[1].health -= 5

@@ -130,7 +130,7 @@ func _test_loot_profiles() -> void:
 
 	var dungeon := DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(dungeon, ["volcha"])
+	var session := GameSession.start_for_party(dungeon, ["varg"])
 	var count := 0
 	for id in LootProfileCatalog.list_ids():
 		var profile := LootProfileCatalog.get_profile(id)

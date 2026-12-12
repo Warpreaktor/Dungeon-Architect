@@ -1,6 +1,6 @@
 extends SceneTree
 
-const HERO_IDS: Array[String] = ["volcha", "petushan", "burolom", "luma"]
+const HERO_IDS: Array[String] = ["varg", "petushan", "burolom", "luma"]
 const ENEMY_IDS: Array[String] = ["skeleton", "hunter", "skeleton", "lobar"]
 
 
@@ -29,7 +29,7 @@ func _make_view(hero_ids: Array[String], enemy_ids: Array[String], dimensions: V
 
 func _run() -> void:
 	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(1600, 900)]:
-		var view: BattleView = _make_view(["volcha"], ["skeleton"], dimensions)
+		var view: BattleView = _make_view(["varg"], ["skeleton"], dimensions)
 		await process_frame
 		await process_frame
 		_check_figures(view)
@@ -46,7 +46,7 @@ func _run() -> void:
 		view.queue_free()
 		await process_frame
 	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(720, 480)]:
-		var single := _make_view(["volcha"], ["skeleton"], dimensions)
+		var single := _make_view(["varg"], ["skeleton"], dimensions)
 		await process_frame
 		await process_frame
 		var single_size := single._enemy_portrait.size
@@ -59,7 +59,7 @@ func _run() -> void:
 				await process_frame
 				assert(view._enemy_portrait.size.y <= single_size.y + 1.0)
 				assert(view._hero_portrait.size.y <= single_size.y + 1.0)
-				assert(view._hero_portrait.size.is_equal_approx(view._enemy_portrait.size))
+				assert(is_equal_approx(view._figure_slots[view._hero_portrait]._side, view._figure_slots[view._enemy_portrait]._side))
 				if enemy_count == 1 and hero_count == 1:
 					assert(view._enemy_portrait.size.is_equal_approx(single_size))
 				_check_figures(view)
@@ -72,14 +72,14 @@ func _run() -> void:
 					assert(greben != null and greben.atlas == HeroCatalog.get_hero("petushan").combat_visual_profile.idle.texture)
 					assert(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID).texture == view._enemy_texture(MonsterCatalog.get_monster("hunter")))
 					assert(view._portrait_for_id("enemy_3").has_meta(&"combat_figure"))
-					assert(view._turn_frame_overlays["hero"].anchor_top > 0.9)
-					assert(view._turn_frame_overlays["hero_2"].anchor_top > 0.9)
+					assert(view._turn_frame_overlays["hero"].get_node_or_null("ActiveTurnIndicator") != null)
+					assert(view._turn_frame_overlays["hero_2"].get_node_or_null("ActiveTurnIndicator") != null)
 					var mole: AtlasTexture = view._portrait_for_id("hero_3").texture as AtlasTexture
 					assert(mole != null and mole.atlas == (view._portrait_for_id("hero_3").get_node("CombatIdleViewport") as SubViewport).get_texture())
-					assert(view._turn_frame_overlays["hero_3"].anchor_top > 0.9)
+					assert(view._turn_frame_overlays["hero_3"].get_node_or_null("ActiveTurnIndicator") != null)
 					var luma: AtlasTexture = view._portrait_for_id("hero_4").texture as AtlasTexture
 					assert(luma != null and luma.atlas == HeroCatalog.get_hero("luma").combat_visual_profile.idle.texture)
-					assert(view._turn_frame_overlays["hero_4"].anchor_top > 0.9)
+					assert(view._turn_frame_overlays["hero_4"].get_node_or_null("ActiveTurnIndicator") != null)
 					_check_playback(view, "hero_3", "enemy_3")
 					_check_playback(view, "enemy_3", "hero_3")
 					_check_playback(view, "enemy_3", "hero")
@@ -102,8 +102,8 @@ func _run() -> void:
 	assert(legacy._has_combat_figures())
 	assert((legacy._hero_portrait.texture as AtlasTexture).atlas == HeroCatalog.get_hero("luma").combat_visual_profile.idle.texture)
 	assert(legacy._enemy_portrait.texture == legacy._enemy_texture(MonsterCatalog.get_monster("hunter")))
-	assert(legacy._turn_frame_overlays["hero"].anchor_top > 0.9)
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	assert(legacy._turn_frame_overlays["hero"].get_node_or_null("ActiveTurnIndicator") != null)
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	hero.agility = 100
 	legacy.begin(CombatSession.new(MonsterCatalog.get_monster("skeleton"), hero), hero)
 	legacy._is_playing_back = true
@@ -117,20 +117,20 @@ func _run() -> void:
 
 func _check_fallen_height() -> void:
 	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(1600, 900)]:
-		var single := _make_view(["volcha"], ["fallen_hero"], dimensions)
+		var single := _make_view(["varg"], ["fallen_hero"], dimensions)
 		await process_frame
 		await process_frame
 		var expected_height := BattleFigureLayout.visual_rect(single._enemy_portrait).size.y
 		single.queue_free()
 		await process_frame
-		var group := _make_view(["volcha"], ["skeleton", "fallen_hero", "skeleton"], dimensions)
+		var group := _make_view(["varg"], ["skeleton", "fallen_hero", "skeleton"], dimensions)
 		await process_frame
 		await process_frame
 		var fallen := group._portrait_for_id(group.current_battle_state().enemy_ids()[1])
 		var skeleton := group._enemy_portrait
 		var rect := BattleFigureLayout.visual_rect(fallen)
 		assert(rect.size.y <= expected_height + 1.0)
-		assert(absf(rect.size.y - BattleFigureLayout.visual_rect(skeleton).size.y) < 1.0)
+		assert(absf(BattleFigureLayout.reference_height(fallen, fallen.get_meta(&"combat_profile")) - BattleFigureLayout.reference_height(skeleton, skeleton.get_meta(&"combat_profile"))) < 1.0)
 		rect.position += fallen.global_position
 		assert(group.get_global_rect().grow(1.0).encloses(rect))
 		group._create_impact_layer()
@@ -147,8 +147,8 @@ func _check_teams(view: BattleView) -> void:
 		for id in ids:
 			var portrait: TextureRect = view._portrait_for_id(id)
 			var primary := view._portrait_for_id(ids[0])
-			var expected := primary.size.y if portrait.has_meta(&"combat_figure") else minf(primary.size.y, 160.0)
-			assert(is_equal_approx(portrait.size.y, expected))
+			var slot_side := (portrait.get_parent() as BattleFigureSlot)._side
+			assert(portrait.size.is_equal_approx(BattleFigureLayout.portrait_size(portrait, slot_side)))
 			var visual := BattleFigureLayout.visual_rect(portrait)
 			visual.position += portrait.global_position
 			assert(view.get_global_rect().grow(1.0).encloses(visual))
@@ -161,7 +161,7 @@ func _check_teams(view: BattleView) -> void:
 			previous = slot.get_global_rect()
 
 
-func _check_figures(view: BattleView, hero_id: String = "volcha") -> void:
+func _check_figures(view: BattleView, hero_id: String = "varg") -> void:
 	var hero_profile: CombatVisualProfile = HeroCatalog.get_hero(hero_id).combat_visual_profile
 	var enemy_profile: CombatVisualProfile = MonsterCatalog.get_monster("skeleton").combat_visual_profile
 	var ground: Array[Vector2] = []
@@ -178,10 +178,18 @@ func _check_figures(view: BattleView, hero_id: String = "volcha") -> void:
 		assert(not portrait.flip_h)
 		var rect: Rect2 = BattleFigureLayout.visual_rect(portrait)
 		assert(Rect2(Vector2.ZERO, portrait.size).grow(1.0).encloses(rect))
-		ground.append(portrait.global_position + rect.position + CombatVisualPose.point_offset(profile.idle.ground_anchor, rect.size, portrait.flip_h))
+		ground.append(portrait.global_position + BattleFigureLayout.ground_point(portrait))
+		var slot := portrait.get_parent() as Control
+		assert(absf(ground[-1].x - slot.get_global_rect().get_center().x) < 1.0)
+		var meter := view._hero_health_meter if portrait == view._hero_portrait else view._enemy_health_meter
+		assert(slot is BattleActorView)
+		assert((slot as BattleActorView).resource_meter == meter)
+		assert(meter.get_parent() == slot)
+		assert(meter.global_position.y >= ground[-1].y)
+		assert(absf(ground[-1].x - meter.get_global_rect().get_center().x) < 2.0)
 		rect.position += portrait.global_position
 		assert(view.get_global_rect().grow(1.0).encloses(rect))
-	assert(absf(ground[0].y - ground[1].y) <= maxf(view._hero_portrait.size.y, view._enemy_portrait.size.y) * BattleFigureLayout.DEPTH_FRACTION + 2.0)
+	assert(absf(ground[0].y - ground[1].y) <= maxf(view._figure_slots[view._hero_portrait]._side, view._figure_slots[view._enemy_portrait]._side) * BattleFigureLayout.DEPTH_FRACTION + 2.0)
 	assert(ground[0].x < ground[1].x)
 	assert(not (view._hero_portrait.get_parent() as Control).get_global_rect().intersects((view._enemy_portrait.get_parent() as Control).get_global_rect()))
 

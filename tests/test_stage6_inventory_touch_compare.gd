@@ -12,7 +12,7 @@ func _initialize() -> void:
 func _session() -> GameSession:
 	var dungeon := DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	return GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	return GameSession.start_for_party(dungeon, ["petushan", "varg"])
 
 
 func _open(session: GameSession) -> InventoryView:
@@ -138,7 +138,7 @@ func _test_ring_choice_and_party_members() -> void:
 func _test_responsive_layout() -> void:
 	var dungeon := DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(dungeon, ["petushan", "volcha", "burolom", "luma"])
+	var session := GameSession.start_for_party(dungeon, ["petushan", "varg", "burolom", "luma"])
 	assert(session._receive_item("sword", 41) > 0)
 	var view: InventoryView = _open(session)
 	var original_size: Vector2i = root.size

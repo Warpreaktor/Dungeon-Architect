@@ -26,7 +26,7 @@ func _test_trigger_order_and_damage() -> void:
 	var door: Dictionary = map.entities_at(2, 2)[0]
 	var original: String = JSON.stringify(map.to_dict())
 	var trap_damage: int = TrapCatalog.get_trap("door_crossbow").direct_damage
-	var heroes: Array[String] = ["petushan", "volcha"]
+	var heroes: Array[String] = ["petushan", "varg"]
 	var session := GameSession.start_for_party(map, heroes)
 	assert(session != null)
 	session._receive_item("key", 1)
@@ -128,7 +128,7 @@ func _test_last_hero_death() -> void:
 
 func _test_survivor_continues() -> void:
 	var map: DungeonMap = _map_with_door()
-	var heroes: Array[String] = ["petushan", "volcha"]
+	var heroes: Array[String] = ["petushan", "varg"]
 	var session := GameSession.start_for_party(map, heroes)
 	session._receive_item("key", 1)
 	var members: Array[HeroState] = session.party_members()

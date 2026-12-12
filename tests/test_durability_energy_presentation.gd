@@ -18,7 +18,7 @@ func _run() -> void:
 func _session() -> GameSession:
 	var dungeon := DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	return GameSession.start_for_party(dungeon, ["petushan", "volcha", "burolom", "luma"])
+	return GameSession.start_for_party(dungeon, ["petushan", "varg", "burolom", "luma"])
 
 
 func _test_inventory() -> void:

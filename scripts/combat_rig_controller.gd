@@ -36,20 +36,31 @@ func _register_scene(scene: PackedScene) -> void:
 	for index in state.get_node_count():
 		if state.get_node_path(index) != NodePath("./AnimationPlayer") and state.get_node_path(index) != NodePath("AnimationPlayer"):
 			continue
+		var found_library := false
 		for property in state.get_node_property_count(index):
-			if state.get_node_property_name(index, property) != &"libraries":
-				continue
-			var libraries: Dictionary = state.get_node_property_value(index, property)
-			for library_name: StringName in libraries:
-				var library: AnimationLibrary = libraries[library_name]
-				for clip in library.get_animation_list():
-					if clip == &"RESET":
-						continue
-					var animation := clip if library_name.is_empty() else StringName("%s/%s" % [library_name, clip])
-					assert(not has_animation(animation), "Duplicate rig animation: %s" % animation)
-					_scenes[animation] = scene
+			var property_name := String(state.get_node_property_name(index, property))
+			if property_name == "libraries":
+				var libraries: Dictionary = state.get_node_property_value(index, property)
+				for library_name: StringName in libraries:
+					_register_library(scene, library_name, libraries[library_name])
+					found_library = true
+			elif property_name.begins_with("libraries/"):
+				var library := state.get_node_property_value(index, property) as AnimationLibrary
+				if library != null:
+					_register_library(scene, StringName(property_name.trim_prefix("libraries/")), library)
+					found_library = true
+		if found_library:
 			return
 	push_error("Combat rig has no local animation library: %s" % scene.resource_path)
+
+
+func _register_library(scene: PackedScene, library_name: StringName, library: AnimationLibrary) -> void:
+	for clip in library.get_animation_list():
+		if clip == &"RESET":
+			continue
+		var animation := clip if library_name.is_empty() else StringName("%s/%s" % [library_name, clip])
+		assert(not has_animation(animation), "Duplicate rig animation: %s" % animation)
+		_scenes[animation] = scene
 
 
 func _register_player(rig: Node2D) -> void:

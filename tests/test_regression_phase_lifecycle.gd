@@ -12,7 +12,7 @@ func _initialize() -> void:
 	for index in range(hero.exploration_phase_length() - 1):
 		assert(hero.advance_overworld_statuses().is_empty())
 	var enemy: MonsterDefinition = MonsterCatalog.get_monster("skeleton").duplicate() as MonsterDefinition
-	enemy.weapon_spawn_chance_percent = 0
+
 	enemy.base_dodge_percent = 0
 	enemy.agility = 0
 	var combat := CombatSession.new(enemy, hero, null, 1427)

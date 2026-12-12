@@ -116,7 +116,7 @@ func _test_blocked_forward() -> void:
 func _test_mixed_outcomes_and_save() -> void:
 	var dungeon: DungeonMap = _corridor()
 	var source: String = JSON.stringify(dungeon.to_dict())
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha", "burolom", "luma"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg", "burolom", "luma"])
 	_prepare(session, 100)
 	var injured: HeroState = session.party[2]
 	var fallen: HeroState = session.party[3]
@@ -148,8 +148,8 @@ func _test_mixed_outcomes_and_save() -> void:
 
 func _test_seed_replay() -> void:
 	var dungeon: DungeonMap = _corridor()
-	var first: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha", "burolom", "luma"])
-	var second: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha", "burolom", "luma"])
+	var first: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg", "burolom", "luma"])
+	var second: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg", "burolom", "luma"])
 	var trap: TrapDefinition = TrapCatalog.get_trap(TRAP_ID)
 	for session in [first, second]:
 		_prepare(session, trap.avoidance_difficulty - 5)

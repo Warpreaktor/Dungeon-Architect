@@ -73,7 +73,7 @@ func _test_hero(id: String) -> void:
 	assert(BattleParticipant.from_hero(hero).current_energy() == 0)
 
 func _test_monster_fallback() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	hero.agility = 100
 	hero.energy = 0
 	var battle := BattleState.begin(MonsterCatalog.get_monster("skeleton"), hero, 105)
@@ -81,7 +81,7 @@ func _test_monster_fallback() -> void:
 	enemy.health = 1000
 	enemy.max_health = 1000
 	enemy._base_max_health = 1000
-	enemy.action_chain = ["skeleton_bone_ram"]
+	enemy.action_chain = ["skeleton_bone_kick"]
 	enemy.resource_amounts["energy"] = 0
 	assert(battle.start_round_combat().success)
 	assert(battle.prepare_next_round() == "hero")
@@ -94,10 +94,10 @@ func _test_monster_fallback() -> void:
 	var spirit := BattleState.begin(MonsterCatalog.get_monster("lost_spirit"), hero, 105)
 	assert(not spirit.get_enemy().action_chain.has("wait"))
 	var exhausted := MonsterDefinition.new()
-	exhausted.personal_ability_ids = ["skeleton_bone_ram"]
-	exhausted.guaranteed_card_ids = ["skeleton_bone_ram"]
+	exhausted.personal_ability_ids = ["skeleton_bone_kick"]
+	exhausted.guaranteed_card_ids = ["skeleton_bone_kick"]
 	var fallback := BattleState.begin(exhausted, hero, 105)
-	assert(fallback.get_enemy().action_chain == ["skeleton_bone_ram"])
+	assert(fallback.get_enemy().action_chain == ["skeleton_bone_kick"])
 
 
 func _test_effects_and_bounds() -> void:
@@ -142,7 +142,7 @@ func _test_persistence() -> void:
 	for entity in first.entities_at(3, 2):
 		if entity.type == "stairs_down":
 			assert(first.set_exit_target(entity.id, second.map_id))
-	var session := GameSession.start_for_party(first, ["volcha", "petushan", "luma", "burolom"])
+	var session := GameSession.start_for_party(first, ["varg", "petushan", "luma", "burolom"])
 	var expected: Array[int] = [1, 1, 3, 4]
 	for index in session.party.size():
 		session.party[index].energy = expected[index]
@@ -152,7 +152,7 @@ func _test_persistence() -> void:
 	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), session.hero, null, 105, session.party)
 	assert(combat.prepare_round_combat().success)
 	assert(combat.battle_state.prepare_next_round() == "hero")
-	assert(combat.play_round_turn("enemy", "volcha_wolf_lunge").success)
+	assert(combat.play_round_turn("enemy", "varg_wolf_lunge").success)
 	expected[0] = 1
 	assert(session.party[0].energy == expected[0])
 	combat.sync_hero_results()

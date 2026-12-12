@@ -6,6 +6,22 @@ extends CombatVisualPoseSet
 @export var idle_rig_enabled: bool = true
 @export_range(0.1, 4.0, 0.05) var idle_rig_speed: float = 1.0
 @export var idle_rig_canvas_size: Vector2 = Vector2.ZERO
+@export var idle_rig_ground_anchor: Vector2 = Vector2(-1.0, -1.0)
+@export_range(0.1, 1.0, 0.01) var idle_body_height_fraction: float = 1.0
+@export_range(0.1, 1.5, 0.01) var stance_width_fraction: float = 0.50
+
+
+func idle_ground_anchor() -> Vector2:
+	return idle_rig_ground_anchor if idle_rig_enabled and idle_rig != null and idle_rig_ground_anchor.x >= 0.0 else idle.ground_anchor
+
+static func centered_ground_anchor(anchor: Vector2) -> Vector2:
+	return Vector2(0.5, anchor.y)
+
+
+func activity_center_anchor() -> Vector2:
+	return centered_ground_anchor(idle_ground_anchor()).clamp(Vector2.ZERO, Vector2.ONE)
+
+
 @export_range(0.0, 2048.0, 1.0) var rig_horizontal_padding: float = 0.0
 @export var straight_melee_advance: bool = false
 @export var faces_right: bool = true
@@ -15,6 +31,15 @@ extends CombatVisualPoseSet
 @export_range(0.0, 1.0, 0.01) var shadow_hover_fraction: float = 0.0
 @export_range(0.0, 1.0, 0.01) var shadow_opacity: float = 1.0
 @export var ability_poses: Dictionary[String, CombatVisualPoseSet] = {}
+@export var status_poses: Dictionary[String, CombatVisualPose] = {}
+
+
+func resolve_status_pose(active_statuses: Dictionary) -> CombatVisualPose:
+	for status_id in status_poses:
+		var pose: CombatVisualPose = status_poses[status_id]
+		if active_statuses.has(status_id) and _has_pose(pose, true):
+			return pose
+	return null
 
 
 func resolve_pose(state: StringName, ability_id: String = "", allow_rig: bool = true) -> CombatVisualPose:

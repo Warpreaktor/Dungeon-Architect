@@ -49,15 +49,6 @@ static func weapon_pool() -> Array[String]:
 	return ids
 
 
-static func draw_weapon(monster: MonsterDefinition, rng: RandomNumberGenerator) -> String:
-	if monster == null or rng == null or monster.weapon_spawn_chance_percent <= 0 or monster.weapon_replaced_ability_id.is_empty():
-		return ""
-	if rng.randi_range(1, 100) > monster.weapon_spawn_chance_percent:
-		return ""
-	var pool: Array[String] = weapon_pool()
-	return pool[rng.randi_range(0, pool.size() - 1)] if not pool.is_empty() else ""
-
-
 static func replace_default_card(monster: MonsterDefinition, participant: BattleParticipant, chain: Array[String]) -> Array[String]:
 	var result: Array[String] = chain.duplicate()
 	if monster == null or participant == null or participant.equipped_weapon_id.is_empty():

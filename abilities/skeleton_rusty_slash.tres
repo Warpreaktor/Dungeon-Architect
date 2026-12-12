@@ -19,4 +19,5 @@ description = "Базовый рубящий удар заржавевшим к�
 icon = ExtResource("3_icon")
 category = 0
 target = 1
+damage_source = 1
 effects = Array[Resource]([SubResource("Effect0")])

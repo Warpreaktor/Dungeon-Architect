@@ -7,11 +7,11 @@ const DEFENSE_ART: Texture2D = preload("res://assets/icons/stats/24x24/defense.p
 const SUPPORT_ART: Texture2D = preload("res://assets/icons/stats/24x24/health.png")
 
 const ICON_PATHS := {
-	"volcha_wolf_lunge": "res://assets/abilities/volcha/wolf_lunge.png",
-	"volcha_strike_and_rebound": "res://assets/abilities/volcha/strike_and_rebound.png",
-	"volcha_wolf_instinct": "res://assets/abilities/volcha/wolf_instinct.png",
-	"volcha_broken_rhythm": "res://assets/abilities/volcha/broken_rhythm.png",
-	"volcha_cut_tendons": "res://assets/abilities/volcha/cut_tendons.png",
+	"varg_wolf_lunge": "res://assets/abilities/varg/wolf_lunge.png",
+	"varg_strike_and_rebound": "res://assets/abilities/varg/strike_and_rebound.png",
+	"varg_wolf_instinct": "res://assets/abilities/varg/wolf_instinct.png",
+	"varg_broken_rhythm": "res://assets/abilities/varg/broken_rhythm.png",
+	"varg_cut_tendons": "res://assets/abilities/varg/cut_tendons.png",
 
 	"petushan_peck_while_hot": "res://assets/abilities/petushan/peck_while_hot.png",
 	"petushan_not_in_brow_but_eye": "res://assets/abilities/petushan/not_in_brow_but_eye.png",
@@ -24,11 +24,11 @@ const ICON_PATHS := {
 	"petushan_wrong_opponent": "res://assets/abilities/petushan/wrong_opponent.png",
 	"petushan_last_crow": "res://assets/abilities/petushan/last_crow.png",
 
-	"volcha_predator_response": "res://assets/abilities/volcha/predator_response.png",
-	"volcha_find_weakness": "res://assets/abilities/volcha/find_weakness.png",
-	"volcha_blade_dance": "res://assets/abilities/volcha/blade_dance.png",
-	"volcha_hunting_instinct": "res://assets/abilities/volcha/hunting_instinct.png",
-	"volcha_last_fang": "res://assets/abilities/volcha/last_fang.png"
+	"varg_predator_response": "res://assets/abilities/varg/predator_response.png",
+	"varg_find_weakness": "res://assets/abilities/varg/find_weakness.png",
+	"varg_blade_dance": "res://assets/abilities/varg/blade_dance.png",
+	"varg_hunting_instinct": "res://assets/abilities/varg/hunting_instinct.png",
+	"varg_last_fang": "res://assets/abilities/varg/last_fang.png"
 }
 
 

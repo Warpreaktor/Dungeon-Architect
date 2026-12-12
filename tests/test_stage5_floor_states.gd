@@ -60,7 +60,7 @@ func _test_multiple_floors_and_revisits() -> void:
 	var original_first: String = JSON.stringify(first.to_dict())
 	var original_second: String = JSON.stringify(second.to_dict())
 	var original_third: String = JSON.stringify(third.to_dict())
-	var hero_ids: Array[String] = ["petushan", "volcha"]
+	var hero_ids: Array[String] = ["petushan", "varg"]
 	var session: GameSession = GameSession.start_for_party(first, hero_ids)
 	assert(session != null)
 	var members: Array[HeroState] = session.party_members()

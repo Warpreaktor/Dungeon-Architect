@@ -11,7 +11,7 @@ func _run() -> void:
 	assert(map.place_entity("monster", 5, 2, {"monster_id": "lost_spirit"}))
 	assert(map.set_terrain(4, 2, "wall"))
 	var spirit_id := str(map.entities_at(5, 2)[0]["id"])
-	var session := GameSession.start_for(map, "volcha")
+	var session := GameSession.start_for(map, "varg")
 	var canvas := DungeonCanvas.new()
 	root.add_child(canvas)
 	canvas.size = Vector2(800, 600)

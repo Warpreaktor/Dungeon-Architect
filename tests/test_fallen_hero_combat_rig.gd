@@ -15,7 +15,7 @@ func _run() -> void:
 func _check_battle(dimensions: Vector2) -> void:
 	var definition := MonsterCatalog.get_monster("fallen_hero")
 	var profile := definition.combat_visual_profile
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var combat := CombatSession.new(definition, hero, null, 4277)
 	var view := preload("res://scenes/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)

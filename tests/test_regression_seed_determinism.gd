@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 
 func _make_session(seed: int) -> CombatSession:
-	var hero := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var hero := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	var monster: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
 	return CombatSession.new(monster, hero, monster, seed)
 
@@ -26,7 +26,7 @@ func _make_session(seed: int) -> CombatSession:
 func _play(seed: int) -> Dictionary:
 	var session := _make_session(seed)
 	var state: BattleState = session.battle_state
-	var hero_chain: Array[String] = ["volcha_wolf_instinct", "volcha_wolf_instinct", "volcha_wolf_instinct"]
+	var hero_chain: Array[String] = ["varg_wolf_instinct", "varg_wolf_instinct", "varg_wolf_instinct"]
 	var phases: Array = []
 	for index in range(2):
 		if state.is_victory or state.is_defeat:

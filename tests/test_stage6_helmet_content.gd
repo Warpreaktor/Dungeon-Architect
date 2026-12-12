@@ -43,7 +43,7 @@ func _test_helmets_and_drops() -> void:
 func _session() -> GameSession:
 	var map_data: DungeonMap = DungeonMap.create_blank(8, 8)
 	assert(map_data.place_entity("player_spawn", 2, 2))
-	return GameSession.start_for_party(map_data, ["petushan", "volcha"])
+	return GameSession.start_for_party(map_data, ["petushan", "varg"])
 
 
 func _test_equipment_and_persistence() -> void:

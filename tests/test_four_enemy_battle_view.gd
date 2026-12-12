@@ -1,6 +1,6 @@
 extends SceneTree
 
-const HERO_IDS: Array[String] = ["volcha", "petushan", "burolom", "luma"]
+const HERO_IDS: Array[String] = ["varg", "petushan", "burolom", "luma"]
 const MONSTER_IDS: Array[String] = ["skeleton", "hunter", "skeleton", "lobar"]
 
 
@@ -12,7 +12,7 @@ func _make_view(hero_count: int, enemy_count: int, viewport_size: Vector2, boss:
 	var heroes: Array[HeroState] = []
 	for index in range(hero_count):
 		var hero := HeroState.new(HeroCatalog.get_hero(HERO_IDS[index]))
-		if HERO_IDS[index] == "volcha":
+		if HERO_IDS[index] == "varg":
 			assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 		hero.agility = 100 - index
 		heroes.append(hero)
@@ -40,7 +40,7 @@ func _check_team(view: BattleView, actor_ids: Array[String], side: Control) -> v
 		var portrait: TextureRect = view._portrait_for_id(actor_id)
 		assert(portrait != null and portrait.is_visible_in_tree())
 		assert(portrait.texture != null and portrait.size.x > 0.0 and portrait.size.y > 0.0)
-		assert(portrait.size.is_equal_approx(BattleFigureLayout.portrait_size(portrait, portrait.size.y)))
+		assert(portrait.size.is_equal_approx(BattleFigureLayout.portrait_size(portrait, (portrait.get_parent() as BattleFigureSlot)._side)))
 		var slot := portrait.get_parent() as BattleFigureSlot
 		var rect: Rect2 = slot.get_global_rect()
 		var visual := BattleFigureLayout.visual_rect(portrait)
@@ -146,7 +146,7 @@ func _check_attack_animation(view: BattleView) -> void:
 	view._is_playing_back = false
 	view._continue_round()
 	assert(view._round_next_actor() == "hero")
-	var strike_index: int = view._hero_chain.find("volcha_wolf_lunge")
+	var strike_index: int = view._hero_chain.find("varg_wolf_lunge")
 	assert(strike_index >= 0)
 	view._on_slot_selected(strike_index)
 	assert((view._target_outlines["enemy_4"] as Control).visible)
@@ -163,7 +163,7 @@ func _check_attack_animation(view: BattleView) -> void:
 	view._on_target_portrait_input(event, "enemy_4")
 	assert(state.round_turn_count == 1)
 	assert(state.events.any(func(e: Dictionary) -> bool:
-		return e.get("actor_id") == "hero" and e.get("target_id") == "enemy_4" and e.get("ability_id") == "volcha_wolf_lunge"))
+		return e.get("actor_id") == "hero" and e.get("target_id") == "enemy_4" and e.get("ability_id") == "varg_wolf_lunge"))
 
 
 func _check_bond() -> void:

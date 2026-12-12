@@ -14,7 +14,7 @@ func _run() -> void:
 		assert(pose != null and pose.texture != null)
 		assert(pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
 	for viewport_size in [Vector2(1280, 800), Vector2(720, 480)]:
-		var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+		var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 		var companion := HeroState.new(HeroCatalog.get_hero("petushan"))
 		var monsters: Array[MonsterDefinition] = [spirit, spirit]
 		var view: BattleView = load("res://scenes/battle_view.tscn").instantiate()

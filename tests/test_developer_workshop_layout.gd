@@ -12,7 +12,7 @@ func _run() -> void:
 		return
 	var dungeon := DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(dungeon, ["volcha", "burolom"], false, null, true)
+	var session := GameSession.start_for_party(dungeon, ["varg", "burolom"], false, null, true)
 	assert(session != null and session.is_editor_test)
 	var dialog := DeveloperInventoryDialog.new()
 	root.add_child(dialog)

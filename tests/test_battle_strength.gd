@@ -2,7 +2,7 @@ extends SceneTree
 
 ## DA-4.09: характеристики считаются вместе с оружием, без постоянной атаки.
 func _initialize() -> void:
-	var wolf := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var wolf := HeroState.new(HeroCatalog.get_hero("varg"))
 	var rooster := HeroState.new(HeroCatalog.get_hero("petushan"))
 	assert(wolf.strength == wolf.definition.strength and wolf.agility == wolf.definition.agility)
 	assert(rooster.strength == rooster.definition.strength and rooster.agility == rooster.definition.agility)

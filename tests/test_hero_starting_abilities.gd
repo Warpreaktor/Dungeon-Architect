@@ -3,7 +3,7 @@ extends SceneTree
 
 const STARTING_ABILITIES: Dictionary = {
 	"petushan": ["petushan_peck_while_hot", "petushan_not_in_brow_but_eye"],
-	"volcha": ["volcha_wolf_lunge", "volcha_strike_and_rebound"],
+	"varg": ["varg_wolf_lunge", "varg_strike_and_rebound"],
 	"burolom": ["burolom_control_pass", "burolom_deep_drill"],
 	"luma": ["luma_wandering_spark", "luma_star_spear"]
 }
@@ -31,7 +31,7 @@ func _verify() -> void:
 			assert(hero.can_select_action(ability_id) == (i < expected.size()))
 			var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 			assert(ability != null and ability.validation_error().is_empty())
-		if hero_id in ["petushan", "volcha"]:
+		if hero_id in ["petushan", "varg"]:
 			assert(not hero.equip_item(ItemCatalog.get_item("dagger")))
 		var actor := BattleParticipant.from_hero(hero)
 		actor.action_chain = saved.duplicate()

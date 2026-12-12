@@ -58,7 +58,7 @@ func _run() -> void:
 	var store := ProgressSaveStore.new(storage.directory + "_saves", storage.directory + "_campaigns")
 	var campaign := store.campaign_library.create_campaign("Авторская кампания", author.map_id, maps)
 	assert(campaign != null)
-	var manual := GameSession.start_for_party(maps[author.map_id], ["volcha", "petushan"])
+	var manual := GameSession.start_for_party(maps[author.map_id], ["varg", "petushan"])
 	assert(manual != null and manual.set_campaign(campaign))
 	assert(manual.move_by(1, 0))
 	_assert_wallet(manual, 37)
@@ -68,7 +68,7 @@ func _run() -> void:
 	assert(not campaign_bytes.is_empty())
 
 	var adventure := GameSession.create_adventure(null, 84217, "quiet_descent")
-	assert(adventure.adventure_hire(adventure.expedition.revision, "volcha"))
+	assert(adventure.adventure_hire(adventure.expedition.revision, "varg"))
 	assert(adventure._receive_item("gold", adventure.adventure_profile.hire_price("petushan")) > 0)
 	assert(adventure.adventure_hire(adventure.expedition.revision, "petushan"))
 	assert(adventure.adventure_finish_hiring(adventure.expedition.revision))

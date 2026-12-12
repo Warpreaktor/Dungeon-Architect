@@ -20,7 +20,7 @@ func _initialize() -> void:
 			assert(resource.resource_path.get_file() == resource_id + ".tres")
 			assert(ContentCatalog.get_resource(category, resource_id) == resource)
 	assert(ContentCatalog.list_ids("unknown").is_empty())
-	assert(ContentCatalog.get_resource("unknown", "volcha") == null)
+	assert(ContentCatalog.get_resource("unknown", "varg") == null)
 	assert(ContentCatalog.get_resource(ContentCatalog.HERO, "unknown") == null)
 	assert(ContentCatalog.get_resource(ContentCatalog.MONSTER, "unknown") == null)
 	assert(ContentCatalog.get_resource(ContentCatalog.ITEM, "key_yellow") == null)

@@ -11,7 +11,7 @@ func _initialize() -> void:
 	assert(map.place_population_monster(["skeleton", "skeleton"], Vector2i(15, 10), "group"))
 	for cell in [Vector2i(7, 4), Vector2i(22, 4), Vector2i(7, 15), Vector2i(22, 15)]:
 		assert(map.place_entity("chest", cell.x, cell.y, {}, "reward_%d_%d" % [cell.x, cell.y]))
-	var source := GameSession.create_forecast_party(["volcha", "petushan"])
+	var source := GameSession.create_forecast_party(["varg", "petushan"])
 	var before := map.to_dict().duplicate(true)
 	var party_before := source.party_state_snapshot()
 	var entries: Array[Vector2i] = [Vector2i(1, 10)]

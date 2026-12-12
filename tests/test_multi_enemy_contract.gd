@@ -5,7 +5,7 @@ const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.g
 
 func _initialize() -> void:
 	var definition: MonsterDefinition = MonsterCatalog.get_monster(MonsterCatalog.list_ids()[0])
-	var hero_definition: HeroDefinition = UnlockedHeroFixture.definition("volcha")
+	var hero_definition: HeroDefinition = UnlockedHeroFixture.definition("varg")
 	var source := HeroState.new(hero_definition)
 	var seed: int = source.max_health + definition.max_health
 	var battle: BattleState = BattleState.begin(definition, source, seed)
@@ -37,7 +37,7 @@ func _initialize() -> void:
 	same.add_support_enemy(definition)
 	assert(same.get_enemy().action_chain == main.action_chain)
 	assert(same.get_participant(same.support_enemy_id).action_chain == support.action_chain)
-	var known: AbilityDefinition = AbilityCatalog.get_ability("volcha_wolf_instinct")
+	var known: AbilityDefinition = AbilityCatalog.get_ability("varg_wolf_instinct")
 	var hero_chain: Array[String] = []
 	for _slot in range(battle.get_hero().action_slot_capacity):
 		hero_chain.append(known.ability_id)

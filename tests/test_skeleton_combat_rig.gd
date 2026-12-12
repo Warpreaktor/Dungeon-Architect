@@ -22,7 +22,7 @@ func _run() -> void:
 	var definition := MonsterCatalog.get_monster("skeleton")
 	var profile := definition.combat_visual_profile
 	assert(profile.idle_rig != null and profile.idle_rig_enabled)
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	hero.agility = 100
 	var view := _make_view(hero, definition, 4)
 	await process_frame
@@ -36,7 +36,7 @@ func _run() -> void:
 	var player := viewport.get_node("SkeletonCombatRig") as CombatRigController
 	var skeleton := player.player_for(&"idle").get_parent().get_node("Skeleton2D") as Skeleton2D
 	assert(not portrait.flip_h)
-	assert(skeleton.get_bone_count() == 24)
+	assert(skeleton.get_bone_count() == 23)
 	assert(player.current_animation == &"idle" and player.is_playing())
 	var animation := player.get_animation(&"idle")
 	assert(animation.loop_mode == Animation.LOOP_LINEAR)
@@ -48,7 +48,7 @@ func _run() -> void:
 	var sword := skeleton.find_child("Sword", true, false) as Bone2D
 	var free_hand := skeleton.find_child("LeftHand", true, false) as Bone2D
 	var head := skeleton.find_child("Head", true, false) as Bone2D
-	var cape := skeleton.find_child("CapeTail", true, false) as Bone2D
+	var cape := skeleton.find_child("CapeUpper", true, false) as Bone2D
 	assert(sword.get_parent() == hand)
 	assert(not free_hand.is_ancestor_of(sword))
 	player.seek(0.0, true)
@@ -79,7 +79,7 @@ func _run() -> void:
 	var animator: BattleFigureAnimator = view._impact_animators["enemy"]
 	for pose in [&"wind_up", &"strike", &"hurt"]:
 		animator.set_pose(pose)
-		assert(animator._pose_sprite.texture == (viewport.get_texture() if pose == &"hurt" else profile.resolve_pose(pose).texture))
+		assert(animator._pose_sprite.texture == profile.resolve_pose(pose).texture)
 		assert(not player.is_playing())
 		animator.reset()
 		assert(player.is_playing() and player.assigned_animation == &"idle")
@@ -96,11 +96,13 @@ func _run() -> void:
 	assert((portrait.texture as AtlasTexture).atlas == profile.idle.texture)
 	var fallback := BattleFigureAnimator.new(portrait, profile)
 	fallback.set_pose(&"wind_up", "skeleton_bone_kick")
-	assert(fallback.current_pose == profile.idle and not fallback._pose_sprite.visible)
-	fallback.set_pose(&"strike", "skeleton_dead_grip")
-	assert(fallback.current_pose == profile.idle and not fallback._pose_sprite.visible)
+	assert(fallback.current_pose == profile.resolve_pose(&"wind_up", "skeleton_bone_kick") and fallback._pose_sprite.visible)
+	assert(fallback._pose_sprite.texture == fallback.current_pose.texture)
+	fallback.set_pose(&"strike", "skeleton_grave_stare")
+	assert(fallback.current_pose == profile.resolve_pose(&"strike", "skeleton_grave_stare") and fallback._pose_sprite.visible)
 	fallback.set_pose(&"hurt")
-	assert(fallback.current_pose == profile.idle and not fallback._pose_sprite.visible)
+	assert(fallback.current_pose == profile.hurt and fallback._pose_sprite.visible)
+	assert(fallback._pose_sprite.texture == profile.hurt.texture)
 	fallback.dispose()
 	var faster := profile.duplicate() as CombatVisualProfile
 	faster.idle_rig_speed = 2.0

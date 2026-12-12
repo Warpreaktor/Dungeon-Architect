@@ -38,6 +38,8 @@ func _initialize() -> void:
 func _definition() -> MonsterDefinition:
 	var definition := MonsterDefinition.new()
 	definition.monster_id = "test_monster"
+	definition.tier = 2
+	definition.personal_armament = MonsterCatalog.get_monster("skeleton").personal_armament
 	definition.max_health = 100
 	definition.max_energy = 20
 	definition.agility = 100
@@ -50,7 +52,7 @@ func _battle(definition: MonsterDefinition, seed: int = 170) -> BattleState:
 	if definition.monster_id == "test_monster":
 		definition.guaranteed_card_ids = definition.personal_ability_ids.duplicate()
 		definition.random_card_count = 0
-	var heroes: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero("volcha")), HeroState.new(HeroCatalog.get_hero("petushan"))]
+	var heroes: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero("varg")), HeroState.new(HeroCatalog.get_hero("petushan"))]
 	return BattleState.begin_for_party(definition, heroes, seed)
 
 
@@ -514,26 +516,20 @@ func _check_policy_serialization() -> void:
 
 func _check_policy_weapon() -> void:
 	var definition := MonsterCatalog.get_monster("skeleton").duplicate(true) as MonsterDefinition
-	definition.weapon_spawn_chance_percent = 100
-	definition.ai_policy = MonsterAiPolicy.new()
-	definition.ai_policy.basic_ability_id = definition.weapon_replaced_ability_id
-	var primary := _policy_rule(definition.weapon_replaced_ability_id)
+	var strike := definition.ai_policy.basic_ability_id
+	var primary := _policy_rule(strike)
 	primary.target_strategy = MonsterAiAbilityRule.TargetStrategy.LOWEST_HP
 	definition.ai_policy.ability_rules = [primary]
 	for id in definition.personal_ability_ids:
-		if id != primary.ability_id:
+		if id != strike:
 			definition.ai_policy.ability_rules.append(_policy_rule(id, 0.0))
-	definition.ai_policy.ability_rules.append(_policy_rule("basic_strike", 0.0))
 	var battle := _battle(definition)
 	var actor := battle.get_enemy()
-	var strike := AbilityCatalog.equipped_weapon_ability_id(actor)
-	assert(not strike.is_empty())
+	assert(actor.equipped_weapon_id.is_empty() and actor.personal_armament_state() != null)
 	battle.get_participant("hero_2").health = 1
 	for i in range(20):
 		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id) == {"ability_id": strike, "target_id": "hero_2"})
-	var override := _policy_rule(strike)
-	override.target_strategy = MonsterAiAbilityRule.TargetStrategy.HIGHEST_HP
-	definition.ai_policy.ability_rules.append(override)
+	primary.target_strategy = MonsterAiAbilityRule.TargetStrategy.HIGHEST_HP
 	assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id) == {"ability_id": strike, "target_id": "hero"})
 
 
@@ -743,27 +739,16 @@ func _check_catalog_migration() -> void:
 
 
 func _check_catalog_weapon_fallback() -> void:
-	for monster_id in MonsterCatalog.list_ids():
-		var source := MonsterCatalog.definition(monster_id)
-		if not MonsterAiPlanner.uses_round_selection(source) or source.weapon_replaced_ability_id.is_empty():
-			continue
-		var definition := source.duplicate(true) as MonsterDefinition
-		definition.weapon_spawn_chance_percent = 100
-		assert(definition.ai_policy.basic_ability_id == definition.weapon_replaced_ability_id)
+	for monster_id in ["skeleton", "fallen_hero"]:
+		var definition := MonsterCatalog.get_monster(monster_id).duplicate(true) as MonsterDefinition
 		var battle := _battle(definition, 42)
 		var actor := battle.get_enemy()
-		var strike := AbilityCatalog.equipped_weapon_ability_id(actor)
-		assert(not strike.is_empty())
+		var strike := definition.ai_policy.basic_ability_id
+		assert(actor.equipped_weapon_id.is_empty())
 		for ability_id in AbilityCatalog.known_ability_ids(actor):
 			definition.ai_policy.ability_rules.append(_policy_rule(ability_id, 0.0))
 		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == strike)
-		var instances := actor._equipment.durability_instances()
-		assert(not instances.is_empty())
-		ItemDurabilityService.set_current(instances[0], ItemCatalog.get_item(instances[0].item_id), 0)
-		assert(not actor.has_serviceable_weapon())
-		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == definition.weapon_replaced_ability_id)
-		actor.equipped_weapon_id = ""
-		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == definition.weapon_replaced_ability_id)
+		assert(AbilityCatalog.get_ability(strike).is_personal_armament_action(actor))
 
 
 func _check_catalog_group_rounds() -> void:
@@ -843,7 +828,7 @@ func _check_boss_fury() -> void:
 
 
 func _bond_battle(seed: int = 4276) -> BattleState:
-	var heroes: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero("volcha")), HeroState.new(HeroCatalog.get_hero("petushan"))]
+	var heroes: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero("varg")), HeroState.new(HeroCatalog.get_hero("petushan"))]
 	return BattleState.begin_for_encounter([MonsterCatalog.definition("rabbit_symbiont")], heroes, seed)
 
 

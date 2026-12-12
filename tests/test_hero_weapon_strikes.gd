@@ -28,14 +28,9 @@ func _verify() -> void:
 		assert(hero.get_saved_action_slots() == saved)
 		assert(hero.equipped_weapon_id.is_empty())
 
-	var skeleton := MonsterCatalog.get_monster("skeleton").duplicate(true) as MonsterDefinition
-	skeleton.weapon_spawn_chance_percent = 100
-	var armed := BattleState.begin(skeleton, null, 514)
-	var enemy: BattleParticipant = armed.get_enemy()
-	assert(not enemy.equipped_weapon_id.is_empty())
-	var weapon_id := AbilityCatalog.equipped_weapon_ability_id(enemy)
-	assert(not weapon_id.is_empty())
-	assert(AbilityCatalog.known_ability_ids(enemy).has(weapon_id))
-	assert(AbilityCatalog.get_ability(weapon_id) != null)
-	assert(AbilityCatalog.can_prepare(enemy, weapon_id))
+	for monster_id in ["skeleton", "fallen_hero"]:
+		var enemy := BattleState.begin(MonsterCatalog.get_monster(monster_id), null, 514).get_enemy()
+		assert(enemy.equipped_weapon_id.is_empty())
+		assert(AbilityCatalog.equipped_weapon_ability_id(enemy).is_empty())
+		assert(enemy.personal_armament_state() != null)
 	quit()

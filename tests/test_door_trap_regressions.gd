@@ -111,7 +111,7 @@ func _test_opener_target_and_reproducibility() -> void:
 		var map: DungeonMap = _map_with_doors()
 		var door: Dictionary = _door(map, Vector2i(2, 2))
 		assert(map.attach_door_trap(str(door["id"]), "door_crossbow"))
-		var heroes: Array[String] = ["petushan", "volcha"]
+		var heroes: Array[String] = ["petushan", "varg"]
 		var session: GameSession = GameSession.start_for_party(map, heroes)
 		session._receive_item("key", 1)
 		session.trap_random.seed = 12345
@@ -135,7 +135,7 @@ func _test_opener_target_and_reproducibility() -> void:
 	var map: DungeonMap = _map_with_doors()
 	var door: Dictionary = _door(map, Vector2i(2, 2))
 	assert(map.attach_door_trap(str(door["id"]), "door_crossbow"))
-	var heroes: Array[String] = ["petushan", "volcha"]
+	var heroes: Array[String] = ["petushan", "varg"]
 	var session: GameSession = GameSession.start_for_party(map, heroes)
 	var members: Array[HeroState] = session.party_members()
 	members[0].health = 0

@@ -58,7 +58,7 @@ func _test_trade() -> void:
 	var original := _canonical(first.to_dict())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1234567
-	var session := GameSession.start_for(first, "volcha", false, rng)
+	var session := GameSession.start_for(first, "varg", false, rng)
 	session.gold = 5000
 	assert(session.execute(GameAction.move(Vector2i.RIGHT)).accepted)
 	assert(session.pending_interaction.presentation.text == "Хотите посетить магазин?")
@@ -163,12 +163,12 @@ func _test_assortment_and_adventure_exclusion() -> void:
 	var data := _map("merchant_threats")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1234567
-	var session := GameSession.start_for(data, "volcha", false, rng)
+	var session := GameSession.start_for(data, "varg", false, rng)
 	var initial := CampaignMerchant.assortment_raid(session, profile.progression_profile)
 	assert(ExpeditionState._decode_map(data.to_dict()) == null)
 	assert(data.place_entity("monster", 4, 4, {"monster_id": "lobar"}))
 	rng.seed = 1234567
-	var second := GameSession.start_for(data, "volcha", false, rng)
+	var second := GameSession.start_for(data, "varg", false, rng)
 	assert(CampaignMerchant.assortment_raid(second, profile.progression_profile) > initial)
 	assert(CampaignMerchant.seed_for(session, data.map_id) == CampaignMerchant.seed_for(second, data.map_id))
 

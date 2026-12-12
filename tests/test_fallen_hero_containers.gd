@@ -20,7 +20,7 @@ func _run() -> void:
 	var first := _map("fallen_first")
 	var second := _map("fallen_second")
 	var maps := {first.map_id: first, second.map_id: second}
-	var session := GameSession.start_for_party(first, ["petushan", "volcha", "luma"])
+	var session := GameSession.start_for_party(first, ["petushan", "varg", "luma"])
 	assert(session._receive_item("sword", 2) == 2)
 	var a := session.party[0]
 	var b := session.party[1]

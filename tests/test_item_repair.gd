@@ -119,7 +119,7 @@ func _test_session() -> void:
 	var other_map := DungeonMap.create_blank(8, 8)
 	other_map.map_id = "repair_other"
 	assert(other_map.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(map, ["petushan", "volcha"])
+	var session := GameSession.start_for_party(map, ["petushan", "varg"])
 	assert(session._receive_item("shield", 3, [2, 2, 2]) == 3)
 	var primary_id := session.equipment_instance_id("off_hand", session.party[0])
 	var bag_index := session.inventory_slot_ids().find("shield")

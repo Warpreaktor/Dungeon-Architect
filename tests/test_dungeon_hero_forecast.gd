@@ -27,9 +27,9 @@ func _initialize() -> void:
 	var result := DungeonHeroForecast.forecast(map, stages, null, profile, 19, rules)
 	assert(not result.is_empty())
 	assert(result == DungeonHeroForecast.forecast(map, stages, null, profile, 19, rules))
-	assert(result.initial.heroes.volcha.equipment.main_hand.sword == 1)
+	assert(result.initial.heroes.varg.equipment.main_hand.sword == 1)
 	assert(result.stages[1].after.health < result.initial.health)
-	assert(result.stages[2].after.heroes.volcha.equipment.main_hand.greatsword == 1.0)
+	assert(result.stages[2].after.heroes.varg.equipment.main_hand.greatsword == 1.0)
 	assert(result.stages[2].after.healing_reserve == 5 * ItemCatalog.get_item("potion_health_small").healing_amount)
 	assert(result.stages[3].prepared.health >= result.stages[3].before.health)
 	assert(is_equal_approx(result.stages[3].prepared.energy, result.stages[1].after.energy))
@@ -37,7 +37,7 @@ func _initialize() -> void:
 	assert(result.stages[3].minimum_damage == 2 * MonsterCatalog.get_monster("skeleton").max_health)
 	assert(result.stages[1].after.durability <= result.initial.durability)
 	var no_rewards := DungeonHeroForecast.forecast(map, DungeonHeroForecast.stages_for_route(map, route), null, profile, 19, rules)
-	assert(result.stages[3].prepared.heroes.volcha.stats.melee_power > no_rewards.stages[2].prepared.heroes.volcha.stats.melee_power)
+	assert(result.stages[3].prepared.heroes.varg.stats.melee_power > no_rewards.stages[2].prepared.heroes.varg.stats.melee_power)
 	assert(result.stages[1].expected_load == no_rewards.stages[1].expected_load)
 	assert(result.completion_probability >= no_rewards.completion_probability)
 	print("No rewards: ", no_rewards.completion_probability, " / with rewards: ", result.completion_probability)
@@ -54,7 +54,7 @@ func _initialize() -> void:
 
 
 func _test_source(map: DungeonMap, route: Array[Vector2i], profile: DungeonHeroForecastProfile, rules: DungeonCombatLoadRules) -> void:
-	var hero_ids: Array[String] = ["volcha", "petushan"]
+	var hero_ids: Array[String] = ["varg", "petushan"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
 	var session := GameSession.start_for_party(map, hero_ids, false, rng)
@@ -68,7 +68,7 @@ func _test_source(map: DungeonMap, route: Array[Vector2i], profile: DungeonHeroF
 	var floor_before := session.floor_state_snapshot()
 	var result := DungeonHeroForecast.forecast(map, DungeonHeroForecast.stages_for_route(map, route), session, profile, 22, rules)
 	assert(not result.is_empty() and result.initial.living_heroes == 2)
-	assert(result.initial.heroes.volcha.health == session.party[0].health and result.initial.heroes.petushan.energy == 1)
+	assert(result.initial.heroes.varg.health == session.party[0].health and result.initial.heroes.petushan.energy == 1)
 	assert(result.stages[1].prepared.heroes.petushan.equipment.main_hand.sword == 1.0)
 	assert(result.stages[1].consumed.get("potion_health_small", 0.0) > 0.0)
 	assert(session.party_state_snapshot() == before and session.floor_state_snapshot() == floor_before)
@@ -122,11 +122,11 @@ func _test_equipment_and_uncertainty(map: DungeonMap, profile: DungeonHeroForeca
 	var stages: Array[DungeonHeroForecastStage] = [stage]
 	var result := DungeonHeroForecast.forecast(map, stages, null, equipped, 5, rules)
 	assert(not result.is_empty())
-	assert(result.initial.heroes.volcha.equipment.main_hand.greatsword == 1)
-	assert(not result.initial.heroes.volcha.equipment.has("off_hand"))
+	assert(result.initial.heroes.varg.equipment.main_hand.greatsword == 1)
+	assert(not result.initial.heroes.varg.equipment.has("off_hand"))
 	assert(result.initial.spare_equipment.sword == 1 and result.initial.spare_equipment.shield == 1)
 	assert(not result.stages[0].rewards_resolved and result.stages[0].received.helmet_leather == 1.0)
-	assert(result.stages[0].after.heroes.volcha.equipment.head.helmet_leather == 1.0)
+	assert(result.stages[0].after.heroes.varg.equipment.head.helmet_leather == 1.0)
 	assert(stage.rewards_before[0].instances[0] == magical.to_dict())
 	var invalid := profile.duplicate(true) as DungeonHeroForecastProfile
 	invalid.hero_ids = ["invalid"]
@@ -134,7 +134,7 @@ func _test_equipment_and_uncertainty(map: DungeonMap, profile: DungeonHeroForeca
 
 
 func _test_shared_durability() -> void:
-	var ids: Array[String] = ["volcha", "petushan"]
+	var ids: Array[String] = ["varg", "petushan"]
 	var session := GameSession.create_forecast_party(ids)
 	assert(session._receive_item("sword", 3) == 3)
 	var first := session.party[0]
@@ -158,7 +158,7 @@ func _test_buffs_and_energy(map: DungeonMap, profile: DungeonHeroForecastProfile
 	var result := DungeonHeroForecast.forecast(map, stages, null, equipped, 99, rules)
 	assert(not result.is_empty())
 	assert(result.stages[0].consumed.potion_strength_small == 1.0 and result.stages[0].consumed.potion_vitality_small == 1.0)
-	assert(result.stages[0].prepared.heroes.volcha.stats.melee_power > result.initial.heroes.volcha.stats.melee_power)
+	assert(result.stages[0].prepared.heroes.varg.stats.melee_power > result.initial.heroes.varg.stats.melee_power)
 	assert(result.stages[0].prepared.consumables.is_empty())
 	assert(result.stages[0].prepared.energy == result.initial.energy)
-	assert(result.stages[0].prepared.heroes.volcha.abilities.size() > 0)
+	assert(result.stages[0].prepared.heroes.varg.abilities.size() > 0)

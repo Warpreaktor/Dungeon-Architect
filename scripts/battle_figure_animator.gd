@@ -152,8 +152,18 @@ func _show_held_pose() -> void:
 	if current_pose != null and not current_pose.rig_hold_animation.is_empty() and is_instance_valid(_rig_player) and _rig_player.has_animation(current_pose.rig_hold_animation):
 		_play_live_rig(current_pose.rig_hold_animation)
 		if not _can_sample_rig(current_pose):
-			_pose_sprite.hide()
-			figure.self_modulate = _idle_self_modulate
+			var rect := BattleFigureLayout.visual_rect(figure)
+			var atlas := figure.texture as AtlasTexture
+			if atlas != null and is_instance_valid(_rig_viewport):
+				var factor := rect.size / atlas.region.size
+				var padding := atlas.region.position
+				if figure.flip_h:
+					padding.x = float(_rig_viewport.size.x) - atlas.region.end.x
+				_pose_sprite.texture = _rig_viewport.get_texture()
+				_pose_sprite.size = Vector2(_rig_viewport.size) * factor
+				_pose_sprite.position = rect.position - padding * factor
+				figure.self_modulate.a = 0.0
+				_pose_sprite.show()
 	elif _can_sample_rig(current_pose):
 		_sample_rig(maxf(current_pose.rig_progress, current_pose.rig_hold_progress), current_pose.rig_animation)
 

@@ -121,10 +121,10 @@ func _run() -> void:
 	assert(test_config.get_value("editor", "test_party_ids") == [alternate, HeroCatalog.DEFAULT_HERO_ID])
 	assert(tabs.get_tab_title(0) == "Свойства карты")
 	var properties := tabs.get_node("Свойства карты/MapPropertiesScroll/MapProperties") as VBoxContainer
-	assert(properties != null and properties.get_child_count() == 7)
-	assert(properties.get_node("RandomPopulationSettings") is EditorPopulationPanel)
-	assert(properties.get_node("RandomTreasureSettings") is EditorTreasurePanel)
-	assert(properties.get_node("RandomTrapSettings") is EditorTrapPanel)
+	assert(properties != null and properties.get_child_count() == 4)
+	assert(not properties.has_node("RandomPopulationSettings"))
+	assert(not properties.has_node("RandomTreasureSettings"))
+	assert(not properties.has_node("RandomTrapSettings"))
 	var name_caption := properties.get_child(0) as Label
 	var size_caption := properties.get_child(2) as Label
 	var name_row := properties.get_node("MapNameRow") as HBoxContainer
@@ -146,6 +146,10 @@ func _run() -> void:
 	assert(size_label.text.begins_with("%d × %d" % [current_map.width, current_map.height]))
 	settings_menu.pressed.emit()
 	assert(settings_dialog.visible and tabs.current_tab == 0)
+	assert(properties.get_child_count() == 7)
+	assert(properties.get_node("RandomPopulationSettings") is EditorPopulationPanel)
+	assert(properties.get_node("RandomTreasureSettings") is EditorTreasurePanel)
+	assert(properties.get_node("RandomTrapSettings") is EditorTrapPanel)
 	tabs.current_tab = 3
 	var console_check := editor.get("_console_check") as CheckBox
 	var was_open: bool = editor.get("_log_open")

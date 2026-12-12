@@ -89,6 +89,7 @@ func _test_editor() -> void:
 	var undo: Array = editor._undo_stack.duplicate(true)
 	var path: String = editor._current_map_save_path()
 	var saved := FileAccess.get_file_as_bytes(path)
+	assert(editor._population_settings_panel == null)
 	editor._open_settings()
 	var panel: EditorPopulationPanel = editor._population_settings_panel
 	var dialog: AcceptDialog = editor._settings_dialog

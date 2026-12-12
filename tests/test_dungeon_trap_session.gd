@@ -417,6 +417,7 @@ func _test_panel() -> void:
 	await process_frame
 	var map := _map("trap_ui")
 	editor._set_map(map)
+	assert(editor._trap_settings_panel == null)
 	editor._open_settings()
 	var panel: EditorTrapPanel = editor._trap_settings_panel
 	assert(not panel._enabled.button_pressed and not panel._form.visible)

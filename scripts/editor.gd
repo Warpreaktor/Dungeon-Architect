@@ -137,6 +137,7 @@ var _treasure_settings_panel: EditorTreasurePanel
 var _population_settings_panel: EditorPopulationPanel
 var _population_settings_source: DungeonMap
 var _map_properties_scroll: ScrollContainer
+var _map_properties: VBoxContainer
 var _test_hero_panel: EditorTestHeroPanel
 var _issues_dialog: PopupPanel
 var _palette_toggle: Button
@@ -946,6 +947,7 @@ func _create_dialogs() -> void:
 	settings_tabs.add_child(map_tab)
 	# Вертикальная форма не сжимает подписи в узкую колонку.
 	var map_properties := VBoxContainer.new()
+	_map_properties = map_properties
 	map_properties.name = "MapProperties"
 	map_properties.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	map_properties.add_theme_constant_override("separation", 12)
@@ -994,22 +996,7 @@ func _create_dialogs() -> void:
 	_stats_label.tooltip_text = "Размер задаётся при создании карты и здесь не меняется"
 	map_properties.add_child(_stats_label)
 	phase = _editor_perf_checkpoint("dialogs/map settings shell and basic properties", phase)
-	_population_settings_panel = EditorPopulationPanel.new()
-	_population_settings_panel.name = "RandomPopulationSettings"
-	map_properties.add_child(_population_settings_panel)
-	_population_settings_panel.configuration_applied.connect(_on_random_population_configuration_applied)
-	phase = _editor_perf_checkpoint("dialogs/population settings", phase)
-	_treasure_settings_panel = EditorTreasurePanel.new()
-	_treasure_settings_panel.name = "RandomTreasureSettings"
-	map_properties.add_child(_treasure_settings_panel)
-	_treasure_settings_panel.configuration_applied.connect(_on_random_treasure_configuration_applied)
-	phase = _editor_perf_checkpoint("dialogs/treasure settings", phase)
-	_trap_settings_panel = EditorTrapPanel.new()
-	_trap_settings_panel.name = "RandomTrapSettings"
-	map_properties.add_child(_trap_settings_panel)
-	_trap_settings_panel.configuration_applied.connect(_on_random_trap_configuration_applied)
 
-	phase = _editor_perf_checkpoint("dialogs/trap settings", phase)
 	_test_hero_panel = EditorTestHeroPanel.new()
 	_test_hero_panel.name = "Тестирование"
 	_settings_tabs.add_child(_test_hero_panel)
@@ -1622,12 +1609,39 @@ func _open_settings() -> void:
 	_show_settings_dialog()
 
 
+func _ensure_generation_settings_panels() -> void:
+	if not is_instance_valid(_population_settings_panel):
+		var started := Time.get_ticks_usec()
+		_population_settings_panel = EditorPopulationPanel.new()
+		_population_settings_panel.name = "RandomPopulationSettings"
+		_map_properties.add_child(_population_settings_panel)
+		_population_settings_panel.configuration_applied.connect(_on_random_population_configuration_applied)
+		_log_editor_perf("create population settings", started)
+	if not is_instance_valid(_treasure_settings_panel):
+		var started := Time.get_ticks_usec()
+		_treasure_settings_panel = EditorTreasurePanel.new()
+		_treasure_settings_panel.name = "RandomTreasureSettings"
+		_map_properties.add_child(_treasure_settings_panel)
+		_treasure_settings_panel.configuration_applied.connect(_on_random_treasure_configuration_applied)
+		_log_editor_perf("create treasure settings", started)
+	if not is_instance_valid(_trap_settings_panel):
+		var started := Time.get_ticks_usec()
+		_trap_settings_panel = EditorTrapPanel.new()
+		_trap_settings_panel.name = "RandomTrapSettings"
+		_map_properties.add_child(_trap_settings_panel)
+		_trap_settings_panel.configuration_applied.connect(_on_random_trap_configuration_applied)
+		_log_editor_perf("create trap settings", started)
+
+
 func _refresh_population_settings() -> void:
+	var started := Time.get_ticks_usec()
+	_ensure_generation_settings_panels()
 	_population_settings_source = map_data
 	_population_settings_panel.show_configuration(map_data.random_population_configuration())
 	_treasure_settings_panel.show_configuration(map_data.random_treasure_configuration())
 	_trap_settings_panel.show_configuration(map_data.random_trap_configuration())
 	_map_properties_scroll.scroll_vertical = 0
+	_log_editor_perf("refresh generation settings total", started)
 
 
 func _show_settings_dialog() -> void:

@@ -11,7 +11,9 @@ func _run() -> void:
 	storage.configure(editor)
 	root.add_child(editor)
 	await process_frame
+	var settings_fields: Array[String] = ["_population_settings_panel", "_treasure_settings_panel", "_trap_settings_panel"]
 	var fields: Array[String] = ["_chest_popup", "_monster_loot_popup", "_developer_inventory", "_inventory_view", "_arsenal_view", "_ground_loot_view", "_game_system_menu", "_map_screen"]
+	fields.append_array(settings_fields)
 	for field in fields:
 		assert(editor.get(field) == null)
 	var dungeon := DungeonMap.create_blank(64, 64)
@@ -64,6 +66,38 @@ func _run() -> void:
 	assert(editor.get("_inventory_view") == inventory and not inventory.visible)
 	assert(editor.get("_game_system_menu") == menu and not menu.visible)
 	editor.call("_stop_play_mode", false)
+	for field in settings_fields:
+		assert(editor.get(field) == null)
+	editor.call("_open_settings")
+	var settings: AcceptDialog = editor.get("_settings_dialog")
+	var population: EditorPopulationPanel = editor.get("_population_settings_panel")
+	var treasure: EditorTreasurePanel = editor.get("_treasure_settings_panel")
+	var traps: EditorTrapPanel = editor.get("_trap_settings_panel")
+	assert(settings.visible and population != null and treasure != null and traps != null)
+	assert(JSON.stringify(dungeon.to_dict()) == snapshot)
+	population._enabled.button_pressed = true
+	treasure._enabled.button_pressed = true
+	traps._enabled.button_pressed = true
+	settings.hide()
+	editor.call("_open_settings")
+	assert(editor.get("_population_settings_panel") == population)
+	assert(editor.get("_treasure_settings_panel") == treasure)
+	assert(editor.get("_trap_settings_panel") == traps)
+	assert(not population._enabled.button_pressed and not treasure._enabled.button_pressed and not traps._enabled.button_pressed)
+	assert(JSON.stringify(dungeon.to_dict()) == snapshot)
+	var other := DungeonMap.create_blank(16, 16)
+	assert(other.set_random_population_configuration(true, other.random_population_configuration().parameters))
+	assert(other.set_random_treasure_configuration(true, other.random_treasure_configuration().parameters, "progressive", ["chest"]))
+	assert(other.set_random_trap_configuration(true, other.random_trap_configuration().parameters))
+	var other_snapshot := JSON.stringify(other.to_dict())
+	editor.call("_set_map", other)
+	assert(population._enabled.button_pressed and treasure._enabled.button_pressed and traps._enabled.button_pressed)
+	assert(treasure._form.source_ids() == ["chest"])
+	assert(JSON.stringify(other.to_dict()) == other_snapshot)
+	editor.call("_set_map", dungeon)
+	assert(not population._enabled.button_pressed and not treasure._enabled.button_pressed and not traps._enabled.button_pressed)
+	assert(JSON.stringify(dungeon.to_dict()) == snapshot)
+	settings.hide()
 	editor.queue_free()
 	await process_frame
 	storage.cleanup()

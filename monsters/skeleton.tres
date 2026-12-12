@@ -12,7 +12,6 @@
 
 [sub_resource type="Resource" id="AiPolicy"]
 script = ExtResource("ai_policy_script")
-basic_ability_id = "skeleton_rusty_slash"
 
 [resource]
 script = ExtResource("1_script")
@@ -25,9 +24,8 @@ portrait_path = "res://assets/monsters/skeleton_portrait.png"
 combat_visual_profile_path = "res://combat_visuals/skeleton.tres"
 icon = ExtResource("3_icon")
 map_rig_scene_path = "res://scenes/characters/skeleton/skeleton_map_rig.tscn"
+basic_ability_id = "skeleton_rusty_slash"
 personal_ability_ids = Array[String](["skeleton_rusty_slash", "skeleton_bone_kick", "skeleton_grave_stare"])
-guaranteed_card_ids = Array[String](["skeleton_rusty_slash", "skeleton_bone_kick", "skeleton_grave_stare"])
-random_card_count = 0
 ai_profiles = Array[ExtResource("1_h25de")]([ExtResource("4_profile")])
 personal_armament = ExtResource("personal_weapon")
 max_health = 6

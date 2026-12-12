@@ -10,6 +10,7 @@ func _initialize() -> void:
 	var initial_durability: int = hero.current_shield_durability("shield")
 	var monster := MonsterDefinition.new()
 	monster.monster_id = "executor_fixture"
+	monster.variant_resolved = true
 	monster.display_name = "Противник"
 	monster.max_health = 100
 	monster.strength = 10

@@ -4,11 +4,14 @@ test_four_enemy_core.gd
 test_four_enemy_battle_view.gd
 test_battle_figure_layout.gd
 test_battle_hud.gd
+test_battle_enemy_inspection.gd
 test_ability_icon_layers.gd
 test_monster_party_popup.gd
 test_monster_encounter_party.gd
 test_content_catalog.gd
 test_monster_tiers.gd
+test_monster_card_draw.gd
+test_monster_battle_loadout.gd
 test_monster_tier_icon.gd
 test_monster_map_representative.gd
 test_monster_map_rig.gd

@@ -9,28 +9,62 @@ func _verify() -> void:
 	var definition := MonsterCatalog.definition("skeleton")
 	var expected: Array[String] = ["skeleton_rusty_slash", "skeleton_bone_kick", "skeleton_grave_stare"]
 	assert(definition.personal_ability_ids == expected)
-	assert(definition.guaranteed_card_ids == expected and definition.random_card_count == 0)
+	assert(definition.basic_ability_id == expected[0])
+	assert(definition.action_slot_capacity() == 2)
 	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
-	for seed_value in range(48):
-		var state := BattleState.begin(definition, hero, seed_value)
-		var actor := state.get_enemy()
-		var other := state.add_enemy(definition)
-		for participant in [actor, other]:
-			assert(AbilityCatalog.known_ability_ids(participant) == expected)
-			assert(participant.action_chain == expected and participant.equipped_weapon_id.is_empty())
-			assert(participant.personal_armament_state().definition == definition.personal_armament)
-		assert(actor.personal_armament_state() != other.personal_armament_state())
-		for _turn in range(12):
-			var decision := MonsterAiPlanner.choose_round_action(definition, state.create_context(), actor.participant_id)
-			assert(not decision.is_empty() and expected.has(decision.ability_id))
-		for removed in ["skeleton_bone_ram", "skeleton_bony_grip", "skeleton_dead_grip"]:
-			assert(AbilityCatalog.get_ability(removed) == null)
-			assert(not AbilityCatalog.can_prepare(actor, removed))
+	var observed: Dictionary = {}
+	var mixed_groups := 0
+	for seed_value in range(96):
+		var enemies: Array[MonsterDefinition] = [definition, definition, definition]
+		var state := BattleState.begin_for_encounter(enemies, [hero], seed_value)
+		var replay := BattleState.begin_for_encounter(enemies, [hero], seed_value)
+		var group: Dictionary = {}
+		for id in state.enemy_ids():
+			var actor := state.get_participant(id)
+			var cards := AbilityCatalog.known_ability_ids(actor)
+			assert(actor.action_slot_capacity == 2)
+			assert(cards.size() == 2 and cards[0] == expected[0] and cards[1] in expected.slice(1))
+			assert(actor.action_chain == cards and actor.equipped_weapon_id.is_empty())
+			assert(actor.personal_armament_state().definition == definition.personal_armament)
+			assert(cards == AbilityCatalog.known_ability_ids(replay.get_participant(id)))
+			observed[cards[1]] = true
+			group[cards[1]] = true
+			for turn in range(12):
+				var decision := MonsterAiPlanner.choose_round_action(definition, state.create_context(), id)
+				assert(not decision.is_empty() and cards.has(decision.ability_id))
+			for unselected in expected:
+				assert(AbilityCatalog.can_prepare(actor, unselected) == cards.has(unselected))
+		assert(state.get_participant(state.enemy_ids()[0]).personal_armament_state() != state.get_participant(state.enemy_ids()[1]).personal_armament_state())
+		if group.size() > 1:
+			mixed_groups += 1
 		assert(definition.personal_ability_ids == expected)
+	assert(observed.size() == 2 and mixed_groups > 0)
+	for removed in ["skeleton_bone_ram", "skeleton_bony_grip", "skeleton_dead_grip"]:
+		assert(AbilityCatalog.get_ability(removed) == null)
+	var actor := BattleState.begin(definition, hero, 42).get_enemy()
 	var icons := BattleAttackIcons.new()
 	root.add_child(icons)
-	icons.configure(BattleState.begin(definition, hero, 42).get_enemy())
-	assert(icons._ability_ids == expected)
+	icons.configure(actor)
+	assert(icons._ability_ids == actor.personal_ability_ids)
 	icons.queue_free()
-	print("Skeleton loadout: fixed cards, AI and independent personal weapons OK")
+	for id in MonsterCatalog.list_ids():
+		var monster := MonsterCatalog.definition(id)
+		assert(not monster.basic_ability_id.is_empty())
+		assert(monster.personal_ability_ids.has(monster.basic_ability_id))
+		if not monster.uses_tiered_loadout():
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 13
+		var participant := BattleParticipant.from_monster(monster)
+		var cards := MonsterCardDraw.draw(monster, participant, rng)
+		assert(participant.action_slot_capacity == monster.tier + 1)
+		assert(cards.size() == mini(monster.personal_ability_ids.size(), participant.action_slot_capacity))
+		assert(cards[0] == monster.basic_ability_id)
+		for card in cards:
+			assert(monster.personal_ability_ids.has(card) and cards.count(card) == 1)
+	var spirit := BattleState.begin(MonsterCatalog.definition("lost_spirit"), hero, 42).get_enemy()
+	assert(spirit.action_slot_capacity == 4 and spirit.personal_ability_ids.size() == 2)
+	var fallen := BattleState.begin(MonsterCatalog.definition("fallen_hero"), hero, 42).get_enemy()
+	assert(fallen.action_slot_capacity == 3 and fallen.personal_ability_ids.size() == 3)
+	print("Monster loadout: independent seeded draws, tier slots, AI and partial pools OK")
 	quit()

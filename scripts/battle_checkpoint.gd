@@ -65,7 +65,7 @@ static func encode(combat: CombatSession) -> Dictionary:
 		actors[id] = entry
 	return JSON.from_native({"state": _capture(state, STATE_FIELDS), "actors": actors,
 		"flow": _capture(state.flow, FLOW_FIELDS), "rng_seed": state.rng.seed, "rng_state": state.rng.state,
-		"raid_event_cursor": combat.raid_event_cursor, "monster_loadout_version": 2})
+		"raid_event_cursor": combat.raid_event_cursor, "monster_loadout_version": 3})
 
 
 static func restore(raw: Variant, session: GameSession) -> CombatSession:
@@ -125,8 +125,20 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			actor._equipment.set_snapshot(copy)
 		elif not _apply(actor.ai_memory, MEMORY_FIELDS, entry.get("memory")) or not _apply(state._runtime_for(id), RUNTIME_FIELDS, entry.get("runtime")):
 			return null
-		if actor.monster_loadout_selected and int(data.get("monster_loadout_version", 0)) < 2:
-			var definition := state.enemy_definition_for(id)
+		var definition := state.enemy_definition_for(id) if actor.monster_loadout_selected else null
+		var loadout_version := int(data.get("monster_loadout_version", 0))
+		if definition != null and definition.uses_tiered_loadout() and loadout_version < 3:
+			var runtime = state._runtime_for(id)
+			var cards: Array[String] = runtime.initial_chain if loadout_version == 0 else actor.personal_ability_ids
+			var migration_rng := RandomNumberGenerator.new()
+			migration_rng.seed = hash([data.rng_seed, id, "tiered_loadout"])
+			actor.personal_ability_ids = MonsterCardDraw.migrate_tiered(definition, cards, migration_rng)
+			actor.learned_ability_ids.clear()
+			actor.action_slot_capacity = definition.action_slot_capacity()
+			actor.action_chain = actor.personal_ability_ids.duplicate()
+			runtime.initial_chain = actor.action_chain.duplicate()
+			actor.action_cursor = mini(actor.action_cursor, actor.action_chain.size())
+		elif actor.monster_loadout_selected and loadout_version < 2:
 			if definition != null:
 				var runtime = state._runtime_for(id)
 				var basic := MonsterAiPlanner._basic_ability_id(definition)

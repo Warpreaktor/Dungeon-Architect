@@ -57,8 +57,8 @@ func _run() -> void:
 
 	var natural: BattleState = BattleState.begin(unarmed_definition, null, 44)
 	assert(natural.get_enemy().equipped_weapon_id.is_empty())
-	assert(natural.get_enemy().action_chain.has("basic_strike"))
-	assert(AbilityCatalog.known_ability_ids(natural.get_enemy()).has("basic_strike"))
+	assert(natural.get_enemy().action_chain.is_empty())
+	assert(AbilityCatalog.known_ability_ids(natural.get_enemy()).is_empty())
 
 	var party: Array[MonsterDefinition] = [skeleton, skeleton]
 	var group: BattleState = BattleState.begin_for_encounter(party, [], 511)

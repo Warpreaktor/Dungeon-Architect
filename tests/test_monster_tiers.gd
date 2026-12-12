@@ -10,7 +10,7 @@ func _initialize() -> void:
 	assert(MonsterCatalog.get_monster("fallen_hero").tier == 2)
 	var lost_spirit: MonsterDefinition = MonsterCatalog.get_monster("lost_spirit")
 	assert(lost_spirit.tier == 3)
-	assert(lost_spirit.rank == MonsterDefinition.Rank.ELITE)
+	assert(lost_spirit.uses_tiered_loadout() and lost_spirit.action_slot_capacity() == 4)
 	_test_legacy_map_and_resource_changes()
 	print("Monster tiers: OK")
 	quit()

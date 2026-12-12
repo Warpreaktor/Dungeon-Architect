@@ -595,8 +595,8 @@ func _build_interface() -> void:
 
 	phase = _editor_perf_checkpoint("interface/energy and portals palette", phase)
 	var monsters_section := _palette_section(palette, "Monsters", "МОНСТРЫ")
-	var common_monsters := _palette_tool_group(monsters_section, "CommonMonsters", "ОБЫЧНЫЕ")
-	var elite_monsters := _palette_tool_group(monsters_section, "EliteMonsters", "ЭЛИТА")
+	var common_monsters := _palette_tool_group(monsters_section, "CommonMonsters", "ТИРОВЫЕ")
+	var procedural_monsters := _palette_tool_group(monsters_section, "ProceduralMonsters", "ПРОЦЕДУРНЫЕ")
 	var movement_tools := _palette_tool_group(monsters_section, "MonsterMovementTools", "ГРАНИЦЫ БЛУЖДАНИЯ")
 	_add_tool_button(movement_tools, {"id": DungeonCanvas.MONSTER_NO_WANDER_TOOL, "label": "Запрет блуждания", "icon": preload("res://assets/icons/commands/monster_no_wander.svg")})
 	_add_tool_button(movement_tools, {"id": DungeonCanvas.MONSTER_WANDER_ERASE_TOOL, "label": "Снять запрет блуждания", "icon": preload("res://assets/icons/commands/monster_wander_erase.svg")})
@@ -613,8 +613,8 @@ func _build_interface() -> void:
 		var target_grid: GridContainer = common_monsters
 		if monster.rank == MonsterDefinition.Rank.BOSS:
 			target_grid = boss_monsters
-		elif monster.rank == MonsterDefinition.Rank.ELITE:
-			target_grid = elite_monsters
+		elif not monster.uses_tiered_loadout():
+			target_grid = procedural_monsters
 		var sample := Time.get_ticks_usec()
 		var icon := MonsterTierIcon.compose(monster)
 		icons_usec += Time.get_ticks_usec() - sample
@@ -627,7 +627,7 @@ func _build_interface() -> void:
 		})
 		buttons_usec += Time.get_ticks_usec() - sample
 	_palette_tool_group_visibility(monsters_section, common_monsters)
-	_palette_tool_group_visibility(monsters_section, elite_monsters)
+	_palette_tool_group_visibility(monsters_section, procedural_monsters)
 	(bosses_section.get_parent() as Control).visible = boss_monsters.get_child_count() > 0
 
 	phase = _editor_perf_checkpoint("interface/monster palette (%d monsters)" % monster_ids.size(), phase)

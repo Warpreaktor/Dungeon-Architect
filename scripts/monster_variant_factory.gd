@@ -74,7 +74,7 @@ static func _variant(source: MonsterDefinition, donor: MonsterDefinition, extra:
 	result.guaranteed_card_ids = [cards[0]]
 	result.random_card_count = 1
 	result.ai_policy = MonsterAiPolicy.new()
-	result.ai_policy.basic_ability_id = result.personal_ability_ids[0]
+	result.basic_ability_id = result.personal_ability_ids[0]
 	return result
 
 

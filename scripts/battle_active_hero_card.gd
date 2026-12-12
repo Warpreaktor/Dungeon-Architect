@@ -3,6 +3,7 @@ extends HBoxContainer
 
 signal stat_info_requested(content: String)
 
+const STAT_BUTTON_MIN_SIZE := Vector2(78, 34)
 const NORMAL_VALUE_COLOR: Color = Color("#ead3a5")
 const BUFF_VALUE_COLOR: Color = Color("#8fc79a")
 const DEBUFF_VALUE_COLOR: Color = Color("#cf8573")
@@ -50,6 +51,14 @@ func show_participant(actor: BattleParticipant, texture: Texture2D, caption: Str
 		_stats_grid.add_child(_make_stat_button(stat, baseline))
 
 
+func reserve_stat_space() -> void:
+	var columns := _stats_grid.columns
+	var rows := ceili(float(STAT_ICON_KEYS.size() - 2) / columns)
+	_stats_grid.custom_minimum_size = Vector2(
+		STAT_BUTTON_MIN_SIZE.x * columns + _stats_grid.get_theme_constant("h_separation") * (columns - 1),
+		STAT_BUTTON_MIN_SIZE.y * rows + _stats_grid.get_theme_constant("v_separation") * (rows - 1))
+
+
 func mirror_portrait() -> void:
 	move_child(_portrait, get_child_count() - 1)
 
@@ -80,7 +89,7 @@ func _stat_entries(actor: BattleParticipant) -> Array[Dictionary]:
 
 func _make_stat_button(stat: Dictionary, baseline: Dictionary) -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(78, 34)
+	button.custom_minimum_size = STAT_BUTTON_MIN_SIZE
 	button.icon = StatIconCatalog.icon(str(STAT_ICON_KEYS.get(stat["id"], "attack")))
 	button.text = "%s%s" % [str(stat.get("value", 0)), str(stat.get("suffix", ""))]
 	button.tooltip_text = _stat_tooltip(stat)

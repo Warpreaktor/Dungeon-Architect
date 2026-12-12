@@ -68,6 +68,8 @@ static func uses_round_selection(definition: MonsterDefinition) -> bool:
 
 
 static func _basic_ability_id(definition: MonsterDefinition) -> String:
+	if not definition.basic_ability_id.is_empty():
+		return definition.basic_ability_id
 	return definition.ai_policy.basic_ability_id if definition.ai_policy != null else definition.ai_basic_ability_id
 
 

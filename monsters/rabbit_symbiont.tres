@@ -18,7 +18,6 @@ script = ExtResource("mod_bond")
 
 [sub_resource type="Resource" id="AiPolicy"]
 script = ExtResource("ai_policy")
-basic_ability_id = "rabbit_command_strike"
 fallback_ability_id = "rabbit_axe_throw"
 ability_rules = Array[ExtResource("ai_rule")]([SubResource("AiBasicRule")])
 modifiers = Array[ExtResource("ai_modifier")]([SubResource("Mod_bond")])
@@ -32,6 +31,7 @@ display_name = "Зайка-симбионт"
 portrait_path = "res://assets/monsters/rabbit_symbiont_portrait.png"
 icon = ExtResource("3_icon")
 battle_bond = ExtResource("4_bond")
+basic_ability_id = "rabbit_command_strike"
 personal_ability_ids = Array[String](["rabbit_command_strike", "rabbit_heal", "rabbit_split"])
 guaranteed_card_ids = Array[String](["rabbit_command_strike", "rabbit_heal", "rabbit_split"])
 random_card_count = 0

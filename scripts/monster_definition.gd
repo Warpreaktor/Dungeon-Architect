@@ -31,6 +31,7 @@ var portrait: Texture2D:
 		battle_bond = value
 		emit_changed()
 @export var fury_rules: MonsterFuryRules
+@export var basic_ability_id: String = ""
 @export var personal_ability_ids: Array[String] = []
 @export var variant_base_donor_ids: Array[String] = []
 @export_range(0.1, 10.0, 0.01) var variant_health_multiplier: float = 1.0
@@ -45,14 +46,14 @@ var variant_resolved: bool = false
 @export_range(0, 8, 1) var max_intermission_actions: int = 1
 @export var starting_resources: Dictionary = {}
 @export_range(0, 999, 1) var max_energy: int = 0
-## Базовые способности монстра.
+## Гарантированные способности для индивидуальных правил арсенала.
 @export var guaranteed_card_ids: Array[String] = []
-## Количество дополнительных способностей на бой.
+## Случайный добор для индивидуальных правил арсенала.
 @export_range(0, 8, 1) var random_card_count: int = 1
 @export var personal_armament: PersonalArmamentDefinition
 @export var weapon_replaced_ability_id: String = ""
 @export var shield_item_id: String = ""
-## Сколько действий в алгоритме доступно без артефактов и усилений.
+## Вместимость слотов для боссов и процедурных монстров.
 @export_range(1, 8, 1) var base_action_slots: int = 3
 @export_range(1, 999, 1) var max_health: int = 1
 ## Урон атак задают сами приёмы и характеристики существа.
@@ -85,13 +86,21 @@ func sample_movement_pause(rng: RandomNumberGenerator) -> float:
 	return rng.randf_range(minimum, maximum)
 
 
+func uses_tiered_loadout() -> bool:
+	return rank != Rank.BOSS and variant_base_donor_ids.is_empty() and not variant_resolved
+
+
+func action_slot_capacity() -> int:
+	return maxi(1, tier) + 1 if uses_tiered_loadout() else clampi(base_action_slots, 1, BattleChainPlanner.MAX_ACTIONS)
+
+
 func base_ability_ids() -> Array[String]:
-	if not guaranteed_card_ids.is_empty():
+	if not uses_tiered_loadout() and not guaranteed_card_ids.is_empty():
 		return guaranteed_card_ids.duplicate()
 	var basic := MonsterAiPlanner._basic_ability_id(self)
-	if personal_ability_ids.has(basic):
+	if not basic.is_empty() and personal_ability_ids.has(basic):
 		return [basic]
-	return personal_ability_ids.slice(0, 1)
+	return [] if not basic_ability_id.is_empty() else personal_ability_ids.slice(0, 1)
 
 
 func random_ability_ids() -> Array[String]:

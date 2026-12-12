@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cpl0ncf76v7ya"
-path="res://.godot/imported/cut_tendons.png-1039b6b4ff9f7c697f1e32abbc71e89d.ctex"
+uid="uid://cqp1d052r3gmm"
+path="res://.godot/imported/wolf_lunge.png-5bb8023d0aca76c016ac9bdb81a81996.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/abilities/volcha/cut_tendons.png"
-dest_files=["res://.godot/imported/cut_tendons.png-1039b6b4ff9f7c697f1e32abbc71e89d.ctex"]
+source_file="res://assets/abilities/varg/wolf_lunge.png"
+dest_files=["res://.godot/imported/wolf_lunge.png-5bb8023d0aca76c016ac9bdb81a81996.ctex"]
 
 [params]
 

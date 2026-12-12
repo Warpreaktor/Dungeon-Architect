@@ -46,7 +46,7 @@ func _state(session: GameSession) -> Dictionary:
 func _test_visual_events() -> void:
 	var dungeon: DungeonMap = _floor_map()
 	var entity: Dictionary = dungeon.entities_at(CELL.x, CELL.y)[0]
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	_prepare(session)
 	assert(session.move_by(1, 0))
 	var result: Dictionary = _state(session)

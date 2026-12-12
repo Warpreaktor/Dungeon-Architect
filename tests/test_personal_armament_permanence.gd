@@ -1,7 +1,7 @@
 extends SceneTree
 
 const PERSONAL_ATTACKS := {
-	"volcha": "volcha_wolf_lunge",
+	"varg": "varg_wolf_lunge",
 	"burolom": "burolom_control_pass",
 	"petushan": "petushan_peck_while_hot",
 	"luma": "luma_wandering_spark"
@@ -49,7 +49,7 @@ func _run() -> void:
 		assert(not ability.unavailable_reason(actor).is_empty())
 		assert(actor._hero_snapshot.personal_armament.to_snapshot() == before)
 
-	var legacy_definition := HeroCatalog.get_hero("volcha").duplicate() as HeroDefinition
+	var legacy_definition := HeroCatalog.get_hero("varg").duplicate() as HeroDefinition
 	legacy_definition.personal_armament = null
 	var hero := HeroState.new(legacy_definition)
 	var actor := BattleParticipant.from_hero(hero)

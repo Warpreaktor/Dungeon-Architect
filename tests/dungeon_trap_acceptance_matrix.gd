@@ -55,7 +55,7 @@ func _fixture(index: int) -> DungeonMap:
 func _matrix(index: int, totals: Dictionary) -> int:
 	var seed_value: int = SEEDS[index]
 	var map := _fixture(index)
-	var heroes: Array[String] = ["volcha"]
+	var heroes: Array[String] = ["varg"]
 	if index != 0:
 		heroes.append("petushan")
 	var treasure_ids := DungeonTreasureCatalog.list_ids()

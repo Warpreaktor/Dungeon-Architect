@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqp1d052r3gmm"
-path="res://.godot/imported/wolf_lunge.png-223b11a4501fce01f4b7f7ded245a3db.ctex"
+uid="uid://d2th356jtksog"
+path="res://.godot/imported/varg_map.png-74ff630b4d17165defa5fdd6d0ee3120.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/abilities/volcha/wolf_lunge.png"
-dest_files=["res://.godot/imported/wolf_lunge.png-223b11a4501fce01f4b7f7ded245a3db.ctex"]
+source_file="res://assets/heroes/varg_map.png"
+dest_files=["res://.godot/imported/varg_map.png-74ff630b4d17165defa5fdd6d0ee3120.ctex"]
 
 [params]
 

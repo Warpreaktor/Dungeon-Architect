@@ -104,7 +104,7 @@ func _run() -> void:
 	var first: Dictionary = dungeon.entities_at(3, 2)[0]
 	var second: Dictionary = dungeon.entities_at(2, 3)[0]
 	var hunter: Dictionary = dungeon.entities_at(3, 3)[0]
-	var session := GameSession.start_for(dungeon, "volcha")
+	var session := GameSession.start_for(dungeon, "varg")
 	assert(session != null)
 	var canvas := DungeonCanvas.new()
 	canvas.size = Vector2(640, 480)

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Тултипы описывают приёмы без прогноза урона из текущих характеристик.
 func _initialize() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var actor: BattleParticipant = BattleParticipant.from_hero(hero)
 	var strike: String = BattleAbilityTooltip.describe(AbilityCatalog.get_ability("basic_strike"), actor)
 	assert(strike.contains("Атака: ближняя"))
@@ -16,7 +16,7 @@ func _initialize() -> void:
 	assert(regen.contains("%"))
 	assert(regen.contains("Атака: магическая"))
 	assert(DescriptionTemplate.unresolved_tokens(regen).is_empty())
-	var lunge: AbilityDefinition = AbilityCatalog.get_ability("volcha_wolf_lunge")
+	var lunge: AbilityDefinition = AbilityCatalog.get_ability("varg_wolf_lunge")
 	var first: String = BattleAbilityTooltip.describe(lunge, actor, 0)
 	var later: String = BattleAbilityTooltip.describe(lunge, actor, 1)
 	assert(first == later)

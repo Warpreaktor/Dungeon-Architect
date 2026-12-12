@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d070xu432dnrf"
-path="res://.godot/imported/volcha_portrait.png-c2d2fa5bbcf46369b4ded267b3562fdd.ctex"
+uid="uid://2m4eeguf60nj"
+path="res://.godot/imported/strike_and_rebound.png-e8b2e4eb644c88630403afc94582eda6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/volcha_portrait.png"
-dest_files=["res://.godot/imported/volcha_portrait.png-c2d2fa5bbcf46369b4ded267b3562fdd.ctex"]
+source_file="res://assets/abilities/varg/strike_and_rebound.png"
+dest_files=["res://.godot/imported/strike_and_rebound.png-e8b2e4eb644c88630403afc94582eda6.ctex"]
 
 [params]
 

@@ -66,7 +66,7 @@ func _test_bundled_campaign() -> void:
 	assert(not editor.call("_write_map_data", start, source_path))
 	assert(not editor.call("_write_map_data", source, path))
 	assert(SavedMapLibrary.load_all(maps_dir).size() == 1)
-	var session: GameSession = GameSession.start_for_party(start, ["volcha"])
+	var session: GameSession = GameSession.start_for_party(start, ["varg"])
 	assert(session != null and session.set_campaign(campaign))
 	assert(not session.is_map_in_campaign(SOURCE_ID))
 	var personal_session: GameSession = GameSession.start_for(source)

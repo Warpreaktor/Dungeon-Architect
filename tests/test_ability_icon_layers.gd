@@ -20,7 +20,7 @@ func _check() -> void:
 	var spirit := BattleParticipant.from_monster(MonsterCatalog.get_monster("lost_spirit"))
 	var boss: BattleParticipant = BattleParticipant.from_monster(MonsterCatalog.get_monster("kadavr"))
 	var hunter: BattleParticipant = BattleParticipant.from_monster(MonsterCatalog.get_monster("hunter"))
-	var hero: BattleParticipant = BattleParticipant.from_hero(HeroState.new(HeroCatalog.get_hero("volcha")))
+	var hero: BattleParticipant = BattleParticipant.from_hero(HeroState.new(HeroCatalog.get_hero("varg")))
 	var style: AbilityIconStyle = AbilityIconCatalog.style_for_actor(skeleton)
 	assert(style != null)
 	assert(AbilityIconCatalog.style_for_actor(second) == style)

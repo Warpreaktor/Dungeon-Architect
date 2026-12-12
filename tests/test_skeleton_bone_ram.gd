@@ -21,7 +21,7 @@ func _session() -> GameSession:
 	var map := DungeonMap.create_blank(10, 10)
 	map.map_id = "ram_armor"
 	assert(map.place_entity("player_spawn", 2, 2))
-	return GameSession.start_for_party(map, ["volcha"])
+	return GameSession.start_for_party(map, ["varg"])
 
 
 func _hit(actor: BattleParticipant, target: BattleParticipant, effect: AbilityEffectDefinition, seed_value: int, damage: int = 4, miss: bool = false) -> Dictionary:

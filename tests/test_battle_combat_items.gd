@@ -4,7 +4,7 @@ extends SceneTree
 func _initialize() -> void:
 	var dungeon := DungeonMap.create_blank(5, 5)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var game := GameSession.start_for(dungeon, "volcha")
+	var game := GameSession.start_for(dungeon, "varg")
 	assert(game._receive_item("potion_health_small", 2) == 2)
 	for item_id in ["potion_strength_small", "potion_vitality_small", "potion_vision_small", "sword"]:
 		assert(game._receive_item(item_id, 1) == 1)

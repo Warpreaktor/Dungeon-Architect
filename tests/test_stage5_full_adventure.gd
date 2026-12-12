@@ -56,7 +56,7 @@ func _test_adventure_save_reload_and_backtracking() -> void:
 		third.map_id: JSON.stringify(third.to_dict())
 	}
 	var maps: Dictionary = {first.map_id: first, second.map_id: second, third.map_id: third}
-	var session: GameSession = GameSession.start_for_party(first, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(first, ["petushan", "varg"])
 	assert(session != null and session.party.size() == 2)
 	assert(session.take_trigger_events().size() == 1)
 	assert(session.take_message_events().size() == 1)
@@ -153,7 +153,7 @@ func _test_rejected_saves_do_not_replace_progress() -> void:
 	var maps: Dictionary = {dungeon.map_id: dungeon}
 	var save_dir: String = "user://da_509_guard_%d" % Time.get_ticks_usec()
 	var store := ProgressSaveStore.new(save_dir)
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	assert(store.save_game(session, maps))
 	var save_path: String = save_dir.path_join(ProgressSaveStore.SAVE_FILE)
 	var bytes: String = FileAccess.get_file_as_string(save_path)
@@ -186,7 +186,7 @@ func _test_fallen_hero_and_unclaimed_loot_survive_relaunch() -> void:
 	var maps: Dictionary = {dungeon.map_id: dungeon}
 	var save_dir: String = "user://da_509_casualty_%d" % Time.get_ticks_usec()
 	var store := ProgressSaveStore.new(save_dir)
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	assert(session._receive_item("shield", 1, [7]) == 1)
 	session.gold = 23
 	session.hero.health = 0

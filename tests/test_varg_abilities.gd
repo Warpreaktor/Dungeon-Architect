@@ -5,7 +5,7 @@ const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.g
 ## Проверки боевых ресурсов, наложения эффектов и собственных часов.
 func _initialize() -> void:
 	assert(AbilityCatalog.validate_catalog().is_empty())
-	var source := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var source := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	assert(source.equip_item(ItemCatalog.get_item("dagger")))
 	var battle := BattleState.begin(MonsterCatalog.get_monster("hunter"), source)
 	var hero := battle.get_hero()
@@ -13,9 +13,9 @@ func _initialize() -> void:
 	enemy.max_health = 100
 	enemy._base_max_health = 100
 	enemy.health = 100
-	var expected: Array[String] = ["volcha_wolf_lunge", "volcha_strike_and_rebound",
-		"volcha_wolf_instinct", "volcha_broken_rhythm", "volcha_cut_tendons",
-		"volcha_predator_response", "volcha_find_weakness", "volcha_blade_dance", "volcha_hunting_instinct", "volcha_last_fang"]
+	var expected: Array[String] = ["varg_wolf_lunge", "varg_strike_and_rebound",
+		"varg_wolf_instinct", "varg_broken_rhythm", "varg_cut_tendons",
+		"varg_predator_response", "varg_find_weakness", "varg_blade_dance", "varg_hunting_instinct", "varg_last_fang"]
 	assert(hero.personal_ability_ids == expected)
 	assert(hero.block_armor == 0 and enemy.block_armor == 0)
 	for id in expected:
@@ -92,7 +92,7 @@ func _initialize() -> void:
 
 	hero.resource_amounts["energy"] = hero.max_energy
 	hero.block_attack_bonus_percent = 0
-	var rhythm: AbilityDefinition = AbilityCatalog.get_ability("volcha_broken_rhythm")
+	var rhythm: AbilityDefinition = AbilityCatalog.get_ability("varg_broken_rhythm")
 	var rhythm_effect: AbilityEffectDefinition = rhythm.effects[0]
 	assert(rhythm_effect.hit_count == 3)
 	assert(AbilityExecutor.preview_damage(hero, rhythm, rhythm_effect, enemy) == floori(float(base) * rhythm_effect.damage_multiplier))
@@ -102,7 +102,7 @@ func _initialize() -> void:
 	enemy.block_armor = 0
 
 	hero.accuracy_bonus = BattleMath.PERCENT_SCALE
-	var tendons: AbilityDefinition = AbilityCatalog.get_ability("volcha_cut_tendons")
+	var tendons: AbilityDefinition = AbilityCatalog.get_ability("varg_cut_tendons")
 	hero.resource_amounts["energy"] = hero.max_energy
 	assert(battle.execute_definition("hero", "enemy", tendons).success)
 	assert(enemy.status_modifier(AbilityEffectDefinition.Stat.AGILITY) == -2)
@@ -126,21 +126,21 @@ func _initialize() -> void:
 	assert(battle.execute_definition("hero", "enemy", tendons).success)
 	enemy.prepare_block(2)
 	battle.execute_definition("hero", "enemy", tendons)
-	assert(enemy.statuses.has("volcha_tendon_cut"))
-	assert(enemy.statuses["volcha_tendon_cut"].ticks == 2)
+	assert(enemy.statuses.has("varg_tendon_cut"))
+	assert(enemy.statuses["varg_tendon_cut"].ticks == 2)
 	_test_new_abilities()
 	quit()
 
 
 func _test_new_abilities() -> void:
-	var source := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var source := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	var battle := BattleState.begin(MonsterCatalog.get_monster("kadavr"), source)
 	var hero := battle.get_hero()
 	var enemy := battle.get_enemy()
 	var expected: Array[String] = source.definition.personal_ability_ids.duplicate()
 	assert(AbilityCatalog.known_ability_ids(hero) == expected)
-	assert(source.get_saved_action_slots() == ["volcha_wolf_lunge", "volcha_strike_and_rebound", "volcha_wolf_instinct"])
-	var stance: AbilityDefinition = AbilityCatalog.get_ability("volcha_predator_response")
+	assert(source.get_saved_action_slots() == ["varg_wolf_lunge", "varg_strike_and_rebound", "varg_wolf_instinct"])
+	var stance: AbilityDefinition = AbilityCatalog.get_ability("varg_predator_response")
 	assert(battle.execute_ability("hero", "hero", stance.ability_id).success)
 	assert(hero.statuses.has(stance.ability_id))
 	AbilityExecutor.apply_damage(enemy, hero, 0, "test_ranged", null, 0.0, 0, AbilityDefinition.DamageDelivery.RANGED)
@@ -149,8 +149,8 @@ func _test_new_abilities() -> void:
 	assert(incoming.success)
 	assert(not hero.statuses.has(stance.ability_id))
 	assert(incoming.events.any(func(e: Dictionary) -> bool: return e.get("type") == "counter" and e.get("ability_id") == stance.ability_id))
-	var weakness: AbilityDefinition = AbilityCatalog.get_ability("volcha_find_weakness")
-	var fang: AbilityDefinition = AbilityCatalog.get_ability("volcha_last_fang")
+	var weakness: AbilityDefinition = AbilityCatalog.get_ability("varg_find_weakness")
+	var fang: AbilityDefinition = AbilityCatalog.get_ability("varg_last_fang")
 	hero.resource_amounts["energy"] = hero.max_energy
 	var normal: int = AbilityExecutor.preview_damage(hero, fang, fang.effects[1], enemy)
 	assert(battle.execute_ability("hero", "hero", weakness.ability_id).success)
@@ -162,7 +162,7 @@ func _test_new_abilities() -> void:
 	assert(not hero.statuses.has(weakness.ability_id))
 	assert(result.events.filter(func(e: Dictionary) -> bool: return e.get("type") == "attack" and e.get("actor_id") == "hero").size() == 3)
 	hero.resource_amounts["energy"] = hero.max_energy
-	var dance: AbilityDefinition = AbilityCatalog.get_ability("volcha_blade_dance")
+	var dance: AbilityDefinition = AbilityCatalog.get_ability("varg_blade_dance")
 	assert(battle.execute_ability("hero", "hero", dance.ability_id).success)
 	assert(hero.status_modifier(AbilityEffectDefinition.Stat.ATTACK_POWER) == dance.effects[0].status_modifier)
 	assert(hero.status_modifier(AbilityEffectDefinition.Stat.ARMOR) == -dance.effects[0].armor_penalty)
@@ -171,7 +171,7 @@ func _test_new_abilities() -> void:
 	hero.advance_status_clock(AbilityEffectDefinition.Clock.OWNER_PHASE)
 	assert(not hero.statuses.has(dance.ability_id))
 	hero.resource_amounts["energy"] = hero.max_energy
-	var hunting: AbilityDefinition = AbilityCatalog.get_ability("volcha_hunting_instinct")
+	var hunting: AbilityDefinition = AbilityCatalog.get_ability("varg_hunting_instinct")
 	enemy.health = enemy.max_health
 	var full_hp_damage: int = AbilityExecutor.preview_damage(hero, hunting, hunting.effects[0], enemy)
 	enemy.health = 1

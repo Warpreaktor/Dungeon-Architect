@@ -16,7 +16,7 @@ func _check_battle(dimensions: Vector2) -> void:
 	var definition := MonsterCatalog.get_monster("lost_spirit")
 	var profile := definition.combat_visual_profile
 	assert(profile.idle_rig != null and definition.map_rig_scene != profile.idle_rig)
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var combat := CombatSession.new(definition, hero, null, 4277)
 	var view := preload("res://scenes/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)

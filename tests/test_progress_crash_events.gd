@@ -60,7 +60,7 @@ func _run() -> void:
 	_write(folder.path_join("maps.json"), [first.to_dict(), second.to_dict()])
 	var maps := _maps(folder)
 	var store := _store(folder)
-	var campaign := GameSession.start_for_party(maps[first.map_id], ["volcha", "petushan"])
+	var campaign := GameSession.start_for_party(maps[first.map_id], ["varg", "petushan"])
 	campaign.hero.agility = 100
 	campaign.hero.strength = 5
 	assert(store.save_game(campaign, maps, SLOT), store.last_error)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2m4eeguf60nj"
-path="res://.godot/imported/strike_and_rebound.png-aa23b1a3d6a35d9a7fd2884654e530cd.ctex"
+uid="uid://bkn60ckw6xp04"
+path="res://.godot/imported/broken_rhythm.png-fa5ef1ad9ffecee9cb90192e2367ad1d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/abilities/volcha/strike_and_rebound.png"
-dest_files=["res://.godot/imported/strike_and_rebound.png-aa23b1a3d6a35d9a7fd2884654e530cd.ctex"]
+source_file="res://assets/abilities/varg/broken_rhythm.png"
+dest_files=["res://.godot/imported/broken_rhythm.png-fa5ef1ad9ffecee9cb90192e2367ad1d.ctex"]
 
 [params]
 

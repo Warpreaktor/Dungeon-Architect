@@ -73,7 +73,7 @@ func _check_stances() -> void:
 func _check_whirlwind() -> void:
 	var context := _fighters()
 	var hero := context.get_participant("hero")
-	var opponent := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var opponent := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	var shield: ItemDefinition = ItemCatalog.get_item("wooden_shield")
 	opponent.register_shield(shield)
 	opponent.equip_shield(shield)

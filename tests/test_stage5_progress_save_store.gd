@@ -48,7 +48,7 @@ func _test_roundtrip_and_backup() -> void:
 	assert(first.set_exit_target(stair_id, second.map_id))
 	var original_first: String = JSON.stringify(first.to_dict())
 	var maps: Dictionary = {first.map_id: first, second.map_id: second}
-	var session: GameSession = GameSession.start_for_party(first, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(first, ["petushan", "varg"])
 	assert(session != null)
 	assert(session._receive_item("shield", 2, [4, 11]) == 2)
 	session.party[1].health -= 5

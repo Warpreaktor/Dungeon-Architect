@@ -52,7 +52,7 @@ func _test_cancel_and_disarm() -> void:
 	var entity: Dictionary = dungeon.entities_at(3, 2)[0]
 	var trap: TrapDefinition = TrapCatalog.from_entity(entity)
 	var source: String = JSON.stringify(dungeon.to_dict())
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	session.party[1].agility = trap.disarm_difficulty
 	session.trap_random.seed = _seed_for_roll(trap, 2, trap.check_die_sides)
 	var before: int = session.trap_random.state
@@ -95,7 +95,7 @@ func _test_failed_disarm() -> void:
 	var trap: TrapDefinition = TrapCatalog.get_trap("spikes")
 	var entity: Dictionary = dungeon.entities_at(3, 2)[0]
 	var source: String = JSON.stringify(dungeon.to_dict())
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha", "burolom", "luma"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg", "burolom", "luma"])
 	for member in session.party:
 		member.agility = trap.disarm_difficulty
 		member.perception = trap.detection_difficulty
@@ -164,7 +164,7 @@ func _test_lethal_failed_disarm() -> void:
 	var dungeon: DungeonMap = _floor_map()
 	var entity: Dictionary = dungeon.entities_at(3, 2)[0]
 	var trap: TrapDefinition = TrapCatalog.from_entity(entity)
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	var actor: HeroState = session.party[1]
 	actor.health = 1
 	session.trap_random.seed = _seed_for_roll(trap, 1, 1)
@@ -180,7 +180,7 @@ func _test_lethal_failed_disarm() -> void:
 func _test_individual_saves_and_replay() -> void:
 	var dungeon: DungeonMap = _floor_map(true)
 	var trap: TrapDefinition = TrapCatalog.get_trap("spikes")
-	var ids: Array[String] = ["petushan", "volcha", "burolom", "luma"]
+	var ids: Array[String] = ["petushan", "varg", "burolom", "luma"]
 	for seed_value in range(12):
 		var first: GameSession = GameSession.start_for_party(dungeon, ids)
 		var replay: GameSession = GameSession.start_for_party(dungeon, ids)
@@ -224,7 +224,7 @@ func _test_door_opener() -> void:
 	var door: Dictionary = dungeon.entities_at(3, 2)[0]
 	var trap: TrapDefinition = TrapCatalog.from_door(door)
 	for selected in [false, true]:
-		var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+		var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 		for member in session.party:
 			member.perception = 0
 			member.agility = 0
@@ -289,7 +289,7 @@ func _test_door_failed_disarm() -> void:
 	var door: Dictionary = dungeon.entities_at(3, 2)[0]
 	var trap: TrapDefinition = TrapCatalog.from_door(door)
 	assert(dungeon.set_message_at(3, 2, "Авторское послание"))
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	session.hero.perception = trap.detection_difficulty
 	var actor: HeroState = session.party[1]
 	actor.agility = trap.disarm_difficulty
@@ -341,7 +341,7 @@ func _test_stat_selection() -> void:
 
 
 func _test_portrait_choices() -> void:
-	var session: GameSession = GameSession.start_for_party(_floor_map(), ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(_floor_map(), ["petushan", "varg"])
 	var event: Dictionary = _request_choice(session)
 	var dialogue: GameDialogueView = load("res://scenes/game_dialogue_view.tscn").instantiate()
 	root.add_child(dialogue)

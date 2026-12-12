@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkn60ckw6xp04"
-path="res://.godot/imported/broken_rhythm.png-65d19f3ef13b455cabef9e2fe15b87d3.ctex"
+uid="uid://c2hqg6h1ti0cc"
+path="res://.godot/imported/hunting_instinct.png-6864599120ab0a5df9626b995d75f050.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/abilities/volcha/broken_rhythm.png"
-dest_files=["res://.godot/imported/broken_rhythm.png-65d19f3ef13b455cabef9e2fe15b87d3.ctex"]
+source_file="res://assets/abilities/varg/hunting_instinct.png"
+dest_files=["res://.godot/imported/hunting_instinct.png-6864599120ab0a5df9626b995d75f050.ctex"]
 
 [params]
 

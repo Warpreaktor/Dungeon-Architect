@@ -228,7 +228,7 @@ func _test_legacy_monster_checkpoint() -> void:
 	dungeon.map_id = "monster_weapon_checkpoint"
 	assert(dungeon.place_entity("player_spawn", 2, 2))
 	assert(dungeon.place_entity("monster", 3, 2, {"monster_id": "skeleton"}))
-	var session := GameSession.start_for(dungeon, "volcha")
+	var session := GameSession.start_for(dungeon, "varg")
 	session.defer_cell_arrival = false
 	assert(session.execute(GameAction.move(Vector2i.RIGHT)).accepted and session.has_pending_encounter())
 	var combat := session.active_combat

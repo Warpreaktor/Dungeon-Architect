@@ -5,7 +5,7 @@ func _initialize() -> void:
 	for hero_id in HeroCatalog.list_ids():
 		assert(HeroCatalog.has(hero_id), "Hero resource failed to load: " + hero_id)
 		assert(HeroCatalog.get_hero(hero_id).hero_id == hero_id)
-	var hero: HeroDefinition = HeroCatalog.get_hero("volcha")
+	var hero: HeroDefinition = HeroCatalog.get_hero("varg")
 	var monster: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
 	assert(hero.portrait != null and monster.portrait != null)
 	_check_profile(hero.combat_visual_profile, true)

@@ -46,7 +46,7 @@ func _definition() -> TrapDefinition:
 
 
 func _session(data: DungeonMap, detected: bool = true) -> GameSession:
-	var session := GameSession.start_for(data, "volcha")
+	var session := GameSession.start_for(data, "varg")
 	assert(session != null)
 	session.hero.perception = _definition().detection_difficulty if detected else 0
 	return session
@@ -176,7 +176,7 @@ func _test_hidden_entry() -> void:
 
 func _test_failed_disarm_and_crossing() -> void:
 	var data := _map()
-	var session := GameSession.start_for_party(data, ["petushan", "volcha"])
+	var session := GameSession.start_for_party(data, ["petushan", "varg"])
 	assert(session != null)
 	var entity := _entity(data)
 	var trap := _definition()
@@ -300,7 +300,7 @@ func _test_held_input() -> void:
 	await process_frame
 	var data := _map()
 	editor.call("_set_map", data)
-	var ids: Array[String] = ["volcha"]
+	var ids: Array[String] = ["varg"]
 	editor.set("_test_party_ids", ids)
 	editor.call("_start_play_mode")
 	var session: GameSession = editor.get("game_session")
@@ -372,7 +372,7 @@ func _test_floor_roundtrips() -> void:
 		assert(first != null)
 		original = JSON.stringify(first.to_dict())
 		var maps: Dictionary = {first.map_id: first, second.map_id: second}
-		var session := GameSession.start_for_party(first, ["petushan", "volcha"])
+		var session := GameSession.start_for_party(first, ["petushan", "varg"])
 		var entity := _entity(first)
 		var trigger_id: String = entity["id"]
 		var trap := _definition()

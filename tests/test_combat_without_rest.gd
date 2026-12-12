@@ -41,7 +41,7 @@ func _initialize() -> void:
 		if event.type == "action_start" and event.ability_id == "basic_strike":
 			found_attack = true
 	assert(found_attack and enemy.current_energy() == 0)
-	var saved: Dictionary = HeroState.new(HeroCatalog.get_hero("volcha")).to_snapshot()
+	var saved: Dictionary = HeroState.new(HeroCatalog.get_hero("varg")).to_snapshot()
 	saved["learned_ability_ids"] = ["rest"]
 	saved["saved_action_slots"] = ["rest", "", ""]
 	var restored: HeroState = HeroState.from_snapshot(saved)

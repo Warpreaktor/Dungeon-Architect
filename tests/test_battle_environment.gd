@@ -109,7 +109,7 @@ func _check_battle() -> void:
 	var heroes: Array[HeroState] = []
 	var enemies: Array[MonsterDefinition] = []
 	for i in range(4):
-		heroes.append(HeroState.new(HeroCatalog.get_hero("volcha")))
+		heroes.append(HeroState.new(HeroCatalog.get_hero("varg")))
 		enemies.append(MonsterCatalog.get_monster("skeleton"))
 	var combat := CombatSession.for_encounter(enemies, heroes[0], 778, heroes)
 	var view := load("res://scenes/battle_view.tscn").instantiate() as BattleView

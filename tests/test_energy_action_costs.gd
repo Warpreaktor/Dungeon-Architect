@@ -73,7 +73,7 @@ func _test_hero(id: String) -> void:
 	assert(BattleParticipant.from_hero(hero).current_energy() == 0)
 
 func _test_monster_fallback() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	hero.agility = 100
 	hero.energy = 0
 	var battle := BattleState.begin(MonsterCatalog.get_monster("skeleton"), hero, 105)
@@ -142,7 +142,7 @@ func _test_persistence() -> void:
 	for entity in first.entities_at(3, 2):
 		if entity.type == "stairs_down":
 			assert(first.set_exit_target(entity.id, second.map_id))
-	var session := GameSession.start_for_party(first, ["volcha", "petushan", "luma", "burolom"])
+	var session := GameSession.start_for_party(first, ["varg", "petushan", "luma", "burolom"])
 	var expected: Array[int] = [1, 1, 3, 4]
 	for index in session.party.size():
 		session.party[index].energy = expected[index]
@@ -152,7 +152,7 @@ func _test_persistence() -> void:
 	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), session.hero, null, 105, session.party)
 	assert(combat.prepare_round_combat().success)
 	assert(combat.battle_state.prepare_next_round() == "hero")
-	assert(combat.play_round_turn("enemy", "volcha_wolf_lunge").success)
+	assert(combat.play_round_turn("enemy", "varg_wolf_lunge").success)
 	expected[0] = 1
 	assert(session.party[0].energy == expected[0])
 	combat.sync_hero_results()

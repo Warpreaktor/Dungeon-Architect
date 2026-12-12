@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 func _check() -> void:
 	var scene: PackedScene = load("res://scenes/battle_view.tscn") as PackedScene
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	assert(not hero.save_action_slots(["wolf_feint", "guard", "basic_strike"]))
 	var view: BattleView = scene.instantiate() as BattleView
 	root.add_child(view)

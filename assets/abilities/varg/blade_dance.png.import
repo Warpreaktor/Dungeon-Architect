@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2hqg6h1ti0cc"
-path="res://.godot/imported/hunting_instinct.png-9e4b945d9a4608edde12b653518da98f.ctex"
+uid="uid://bcr1we7tk625l"
+path="res://.godot/imported/blade_dance.png-4638da711a7b27a8eb205700ff923146.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/abilities/volcha/hunting_instinct.png"
-dest_files=["res://.godot/imported/hunting_instinct.png-9e4b945d9a4608edde12b653518da98f.ctex"]
+source_file="res://assets/abilities/varg/blade_dance.png"
+dest_files=["res://.godot/imported/blade_dance.png-4638da711a7b27a8eb205700ff923146.ctex"]
 
 [params]
 

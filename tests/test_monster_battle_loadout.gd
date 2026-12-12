@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _verify() -> void:
 	var definition := MonsterCatalog.definition("skeleton").duplicate(true) as MonsterDefinition
 	definition.weapon_spawn_chance_percent = 0
-	var hero_definition := HeroCatalog.get_hero("volcha").duplicate(true) as HeroDefinition
+	var hero_definition := HeroCatalog.get_hero("varg").duplicate(true) as HeroDefinition
 	hero_definition.max_health = 999
 	var hero := HeroState.new(hero_definition)
 	var observed: Dictionary = {}

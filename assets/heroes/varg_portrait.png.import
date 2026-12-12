@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cd2ljarkdnu8p"
-path="res://.godot/imported/last_fang.png-0ebd8d9f3f9fc0b985e52ef5367ab59c.ctex"
+uid="uid://d070xu432dnrf"
+path="res://.godot/imported/varg_portrait.png-05c9d756c06caac664ccd6758863e59a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/abilities/volcha/last_fang.png"
-dest_files=["res://.godot/imported/last_fang.png-0ebd8d9f3f9fc0b985e52ef5367ab59c.ctex"]
+source_file="res://assets/heroes/varg_portrait.png"
+dest_files=["res://.godot/imported/varg_portrait.png-05c9d756c06caac664ccd6758863e59a.ctex"]
 
 [params]
 

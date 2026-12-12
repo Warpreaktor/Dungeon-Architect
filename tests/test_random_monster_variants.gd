@@ -16,7 +16,7 @@ func _actor_signature(actor: BattleParticipant) -> Array:
 
 
 func _test_rolls() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var hero_ids := {}
 	for id in HeroCatalog.list_ids():
 		for ability in HeroCatalog.get_hero(id).personal_ability_ids:
@@ -69,7 +69,7 @@ func _test_persistence() -> void:
 	assert(dungeon.place_entity("monster", 3, 2, {"monster_id": "giant_crab", "monster_ids": ["hunter", "lobar"]}, "variant_party"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6742
-	var session := GameSession.start_for(dungeon, "volcha", false, rng)
+	var session := GameSession.start_for(dungeon, "varg", false, rng)
 	assert(session != null)
 	session.defer_cell_arrival = false
 	assert(session.execute(GameAction.move(Vector2i.RIGHT)).accepted and session.has_pending_encounter())

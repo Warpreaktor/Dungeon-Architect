@@ -184,7 +184,7 @@ func _test_exact_rewards() -> void:
 	assert(_json({"rewards": payload.fixed_rewards}) == _json({"rewards": rewards}))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 331
-	var session := GameSession.start_for(loaded, "volcha", false, rng)
+	var session := GameSession.start_for(loaded, "varg", false, rng)
 	var rng_state := session.trap_random.state
 	session._open_chest(chest)
 	var loot: Array = session.take_message_events()[0].loot

@@ -1,7 +1,7 @@
 extends SceneTree
 
 const EditorStorage = preload("res://tests/editor_test_storage.gd")
-const PARTY: Array[String] = ["volcha", "burolom"]
+const PARTY: Array[String] = ["varg", "burolom"]
 var storage := EditorStorage.new()
 
 
@@ -117,7 +117,7 @@ func _run() -> void:
 	editor.call("_set_map", map)
 	editor.call("_open_developer_inventory")
 	assert(_snapshot(editor.get("_developer_preview")) == saved)
-	var reversed_party: Array[String] = ["burolom", "volcha"]
+	var reversed_party: Array[String] = ["burolom", "varg"]
 	editor.call("_on_test_party_selected", reversed_party)
 	assert(not dialog.visible and dialog._session == null)
 	assert(DeveloperMode.loadout(map.map_id, reversed_party).is_empty())

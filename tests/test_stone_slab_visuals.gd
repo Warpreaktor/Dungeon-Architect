@@ -43,7 +43,7 @@ func _state(session: GameSession) -> Dictionary:
 func _test_visual_events() -> void:
 	var dungeon: DungeonMap = _corridor()
 	var entity: Dictionary = dungeon.entities_at(CELL.x, CELL.y)[0]
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
 	_prepare(session)
 	assert(not session.move_by(1, 0) and session.has_pending_trap_choice())
 	assert(not session.has_trap_visual_events())

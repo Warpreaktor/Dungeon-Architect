@@ -20,7 +20,7 @@ func _run() -> void:
 		assert(member.equipped_weapon_id.is_empty() and member.equipped_shield_id.is_empty())
 		assert(not member.unequip_item(member.personal_armament.definition.armament_id))
 
-	var session := GameSession.start_for_party(_map(), ["volcha"], false, null, true)
+	var session := GameSession.start_for_party(_map(), ["varg"], false, null, true)
 	assert(session != null)
 	assert(session._receive_item("sword", 1) == 1)
 	assert(session._receive_item("shield", 1) == 1)
@@ -68,7 +68,7 @@ func _run() -> void:
 	assert(not view._equip_button.visible and not view._unequip_button.visible)
 	view.queue_free()
 
-	var old := GameSession.start_for_party(_map(), ["volcha"])
+	var old := GameSession.start_for_party(_map(), ["varg"])
 	assert(old != null)
 	assert(old._receive_item("sword", 1) == 1)
 	assert(old._receive_item("shield", 1) == 1)
@@ -97,6 +97,6 @@ func _run() -> void:
 		assert(restored.item_instance(restored.inventory_instance_id(index)).item_id == item_id)
 	assert(legacy_snapshot["active_heroes"][0]["equipped_weapon_id"] == "sword")
 	assert(legacy_snapshot["active_heroes"][0]["equipped_shield_id"] == "shield")
-	assert(restored.hero.personal_armament.definition == HeroCatalog.get_hero("volcha").personal_armament)
+	assert(restored.hero.personal_armament.definition == HeroCatalog.get_hero("varg").personal_armament)
 	print("DA-4.27.5: personal armament slot, blocked equipment paths, armor and legacy migration OK")
 	quit()

@@ -10,7 +10,7 @@ func _run() -> void:
 	map.map_id = "round_potions"
 	assert(map.place_entity("player_spawn", 2, 2))
 	assert(map.place_entity("monster", 3, 2, {"monster_id": "skeleton"}))
-	var session := GameSession.start_for_party(map, ["volcha", "burolom"])
+	var session := GameSession.start_for_party(map, ["varg", "burolom"])
 	var first := session.party[0]
 	var second := session.party[1]
 	first.agility = 100

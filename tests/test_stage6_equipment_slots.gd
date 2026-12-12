@@ -27,7 +27,7 @@ func _initialize() -> void:
 func _session() -> GameSession:
 	var dungeon: DungeonMap = DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	return GameSession.start_for_party(dungeon, ["petushan", "volcha"])
+	return GameSession.start_for_party(dungeon, ["petushan", "varg"])
 
 
 func _assert_integrity(session: GameSession) -> void:

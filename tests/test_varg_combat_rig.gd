@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var definition := HeroCatalog.get_hero("volcha")
+	var definition := HeroCatalog.get_hero("varg")
 	var profile := definition.combat_visual_profile
 	assert(profile.idle_rig != null)
 	var hero := HeroState.new(definition)
@@ -65,7 +65,7 @@ func _run() -> void:
 	animator.reset()
 	assert(not animator._pose_sprite.visible and animator.figure.self_modulate.a == 1.0)
 	var target: BattleFigureAnimator = view._impact_animators["enemy"]
-	var ability_id := "volcha_wolf_lunge"
+	var ability_id := "varg_wolf_lunge"
 	var event := {"type": "attack", "actor_id": "hero", "target_id": "enemy", "ability_id": ability_id, "damage": 1, "hp_damage": 1, "hp_after": 5, "hp_max": 6}
 	var choreography := BattleMeleeChoreography.new()
 	var impacts: Array[int] = []
@@ -83,14 +83,14 @@ func _run() -> void:
 	assert(CombatVisualProfile.texture_for(profile, null, &"strike", ability_id) == strike_pose.texture)
 	assert(windup_pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
 	assert(strike_pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
-	var rebound_pose := profile.resolve_pose(&"strike", "volcha_strike_and_rebound")
+	var rebound_pose := profile.resolve_pose(&"strike", "varg_strike_and_rebound")
 	assert(rebound_pose.rig_animation.is_empty())
 	assert(rebound_pose.texture.resource_path == "res://assets/combat_poses/varg/strike_and_rebound/strike.webp")
-	var rebound_windup := profile.resolve_pose(&"wind_up", "volcha_strike_and_rebound")
+	var rebound_windup := profile.resolve_pose(&"wind_up", "varg_strike_and_rebound")
 	assert(rebound_windup.rig_animation.is_empty())
 	assert(rebound_windup.texture.resource_path == "res://assets/combat_poses/varg/strike_and_rebound/wind_up.webp")
 	assert(rebound_pose.rig_hold_animation.is_empty())
-	var status_pose := profile.resolve_status_pose({"volcha_rebound_dodge": {}})
+	var status_pose := profile.resolve_status_pose({"varg_rebound_dodge": {}})
 	assert(status_pose != null and status_pose.rig_animation == &"rebound_idle")
 	tween.custom_step(choreography.windup_seconds * 0.5)
 	assert(animator.state == BattleFigureAnimator.WIND_UP)
@@ -121,11 +121,11 @@ func _run() -> void:
 	animator.set_pose(&"strike", ability_id)
 	assert(animator._pose_sprite.texture == strike_pose.texture)
 	animator.reset()
-	animator.update_status_pose("volcha_rebound_dodge", true)
+	animator.update_status_pose("varg_rebound_dodge", true)
 	assert(animator.current_pose == status_pose)
 	assert(animator._pose_sprite.texture == viewport.get_texture())
 	assert(animator._pose_sprite.visible and animator.figure.self_modulate.a == 0.0)
-	animator.set_pose(&"strike", "volcha_strike_and_rebound")
+	animator.set_pose(&"strike", "varg_strike_and_rebound")
 	assert(animator._pose_sprite.texture == rebound_pose.texture)
 	animator.reset()
 	assert(animator.current_pose == status_pose)
@@ -186,7 +186,7 @@ func _run() -> void:
 	stance_player.seek(0.9, true)
 	var movement := head_position.distance_to((torso_joint.get_node("Head") as Bone2D).global_position)
 	assert(movement > 0.2 and movement < 10.0)
-	animator.update_status_pose("volcha_rebound_dodge", false)
+	animator.update_status_pose("varg_rebound_dodge", false)
 	assert(animator.current_pose == profile.idle)
 	assert(not animator._pose_sprite.visible and animator.figure.self_modulate.a == 1.0)
 	await process_frame
@@ -209,7 +209,7 @@ func _run() -> void:
 			assert(idle_rig.has_node(NodePath(str(animation.track_get_path(track)).get_slice(":", 0))))
 	assert(portrait.modulate.a == 1.0)
 	var actor := combat.battle_state.get_hero()
-	var effect: AbilityEffectDefinition = AbilityCatalog.get_ability("volcha_strike_and_rebound").effects[1]
+	var effect: AbilityEffectDefinition = AbilityCatalog.get_ability("varg_strike_and_rebound").effects[1]
 	actor.apply_status(effect, 0, actor.participant_id, combat.battle_state.round_number)
 	view._is_playing_back = false
 	view._layout_party_cards()

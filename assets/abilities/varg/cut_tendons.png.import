@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c663haj7boeo0"
-path="res://.godot/imported/find_weakness.png-ab9b20de52aa206105a5162c36fdf78e.ctex"
+uid="uid://cpl0ncf76v7ya"
+path="res://.godot/imported/cut_tendons.png-1573ff9101b69f782da714882e5883bb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/abilities/volcha/find_weakness.png"
-dest_files=["res://.godot/imported/find_weakness.png-ab9b20de52aa206105a5162c36fdf78e.ctex"]
+source_file="res://assets/abilities/varg/cut_tendons.png"
+dest_files=["res://.godot/imported/cut_tendons.png-1573ff9101b69f782da714882e5883bb.ctex"]
 
 [params]
 

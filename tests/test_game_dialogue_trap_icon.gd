@@ -46,7 +46,7 @@ func _run() -> void:
 	assert(dungeon.place_entity("chest", 3, 2))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 611
-	var session: GameSession = GameSession.start_for(dungeon, "volcha", false, rng)
+	var session: GameSession = GameSession.start_for(dungeon, "varg", false, rng)
 	assert(session.move_by(1, 0))
 	var event: Dictionary = session.take_message_events()[0]
 	assert(event["loot"][0]["instances"].size() == 1)

@@ -57,7 +57,7 @@ func _strike(actor: BattleParticipant, target: BattleParticipant) -> Dictionary:
 
 
 func _test_wolf_lunge() -> void:
-	var actor := _hero("volcha")
+	var actor := _hero("varg")
 	actor.strength = 18
 	var target := _enemy()
 	target.defense = 2
@@ -117,7 +117,7 @@ func _test_control_pass() -> void:
 	target.defense = 2
 	assert(_preview(actor, target) == 12)
 	assert(_strike(actor, target).raw_damage == 12)
-	var legacy_definition := HeroCatalog.get_hero("volcha").duplicate() as HeroDefinition
+	var legacy_definition := HeroCatalog.get_hero("varg").duplicate() as HeroDefinition
 	legacy_definition.personal_armament = null
 	var source := HeroState.new(legacy_definition)
 	var shield := ItemCatalog.get_item("shield")
@@ -181,7 +181,7 @@ func _test_intercepted_strike() -> void:
 
 func _test_damage_sources() -> void:
 	var basic := AbilityCatalog.get_ability(AbilityCatalog.UNARMED_ABILITY_ID)
-	for id in ["volcha", "petushan", "burolom", "luma"]:
+	for id in ["varg", "petushan", "burolom", "luma"]:
 		var definition := HeroCatalog.get_hero(id).duplicate() as HeroDefinition
 		definition.personal_armament = null
 		var source := HeroState.new(definition)
@@ -214,8 +214,8 @@ func _test_damage_sources() -> void:
 	assert(spark.requirements_met(luma))
 
 func _test_wolf_weapon_requirement() -> void:
-	var source := HeroState.new(HeroCatalog.get_hero("volcha"))
-	var ability := AbilityCatalog.get_ability("volcha_wolf_lunge")
+	var source := HeroState.new(HeroCatalog.get_hero("varg"))
+	var ability := AbilityCatalog.get_ability("varg_wolf_lunge")
 	assert(ability.damage_source == AbilityDefinition.DamageSource.WEAPON)
 	var baseline := _preview(BattleParticipant.from_hero(source))
 	for item_id in ["sword", "warhammer", "dagger"]:
@@ -322,7 +322,7 @@ func _test_spark_round_clock() -> void:
 
 func _test_round_arsenal_matrix() -> void:
 	var cases := [
-		["volcha", "dagger", "sword"],
+		["varg", "dagger", "sword"],
 		["burolom", "warhammer", "mace"],
 		["luma", "sword", "warhammer"],
 		["petushan", "dagger", "greatsword"],
@@ -369,7 +369,7 @@ func _test_round_arsenal_matrix() -> void:
 
 
 func _test_normal_strike_no_pierce() -> void:
-	var definition := HeroCatalog.get_hero("volcha").duplicate() as HeroDefinition
+	var definition := HeroCatalog.get_hero("varg").duplicate() as HeroDefinition
 	definition.personal_armament = null
 	var source := HeroState.new(definition)
 	assert(source.equip_item(ItemCatalog.get_item("dagger")))
@@ -384,7 +384,7 @@ func _test_normal_strike_no_pierce() -> void:
 	var attacks: Array = hit.events.filter(func(e: Dictionary) -> bool: return e.type == "attack")
 	assert(attacks.size() == 1 and attacks[0].hp_damage == 0)
 	assert(guarded.health == guarded.max_health)
-	var personal := _hero("volcha")
+	var personal := _hero("varg")
 	personal.strength = 18
 	guarded.defense = 2
 	guarded.block_armor = 10

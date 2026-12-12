@@ -77,7 +77,7 @@ func _run() -> void:
 
 func _test_runtime(profile: AdventureProfile) -> void:
 	var session := GameSession.create_adventure(profile, 42, "cursed_catacombs")
-	assert(session.adventure_hire(session.expedition.revision, "volcha"))
+	assert(session.adventure_hire(session.expedition.revision, "varg"))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(profile.offer_count):

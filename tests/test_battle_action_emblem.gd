@@ -61,7 +61,7 @@ func _check() -> void:
 
 
 func _check_playback() -> void:
-	var wolf := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var wolf := HeroState.new(HeroCatalog.get_hero("varg"))
 	var rooster := HeroState.new(HeroCatalog.get_hero("petushan"))
 	var party: Array[HeroState] = [wolf, rooster]
 	var monster := MonsterCatalog.get_monster("skeleton")
@@ -108,7 +108,7 @@ func _check_playback() -> void:
 
 
 func _check_player_input(as_companion: bool) -> void:
-	var wolf := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var wolf := HeroState.new(HeroCatalog.get_hero("varg"))
 	assert(wolf.equip_item(ItemCatalog.get_item("dagger")))
 	wolf.agility = 100
 	var party: Array[HeroState] = [wolf]
@@ -122,10 +122,10 @@ func _check_player_input(as_companion: bool) -> void:
 	await process_frame
 	await process_frame
 	assert(view._round_next_actor() == hero_id)
-	var slot: int = view._hero_chain.find("volcha_wolf_lunge")
+	var slot: int = view._hero_chain.find("varg_wolf_lunge")
 	assert(slot >= 0)
 	view._on_slot_selected(slot)
-	assert(view._selected_round_ability_id == "volcha_wolf_lunge")
+	assert(view._selected_round_ability_id == "varg_wolf_lunge")
 	var tap := InputEventMouseButton.new()
 	tap.button_index = MOUSE_BUTTON_LEFT
 	tap.pressed = true

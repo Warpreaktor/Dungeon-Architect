@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	for enemy_id in ["skeleton", "fallen_hero"]:
 		for viewport_size in [Vector2(1280, 800), Vector2(720, 480)]:
-			var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+			var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 			var companion := HeroState.new(HeroCatalog.get_hero("petushan"))
 			var mole := HeroState.new(HeroCatalog.get_hero("burolom"))
 			var monsters: Array[MonsterDefinition] = [MonsterCatalog.get_monster(enemy_id), MonsterCatalog.get_monster(enemy_id)]
@@ -58,7 +58,7 @@ func _run() -> void:
 			assert(view._impact_layer == null and view._impact_animators.is_empty())
 			view.queue_free()
 			await process_frame
-	_check_mirrored("volcha")
+	_check_mirrored("varg")
 	_check_mirrored("burolom")
 	await process_frame
 	print("Melee choreography contact and timing passed")

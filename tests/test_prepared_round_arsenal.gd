@@ -9,13 +9,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var rooster := HeroState.new(UnlockedHeroFixture.definition("petushan"))
-	var wolf := HeroState.new(UnlockedHeroFixture.definition("volcha"))
+	var wolf := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	rooster.agility = 100
 	rooster.bonus_action_slots = 1
 	wolf.agility = 90
 	wolf.bonus_action_slots = 3
 	var chosen: Array[String] = ["petushan_feathers_up", "petushan_peck_while_hot", "petushan_last_crow"]
-	var wolf_chosen: Array[String] = ["volcha_cut_tendons", "volcha_wolf_lunge", "volcha_last_fang", "", "volcha_hunting_instinct"]
+	var wolf_chosen: Array[String] = ["varg_cut_tendons", "varg_wolf_lunge", "varg_last_fang", "", "varg_hunting_instinct"]
 	assert(rooster.save_action_slots(chosen))
 	assert(wolf.save_action_slots(wolf_chosen))
 	assert(not rooster.save_action_slots(["guard", "", ""]))
@@ -40,7 +40,7 @@ func _run() -> void:
 	assert(not view._hero_chain.has("guard"))
 	assert(not view._hero_chain.has("petushan_red_comb"))
 	view._select_hero_view("hero_2")
-	assert(view._hero_chain == ["volcha_cut_tendons", "volcha_wolf_lunge", "volcha_last_fang", "volcha_hunting_instinct"])
+	assert(view._hero_chain == ["varg_cut_tendons", "varg_wolf_lunge", "varg_last_fang", "varg_hunting_instinct"])
 	assert(view._sequence_slots.get_child_count() == 4)
 	view._select_hero_view("hero")
 	assert(state.prepare_next_round() == "hero")

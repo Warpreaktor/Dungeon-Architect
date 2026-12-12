@@ -25,7 +25,7 @@ func _map() -> DungeonMap:
 func _session(map: DungeonMap) -> GameSession:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11013
-	var session := GameSession.start_for(map, "volcha", false, rng)
+	var session := GameSession.start_for(map, "varg", false, rng)
 	session.defer_cell_arrival = true
 	for entity in session.monster_entities():
 		session.monster_movement_state(str(entity["id"])).pause_remaining = 100.0

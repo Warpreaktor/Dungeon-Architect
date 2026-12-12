@@ -1,6 +1,6 @@
 extends SceneTree
 
-const HERO_IDS: Array[String] = ["volcha", "petushan", "burolom", "luma"]
+const HERO_IDS: Array[String] = ["varg", "petushan", "burolom", "luma"]
 const ENEMY_IDS: Array[String] = ["skeleton", "hunter", "skeleton", "lobar"]
 
 
@@ -29,7 +29,7 @@ func _make_view(hero_ids: Array[String], enemy_ids: Array[String], dimensions: V
 
 func _run() -> void:
 	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(1600, 900)]:
-		var view: BattleView = _make_view(["volcha"], ["skeleton"], dimensions)
+		var view: BattleView = _make_view(["varg"], ["skeleton"], dimensions)
 		await process_frame
 		await process_frame
 		_check_figures(view)
@@ -46,7 +46,7 @@ func _run() -> void:
 		view.queue_free()
 		await process_frame
 	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(720, 480)]:
-		var single := _make_view(["volcha"], ["skeleton"], dimensions)
+		var single := _make_view(["varg"], ["skeleton"], dimensions)
 		await process_frame
 		await process_frame
 		var single_size := single._enemy_portrait.size
@@ -103,7 +103,7 @@ func _run() -> void:
 	assert((legacy._hero_portrait.texture as AtlasTexture).atlas == HeroCatalog.get_hero("luma").combat_visual_profile.idle.texture)
 	assert(legacy._enemy_portrait.texture == legacy._enemy_texture(MonsterCatalog.get_monster("hunter")))
 	assert(legacy._turn_frame_overlays["hero"].get_node_or_null("ActiveTurnIndicator") != null)
-	var hero := HeroState.new(HeroCatalog.get_hero("volcha"))
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	hero.agility = 100
 	legacy.begin(CombatSession.new(MonsterCatalog.get_monster("skeleton"), hero), hero)
 	legacy._is_playing_back = true
@@ -117,13 +117,13 @@ func _run() -> void:
 
 func _check_fallen_height() -> void:
 	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(1600, 900)]:
-		var single := _make_view(["volcha"], ["fallen_hero"], dimensions)
+		var single := _make_view(["varg"], ["fallen_hero"], dimensions)
 		await process_frame
 		await process_frame
 		var expected_height := BattleFigureLayout.visual_rect(single._enemy_portrait).size.y
 		single.queue_free()
 		await process_frame
-		var group := _make_view(["volcha"], ["skeleton", "fallen_hero", "skeleton"], dimensions)
+		var group := _make_view(["varg"], ["skeleton", "fallen_hero", "skeleton"], dimensions)
 		await process_frame
 		await process_frame
 		var fallen := group._portrait_for_id(group.current_battle_state().enemy_ids()[1])
@@ -161,7 +161,7 @@ func _check_teams(view: BattleView) -> void:
 			previous = slot.get_global_rect()
 
 
-func _check_figures(view: BattleView, hero_id: String = "volcha") -> void:
+func _check_figures(view: BattleView, hero_id: String = "varg") -> void:
 	var hero_profile: CombatVisualProfile = HeroCatalog.get_hero(hero_id).combat_visual_profile
 	var enemy_profile: CombatVisualProfile = MonsterCatalog.get_monster("skeleton").combat_visual_profile
 	var ground: Array[Vector2] = []

@@ -41,7 +41,7 @@ func _test_casualty_and_floor_roundtrip() -> void:
 	assert(first.place_entity("chest", 3, 2))
 	var chest: Dictionary = first.entities_at(3, 2)[0]
 	assert(first.set_chest_contents(str(chest["id"]), ["shield"], 5, false, false, {"shield": 2}))
-	var session := GameSession.start_for_party(first, ["petushan", "volcha"])
+	var session := GameSession.start_for_party(first, ["petushan", "varg"])
 	assert(session._receive_item("shield", 2, [3, 7]) == 2)
 	var fallen: HeroState = session.hero
 	var survivor: HeroState = session.party[1]
@@ -158,7 +158,7 @@ func _test_pending_rewards_and_lethal_step() -> void:
 	assert(first.place_entity("chest", 3, 2))
 	var chest: Dictionary = first.entities_at(3, 2)[0]
 	assert(first.set_chest_contents(str(chest["id"]), ["gold"], 9))
-	var session := GameSession.start_for_party(first, ["petushan", "volcha"])
+	var session := GameSession.start_for_party(first, ["petushan", "varg"])
 	var fallen: HeroState = session.hero
 	fallen.health = 1
 	assert(fallen.apply_overworld_status("bleeding", "Кровотечение", 3, 1, 1))

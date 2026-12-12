@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/monster_definition.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/icons/monsters/kadavr.png" id="2_icon"]
-[ext_resource type="Texture2D" path="res://assets/monsters/kadavr_portrait.png" id="3_portrait"]
 [ext_resource type="Resource" path="res://data/kadavr_fury.tres" id="4_fury"]
 [ext_resource type="Script" path="res://scripts/monster_ai_policy.gd" id="ai_policy"]
 [ext_resource type="Script" path="res://scripts/monster_ai_ability_rule.gd" id="ai_rule"]
@@ -37,7 +36,7 @@ creature_type = 1
 rank = 2
 display_name = "Одинокий Кадавр"
 icon = ExtResource("2_icon")
-portrait = ExtResource("3_portrait")
+portrait_path = "res://assets/monsters/kadavr_portrait.png"
 fury_rules = ExtResource("4_fury")
 max_health = 73
 strength = 12

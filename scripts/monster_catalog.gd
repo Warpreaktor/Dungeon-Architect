@@ -13,20 +13,60 @@ const LEGACY_IDS := {
 }
 
 
+static var _index_mutex := Mutex.new()
+static var _index_dirty := true
+static var _indexed_ids: Array[String] = []
+static var _placeable_ids: Array[String] = []
+static var _bond_owners: Dictionary[String, MonsterDefinition] = {}
+
+
+static func _invalidate_index() -> void:
+	_index_mutex.lock()
+	_index_dirty = true
+	_index_mutex.unlock()
+
+
+static func _ensure_index_locked() -> void:
+	if not _index_dirty:
+		return
+	_indexed_ids.clear()
+	_placeable_ids.clear()
+	_bond_owners.clear()
+	for id in ResourceCatalog.list_ids(DIRECTORY):
+		var monster := ResourceCatalog.load_by_id(DIRECTORY, id) as MonsterDefinition
+		if monster == null:
+			continue
+		if not monster.changed.is_connected(_invalidate_index):
+			monster.changed.connect(_invalidate_index)
+		if monster.monster_id != id:
+			continue
+		_indexed_ids.append(id)
+		var bond := monster.battle_bond
+		if bond != null:
+			if not bond.changed.is_connected(_invalidate_index):
+				bond.changed.connect(_invalidate_index)
+			if not _bond_owners.has(bond.companion_monster_id):
+				_bond_owners[bond.companion_monster_id] = monster
+	for id in _indexed_ids:
+		if not _bond_owners.has(id):
+			_placeable_ids.append(id)
+	_index_dirty = false
+
+
 static func list_ids() -> Array[String]:
-	var ids: Array[String] = []
-	for monster_id in ResourceCatalog.list_ids(DIRECTORY):
-		if definition(monster_id) != null:
-			ids.append(monster_id)
-	return ids
+	_index_mutex.lock()
+	_ensure_index_locked()
+	var result := _indexed_ids.duplicate()
+	_index_mutex.unlock()
+	return result
 
 
 static func list_placeable_ids() -> Array[String]:
-	var ids: Array[String] = []
-	for monster_id in list_ids():
-		if not is_bond_companion(monster_id):
-			ids.append(monster_id)
-	return ids
+	_index_mutex.lock()
+	_ensure_index_locked()
+	var result := _placeable_ids.duplicate()
+	_index_mutex.unlock()
+	return result
 
 
 static func definition(monster_id: String) -> MonsterDefinition:
@@ -44,7 +84,9 @@ static func resolve_id(monster_id: String) -> String:
 
 
 static func get_monster(monster_id: String) -> MonsterDefinition:
-	return definition(resolve_id(monster_id))
+	var resolved: String = str(LEGACY_IDS.get(monster_id, monster_id))
+	var monster := definition(resolved)
+	return monster if monster != null else definition(DEFAULT_MONSTER_ID)
 
 
 static func from_entity(entity: Dictionary) -> MonsterDefinition:
@@ -86,11 +128,11 @@ static func is_bond_companion(monster_id: String) -> bool:
 
 
 static func bond_owner(monster_id: String) -> MonsterDefinition:
-	for id in list_ids():
-		var monster := definition(id)
-		if monster != null and monster.battle_bond != null and monster.battle_bond.companion_monster_id == monster_id:
-			return monster
-	return null
+	_index_mutex.lock()
+	_ensure_index_locked()
+	var owner: MonsterDefinition = _bond_owners.get(monster_id)
+	_index_mutex.unlock()
+	return owner
 
 
 static func is_exclusive_encounter(monster: MonsterDefinition) -> bool:

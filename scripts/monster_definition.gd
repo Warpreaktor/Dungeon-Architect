@@ -6,16 +6,30 @@ enum CreatureType { OTHER, UNDEAD }
 enum MapMovement { LOCAL, ETHEREAL }
 
 ## Статические характеристики противника. Состояние здоровья хранится в CombatSession.
-@export var monster_id: String = ""
+@export var monster_id: String = "":
+	set(value):
+		if monster_id == value:
+			return
+		monster_id = value
+		emit_changed()
 @export_range(1, 99, 1, "or_greater") var tier: int = 1
 @export var rank: Rank = Rank.COMMON
 @export var creature_type: CreatureType = CreatureType.OTHER
 @export var loot_profile_id: String = ""
 @export var display_name: String = ""
-@export var portrait: Texture2D
+@export_file var portrait_path: String = ""
+
+var portrait: Texture2D:
+	get:
+		return ResourceLoader.load(portrait_path) as Texture2D if not portrait_path.is_empty() else null
 @export var portrait_flip_h: bool = false
 @export var icon: Texture2D
-@export var battle_bond: BattleBondDefinition
+@export var battle_bond: BattleBondDefinition:
+	set(value):
+		if battle_bond == value:
+			return
+		battle_bond = value
+		emit_changed()
 @export var fury_rules: MonsterFuryRules
 @export var personal_ability_ids: Array[String] = []
 @export var variant_base_donor_ids: Array[String] = []

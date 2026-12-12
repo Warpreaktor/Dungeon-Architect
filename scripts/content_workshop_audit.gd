@@ -96,6 +96,11 @@ static func check_resource(category: String, resource_id: String, resource: Reso
 static func _visual_references(category: String, resource_id: String, definition: CharacterVisualDefinition, armament: PersonalArmamentDefinition) -> Array[Dictionary]:
 	var issues: Array[Dictionary] = []
 	var paths := {"combat_visual_profile_path": definition.combat_visual_profile_path, "map_rig_scene_path": definition.map_rig_scene_path}
+	if definition is MonsterDefinition:
+		var monster := definition as MonsterDefinition
+		paths["portrait_path"] = monster.portrait_path
+		if monster.battle_bond != null:
+			paths["commander_separated_portrait_path"] = monster.battle_bond.commander_separated_portrait_path
 	if armament != null:
 		paths["combat_icon_path"] = armament.combat_icon_path
 	for field in paths:
@@ -106,7 +111,7 @@ static func _visual_references(category: String, resource_id: String, definition
 			issues.append(_issue(ERROR, category, resource_id, field, "Отсутствует визуальный ресурс: " + path))
 			continue
 		var visual := ResourceLoader.load(path)
-		var valid: bool = (field == "combat_visual_profile_path" and visual is CombatVisualProfile) or (field == "map_rig_scene_path" and visual is PackedScene) or (field == "combat_icon_path" and visual is Texture2D)
+		var valid: bool = (field == "combat_visual_profile_path" and visual is CombatVisualProfile) or (field == "map_rig_scene_path" and visual is PackedScene) or (field in ["combat_icon_path", "portrait_path", "commander_separated_portrait_path"] and visual is Texture2D)
 		if not valid:
 			issues.append(_issue(ERROR, category, resource_id, field, "Несоответствующий тип визуального ресурса: " + path))
 		issues.append_array(_check_dependencies(category, resource_id, path))

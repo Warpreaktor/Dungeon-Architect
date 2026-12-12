@@ -1,9 +1,19 @@
 class_name BattleBondDefinition
 extends Resource
 
-@export var companion_monster_id: String = ""
+@export var companion_monster_id: String = "":
+	set(value):
+		if companion_monster_id == value:
+			return
+		companion_monster_id = value
+		emit_changed()
 @export var commander_separated_name: String = ""
-@export var commander_separated_portrait: Texture2D
+@export_file var commander_separated_portrait_path: String = ""
+
+var commander_separated_portrait: Texture2D:
+	get:
+		return ResourceLoader.load(commander_separated_portrait_path) as Texture2D if not commander_separated_portrait_path.is_empty() else null
+
 @export var command_ability_id: String = ""
 @export var marked_status_id: String = ""
 @export var heal_ability_id: String = ""

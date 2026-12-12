@@ -18,12 +18,27 @@ func _run() -> void:
 		definitions.append(monster)
 		if monster.personal_armament != null:
 			armaments.append(monster.personal_armament)
+	var portrait_paths: Array[String] = []
 	var profile_paths: Array[String] = []
 	var rig_paths: Array[String] = []
 	for definition in definitions:
 		var copy := definition.duplicate(true) as CharacterVisualDefinition
 		assert(copy.combat_visual_profile_path == definition.combat_visual_profile_path)
 		assert(copy.map_rig_scene_path == definition.map_rig_scene_path)
+		if definition is MonsterDefinition:
+			var monster := definition as MonsterDefinition
+			assert((copy as MonsterDefinition).portrait_path == monster.portrait_path)
+			if not monster.portrait_path.is_empty():
+				portrait_paths.append(monster.portrait_path)
+				for dependency in ResourceLoader.get_dependencies(monster.resource_path):
+					assert(not dependency.ends_with(monster.portrait_path))
+			if monster.battle_bond != null:
+				var bond := monster.battle_bond
+				assert((copy as MonsterDefinition).battle_bond.commander_separated_portrait_path == bond.commander_separated_portrait_path)
+				if not bond.commander_separated_portrait_path.is_empty():
+					portrait_paths.append(bond.commander_separated_portrait_path)
+					for dependency in ResourceLoader.get_dependencies(bond.resource_path):
+						assert(not dependency.ends_with(bond.commander_separated_portrait_path))
 		if not definition.combat_visual_profile_path.is_empty():
 			profile_paths.append(definition.combat_visual_profile_path)
 		if not definition.map_rig_scene_path.is_empty():
@@ -32,6 +47,8 @@ func _run() -> void:
 			assert(definition.combat_visual_profile_path.is_empty() or not dependency.ends_with(definition.combat_visual_profile_path))
 			assert(definition.map_rig_scene_path.is_empty() or not dependency.ends_with(definition.map_rig_scene_path))
 	assert(not profile_paths.is_empty() and not rig_paths.is_empty())
+	assert(not portrait_paths.is_empty())
+	_assert_cold(portrait_paths)
 	_assert_cold(profile_paths)
 	_assert_cold(rig_paths)
 	var storage = preload("res://tests/editor_test_storage.gd").new()
@@ -45,6 +62,7 @@ func _run() -> void:
 	assert(dungeon.place_entity("monster", 5, 5, {"monster_id": "skeleton"}))
 	editor.call("_set_map", dungeon)
 	await process_frame
+	_assert_cold(portrait_paths)
 	_assert_cold(profile_paths)
 	_assert_cold(rig_paths)
 	for armament in armaments:
@@ -72,6 +90,18 @@ func _run() -> void:
 		if path != hero.definition.combat_visual_profile_path and path != skeleton.combat_visual_profile_path:
 			assert(not ResourceLoader.has_cached(path), path)
 	for definition in definitions:
+		if definition is MonsterDefinition:
+			var monster := definition as MonsterDefinition
+			var portrait := monster.portrait
+			if not monster.portrait_path.is_empty():
+				assert(portrait != null and portrait.resource_path == monster.portrait_path)
+				assert(monster.portrait == portrait)
+			else:
+				assert(portrait == null)
+			if monster.battle_bond != null:
+				var separated := monster.battle_bond.commander_separated_portrait
+				if not monster.battle_bond.commander_separated_portrait_path.is_empty():
+					assert(separated != null and separated.resource_path == monster.battle_bond.commander_separated_portrait_path)
 		var profile := definition.combat_visual_profile
 		if not definition.combat_visual_profile_path.is_empty():
 			assert(profile != null and profile.resource_path == definition.combat_visual_profile_path)

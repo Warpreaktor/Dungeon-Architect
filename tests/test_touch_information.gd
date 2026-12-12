@@ -13,6 +13,10 @@ func _verify() -> void:
 	assert(overlay.is_open())
 	assert(overlay._heading.text == "Название")
 	assert(overlay._description.text == "Описание, зависящее от состояния")
+	assert(overlay._panel is GameTooltip)
+	await process_frame
+	await process_frame
+	assert(overlay._panel.size.x <= GameTooltip.MAX_WIDTH)
 	overlay.hide_info()
 	assert(not overlay.is_open())
 

@@ -126,8 +126,7 @@ static func from_monster(source: MonsterDefinition, id: String = "enemy") -> Bat
 	participant.resource_amounts = source.starting_resources.duplicate(true)
 	if participant.fury_rules != null:
 		participant.resource_amounts["fury"] = 0
-	participant.max_energy = source.max_energy
-	participant.resource_amounts["energy"] = source.max_energy
+	participant.resource_amounts.erase("energy")
 	participant.action_slot_capacity = clampi(source.base_action_slots, 1, BattleChainPlanner.MAX_ACTIONS)
 	return participant
 
@@ -400,6 +399,8 @@ func energy_display_text() -> String:
 
 
 func current_energy() -> int:
+	if not energy_enabled:
+		return 0
 	return clampi(int(resource_amounts.get("energy", 0)), 0, max_energy)
 
 

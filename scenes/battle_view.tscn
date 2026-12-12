@@ -464,21 +464,6 @@ size_flags_horizontal = 3
 mouse_filter = 2
 script = ExtResource("ability_bar")
 
-[node name="EnemySequenceScroll" type="ScrollContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/SequenceSides"]
-visible = false
-layout_mode = 2
-custom_minimum_size = Vector2(0, 80)
-size_flags_horizontal = 3
-mouse_filter = 1
-horizontal_scroll_mode = 1
-vertical_scroll_mode = 3
-
-[node name="EnemySequenceSlots" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/SequenceSides/EnemySequenceScroll"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-
 [node name="Actions" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn"]
 layout_mode = 2
 mouse_filter = 2
@@ -501,3 +486,45 @@ theme_override_font_sizes/font_size = 18
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="EnemyHud" type="VBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="ActiveEnemyCard" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/EnemyHud" instance=ExtResource("10_active_hero_card")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+
+[node name="EnemyAbilitiesScroll" type="ScrollContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/EnemyHud"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 52)
+vertical_scroll_mode = 3
+
+[node name="EnemyAbilities" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/EnemyHud/EnemyAbilitiesScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 2
+theme_override_constants/separation = 4
+
+[node name="EnemySequenceScroll" type="ScrollContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/EnemyHud"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 80)
+size_flags_horizontal = 3
+mouse_filter = 1
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 3
+
+[node name="EnemySequenceSlots" type="HBoxContainer" parent="OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/EnemyHud/EnemySequenceScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+

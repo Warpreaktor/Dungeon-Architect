@@ -99,6 +99,11 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			fields["block_duration_turns"] = 0
 		if not _apply(actor, ACTOR_FIELDS, fields):
 			return null
+		if actor.team_id == "enemies":
+			actor.energy_enabled = false
+			actor.max_energy = 0
+			actor.resource_amounts.erase("energy")
+			actor.energy_meditation_pending = 0
 		if actor.health < 0 or actor.health > actor.max_health or actor.max_health < 1 or actor.action_cursor < 0 or actor.action_cursor > actor.action_chain.size():
 			return null
 		if not entry.get("monster_items") is Array or not entry.get("wear") is Dictionary:

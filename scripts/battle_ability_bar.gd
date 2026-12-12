@@ -9,6 +9,7 @@ const CELLS: Array[Rect2] = [
 ]
 
 var _panel_scale: float = 0.65
+var align_left: bool = false
 
 
 func panel_count() -> int:
@@ -34,7 +35,7 @@ func _get_minimum_size() -> Vector2:
 
 func _panel_origin(index: int) -> Vector2:
 	var panel := panel_size()
-	return Vector2(maxf(0.0, (size.x - panel.x * panel_count()) * 0.5) + panel.x * index, 0.0)
+	return Vector2((0.0 if align_left else maxf(0.0, (size.x - panel.x * panel_count()) * 0.5)) + panel.x * index, 0.0)
 
 
 func cell_rect(index: int) -> Rect2:

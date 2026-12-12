@@ -22,23 +22,24 @@ func _run() -> void:
 	await process_frame
 	var portrait := view._hero_portrait
 	var viewport := portrait.get_node("CombatIdleViewport") as SubViewport
-	var rig := viewport.get_node("VargCombatRig") as Node2D
-	var skeleton := rig.get_node("Skeleton2D") as Skeleton2D
-	var player := rig.get_node("AnimationPlayer") as AnimationPlayer
-	assert(skeleton.get_bone_count() == 21)
-	assert(rig.find_children("*", "Sprite2D", true, false).size() == 43)
+	var rig := viewport.get_node("VargCombatRig") as CombatRigController
+	var idle_rig := rig.get_node("IdleRig") as Node2D
+	var skeleton := idle_rig.get_node("Skeleton2D") as Skeleton2D
+	var player := rig.player_for(&"idle")
+	assert(skeleton.get_bone_count() == 19)
+	assert(idle_rig.find_children("*", "Skeleton2D", true, false).size() == 1)
+	assert(rig.get_child_count() == 1)
 	assert(player.current_animation == "idle" and player.is_playing())
 	assert(player.get_animation("idle").loop_mode == Animation.LOOP_LINEAR)
-	assert(player.has_animation("wolf_lunge"))
-	assert(player.has_animation("rebound_idle"))
-	assert(player.get_animation("rebound_idle").loop_mode == Animation.LOOP_LINEAR)
-	assert(player.get_animation("wolf_lunge").loop_mode == Animation.LOOP_NONE)
+	assert(not rig.has_animation(&"wolf_lunge"))
+	assert(rig.has_animation(&"rebound_idle"))
+	assert(rig.has_animation(&"strike_and_rebound"))
 	var attack_parts: Array[String] = ["Snarl", "LeadShoulder", "LeadForearm", "LeadGrip", "AttackCape", "AttackEmblem", "AttackTrailing", "SlashArc", "SlashSparks", "GroundDust"]
 	var idle_parts: Array[String] = ["wolf_head", "right_upper_arm", "right_shoulder", "right_forearm", "right_hand", "left_saber", "cape"]
 	for name in attack_parts:
-		assert(not (rig.find_child(name, true, false) as Sprite2D).visible)
+		assert(idle_rig.find_child(name, true, false) == null)
 	for name in idle_parts:
-		assert((rig.find_child(name, true, false) as Sprite2D).visible)
+		assert((idle_rig.find_child(name, true, false) as Sprite2D).visible)
 	var torso := skeleton.get_node("Pelvis/Torso") as Bone2D
 	var foot := skeleton.get_node("Pelvis/NearThigh/NearShin/NearFoot") as Bone2D
 	player.seek(0.0, true)
@@ -76,8 +77,8 @@ func _run() -> void:
 	assert(windup_pose != null and strike_pose != null)
 	assert(windup_pose.texture != null and strike_pose.texture != null)
 	assert(windup_pose.rig_animation.is_empty() and strike_pose.rig_animation.is_empty())
-	assert(windup_pose.texture.resource_path == "res://assets/combat_poses/varg/wolf_lunge/wind_up.png")
-	assert(strike_pose.texture.resource_path == "res://assets/combat_poses/varg/wolf_lunge/strike.png")
+	assert(windup_pose.texture.resource_path == "res://assets/combat_poses/varg/wolf_lunge/wind_up.webp")
+	assert(strike_pose.texture.resource_path == "res://assets/combat_poses/varg/wolf_lunge/strike.webp")
 	assert(CombatVisualProfile.texture_for(profile, null, &"wind_up", ability_id) == windup_pose.texture)
 	assert(CombatVisualProfile.texture_for(profile, null, &"strike", ability_id) == strike_pose.texture)
 	assert(windup_pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
@@ -101,9 +102,9 @@ func _run() -> void:
 	assert(animator._pose_sprite.size.is_equal_approx(strike_pose.rendered_size(animator.reference_height)))
 	assert((animator._pose_sprite.position + CombatVisualPose.point_offset(strike_pose.ground_anchor, animator._pose_sprite.size, false)).is_equal_approx(animator.ground))
 	for name in attack_parts:
-		assert(not (rig.find_child(name, true, false) as Sprite2D).visible)
+		assert(idle_rig.find_child(name, true, false) == null)
 	for name in idle_parts:
-		assert((rig.find_child(name, true, false) as Sprite2D).visible)
+		assert((idle_rig.find_child(name, true, false) as Sprite2D).visible)
 	assert(target.state == BattleFigureAnimator.HURT)
 	tween.custom_step(5.0)
 	assert(animator.state == BattleFigureAnimator.IDLE and player.current_animation == "idle" and player.is_playing())
@@ -116,10 +117,16 @@ func _run() -> void:
 	animator.hold_grip("volcha_strike_and_rebound", animator.home)
 	await process_frame
 	await process_frame
-	assert(player.current_animation == "rebound_idle" and player.is_playing())
-	assert((rig.get_node("ReboundPose") as Node2D).visible)
-	assert(not (rig.get_node("Skeleton2D") as Node2D).visible)
-	var stance_skeleton := rig.get_node("ReboundPose/Bones") as Skeleton2D
+	assert(rig.current_animation == "rebound_idle" and rig.is_playing())
+	var stance_player := rig.player_for(&"rebound_idle")
+	var stance_rig := stance_player.get_parent() as Node2D
+	assert(stance_player.get_animation(&"rebound_idle").loop_mode == Animation.LOOP_LINEAR)
+	assert(stance_rig.visible and not idle_rig.visible)
+	assert(stance_rig.find_children("*", "Skeleton2D", true, false).size() == 1)
+	var strike_rig := rig.player_for(&"strike_and_rebound").get_parent() as Node2D
+	assert(strike_rig != idle_rig and strike_rig != stance_rig)
+	assert(strike_rig.find_children("*", "Skeleton2D", true, false).size() == 1)
+	var stance_skeleton := stance_rig.get_node("ReboundPose/Bones") as Skeleton2D
 	assert(stance_skeleton.get_bone_count() == 10)
 	var torso_joint := stance_skeleton.get_node("Pelvis/Torso") as Bone2D
 	var pelvis_joint := stance_skeleton.get_node("Pelvis") as Bone2D
@@ -163,9 +170,9 @@ func _run() -> void:
 	for part_name in ["HeadSprite", "TorsoSprite", "BackArmSprite", "FrontArmSprite", "BackLegSprite", "FrontLegSprite", "CapeSprite", "TailSprite"]:
 		var sprite := stance_skeleton.find_child(part_name, true, false) as Sprite2D
 		assert(sprite != null and sprite.texture != null and sprite.get_parent() is Bone2D)
-	player.seek(0.0, true)
+	stance_player.seek(0.0, true)
 	var head_position := (torso_joint.get_node("Head") as Bone2D).global_position
-	player.seek(0.9, true)
+	stance_player.seek(0.9, true)
 	var movement := head_position.distance_to((torso_joint.get_node("Head") as Bone2D).global_position)
 	assert(movement > 0.2 and movement < 10.0)
 	animator.clear_grip()
@@ -174,9 +181,9 @@ func _run() -> void:
 	view._clear_impact_layer()
 	assert(player.current_animation == "idle" and player.is_playing())
 	for name in attack_parts:
-		assert(not (rig.find_child(name, true, false) as Sprite2D).visible)
+		assert(idle_rig.find_child(name, true, false) == null)
 	for name in idle_parts:
-		assert((rig.find_child(name, true, false) as Sprite2D).visible)
+		assert((idle_rig.find_child(name, true, false) as Sprite2D).visible)
 	assert((skeleton.get_node("Pelvis/Torso/FarUpperArm/FarForearm") as Bone2D).position.is_equal_approx(Vector2(11, 60)))
 	assert(portrait.modulate.a == 1.0)
 	view._set_combat_figure(portrait, profile, false)

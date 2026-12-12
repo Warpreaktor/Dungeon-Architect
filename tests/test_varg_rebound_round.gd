@@ -124,9 +124,12 @@ func _initialize() -> void:
 	assert(ability.effects[1].status_duration_description().contains("снимается в начале хода носителя"))
 	var profile: CombatVisualProfile = load("res://combat_visuals/varg.tres")
 	assert(profile != null and profile.idle_rig != null)
-	var rig: Node2D = profile.idle_rig.instantiate()
-	var player: AnimationPlayer = rig.get_node("AnimationPlayer")
+	var rig := profile.idle_rig.instantiate() as CombatRigController
+	var strike_scene: PackedScene = rig.rig_scenes[0]
+	var strike_rig := strike_scene.instantiate()
+	var player: AnimationPlayer = strike_rig.get_node("AnimationPlayer")
 	assert(player.has_animation(&"strike_and_rebound"))
+	strike_rig.free()
 	assert(profile.ability_poses.has("volcha_strike_and_rebound"))
 	rig.free()
 	_exercise(true)

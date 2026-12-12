@@ -7,6 +7,7 @@ const EDITOR_SCENE: PackedScene = preload("res://scenes/editor.tscn")
 const CONTENT_WORKSHOP_SCENE: PackedScene = preload("res://scenes/content_workshop.tscn")
 
 var _active_screen: Control
+var _perf_first_frame_callback: Callable
 
 
 func _ready() -> void:
@@ -20,6 +21,9 @@ func _notification(what: int) -> void:
 
 
 func _show_screen(screen: Control) -> void:
+	if _perf_first_frame_callback.is_valid() and RenderingServer.frame_post_draw.is_connected(_perf_first_frame_callback):
+		RenderingServer.frame_post_draw.disconnect(_perf_first_frame_callback)
+	_perf_first_frame_callback = Callable()
 	if _active_screen != null:
 		remove_child(_active_screen)
 		_active_screen.queue_free()
@@ -60,7 +64,19 @@ func _open_editor() -> void:
 	editor.connect("menu_requested", _open_menu)
 	_show_screen(editor)
 	if OS.is_debug_build():
-		print("[EditorPerf] open editor total: %.2f ms" % (float(Time.get_ticks_usec() - started) / 1000.0))
+		var ready_at := Time.get_ticks_usec()
+		print("[EditorPerf] open editor total: %.2f ms" % (float(ready_at - started) / 1000.0))
+		if DisplayServer.get_name() != "headless":
+			_perf_first_frame_callback = _on_editor_first_frame.bind(editor.get_instance_id(), started, ready_at)
+			RenderingServer.frame_post_draw.connect(_perf_first_frame_callback, CONNECT_ONE_SHOT)
+
+
+func _on_editor_first_frame(screen_id: int, started: int, ready_at: int) -> void:
+	if not is_instance_valid(_active_screen) or _active_screen.get_instance_id() != screen_id:
+		return
+	var drawn_at := Time.get_ticks_usec()
+	print("[EditorPerf] open editor first rendered frame: %.2f ms" % (float(drawn_at - started) / 1000.0))
+	print("[EditorPerf] editor ready to first rendered frame: %.2f ms" % (float(drawn_at - ready_at) / 1000.0))
 
 
 func _open_game(data: DungeonMap, hero_ids: Array[String], campaign: CampaignDefinition) -> void:

@@ -271,8 +271,17 @@ func configure_for_resume(session: GameSession) -> bool:
 
 
 func _log_editor_perf(stage: String, started: int) -> void:
+	_log_editor_duration(stage, Time.get_ticks_usec() - started)
+
+
+func _log_editor_duration(stage: String, elapsed_usec: int) -> void:
 	if OS.is_debug_build():
-		print("[EditorPerf] %s: %.2f ms" % [stage, float(Time.get_ticks_usec() - started) / 1000.0])
+		print("[EditorPerf] %s: %.2f ms" % [stage, float(elapsed_usec) / 1000.0])
+
+
+func _editor_perf_checkpoint(stage: String, started: int) -> int:
+	_log_editor_perf(stage, started)
+	return Time.get_ticks_usec()
 
 
 func _ready() -> void:
@@ -307,6 +316,7 @@ func _ready() -> void:
 
 
 func _build_interface() -> void:
+	var phase := Time.get_ticks_usec()
 	var root_column := VBoxContainer.new()
 	root_column.name = "EditorLayout"
 	root_column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -439,6 +449,7 @@ func _build_interface() -> void:
 	toolbar.add_child(_play_button)
 
 
+	phase = _editor_perf_checkpoint("interface/toolbar", phase)
 	var workspace := HBoxContainer.new()
 	workspace.name = "EditorWorkspace"
 	workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -477,6 +488,7 @@ func _build_interface() -> void:
 	canvas_host.name = "MapViewport"
 	workspace.add_child(canvas_host)
 
+	phase = _editor_perf_checkpoint("interface/workspace and palette shell", phase)
 	_canvas = DungeonCanvas.new()
 	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas.map_edited.connect(_on_canvas_edited)
@@ -491,6 +503,7 @@ func _build_interface() -> void:
 	_canvas.ground_loot_tapped.connect(_open_ground_loot)
 	_canvas.energy_source_tapped.connect(_open_energy_source)
 	canvas_host.add_child(_canvas)
+	phase = _editor_perf_checkpoint("interface/canvas creation and ready", phase)
 	# Накладная кнопка не участвует в расчёте ширины панели редактора.
 	var viewport_actions := Control.new()
 	viewport_actions.name = "ViewportActions"
@@ -509,12 +522,14 @@ func _build_interface() -> void:
 	_register_editor_control(_fit_button)
 	_build_dpad(canvas_host)
 
+	phase = _editor_perf_checkpoint("interface/viewport controls and dpad", phase)
 	# Интерфейс героя — самостоятельная сцена, не часть логики редактора.
 	_hero_hud = HERO_HUD_SCENE.instantiate() as HeroHUD
 	_hero_hud.status_info_requested.connect(_on_party_status_info_requested)
 	_hero_hud.character_requested.connect(_open_character)
 	_hero_hud.visible = false
 	canvas_host.add_child(_hero_hud)
+	phase = _editor_perf_checkpoint("interface/hero HUD", phase)
 	# Экранные команды — отдельная сцена, не часть HUD персонажа.
 	_game_command_bar = GAME_COMMAND_BAR_SCENE.instantiate() as GameCommandBar
 	_game_command_bar.inventory_requested.connect(_toggle_inventory)
@@ -522,20 +537,24 @@ func _build_interface() -> void:
 	_game_command_bar.map_requested.connect(_toggle_map_screen)
 	_game_command_bar.visible = false
 	canvas_host.add_child(_game_command_bar)
+	phase = _editor_perf_checkpoint("interface/game command bar", phase)
 	_mini_map = MINI_MAP_SCENE.instantiate() as PanelContainer
 	_mini_overview = _mini_map.get_node("Overview") as MapOverview
 	_mini_overview.miniature = true
 	_mini_map.visible = false
 	canvas_host.add_child(_mini_map)
+	phase = _editor_perf_checkpoint("interface/minimap", phase)
 	_game_notice = GAME_NOTICE_SCENE.instantiate() as GameNotice
 	_game_notice.visible = false
 	canvas_host.add_child(_game_notice)
 
+	phase = _editor_perf_checkpoint("interface/game notice", phase)
 	_game_dialogue = GAME_DIALOGUE_SCENE.instantiate() as GameDialogueView
 	_game_dialogue.closed.connect(_on_game_dialogue_closed)
 	_game_dialogue.choice_selected.connect(_on_game_choice_selected)
 	add_child(_game_dialogue)
 
+	phase = _editor_perf_checkpoint("interface/game dialogue", phase)
 	for tool in TOOLS:
 		if str(tool["id"]) in ["hand", "erase"]:
 			_add_tool_button(control_tools, tool)
@@ -553,9 +572,11 @@ func _build_interface() -> void:
 		elif tool_id not in ["hand", "erase"]:
 			_add_tool_button(map_tools, tool)
 
+	phase = _editor_perf_checkpoint("interface/map object palette", phase)
 	for kind in TerrainStyleCatalog.DEFAULT_IDS:
 		_create_terrain_style_menu(kind)
 
+	phase = _editor_perf_checkpoint("interface/terrain style menus", phase)
 	var fountain := EnergySourceCatalog.definition(EnergySourceCatalog.DEFAULT_PROFILE_ID)
 	_add_tool_button(map_tools, {"id": EnergySourceCatalog.ENTITY_TYPE, "label": fountain.display_name, "icon": FramedIcon.compose(fountain.icon)})
 
@@ -575,6 +596,7 @@ func _build_interface() -> void:
 			"icon": ImageAsset.texture("res://assets/icons/portals/portal_%s.png" % color_id)
 		})
 
+	phase = _editor_perf_checkpoint("interface/energy and portals palette", phase)
 	var monsters_section := _palette_section(palette, "Monsters", "МОНСТРЫ")
 	var common_monsters := _palette_tool_group(monsters_section, "CommonMonsters", "ОБЫЧНЫЕ")
 	var elite_monsters := _palette_tool_group(monsters_section, "EliteMonsters", "ЭЛИТА")
@@ -585,27 +607,44 @@ func _build_interface() -> void:
 	var boss_monsters := _tool_grid()
 	boss_monsters.name = "BossesGrid"
 	bosses_section.add_child(boss_monsters)
-	for monster_id in MonsterCatalog.list_placeable_ids():
+	var monster_ids := MonsterCatalog.list_placeable_ids()
+	phase = _editor_perf_checkpoint("interface/monster catalog and groups", phase)
+	var bounds_usec: int = 0
+	var icons_usec: int = 0
+	var buttons_usec: int = 0
+	for monster_id in monster_ids:
 		var monster: MonsterDefinition = MonsterCatalog.get_monster(str(monster_id))
 		var target_grid: GridContainer = common_monsters
 		if monster.rank == MonsterDefinition.Rank.BOSS:
 			target_grid = boss_monsters
 		elif monster.rank == MonsterDefinition.Rank.ELITE:
 			target_grid = elite_monsters
+		var sample := Time.get_ticks_usec()
 		var stats := MonsterVariantFactory.bounds(monster)
+		bounds_usec += Time.get_ticks_usec() - sample
 		var hint := "Здоровье: %d · Сила: %d · Ловкость: %d" % [monster.max_health, monster.strength, monster.agility]
 		if not monster.variant_base_donor_ids.is_empty():
 			hint = "Здоровье: %d–%d · Сила: %d–%d · Ловкость: %d–%d" % [stats.min_health, stats.max_health, stats.min_strength, stats.max_strength, stats.min_agility, stats.max_agility]
+		sample = Time.get_ticks_usec()
+		var icon := MonsterTierIcon.compose(monster)
+		icons_usec += Time.get_ticks_usec() - sample
+		sample = Time.get_ticks_usec()
 		_add_tool_button(target_grid, {
 			"id": "monster:" + monster.monster_id,
 			"label": monster.display_name,
 			"hint": hint,
-			"icon": MonsterTierIcon.compose(monster)
+			"icon": icon
 		})
+		buttons_usec += Time.get_ticks_usec() - sample
 	_palette_tool_group_visibility(monsters_section, common_monsters)
 	_palette_tool_group_visibility(monsters_section, elite_monsters)
 	(bosses_section.get_parent() as Control).visible = boss_monsters.get_child_count() > 0
 
+	phase = _editor_perf_checkpoint("interface/monster palette (%d monsters)" % monster_ids.size(), phase)
+	_log_editor_duration("interface/monster palette/bounds (included)", bounds_usec)
+	_log_editor_duration("interface/monster palette/icons (included)", icons_usec)
+	_log_editor_duration("interface/monster palette/buttons (included)", buttons_usec)
+	phase = Time.get_ticks_usec()
 	var traps_section := _palette_section(palette, "Traps", "ЛОВУШКИ")
 	for placement in ["floor", "door"]:
 		var trap_ids: Array[String] = TrapCatalog.list_ids(placement, false)
@@ -621,6 +660,7 @@ func _build_interface() -> void:
 				"icon": trap.icon
 			})
 
+	phase = _editor_perf_checkpoint("interface/trap palette", phase)
 	var sliding_tools := _palette_tool_group(traps_section, "SlidingPlates", "СДВИГАЮЩИЕСЯ ПЛИТЫ")
 	_add_tool_button(sliding_tools, {
 		"id": SlidingPlates.TOOL,
@@ -640,6 +680,7 @@ func _build_interface() -> void:
 	# без переподключения сигналов и пересоздания палитры.
 	workspace.move_child(_palette_panel, workspace.get_child_count() - 1)
 
+	phase = _editor_perf_checkpoint("interface/sliding plates and workspace order", phase)
 	_floating_console = FloatingDebugConsole.new()
 	_floating_console.name = "FloatingConsole"
 	add_child(_floating_console)
@@ -651,6 +692,7 @@ func _build_interface() -> void:
 	_floating_console.set_open(_log_open)
 	_floating_console.set_game_controls_visible(is_play_mode or standalone_game)
 
+	_log_editor_perf("interface/floating console and settings", phase)
 
 func _palette_section(parent: VBoxContainer, section_id: String, title: String, expanded: bool = false) -> VBoxContainer:
 	if parent.get_child_count() > 0:
@@ -861,25 +903,31 @@ func _ensure_developer_inventory() -> void:
 
 
 func _create_dialogs() -> void:
+	var phase := Time.get_ticks_usec()
 	_door_popup = DOOR_PROPERTIES_SCENE.instantiate() as DoorPropertiesPopup
 	_door_popup.configuration_changed.connect(_on_door_configuration_changed)
 	add_child(_door_popup)
+	phase = _editor_perf_checkpoint("dialogs/door properties", phase)
 	_trap_popup = TrapPropertiesPopup.new()
 	_trap_popup.name = "TrapPropertiesPopup"
 	_trap_popup.configuration_changed.connect(_on_trap_configuration_changed)
 	add_child(_trap_popup)
+	phase = _editor_perf_checkpoint("dialogs/trap properties", phase)
 	_trigger_popup = TRIGGER_PROPERTIES_SCENE.instantiate() as TriggerPropertiesPopup
 	_trigger_popup.event_id_changed.connect(_on_trigger_event_id_changed)
 	add_child(_trigger_popup)
+	phase = _editor_perf_checkpoint("dialogs/trigger properties", phase)
 	_energy_source_popup = EnergySourcePropertiesPopup.new()
 	_energy_source_popup.name = "EnergySourcePropertiesPopup"
 	_energy_source_popup.configuration_changed.connect(_on_energy_source_configuration_changed)
 	add_child(_energy_source_popup)
+	phase = _editor_perf_checkpoint("dialogs/energy source properties", phase)
 	_message_popup = MESSAGE_EDITOR_SCENE.instantiate() as MessageEditorPopup
 	_message_popup.saved.connect(_on_message_saved)
 	_message_popup.removed.connect(_on_message_removed)
 	add_child(_message_popup)
 
+	phase = _editor_perf_checkpoint("dialogs/message editor", phase)
 	# Настройки не занимают постоянную колонку редактора.
 	_settings_dialog = AcceptDialog.new()
 	_settings_dialog.name = "MapSettingsDialog"
@@ -945,25 +993,30 @@ func _create_dialogs() -> void:
 	_stats_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_stats_label.tooltip_text = "Размер задаётся при создании карты и здесь не меняется"
 	map_properties.add_child(_stats_label)
+	phase = _editor_perf_checkpoint("dialogs/map settings shell and basic properties", phase)
 	_population_settings_panel = EditorPopulationPanel.new()
 	_population_settings_panel.name = "RandomPopulationSettings"
 	map_properties.add_child(_population_settings_panel)
 	_population_settings_panel.configuration_applied.connect(_on_random_population_configuration_applied)
+	phase = _editor_perf_checkpoint("dialogs/population settings", phase)
 	_treasure_settings_panel = EditorTreasurePanel.new()
 	_treasure_settings_panel.name = "RandomTreasureSettings"
 	map_properties.add_child(_treasure_settings_panel)
 	_treasure_settings_panel.configuration_applied.connect(_on_random_treasure_configuration_applied)
+	phase = _editor_perf_checkpoint("dialogs/treasure settings", phase)
 	_trap_settings_panel = EditorTrapPanel.new()
 	_trap_settings_panel.name = "RandomTrapSettings"
 	map_properties.add_child(_trap_settings_panel)
 	_trap_settings_panel.configuration_applied.connect(_on_random_trap_configuration_applied)
 
+	phase = _editor_perf_checkpoint("dialogs/trap settings", phase)
 	_test_hero_panel = EditorTestHeroPanel.new()
 	_test_hero_panel.name = "Тестирование"
 	_settings_tabs.add_child(_test_hero_panel)
 	_test_hero_panel.select_party(_test_party_ids)
 	_test_hero_panel.party_selected.connect(_on_test_party_selected)
 
+	phase = _editor_perf_checkpoint("dialogs/test hero settings", phase)
 	# Диагностика остаётся доступной по запросу, но не забирает ширину у карты.
 	_issues_dialog = PopupPanel.new()
 	_issues_dialog.name = "IssuesDialog"
@@ -988,6 +1041,7 @@ func _create_dialogs() -> void:
 	_issues_list.add_theme_constant_override("separation", 6)
 	issues_scroll.add_child(_issues_list)
 
+	phase = _editor_perf_checkpoint("dialogs/reachability issues", phase)
 	_new_dialog = ConfirmationDialog.new()
 	_new_dialog.title = "Новая карта"
 	_new_dialog.dialog_text = "Размер новой карты."
@@ -1018,6 +1072,7 @@ func _create_dialogs() -> void:
 	_width_input.value_changed.connect(_on_custom_size_changed)
 	_height_input.value_changed.connect(_on_custom_size_changed)
 
+	phase = _editor_perf_checkpoint("dialogs/new map", phase)
 	_load_dialog = ConfirmationDialog.new()
 	_load_dialog.title = "Библиотека карт"
 	_load_dialog.ok_button_text = "Загрузить"
@@ -1064,6 +1119,7 @@ func _create_dialogs() -> void:
 	_stairs_reward_button.hide()
 	library_layout.add_child(_stairs_reward_button)
 
+	phase = _editor_perf_checkpoint("dialogs/map library", phase)
 	_campaign_creation_dialog = ConfirmationDialog.new()
 	_campaign_creation_dialog.title = "Создание кампании"
 	_campaign_creation_dialog.ok_button_text = "Создать"
@@ -1080,6 +1136,7 @@ func _create_dialogs() -> void:
 	_campaign_name_input.custom_minimum_size.y = 44
 	campaign_form.add_child(_campaign_name_input)
 
+	phase = _editor_perf_checkpoint("dialogs/campaign creation", phase)
 	_campaign_tab = ScrollContainer.new()
 	_campaign_tab.name = "Кампания"
 	_campaign_tab.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1145,6 +1202,7 @@ func _create_dialogs() -> void:
 	manager.add_child(campaign_footer)
 	campaign_footer.add_child(_button("Диагностика связей", "", _show_campaign_diagnostics))
 	campaign_footer.add_child(_button("Удалить кампанию", "", _request_campaign_delete))
+	phase = _editor_perf_checkpoint("dialogs/campaign tab and party rules", phase)
 	var cheats := MarginContainer.new()
 	cheats.name = "Читы"
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
@@ -1167,6 +1225,7 @@ func _create_dialogs() -> void:
 		_developer_check.toggled.connect(_set_developer_mode)
 		cheat_options.add_child(_developer_check)
 	_settings_tabs.tab_changed.connect(_on_settings_tab_changed)
+	phase = _editor_perf_checkpoint("dialogs/cheats", phase)
 	_campaign_diagnostics_dialog = AcceptDialog.new()
 	_campaign_diagnostics_dialog.title = "Диагностика кампаний"
 	_campaign_diagnostics_dialog.ok_button_text = "Закрыть"
@@ -1175,6 +1234,7 @@ func _create_dialogs() -> void:
 	_campaign_diagnostics_text.editable = false
 	_campaign_diagnostics_text.custom_minimum_size = Vector2(590, 340)
 	_campaign_diagnostics_dialog.add_child(_campaign_diagnostics_text)
+	phase = _editor_perf_checkpoint("dialogs/campaign diagnostics", phase)
 	_legacy_campaign_dialog = ConfirmationDialog.new()
 	_legacy_campaign_dialog.title = "Собрать карты в кампанию"
 	_legacy_campaign_dialog.ok_button_text = "Подтвердить состав"
@@ -1219,6 +1279,7 @@ func _create_dialogs() -> void:
 	_campaign_delete_confirm.confirmed.connect(_confirm_campaign_delete)
 	_settings_dialog.add_child(_campaign_delete_confirm)
 
+	phase = _editor_perf_checkpoint("dialogs/legacy campaign and confirmations", phase)
 	_rename_dialog = ConfirmationDialog.new()
 	_rename_dialog.title = "Переименование карты"
 	_rename_dialog.ok_button_text = "Переименовать"
@@ -1241,6 +1302,7 @@ func _create_dialogs() -> void:
 	_unsaved_dialog.confirmed.connect(_run_pending_action)
 	add_child(_unsaved_dialog)
 
+	phase = _editor_perf_checkpoint("dialogs/rename delete unsaved", phase)
 	_export_dialog = FileDialog.new()
 	_export_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	_export_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
@@ -1249,6 +1311,7 @@ func _create_dialogs() -> void:
 	_export_dialog.file_selected.connect(_export_to_path)
 	add_child(_export_dialog)
 
+	phase = _editor_perf_checkpoint("dialogs/export", phase)
 	_import_dialog = FileDialog.new()
 	_import_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	_import_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
@@ -1257,6 +1320,7 @@ func _create_dialogs() -> void:
 	_import_dialog.file_selected.connect(_load_from_path)
 	add_child(_import_dialog)
 
+	_log_editor_perf("dialogs/import", phase)
 
 func _dimension_input() -> SpinBox:
 	var spin := SpinBox.new()

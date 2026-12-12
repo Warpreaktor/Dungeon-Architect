@@ -5,6 +5,7 @@ extends RefCounted
 
 var definition: HeroDefinition
 var instance_id: String = PlaythroughIdentity.create("hero_")
+var formation_slot: int = -1
 var max_health: int = 0
 var health: int = 0
 var energy: int = 0:
@@ -426,6 +427,7 @@ func copy_for_battle() -> HeroState:
 	copy.base_defense = base_defense
 	copy.defense = defense
 	copy.instance_id = instance_id
+	copy.formation_slot = formation_slot
 	copy.personal_armament = personal_armament.copy() if personal_armament != null else null
 	copy.learned_ability_ids = learned_ability_ids.duplicate()
 	copy.saved_action_slots = get_saved_action_slots()
@@ -499,6 +501,7 @@ func to_snapshot() -> Dictionary:
 	return {
 		"hero_id": definition.hero_id,
 		"instance_id": instance_id,
+		"formation_slot": formation_slot,
 		"personal_armament": personal_armament.to_snapshot() if personal_armament != null else {},
 		"max_health": max_health,
 		"health": health,
@@ -566,6 +569,10 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 			if typeof(trap_id) != TYPE_STRING or str(trap_id).is_empty() or typeof(trap_knowledge[map_id][trap_id]) != TYPE_BOOL or not trap_knowledge[map_id][trap_id]:
 				return null
 	var result := HeroState.new(HeroCatalog.get_hero(hero_id))
+	var saved_slot: Variant = data.get("formation_slot", -1)
+	if not ProgressSnapshotCodec._is_integer(saved_slot) or int(saved_slot) < -1 or int(saved_slot) >= HeroPartyRules.MAX_PARTY_SIZE:
+		return null
+	result.formation_slot = int(saved_slot)
 	if data.has("personal_armament"):
 		if not (data["personal_armament"] is Dictionary):
 			return null

@@ -130,7 +130,7 @@ func _test_gestures(picker: HeroSelection, definitions: Array[HeroDefinition]) -
 	_drag(picker, picker._party_bar.target_rect(3).get_center(), true)
 	_touch(picker, picker._party_bar.target_rect(3).get_center(), false)
 	assert(picker.selected_party() == [first, second, third, fourth])
-	assert(not picker._party_bar.accepts_drop(target))
+	assert(picker._party_bar.accepts_drop(target))
 	await _wait_flight(picker)
 
 	point = picker._party_bar.target_rect(1).get_center()
@@ -162,7 +162,7 @@ func _test_gestures(picker: HeroSelection, definitions: Array[HeroDefinition]) -
 	_mouse(picker, point, true)
 	_drag(picker, target, false)
 	_mouse(picker, target, false)
-	assert(picker.selected_party() == [first, third, fourth])
+	assert(picker.selected_party() == ["", first, third, fourth])
 	assert(picker._catalog.tiles[second].visible and picker._catalog.tiles[second].modulate.a == 0.0)
 	assert(picker._drag_layer._dust != null)
 	await create_timer(CardDragLayer.BURN_SECONDS + CardDragLayer.SCATTER_SECONDS + 0.12).timeout
@@ -171,12 +171,12 @@ func _test_gestures(picker: HeroSelection, definitions: Array[HeroDefinition]) -
 	assert(picker._catalog.tiles[second].modulate.a == 0.0)
 	await _wait_flight(picker)
 	assert(picker._catalog.tiles[second].modulate.a == 1.0)
-	point = picker._party_bar.target_rect(0).get_center()
+	point = picker._party_bar.target_rect(1).get_center()
 	target = picker._catalog.scroll.get_global_rect().get_center()
 	_touch(picker, point, true)
 	_drag(picker, target, true)
 	_touch(picker, target, false)
-	assert(picker.selected_party() == [third, fourth])
+	assert(picker.selected_party() == ["", "", third, fourth])
 	assert(picker._catalog.tiles[first].visible and picker._catalog.tiles[first].modulate.a == 0.0)
 	picker.hide()
 	assert(picker._drag_layer.card == null and picker._catalog.tiles[first].modulate.a == 1.0)
@@ -275,12 +275,12 @@ func _verify() -> void:
 	_mouse(picker, source, true)
 	_drag(picker, destination, false)
 	_mouse(picker, destination, false)
-	original.pop_front()
+	original[0] = ""
 	await _wait_flight(picker)
 	assert(picker.selected_party() == original)
 	assert(picker._can_add_hero(extra.hero_id))
 	picker._catalog.hero_add_requested.emit(extra.hero_id)
-	original.append(extra.hero_id)
+	original[0] = extra.hero_id
 	assert(picker.selected_party() == original)
 	var emitted: Array = []
 	picker.party_chosen.connect(func(ids: Array[String]) -> void: emitted.append(ids.duplicate()))

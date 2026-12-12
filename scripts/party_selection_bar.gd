@@ -62,9 +62,9 @@ func _ready() -> void:
 
 func refresh(ids: Array[String], heroes: Dictionary, capacity: int = GameSession.MAX_PARTY_SIZE) -> void:
 	_ids = ids.duplicate()
-	count.text = "Отряд: %d / %d" % [ids.size(), capacity]
+	count.text = "Отряд: %d / %d" % [PartyFormation.members(ids).size(), capacity]
 	for index in range(_buttons.size()):
-		_buttons[index].visible = index < capacity
+		_buttons[index].visible = true
 		var hero: HeroDefinition = heroes.get(ids[index]) as HeroDefinition if index < ids.size() else null
 		portraits[index].texture = hero.portrait if hero != null else null
 		portraits[index].visible = hero != null
@@ -72,7 +72,7 @@ func refresh(ids: Array[String], heroes: Dictionary, capacity: int = GameSession
 		_names[index].size_flags_vertical = Control.SIZE_FILL if hero != null else Control.SIZE_EXPAND_FILL
 		_names[index].vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_buttons[index].tooltip_text = hero.display_name if hero != null else ""
-		_buttons[index].disabled = hero == null
+		_buttons[index].disabled = false
 	_apply_transfer()
 
 
@@ -83,7 +83,7 @@ func adapt(side: float) -> void:
 
 
 func _focus(index: int) -> void:
-	if index < _ids.size():
+	if index < _ids.size() and not _ids[index].is_empty():
 		member_focused.emit(_ids[index])
 
 
@@ -104,7 +104,7 @@ func slot_at(point: Vector2) -> int:
 
 func member_at(point: Vector2) -> String:
 	var index: int = slot_at(point)
-	if index < 0 or index >= _ids.size() or _ids[index] == _transfer_id:
+	if index < 0 or index >= _ids.size() or _ids[index].is_empty() or _ids[index] == _transfer_id:
 		return ""
 	return _ids[index]
 
@@ -118,7 +118,7 @@ func _apply_transfer() -> void:
 	for index in range(_buttons.size()):
 		var hidden: bool = index < _ids.size() and _ids[index] == _transfer_id
 		_contents[index].modulate.a = 0.0 if hidden else 1.0
-		_buttons[index].disabled = hidden or index >= _ids.size()
+		_buttons[index].disabled = hidden
 
 
 func highlight_slot(index: int) -> void:
@@ -133,4 +133,4 @@ func focus_member(hero_id: String) -> void:
 
 
 func accepts_drop(point: Vector2) -> bool:
-	return slot_at(point) >= _ids.size()
+	return slot_at(point) >= 0

@@ -1680,13 +1680,13 @@ func _set_developer_mode(enabled: bool) -> void:
 
 
 func _on_test_party_selected(hero_ids: Array[String]) -> void:
-	if hero_ids.is_empty() or hero_ids.size() > GameSession.MAX_PARTY_SIZE:
+	if hero_ids.is_empty() or hero_ids.size() > GameSession.MAX_PARTY_SIZE or PartyFormation.members(hero_ids).is_empty():
 		return
-	for hero_id in hero_ids:
+	for hero_id in PartyFormation.members(hero_ids):
 		if not HeroCatalog.has(hero_id):
 			return
 	var unique_ids: Dictionary = {}
-	for hero_id in hero_ids:
+	for hero_id in PartyFormation.members(hero_ids):
 		if unique_ids.has(hero_id):
 			return
 		unique_ids[hero_id] = true
@@ -1709,13 +1709,11 @@ func _load_test_party_selection() -> void:
 	var saved_ids: Variant = config.get_value("editor", "test_party_ids", [])
 	var valid_ids: Array[String] = []
 	if saved_ids is Array:
-		for entry in saved_ids:
-			var hero_id: String = str(entry)
-			if HeroCatalog.has(hero_id) and not valid_ids.has(hero_id):
-				valid_ids.append(hero_id)
-			if valid_ids.size() >= GameSession.MAX_PARTY_SIZE:
-				break
-	if valid_ids.is_empty():
+		for index in mini(saved_ids.size(), GameSession.MAX_PARTY_SIZE):
+			var hero_id: String = str(saved_ids[index])
+			valid_ids.append(hero_id if HeroCatalog.has(hero_id) and not valid_ids.has(hero_id) else "")
+	if PartyFormation.members(valid_ids).is_empty():
+		valid_ids.clear()
 		var legacy_id: String = str(config.get_value("editor", "test_hero_id", HeroCatalog.DEFAULT_HERO_ID))
 		if HeroCatalog.has(legacy_id):
 			valid_ids.append(legacy_id)
@@ -3923,7 +3921,7 @@ func _developer_session() -> GameSession:
 	var session: GameSession = GameSession.start_for_party(temporary_map, _test_party_ids, false, null, true)
 	if session == null:
 		return null
-	var saved: Dictionary = DeveloperMode.loadout(map_data.map_id, _test_party_ids)
+	var saved: Dictionary = DeveloperMode.loadout(map_data.map_id, PartyFormation.members(_test_party_ids))
 	if not saved.is_empty() and not session.restore_party_state(saved):
 		_set_status("Инвентарь разработчика не удалось восстановить")
 	_developer_preview = session
@@ -3949,7 +3947,7 @@ func _on_developer_loadout_changed(session: GameSession) -> void:
 		return
 	if session != _developer_preview:
 		return
-	if not DeveloperMode.save_loadout(map_data.map_id, _test_party_ids, _developer_preview.party_state_snapshot()):
+	if not DeveloperMode.save_loadout(map_data.map_id, PartyFormation.members(_test_party_ids), _developer_preview.party_state_snapshot()):
 		_set_status("Не удалось сохранить инвентарь разработчика")
 
 
@@ -3992,7 +3990,7 @@ func _start_play_mode() -> void:
 		if DeveloperMode.is_enabled():
 			var preview: GameSession = _developer_session()
 			if preview != null:
-				test_loadout = DeveloperMode.loadout_snapshot(preview.party_state_snapshot(), _test_party_ids)
+				test_loadout = DeveloperMode.loadout_snapshot(preview.party_state_snapshot(), PartyFormation.members(_test_party_ids))
 				if test_loadout.is_empty():
 					_set_status("Не удалось восстановить инвентарь разработчика")
 					return

@@ -1052,6 +1052,30 @@ func _sync_enemy_formation() -> void:
 	_layout_party_cards()
 
 
+func _order_hero_formation() -> void:
+	var cards: Dictionary = {"hero": _hero_party.get_node("HeroCard")}
+	for actor_id in _extra_hero_views:
+		cards[actor_id] = _extra_hero_views[actor_id]
+	var order: Array[Control] = []
+	order.resize(HeroPartyRules.MAX_PARTY_SIZE)
+	var unused: Array[Control] = []
+	for actor_id in cards:
+		var card: Control = cards[actor_id]
+		var source: HeroState = _combat.hero_sources.get(actor_id) as HeroState
+		var slot: int = source.formation_slot if source != null else -1
+		if slot >= 0 and slot < order.size() and order[slot] == null:
+			order[slot] = card
+		else:
+			unused.append(card)
+	for index in range(order.size()):
+		if order[index] == null:
+			order[index] = unused.pop_front()
+	for card in order:
+		_hero_party.move_child(card, _hero_party.get_child_count() - 1)
+		_hero_party.move_child(_formation_placeholders[card], _hero_party.get_child_count() - 1)
+	_hero_party.move_child(_formation_edge_spacers[_hero_party], 0)
+
+
 func _refresh_mounted_details() -> void:
 	if not _mounted_display:
 		return
@@ -1123,6 +1147,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 		extra_view.reveal_all()
 		_extra_hero_hp[extra_id] = extra_actor.health
 		_extra_hero_max[extra_id] = extra_actor.max_health
+	_order_hero_formation()
 	call_deferred("_layout_party_cards")
 	if hero.definition != null:
 		_hero_portrait.texture = hero.definition.portrait

@@ -4,15 +4,15 @@ extends RefCounted
 const GROUND_POINT := Vector2(0.5, 0.88)
 const MARKER_WIDTH_FACTOR: float = 1.20
 const MARKER_DEPTH_RATIO: float = 0.26
-const FIGURE_HEIGHT_FRACTION: float = 0.88
+const FIGURE_HEIGHT_FRACTION: float = 0.78
 const SINGLE_SLOT_WIDTH_FRACTION: float = 0.78
 const FIELD_HEIGHT_FRACTION: float = 0.90
 const CARD_INSET: float = 12.0
-const DEPTH_FRACTION: float = 0.12
+const DEPTH_FRACTION: float = 0.22
 const HUD_RESERVE: float = 112.0
-const FORMATION_WIDTH_FRACTION: float = 0.68
-const FORMATION_EDGE_CLEARANCE: float = 0.61
-const FORMATION_INNER_CLEARANCE: float = 0.35
+const FORMATION_WIDTH_FRACTION: float = 0.92
+const FORMATION_EDGE_CLEARANCE: float = 0.42
+const FORMATION_INNER_CLEARANCE: float = 0.22
 const FORMATION_HEADROOM_FRACTION: float = 0.04
 
 

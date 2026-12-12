@@ -235,12 +235,12 @@ func _layout_party() -> void:
 
 
 func select_party(hero_ids: Array[String]) -> void:
-	_ids.clear()
-	for id in hero_ids:
-		if HeroCatalog.has(id) and not _ids.has(id) and _ids.size() < GameSession.MAX_PARTY_SIZE:
-			_ids.append(id)
-	if _ids.is_empty():
-		_ids.append(HeroCatalog.DEFAULT_HERO_ID)
+	_ids = PartyFormation.slots(hero_ids)
+	for index in range(_ids.size()):
+		if not _ids[index].is_empty() and not HeroCatalog.has(_ids[index]):
+			_ids[index] = ""
+	if PartyFormation.members(_ids).is_empty():
+		_ids[0] = HeroCatalog.DEFAULT_HERO_ID
 	if _count != null:
 		_refresh_selection()
 
@@ -250,37 +250,37 @@ func select_hero(hero_id: String) -> void:
 
 
 func selected_party() -> Array[String]:
-	return _ids.duplicate()
+	return PartyFormation.occupied_slots(_ids)
 
 
 func _toggle_hero(id: String) -> void:
 	if not HeroCatalog.has(id):
 		return
 	if _ids.has(id):
-		if _ids.size() == 1:
+		if PartyFormation.members(_ids).size() == 1:
 			return
-		_ids.erase(id)
-	elif _ids.size() < GameSession.MAX_PARTY_SIZE:
-		_ids.append(id)
+		_ids[_ids.find(id)] = ""
+	elif PartyFormation.first_free(_ids) >= 0:
+		_ids[PartyFormation.first_free(_ids)] = id
 	else:
 		return
 	_commit_selection()
 
 
 func _party_slot_pressed(index: int) -> void:
-	if index >= _ids.size():
+	if _ids[index].is_empty():
 		_set_catalog_open(true)
 
 
 func _refresh_selection() -> void:
-	_count.text = "%d / %d" % [_ids.size(), GameSession.MAX_PARTY_SIZE]
+	_count.text = "%d / %d" % [PartyFormation.members(_ids).size(), GameSession.MAX_PARTY_SIZE]
 	for id in _tiles:
 		var tile: HeroCatalogTile = _tiles[id]
 		var position: int = _ids.find(id) + 1
 		tile.set_selection(false, position)
-		tile.disabled = position == 0 and _ids.size() >= GameSession.MAX_PARTY_SIZE
+		tile.disabled = position == 0 and PartyFormation.first_free(_ids) < 0
 	for index in range(_party_buttons.size()):
-		var definition: HeroDefinition = HeroCatalog.get_hero(_ids[index]) if index < _ids.size() else null
+		var definition: HeroDefinition = HeroCatalog.get_hero(_ids[index]) if index < _ids.size() and not _ids[index].is_empty() else null
 		_party_portraits[index].texture = definition.portrait if definition != null else null
 		_party_portraits[index].visible = definition != null
 		_party_names[index].text = definition.display_name if definition != null else "+"
@@ -303,7 +303,7 @@ func _style_party_slot(index: int, occupied: bool) -> void:
 
 
 func _get_party_drag(_position: Vector2, index: int) -> Variant:
-	if index >= _ids.size():
+	if index >= _ids.size() or _ids[index].is_empty():
 		return null
 	var preview := TextureRect.new()
 	preview.texture = _party_portraits[index].texture
@@ -316,7 +316,7 @@ func _get_party_drag(_position: Vector2, index: int) -> Variant:
 
 
 func _can_drop_party(_position: Vector2, data: Variant, index: int) -> bool:
-	return data is Dictionary and data.get("panel") == self and _ids.has(data.get("hero_id")) and index < _ids.size()
+	return data is Dictionary and data.get("panel") == self and _ids.has(data.get("hero_id")) and index < GameSession.MAX_PARTY_SIZE
 
 
 func _drop_party(position: Vector2, data: Variant, index: int) -> void:
@@ -327,9 +327,7 @@ func _drop_party(position: Vector2, data: Variant, index: int) -> void:
 func _swap_party(source: int, target: int) -> void:
 	if source < 0 or target < 0 or source >= _ids.size() or target >= _ids.size() or source == target:
 		return
-	var id: String = _ids[source]
-	_ids[source] = _ids[target]
-	_ids[target] = id
+	PartyFormation.swap(_ids, source, target)
 	_commit_selection()
 
 

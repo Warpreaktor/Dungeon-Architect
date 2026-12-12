@@ -525,7 +525,7 @@ texture = ExtResource("right_arm")
 centered = false
 
 [node name="NearDagger" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/NearArm" unique_id=1596519155]
-position = Vector2(-65, 129)
+position = Vector2(-87, 164)
 rest = Transform2D(1, 0, 0, 1, -65, 129)
 auto_calculate_length_and_angle = false
 length = 85.0
@@ -533,8 +533,8 @@ bone_angle = 0.0
 
 [node name="right_knife" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/NearArm/NearDagger" unique_id=528458276]
 z_index = 5
-position = Vector2(-60, 19.000008)
-rotation = -0.21940428
+position = Vector2(-44.04905, 9.781628)
+rotation = -0.8679154
 scale = Vector2(0.23, 0.23)
 texture = ExtResource("right_knife")
 centered = false
@@ -570,14 +570,15 @@ texture = ExtResource("right_thigh")
 centered = false
 
 [node name="FarShin" type="Bone2D" parent="Skeleton2D/Pelvis/FarThigh" unique_id=1896300698]
-position = Vector2(62, 80)
+position = Vector2(35, 69)
 rest = Transform2D(1, 0, 0, 1, 62, 80)
 auto_calculate_length_and_angle = false
 length = 100.0
 bone_angle = 105.945366
 
 [node name="FarFoot" type="Bone2D" parent="Skeleton2D/Pelvis/FarThigh/FarShin" unique_id=1776909430]
-position = Vector2(-28, 98)
+position = Vector2(-30, 147)
+scale = Vector2(1.3789335, 4.379655)
 rest = Transform2D(1, 0, 0, 1, -28, 98)
 auto_calculate_length_and_angle = false
 length = 65.0
@@ -606,7 +607,8 @@ length = 100.0
 bone_angle = 110.7256
 
 [node name="NearFoot" type="Bone2D" parent="Skeleton2D/Pelvis/NearThigh/NearShin" unique_id=1027586565]
-position = Vector2(-42, 111)
+position = Vector2(-53, 146)
+scale = Vector2(0.5980738, -0.28629795)
 rest = Transform2D(1, 0, 0, 1, -42, 111)
 auto_calculate_length_and_angle = false
 length = 65.0

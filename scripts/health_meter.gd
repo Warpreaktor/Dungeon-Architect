@@ -37,6 +37,11 @@ func fit_battle_style(width: float, font_size: int, height_limit: float = 52.0) 
 		_bar.custom_minimum_size = _battle_bar.custom_minimum_size
 
 
+func set_battle_energy(actor: BattleParticipant, amount: int) -> void:
+	if _battle_bar != null:
+		_battle_bar.update_energy(actor, amount)
+
+
 func set_health(current: int, maximum: int, animated: bool = false) -> void:
 	var max_hp: int = maxi(maximum, 1)
 	var hp: int = clampi(current, 0, max_hp)

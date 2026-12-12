@@ -109,8 +109,6 @@ var _turn_frame_overlays: Dictionary = {}
 var _extra_hero_hp: Dictionary = {}
 var _extra_hero_max: Dictionary = {}
 var _hero_energy_label: Label
-var _hero_energy_bar: BattleResourceBar
-var _enemy_energy_bar: BattleResourceBar
 var _enemy_attack_icons: BattleAttackIcons
 var _hero_durability_label: Label
 var _hero_profile: BattleArsenalView
@@ -302,12 +300,12 @@ func _set_display_energy(actor_id: String, amount: int) -> void:
 		lines[0] = "Эн. %s" % DescriptionTemplate.resource_amount(amount, actor.max_energy)
 	var caption: String = "\n".join(lines)
 	if actor_id == "hero":
-		_hero_energy_bar.update_energy(actor, amount)
+		_hero_health_meter.set_battle_energy(actor, amount)
 		var extra := BattleResourceBar.extra_energy_caption(actor, caption)
 		_hero_energy_label.text = caption if extra.is_empty() else extra
 		_hero_energy_label.visible = not extra.is_empty()
 	elif actor_id == "enemy":
-		_enemy_energy_bar.update_energy(actor, amount)
+		_enemy_health_meter.set_battle_energy(actor, amount)
 		var extra := BattleResourceBar.extra_energy_caption(actor, caption)
 		_enemy_energy_label.text = extra
 		_enemy_energy_label.visible = not _enemy_energy_label.text.is_empty()
@@ -347,17 +345,11 @@ func _build_hero_party() -> void:
 		extra_view.gui_input.connect(_on_target_portrait_input.bind("hero_%d" % index))
 		extra_view.hide()
 		_extra_hero_views["hero_%d" % index] = extra_view
-	_hero_energy_bar = BattleResourceBar.new()
-	_hero_health_meter.get_parent().add_child(_hero_energy_bar)
-	_hero_energy_bar.hide()
 	_hero_energy_label = Label.new()
 	_hero_energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hero_energy_label.add_theme_color_override("font_color", Color("#66c9e8"))
 	_hero_health_meter.get_parent().add_child(_hero_energy_label)
 	_hero_durability_label = _make_durability_label(_hero_health_meter.get_parent())
-	_enemy_energy_bar = BattleResourceBar.new()
-	_enemy_health_meter.get_parent().add_child(_enemy_energy_bar)
-	_enemy_energy_bar.hide()
 	_enemy_energy_label = Label.new()
 	_enemy_energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_enemy_energy_label.add_theme_color_override("font_color", Color("#66c9e8"))
@@ -578,8 +570,6 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 			index += 1
 	_fit_meter(health, font_size)
 	health.fit_battle_style(hud_width, font_size, bar_height_limit)
-	var energy_bar := _hero_energy_bar if party == _hero_party else _enemy_energy_bar
-	energy_bar.fit(hud_width, font_size, bar_height_limit)
 	if party == _enemy_party:
 		_enemy_attack_icons.fit(hud_width)
 	energy.clip_text = true

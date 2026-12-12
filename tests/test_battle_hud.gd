@@ -51,9 +51,7 @@ func _run() -> void:
 	assert(view.find_child("SequenceHeader", true, false) == null)
 	assert(view._round_turn_label.text == "Раунд %d" % maxi(1, combat.battle_state.round_number))
 	assert(view._hero_health_meter._battle_bar.kind == BattleResourceBar.Kind.HERO_HEALTH)
-	assert(view._hero_energy_bar.kind == BattleResourceBar.Kind.HERO_ENERGY)
 	assert(view._enemy_health_meter._battle_bar.kind == BattleResourceBar.Kind.MONSTER_HEALTH)
-	assert(view._enemy_energy_bar.kind == BattleResourceBar.Kind.MONSTER_ENERGY)
 	var boss := BattleParticipant.from_monster(MonsterCatalog.get_monster("kadavr"))
 	assert(BattleResourceBar.health_kind(boss) == BattleResourceBar.Kind.BOSS_HEALTH)
 	var meter := view._hero_health_meter
@@ -82,11 +80,10 @@ func _run() -> void:
 		assert(actor.compact_durability_text().is_empty())
 		for child in icons.get_children():
 			assert(child._frame.visible and child._frame.texture != null)
-		var bar: BattleResourceBar = view._enemy_energy_bar if actor_id == "enemy" else view._extra_enemy_views[actor_id]._energy_bar
-		assert(bar.kind == BattleResourceBar.Kind.MONSTER_ENERGY)
-		assert(bar.visible == (actor.max_energy > 0))
+		var bar: BattleResourceBar = view._enemy_health_meter._battle_bar if actor_id == "enemy" else view._extra_enemy_views[actor_id]._health._battle_bar
+		assert(bar._energy_caption.visible == (actor.max_energy > 0 and actor.energy_enabled))
 		view._set_display_energy(actor_id, 0)
-		assert(is_zero_approx(bar.fraction))
+		assert(is_zero_approx(bar.energy_fraction))
 		assert(actor.current_energy() == actor.max_energy)
 	for actor_id in state.hero_ids():
 		if actor_id == "hero":
@@ -96,7 +93,6 @@ func _run() -> void:
 		assert(card._durability != null and not card._durability.visible)
 		assert(not card._attack_icons.visible and card._attack_icons.get_child_count() == 0)
 		assert(card._health._battle_bar.kind == BattleResourceBar.Kind.HERO_HEALTH)
-		assert(card._energy_bar.kind == BattleResourceBar.Kind.HERO_ENERGY)
 	assert(not view._hero_durability_label.visible)
 	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(720, 480), Vector2(1600, 900)]:
 		view.size = dimensions
@@ -106,7 +102,7 @@ func _run() -> void:
 		var icon_row_y := view._enemy_attack_icons.get_global_rect().position.y
 		for actor_id in state.enemy_ids():
 			var icons: BattleAttackIcons = view._enemy_attack_icons if actor_id == "enemy" else view._extra_enemy_views[actor_id]._attack_icons
-			var bar: BattleResourceBar = view._enemy_energy_bar if actor_id == "enemy" else view._extra_enemy_views[actor_id]._energy_bar
+			var bar: BattleResourceBar = view._enemy_health_meter._battle_bar if actor_id == "enemy" else view._extra_enemy_views[actor_id]._health._battle_bar
 			assert(icons.visible and bar.visible)
 			var gap := icons.get_global_rect().position.y - bar.get_global_rect().end.y
 			assert(gap >= -0.5 and gap <= 3.0, "Enemy ability gap: %s (%s)" % [gap, actor_id])

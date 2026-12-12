@@ -27,7 +27,6 @@ const DEFENSE_ICON: Texture2D = preload("res://assets/icons/stats/24x24/defense.
 var _margin: MarginContainer
 var _portrait: TextureRect
 var _energy: Label
-var _energy_bar: BattleResourceBar
 var _attack_icons: BattleAttackIcons
 var show_equipment_durability: bool = false
 var _durability: Label
@@ -77,9 +76,6 @@ func _ready() -> void:
 	column.add_child(_health)
 	_health.set_heart_visible(false)
 	_health.set_battle_style(BattleResourceBar.Kind.MONSTER_HEALTH)
-	_energy_bar = BattleResourceBar.new()
-	column.add_child(_energy_bar)
-	_energy_bar.hide()
 	_energy = Label.new()
 	_energy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_energy.add_theme_color_override("font_color", Color("#66c9e8"))
@@ -147,7 +143,6 @@ func _add_icon(parent: Container, texture: Texture2D) -> TextureRect:
 
 func fit_card(font_size: int, width: float = 150.0, height_limit: float = 52.0) -> void:
 	_health.fit_battle_style(width, font_size, height_limit)
-	_energy_bar.fit(width, font_size, height_limit)
 	_attack_icons.fit(width)
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		_margin.add_theme_constant_override(side, 4)
@@ -169,7 +164,7 @@ func set_energy_text(value: String, amount: int = -1) -> void:
 	_energy.text = BattleResourceBar.extra_energy_caption(_participant, value)
 	_energy.visible = not _energy.text.is_empty()
 	if _participant != null:
-		_energy_bar.update_energy(_participant, _participant.current_energy() if amount < 0 else amount)
+		_health.set_battle_energy(_participant, _participant.current_energy() if amount < 0 else amount)
 	_attack_icons.configure(_participant)
 
 
@@ -186,7 +181,6 @@ func configure(participant: BattleParticipant, portrait: Texture2D, flip_h: bool
 	visible = participant != null
 	if participant == null:
 		_attack_icons.configure(null)
-		_energy_bar.hide()
 		return
 	set_hud_rank(null)
 	_portrait.texture = portrait

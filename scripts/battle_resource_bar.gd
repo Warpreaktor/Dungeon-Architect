@@ -4,24 +4,17 @@ extends Control
 enum Kind { HERO_HEALTH, MONSTER_HEALTH, BOSS_HEALTH, HERO_ENERGY, MONSTER_ENERGY }
 
 const DISPLAY_FONT: Font = preload("res://themes/battle_display_font.tres")
-const BAR_SHADER: Shader = preload("res://shaders/battle_resource_bar.gdshader")
-const ART: Array[Texture2D] = [
-	preload("res://assets/hud/battle/hero_health.png"),
-	preload("res://assets/hud/battle/monster_health.png"),
-	preload("res://assets/hud/battle/boss_health.png"),
-	preload("res://assets/hud/battle/hero_energy.png"),
-	preload("res://assets/hud/battle/monster_energy.png")]
-const FILL_BOUNDS: Array[Vector4] = [
-	Vector4(0.184, 0.409, 0.925, 0.616),
-	Vector4(0.197, 0.390, 0.917, 0.585),
-	Vector4(0.190, 0.407, 0.921, 0.611),
-	Vector4(0.088, 0.426, 0.912, 0.652),
-	Vector4(0.101, 0.421, 0.904, 0.567)]
+const BAR_SHADER: Shader = preload("res://shaders/battle_resource_dual.gdshader")
+const ART: Texture2D = preload("res://assets/hud/battle/health_energy.webp")
+const HEALTH_BOUNDS := Vector4(0.096, 0.225, 0.905, 0.438)
+const ENERGY_BOUNDS := Vector4(0.212, 0.51, 0.788, 0.67)
 
 var kind: Kind = Kind.HERO_HEALTH
 var fraction: float = 1.0
 var _art: TextureRect
 var _caption: Label
+var _energy_caption: Label
+var energy_fraction: float = 0.0
 var _material: ShaderMaterial
 
 
@@ -61,6 +54,9 @@ func _ready() -> void:
 	_caption.add_theme_color_override("font_outline_color", Color("#170d09"))
 	_caption.add_theme_constant_override("outline_size", 3)
 	add_child(_caption)
+	_energy_caption = _caption.duplicate() as Label
+	add_child(_energy_caption)
+	_energy_caption.hide()
 	configure(kind)
 	fit(150.0, 13)
 
@@ -69,28 +65,38 @@ func configure(value: Kind) -> void:
 	kind = value
 	if _art == null:
 		return
-	_art.texture = ART[kind]
-	var bounds := FILL_BOUNDS[kind]
-	_material.set_shader_parameter("fill_bounds", bounds)
-	_material.set_shader_parameter("blue", kind >= Kind.HERO_ENERGY)
+	_art.texture = ART
+	_material.set_shader_parameter("health_bounds", HEALTH_BOUNDS)
+	_material.set_shader_parameter("energy_bounds", ENERGY_BOUNDS)
 	_material.set_shader_parameter("fraction", fraction)
-	_caption.anchor_left = bounds.x
-	_caption.anchor_right = bounds.z
-	_caption.offset_left = 0.0
-	_caption.offset_right = 0.0
-	_caption.anchor_top = (bounds.y + bounds.w) * 0.5
+	_material.set_shader_parameter("energy_fraction", energy_fraction)
+	_caption.anchor_top = (HEALTH_BOUNDS.y + HEALTH_BOUNDS.w) * 0.5
 	_caption.anchor_bottom = _caption.anchor_top
+	_energy_caption.anchor_top = (ENERGY_BOUNDS.y + ENERGY_BOUNDS.w) * 0.5
+	_energy_caption.anchor_bottom = _energy_caption.anchor_top
 
 
 func fit(width: float, font_size: int, height_limit: float = 52.0) -> void:
-	var height := minf(clampf(width * 0.29, 26.0, 52.0), height_limit)
+	var bar_width := minf(width * 0.76, 182.0)
+	var height := minf(bar_width * ART.get_height() / ART.get_width(), height_limit)
 	custom_minimum_size = Vector2(0, height)
 	if _caption == null:
 		return
-	var text_size := clampi(mini(font_size, roundi(height * 0.32)), 9, 15)
-	_caption.add_theme_font_size_override("font_size", text_size)
-	_caption.offset_top = -float(text_size + 5) * 0.5
-	_caption.offset_bottom = float(text_size + 5) * 0.5
+	var actual_width := minf(bar_width, height * ART.get_width() / ART.get_height())
+	_art.anchor_left = 0.5
+	_art.anchor_right = 0.5
+	_art.offset_left = -actual_width * 0.5
+	_art.offset_right = actual_width * 0.5
+	for label in [_caption, _energy_caption]:
+		var bounds := HEALTH_BOUNDS if label == _caption else ENERGY_BOUNDS
+		label.anchor_left = 0.5
+		label.anchor_right = 0.5
+		label.offset_left = (bounds.x - 0.5) * actual_width
+		label.offset_right = (bounds.z - 0.5) * actual_width
+		var text_size := clampi(mini(font_size, roundi(height * 0.20)), 8, 13)
+		label.add_theme_font_size_override("font_size", text_size)
+		label.offset_top = -float(text_size + 4) * 0.5
+		label.offset_bottom = float(text_size + 4) * 0.5
 
 
 func set_amount(current: int, maximum: int, prefix: String = "") -> void:
@@ -111,11 +117,13 @@ func set_fraction(value: float) -> void:
 
 
 func update_energy(actor: BattleParticipant, amount: int) -> void:
-	visible = actor != null and actor.max_energy > 0
-	if not visible:
-		return
-	configure(Kind.HERO_ENERGY if actor.team_id == "heroes" else Kind.MONSTER_ENERGY)
-	set_amount(amount, actor.max_energy, "Эн. ")
+	var enabled := actor != null and actor.max_energy > 0 and actor.energy_enabled
+	energy_fraction = float(clampi(amount, 0, actor.max_energy)) / float(actor.max_energy) if enabled else 0.0
+	if _material != null:
+		_material.set_shader_parameter("energy_fraction", energy_fraction)
+	if _energy_caption != null:
+		_energy_caption.visible = enabled
+		_energy_caption.text = "%d / %d" % [clampi(amount, 0, actor.max_energy), actor.max_energy] if enabled else ""
 
 
 static func extra_energy_caption(actor: BattleParticipant, caption: String) -> String:

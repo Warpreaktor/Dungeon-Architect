@@ -68,18 +68,7 @@ func _run() -> void:
 		if actor_id != "enemy":
 			assert(not view._extra_enemy_views[actor_id].get("_name"))
 		var actor := state.get_participant(actor_id)
-		var icons: BattleAttackIcons = view._enemy_attack_icons if actor_id == "enemy" else view._extra_enemy_views[actor_id]._attack_icons
-		var expected: Array[String] = []
-		for id in AbilityCatalog.known_ability_ids(actor):
-			var ability := AbilityCatalog.get_ability(id)
-			if ability != null and not ability.passive:
-				expected.append(id)
-		assert(icons._ability_ids == expected)
-		assert(icons.get_child_count() == expected.size())
-		assert(icons.get_parent().find_child("Durability", false, false) == null)
 		assert(actor.compact_durability_text().is_empty())
-		for child in icons.get_children():
-			assert(child._frame.visible and child._frame.texture != null)
 		var bar: BattleResourceBar = view._enemy_health_meter._battle_bar if actor_id == "enemy" else view._extra_enemy_views[actor_id]._health._battle_bar
 		assert(not bar._energy_caption.visible)
 		assert(bar._art.texture == BattleResourceBar.MONSTER_ART)
@@ -93,7 +82,6 @@ func _run() -> void:
 		var card: BattleSupportEnemyView = view._extra_hero_views[actor_id]
 		assert(not card.get("_name"))
 		assert(card._durability != null and not card._durability.visible)
-		assert(not card._attack_icons.visible and card._attack_icons.get_child_count() == 0)
 		assert(card._health._battle_bar.kind == BattleResourceBar.Kind.HERO_HEALTH)
 	assert(not view._hero_durability_label.visible)
 	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(720, 480), Vector2(1600, 900)]:
@@ -101,14 +89,11 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		await process_frame
-		var icon_row_y := view._enemy_attack_icons.get_global_rect().position.y
 		for actor_id in state.enemy_ids():
-			var icons: BattleAttackIcons = view._enemy_attack_icons if actor_id == "enemy" else view._extra_enemy_views[actor_id]._attack_icons
 			var bar: BattleResourceBar = view._enemy_health_meter._battle_bar if actor_id == "enemy" else view._extra_enemy_views[actor_id]._health._battle_bar
-			assert(icons.visible and bar.visible)
-			var gap := icons.get_global_rect().position.y - bar.get_global_rect().end.y
-			assert(gap >= -0.5 and gap <= 3.0, "Enemy ability gap: %s (%s)" % [gap, actor_id])
-			assert(absf(icons.get_global_rect().position.y - icon_row_y) <= 1.0)
+			assert(bar.visible)
+			assert(bar._art.texture == BattleResourceBar.MONSTER_ART)
+		assert(view._enemy_party.find_children("*", "BattleAttackIcons", true, false).is_empty())
 		var bottom: Control = view.get_node("OuterMargin/Main/BottomPanel")
 		assert(view.get_global_rect().grow(2.0).encloses(bottom.get_global_rect()))
 		assert(view._active_hero_card.global_position.x <= view._actions_column.global_position.x + 1.0)

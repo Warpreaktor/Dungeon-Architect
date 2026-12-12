@@ -7,7 +7,7 @@ const DISPLAY_FONT: Font = preload("res://themes/battle_display_font.tres")
 const BAR_SHADER: Shader = preload("res://shaders/battle_resource_dual.gdshader")
 const ART: Texture2D = preload("res://assets/hud/battle/health_energy.webp")
 const MONSTER_ART: Texture2D = preload("res://assets/hud/battle/monster_hp.webp")
-const MONSTER_BOUNDS := Vector4(0.09, 0.43, 0.91, 0.60)
+const MONSTER_BOUNDS := Vector4(0.09, 0.12, 0.91, 0.38)
 const HEALTH_BOUNDS := Vector4(0.096, 0.225, 0.905, 0.438)
 const ENERGY_BOUNDS := Vector4(0.212, 0.51, 0.788, 0.67)
 

@@ -109,7 +109,6 @@ var _turn_frame_overlays: Dictionary = {}
 var _extra_hero_hp: Dictionary = {}
 var _extra_hero_max: Dictionary = {}
 var _hero_energy_label: Label
-var _enemy_attack_icons: BattleAttackIcons
 var _hero_durability_label: Label
 var _hero_profile: BattleArsenalView
 var _inspection_timer: Timer
@@ -309,7 +308,6 @@ func _set_display_energy(actor_id: String, amount: int) -> void:
 		var extra := BattleResourceBar.extra_energy_caption(actor, caption)
 		_enemy_energy_label.text = extra
 		_enemy_energy_label.visible = not _enemy_energy_label.text.is_empty()
-		_enemy_attack_icons.configure(actor)
 	else:
 		var view: BattleSupportEnemyView = _extra_hero_views.get(actor_id, _extra_enemy_views.get(actor_id)) as BattleSupportEnemyView
 		if view != null:
@@ -359,8 +357,6 @@ func _build_hero_party() -> void:
 	_mounted_details.add_theme_color_override("font_color", Color("#d9bc86"))
 	_mounted_details.hide()
 	_enemy_health_meter.get_parent().add_child(_mounted_details)
-	_enemy_attack_icons = BattleAttackIcons.new()
-	_enemy_health_meter.get_parent().add_child(_enemy_attack_icons)
 
 
 func _apply_team_styles() -> void:
@@ -570,8 +566,6 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 			index += 1
 	_fit_meter(health, font_size)
 	health.fit_battle_style(hud_width, font_size, bar_height_limit)
-	if party == _enemy_party:
-		_enemy_attack_icons.fit(hud_width)
 	energy.clip_text = true
 	energy.add_theme_font_size_override("font_size", font_size)
 	if party == _hero_party:
@@ -944,7 +938,6 @@ func _sync_enemy_formation() -> void:
 	_set_combat_figure(_enemy_portrait, visual.combat_visual_profile, false)
 	var primary_actor := state.get_participant(state.enemy_id)
 	_enemy_health_meter.set_battle_style(BattleResourceBar.health_kind(primary_actor, primary))
-	_enemy_attack_icons.configure(primary_actor)
 	BattleFigureLayout.set_idle_rig_playing(_enemy_portrait, primary_actor != null and primary_actor.is_alive())
 	for actor_id in _extra_enemy_views:
 		var card: BattleSupportEnemyView = _extra_enemy_views[actor_id]
@@ -2426,7 +2419,6 @@ func _refresh_accuracy_and_dodge() -> void:
 	_hero_attack_value.text = str(_basic_strike_damage(hero))
 	_enemy_attack_value.text = str(_basic_strike_damage(enemy))
 	_refresh_equipment_status(_hero_durability_label, hero)
-	_enemy_attack_icons.configure(enemy)
 	if _hero_profile != null:
 		_hero_profile.refresh_live_profile()
 	_hero_strength_value.text = "%d" % hero.effective_strength()

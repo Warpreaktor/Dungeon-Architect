@@ -448,7 +448,10 @@ func queue_beam(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	tween.tween_callback(impact)
 	tween.tween_callback(_finish_projectile_flight)
 	if hit_stop > 0.0:
-		tween.tween_method(effect_advance, 0.0, hit_stop, hit_stop).set_trans(Tween.TRANS_LINEAR)
+		if effect_advance.is_valid():
+			tween.tween_method(effect_advance, 0.0, hit_stop, hit_stop).set_trans(Tween.TRANS_LINEAR)
+		else:
+			tween.tween_interval(hit_stop)
 	var hold: float = choreography.contact_seconds + choreography.hold_seconds
 	var hurt_duration := target._hurt_duration(event, hold + choreography.recover_seconds)
 	tween.tween_interval(hold)
@@ -458,20 +461,39 @@ func queue_beam(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		tween.parallel().tween_property(target.figure, "position", target.home + direction * target.figure.size.x * choreography.hurt_recoil_fraction, choreography.contact_seconds)
 	elif bool(event.get("dodged", false)):
 		tween.parallel().tween_property(target.figure, "position", target.home + direction * target.figure.size.x * dodge_recoil, choreography.contact_seconds)
-	tween.parallel().tween_method(effect_advance, hit_stop, hit_stop + hold, hold).set_trans(Tween.TRANS_LINEAR)
+	if effect_advance.is_valid():
+		tween.parallel().tween_method(effect_advance, hit_stop, hit_stop + hold, hold).set_trans(Tween.TRANS_LINEAR)
 	tween.tween_method(_fade_beam, 0.0, 1.0, choreography.recover_seconds).set_trans(Tween.TRANS_LINEAR)
 	if hurt_duration > 0.0:
 		tween.parallel().tween_method(target._advance_hurt.bind(hurt_duration), hold, hold + choreography.recover_seconds, choreography.recover_seconds).set_trans(Tween.TRANS_LINEAR)
 	tween.parallel().tween_property(target.figure, "position", target.home, choreography.recover_seconds)
 	tween.parallel().tween_property(target.figure, "modulate", target._idle_modulate, choreography.recover_seconds)
-	tween.parallel().tween_method(effect_advance, hit_stop + hold, hit_stop + hold + choreography.recover_seconds, choreography.recover_seconds).set_trans(Tween.TRANS_LINEAR)
+	if effect_advance.is_valid():
+		tween.parallel().tween_method(effect_advance, hit_stop + hold, hit_stop + hold + choreography.recover_seconds, choreography.recover_seconds).set_trans(Tween.TRANS_LINEAR)
 	tween.tween_callback(_clear_beam)
 	tween.tween_callback(set_pose.bind(&"recovery", ability_id))
 	tween.tween_interval(choreography.recover_seconds)
-	tween.tween_callback(effect_finish)
+	if effect_finish.is_valid():
+		tween.tween_callback(effect_finish)
 	tween.tween_callback(reset)
 	tween.tween_callback(target.reset)
 	return true
+
+
+func queue_ranged(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
+		choreography: BattleMeleeChoreography, impact: Callable, hit_stop: float = 0.0,
+		effect_advance: Callable = Callable(), effect_finish: Callable = Callable(), dodge_recoil: float = 0.0) -> void:
+	var ability_id := str(event.get("ability_id", ""))
+	var poses: CombatVisualPoseSet = profile.ability_poses.get(ability_id) if profile != null else null
+	var timing := poses.melee_choreography if poses != null and poses.melee_choreography != null else choreography
+	if timing == null:
+		timing = BattleMeleeChoreography.new()
+	if queue_beam(tween, target, event, timing, impact, hit_stop, effect_advance, effect_finish, dodge_recoil):
+		return
+	queue_attack(tween, target, event, home, home, timing.windup_seconds, 0.0,
+		timing.contact_seconds + timing.hold_seconds, timing.recover_seconds,
+		timing.hurt_recoil_fraction, 1.0, impact, timing.contact_seconds, hit_stop,
+		effect_advance, effect_finish, dodge_recoil)
 
 
 func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,

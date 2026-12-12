@@ -100,7 +100,7 @@ func _check_skeleton_poses(profile: CombatVisualProfile, portrait: Texture2D) ->
 		for state in [&"wind_up", &"strike"]:
 			var pose := profile.resolve_pose(state, ability_id)
 			assert(pose == profile.ability_poses[ability_id].pose_for(state))
-			if ability_id in ["skeleton_rusty_slash", "skeleton_bone_kick"]:
+			if ability_id in ["skeleton_rusty_slash", "skeleton_bone_kick", "skeleton_grave_stare"]:
 				assert(pose.texture != null and pose.rig_animation.is_empty())
 				assert(profile.resolve_pose(state, ability_id, false) == pose)
 				assert(CombatVisualProfile.texture_for(profile, portrait, state, ability_id) == pose.texture)

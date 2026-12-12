@@ -1753,8 +1753,8 @@ func _queue_ability_without_attack(event: Dictionary, group_events: Array[Dictio
 		if kind in ["attack", "counter", "grip"]:
 			return null
 		if kind == "status_attempt":
-			var poses: CombatVisualPoseSet = caster.profile.ability_poses.get(ability_id)
-			if poses != null and poses.melee_choreography != null:
+			var ability := AbilityCatalog.get_ability(ability_id)
+			if ability != null and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE:
 				return null
 	_playback.tween_callback(caster.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
 	_playback.tween_interval(clash_windup_seconds)
@@ -1782,13 +1782,10 @@ func _queue_status_attempt(event: Dictionary) -> void:
 	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
 	var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
 	var contact := _display_status_attempt.bind(event)
-	if actor != null and target != null and actor != target and actor.profile != null:
-		var poses: CombatVisualPoseSet = actor.profile.ability_poses.get(str(event.get("ability_id", "")))
-		if poses != null and poses.melee_choreography != null:
-			var timing := poses.melee_choreography
-			actor.queue_attack(_playback, target, event, actor.home, actor.home, timing.windup_seconds,
-				timing.approach_seconds, timing.contact_seconds + timing.hold_seconds, timing.recover_seconds,
-				0.0, 1.0, contact, timing.contact_seconds, 0.0, Callable(), Callable(), 0.0, 0.0, 0.0, timing.rig_linear_timing)
+	if actor != null and target != null and actor != target:
+		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
+		if ability != null and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE:
+			actor.queue_ranged(_playback, target, event, melee_choreography, contact)
 			return
 	_playback.tween_callback(contact)
 
@@ -1831,19 +1828,16 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 	if beam != null and beam.applies_to(ability) and beam.impact_profile != null:
 		config = beam.impact_profile
 	_playback.tween_callback(_begin_environment_windup.bind(event, config))
-	if beam != null and beam.applies_to(ability):
-		var beam_pause: float = config.contact_pause(event) if config != null else 0.0
-		var beam_dodge: float = config.dodge_recoil_fraction if config != null else 0.0
-		var beam_impact: Callable = _begin_attack_impact.bind(event, config, false) if area_hits.is_empty() else _begin_area_attack_impact.bind(event, config, false, area_hits)
-		if animator.queue_beam(_playback, target_animator, event, melee_choreography, beam_impact, beam_pause, _advance_attack_impact, _end_attack_impact, beam_dodge):
-			_queue_attack_defeat(event, target_animator)
-			return
 	var is_melee: bool = ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE
-	var allow_slash: bool = is_melee or (ability != null and ability.impact_profile != null)
+	var allow_slash: bool = is_melee or (ability != null and ability.impact_profile != null and (beam == null or not beam.applies_to(ability)))
 	var impact: Callable = _begin_attack_impact.bind(event, config, allow_slash) if area_hits.is_empty() else _begin_area_attack_impact.bind(event, config, allow_slash, area_hits)
 	var pause: float = config.contact_pause(event) if config != null else 0.0
 	var dodge_recoil: float = config.dodge_recoil_fraction if config != null else 0.0
-	if ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE:
+	if not is_melee:
+		animator.queue_ranged(_playback, target_animator, event, melee_choreography, impact, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil)
+		_queue_attack_defeat(event, target_animator)
+		return
+	if is_melee:
 		var choreography: BattleMeleeChoreography = ability.melee_choreography if ability != null and ability.melee_choreography != null else melee_choreography
 		if animator.queue_melee(_playback, target_animator, event, choreography, impact, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil):
 			_queue_attack_defeat(event, target_animator)

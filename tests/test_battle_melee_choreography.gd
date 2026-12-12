@@ -156,7 +156,7 @@ func _check_integration(view: BattleView, actor: BattleFigureAnimator, target: B
 	view._playback.pause()
 	view._queue_single_attack(ranged_event)
 	view._playback.custom_step(config.windup_seconds + config.max_approach_seconds + 0.001)
-	assert(actor.state == BattleFigureAnimator.WIND_UP)
+	assert(actor.figure.position.is_equal_approx(actor.home))
 	view._playback.custom_step(10.0)
 	assert(actor.state == BattleFigureAnimator.IDLE)
 

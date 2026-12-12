@@ -13,6 +13,9 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/wind_up.webp" id="10_kick_windup"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/bone_kick/strike.webp" id="11_kick_strike"]
 
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/grave_stare/wind_up.webp" id="12_grave_windup"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/grave_stare/strike.webp" id="13_grave_strike"]
+
 [sub_resource type="Resource" id="Kick_choreography"]
 script = ExtResource("9_choreography")
 windup_seconds = 0.46
@@ -172,11 +175,10 @@ melee_choreography = SubResource("Dead_grip_choreography")
 [sub_resource type="Resource" id="Grave_stare_choreography"]
 script = ExtResource("9_choreography")
 windup_seconds = 0.34
-max_approach_seconds = 0.12
+approach_seconds = 0.0
 contact_seconds = 0.06
 hold_seconds = 0.14
 recover_seconds = 0.28
-rig_linear_timing = true
 windup_fraction = 0.0
 hurt_recoil_fraction = 0.0
 strike_scale = 1.0
@@ -184,21 +186,17 @@ dodge_gap_fraction = 0.0
 
 [sub_resource type="Resource" id="Grave_stare_strike"]
 script = ExtResource("2_pose")
-ground_anchor = Vector2(0.52102, 0.974609)
-hit_anchor = Vector2(0.507, 0.34)
-effect_anchor = Vector2(0.415, 0.188)
-rig_animation = &"grave_stare"
-rig_miss_animation = &"grave_stare_miss"
-rig_hold_progress = 0.76
-rig_progress = 0.62
+texture = ExtResource("13_grave_strike")
+ground_anchor = Vector2(0.55, 0.95)
+hit_anchor = Vector2(0.51, 0.34)
+effect_anchor = Vector2(0.35, 0.2)
 
 [sub_resource type="Resource" id="Grave_stare_windup"]
 script = ExtResource("2_pose")
-ground_anchor = Vector2(0.52102, 0.974609)
-hit_anchor = Vector2(0.507, 0.34)
-effect_anchor = Vector2(0.415, 0.188)
-rig_animation = &"grave_stare"
-rig_progress = 0.36
+texture = ExtResource("12_grave_windup")
+ground_anchor = Vector2(0.55, 0.95)
+hit_anchor = Vector2(0.58, 0.34)
+effect_anchor = Vector2(0.65, 0.24)
 
 [sub_resource type="Resource" id="Grave_stare_poses"]
 script = ExtResource("8_pose_set")

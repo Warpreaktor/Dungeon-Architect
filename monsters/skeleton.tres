@@ -7,10 +7,6 @@
 [ext_resource type="Script" uid="uid://jr2q3xoc28kd" path="res://scripts/monster_intermission_action.gd" id="4_2f5tr"]
 [ext_resource type="Resource" path="res://monsters/profiles/skeleton_desperate.tres" id="4_profile"]
 
-[ext_resource type="Resource" path="res://combat_visuals/skeleton.tres" id="5_visual"]
-
-[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_map_rig.tscn" id="6_map_rig"]
-
 [ext_resource type="Script" path="res://scripts/monster_ai_policy.gd" id="ai_policy_script"]
 
 [ext_resource type="Resource" path="res://personal_armaments/skeleton_rusty_blade.tres" id="personal_weapon"]
@@ -27,9 +23,9 @@ tier = 1
 creature_type = 1
 display_name = "Скелет"
 portrait = ExtResource("2_portrait")
-combat_visual_profile = ExtResource("5_visual")
+combat_visual_profile_path = "res://combat_visuals/skeleton.tres"
 icon = ExtResource("3_icon")
-map_rig_scene = ExtResource("6_map_rig")
+map_rig_scene_path = "res://scenes/characters/skeleton/skeleton_map_rig.tscn"
 personal_ability_ids = Array[String](["skeleton_rusty_slash", "skeleton_bone_kick", "skeleton_grave_stare"])
 guaranteed_card_ids = Array[String](["skeleton_rusty_slash", "skeleton_bone_kick", "skeleton_grave_stare"])
 random_card_count = 0

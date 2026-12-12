@@ -29,8 +29,6 @@ const HERO_HUD_SCENE: PackedScene = preload("res://scenes/hero_hud.tscn")
 const GAME_NOTICE_SCENE: PackedScene = preload("res://scenes/game_notice.tscn")
 const DOOR_PROPERTIES_SCENE: PackedScene = preload("res://scenes/door_properties_popup.tscn")
 const TRIGGER_PROPERTIES_SCENE: PackedScene = preload("res://scenes/trigger_properties_popup.tscn")
-const BATTLE_VIEW_SCENE: PackedScene = preload("res://scenes/battle_view.tscn")
-const VICTORY_VIEW_SCENE: PackedScene = preload("res://scenes/victory_view.tscn")
 const MESSAGE_EDITOR_SCENE: PackedScene = preload("res://scenes/message_editor_popup.tscn")
 const GAME_DIALOGUE_SCENE: PackedScene = preload("res://scenes/game_dialogue_view.tscn")
 const DOOR_CROSSBOW_SOUND: AudioStream = preload("res://assets/audio/traps/door_crossbow.wav")
@@ -4395,7 +4393,7 @@ func _animate_combat_camera(progress: float, from_zoom: float, to_zoom: float, f
 func _show_combat_view() -> void:
 	if not _combat_active or game_session == null or game_session.active_combat == null:
 		return
-	_battle_view = BATTLE_VIEW_SCENE.instantiate() as BattleView
+	_battle_view = (load("res://scenes/battle_view.tscn") as PackedScene).instantiate() as BattleView
 	_canvas_host.add_child(_battle_view)
 	if not standalone_game:
 		_add_battle_menu_button()
@@ -4485,7 +4483,7 @@ func _show_defeat_view(casualties: Array[HeroState]) -> void:
 	_hero_hud.visible = false
 	_game_notice.clear()
 	_pending_next_map = null
-	_victory_view = VICTORY_VIEW_SCENE.instantiate() as VictoryView
+	_victory_view = (load("res://scenes/victory_view.tscn") as PackedScene).instantiate() as VictoryView
 	add_child(_victory_view)
 	_victory_view.editor_requested.connect(_stop_play_mode)
 	if standalone_game:
@@ -4578,7 +4576,7 @@ func _show_victory_view() -> void:
 	_mini_map.visible = false
 	_hero_hud.visible = false
 	_game_notice.clear()
-	_victory_view = VICTORY_VIEW_SCENE.instantiate() as VictoryView
+	_victory_view = (load("res://scenes/victory_view.tscn") as PackedScene).instantiate() as VictoryView
 	add_child(_victory_view)
 	if _is_adventure_game():
 		_victory_view.retry_requested.connect(_finish_adventure_raid.bind(_victory_view, game_session))

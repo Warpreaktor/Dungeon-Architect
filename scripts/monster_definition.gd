@@ -1,5 +1,5 @@
 class_name MonsterDefinition
-extends Resource
+extends CharacterVisualDefinition
 
 enum Rank { COMMON, ELITE, BOSS }
 enum CreatureType { OTHER, UNDEAD }
@@ -13,10 +13,8 @@ enum MapMovement { LOCAL, ETHEREAL }
 @export var loot_profile_id: String = ""
 @export var display_name: String = ""
 @export var portrait: Texture2D
-@export var combat_visual_profile: CombatVisualProfile
 @export var portrait_flip_h: bool = false
 @export var icon: Texture2D
-@export var map_rig_scene: PackedScene
 @export var battle_bond: BattleBondDefinition
 @export var fury_rules: MonsterFuryRules
 @export var personal_ability_ids: Array[String] = []

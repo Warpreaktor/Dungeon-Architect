@@ -26,7 +26,7 @@ func _run() -> void:
 	var idle_rig := rig.get_node("IdleRig") as Node2D
 	var skeleton := idle_rig.get_node("Skeleton2D") as Skeleton2D
 	var player := rig.player_for(&"idle")
-	assert(skeleton.get_bone_count() == 19)
+	assert(skeleton.get_bone_count() == 15)
 	assert(idle_rig.find_children("*", "Skeleton2D", true, false).size() == 1)
 	assert(rig.get_child_count() == 1)
 	assert(player.current_animation == "idle" and player.is_playing())
@@ -35,7 +35,7 @@ func _run() -> void:
 	assert(rig.has_animation(&"rebound_idle"))
 	assert(rig.has_animation(&"strike_and_rebound"))
 	var attack_parts: Array[String] = ["Snarl", "LeadShoulder", "LeadForearm", "LeadGrip", "AttackCape", "AttackEmblem", "AttackTrailing", "SlashArc", "SlashSparks", "GroundDust"]
-	var idle_parts: Array[String] = ["wolf_head", "right_upper_arm", "right_shoulder", "right_forearm", "right_hand", "left_saber", "cape"]
+	var idle_parts: Array[String] = ["wolf_head", "left_arm", "left_knife", "right_arm", "right_knife", "cape"]
 	for name in attack_parts:
 		assert(idle_rig.find_child(name, true, false) == null)
 	for name in idle_parts:
@@ -184,7 +184,17 @@ func _run() -> void:
 		assert(idle_rig.find_child(name, true, false) == null)
 	for name in idle_parts:
 		assert((idle_rig.find_child(name, true, false) as Sprite2D).visible)
-	assert((skeleton.get_node("Pelvis/Torso/FarUpperArm/FarForearm") as Bone2D).position.is_equal_approx(Vector2(11, 60)))
+	for side in ["Far", "Near"]:
+		var arm := skeleton.get_node("Pelvis/Torso/" + side + "Arm") as Bone2D
+		var dagger := arm.get_node(side + "Dagger") as Bone2D
+		assert(arm.find_children("*", "Sprite2D", false, false).size() == 1)
+		assert(dagger.find_children("*", "Sprite2D", false, false).size() == 1)
+		assert(arm.find_children("*", "Bone2D", true, false).size() == 1)
+	for animation_name in player.get_animation_list():
+		var animation := player.get_animation(animation_name)
+		for track in animation.get_track_count():
+			assert(idle_rig.has_node(NodePath(str(animation.track_get_path(track)).get_slice(":", 0))))
+	assert(strike_rig.find_children("*", "Bone2D", true, false).size() == 15)
 	assert(portrait.modulate.a == 1.0)
 	view._set_combat_figure(portrait, profile, false)
 	assert(portrait.flip_h)

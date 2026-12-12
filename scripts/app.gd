@@ -51,6 +51,7 @@ func _open_content_workshop() -> void:
 
 
 func _open_editor() -> void:
+	var started := Time.get_ticks_usec()
 	var audio: GameAudioManager = GameAudioManager.instance(get_tree())
 	if audio != null:
 		audio.stop_music()
@@ -58,6 +59,8 @@ func _open_editor() -> void:
 	var editor := EDITOR_SCENE.instantiate() as Control
 	editor.connect("menu_requested", _open_menu)
 	_show_screen(editor)
+	if OS.is_debug_build():
+		print("[EditorPerf] open editor total: %.2f ms" % (float(Time.get_ticks_usec() - started) / 1000.0))
 
 
 func _open_game(data: DungeonMap, hero_ids: Array[String], campaign: CampaignDefinition) -> void:

@@ -27,19 +27,14 @@ const VIEW_REACHABILITY := 1
 const VIEW_GRID := 2
 const HERO_HUD_SCENE: PackedScene = preload("res://scenes/hero_hud.tscn")
 const GAME_NOTICE_SCENE: PackedScene = preload("res://scenes/game_notice.tscn")
-const CHEST_CONTENTS_SCENE: PackedScene = preload("res://scenes/chest_contents_popup.tscn")
 const DOOR_PROPERTIES_SCENE: PackedScene = preload("res://scenes/door_properties_popup.tscn")
 const TRIGGER_PROPERTIES_SCENE: PackedScene = preload("res://scenes/trigger_properties_popup.tscn")
-const ARSENAL_VIEW_SCRIPT: Script = preload("res://scripts/battle_arsenal_view.gd")
 const BATTLE_VIEW_SCENE: PackedScene = preload("res://scenes/battle_view.tscn")
 const VICTORY_VIEW_SCENE: PackedScene = preload("res://scenes/victory_view.tscn")
 const MESSAGE_EDITOR_SCENE: PackedScene = preload("res://scenes/message_editor_popup.tscn")
 const GAME_DIALOGUE_SCENE: PackedScene = preload("res://scenes/game_dialogue_view.tscn")
 const DOOR_CROSSBOW_SOUND: AudioStream = preload("res://assets/audio/traps/door_crossbow.wav")
-const INVENTORY_VIEW_SCENE: PackedScene = preload("res://scenes/inventory_view.tscn")
 const GAME_COMMAND_BAR_SCENE: PackedScene = preload("res://scenes/game_command_bar.tscn")
-const GAME_SYSTEM_MENU_SCENE: PackedScene = preload("res://scenes/game_system_menu.tscn")
-const MAP_SCREEN_SCENE: PackedScene = preload("res://scenes/map_screen.tscn")
 const MINI_MAP_SCENE: PackedScene = preload("res://scenes/mini_map.tscn")
 const EDITOR_SETTINGS_PATH := "user://editor_state.cfg"
 const SAVE_FEEDBACK_SECONDS := 1.25
@@ -277,7 +272,14 @@ func configure_for_resume(session: GameSession) -> bool:
 	return true
 
 
+func _log_editor_perf(stage: String, started: int) -> void:
+	if OS.is_debug_build():
+		print("[EditorPerf] %s: %.2f ms" % [stage, float(Time.get_ticks_usec() - started) / 1000.0])
+
+
 func _ready() -> void:
+	var started := Time.get_ticks_usec()
+	var phase := started
 	_reachability_refresh_timer = Timer.new()
 	_reachability_refresh_timer.one_shot = true
 	_reachability_refresh_timer.wait_time = 0.15
@@ -286,8 +288,14 @@ func _ready() -> void:
 	_load_test_party_selection()
 	_touch_info = TouchInfoOverlay.new()
 	add_child(_touch_info)
+	_log_editor_perf("initial setup", phase)
+	phase = Time.get_ticks_usec()
 	_build_interface()
+	_log_editor_perf("build interface", phase)
+	phase = Time.get_ticks_usec()
 	_create_dialogs()
+	_log_editor_perf("create dialogs", phase)
+	phase = Time.get_ticks_usec()
 	get_viewport().size_changed.connect(_on_editor_viewport_resized)
 	_on_editor_viewport_resized()
 	if standalone_game:
@@ -296,6 +304,8 @@ func _ready() -> void:
 	elif not _restore_last_map():
 		_set_map(DungeonMap.create_blank())
 		_set_status("Создана новая карта.")
+	_log_editor_perf("restore map and layout", phase)
+	_log_editor_perf("editor ready total", started)
 
 
 func _build_interface() -> void:
@@ -519,28 +529,6 @@ func _build_interface() -> void:
 	_mini_overview.miniature = true
 	_mini_map.visible = false
 	canvas_host.add_child(_mini_map)
-	_map_screen = MAP_SCREEN_SCENE.instantiate() as MapScreen
-	_map_screen.closed.connect(_on_map_closed)
-	_map_screen.minimap_changed.connect(_set_minimap_enabled)
-	add_child(_map_screen)
-	_game_system_menu = GAME_SYSTEM_MENU_SCENE.instantiate() as GameSystemMenu
-	_game_system_menu.continue_requested.connect(_close_game_system_menu)
-	_game_system_menu.leave_requested.connect(_leave_from_game_system_menu)
-	_game_system_menu.test_open_map_changed.connect(_set_test_open_map)
-	_game_system_menu.console_changed.connect(_set_console_from_game_menu)
-	add_child(_game_system_menu)
-	_arsenal_view = ARSENAL_VIEW_SCRIPT.new() as BattleArsenalView
-	_arsenal_view.closed.connect(_on_arsenal_closed)
-	add_child(_arsenal_view)
-	_inventory_view = INVENTORY_VIEW_SCENE.instantiate() as InventoryView
-	_inventory_view.closed.connect(_on_inventory_closed)
-	_inventory_view.item_use_requested.connect(_on_inventory_use_requested)
-	_inventory_view.equipment_changed.connect(_refresh_stats)
-	add_child(_inventory_view)
-	_ground_loot_view = GroundLootView.new()
-	_ground_loot_view.closed.connect(_on_ground_loot_closed)
-	_ground_loot_view.loot_changed.connect(_on_ground_loot_changed)
-	add_child(_ground_loot_view)
 	_game_notice = GAME_NOTICE_SCENE.instantiate() as GameNotice
 	_game_notice.visible = false
 	canvas_host.add_child(_game_notice)
@@ -786,13 +774,95 @@ func _on_terrain_style_selected(id: int, kind: String) -> void:
 	_set_tool(kind)
 
 
-func _create_dialogs() -> void:
-	_chest_popup = CHEST_CONTENTS_SCENE.instantiate() as ChestContentsPopup
+func _ensure_map_screen() -> void:
+	if is_instance_valid(_map_screen):
+		return
+	var started := Time.get_ticks_usec()
+	_map_screen = (load("res://scenes/map_screen.tscn") as PackedScene).instantiate() as MapScreen
+	_map_screen.closed.connect(_on_map_closed)
+	_map_screen.minimap_changed.connect(_set_minimap_enabled)
+	add_child(_map_screen)
+	_log_editor_perf("create map_screen", started)
+
+
+func _ensure_game_system_menu() -> void:
+	if is_instance_valid(_game_system_menu):
+		return
+	var started := Time.get_ticks_usec()
+	_game_system_menu = (load("res://scenes/game_system_menu.tscn") as PackedScene).instantiate() as GameSystemMenu
+	_game_system_menu.continue_requested.connect(_close_game_system_menu)
+	_game_system_menu.leave_requested.connect(_leave_from_game_system_menu)
+	_game_system_menu.test_open_map_changed.connect(_set_test_open_map)
+	_game_system_menu.console_changed.connect(_set_console_from_game_menu)
+	add_child(_game_system_menu)
+	_log_editor_perf("create game_system_menu", started)
+
+
+func _ensure_arsenal_view() -> void:
+	if is_instance_valid(_arsenal_view):
+		return
+	var started := Time.get_ticks_usec()
+	_arsenal_view = BattleArsenalView.new()
+	_arsenal_view.closed.connect(_on_arsenal_closed)
+	add_child(_arsenal_view)
+	_log_editor_perf("create arsenal_view", started)
+
+
+func _ensure_inventory_view() -> void:
+	if is_instance_valid(_inventory_view):
+		return
+	var started := Time.get_ticks_usec()
+	_inventory_view = (load("res://scenes/inventory_view.tscn") as PackedScene).instantiate() as InventoryView
+	_inventory_view.closed.connect(_on_inventory_closed)
+	_inventory_view.item_use_requested.connect(_on_inventory_use_requested)
+	_inventory_view.equipment_changed.connect(_refresh_stats)
+	add_child(_inventory_view)
+	_log_editor_perf("create inventory_view", started)
+
+
+func _ensure_ground_loot_view() -> void:
+	if is_instance_valid(_ground_loot_view):
+		return
+	var started := Time.get_ticks_usec()
+	_ground_loot_view = GroundLootView.new()
+	_ground_loot_view.closed.connect(_on_ground_loot_closed)
+	_ground_loot_view.loot_changed.connect(_on_ground_loot_changed)
+	add_child(_ground_loot_view)
+	_log_editor_perf("create ground_loot_view", started)
+
+
+func _ensure_chest_popup() -> void:
+	if is_instance_valid(_chest_popup):
+		return
+	var started := Time.get_ticks_usec()
+	_chest_popup = (load("res://scenes/chest_contents_popup.tscn") as PackedScene).instantiate() as ChestContentsPopup
 	_chest_popup.contents_changed.connect(_on_chest_contents_changed)
 	add_child(_chest_popup)
-	_monster_loot_popup = CHEST_CONTENTS_SCENE.instantiate() as ChestContentsPopup
+	_log_editor_perf("create chest_popup", started)
+
+
+func _ensure_monster_loot_popup() -> void:
+	if is_instance_valid(_monster_loot_popup):
+		return
+	var started := Time.get_ticks_usec()
+	_monster_loot_popup = (load("res://scenes/chest_contents_popup.tscn") as PackedScene).instantiate() as ChestContentsPopup
 	_monster_loot_popup.monster_configuration_changed.connect(_on_monster_configuration_changed)
 	add_child(_monster_loot_popup)
+	_log_editor_perf("create monster_loot_popup", started)
+
+
+func _ensure_developer_inventory() -> void:
+	if is_instance_valid(_developer_inventory):
+		return
+	var started := Time.get_ticks_usec()
+	_developer_inventory = DeveloperInventoryDialog.new()
+	_developer_inventory.name = "DeveloperInventory"
+	add_child(_developer_inventory)
+	_developer_inventory.loadout_changed.connect(_on_developer_loadout_changed)
+	_log_editor_perf("create developer_inventory", started)
+
+
+func _create_dialogs() -> void:
 	_door_popup = DOOR_PROPERTIES_SCENE.instantiate() as DoorPropertiesPopup
 	_door_popup.configuration_changed.connect(_on_door_configuration_changed)
 	add_child(_door_popup)
@@ -895,11 +965,6 @@ func _create_dialogs() -> void:
 	_settings_tabs.add_child(_test_hero_panel)
 	_test_hero_panel.select_party(_test_party_ids)
 	_test_hero_panel.party_selected.connect(_on_test_party_selected)
-	if DeveloperMode.is_available() and not standalone_game:
-		_developer_inventory = DeveloperInventoryDialog.new()
-		_developer_inventory.name = "DeveloperInventory"
-		add_child(_developer_inventory)
-		_developer_inventory.loadout_changed.connect(_on_developer_loadout_changed)
 
 	# Диагностика остаётся доступной по запросу, но не забирает ширину у карты.
 	_issues_dialog = PopupPanel.new()
@@ -1311,7 +1376,7 @@ func _clear_held_movement() -> void:
 
 
 func _movement_input_allowed() -> bool:
-	return not _trap_playback_active and is_play_mode and game_session != null and not game_session.merchant_shop_open and not _combat_active and _victory_view == null and not _game_dialogue.visible and not _inventory_view.visible and not _arsenal_view.visible and not _ground_loot_view.visible and not _game_system_menu.visible and not _map_screen.visible
+	return not _trap_playback_active and is_play_mode and game_session != null and not game_session.merchant_shop_open and not _combat_active and _victory_view == null and not _game_dialogue.visible and not (is_instance_valid(_inventory_view) and _inventory_view.visible) and not (is_instance_valid(_arsenal_view) and _arsenal_view.visible) and not (is_instance_valid(_ground_loot_view) and _ground_loot_view.visible) and not (is_instance_valid(_game_system_menu) and _game_system_menu.visible) and not (is_instance_valid(_map_screen) and _map_screen.visible)
 
 
 func _advance_held_move() -> void:
@@ -1332,7 +1397,7 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not _movement_input_allowed() or _ground_loot_view.visible:
+	if not _movement_input_allowed() or (is_instance_valid(_ground_loot_view) and _ground_loot_view.visible):
 		return
 	if game_session.advance_monsters(delta):
 		_canvas.queue_redraw()
@@ -1689,6 +1754,7 @@ func _register_editor_control(control: Control) -> void:
 
 
 func _set_map(new_map: DungeonMap, source_path: String = "") -> void:
+	var started := Time.get_ticks_usec()
 	_trap_source_map = null
 	_reward_source_map = null
 	_population_source_map = null
@@ -1714,6 +1780,7 @@ func _set_map(new_map: DungeonMap, source_path: String = "") -> void:
 	_refresh_stats()
 	_update_mode_ui()
 	is_dirty = false
+	_log_editor_perf("set map %s (%d x %d)" % [map_data.map_id, map_data.width, map_data.height], started)
 
 
 func _refresh_stats() -> void:
@@ -1882,6 +1949,7 @@ func _edit_stairs_reward() -> void:
 	for entity in map_data.entities:
 		if str(entity.get("id", "")) == _linking_exit_id and str(entity.get("type", "")) == "stairs_down":
 			_load_dialog.hide()
+			_ensure_chest_popup()
 			_chest_popup.configure_exit(entity)
 			_chest_popup.popup_centered_clamped(Vector2i(470, 530), 0.9)
 			return
@@ -2114,6 +2182,7 @@ func _on_chest_tapped(chest_id: String) -> void:
 	_canvas.finish_edit_stroke()
 	for entity in map_data.entities:
 		if str(entity.get("id", "")) == chest_id and str(entity.get("type", "")) == "chest":
+			_ensure_chest_popup()
 			_chest_popup.configure(chest_id, DungeonMap.chest_contents(entity), DungeonMap.chest_gold_amount(entity), false, DungeonMap.chest_is_random(entity), bool(entity.get("properties", {}).get("hidden", false)), DungeonMap.chest_item_quantities(entity), [], entity)
 			_chest_popup.popup_centered_clamped(Vector2i(470, 530), 0.9)
 			return
@@ -2137,6 +2206,7 @@ func _on_monster_tapped(monster_entity_id: String) -> void:
 	_canvas.finish_edit_stroke()
 	for entity in map_data.entities:
 		if str(entity.get("id", "")) == monster_entity_id and str(entity.get("type", "")) == "monster":
+			_ensure_monster_loot_popup()
 			_monster_loot_popup.configure(monster_entity_id, DungeonMap.monster_loot_contents(entity), DungeonMap.monster_gold_amount(entity), true, DungeonMap.monster_loot_is_random(entity), bool(entity.get("properties", {}).get("hidden", false)), DungeonMap.monster_item_quantities(entity), DungeonMap.monster_party_ids(entity), entity)
 			_monster_loot_popup.popup_centered_clamped(Vector2i(470, 630), 0.9)
 			return
@@ -2398,6 +2468,7 @@ func save_before_exit() -> bool:
 		var maps := SavedMapLibrary.load_for_game(_progress_maps_directory)
 		if not _progress_save_store.save_game(game_session, maps):
 			_on_autosave_failed(_progress_save_store.last_error)
+			_ensure_game_system_menu()
 			_game_system_menu.show_save_error(_progress_save_store.last_error)
 			return false
 		game_session.enable_autosave(_progress_save_store, maps, true)
@@ -2406,6 +2477,7 @@ func save_before_exit() -> bool:
 		var message := game_session._autosave.last_error
 		if message.is_empty():
 			message = "Сохранение сейчас недоступно."
+		_ensure_game_system_menu()
 		_game_system_menu.show_save_error(message)
 		if is_instance_valid(_victory_view):
 			_victory_view.show_expedition_error(message)
@@ -2811,7 +2883,7 @@ func _restore_last_map() -> bool:
 	var path: String = source_path if not source_path.is_empty() else _maps_dir().path_join(saved_id + ".json")
 	if not FileAccess.file_exists(path):
 		return false
-	var saved_map := _read_map(path)
+	var saved_map := _read_map(path, true)
 	if saved_map == null or saved_map.map_id != saved_id:
 		return false
 	_set_map(saved_map, source_path)
@@ -2984,6 +3056,7 @@ func _show_load() -> void:
 
 
 func _refresh_library() -> void:
+	var started := Time.get_ticks_usec()
 	_load_paths.clear()
 	_load_list.clear()
 	_preview_textures.clear()
@@ -3006,6 +3079,7 @@ func _refresh_library() -> void:
 			_add_library_entry(path, data)
 	if not _load_paths.is_empty():
 		_load_list.select(0)
+	_log_editor_perf("refresh map library (%d maps)" % _load_paths.size(), started)
 
 
 func _add_library_entry(path: String, data: DungeonMap) -> void:
@@ -3131,7 +3205,8 @@ func _make_preview(data: DungeonMap) -> ImageTexture:
 	return MapPreview.make_preview(data)
 
 
-func _read_map(path: String) -> DungeonMap:
+func _read_map(path: String, profile_load: bool = false) -> DungeonMap:
+	var started := Time.get_ticks_usec()
 	var official_id: String = ""
 	if OfficialCampaignLibrary.is_packaged_path(path):
 		official_id = OfficialCampaignLibrary.editable_source_id(path)
@@ -3140,7 +3215,13 @@ func _read_map(path: String) -> DungeonMap:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return null
-	var dungeon: DungeonMap = DungeonMap.from_dict(JSON.parse_string(file.get_as_text()))
+	var raw: Variant = JSON.parse_string(file.get_as_text())
+	if profile_load:
+		_log_editor_perf("read and parse JSON", started)
+	started = Time.get_ticks_usec()
+	var dungeon: DungeonMap = DungeonMap.from_dict(raw)
+	if profile_load:
+		_log_editor_perf("normalize map", started)
 	if dungeon != null and (OfficialCampaignLibrary.is_official_id(dungeon.map_id) or (not official_id.is_empty() and dungeon.map_id != official_id)):
 		return null
 	return dungeon
@@ -3197,12 +3278,17 @@ func _load_from_path(path: String) -> void:
 
 
 func _load_from_path_confirmed(path: String) -> void:
-	var loaded_map := _read_map(path)
+	var started := Time.get_ticks_usec()
+	var loaded_map := _read_map(path, true)
+	var phase := Time.get_ticks_usec()
 	if loaded_map != null:
 		var library_path: String = _campaign_map_path(loaded_map.map_id)
+		_log_editor_perf("find map in library", phase)
 		var is_library: bool = not library_path.is_empty() and ProjectSettings.globalize_path(path).simplify_path() == ProjectSettings.globalize_path(library_path).simplify_path()
 		if not is_library and not OfficialCampaignLibrary.is_packaged_path(path):
+			phase = Time.get_ticks_usec()
 			var duplicate: String = _sliding_plates_candidate_error(loaded_map, path)
+			_log_editor_perf("validate map import", phase)
 			if not duplicate.is_empty():
 				_on_placement_rejected(duplicate)
 				return
@@ -3214,6 +3300,7 @@ func _load_from_path_confirmed(path: String) -> void:
 	if not source_path.is_empty() or path == _maps_dir().path_join(loaded_map.map_id + ".json"):
 		_remember_last_map(loaded_map.map_id, source_path)
 	_set_status("Загружено: " + path)
+	_log_editor_perf("open map total", started)
 
 
 func _refresh_campaign_tab() -> void:
@@ -3665,15 +3752,17 @@ func _emit_menu_requested() -> void:
 func _open_game_system_menu() -> void:
 	if _trap_playback_active or _canvas.is_player_moving():
 		return
-	if not is_play_mode or game_session == null or _victory_view != null or _game_dialogue.visible or _inventory_view.visible or _ground_loot_view.visible or _game_system_menu.visible or _map_screen.visible:
+	if not is_play_mode or game_session == null or _victory_view != null or _game_dialogue.visible or (is_instance_valid(_inventory_view) and _inventory_view.visible) or (is_instance_valid(_ground_loot_view) and _ground_loot_view.visible) or (is_instance_valid(_game_system_menu) and _game_system_menu.visible) or (is_instance_valid(_map_screen) and _map_screen.visible):
 		return
 	_game_command_bar.visible = false
 	_dpad.visible = false
+	_ensure_game_system_menu()
 	_game_system_menu.open_for(standalone_game, game_session.debug_open_map, _floating_console.is_open())
 
 
 func _close_game_system_menu() -> void:
-	_game_system_menu.dismiss()
+	if is_instance_valid(_game_system_menu):
+		_game_system_menu.dismiss()
 	if is_play_mode and _combat_active and _battle_view != null:
 		var menu_button: Button = _battle_view.get_node_or_null("BattleMenuButton") as Button
 		if menu_button != null:
@@ -3695,11 +3784,12 @@ func _leave_from_game_system_menu() -> void:
 func _toggle_map_screen() -> void:
 	if _trap_playback_active or _canvas.is_player_moving():
 		return
-	if _map_screen.visible:
+	if (is_instance_valid(_map_screen) and _map_screen.visible):
 		_map_screen.dismiss_by_player()
 		return
-	if not is_play_mode or game_session == null or _combat_active or _victory_view != null or _inventory_view.visible or _ground_loot_view.visible or _game_system_menu.visible or _game_dialogue.visible:
+	if not is_play_mode or game_session == null or _combat_active or _victory_view != null or (is_instance_valid(_inventory_view) and _inventory_view.visible) or (is_instance_valid(_ground_loot_view) and _ground_loot_view.visible) or (is_instance_valid(_game_system_menu) and _game_system_menu.visible) or _game_dialogue.visible:
 		return
+	_ensure_map_screen()
 	_map_screen.open_for(game_session, _minimap_enabled)
 	_game_command_bar.visible = false
 	_dpad.visible = false
@@ -3730,7 +3820,7 @@ func _set_test_open_map(enabled: bool) -> void:
 	game_session.set_debug_open_map(enabled)
 	_canvas.queue_redraw()
 	_refresh_map_overlays()
-	if _map_screen.visible:
+	if (is_instance_valid(_map_screen) and _map_screen.visible):
 		_map_screen.open_for(game_session, _minimap_enabled)
 
 
@@ -3764,10 +3854,11 @@ func _developer_session() -> GameSession:
 
 
 func _open_developer_inventory() -> void:
-	if not DeveloperMode.is_enabled() or standalone_game or is_play_mode or _developer_inventory == null:
+	if not DeveloperMode.is_enabled() or standalone_game or is_play_mode:
 		return
 	var session: GameSession = _developer_session()
 	if session != null:
+		_ensure_developer_inventory()
 		_developer_inventory.open_for(session)
 
 
@@ -3847,10 +3938,14 @@ func _start_play_mode() -> void:
 		session.autosave_failed.connect(_on_autosave_failed)
 	_logged_generation_floors.clear()
 	session.defer_cell_arrival = true
-	_inventory_view.dismiss()
-	_ground_loot_view.dismiss()
-	_game_system_menu.dismiss()
-	_map_screen.dismiss()
+	if is_instance_valid(_inventory_view):
+		_inventory_view.dismiss()
+	if is_instance_valid(_ground_loot_view):
+		_ground_loot_view.dismiss()
+	if is_instance_valid(_game_system_menu):
+		_game_system_menu.dismiss()
+	if is_instance_valid(_map_screen):
+		_map_screen.dismiss()
 	_pending_game_messages.clear()
 	_active_game_message.clear()
 	is_play_mode = true
@@ -3923,10 +4018,14 @@ func _stop_play_mode(return_to_menu: bool = true, advance_raid: bool = false) ->
 		audio.stop_ambience()
 	_game_notice.clear()
 	_game_dialogue.dismiss()
-	_inventory_view.dismiss()
-	_ground_loot_view.dismiss()
-	_game_system_menu.dismiss()
-	_map_screen.dismiss()
+	if is_instance_valid(_inventory_view):
+		_inventory_view.dismiss()
+	if is_instance_valid(_ground_loot_view):
+		_ground_loot_view.dismiss()
+	if is_instance_valid(_game_system_menu):
+		_game_system_menu.dismiss()
+	if is_instance_valid(_map_screen):
+		_map_screen.dismiss()
 	_mini_map.visible = false
 	_pending_game_messages.clear()
 	_active_game_message.clear()
@@ -3984,10 +4083,11 @@ func _update_mode_ui() -> void:
 func _open_character(member: HeroState) -> void:
 	if _trap_playback_active:
 		return
-	if _arsenal_view.visible:
+	if (is_instance_valid(_arsenal_view) and _arsenal_view.visible):
 		return
-	if not is_play_mode or game_session == null or _combat_active or _victory_view != null or _game_dialogue.visible or _inventory_view.visible or _ground_loot_view.visible or _game_system_menu.visible or _map_screen.visible:
+	if not is_play_mode or game_session == null or _combat_active or _victory_view != null or _game_dialogue.visible or (is_instance_valid(_inventory_view) and _inventory_view.visible) or (is_instance_valid(_ground_loot_view) and _ground_loot_view.visible) or (is_instance_valid(_game_system_menu) and _game_system_menu.visible) or (is_instance_valid(_map_screen) and _map_screen.visible):
 		return
+	_ensure_arsenal_view()
 	_arsenal_view.open_for(member, null, false, game_session)
 	_game_command_bar.visible = false
 	_dpad.visible = false
@@ -4003,11 +4103,12 @@ func _on_arsenal_closed() -> void:
 func _toggle_inventory() -> void:
 	if _trap_playback_active or _canvas.is_player_moving():
 		return
-	if not is_play_mode or game_session == null or _combat_active or _victory_view != null or _game_dialogue.visible or _game_system_menu.visible or _map_screen.visible:
+	if not is_play_mode or game_session == null or _combat_active or _victory_view != null or _game_dialogue.visible or (is_instance_valid(_game_system_menu) and _game_system_menu.visible) or (is_instance_valid(_map_screen) and _map_screen.visible):
 		return
-	if _inventory_view.visible:
+	if (is_instance_valid(_inventory_view) and _inventory_view.visible):
 		_inventory_view.close_by_player()
 	else:
+		_ensure_inventory_view()
 		_inventory_view.open_for(game_session)
 		_game_command_bar.visible = false
 		_dpad.visible = false
@@ -4024,7 +4125,7 @@ func _open_energy_source(id: String) -> void:
 func _open_ground_loot(container_id: String) -> void:
 	if _trap_playback_active or _canvas.is_player_moving():
 		return
-	if not is_play_mode or game_session == null or _combat_active or _victory_view != null or _game_dialogue.visible or _inventory_view.visible or _ground_loot_view.visible or _game_system_menu.visible or _map_screen.visible:
+	if not is_play_mode or game_session == null or _combat_active or _victory_view != null or _game_dialogue.visible or (is_instance_valid(_inventory_view) and _inventory_view.visible) or (is_instance_valid(_ground_loot_view) and _ground_loot_view.visible) or (is_instance_valid(_game_system_menu) and _game_system_menu.visible) or (is_instance_valid(_map_screen) and _map_screen.visible):
 		return
 	var container: Dictionary = game_session.ground_container_by_id(container_id)
 	if container.is_empty():
@@ -4032,6 +4133,7 @@ func _open_ground_loot(container_id: String) -> void:
 	var cell := Vector2i(int(container["x"]), int(container["y"]))
 	if absi(cell.x - game_session.player_pos.x) + absi(cell.y - game_session.player_pos.y) > 1:
 		return
+	_ensure_ground_loot_view()
 	_ground_loot_view.open_for(game_session, container_id)
 	_game_command_bar.visible = false
 	_dpad.visible = false
@@ -4051,11 +4153,12 @@ func _on_ground_loot_changed() -> void:
 
 
 func _open_merchant_shop() -> void:
-	if not is_play_mode or game_session == null or not game_session.merchant_shop_open or _inventory_view.visible:
+	if not is_play_mode or game_session == null or not game_session.merchant_shop_open or (is_instance_valid(_inventory_view) and _inventory_view.visible):
 		return
 	_clear_held_movement()
 	_game_command_bar.hide()
 	_dpad.hide()
+	_ensure_inventory_view()
 	_inventory_view.open_shop(game_session)
 
 
@@ -4072,7 +4175,7 @@ func _on_inventory_closed() -> void:
 
 
 func _on_inventory_use_requested(item_id: String, bag_index: int) -> void:
-	if not is_play_mode or game_session == null or not _inventory_view.visible:
+	if not is_play_mode or game_session == null or not (is_instance_valid(_inventory_view) and _inventory_view.visible):
 		return
 	var previous_vision: int = game_session.hero.vision_bonus if game_session.hero != null and game_session.hero.has_vision_effect() else 0
 	var result: Dictionary = game_session.execute(GameAction.use_item(item_id, game_session._inventory_equipment_member(), bag_index)).item_result
@@ -4104,7 +4207,7 @@ func _collect_game_messages() -> void:
 
 
 func _show_next_game_message() -> void:
-	if _game_dialogue.visible or _inventory_view.visible or _pending_game_messages.is_empty():
+	if _game_dialogue.visible or (is_instance_valid(_inventory_view) and _inventory_view.visible) or _pending_game_messages.is_empty():
 		return
 	var event: Dictionary = _pending_game_messages.pop_front()
 	_active_game_message = event
@@ -4168,7 +4271,7 @@ func _log_events(events: Array[Dictionary]) -> void:
 
 
 func _try_move_player(dx: int, dy: int) -> void:
-	if not _movement_input_allowed() or _ground_loot_view.visible or _canvas.is_player_moving():
+	if not _movement_input_allowed() or (is_instance_valid(_ground_loot_view) and _ground_loot_view.visible) or _canvas.is_player_moving():
 		return
 	if game_session.has_pending_encounter():
 		return
@@ -4645,7 +4748,7 @@ func _input(event: InputEvent) -> void:
 			return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if is_play_mode:
-			if _map_screen.visible:
+			if (is_instance_valid(_map_screen) and _map_screen.visible):
 				if event.keycode in [KEY_ESCAPE, KEY_M]:
 					_map_screen.dismiss_by_player()
 				get_viewport().set_input_as_handled()
@@ -4654,7 +4757,7 @@ func _input(event: InputEvent) -> void:
 				_toggle_map_screen()
 				get_viewport().set_input_as_handled()
 				return
-			if _game_system_menu.visible:
+			if (is_instance_valid(_game_system_menu) and _game_system_menu.visible):
 				if event.keycode == KEY_ESCAPE:
 					if _game_system_menu.settings_open():
 						_game_system_menu.close_settings()
@@ -4664,7 +4767,7 @@ func _input(event: InputEvent) -> void:
 				elif event.keycode in [KEY_I, KEY_W, KEY_A, KEY_S, KEY_D]:
 					get_viewport().set_input_as_handled()
 				return
-			if _inventory_view.visible:
+			if (is_instance_valid(_inventory_view) and _inventory_view.visible):
 				if event.keycode in [KEY_ESCAPE, KEY_I]:
 					_inventory_view.close_by_player()
 					get_viewport().set_input_as_handled()

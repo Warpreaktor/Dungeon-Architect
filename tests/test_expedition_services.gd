@@ -162,10 +162,11 @@ func _test_shared_screen() -> void:
 	assert(screen.game_session == session and screen.is_play_mode and screen.standalone_game)
 	assert(screen.game_session.map_data.get_terrain(5, 5) == "floor")
 	assert(screen._find_linked_map(campaign_map.map_id) == null)
-	assert(screen._game_system_menu.get_node_or_null("%SaveButton") == null)
+	assert(screen._game_system_menu == null)
 	session.defer_cell_arrival = false
 	assert(session.execute(GameAction.move(Vector2i.DOWN)).status == GameActionResult.Status.BATTLE_STARTED)
 	screen._open_game_system_menu()
+	assert(screen._game_system_menu.get_node_or_null("%SaveButton") == null)
 	assert(not screen._game_system_menu._leave_button.disabled)
 	var slot_id := session.save_slot_id()
 	screen._game_system_menu._leave_button.pressed.emit()

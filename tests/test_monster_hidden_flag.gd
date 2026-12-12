@@ -23,7 +23,10 @@ func _run() -> void:
 	editor.call("_set_map", dungeon)
 	await process_frame
 	var before: Dictionary = dungeon.to_dict().duplicate(true)
+	assert(editor.get("_monster_loot_popup") == null)
+	editor.call("_on_monster_tapped", entity_id)
 	var popup: ChestContentsPopup = editor.get("_monster_loot_popup")
+	popup.hide()
 	await _open(editor, popup, entity_id)
 	var check: CheckBox = popup._hidden_check
 	assert(check.text.is_empty() and check.icon == DungeonCanvas.HIDDEN_MARKER)

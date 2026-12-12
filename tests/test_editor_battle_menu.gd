@@ -29,8 +29,9 @@ func _run() -> void:
 	assert(menu_button.visible and menu_button.text.is_empty())
 	assert(menu_button.icon == load("res://assets/hud/menu.png"))
 	assert(menu_button.custom_minimum_size == Vector2(44, 44))
-	var menu: GameSystemMenu = editor.get("_game_system_menu") as GameSystemMenu
+	assert(editor.get("_game_system_menu") == null)
 	menu_button.pressed.emit()
+	var menu: GameSystemMenu = editor.get("_game_system_menu") as GameSystemMenu
 	assert(menu.visible)
 	assert((menu.get_node("Center/Card/Margins/Content/LeaveButton") as Button).text == "Выйти в редактор")
 	editor.call("_close_game_system_menu")

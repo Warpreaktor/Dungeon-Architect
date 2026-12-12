@@ -1,12 +1,11 @@
-[gd_scene load_steps=5 format=3 uid="uid://bhdqdufxjkf6p"]
+[gd_scene load_steps=4 format=3 uid="uid://bhdqdufxjkf6p"]
 
 [ext_resource type="Script" path="res://scripts/combat_rig_controller.gd" id="Controller"]
 [ext_resource type="PackedScene" path="res://scenes/characters/varg/varg_idle_rig.tscn" id="idle"]
-[ext_resource type="PackedScene" path="res://scenes/characters/varg/varg_strike_and_rebound_rig.tscn" id="strike"]
 [ext_resource type="PackedScene" path="res://scenes/characters/varg/varg_rebound_idle_rig.tscn" id="rebound_idle"]
 
 [node name="VargCombatRig" type="Node2D"]
 script = ExtResource("Controller")
-rig_scenes = Array[PackedScene]([ExtResource("strike"), ExtResource("rebound_idle")])
+rig_scenes = Array[PackedScene]([ExtResource("rebound_idle")])
 
 [node name="IdleRig" parent="." instance=ExtResource("idle")]

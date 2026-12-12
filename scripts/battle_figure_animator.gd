@@ -150,11 +150,13 @@ func reset() -> void:
 
 func _show_held_pose() -> void:
 	set_pose(STRIKE, held_ability_id)
-	if _can_sample_rig(current_pose):
-		if not current_pose.rig_hold_animation.is_empty() and is_instance_valid(_rig_player) and _rig_player.has_animation(current_pose.rig_hold_animation):
-			_play_live_rig(current_pose.rig_hold_animation)
-		else:
-			_sample_rig(maxf(current_pose.rig_progress, current_pose.rig_hold_progress), current_pose.rig_animation)
+	if current_pose != null and not current_pose.rig_hold_animation.is_empty() and is_instance_valid(_rig_player) and _rig_player.has_animation(current_pose.rig_hold_animation):
+		_play_live_rig(current_pose.rig_hold_animation)
+		if not _can_sample_rig(current_pose):
+			_pose_sprite.hide()
+			figure.self_modulate = _idle_self_modulate
+	elif _can_sample_rig(current_pose):
+		_sample_rig(maxf(current_pose.rig_progress, current_pose.rig_hold_progress), current_pose.rig_animation)
 
 
 func hold_grip(ability_id: String, return_home: Vector2) -> void:

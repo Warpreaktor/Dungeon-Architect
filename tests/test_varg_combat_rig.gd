@@ -33,7 +33,7 @@ func _run() -> void:
 	assert(player.get_animation("idle").loop_mode == Animation.LOOP_LINEAR)
 	assert(not rig.has_animation(&"wolf_lunge"))
 	assert(rig.has_animation(&"rebound_idle"))
-	assert(rig.has_animation(&"strike_and_rebound"))
+	assert(not rig.has_animation(&"strike_and_rebound"))
 	var attack_parts: Array[String] = ["Snarl", "LeadShoulder", "LeadForearm", "LeadGrip", "AttackCape", "AttackEmblem", "AttackTrailing", "SlashArc", "SlashSparks", "GroundDust"]
 	var idle_parts: Array[String] = ["wolf_head", "left_arm", "left_knife", "right_arm", "right_knife", "cape"]
 	for name in attack_parts:
@@ -84,7 +84,11 @@ func _run() -> void:
 	assert(windup_pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
 	assert(strike_pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
 	var rebound_pose := profile.resolve_pose(&"strike", "volcha_strike_and_rebound")
-	assert(rebound_pose.rig_animation == &"strike_and_rebound")
+	assert(rebound_pose.rig_animation.is_empty())
+	assert(rebound_pose.texture.resource_path == "res://assets/combat_poses/varg/strike_and_rebound/strike.webp")
+	var rebound_windup := profile.resolve_pose(&"wind_up", "volcha_strike_and_rebound")
+	assert(rebound_windup.rig_animation.is_empty())
+	assert(rebound_windup.texture.resource_path == "res://assets/combat_poses/varg/strike_and_rebound/wind_up.webp")
 	assert(rebound_pose.rig_hold_animation == &"rebound_idle")
 	tween.custom_step(choreography.windup_seconds * 0.5)
 	assert(animator.state == BattleFigureAnimator.WIND_UP)
@@ -123,9 +127,6 @@ func _run() -> void:
 	assert(stance_player.get_animation(&"rebound_idle").loop_mode == Animation.LOOP_LINEAR)
 	assert(stance_rig.visible and not idle_rig.visible)
 	assert(stance_rig.find_children("*", "Skeleton2D", true, false).size() == 1)
-	var strike_rig := rig.player_for(&"strike_and_rebound").get_parent() as Node2D
-	assert(strike_rig != idle_rig and strike_rig != stance_rig)
-	assert(strike_rig.find_children("*", "Skeleton2D", true, false).size() == 1)
 	var stance_skeleton := stance_rig.get_node("ReboundPose/Bones") as Skeleton2D
 	assert(stance_skeleton.get_bone_count() == 10)
 	var torso_joint := stance_skeleton.get_node("Pelvis/Torso") as Bone2D
@@ -194,7 +195,6 @@ func _run() -> void:
 		var animation := player.get_animation(animation_name)
 		for track in animation.get_track_count():
 			assert(idle_rig.has_node(NodePath(str(animation.track_get_path(track)).get_slice(":", 0))))
-	assert(strike_rig.find_children("*", "Bone2D", true, false).size() == 15)
 	assert(portrait.modulate.a == 1.0)
 	view._set_combat_figure(portrait, profile, false)
 	assert(portrait.flip_h)

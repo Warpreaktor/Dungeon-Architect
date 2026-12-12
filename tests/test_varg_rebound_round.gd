@@ -125,11 +125,14 @@ func _initialize() -> void:
 	var profile: CombatVisualProfile = load("res://combat_visuals/varg.tres")
 	assert(profile != null and profile.idle_rig != null)
 	var rig := profile.idle_rig.instantiate() as CombatRigController
-	var strike_scene: PackedScene = rig.rig_scenes[0]
-	var strike_rig := strike_scene.instantiate()
-	var player: AnimationPlayer = strike_rig.get_node("AnimationPlayer")
-	assert(player.has_animation(&"strike_and_rebound"))
-	strike_rig.free()
+	assert(rig.rig_scenes.size() == 1)
+	var stance := rig.rig_scenes[0].instantiate()
+	var player: AnimationPlayer = stance.get_node("AnimationPlayer")
+	assert(player.has_animation(&"rebound_idle"))
+	stance.free()
+	for state in [&"wind_up", &"strike"]:
+		var pose := profile.resolve_pose(state, "volcha_strike_and_rebound")
+		assert(pose.texture != null and pose.rig_animation.is_empty())
 	assert(profile.ability_poses.has("volcha_strike_and_rebound"))
 	rig.free()
 	_exercise(true)

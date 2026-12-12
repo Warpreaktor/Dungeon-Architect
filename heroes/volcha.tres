@@ -5,7 +5,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/heroes/volcha_map.png" id="3_map"]
 
-[ext_resource type="PackedScene" path="res://scenes/characters/varg/varg_rig.tscn" id="4_rig"]
+[ext_resource type="PackedScene" path="res://scenes/characters/varg/varg_map_rig.tscn" id="4_rig"]
 
 [ext_resource type="Resource" path="res://combat_visuals/varg.tres" id="5_visual"]
 

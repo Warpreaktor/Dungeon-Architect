@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
@@ -7,6 +7,9 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/hurt.png" id="6_hurt"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/wolf_lunge/wind_up.webp" id="9_wolf_lunge_wind_up"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/varg/wolf_lunge/strike.webp" id="10_wolf_lunge_strike"]
+
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/strike_and_rebound/wind_up.webp" id="11_rebound_windup"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/strike_and_rebound/strike.webp" id="12_rebound_strike"]
 
 [ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 
@@ -67,22 +70,18 @@ embedded_slash = true
 
 [sub_resource type="Resource" id="Rig_rebound_wind_up"]
 script = ExtResource("2_pose")
-ground_anchor = Vector2(0.52142857, 0.965)
-hit_anchor = Vector2(0.56, 0.44)
-rig_animation = &"strike_and_rebound"
-rig_progress = 0.25
+texture = ExtResource("11_rebound_windup")
+ground_anchor = Vector2(0.48, 0.96)
+hit_anchor = Vector2(0.6, 0.48)
 
 [sub_resource type="Resource" id="Rig_rebound_strike"]
 script = ExtResource("2_pose")
-texture = ExtResource("5_strike")
-ground_anchor = Vector2(0.52142857, 0.965)
-hit_anchor = Vector2(0.59, 0.5)
-effect_anchor = Vector2(0.86, 0.54)
-contact_anchor = Vector2(0.86, 0.54)
-rig_animation = &"strike_and_rebound"
+texture = ExtResource("12_rebound_strike")
+ground_anchor = Vector2(0.52, 0.91)
+hit_anchor = Vector2(0.63, 0.48)
+effect_anchor = Vector2(0.98, 0.45)
+contact_anchor = Vector2(0.98, 0.45)
 rig_hold_animation = &"rebound_idle"
-rig_hold_progress = 0.86
-rig_progress = 0.55
 embedded_slash = true
 
 [sub_resource type="Resource" id="Strike_and_rebound_poses"]

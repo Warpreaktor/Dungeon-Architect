@@ -34,7 +34,7 @@ func _test_rolls() -> void:
 			var variant := state.enemy_definition
 			var cards := actor.personal_ability_ids
 			assert(cards.size() == 2 and cards[0] != cards[1])
-			assert(cards[0] in ["skeleton_rusty_slash", "fallen_hero_dead_strike", "basic_strike"])
+			assert(cards[0] == "basic_strike")
 			assert(AbilityCatalog.known_ability_ids(actor) == cards and actor.action_chain == cards)
 			for card in cards:
 				assert(AbilityCatalog.can_prepare(actor, card), card)
@@ -48,7 +48,7 @@ func _test_rolls() -> void:
 			observed[str(cards)] = true
 			basic[cards[0]] = true
 			borrowed_hero = borrowed_hero or hero_ids.has(cards[1])
-		assert(observed.size() > 5 and basic.size() == 3 and borrowed_hero)
+		assert(observed.size() > 5 and basic.size() == 1 and borrowed_hero)
 		assert(_signature(source) == before)
 		print(id, ": ", observed.size(), " loadouts; HP ", limits.min_health, "–", limits.max_health)
 

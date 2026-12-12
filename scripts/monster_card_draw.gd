@@ -24,4 +24,6 @@ static func draw(definition: MonsterDefinition, participant: BattleParticipant, 
 	result.append_array(candidates.slice(0, count))
 	if result.is_empty() and definition.personal_ability_ids.is_empty():
 		result.append(AbilityCatalog.UNARMED_ABILITY_ID)
+	if definition.tier == 1 and definition.rank == MonsterDefinition.Rank.COMMON:
+		return result.slice(0, 3)
 	return result

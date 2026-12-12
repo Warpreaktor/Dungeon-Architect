@@ -54,6 +54,14 @@ static func _candidates(source: MonsterDefinition) -> Array[String]:
 	return result
 
 
+static func _variant_basic_id(source: MonsterDefinition, donor: MonsterDefinition) -> String:
+	var base_id := MonsterAiPlanner._basic_ability_id(donor)
+	var ability := AbilityCatalog.get_ability(base_id)
+	if ability != null and ability.requirements_met(BattleParticipant.from_monster(source)):
+		return base_id
+	return MonsterAiPlanner._basic_ability_id(source)
+
+
 static func _variant(source: MonsterDefinition, donor: MonsterDefinition, extra: String, owners: Dictionary) -> MonsterDefinition:
 	var result := source.duplicate() as MonsterDefinition
 	result.variant_resolved = true
@@ -61,11 +69,7 @@ static func _variant(source: MonsterDefinition, donor: MonsterDefinition, extra:
 	result.max_health = _scaled_stat(donor, other, "max_health", source.variant_health_multiplier)
 	result.strength = _scaled_stat(donor, other, "strength", source.variant_attack_multiplier)
 	result.agility = _scaled_stat(donor, other, "agility", source.variant_attack_multiplier)
-	var base_id := MonsterAiPlanner._basic_ability_id(donor)
-	var base_ability := AbilityCatalog.get_ability(base_id)
-	if base_ability != null and not base_ability.requirements_met(BattleParticipant.from_monster(result)):
-		base_id = MonsterAiPlanner._basic_ability_id(source)
-	var cards: Array[String] = [base_id, extra]
+	var cards: Array[String] = [_variant_basic_id(source, donor), extra]
 	result.personal_ability_ids = cards
 	result.guaranteed_card_ids = [cards[0]]
 	result.random_card_count = 1
@@ -82,7 +86,7 @@ static func roll(source: MonsterDefinition, rng: RandomNumberGenerator) -> Monst
 	if donors.is_empty() or candidates.size() < 2:
 		return source
 	var donor := donors[rng.randi_range(0, donors.size() - 1)]
-	candidates.erase(MonsterAiPlanner._basic_ability_id(donor))
+	candidates.erase(_variant_basic_id(source, donor))
 	return _variant(source, donor, candidates[rng.randi_range(0, candidates.size() - 1)], _owners())
 
 
@@ -104,7 +108,7 @@ static func bounds(source: MonsterDefinition) -> Dictionary:
 	var abilities: Array[String] = []
 	var first := true
 	for donor in donors:
-		var base := MonsterAiPlanner._basic_ability_id(donor)
+		var base := _variant_basic_id(source, donor)
 		for extra in candidates:
 			if extra == base:
 				continue

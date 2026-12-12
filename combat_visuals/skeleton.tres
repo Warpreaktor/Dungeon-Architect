@@ -139,6 +139,7 @@ effect_anchor = Vector2(0.04, 0.25)
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(936, 1024)
+rig_horizontal_padding = 650.0
 faces_right = false
 ability_poses = Dictionary[String, ExtResource("8_pose_set")]({
 "skeleton_bone_kick": SubResource("Kick_poses"),

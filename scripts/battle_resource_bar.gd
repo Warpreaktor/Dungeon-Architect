@@ -6,6 +6,8 @@ enum Kind { HERO_HEALTH, MONSTER_HEALTH, BOSS_HEALTH, HERO_ENERGY, MONSTER_ENERG
 const DISPLAY_FONT: Font = preload("res://themes/battle_display_font.tres")
 const BAR_SHADER: Shader = preload("res://shaders/battle_resource_dual.gdshader")
 const ART: Texture2D = preload("res://assets/hud/battle/health_energy.webp")
+const MONSTER_ART: Texture2D = preload("res://assets/hud/battle/monster_hp.webp")
+const MONSTER_BOUNDS := Vector4(0.09, 0.43, 0.91, 0.60)
 const HEALTH_BOUNDS := Vector4(0.096, 0.225, 0.905, 0.438)
 const ENERGY_BOUNDS := Vector4(0.212, 0.51, 0.788, 0.67)
 
@@ -16,6 +18,9 @@ var _caption: Label
 var _energy_caption: Label
 var energy_fraction: float = 0.0
 var _material: ShaderMaterial
+var _fit_width: float = 150.0
+var _fit_font: int = 13
+var _fit_limit: float = 52.0
 
 
 static func health_kind(actor: BattleParticipant, definition: MonsterDefinition = null) -> Kind:
@@ -65,30 +70,38 @@ func configure(value: Kind) -> void:
 	kind = value
 	if _art == null:
 		return
-	_art.texture = ART
-	_material.set_shader_parameter("health_bounds", HEALTH_BOUNDS)
-	_material.set_shader_parameter("energy_bounds", ENERGY_BOUNDS)
+	_art.texture = ART if kind == Kind.HERO_HEALTH else MONSTER_ART
+	var bounds := HEALTH_BOUNDS if kind == Kind.HERO_HEALTH else MONSTER_BOUNDS
+	_material.set_shader_parameter("health_bounds", bounds)
+	_material.set_shader_parameter("energy_bounds", ENERGY_BOUNDS if kind == Kind.HERO_HEALTH else Vector4.ZERO)
+	if kind != Kind.HERO_HEALTH:
+		_energy_caption.hide()
 	_material.set_shader_parameter("fraction", fraction)
 	_material.set_shader_parameter("energy_fraction", energy_fraction)
-	_caption.anchor_top = (HEALTH_BOUNDS.y + HEALTH_BOUNDS.w) * 0.5
+	_caption.anchor_top = (bounds.y + bounds.w) * 0.5
 	_caption.anchor_bottom = _caption.anchor_top
 	_energy_caption.anchor_top = (ENERGY_BOUNDS.y + ENERGY_BOUNDS.w) * 0.5
 	_energy_caption.anchor_bottom = _energy_caption.anchor_top
+	fit(_fit_width, _fit_font, _fit_limit)
 
 
 func fit(width: float, font_size: int, height_limit: float = 52.0) -> void:
+	_fit_width = width
+	_fit_font = font_size
+	_fit_limit = height_limit
+	var texture := ART if kind == Kind.HERO_HEALTH else MONSTER_ART
 	var bar_width := minf(width * 0.76, 182.0)
-	var height := minf(bar_width * ART.get_height() / ART.get_width(), height_limit)
+	var height := minf(bar_width * texture.get_height() / texture.get_width(), height_limit)
 	custom_minimum_size = Vector2(0, height)
 	if _caption == null:
 		return
-	var actual_width := minf(bar_width, height * ART.get_width() / ART.get_height())
+	var actual_width := minf(bar_width, height * texture.get_width() / texture.get_height())
 	_art.anchor_left = 0.5
 	_art.anchor_right = 0.5
 	_art.offset_left = -actual_width * 0.5
 	_art.offset_right = actual_width * 0.5
 	for label in [_caption, _energy_caption]:
-		var bounds := HEALTH_BOUNDS if label == _caption else ENERGY_BOUNDS
+		var bounds := (HEALTH_BOUNDS if kind == Kind.HERO_HEALTH else MONSTER_BOUNDS) if label == _caption else ENERGY_BOUNDS
 		label.anchor_left = 0.5
 		label.anchor_right = 0.5
 		label.offset_left = (bounds.x - 0.5) * actual_width
@@ -117,7 +130,7 @@ func set_fraction(value: float) -> void:
 
 
 func update_energy(actor: BattleParticipant, amount: int) -> void:
-	var enabled := actor != null and actor.max_energy > 0 and actor.energy_enabled
+	var enabled := kind == Kind.HERO_HEALTH and actor != null and actor.max_energy > 0 and actor.energy_enabled
 	energy_fraction = float(clampi(amount, 0, actor.max_energy)) / float(actor.max_energy) if enabled else 0.0
 	if _material != null:
 		_material.set_shader_parameter("energy_fraction", energy_fraction)

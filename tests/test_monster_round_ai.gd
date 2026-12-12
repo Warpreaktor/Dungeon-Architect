@@ -214,6 +214,8 @@ func _check_support_targets() -> void:
 	var context := _effect_context()
 	for participant in context.participants.values():
 		participant.energy_enabled = true
+		participant.max_energy = 20
+		participant.resource_amounts["energy"] = 20
 	var actor := context.get_participant("actor")
 	var a := context.get_participant("ally_a")
 	var b := context.get_participant("ally_b")
@@ -408,6 +410,8 @@ func _check_policy_targets() -> void:
 	c.health = 90
 	for target in [a, b, c]:
 		target.energy_enabled = true
+		target.max_energy = 20
+		target.resource_amounts["energy"] = 20
 	a.change_energy(-4)
 	b.change_energy(-15)
 	c.change_energy(-10)
@@ -1011,7 +1015,8 @@ func _check_energy_independence() -> void:
 		var definition := MonsterCatalog.definition(id)
 		var actor := BattleParticipant.from_monster(definition)
 		assert(not actor.energy_enabled)
-		assert(actor.current_energy() == definition.max_energy)
+		assert(actor.max_energy == 0 and actor.current_energy() == 0)
+		assert(not actor.resource_amounts.has("energy"))
 		assert(not actor.energy_display_text().contains("Энергия"))
 		for ability_id in AbilityCatalog.known_ability_ids(actor):
 			var ability := AbilityCatalog.get_ability(ability_id)

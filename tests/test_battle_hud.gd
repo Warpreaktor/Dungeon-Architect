@@ -81,7 +81,9 @@ func _run() -> void:
 		for child in icons.get_children():
 			assert(child._frame.visible and child._frame.texture != null)
 		var bar: BattleResourceBar = view._enemy_health_meter._battle_bar if actor_id == "enemy" else view._extra_enemy_views[actor_id]._health._battle_bar
-		assert(bar._energy_caption.visible == (actor.max_energy > 0 and actor.energy_enabled))
+		assert(not bar._energy_caption.visible)
+		assert(bar._art.texture == BattleResourceBar.MONSTER_ART)
+		assert(actor.max_energy == 0 and not actor.resource_amounts.has("energy"))
 		view._set_display_energy(actor_id, 0)
 		assert(is_zero_approx(bar.energy_fraction))
 		assert(actor.current_energy() == actor.max_energy)

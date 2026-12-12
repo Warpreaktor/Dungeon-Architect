@@ -114,7 +114,7 @@ func _test_effects_and_bounds() -> void:
 	enemy.resource_amounts["energy"] = 1
 	actor.accuracy_bonus = 100
 	var result := AbilityExecutor.execute(context, "hero", "enemy", "luma_star_devourer")
-	assert(not result.success and enemy.current_energy() == 1 and actor.current_energy() == actor.max_energy - 10)
+	assert(not result.success and enemy.current_energy() == 0 and actor.current_energy() == actor.max_energy - 10)
 	assert(not context.target_error("hero", "enemy", AbilityCatalog.get_ability("luma_star_devourer")).is_empty())
 	assert(AbilityCatalog.get_ability("luma_star_spear").resource_cost("energy") == 6)
 	var invalid := AbilityCatalog.get_ability("basic_strike").duplicate() as AbilityDefinition

@@ -574,10 +574,6 @@ func _build_interface() -> void:
 			_add_tool_button(map_tools, tool)
 
 	phase = _editor_perf_checkpoint("interface/map object palette", phase)
-	for kind in TerrainStyleCatalog.DEFAULT_IDS:
-		_create_terrain_style_menu(kind)
-
-	phase = _editor_perf_checkpoint("interface/terrain style menus", phase)
 	var fountain := EnergySourceCatalog.definition(EnergySourceCatalog.DEFAULT_PROFILE_ID)
 	_add_tool_button(map_tools, {"id": EnergySourceCatalog.ENTITY_TYPE, "label": fountain.display_name, "icon": FramedIcon.compose(fountain.icon)})
 
@@ -781,7 +777,11 @@ func _add_tool_button(grid: GridContainer, tool: Dictionary) -> void:
 	_register_editor_control(button)
 
 
-func _create_terrain_style_menu(kind: String) -> void:
+func _ensure_terrain_style_menu(kind: String) -> PopupMenu:
+	var existing := _terrain_style_menus.get(kind) as PopupMenu
+	if is_instance_valid(existing):
+		return existing
+	var started := Time.get_ticks_usec()
 	var menu := PopupMenu.new()
 	menu.name = "FloorStylesMenu" if kind == "floor" else "WallStylesMenu"
 	menu.add_theme_constant_override("v_separation", 12)
@@ -792,6 +792,8 @@ func _create_terrain_style_menu(kind: String) -> void:
 	menu.id_pressed.connect(_on_terrain_style_selected.bind(kind))
 	add_child(menu)
 	_terrain_style_menus[kind] = menu
+	_log_editor_perf("create terrain style menu (%s, %d styles)" % [kind, menu.item_count], started)
+	return menu
 
 
 func _refresh_terrain_brush_button(kind: String) -> void:
@@ -2303,9 +2305,9 @@ func _on_monster_configuration_changed(monster_entity_id: String, party: Array[S
 func _on_tool_button_pressed(button: Button, kind: String) -> void:
 	if _touch_info.consume_long_press(button):
 		return
-	if _terrain_style_menus.has(kind):
+	if TerrainStyleCatalog.DEFAULT_IDS.has(kind):
 		if not is_play_mode:
-			var menu: PopupMenu = _terrain_style_menus[kind]
+			var menu := _ensure_terrain_style_menu(kind)
 			for index in range(menu.item_count):
 				menu.set_item_checked(index, menu.get_item_metadata(index) == _canvas.terrain_brush_style(kind))
 			menu.reset_size()

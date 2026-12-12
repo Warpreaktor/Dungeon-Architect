@@ -82,14 +82,39 @@ func _test_editor() -> void:
 	var menus: Dictionary = editor.get("_terrain_style_menus")
 	var floor_button: Button = buttons["floor"]
 	var wall_button: Button = buttons["wall"]
-	var floor_menu: PopupMenu = menus["floor"]
-	var wall_menu: PopupMenu = menus["wall"]
+	assert(menus.is_empty())
+	assert(editor.get_node_or_null("FloorStylesMenu") == null)
+	assert(editor.get_node_or_null("WallStylesMenu") == null)
 	assert(floor_button.tooltip_text == "Старая каменная кладка")
 	assert(wall_button.tooltip_text == "Древняя каменная стена")
 	assert(floor_button.icon == TerrainStyleCatalog.icon(TerrainStyleCatalog.default_id("floor")))
 	assert(wall_button.icon == TerrainStyleCatalog.icon(TerrainStyleCatalog.default_id("wall")))
 	var before := data.to_dict().duplicate(true)
+	var overlay: TouchInfoOverlay = editor.get("_touch_info")
+	var hold := InputEventScreenTouch.new()
+	hold.index = 0
+	hold.pressed = true
+	floor_button.gui_input.emit(hold)
+	for child in floor_button.get_children():
+		if child is Timer:
+			child.stop()
+			child.timeout.emit()
+	assert(overlay.is_open())
+	assert(overlay._heading.text == floor_button.tooltip_text)
+	hold.pressed = false
+	floor_button.gui_input.emit(hold)
 	floor_button.pressed.emit()
+	assert(menus.is_empty())
+	overlay.hide_info()
+	assert(data.to_dict() == before)
+	editor.set("is_play_mode", true)
+	floor_button.pressed.emit()
+	wall_button.pressed.emit()
+	assert(menus.is_empty())
+	editor.set("is_play_mode", false)
+	floor_button.pressed.emit()
+	var floor_menu: PopupMenu = menus["floor"]
+	assert(menus.size() == 1 and not menus.has("wall"))
 	assert(floor_menu.visible and floor_menu.item_count >= 2)
 	assert(floor_menu.is_item_checked(0))
 	var cobble_index := -1
@@ -125,7 +150,10 @@ func _test_editor() -> void:
 	var path: String = editor.call("_current_map_save_path")
 	var saved := DungeonMap.from_dict(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	assert(saved != null and saved.terrain_styles() == data.terrain_styles())
+	assert(menus.size() == 1 and not menus.has("wall"))
 	wall_button.pressed.emit()
+	var wall_menu: PopupMenu = menus["wall"]
+	assert(menus.size() == 2 and menus["floor"] == floor_menu)
 	assert(wall_menu.visible and wall_menu.item_count >= 2)
 	assert(wall_menu.get_item_text(0) == "Древняя каменная стена")
 	assert(wall_menu.is_item_checked(0))
@@ -207,6 +235,7 @@ func _test_editor() -> void:
 			buttons[kind].pressed.emit()
 			await process_frame
 			var menu: PopupMenu = menus[kind]
+			assert(menu == (floor_menu if kind == "floor" else wall_menu))
 			assert(menu.visible)
 			assert(root.get_visible_rect().grow(1.0).encloses(Rect2(Vector2(menu.position), Vector2(menu.size))), str([extent, menu.position, menu.size]))
 			menu.hide()

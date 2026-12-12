@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c6chu0gcayxpu"
-path="res://.godot/imported/left_shin.png-ba631a093b2760b9f794db4bd571bdb4.ctex"
+uid="uid://dygwrwr0gxdpw"
+path="res://.godot/imported/strike.webp-e819fbc002543c114c42bba9e5473a0c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/varg/rig/left_shin.png"
-dest_files=["res://.godot/imported/left_shin.png-ba631a093b2760b9f794db4bd571bdb4.ctex"]
+source_file="res://assets/combat_poses/varg/wolf_lunge/strike.webp"
+dest_files=["res://.godot/imported/strike.webp-e819fbc002543c114c42bba9e5473a0c.ctex"]
 
 [params]
 

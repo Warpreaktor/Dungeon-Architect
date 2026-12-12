@@ -1,24 +1,17 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d4mvtx88fdfd6"]
 
 [ext_resource type="Texture2D" uid="uid://d3vaipu6e4ca8" path="res://assets/combat_poses/varg/rig/belt_pouches.png" id="belt_pouches"]
 [ext_resource type="Texture2D" uid="uid://b2ulw28ah0lry" path="res://assets/combat_poses/varg/rig/cape.png" id="cape"]
-[ext_resource type="Texture2D" uid="uid://dhprfh0ccuenq" path="res://assets/combat_poses/varg/rig/hood.png" id="hood"]
-[ext_resource type="Texture2D" uid="uid://b5h57ug7bqto7" path="res://assets/combat_poses/varg/rig/left_foot.png" id="left_foot"]
-[ext_resource type="Texture2D" uid="uid://c6chu0gcayxpu" path="res://assets/combat_poses/varg/rig/left_shin.png" id="left_shin"]
-[ext_resource type="Texture2D" uid="uid://choihvearjdax" path="res://assets/combat_poses/varg/rig/left_thigh.png" id="left_thigh"]
+[ext_resource type="Texture2D" uid="uid://c2u8gy4gq33ib" path="res://assets/combat_poses/varg/rig/left_arm.webp" id="left_arm"]
+[ext_resource type="Texture2D" uid="uid://dhbh8qm1p4p8l" path="res://assets/combat_poses/varg/rig/left_knife.webp" id="left_knife"]
+[ext_resource type="Texture2D" uid="uid://coryyu20odmer" path="res://assets/combat_poses/varg/rig/left_thigh.png" id="left_thigh"]
 [ext_resource type="Texture2D" uid="uid://ckh5twqf7sug5" path="res://assets/combat_poses/varg/rig/pelvis_tabard.png" id="pelvis_tabard"]
-[ext_resource type="Texture2D" uid="uid://ds4o46mahxc5s" path="res://assets/combat_poses/varg/rig/right_foot.png" id="right_foot"]
-[ext_resource type="Texture2D" uid="uid://sndddpiuo8b2" path="res://assets/combat_poses/varg/rig/right_shin.png" id="right_shin"]
-[ext_resource type="Texture2D" uid="uid://d0i5cawsvegus" path="res://assets/combat_poses/varg/rig/right_thigh.png" id="right_thigh"]
-[ext_resource type="Texture2D" uid="uid://d4c3kvcqs6mh6" path="res://assets/combat_poses/varg/rig/scarf.png" id="scarf"]
+[ext_resource type="Texture2D" uid="uid://dpk5mbjxkewj0" path="res://assets/combat_poses/varg/rig/right_arm.webp" id="right_arm"]
+[ext_resource type="Texture2D" uid="uid://cmrdj7l3uoug4" path="res://assets/combat_poses/varg/rig/right_knife.webp" id="right_knife"]
+[ext_resource type="Texture2D" uid="uid://dfujrlxq66g2g" path="res://assets/combat_poses/varg/rig/right_thigh.png" id="right_thigh"]
 [ext_resource type="Texture2D" uid="uid://6vfs6f3f6qrb" path="res://assets/combat_poses/varg/rig/tail.png" id="tail"]
 [ext_resource type="Texture2D" uid="uid://dy3o0j4hva67d" path="res://assets/combat_poses/varg/rig/torso.png" id="torso"]
 [ext_resource type="Texture2D" uid="uid://mhog8de2jbjn" path="res://assets/combat_poses/varg/rig/wolf_head.png" id="wolf_head"]
-
-[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/left_arm.webp" id="left_arm"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/left_knife.webp" id="left_knife"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/right_arm.webp" id="right_arm"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/rig/right_knife.webp" id="right_knife"]
 
 [sub_resource type="Animation" id="Animation_RESET"]
 resource_name = "RESET"
@@ -215,6 +208,7 @@ tracks/15/keys = {
 "update": 0,
 "values": [Vector2(40, -125)]
 }
+
 [sub_resource type="Animation" id="Animation_idle"]
 resource_name = "idle"
 length = 3.0
@@ -411,13 +405,14 @@ tracks/15/keys = {
 "update": 0,
 "values": [Vector2(40, -125)]
 }
+
 [sub_resource type="AnimationLibrary" id="Library"]
 _data = {
 &"RESET": SubResource("Animation_RESET"),
 &"idle": SubResource("Animation_idle")
 }
 
-[node name="VargIdleRig" type="Node2D"]
+[node name="VargIdleRig" type="Node2D" unique_id=1836635406]
 
 [node name="Skeleton2D" type="Skeleton2D" parent="." unique_id=713720492]
 
@@ -447,7 +442,7 @@ centered = false
 rest = Transform2D(1, 0, 0, 1, 0, 0)
 auto_calculate_length_and_angle = false
 length = 145.0
-bone_angle = -70.101585
+bone_angle = -70.10158
 
 [node name="torso" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso" unique_id=279397328]
 z_index = 1
@@ -457,14 +452,6 @@ scale = Vector2(0.7895737, 0.7895737)
 texture = ExtResource("torso")
 centered = false
 
-[node name="scarf" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso" unique_id=1701797607]
-z_index = 9
-position = Vector2(-49.57143, -237.4118)
-rotation = -6.134295
-scale = Vector2(0.6797899, 0.6797899)
-texture = ExtResource("scarf")
-centered = false
-
 [node name="Head" type="Bone2D" parent="Skeleton2D/Pelvis/Torso" unique_id=416531190]
 position = Vector2(59, -163)
 rest = Transform2D(1, 0, 0, 1, 59, -163)
@@ -472,30 +459,13 @@ auto_calculate_length_and_angle = false
 length = 85.0
 bone_angle = 0.0
 
-[node name="hood" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/Head" unique_id=1168357510]
-z_index = 2
-position = Vector2(-82.1056, -126.9956)
-rotation = 0.02036965
-scale = Vector2(0.5999887, 0.5999887)
-texture = ExtResource("hood")
-centered = false
-
 [node name="wolf_head" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/Head" unique_id=1252003494]
 z_index = 3
-position = Vector2(-73.94595, -109.3243)
+position = Vector2(-142, -107)
 rotation = -0.01677679
-scale = Vector2(0.5623335, 0.5623335)
+scale = Vector2(0.662, 0.662)
 texture = ExtResource("wolf_head")
 centered = false
-
-[node name="HoodFront" type="Polygon2D" parent="Skeleton2D/Pelvis/Torso/Head" unique_id=237899590]
-z_index = 4
-position = Vector2(-82.1056, -126.9956)
-rotation = 0.02036965
-scale = Vector2(0.5999887, 0.5999887)
-texture = ExtResource("hood")
-polygon = PackedVector2Array(0, 0, 256, 0, 256, 127, 236, 121, 222, 104, 200, 100, 180, 105, 150, 119, 123, 134, 105, 153, 92, 175, 92, 198, 103, 211, 126, 244, 0, 256)
-uv = PackedVector2Array(0, 0, 256, 0, 256, 127, 236, 121, 222, 104, 200, 100, 180, 105, 150, 119, 123, 134, 105, 153, 92, 175, 92, 198, 103, 211, 126, 244, 0, 256)
 
 [node name="Cape" type="Bone2D" parent="Skeleton2D/Pelvis/Torso" unique_id=902054472]
 position = Vector2(-5, -155)
@@ -506,65 +476,66 @@ bone_angle = 0.0
 
 [node name="cape" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/Cape" unique_id=2048244138]
 z_index = -12
-position = Vector2(-245.0777, -51.54266)
+position = Vector2(-245, -18)
 rotation = -0.04323032
-scale = Vector2(1.417621, 1.417621)
+scale = Vector2(0.8, 0.8)
 texture = ExtResource("cape")
 centered = false
 
-[node name="FarArm" type="Bone2D" parent="Skeleton2D/Pelvis/Torso"]
+[node name="FarArm" type="Bone2D" parent="Skeleton2D/Pelvis/Torso" unique_id=1162316309]
 position = Vector2(40, -125)
 rest = Transform2D(1, 0, 0, 1, 40, -125)
 auto_calculate_length_and_angle = false
 length = 110.0
-bone_angle = 39.47
+bone_angle = 39.469997
 
-[node name="left_arm" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FarArm"]
-z_index = 2
-position = Vector2(-41.25, -55.5)
-scale = Vector2(0.25, 0.25)
+[node name="left_arm" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FarArm" unique_id=2031466108]
+position = Vector2(-45, -46)
+scale = Vector2(0.3, 0.3)
 texture = ExtResource("left_arm")
 centered = false
 
-[node name="FarDagger" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/FarArm"]
+[node name="FarDagger" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/FarArm" unique_id=393267695]
 position = Vector2(85, 70)
 rest = Transform2D(1, 0, 0, 1, 85, 70)
 auto_calculate_length_and_angle = false
 length = 85.0
 bone_angle = 0.0
 
-[node name="left_knife" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FarArm/FarDagger"]
-z_index = 1
-position = Vector2(-46.55, -69.35)
-scale = Vector2(0.19, 0.19)
+[node name="left_knife" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FarArm/FarDagger" unique_id=1007969789]
+z_index = -1
+position = Vector2(-63.99998, -35.999992)
+rotation = -0.31459808
+scale = Vector2(0.25, 0.25)
 texture = ExtResource("left_knife")
 centered = false
 
-[node name="NearArm" type="Bone2D" parent="Skeleton2D/Pelvis/Torso"]
+[node name="NearArm" type="Bone2D" parent="Skeleton2D/Pelvis/Torso" unique_id=1165220493]
 position = Vector2(-43, -120)
 rest = Transform2D(1, 0, 0, 1, -43, -120)
 auto_calculate_length_and_angle = false
 length = 144.0
-bone_angle = 116.74
+bone_angle = 116.73999
 
-[node name="right_arm" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/NearArm"]
+[node name="right_arm" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/NearArm" unique_id=406327556]
 z_index = 6
-position = Vector2(-101.76, -28.32)
-scale = Vector2(0.24, 0.24)
+position = Vector2(-124, -12.999992)
+scale = Vector2(0.28, 0.28)
 texture = ExtResource("right_arm")
 centered = false
 
-[node name="NearDagger" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/NearArm"]
+[node name="NearDagger" type="Bone2D" parent="Skeleton2D/Pelvis/Torso/NearArm" unique_id=1596519155]
 position = Vector2(-65, 129)
 rest = Transform2D(1, 0, 0, 1, -65, 129)
 auto_calculate_length_and_angle = false
 length = 85.0
 bone_angle = 0.0
 
-[node name="right_knife" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/NearArm/NearDagger"]
+[node name="right_knife" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/NearArm/NearDagger" unique_id=528458276]
 z_index = 5
-position = Vector2(-32.3, -29.45)
-scale = Vector2(0.19, 0.19)
+position = Vector2(-60, 19.000008)
+rotation = -0.21940428
+scale = Vector2(0.23, 0.23)
 texture = ExtResource("right_knife")
 centered = false
 
@@ -592,9 +563,9 @@ bone_angle = 52.22431
 
 [node name="right_thigh" type="Sprite2D" parent="Skeleton2D/Pelvis/FarThigh" unique_id=995265440]
 z_index = -6
-position = Vector2(-70.60787, -32.34662)
-rotation = -0.1581335
-scale = Vector2(0.6980421, 0.6980421)
+position = Vector2(-58.000008, -21.999998)
+rotation = 0.029646218
+scale = Vector2(0.65, 0.65)
 texture = ExtResource("right_thigh")
 centered = false
 
@@ -603,15 +574,7 @@ position = Vector2(62, 80)
 rest = Transform2D(1, 0, 0, 1, 62, 80)
 auto_calculate_length_and_angle = false
 length = 100.0
-bone_angle = 105.94537
-
-[node name="right_shin" type="Sprite2D" parent="Skeleton2D/Pelvis/FarThigh/FarShin" unique_id=951981273]
-z_index = -7
-position = Vector2(-45.89846, -70.70181)
-rotation = 0.5046816
-scale = Vector2(0.6925211, 0.6925211)
-texture = ExtResource("right_shin")
-centered = false
+bone_angle = 105.945366
 
 [node name="FarFoot" type="Bone2D" parent="Skeleton2D/Pelvis/FarThigh/FarShin" unique_id=1776909430]
 position = Vector2(-28, 98)
@@ -619,14 +582,6 @@ rest = Transform2D(1, 0, 0, 1, -28, 98)
 auto_calculate_length_and_angle = false
 length = 65.0
 bone_angle = 0.0
-
-[node name="right_foot" type="Sprite2D" parent="Skeleton2D/Pelvis/FarThigh/FarShin/FarFoot" unique_id=1303649153]
-z_index = -8
-position = Vector2(-72.71844, -41.58539)
-rotation = -0.2110623
-scale = Vector2(0.6691406, 0.6691406)
-texture = ExtResource("right_foot")
-centered = false
 
 [node name="NearThigh" type="Bone2D" parent="Skeleton2D/Pelvis" unique_id=549711393]
 position = Vector2(-40, 35)
@@ -637,9 +592,9 @@ bone_angle = 117.061066
 
 [node name="left_thigh" type="Sprite2D" parent="Skeleton2D/Pelvis/NearThigh" unique_id=184681843]
 z_index = -3
-position = Vector2(-101.5671, -38.86427)
+position = Vector2(-132, 1.9999886)
 rotation = 0.01341597
-scale = Vector2(0.6769505, 0.6769505)
+scale = Vector2(0.6, 0.6)
 texture = ExtResource("left_thigh")
 centered = false
 
@@ -650,14 +605,6 @@ auto_calculate_length_and_angle = false
 length = 100.0
 bone_angle = 110.7256
 
-[node name="left_shin" type="Sprite2D" parent="Skeleton2D/Pelvis/NearThigh/NearShin" unique_id=1728503499]
-z_index = -5
-position = Vector2(-96.98038, -43.15869)
-rotation = 0.04208314
-scale = Vector2(0.7419374, 0.7419374)
-texture = ExtResource("left_shin")
-centered = false
-
 [node name="NearFoot" type="Bone2D" parent="Skeleton2D/Pelvis/NearThigh/NearShin" unique_id=1027586565]
 position = Vector2(-42, 111)
 rest = Transform2D(1, 0, 0, 1, -42, 111)
@@ -665,16 +612,6 @@ auto_calculate_length_and_angle = false
 length = 65.0
 bone_angle = 0.0
 
-[node name="left_foot" type="Sprite2D" parent="Skeleton2D/Pelvis/NearThigh/NearShin/NearFoot" unique_id=1271739717]
-z_index = -4
-position = Vector2(-45.29987, -53.69131)
-rotation = 0.1698327
-scale = Vector2(0.4348577, 0.4348577)
-texture = ExtResource("left_foot")
-centered = false
-
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
-libraries = {
-&"": SubResource("Library")
-}
-autoplay = "idle"
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=894328161]
+libraries/ = SubResource("Library")
+autoplay = &"idle"

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sndddpiuo8b2"
-path="res://.godot/imported/right_shin.png-00495b0e0e894db1fdccec0222e5295c.ctex"
+uid="uid://ou7w3ooymlwf"
+path="res://.godot/imported/health_energy.webp-4635e4377294c24cd45098dbc6d3531d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/varg/rig/right_shin.png"
-dest_files=["res://.godot/imported/right_shin.png-00495b0e0e894db1fdccec0222e5295c.ctex"]
+source_file="res://assets/hud/battle/health_energy.webp"
+dest_files=["res://.godot/imported/health_energy.webp-4635e4377294c24cd45098dbc6d3531d.ctex"]
 
 [params]
 

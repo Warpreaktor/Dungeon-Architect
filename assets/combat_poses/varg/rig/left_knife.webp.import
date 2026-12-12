@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ds4o46mahxc5s"
-path="res://.godot/imported/right_foot.png-fe46d2eef2b61147db6048466a743a44.ctex"
+uid="uid://dhbh8qm1p4p8l"
+path="res://.godot/imported/left_knife.webp-01522e5a689f01d96692eee9cc0fcd2f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/varg/rig/right_foot.png"
-dest_files=["res://.godot/imported/right_foot.png-fe46d2eef2b61147db6048466a743a44.ctex"]
+source_file="res://assets/combat_poses/varg/rig/left_knife.webp"
+dest_files=["res://.godot/imported/left_knife.webp-01522e5a689f01d96692eee9cc0fcd2f.ctex"]
 
 [params]
 

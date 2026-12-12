@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5h57ug7bqto7"
-path="res://.godot/imported/left_foot.png-839e3b938a277779476d94b2a1b52000.ctex"
+uid="uid://b6oqt2p22q5gh"
+path="res://.godot/imported/wind_up.webp-b67e1064bc3de06c4b447a557c3cf03f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/varg/rig/left_foot.png"
-dest_files=["res://.godot/imported/left_foot.png-839e3b938a277779476d94b2a1b52000.ctex"]
+source_file="res://assets/combat_poses/varg/wolf_lunge/wind_up.webp"
+dest_files=["res://.godot/imported/wind_up.webp-b67e1064bc3de06c4b447a557c3cf03f.ctex"]
 
 [params]
 

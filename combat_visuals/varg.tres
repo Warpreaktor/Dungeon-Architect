@@ -12,6 +12,8 @@
 [ext_resource type="Texture2D" uid="uid://cuqjps88skwh" path="res://assets/combat_poses/varg/strike_and_rebound/wind_up.webp" id="11_rebound_windup"]
 [ext_resource type="Texture2D" uid="uid://pg1dywn0ey54" path="res://assets/combat_poses/varg/strike_and_rebound/strike.webp" id="12_rebound_strike"]
 
+[ext_resource type="PackedScene" path="res://scenes/effects/battle_motion_trail.tscn" id="13_motion_trail"]
+
 [sub_resource type="Resource" id="Rig_rebound_strike"]
 script = ExtResource("2_pose")
 texture = ExtResource("12_rebound_strike")
@@ -33,6 +35,7 @@ height_scale = 1.0488
 script = ExtResource("8_pose_set")
 wind_up = SubResource("Rig_rebound_wind_up")
 strike = SubResource("Rig_rebound_strike")
+motion_trail = ExtResource("13_motion_trail")
 
 [sub_resource type="Resource" id="Wolf_lunge_strike"]
 script = ExtResource("2_pose")
@@ -54,6 +57,7 @@ hit_anchor = Vector2(0.59, 0.46)
 script = ExtResource("8_pose_set")
 wind_up = SubResource("Wolf_lunge_wind_up")
 strike = SubResource("Wolf_lunge_strike")
+motion_trail = ExtResource("13_motion_trail")
 
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")

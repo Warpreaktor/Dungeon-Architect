@@ -32,6 +32,8 @@ var _rig_defeated: bool = false
 var _status_viewport: SubViewport
 var _status_player: AnimationPlayer
 var _status_rig_scene: PackedScene
+var _status_bounds: Rect2
+var _status_canvas_size: Vector2
 var held_ability_id: String = ""
 var active_status_poses: Dictionary = {}
 var grip_return_home: Vector2
@@ -162,7 +164,7 @@ func _show_status_pose() -> bool:
 func _show_status_rig(pose: CombatVisualPose) -> bool:
 	if pose.rig_canvas_size.x <= 0.0 or pose.rig_canvas_size.y <= 0.0:
 		return false
-	if _status_rig_scene != pose.rig_scene or not is_instance_valid(_status_viewport):
+	if _status_rig_scene != pose.rig_scene or _status_canvas_size != pose.rig_canvas_size or not is_instance_valid(_status_viewport):
 		_clear_status_rig()
 		var instance := pose.rig_scene.instantiate()
 		if not instance is Node2D:
@@ -177,6 +179,10 @@ func _show_status_rig(pose: CombatVisualPose) -> bool:
 		viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 		figure.add_child(viewport)
 		viewport.add_child(instance)
+		_status_bounds = BattleRigCanvas.animated_render_bounds(instance, pose.rig_canvas_size, instance.get_node_or_null("AnimationPlayer") as AnimationPlayer, pose.rig_animation)
+		viewport.size = Vector2i(_status_bounds.size)
+		instance.position = -_status_bounds.position
+		_status_canvas_size = pose.rig_canvas_size
 		_status_viewport = viewport
 		_status_player = instance.get_node_or_null("AnimationPlayer") as AnimationPlayer
 		_status_rig_scene = pose.rig_scene
@@ -189,8 +195,9 @@ func _show_status_rig(pose: CombatVisualPose) -> bool:
 		_status_player.play(pose.rig_animation)
 		_status_player.advance(0.0)
 	_pose_sprite.texture = _status_viewport.get_texture()
-	_pose_sprite.size = pose.rendered_size(reference_height, pose.rig_canvas_size)
-	_pose_sprite.position = ground - CombatVisualPose.point_offset(pose.ground_anchor, _pose_sprite.size, figure.flip_h)
+	_pose_sprite.size = BattleRigCanvas.display_size(reference_height, profile, pose, _status_bounds)
+	var offset := BattleRigCanvas.display_anchor(pose, pose.rig_canvas_size, _status_bounds, figure.flip_h)
+	_pose_sprite.position = ground - CombatVisualPose.point_offset(offset, _pose_sprite.size, false)
 	_pose_sprite.self_modulate = _idle_self_modulate
 	figure.self_modulate.a = 0.0
 	_pose_sprite.show()
@@ -203,6 +210,8 @@ func _clear_status_rig() -> void:
 	_status_viewport = null
 	_status_player = null
 	_status_rig_scene = null
+	_status_bounds = Rect2()
+	_status_canvas_size = Vector2.ZERO
 
 
 func _show_live_canvas(animation: StringName) -> bool:

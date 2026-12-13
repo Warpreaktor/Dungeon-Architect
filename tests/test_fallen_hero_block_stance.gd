@@ -57,6 +57,9 @@ func _run() -> void:
 	var idle_guard: BattleFigureAnimator = view._grip_visuals["enemy"]
 	assert(idle_guard.current_pose == block_pose)
 	assert(idle_guard._status_player != null and idle_guard._status_player.is_playing())
+	var status_size := BattleRigCanvas.display_size(idle_guard.reference_height, profile, block_pose, idle_guard._status_bounds)
+	assert(idle_guard._pose_sprite.size.is_equal_approx(status_size))
+	assert(status_size.y > idle_guard.reference_height)
 	view._create_impact_layer()
 	var animator: BattleFigureAnimator = view._impact_animators["enemy"]
 	assert(animator.current_pose == block_pose)

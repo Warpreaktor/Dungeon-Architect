@@ -7,9 +7,11 @@ const CANVAS_COLOR := Color(0.9, 0.9, 0.9, 0.85)
 const EXTENT_COLOR := Color(0.32, 0.65, 1.0, 0.9)
 const FLOOR_COLOR := Color(0.3, 0.95, 0.48, 0.95)
 const HEIGHT_COLOR := Color(1.0, 0.76, 0.28, 0.95)
+const OUTSIDE_COLOR := Color(1.0, 0.35, 0.35, 0.95)
 
 var _toggle: CheckButton
-var _profile: Resource
+var _profile: CombatVisualProfile
+var _guide: Dictionary = {}
 var _scene_path := ""
 var _enabled := true
 
@@ -17,7 +19,7 @@ var _enabled := true
 func _enter_tree() -> void:
 	_toggle = CheckButton.new()
 	_toggle.text = "Боевой холст"
-	_toggle.tooltip_text = "Границы рендера, пол, точка опоры и шкала высоты"
+	_toggle.tooltip_text = "Габариты бойца, видимая область рига и единая шкала высоты"
 	_toggle.button_pressed = _enabled
 	_toggle.hide()
 	_toggle.toggled.connect(_on_toggle)
@@ -52,66 +54,62 @@ func _on_resources_reload(_paths: PackedStringArray) -> void:
 
 
 func _refresh_profile() -> void:
-	var profile: Resource
+	var profile: CombatVisualProfile
+	var guide: Dictionary = {}
 	if _scene_path.begins_with(CHARACTER_DIR) and not _scene_path.get_file().ends_with("_map_rig.tscn"):
 		var relative := _scene_path.trim_prefix(CHARACTER_DIR)
 		var character := relative.get_slice("/", 0)
 		var path := PROFILE_DIR.path_join(character + ".tres")
 		if ResourceLoader.exists(path):
-			var candidate := ResourceLoader.load(path)
-			if candidate != null and candidate.get("idle_rig_canvas_size") is Vector2:
-				if candidate.get("idle_rig_enabled") and candidate.get("idle_rig") != null:
-					profile = candidate
-	_set_profile(profile)
+			profile = ResourceLoader.load(path) as CombatVisualProfile
+			guide = BattleRigCanvas.scene_guide(profile, _scene_path)
+	_set_profile(profile if not guide.is_empty() else null)
+	_guide = guide
 	_toggle.visible = _profile != null
 	update_overlays()
 
 
-func _set_profile(profile: Resource) -> void:
-	if _profile != null and _profile.changed.is_connected(update_overlays):
-		_profile.changed.disconnect(update_overlays)
+func _set_profile(profile: CombatVisualProfile) -> void:
+	if _profile != null and _profile.changed.is_connected(_refresh_profile):
+		_profile.changed.disconnect(_refresh_profile)
 	_profile = profile
 	if _profile != null:
-		_profile.changed.connect(update_overlays)
+		_profile.changed.connect(_refresh_profile)
 
 
 func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
-	if not _enabled or _profile == null:
+	if not _enabled or _profile == null or _guide.is_empty():
 		return
-	var canvas: Vector2 = _profile.get("idle_rig_canvas_size")
-	if canvas.x <= 0.0 or canvas.y <= 0.0:
+	var scene := get_editor_interface().get_edited_scene_root() as Node2D
+	if scene == null:
 		return
-	var idle: Resource = _profile.get("idle")
-	var anchor: Vector2 = _profile.get("idle_rig_ground_anchor")
-	if anchor.x < 0.0:
-		if idle == null:
-			return
-		anchor = idle.get("ground_anchor")
-	var ground := CombatVisualProfile.centered_ground_anchor(anchor).clamp(Vector2.ZERO, Vector2.ONE) * canvas
-	var padding: float = _profile.get("rig_horizontal_padding")
-	var body_height: float = canvas.y * float(_profile.get("idle_body_height_fraction"))
-	var display_scale: float = _profile.get("display_scale")
-	var standard_height := body_height / maxf(display_scale, 0.01)
-	var left := -padding
-	var right := canvas.x + padding
-	var transform := get_editor_interface().get_editor_viewport_2d().global_canvas_transform
-	var full := Rect2(Vector2(left, 0.0), Vector2(canvas.x + 2.0 * padding, canvas.y))
-	_outline(overlay, transform, full, EXTENT_COLOR, true)
-	_outline(overlay, transform, Rect2(Vector2.ZERO, canvas), CANVAS_COLOR, false)
-	_label(overlay, transform * Vector2(0, 0) + Vector2(5, -8), "%s × %s | запас %s" % [roundi(canvas.x), roundi(canvas.y), roundi(padding)], CANVAS_COLOR)
-	for step in range(1, 5):
+	var canvas: Vector2 = _guide["canvas"]
+	var ground: Vector2 = _guide["ground"]
+	var unit_height: float = _guide["standard_height"]
+	var padding: float = _guide["padding"]
+	if canvas.y <= 0.0 or unit_height <= 0.0:
+		return
+	var transform := get_editor_interface().get_editor_viewport_2d().global_canvas_transform * scene.global_transform
+	var frame := Rect2(Vector2.ZERO, canvas)
+	var render := BattleRigCanvas.render_bounds(scene, canvas, padding)
+	_outline(overlay, transform, render, EXTENT_COLOR, true)
+	_outline(overlay, transform, frame, CANVAS_COLOR, false)
+	_label(overlay, transform * Vector2.ZERO + Vector2(5, -8), "%d × %d | масштаб %.0f%%" % [canvas.x, canvas.y, _profile.display_scale * 100.0], CANVAS_COLOR)
+	for step in range(1, 7):
 		var fraction := float(step) / 4.0
-		var y := ground.y - standard_height * fraction
-		var color := HEIGHT_COLOR if step == 4 else Color(HEIGHT_COLOR, 0.42)
-		_dashed(overlay, transform * Vector2(left, y), transform * Vector2(right, y), color)
-		_label(overlay, transform * Vector2(left, y) + Vector2(5, -5), "%d%%" % (step * 25), color)
-	if not is_equal_approx(display_scale, 1.0):
-		var own_y := ground.y - body_height
-		overlay.draw_line(transform * Vector2(0, own_y), transform * Vector2(canvas.x, own_y), HEIGHT_COLOR, 2.0, true)
-		_label(overlay, transform * Vector2(0, own_y) + Vector2(5, -5), "Высота персонажа: %d%%" % roundi(display_scale * 100.0), HEIGHT_COLOR)
-	_dashed(overlay, transform * Vector2(ground.x, 0), transform * Vector2(ground.x, canvas.y), FLOOR_COLOR)
-	overlay.draw_line(transform * Vector2(left, ground.y), transform * Vector2(right, ground.y), FLOOR_COLOR, 2.0, true)
-	var marker := BattleFigureLayout.marker_size_for_body_height(body_height, float(_profile.get("stance_width_fraction")))
+		var y := ground.y - unit_height * fraction
+		var color := HEIGHT_COLOR if step == 4 else Color(HEIGHT_COLOR, 0.45)
+		_dashed(overlay, transform * Vector2(render.position.x, y), transform * Vector2(render.end.x, y), color)
+		_label(overlay, transform * Vector2(render.position.x, y) + Vector2(5, -5), "%d%%" % (step * 25), color)
+	var artwork := BattleRigCanvas.artwork_bounds(scene)
+	if artwork.has_area():
+		var body_ratio := artwork.size.y / unit_height * 100.0
+		var color := OUTSIDE_COLOR if not frame.encloses(artwork) or body_ratio > 100.0 else CANVAS_COLOR
+		_outline(overlay, transform, artwork, Color(color, 0.5), true)
+		_label(overlay, transform * artwork.position + Vector2(5, -9), "Габариты: %.0f%%" % body_ratio, color)
+	_dashed(overlay, transform * Vector2(ground.x, render.position.y), transform * Vector2(ground.x, render.end.y), FLOOR_COLOR)
+	overlay.draw_line(transform * Vector2(render.position.x, ground.y), transform * Vector2(render.end.x, ground.y), FLOOR_COLOR, 2.0, true)
+	var marker := BattleFigureLayout.marker_size_for_body_height(unit_height * _profile.display_scale, _profile.stance_width_fraction)
 	var ellipse := PackedVector2Array()
 	for index in range(65):
 		var angle := TAU * float(index) / 64.0
@@ -120,7 +118,7 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 	var foot := transform * ground
 	overlay.draw_line(foot - Vector2(8, 0), foot + Vector2(8, 0), FLOOR_COLOR, 2.0, true)
 	overlay.draw_line(foot - Vector2(0, 8), foot + Vector2(0, 8), FLOOR_COLOR, 2.0, true)
-	_label(overlay, foot + Vector2(10, 17), "Пол / центр активности (%.1f; %.1f)" % [ground.x, ground.y], FLOOR_COLOR)
+	_label(overlay, foot + Vector2(10, 17), "Линия земли (%.1f; %.1f)" % [ground.x, ground.y], FLOOR_COLOR)
 
 
 func _outline(overlay: Control, transform: Transform2D, rect: Rect2, color: Color, dashed: bool) -> void:

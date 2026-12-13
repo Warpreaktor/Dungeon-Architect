@@ -1,7 +1,6 @@
 @tool
 extends EditorPlugin
 
-const CHARACTER_DIR := "res://scenes/characters/"
 const PROFILE_DIR := "res://combat_visuals/"
 const CANVAS_COLOR := Color(0.9, 0.9, 0.9, 0.85)
 const EXTENT_COLOR := Color(0.32, 0.65, 1.0, 0.9)
@@ -14,6 +13,14 @@ var _profile: CombatVisualProfile
 var _guide: Dictionary = {}
 var _scene_path := ""
 var _enabled := true
+var _panel: VBoxContainer
+var _characters: OptionButton
+var _poses: OptionButton
+var _compare: OptionButton
+var _preview: Control
+var _catalog: Array[Dictionary] = []
+var _entries: Array[Dictionary] = []
+var _selected_character := 0
 
 
 func _enter_tree() -> void:
@@ -27,16 +34,164 @@ func _enter_tree() -> void:
 	scene_changed.connect(_on_scene_changed)
 	get_editor_interface().get_resource_filesystem().resources_reload.connect(_on_resources_reload)
 	set_force_draw_over_forwarding_enabled()
+	_create_preview_panel()
+	_refresh_catalog()
+	get_editor_interface().get_file_system_dock().selection_changed.connect(_on_files_selected)
+	get_editor_interface().get_inspector().edited_object_changed.connect(_on_inspector_changed)
 	_on_scene_changed(get_editor_interface().get_edited_scene_root())
 
 
 func _exit_tree() -> void:
 	scene_changed.disconnect(_on_scene_changed)
 	get_editor_interface().get_resource_filesystem().resources_reload.disconnect(_on_resources_reload)
+	get_editor_interface().get_file_system_dock().selection_changed.disconnect(_on_files_selected)
+	get_editor_interface().get_inspector().edited_object_changed.disconnect(_on_inspector_changed)
+	remove_control_from_bottom_panel(_panel)
+	_panel.queue_free()
 	_set_profile(null)
 	remove_control_from_container(CONTAINER_CANVAS_EDITOR_MENU, _toggle)
 	_toggle.queue_free()
 	update_overlays()
+
+
+func _create_preview_panel() -> void:
+	_panel = VBoxContainer.new()
+	_panel.name = "Боевой масштаб"
+	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var toolbar := HBoxContainer.new()
+	_panel.add_child(toolbar)
+	var title := Label.new()
+	title.text = "Боец"
+	toolbar.add_child(title)
+	_characters = OptionButton.new()
+	_characters.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	toolbar.add_child(_characters)
+	var pose_title := Label.new()
+	pose_title.text = "Поза"
+	toolbar.add_child(pose_title)
+	_poses = OptionButton.new()
+	_poses.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	toolbar.add_child(_poses)
+	var compare_title := Label.new()
+	compare_title.text = "Сравнить"
+	toolbar.add_child(compare_title)
+	_compare = OptionButton.new()
+	_compare.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	toolbar.add_child(_compare)
+	_preview = preload("res://addons/combat_canvas_guides/pose_preview.gd").new() as Control
+	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_panel.add_child(_preview)
+	add_control_to_bottom_panel(_panel, "Боевой масштаб")
+	_characters.item_selected.connect(_on_character_selected)
+	_poses.item_selected.connect(_on_pose_selected)
+	_compare.item_selected.connect(_on_compare_selected)
+
+
+func _refresh_catalog() -> void:
+	var previous_path := ""
+	if _selected_character < _catalog.size():
+		previous_path = (_catalog[_selected_character]["profile"] as Resource).resource_path
+	_catalog.clear()
+	var files := DirAccess.get_files_at(PROFILE_DIR)
+	files.sort()
+	for file in files:
+		if not file.ends_with(".tres"):
+			continue
+		var profile := load(PROFILE_DIR.path_join(file)) as CombatVisualProfile
+		if profile == null or profile.idle == null:
+			continue
+		_catalog.append({"profile": profile, "name": file.get_basename(), "entries": BattleRigCanvas.pose_entries(profile)})
+	_characters.clear()
+	_compare.clear()
+	_compare.add_item("100% (эталон)")
+	var chosen := 0
+	for index in range(_catalog.size()):
+		var item: Dictionary = _catalog[index]
+		_characters.add_item(item["name"])
+		_compare.add_item(item["name"])
+		if (item["profile"] as Resource).resource_path == previous_path:
+			chosen = index
+	_compare.select(0)
+	_on_character_selected(chosen)
+
+
+func _on_character_selected(index: int) -> void:
+	if index < 0 or index >= _catalog.size():
+		return
+	_selected_character = index
+	_characters.select(index)
+	_entries = _catalog[index]["entries"]
+	_poses.clear()
+	for entry in _entries:
+		_poses.add_item(entry["label"])
+	if not _entries.is_empty():
+		_on_pose_selected(0)
+	else:
+		_preview.call("set_character", 0, null, {})
+
+
+func _on_pose_selected(index: int) -> void:
+	if index < 0 or index >= _entries.size():
+		return
+	_poses.select(index)
+	_preview.call("set_character", 0, _catalog[_selected_character]["profile"], _entries[index])
+
+
+func _on_compare_selected(index: int) -> void:
+	if index <= 0 or index > _catalog.size():
+		_compare.select(0)
+		_preview.call("set_character", 1, null, {})
+		return
+	_compare.select(index)
+	var item: Dictionary = _catalog[index - 1]
+	var idle_entries: Array[Dictionary] = item["entries"]
+	for entry in idle_entries:
+		if entry["state"] == &"idle":
+			_preview.call("set_character", 1, item["profile"], entry)
+			return
+
+
+func _on_files_selected() -> void:
+	var selected := get_editor_interface().get_selected_paths()
+	if not selected.is_empty():
+		_select_for_path(selected[0])
+
+
+func _on_inspector_changed() -> void:
+	var object := get_editor_interface().get_inspector().get_edited_object()
+	if object is CombatVisualPose:
+		for index in range(_catalog.size()):
+			var entries: Array[Dictionary] = _catalog[index]["entries"]
+			for entry_index in range(entries.size()):
+				if entries[entry_index]["pose"] == object:
+					_on_character_selected(index)
+					_on_pose_selected(entry_index)
+					return
+	if object is Resource:
+		_select_for_path((object as Resource).resource_path)
+
+
+func _select_for_path(path: String) -> void:
+	if path.is_empty():
+		return
+	for index in range(_catalog.size()):
+		var item: Dictionary = _catalog[index]
+		var profile: CombatVisualProfile = item["profile"]
+		if profile.resource_path == path:
+			_on_character_selected(index)
+			return
+		var entries: Array[Dictionary] = item["entries"]
+		for entry_index in range(entries.size()):
+			var entry: Dictionary = entries[entry_index]
+			var pose: CombatVisualPose = entry["pose"]
+			var texture_path := pose.texture.resource_path if pose.texture != null else ""
+			var rig_path := pose.rig_scene.resource_path if pose.rig_scene != null else ""
+			if entry["state"] == &"idle" and profile.idle_rig != null:
+				rig_path = profile.idle_rig.resource_path
+			if texture_path == path or rig_path == path:
+				_on_character_selected(index)
+				_on_pose_selected(entry_index)
+				return
 
 
 func _on_toggle(value: bool) -> void:
@@ -47,23 +202,26 @@ func _on_toggle(value: bool) -> void:
 func _on_scene_changed(root: Node) -> void:
 	_scene_path = root.scene_file_path if root != null else ""
 	_refresh_profile()
+	_select_for_path(_scene_path)
 
 
 func _on_resources_reload(_paths: PackedStringArray) -> void:
+	_refresh_catalog()
 	_refresh_profile()
 
 
 func _refresh_profile() -> void:
 	var profile: CombatVisualProfile
 	var guide: Dictionary = {}
-	if _scene_path.begins_with(CHARACTER_DIR) and not _scene_path.get_file().ends_with("_map_rig.tscn"):
-		var relative := _scene_path.trim_prefix(CHARACTER_DIR)
-		var character := relative.get_slice("/", 0)
-		var path := PROFILE_DIR.path_join(character + ".tres")
-		if ResourceLoader.exists(path):
-			profile = ResourceLoader.load(path) as CombatVisualProfile
-			guide = BattleRigCanvas.scene_guide(profile, _scene_path)
-	_set_profile(profile if not guide.is_empty() else null)
+	if not _scene_path.is_empty():
+		for item in _catalog:
+			var candidate: CombatVisualProfile = item["profile"]
+			var match := BattleRigCanvas.scene_guide(candidate, _scene_path)
+			if not match.is_empty():
+				profile = candidate
+				guide = match
+				break
+	_set_profile(profile)
 	_guide = guide
 	_toggle.visible = _profile != null
 	update_overlays()

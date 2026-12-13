@@ -124,3 +124,45 @@ static func animated_render_bounds(rig: Node2D, canvas: Vector2, player: Animati
 static func display_anchor(pose: CombatVisualPose, canvas: Vector2, render_rect: Rect2, flip_h: bool) -> Vector2:
 	var relative := (pose.ground_anchor * canvas - render_rect.position) / render_rect.size
 	return Vector2(1.0 - relative.x if flip_h else relative.x, relative.y)
+
+
+static func pose_entries(profile: CombatVisualProfile) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	if profile == null:
+		return entries
+	for state in [&"idle", &"wind_up", &"strike", &"hurt", &"recovery"]:
+		var pose: CombatVisualPose = profile.pose_for(state)
+		if pose != null and (pose.texture != null or pose.rig_scene != null or not pose.rig_animation.is_empty()):
+			entries.append({"label": String(state), "state": state, "pose": pose})
+	var ability_ids := profile.ability_poses.keys()
+	ability_ids.sort()
+	for ability_id in ability_ids:
+		var set: CombatVisualPoseSet = profile.ability_poses[ability_id]
+		if set == null:
+			continue
+		for state in [&"idle", &"wind_up", &"strike", &"hurt", &"recovery"]:
+			var pose: CombatVisualPose = set.pose_for(state)
+			if pose != null and (pose.texture != null or pose.rig_scene != null or not pose.rig_animation.is_empty()):
+				entries.append({"label": "%s / %s" % [ability_id, state], "state": state, "pose": pose})
+	var status_ids := profile.status_poses.keys()
+	status_ids.sort()
+	for status_id in status_ids:
+		var pose: CombatVisualPose = profile.status_poses[status_id]
+		if pose != null and (pose.texture != null or pose.rig_scene != null):
+			entries.append({"label": "status / %s" % status_id, "state": &"status", "pose": pose})
+	return entries
+
+
+static func preview_reference_height(profile: CombatVisualProfile, unit_height: float) -> float:
+	if profile == null or profile.idle == null:
+		return 0.0
+	return unit_height * profile.display_scale / maxf(profile.idle.height_scale, 0.01)
+
+
+static func preview_size(profile: CombatVisualProfile, pose: CombatVisualPose, unit_height: float, bounds: Rect2 = Rect2()) -> Vector2:
+	if profile == null or pose == null:
+		return Vector2.ZERO
+	var reference := preview_reference_height(profile, unit_height)
+	if bounds.has_area():
+		return display_size(reference, profile, pose, bounds)
+	return pose.rendered_size(reference)

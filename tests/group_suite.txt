@@ -3,6 +3,7 @@ test_burolom_deep_drill.gd
 test_four_enemy_core.gd
 test_four_enemy_battle_view.gd
 test_battle_figure_layout.gd
+test_combat_pose_editor_preview.gd
 test_battle_rig_canvas.gd
 test_battle_fixed_formation.gd
 test_party_formation_slots.gd

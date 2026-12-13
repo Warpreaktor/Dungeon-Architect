@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsawn6xb020gd"
-path="res://.godot/imported/beam.png-11832a0295979733eb0c408feb8bb9c7.ctex"
+uid="uid://c3og5hjfac36t"
+path="res://.godot/imported/otherworldly_wail_wind_up.png-f79fe54572329f7fa02a49ce988bdb2b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/lost_spirit/beam.png"
-dest_files=["res://.godot/imported/beam.png-11832a0295979733eb0c408feb8bb9c7.ctex"]
+source_file="res://assets/combat_poses/lost_spirit/otherworldly_wail/otherworldly_wail_wind_up.png"
+dest_files=["res://.godot/imported/otherworldly_wail_wind_up.png-f79fe54572329f7fa02a49ce988bdb2b.ctex"]
 
 [params]
 

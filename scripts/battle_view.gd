@@ -1782,7 +1782,11 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 			if not announced.has(actor_id) or announced[actor_id] != ability_id:
 				_queue_action_preparation(event, group_events)
 				announced[actor_id] = ability_id
-			_queue_status_attempt(event)
+			var status_ability := AbilityCatalog.get_ability(ability_id)
+			if status_ability != null and status_ability.affects_all_enemies:
+				_playback.tween_callback(_display_status_attempt.bind(event))
+			else:
+				_queue_status_attempt(event)
 			has_attack = true
 		elif kind == "grip":
 			if not announced.has(actor_id) or announced[actor_id] != ability_id:
@@ -1859,7 +1863,7 @@ func _queue_ability_without_attack(event: Dictionary, group_events: Array[Dictio
 			return null
 		if kind == "status_attempt":
 			var ability := AbilityCatalog.get_ability(ability_id)
-			if ability != null and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE:
+			if ability != null and not ability.affects_all_enemies and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE:
 				return null
 	_playback.tween_callback(caster.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
 	_playback.tween_interval(clash_windup_seconds)
@@ -1907,7 +1911,7 @@ func _has_attack_playback(event: Dictionary, actor: BattleFigureAnimator) -> boo
 		return melee_choreography != null and pose != null and pose.has_contact_anchor()
 	if kind == "status_attempt":
 		var ability := AbilityCatalog.get_ability(ability_id)
-		return ability != null and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE
+		return ability != null and not ability.affects_all_enemies and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE
 	return false
 
 
@@ -1925,6 +1929,8 @@ func _queue_status_attempt(event: Dictionary) -> void:
 	var contact := _display_status_attempt.bind(event)
 	if actor != null and target != null and actor != target:
 		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
+		if actor.queue_soul_absorption(_playback, target, event, contact):
+			return
 		if ability != null and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE:
 			actor.queue_ranged(_playback, target, event, melee_choreography, contact)
 			return
@@ -1966,11 +1972,12 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 	var ability: AbilityDefinition = AbilityCatalog.get_ability(str(event.get("ability_id", "")))
 	var config: BattleImpactProfile = ability.impact_profile if ability != null and ability.impact_profile != null else impact_profile
 	var beam: BattleBeamVisual = animator.profile.resolve_beam_visual(str(event.get("ability_id", ""))) if animator.profile != null else null
-	if beam != null and beam.applies_to(ability) and beam.impact_profile != null:
+	var uses_beam: bool = beam != null and beam.applies_to(ability)
+	if uses_beam and beam.impact_profile != null:
 		config = beam.impact_profile
 	_playback.tween_callback(_begin_environment_windup.bind(event, config))
-	var is_melee: bool = ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE
-	var allow_slash: bool = is_melee or (ability != null and ability.impact_profile != null and (beam == null or not beam.applies_to(ability)))
+	var is_melee: bool = not uses_beam and (ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE)
+	var allow_slash: bool = not uses_beam and (is_melee or (ability != null and ability.impact_profile != null))
 	var source_hits: Array[Dictionary] = []
 	var target_hits: Array[Dictionary] = []
 	var extra_targets: Array[BattleFigureAnimator] = []

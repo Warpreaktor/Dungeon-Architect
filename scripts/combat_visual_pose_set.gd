@@ -10,6 +10,7 @@ extends Resource
 @export var melee_choreography: BattleMeleeChoreography
 @export var beam_visual: BattleBeamVisual
 @export var motion_trail: PackedScene
+@export var soul_absorption: PackedScene
 
 
 func pose_for(state: StringName) -> CombatVisualPose:

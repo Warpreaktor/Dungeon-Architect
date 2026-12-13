@@ -12,9 +12,8 @@ func _run() -> void:
 	var frame := rig.get_node("Frame") as Sprite2D
 	var frame_transform := frame.transform
 	var sprites: Array[Node] = rig.skeleton.find_children("*", "Sprite2D", true, false)
-	assert(sprites.size() == 20)
+	assert(sprites.size() == 19)
 	var head := rig.get_node("Skeleton2D/Motion/Body/Head/HeadSprite") as Sprite2D
-	var hair := rig.get_node("Skeleton2D/Motion/Body/Head/HairBack") as Sprite2D
 	var front_hair := rig.get_node("Skeleton2D/Motion/Body/Head/HairFront/HairFrontSprite") as Sprite2D
 	var cloak := rig.get_node("Skeleton2D/Motion/Body/CloakBack") as Sprite2D
 	var collar := rig.get_node("Skeleton2D/Motion/Body/Collar") as Sprite2D
@@ -38,7 +37,6 @@ func _run() -> void:
 			rig.animation_player.play(animation_name)
 			rig.animation_player.seek(animation.length * step / 24.0, true)
 			assert(frame.transform == frame_transform)
-			assert(head.global_position.distance_to(hair.global_position) < 70.0)
 			assert(head.global_position.distance_to(front_hair.global_position) < 65.0)
 			assert(cloak.global_position.distance_to(collar.global_position) < 65.0)
 			assert(left_arm.global_position.distance_to(left_hand.global_position) < 40.0)

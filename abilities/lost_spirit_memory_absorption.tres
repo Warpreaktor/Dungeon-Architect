@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ability_definition.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ability_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Oblivion"]
+script = ExtResource("2_effect")
+kind = 3
+recipient = 1
+status_id = "oblivion"
+status_label = "Забвение"
+rolls_status_hit = true
+status_clock = 1
+full_owner_turns = true
+duration_ticks = 1
+blocks_random_active_slot = true
+battle_only = true
+
+[resource]
+script = ExtResource("1_script")
+ability_id = "lost_spirit_memory_absorption"
+display_name = "Поглощение воспоминаний"
+description = "При попадании блокирует случайную активную боевую способность {effect_0_status_duration}. Без урона. {effect_0_stack_description}"
+category = 3
+target = 1
+damage_delivery = 1
+damage_source = 3
+ai_pattern_id = "random_unaffected_target"
+effects = Array[Resource]([SubResource("Oblivion")])
+resource_costs = {"energy": 0}

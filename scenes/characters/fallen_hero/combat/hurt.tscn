@@ -1,14 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/combat_pose_scene.gd" id="1_layout"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/wind_up.png" id="2_art"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/hurt.png" id="2_art"]
 
 [node name="CombatPose" type="Node2D"]
 script = ExtResource("1_layout")
 
 [node name="Artwork" type="Sprite2D" parent="."]
-position = Vector2(-472.946862152, -861.9988464)
-scale = Vector2(1.581232394, 1.581232394)
+position = Vector2(-634.95, -1000.15)
+scale = Vector2(0.83, 0.83)
 texture = ExtResource("2_art")
 centered = false
 
@@ -18,8 +18,8 @@ position = Vector2(0, 0)
 
 [node name="Hit" type="Marker2D" parent="."]
 unique_name_in_owner = true
-position = Vector2(98.527222986, -496.1684616)
+position = Vector2(-145.25, -705.5)
 
 [node name="Effect" type="Marker2D" parent="."]
 unique_name_in_owner = true
-position = Vector2(996.250283628, -7.6701156)
+position = Vector2(371.84, 1.66)

@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_pose_scene.gd" id="1_layout"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/lost_spirit/memory_absorption/memory_absorption_strike.png" id="2_art"]
+
+[node name="CombatPose" type="Node2D"]
+script = ExtResource("1_layout")
+
+[node name="Artwork" type="Sprite2D" parent="."]
+position = Vector2(-393.661386, -1000.000004)
+scale = Vector2(0.83402836, 0.83402836)
+texture = ExtResource("2_art")
+centered = false
+flip_h = true
+
+[node name="Ground" type="Marker2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Hit" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(100.083403, -541.284406)
+
+[node name="Effect" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(314.428692, -648.874064)
+
+[node name="Mouth" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(314.428692, -648.874064)

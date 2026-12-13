@@ -63,8 +63,51 @@ func _verify() -> void:
 		for card in cards:
 			assert(monster.personal_ability_ids.has(card) and cards.count(card) == 1)
 	var spirit := BattleState.begin(MonsterCatalog.definition("lost_spirit"), hero, 42).get_enemy()
-	assert(spirit.action_slot_capacity == 4 and spirit.personal_ability_ids.size() == 2)
+	assert(spirit.action_slot_capacity == 4 and spirit.personal_ability_ids.size() == 4 and spirit.personal_ability_ids.has("otherworldly_wail") and spirit.personal_ability_ids.has("lost_spirit_memory_absorption"))
+	assert(spirit.personal_ability_ids[0] == "lost_spirit_energy_beam")
+	_test_spirit_expanded_pool()
+	_test_spirit_checkpoint()
 	var fallen := BattleState.begin(MonsterCatalog.definition("fallen_hero"), hero, 42).get_enemy()
 	assert(fallen.action_slot_capacity == 3 and fallen.personal_ability_ids.size() == 3)
 	print("Monster loadout: independent seeded draws, tier slots, AI and partial pools OK")
 	quit()
+
+
+func _test_spirit_expanded_pool() -> void:
+	var definition := MonsterCatalog.definition("lost_spirit").duplicate() as MonsterDefinition
+	definition.personal_ability_ids = [definition.basic_ability_id, "skeleton_bone_kick", "skeleton_grave_stare", "fallen_hero_rotten_bite", "fallen_hero_battle_memory"]
+	var participant := BattleParticipant.from_monster(definition)
+	var rng := RandomNumberGenerator.new()
+	var observed: Dictionary = {}
+	for seed_value in range(32):
+		rng.seed = seed_value
+		var cards := MonsterCardDraw.draw(definition, participant, rng)
+		assert(cards.size() == 4 and cards[0] == definition.basic_ability_id)
+		for card in cards:
+			assert(cards.count(card) == 1 and definition.personal_ability_ids.has(card))
+			observed[card] = true
+	assert(observed.size() == definition.personal_ability_ids.size())
+
+
+func _test_spirit_checkpoint() -> void:
+	var dungeon := DungeonMap.create_blank(8, 8)
+	dungeon.map_id = "spirit_checkpoint"
+	assert(dungeon.place_entity("player_spawn", 2, 2))
+	assert(dungeon.place_entity("monster", 3, 2, {"monster_id": "lost_spirit"}))
+	var session := GameSession.start_for(dungeon, "varg")
+	session.defer_cell_arrival = false
+	assert(session.execute(GameAction.move(Vector2i.RIGHT)).accepted and session.has_pending_encounter())
+	var checkpoint: Dictionary = JSON.to_native(BattleCheckpoint.encode(session.active_combat), false)
+	var entry: Dictionary = checkpoint.actors.enemy
+	var legacy: Array[String] = ["basic_strike", "guard"]
+	entry.fields.personal_ability_ids = legacy.duplicate()
+	entry.fields.action_chain = legacy.duplicate()
+	entry.runtime.initial_chain = legacy.duplicate()
+	var restored := BattleCheckpoint.restore(JSON.from_native(checkpoint), session)
+	assert(restored != null)
+	var actor := restored.battle_state.get_enemy()
+	assert(actor.personal_ability_ids.size() == 4 and actor.personal_ability_ids[0] == "lost_spirit_energy_beam")
+	for id in ["guard", "otherworldly_wail", "lost_spirit_memory_absorption"]:
+		assert(actor.personal_ability_ids.has(id))
+	assert(actor.action_chain == actor.personal_ability_ids)
+	assert(restored.battle_state._runtime_for("enemy").initial_chain == actor.action_chain)

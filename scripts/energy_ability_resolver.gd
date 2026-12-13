@@ -112,16 +112,27 @@ static func resolve_area(context: BattleContext, actor: BattleParticipant,
 						continue
 					if effect.requires_hit and (last_hit.is_empty() or bool(last_hit.get("dodged", false))):
 						continue
+					if effect.requires_unblocked_hit and (last_hit.is_empty() or bool(last_hit.get("dodged", false)) or bool(last_hit.get("was_blocking", false))):
+						continue
+					if effect.rolls_status_hit:
+						var dodge := AbilityExecutor.status_dodge_chance(actor, target, ability, effect)
+						var dodged: bool = context.rng != null and dodge > 0 and context.rng.randf() < float(dodge) / BattleMath.PERCENT_SCALE
+						result.append({"type": "status_attempt", "actor_id": actor.participant_id, "target_id": target_id,
+							"ability_id": ability.ability_id, "dodged": dodged, "dodge_chance": dodge})
+						if dodged:
+							continue
 					if not BattleStatusRules.can_apply(target.statuses, effect):
 						continue
-					target.apply_status(effect, context.current_tick, actor.participant_id, context.round_number)
+					if not target.apply_status(effect, context.current_tick, actor.participant_id, context.round_number, context.rng):
+						continue
 					if effect.hold_combat_pose:
 						target.statuses[effect.status_id]["ability_id"] = ability.ability_id
 					result.append({"type": "status_applied", "actor_id": actor.participant_id,
 						"target_id": target_id, "ability_id": ability.ability_id,
 						"status_id": effect.status_id, "duration_ticks": effect.duration_ticks})
-	actor.block_armor = 0
-	actor.block_attack_bonus_percent = 0
+	if ability.effects.any(func(effect: AbilityEffectDefinition) -> bool: return effect.kind == AbilityEffectDefinition.Kind.DAMAGE):
+		actor.block_armor = 0
+		actor.block_attack_bonus_percent = 0
 	return result
 
 

@@ -19,6 +19,7 @@ var _pose_sprite: TextureRect
 var _scene_viewports: Dictionary = {}
 var _beam: Sprite2D
 var _motion_trail: BattleMotionTrail
+var _soul_absorption: BattleSoulAbsorption
 var _beam_motion: BattleBeamVisual.Motion
 var _beam_origin: Vector2
 var _beam_destination: Vector2
@@ -298,6 +299,7 @@ func set_pose(next_state: StringName, ability_id: String = "", animation_overrid
 func reset() -> void:
 	_clear_beam()
 	_clear_motion_trail()
+	_clear_soul_absorption()
 	if not is_instance_valid(figure):
 		return
 	if not held_ability_id.is_empty() and not _rig_defeated:
@@ -622,6 +624,60 @@ func queue_beam(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		tween.tween_callback(effect_finish)
 	tween.tween_callback(reset)
 	tween.tween_callback(target.reset)
+	return true
+
+
+func _clear_soul_absorption() -> void:
+	if is_instance_valid(_soul_absorption):
+		_soul_absorption.hide()
+		_soul_absorption.queue_free()
+	_soul_absorption = null
+
+
+func _start_soul_absorption(scene: PackedScene, target: BattleFigureAnimator) -> void:
+	_clear_soul_absorption()
+	if current_pose == null or not is_instance_valid(target.figure) or figure.get_parent() == null:
+		return
+	_soul_absorption = scene.instantiate() as BattleSoulAbsorption
+	if _soul_absorption == null:
+		return
+	figure.get_parent().add_child(_soul_absorption)
+	var source: TextureRect = target._pose_sprite if is_instance_valid(target._pose_sprite) and target._pose_sprite.visible else target.figure
+	_soul_absorption.begin(source, figure.get_parent().get_global_transform() * visible_point(current_pose.mouth_anchor))
+
+
+func _advance_soul_absorption(progress: float) -> void:
+	if is_instance_valid(_soul_absorption):
+		_soul_absorption.advance(progress)
+
+
+func queue_soul_absorption(tween: Tween, target: BattleFigureAnimator, event: Dictionary, impact: Callable) -> bool:
+	var ability_id := str(event.get("ability_id", ""))
+	var poses: CombatVisualPoseSet = profile.ability_poses.get(ability_id) if profile != null else null
+	if poses == null or poses.soul_absorption == null:
+		return false
+	var config := poses.soul_absorption.instantiate() as BattleSoulAbsorption
+	if config == null:
+		return false
+	var windup := config.windup_seconds
+	var travel := config.travel_seconds
+	var hold := config.hold_seconds
+	var recovery := config.recover_seconds
+	config.free()
+	tween.tween_callback(set_pose.bind(WIND_UP, ability_id))
+	tween.tween_interval(windup)
+	tween.tween_callback(set_pose.bind(STRIKE, ability_id))
+	if bool(event.get("status_applied", false)) and not bool(event.get("dodged", false)):
+		tween.tween_callback(_start_soul_absorption.bind(poses.soul_absorption, target))
+		tween.tween_method(_advance_soul_absorption, 0.0, 1.0, travel).set_trans(Tween.TRANS_LINEAR)
+		tween.tween_callback(_clear_soul_absorption)
+	else:
+		tween.tween_interval(hold)
+	tween.tween_callback(impact)
+	tween.tween_interval(hold)
+	tween.tween_callback(set_pose.bind(&"recovery", ability_id))
+	tween.tween_interval(recovery)
+	tween.tween_callback(reset)
 	return true
 
 

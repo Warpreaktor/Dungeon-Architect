@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8m31m6o1f1s4"
-path="res://.godot/imported/strike.png-6652b563b5c55aa72a39adf2d75afacc.ctex"
+uid="uid://blfqxgk103oiq"
+path="res://.godot/imported/death_beam_beam.png-f68c91c9c29cd9e9715da8f616d70148.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/lost_spirit/strike.png"
-dest_files=["res://.godot/imported/strike.png-6652b563b5c55aa72a39adf2d75afacc.ctex"]
+source_file="res://assets/combat_poses/lost_spirit/death_beam/death_beam_beam.png"
+dest_files=["res://.godot/imported/death_beam_beam.png-f68c91c9c29cd9e9715da8f616d70148.ctex"]
 
 [params]
 

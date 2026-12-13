@@ -71,6 +71,8 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 	}
 	if effect.effective_status_clock() == AbilityEffectDefinition.Clock.ROUND:
 		statuses[effect.status_id]["applied_round"] = round_number
+	if effect.randomizes_target:
+		statuses[effect.status_id]["randomizes_target"] = true
 	if effect.hold_combat_pose:
 		statuses[effect.status_id]["hold_combat_pose"] = true
 	if effect.immobilizes:
@@ -153,6 +155,12 @@ static func describe(status: Dictionary) -> String:
 	var stacks: int = maxi(int(status.get("stacks", 1)), 1)
 	if bool(status.get("immobilizes", false)):
 		parts.append("Не может действовать до освобождения")
+	if bool(status.get("randomizes_target", false)):
+		parts.append("Выбранная цель заменяется случайной допустимой целью той же стороны")
+	var blocked_id := str(status.get("blocked_ability_id", ""))
+	if not blocked_id.is_empty():
+		var ability := AbilityCatalog.get_ability(blocked_id)
+		parts.append("Заблокирован приём: %s" % (ability.display_name if ability != null else blocked_id))
 	var damage: int = int(status.get("tick_damage", 0)) * stacks
 	if damage > 0:
 		parts.append("Урон за фазу: %d HP" % damage)
@@ -193,6 +201,10 @@ static func describe(status: Dictionary) -> String:
 		parts.append("До конца боя")
 	elif int(status.get("clock", -1)) == AbilityEffectDefinition.Clock.INCOMING_ATTACK:
 		parts.append("Осталось входящих атак: %d" % int(status.get("ticks", 0)))
+	elif bool(status.get("randomizes_target", false)):
+		parts.append("Осталось собственных ходов: %d" % int(status.get("ticks", 0)))
+	elif not blocked_id.is_empty():
+		parts.append("Осталось собственных ходов: %d" % int(status.get("ticks", 0)))
 	elif int(status.get("clock", -1)) == AbilityEffectDefinition.Clock.ROUND:
 		parts.append("До начала хода носителя: %s" % DescriptionTemplate.quantity(int(status.get("ticks", 0)), "раунд", "раунда", "раундов"))
 	else:

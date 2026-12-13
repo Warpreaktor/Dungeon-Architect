@@ -10,6 +10,7 @@ enum DamageSource { LEGACY, WEAPON, MAGIC, UNARMED }
 const UNLIMITED_RANGE: int = -1
 
 @export var ability_id: String = ""
+@export var ai_pattern_id: String = ""
 @export var display_name: String = ""
 @export_multiline var description: String = ""
 @export var description_data: Resource
@@ -159,6 +160,9 @@ func unavailable_reason(participant: BattleParticipant, ignore_fury: bool = fals
 		return "Участник боя недоступен"
 	if AbilityCatalog.is_personal_ability_locked(participant, ability_id):
 		return "Приём заблокирован"
+	for status in participant.statuses.values():
+		if str(status.get("blocked_ability_id", "")) == ability_id:
+			return "Приём временно заблокирован"
 	if passive:
 		return "Пассивная способность"
 	if requires_full_fury and not ignore_fury and not participant.is_fury_unleashed():

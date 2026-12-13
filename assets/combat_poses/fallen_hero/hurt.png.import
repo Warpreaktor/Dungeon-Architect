@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5o6suxaci1at"
-path="res://.godot/imported/wind_up.png-a30cd79fe22343ef3045e9678d21b37d.ctex"
+uid="uid://dfrv31n6mr4ak"
+path="res://.godot/imported/hurt.png-e8494aa197b2f062e571d19b98994781.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/lost_spirit/wind_up.png"
-dest_files=["res://.godot/imported/wind_up.png-a30cd79fe22343ef3045e9678d21b37d.ctex"]
+source_file="res://assets/combat_poses/fallen_hero/hurt.png"
+dest_files=["res://.godot/imported/hurt.png-e8494aa197b2f062e571d19b98994781.ctex"]
 
 [params]
 

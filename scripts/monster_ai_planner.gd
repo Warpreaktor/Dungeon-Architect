@@ -121,7 +121,7 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 		var rule := _rule_for(definition, actor, ability_id)
 		var targets := _modified_targets(ai, ability, rule, modifiers)
-		var target_id: String = _choose_policy_target(context, actor_id, targets, rule)
+		var target_id: String = _choose_policy_target(context, actor_id, targets, rule, ability)
 		if target_id.is_empty():
 			continue
 		var decision := {"ability_id": ability_id, "target_id": target_id}
@@ -188,19 +188,29 @@ static func _weighted_ability(candidates: Array[String], weights: Array[float], 
 	return candidates.back()
 
 
-static func _choose_policy_target(context: BattleContext, actor_id: String, candidates: Array[String], rule: MonsterAiAbilityRule) -> String:
+static func _choose_policy_target(context: BattleContext, actor_id: String, candidates: Array[String], rule: MonsterAiAbilityRule, ability: AbilityDefinition = null) -> String:
 	if candidates.is_empty():
 		return ""
+	if ability != null and ability.ai_pattern_id == "random_unaffected_target":
+		return candidates[context.rng.randi_range(0, candidates.size() - 1)] if candidates.size() > 1 and context.rng != null else candidates[0]
 	if actor_id == context.focused_attacker_id and candidates.has(context.focused_target_id):
 		return context.focused_target_id
-	if rule == null or rule.target_strategy == MonsterAiAbilityRule.TargetStrategy.RANDOM:
+	var strategy: int = rule.target_strategy if rule != null else MonsterAiAbilityRule.TargetStrategy.RANDOM
+	if ability != null:
+		match ability.ai_pattern_id:
+			"random_valid_target": strategy = MonsterAiAbilityRule.TargetStrategy.RANDOM
+			"lowest_hp_target": strategy = MonsterAiAbilityRule.TargetStrategy.LOWEST_HP
+			"highest_hp_target": strategy = MonsterAiAbilityRule.TargetStrategy.HIGHEST_HP
+			"lowest_energy_target": strategy = MonsterAiAbilityRule.TargetStrategy.LOWEST_ENERGY
+			"highest_energy_target": strategy = MonsterAiAbilityRule.TargetStrategy.HIGHEST_ENERGY
+	if strategy == MonsterAiAbilityRule.TargetStrategy.RANDOM:
 		return context.choose_from_target_ids(actor_id, candidates)
 	var best: Array[String] = []
 	var best_score: int = 0
 	for target_id in candidates:
 		var target := context.get_participant(target_id)
 		var score: int = 0
-		match rule.target_strategy:
+		match strategy:
 			MonsterAiAbilityRule.TargetStrategy.LOWEST_HP:
 				score = -target.health
 			MonsterAiAbilityRule.TargetStrategy.HIGHEST_HP:
@@ -276,6 +286,10 @@ static func _effect_useful(actor: BattleParticipant, target: BattleParticipant, 
 	var recipient: BattleParticipant = actor if effect.recipient == AbilityEffectDefinition.Recipient.SELF and not ability.affects_all_enemies else target
 	match effect.kind:
 		AbilityEffectDefinition.Kind.APPLY_STATUS:
+			if effect.blocks_random_active_slot and (recipient.team_id != "heroes" or AbilityCatalog.round_hero_ability_ids(recipient).is_empty()):
+				return false
+			if ability.ai_pattern_id == "random_unaffected_target" and recipient.statuses.has(effect.status_id):
+				return false
 			return BattleStatusRules.can_apply(recipient.statuses, effect, rule != null and rule.allow_status_refresh)
 		AbilityEffectDefinition.Kind.REMOVE_STATUS:
 			return recipient.statuses.has(effect.status_id)
@@ -311,7 +325,7 @@ static func decision_for_ability(ai: MonsterAiContext, ability_id: String, allow
 			if allowed_targets.has(target_id):
 				filtered.append(target_id)
 		targets = filtered
-	var target_id := _choose_policy_target(ai.battle_context, ai.actor_id, targets, rule)
+	var target_id := _choose_policy_target(ai.battle_context, ai.actor_id, targets, rule, ability)
 	return {"ability_id": ability_id, "target_id": target_id} if not target_id.is_empty() else {}
 
 

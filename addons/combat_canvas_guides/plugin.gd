@@ -1,12 +1,8 @@
 @tool
 extends EditorPlugin
 
+const SlotOverlay := preload("res://addons/combat_canvas_guides/slot_overlay.gd")
 const PROFILE_DIR := "res://combat_visuals/"
-const CANVAS_COLOR := Color(0.9, 0.9, 0.9, 0.85)
-const EXTENT_COLOR := Color(0.32, 0.65, 1.0, 0.9)
-const FLOOR_COLOR := Color(0.3, 0.95, 0.48, 0.95)
-const HEIGHT_COLOR := Color(1.0, 0.76, 0.28, 0.95)
-const OUTSIDE_COLOR := Color(1.0, 0.35, 0.35, 0.95)
 
 var _toggle: CheckButton
 var _profile: CombatVisualProfile
@@ -25,8 +21,8 @@ var _selected_character := 0
 
 func _enter_tree() -> void:
 	_toggle = CheckButton.new()
-	_toggle.text = "Боевой холст"
-	_toggle.tooltip_text = "Габариты бойца, видимая область рига и единая шкала высоты"
+	_toggle.text = "Боевой слот"
+	_toggle.tooltip_text = "Границы боевого слота, линия земли и габариты иллюстрации"
 	_toggle.button_pressed = _enabled
 	_toggle.hide()
 	_toggle.toggled.connect(_on_toggle)
@@ -38,6 +34,7 @@ func _enter_tree() -> void:
 	_refresh_catalog()
 	get_editor_interface().get_file_system_dock().selection_changed.connect(_on_files_selected)
 	get_editor_interface().get_inspector().edited_object_changed.connect(_on_inspector_changed)
+	get_editor_interface().get_inspector().property_edited.connect(_on_property_edited)
 	_on_scene_changed(get_editor_interface().get_edited_scene_root())
 
 
@@ -46,6 +43,7 @@ func _exit_tree() -> void:
 	get_editor_interface().get_resource_filesystem().resources_reload.disconnect(_on_resources_reload)
 	get_editor_interface().get_file_system_dock().selection_changed.disconnect(_on_files_selected)
 	get_editor_interface().get_inspector().edited_object_changed.disconnect(_on_inspector_changed)
+	get_editor_interface().get_inspector().property_edited.disconnect(_on_property_edited)
 	remove_control_from_bottom_panel(_panel)
 	_panel.queue_free()
 	_set_profile(null)
@@ -171,6 +169,14 @@ func _on_inspector_changed() -> void:
 		_select_for_path((object as Resource).resource_path)
 
 
+func _on_property_edited(_property: String) -> void:
+	var object := get_editor_interface().get_inspector().get_edited_object()
+	if object is CombatVisualProfile or object is CombatVisualPose:
+		_refresh_profile()
+		_on_pose_selected(_poses.selected)
+		_on_compare_selected(_compare.selected)
+
+
 func _select_for_path(path: String) -> void:
 	if path.is_empty():
 		return
@@ -241,62 +247,24 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 	var scene := get_editor_interface().get_edited_scene_root() as Node2D
 	if scene == null:
 		return
-	var canvas: Vector2 = _guide["canvas"]
 	var ground: Vector2 = _guide["ground"]
 	var side := BattleRigCanvas.slot_side(_guide["body_height"])
-	var padding: float = _guide["padding"]
-	if canvas.y <= 0.0 or side <= 0.0:
+	if side <= 0.0:
 		return
 	var transform := get_editor_interface().get_editor_viewport_2d().global_canvas_transform * scene.global_transform
-	var source_frame := Rect2(Vector2.ZERO, canvas)
 	var slot := BattleRigCanvas.slot_frame(ground, side)
-	var render := BattleRigCanvas.render_bounds(scene, canvas, padding)
-	_outline(overlay, transform, source_frame, Color(CANVAS_COLOR, 0.3), true)
-	_outline(overlay, transform, render, EXTENT_COLOR, true)
-	_outline(overlay, transform, slot, CANVAS_COLOR, false)
-	_label(overlay, transform * slot.position + Vector2(5, -8), "Боевой слот | холст %d × %d" % [canvas.x, canvas.y], CANVAS_COLOR)
-	for step in range(1, 7):
-		var fraction := float(step) / 4.0
-		var y := ground.y - slot.size.y * BattleFigureLayout.GROUND_POINT.y * fraction
-		var color := HEIGHT_COLOR if step == 4 else Color(HEIGHT_COLOR, 0.45)
-		_dashed(overlay, transform * Vector2(render.position.x, y), transform * Vector2(render.end.x, y), color)
-		_label(overlay, transform * Vector2(render.position.x, y) + Vector2(5, -5), "%d%%" % (step * 25), color)
+	SlotOverlay.draw_slot(overlay, transform, slot)
 	var artwork := BattleRigCanvas.artwork_bounds(scene)
+	SlotOverlay.draw_artwork(overlay, transform, artwork, slot)
 	if artwork.has_area():
-		var body_ratio := artwork.size.y / side * 100.0
-		var color := OUTSIDE_COLOR if not slot.encloses(artwork) else CANVAS_COLOR
-		_outline(overlay, transform, artwork, Color(color, 0.5), true)
-		_label(overlay, transform * artwork.position + Vector2(5, -9), "Габариты: %.0f%% слота" % body_ratio, color)
-	_dashed(overlay, transform * Vector2(ground.x, render.position.y), transform * Vector2(ground.x, render.end.y), FLOOR_COLOR)
-	overlay.draw_line(transform * Vector2(render.position.x, ground.y), transform * Vector2(render.end.x, ground.y), FLOOR_COLOR, 2.0, true)
+		SlotOverlay.label(overlay, transform * artwork.position + Vector2(5, -9), "Габариты: " + SlotOverlay.artwork_label(artwork, slot), SlotOverlay.artwork_color(artwork, slot))
 	var marker := BattleFigureLayout.marker_size_for_body_height(side * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * _profile.display_scale, _profile.stance_width_fraction)
 	var ellipse := PackedVector2Array()
 	for index in range(65):
 		var angle := TAU * float(index) / 64.0
 		ellipse.append(transform * (ground + Vector2(cos(angle), sin(angle)) * marker * 0.5))
-	overlay.draw_polyline(ellipse, FLOOR_COLOR, 1.5, true)
+	overlay.draw_polyline(ellipse, SlotOverlay.FLOOR, 1.5, true)
 	var foot := transform * ground
-	overlay.draw_line(foot - Vector2(8, 0), foot + Vector2(8, 0), FLOOR_COLOR, 2.0, true)
-	overlay.draw_line(foot - Vector2(0, 8), foot + Vector2(0, 8), FLOOR_COLOR, 2.0, true)
-	_label(overlay, foot + Vector2(10, 17), "Линия земли (%.1f; %.1f)" % [ground.x, ground.y], FLOOR_COLOR)
-
-
-func _outline(overlay: Control, transform: Transform2D, rect: Rect2, color: Color, dashed: bool) -> void:
-	var corners := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y), rect.position])
-	for index in range(4):
-		var start := transform * corners[index]
-		var finish := transform * corners[index + 1]
-		if dashed:
-			_dashed(overlay, start, finish, color)
-		else:
-			overlay.draw_line(start, finish, color, 1.5, true)
-
-
-func _dashed(overlay: Control, start: Vector2, finish: Vector2, color: Color) -> void:
-	overlay.draw_dashed_line(start, finish, color, 1.0, 8.0, true, true)
-
-
-func _label(overlay: Control, position: Vector2, value: String, color: Color) -> void:
-	var font := ThemeDB.fallback_font
-	overlay.draw_string_outline(font, position, value, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0.06, 0.06, 0.06, 0.9))
-	overlay.draw_string(font, position, value, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
+	overlay.draw_line(foot - Vector2(8, 0), foot + Vector2(8, 0), SlotOverlay.FLOOR, 2.0, true)
+	overlay.draw_line(foot - Vector2(0, 8), foot + Vector2(0, 8), SlotOverlay.FLOOR, 2.0, true)
+	SlotOverlay.label(overlay, foot + Vector2(10, 17), "Линия земли", SlotOverlay.FLOOR)

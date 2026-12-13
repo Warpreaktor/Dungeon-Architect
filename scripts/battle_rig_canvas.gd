@@ -169,14 +169,15 @@ static func preview_reference_height(profile: CombatVisualProfile, unit_height: 
 	return unit_height * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * profile.display_scale / maxf(profile.idle.height_scale, 0.01)
 
 
-static func preview_size(profile: CombatVisualProfile, pose: CombatVisualPose, side: float, bounds: Rect2 = Rect2(), idle_rig: bool = false) -> Vector2:
+static func preview_size(profile: CombatVisualProfile, pose: CombatVisualPose, side: float, bounds: Rect2 = Rect2(), idle_pose: bool = false) -> Vector2:
 	if profile == null or pose == null:
 		return Vector2.ZERO
 	var reference := preview_reference_height(profile, side)
+	if idle_pose:
+		var source_size := bounds.size if bounds.has_area() else (pose.texture.get_size() if pose.texture != null else Vector2.ZERO)
+		var body_height := _idle_canvas_height(profile) * profile.idle_body_height_fraction
+		if body_height > 0.0:
+			return source_size * (side * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * profile.display_scale / body_height)
 	if bounds.has_area():
-		if idle_rig:
-			var body_height := _idle_canvas_height(profile) * profile.idle_body_height_fraction
-			if body_height > 0.0:
-				return bounds.size * (side * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * profile.display_scale / body_height)
 		return display_size(reference, profile, pose, bounds)
 	return pose.rendered_size(reference)

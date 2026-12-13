@@ -11,7 +11,6 @@
 [ext_resource type="Texture2D" uid="uid://7bw1q1nmfwnd" path="res://assets/combat_poses/varg/wolf_lunge/strike.webp" id="10_wolf_lunge_strike"]
 [ext_resource type="Texture2D" uid="uid://cuqjps88skwh" path="res://assets/combat_poses/varg/strike_and_rebound/wind_up.webp" id="11_rebound_windup"]
 [ext_resource type="Texture2D" uid="uid://pg1dywn0ey54" path="res://assets/combat_poses/varg/strike_and_rebound/strike.webp" id="12_rebound_strike"]
-
 [ext_resource type="PackedScene" path="res://scenes/effects/battle_motion_trail.tscn" id="13_motion_trail"]
 
 [sub_resource type="Resource" id="Rig_rebound_strike"]

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lpiq10didivj"
-path="res://.godot/imported/wind_up.png-99f76a3351407f65547b46cd83d5a3d1.ctex"
+uid="uid://dm2b5wv8qlvmu"
+path="res://.godot/imported/wind_up.webp-60c149375c1afb5f239e24b36e3b5f08.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/fallen_hero/wind_up.png"
-dest_files=["res://.godot/imported/wind_up.png-99f76a3351407f65547b46cd83d5a3d1.ctex"]
+source_file="res://assets/combat_poses/fallen_hero/rotten_bite/wind_up.webp"
+dest_files=["res://.godot/imported/wind_up.webp-60c149375c1afb5f239e24b36e3b5f08.ctex"]
 
 [params]
 

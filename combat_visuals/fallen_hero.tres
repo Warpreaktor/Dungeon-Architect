@@ -5,8 +5,11 @@
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="Texture2D" uid="uid://t8ry6cq2j2d3" path="res://assets/combat_poses/fallen_hero/idle.png" id="idle"]
 [ext_resource type="PackedScene" uid="uid://k37fv2omc41w" path="res://scenes/characters/fallen_hero/fallen_hero_combat_rig.tscn" id="rig"]
-[ext_resource type="Texture2D" uid="uid://qmvf1wtcbjxe" path="res://assets/combat_poses/fallen_hero/strike.png" id="strike"]
-[ext_resource type="Texture2D" uid="uid://lpiq10didivj" path="res://assets/combat_poses/fallen_hero/wind_up.png" id="wind_up"]
+[ext_resource type="Texture2D" uid="uid://qmvf1wtcbjxe" path="res://assets/combat_poses/fallen_hero/dead_strike/strike.png" id="strike"]
+[ext_resource type="Texture2D" uid="uid://lpiq10didivj" path="res://assets/combat_poses/fallen_hero/dead_strike/wind_up.png" id="wind_up"]
+
+[ext_resource type="Texture2D" uid="uid://bdjyr11lo5qxg" path="res://assets/combat_poses/fallen_hero/rotten_bite/strike.webp" id="bite_strike"]
+[ext_resource type="Texture2D" uid="uid://dm2b5wv8qlvmu" path="res://assets/combat_poses/fallen_hero/rotten_bite/wind_up.webp" id="bite_wind_up"]
 
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
@@ -41,12 +44,44 @@ hit_anchor = Vector2(0.35294, 0.40732)
 effect_anchor = Vector2(0.90737, 0.95122)
 height_scale = 0.89814
 
+[sub_resource type="Resource" id="Dead_strike_poses"]
+script = ExtResource("1_kcqle")
+wind_up = SubResource("Pose_wind_up")
+strike = SubResource("Pose_strike")
+
+[sub_resource type="Resource" id="Bite_wind_up"]
+script = ExtResource("2_pose")
+texture = ExtResource("bite_wind_up")
+ground_anchor = Vector2(0.43, 0.975)
+hit_anchor = Vector2(0.18, 0.32)
+effect_anchor = Vector2(0.15, 0.27)
+height_scale = 0.9
+
+[sub_resource type="Resource" id="Bite_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("bite_strike")
+ground_anchor = Vector2(0.43, 0.975)
+hit_anchor = Vector2(0.16, 0.25)
+effect_anchor = Vector2(0.14, 0.23)
+contact_anchor = Vector2(0.14, 0.23)
+height_scale = 0.88
+target_contact_height_fraction = 0.16
+
+[sub_resource type="Resource" id="Rotten_bite_poses"]
+script = ExtResource("1_kcqle")
+wind_up = SubResource("Bite_wind_up")
+strike = SubResource("Bite_strike")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("rig")
 idle_rig_canvas_size = Vector2(800, 584)
 faces_right = false
 fit_idle_height = true
+ability_poses = Dictionary[String, ExtResource("1_kcqle")]({
+"fallen_hero_dead_strike": SubResource("Dead_strike_poses"),
+"fallen_hero_rotten_bite": SubResource("Rotten_bite_poses")
+})
 idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")

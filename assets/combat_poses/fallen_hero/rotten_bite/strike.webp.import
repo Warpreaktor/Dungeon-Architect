@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qmvf1wtcbjxe"
-path="res://.godot/imported/strike.png-a144144cdfd9008c96b3d1841f272ac2.ctex"
+uid="uid://bdjyr11lo5qxg"
+path="res://.godot/imported/strike.webp-0c076b52fb03905fb03005c6320b3ec9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/fallen_hero/strike.png"
-dest_files=["res://.godot/imported/strike.png-a144144cdfd9008c96b3d1841f272ac2.ctex"]
+source_file="res://assets/combat_poses/fallen_hero/rotten_bite/strike.webp"
+dest_files=["res://.godot/imported/strike.webp-0c076b52fb03905fb03005c6320b3ec9.ctex"]
 
 [params]
 

@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_pose_scene.gd" id="1_layout"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/luma/wind_up.png" id="2_art"]
+
+[node name="CombatPose" type="Node2D"]
+script = ExtResource("1_layout")
+
+[node name="Artwork" type="Sprite2D" parent="."]
+position = Vector2(-634.725774222, -976.62246)
+scale = Vector2(1.378055556, 1.378055556)
+texture = ExtResource("2_art")
+centered = false
+
+[node name="Ground" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(0, 0)
+
+[node name="Hit" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(-45.861688889, -587.97772)
+
+[node name="Effect" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(281.237987556, -800.80462)

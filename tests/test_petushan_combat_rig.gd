@@ -68,7 +68,7 @@ func _check_battle(dimensions: Vector2) -> void:
 	var animator: BattleFigureAnimator = view._impact_animators["hero"]
 	for pose_name in [&"wind_up", &"strike", &"hurt"]:
 		animator.set_pose(pose_name)
-		assert(animator._pose_sprite.texture == profile.resolve_pose(pose_name).texture)
+		assert(animator.is_rendering_pose(profile.resolve_pose(pose_name)))
 		assert(not player.is_playing())
 		animator.reset()
 		assert(player.is_playing() and player.assigned_animation == &"idle")

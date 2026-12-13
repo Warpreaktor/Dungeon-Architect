@@ -11,7 +11,9 @@ static func prepare() -> void:
 		ResourceCatalog.warm(directory)
 
 
-static func generate(map_snapshot: DungeonMap, parameters: DungeonTrapParameters, seed_value: int, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, replace_editor: bool = false, collect_diagnostics: bool = false) -> Dictionary:
+static func generate(map_snapshot: DungeonMap, parameters: DungeonTrapParameters, seed_value: int, source: GameSession = null, profile: DungeonHeroForecastProfile = null, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, replace_editor: bool = false, collect_diagnostics: bool = false) -> Dictionary:
+	if profile == null:
+		profile = DungeonHeroForecastProfile.default_profile()
 	if GenerationCancellation.requested(cancellation):
 		return _failure("cancelled", seed_value)
 	if map_snapshot == null or parameters == null or profile == null or not profile.is_valid():
@@ -119,7 +121,9 @@ static func generate(map_snapshot: DungeonMap, parameters: DungeonTrapParameters
 	return result
 
 
-static func validate_draft(map_snapshot: DungeonMap, parameters: DungeonTrapParameters, draft: Dictionary, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, replace_editor: bool = false) -> Dictionary:
+static func validate_draft(map_snapshot: DungeonMap, parameters: DungeonTrapParameters, draft: Dictionary, source: GameSession = null, profile: DungeonHeroForecastProfile = null, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, replace_editor: bool = false) -> Dictionary:
+	if profile == null:
+		profile = DungeonHeroForecastProfile.default_profile()
 	if GenerationCancellation.requested(cancellation):
 		return _invalid("cancelled")
 	if map_snapshot == null or draft.get("algorithm_version") != ALGORITHM_VERSION or not draft.get("seed") is int:

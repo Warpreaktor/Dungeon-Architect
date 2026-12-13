@@ -1029,6 +1029,20 @@ static func monster_party_ids(monster: Dictionary) -> Array[String]:
 	return party
 
 
+static func monster_party_slots(monster: Dictionary) -> Array[String]:
+	var party := monster_party_ids(monster)
+	var fallback := PartyFormation.positions(party)
+	var stored: Variant = monster.get("properties", {}).get("formation_slots", [])
+	if not stored is Array or stored.size() != MAX_MONSTERS_PER_ENCOUNTER:
+		return fallback
+	var slots: Array[String] = []
+	for id in stored:
+		if not id is String:
+			return fallback
+		slots.append(id)
+	return slots if PartyFormation.members(slots) == party else fallback
+
+
 static func valid_monster_party(party: Array[String]) -> bool:
 	if party.is_empty() or party.size() > MAX_MONSTERS_PER_ENCOUNTER:
 		return false
@@ -1041,19 +1055,24 @@ static func valid_monster_party(party: Array[String]) -> bool:
 
 
 func set_monster_party(entity_id: String, party: Array[String]) -> bool:
-	if not valid_monster_party(party):
+	if party.size() > MAX_MONSTERS_PER_ENCOUNTER:
+		return false
+	var slots := PartyFormation.positions(party)
+	var members := PartyFormation.members(slots)
+	if not valid_monster_party(members):
 		return false
 	for entity in _entities:
 		if str(entity.get("id", "")) != entity_id or str(entity.get("type", "")) != "monster":
 			continue
-		if monster_party_ids(entity) == party:
+		if monster_party_ids(entity) == members and monster_party_slots(entity) == slots:
 			return false
 		var properties: Dictionary = entity.get("properties", {}).duplicate(true)
-		properties["monster_id"] = party[0]
-		if party.size() > 1:
-			properties["monster_ids"] = party.slice(1)
+		properties["monster_id"] = members[0]
+		if members.size() > 1:
+			properties["monster_ids"] = members.slice(1)
 		else:
 			properties.erase("monster_ids")
+		properties["formation_slots"] = slots
 		entity["properties"] = properties
 		MonsterPopulationOrigin.protect(entity)
 		return true
@@ -1122,9 +1141,10 @@ func set_monster_type(entity_id: String, monster_id: String) -> bool:
 	for entity in _entities:
 		if str(entity.get("id", "")) != entity_id or str(entity.get("type", "")) != "monster":
 			continue
-		var party: Array[String] = monster_party_ids(entity)
-		party[0] = monster_id
-		return set_monster_party(entity_id, party)
+		var slots := monster_party_slots(entity)
+		var first := slots.find(monster_party_ids(entity)[0])
+		slots[first] = monster_id
+		return set_monster_party(entity_id, slots)
 	return false
 
 

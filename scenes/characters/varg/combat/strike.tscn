@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_pose_scene.gd" id="1_layout"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/strike.png" id="2_art"]
+
+[node name="CombatPose" type="Node2D"]
+script = ExtResource("1_layout")
+
+[node name="Artwork" type="Sprite2D" parent="."]
+position = Vector2(-369.85528125, -842.975)
+scale = Vector2(0.940820313, 0.940820313)
+texture = ExtResource("2_art")
+centered = false
+
+[node name="Ground" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(0, 0)
+
+[node name="Hit" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(77.053183594, -380.543)
+
+[node name="Effect" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(377.560599609, -428.713)
+
+[node name="Contact" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(377.560599609, -438.347)

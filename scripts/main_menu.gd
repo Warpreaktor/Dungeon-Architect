@@ -1576,10 +1576,10 @@ func _return_to_library() -> void:
 
 
 func _launch_selected_party(hero_ids: Array[String]) -> void:
-	if hero_ids.is_empty() or hero_ids.size() > GameSession.MAX_PARTY_SIZE:
+	if hero_ids.is_empty() or hero_ids.size() > GameSession.MAX_PARTY_SIZE or PartyFormation.members(hero_ids).is_empty():
 		return
 	var unique_ids: Dictionary = {}
-	for hero_id in hero_ids:
+	for hero_id in PartyFormation.members(hero_ids):
 		if not HeroCatalog.has(hero_id) or unique_ids.has(hero_id):
 			return
 		unique_ids[hero_id] = true
@@ -1593,7 +1593,7 @@ func _launch_selected_party(hero_ids: Array[String]) -> void:
 	if _selected_campaign_id.is_empty():
 		for dungeon in unassigned_maps(_maps_by_id, campaigns):
 			if dungeon.map_id == _selected_game_map.map_id and dungeon.find_entity_position("player_spawn") != Vector2i(-1, -1):
-				if not HeroPartyRules.from_metadata(dungeon.metadata).accepts_party(hero_ids):
+				if not HeroPartyRules.from_metadata(dungeon.metadata).accepts_party(PartyFormation.members(hero_ids)):
 					_show_changed_selection("Состав отряда больше не соответствует настройкам карты.")
 					return
 				var mechanism_error: String = SlidingPlatesDiagnostics.launch_error(dungeon.map_id, _maps_by_id, campaigns)
@@ -1616,7 +1616,7 @@ func _launch_selected_party(hero_ids: Array[String]) -> void:
 	if starting_map == null or starting_map.find_entity_position("player_spawn") == Vector2i(-1, -1):
 		_show_changed_selection("Стартовая карта кампании недоступна.")
 		return
-	if not HeroPartyRules.from_metadata(starting_map.metadata).accepts_party(hero_ids):
+	if not HeroPartyRules.from_metadata(starting_map.metadata).accepts_party(PartyFormation.members(hero_ids)):
 		_show_changed_selection("Состав отряда больше не соответствует настройкам кампании.")
 		return
 	var mechanism_error: String = SlidingPlatesDiagnostics.launch_error(starting_map.map_id, _maps_by_id, campaigns)

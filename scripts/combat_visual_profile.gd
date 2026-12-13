@@ -1,3 +1,4 @@
+@tool
 class_name CombatVisualProfile
 extends CombatVisualPoseSet
 
@@ -19,7 +20,22 @@ static func centered_ground_anchor(anchor: Vector2) -> Vector2:
 
 
 func activity_center_anchor() -> Vector2:
+	if not uses_idle_rig():
+		var pose := resolve_pose(&"idle")
+		if pose != null and pose.has_scene_layout():
+			return pose.ground_anchor
 	return centered_ground_anchor(idle_ground_anchor()).clamp(Vector2.ZERO, Vector2.ONE)
+
+
+func uses_idle_rig() -> bool:
+	return idle_rig_enabled and idle_rig != null and idle_rig_canvas_size.x > 0.0 and idle_rig_canvas_size.y > 0.0
+
+
+func idle_reference_scale() -> float:
+	var pose := resolve_pose(&"idle")
+	if pose == null or pose.has_scene_layout():
+		return 1.0
+	return maxf(pose.height_scale, 0.01)
 
 
 @export_range(0.0, 2048.0, 1.0) var rig_horizontal_padding: float = 0.0
@@ -42,19 +58,26 @@ func resolve_status_pose(active_statuses: Dictionary) -> CombatVisualPose:
 	return null
 
 
+func _visual_variant(pose: CombatVisualPose, allow_rig: bool) -> CombatVisualPose:
+	if pose != null and pose.fallback_pose != null and (not uses_idle_rig() or (not allow_rig and pose != idle)):
+		return pose.fallback_pose
+	return pose
+
+
 func resolve_pose(state: StringName, ability_id: String = "", allow_rig: bool = true) -> CombatVisualPose:
 	var use_rig := allow_rig and state != &"idle"
+	var idle_pose := _visual_variant(idle, allow_rig)
 	var override_set: CombatVisualPoseSet = ability_poses.get(ability_id)
 	if override_set != null:
-		var override_pose: CombatVisualPose = override_set.pose_for(state)
+		var override_pose := _visual_variant(override_set.pose_for(state), allow_rig)
 		if _has_pose(override_pose, use_rig):
 			return override_pose
 		if override_pose != null and not override_pose.rig_animation.is_empty():
-			return idle if idle != null and idle.texture != null else null
-	var pose: CombatVisualPose = pose_for(state)
+			return idle_pose if _has_pose(idle_pose, false) else null
+	var pose := _visual_variant(pose_for(state), allow_rig)
 	if _has_pose(pose, use_rig):
 		return pose
-	return idle if idle != null and idle.texture != null else null
+	return idle_pose if _has_pose(idle_pose, false) else null
 
 
 func resolve_beam_visual(ability_id: String = "") -> BattleBeamVisual:
@@ -65,7 +88,7 @@ func resolve_beam_visual(ability_id: String = "") -> BattleBeamVisual:
 
 
 func _has_pose(pose: CombatVisualPose, allow_rig: bool) -> bool:
-	return pose != null and (pose.texture != null or (allow_rig and idle_rig_enabled and idle_rig != null and not pose.rig_animation.is_empty()))
+	return pose != null and (pose.texture != null or (allow_rig and not pose.rig_animation.is_empty() and ((idle_rig_enabled and idle_rig != null) or (pose.rig_scene != null and pose.rig_canvas_size.x > 0.0 and pose.rig_canvas_size.y > 0.0))))
 
 
 func should_flip(face_right: bool) -> bool:

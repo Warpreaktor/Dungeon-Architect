@@ -125,7 +125,7 @@ var _monster_profiles_by_floor: Dictionary = {}
 var _monster_entities_by_floor: Dictionary = {}
 var _population_instances_by_floor: Dictionary = {}
 var _population_run_seed: int = 0
-var _generation_forecast_profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE
+var _generation_forecast_profile: DungeonHeroForecastProfile = DungeonHeroForecastProfile.default_profile()
 var _generation_reward_supply: Dictionary = {}
 var _reward_instances_by_floor: Dictionary = {}
 var _trap_layouts_by_floor: Dictionary = {}
@@ -461,15 +461,18 @@ static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_m
 		return null
 	if hero_ids.is_empty() or hero_ids.size() > MAX_PARTY_SIZE:
 		return null
+	var members := PartyFormation.members(hero_ids)
+	if members.is_empty():
+		return null
 	var unique_ids: Dictionary = {}
-	for hero_id in hero_ids:
+	for hero_id in members:
 		if not HeroCatalog.has(hero_id) or unique_ids.has(hero_id):
 			return null
 		unique_ids[hero_id] = true
 	if map_ref == null:
 		return null
 	var rules: HeroPartyRules = HeroPartyRules.new() if editor_test else HeroPartyRules.from_metadata(map_ref.metadata)
-	if rules == null or not rules.accepts_party(hero_ids):
+	if rules == null or not rules.accepts_party(members):
 		return null
 	var spawn := map_ref.find_entity_position("player_spawn")
 	if spawn.x < 0 or spawn.y < 0:
@@ -514,8 +517,12 @@ static func start_for_party(map_ref: DungeonMap, hero_ids: Array[String], open_m
 
 
 func _initialize_party(hero_ids: Array[String]) -> void:
-	for hero_id in hero_ids:
+	for index in range(hero_ids.size()):
+		var hero_id := hero_ids[index]
+		if hero_id.is_empty():
+			continue
 		var member := HeroState.new(HeroCatalog.get_hero(hero_id))
+		member.formation_slot = index
 		party.append(member)
 		_register_member_instances(member)
 		if not member.equipped_weapon_id.is_empty():
@@ -1012,6 +1019,15 @@ func _planned_inventory_transfer(from_kind: String, from_slot: Variant, to_kind:
 	return plan
 
 
+func map_party_representative() -> HeroState:
+	var positions := PartyFormation.member_slots(party)
+	for index in range(positions.size() - 1, -1, -1):
+		var member: HeroState = positions[index]
+		if member != null and member.health > 0:
+			return member
+	return hero
+
+
 func party_members() -> Array[HeroState]:
 	var members: Array[HeroState] = []
 	members.append_array(party)
@@ -1364,6 +1380,11 @@ func _append_party_member(hero_id: String) -> bool:
 	if party.size() >= MAX_PARTY_SIZE or (party.is_empty() and not fallen_heroes.is_empty()):
 		return false
 	var member := HeroState.new(HeroCatalog.get_hero(hero_id), _playthrough_category != PlaythroughCategory.ADVENTURE)
+	var occupied_slots: Array[String] = PartyFormation.slots([])
+	for current in party:
+		if current.formation_slot >= 0 and current.formation_slot < occupied_slots.size():
+			occupied_slots[current.formation_slot] = current.definition.hero_id
+	member.formation_slot = PartyFormation.first_free(occupied_slots)
 	party.append(member)
 	_register_member_instances(member)
 	if not member.equipped_weapon_id.is_empty():

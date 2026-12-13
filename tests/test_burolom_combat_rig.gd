@@ -130,7 +130,7 @@ func _check_battle(dimensions: Vector2) -> void:
 	assert(support.position.is_equal_approx(support_rest.origin))
 	assert(pelvis.position.is_equal_approx(pelvis_rest))
 	animator.set_pose(&"hurt")
-	assert(animator._pose_sprite.texture == profile.resolve_pose(&"hurt").texture)
+	assert(animator.is_rendering_pose(profile.resolve_pose(&"hurt")))
 	assert(not player.is_playing())
 	animator.reset()
 	assert(player.assigned_animation == &"idle" and player.is_playing())

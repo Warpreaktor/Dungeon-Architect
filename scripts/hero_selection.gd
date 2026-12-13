@@ -158,10 +158,16 @@ func _party_capacity() -> int:
 
 
 func _sync_adventure_party() -> void:
-	_selected_ids.clear()
+	_selected_ids = PartyFormation.slots([])
 	for member in _adventure.party:
-		if member.health > 0:
-			_selected_ids.append(member.definition.hero_id)
+		if member.health <= 0:
+			continue
+		var slot: int = member.formation_slot
+		if slot < 0 or slot >= _selected_ids.size() or not _selected_ids[slot].is_empty():
+			slot = PartyFormation.first_free(_selected_ids)
+		if slot >= 0:
+			member.formation_slot = slot
+			_selected_ids[slot] = member.definition.hero_id
 
 
 func _catalog_add_requested(hero_id: String) -> void:
@@ -191,7 +197,7 @@ func _focus_hero(hero_id: String, show_details: bool = true) -> void:
 func _can_add_hero(hero_id: String) -> bool:
 	if _adventure != null:
 		return _heroes.has(hero_id) and ExpeditionFlow.can_hire(_adventure, _adventure.expedition.revision, hero_id)
-	return _heroes.has(hero_id) and _party_rules.allows(hero_id) and not _selected_ids.has(hero_id) and _selected_ids.size() < _party_rules.capacity()
+	return _heroes.has(hero_id) and _party_rules.allows(hero_id) and not _selected_ids.has(hero_id) and PartyFormation.members(_selected_ids).size() < _party_rules.capacity()
 
 
 func _can_remove_hero(hero_id: String) -> bool:
@@ -208,9 +214,9 @@ func _add_hero(hero_id: String, animate: bool = true) -> void:
 	var source: Rect2 = tile.get_global_rect()
 	if animate and tile.is_visible_in_tree() and _catalog.scroll.get_global_rect().intersects(source):
 		_begin_transfer(hero_id, source, source.get_center(), false)
-		_move_to_party(hero_id, _selected_ids.size())
+		_move_to_party(hero_id, PartyFormation.first_free(_selected_ids))
 	else:
-		_move_to_party(hero_id, _selected_ids.size())
+		_move_to_party(hero_id, PartyFormation.first_free(_selected_ids))
 
 
 func _tile_at(point: Vector2) -> HeroCatalogTile:
@@ -249,7 +255,7 @@ func _move_gesture(point: Vector2) -> void:
 		var scroll_bar: VScrollBar = _catalog.scroll.get_v_scroll_bar()
 		var scrollable: bool = scroll_bar.max_value > scroll_bar.page
 		var held: bool = Time.get_ticks_msec() - _started_at >= TOUCH_HOLD_MS
-		if (_gesture_from_party and _can_remove_hero(_gesture_id)) or (not _gesture_from_party and _can_add_hero(_gesture_id) and (_touch_index < 0 or not scrollable or held)):
+		if (_gesture_from_party and _selected_ids.has(_gesture_id)) or (not _gesture_from_party and _can_add_hero(_gesture_id) and (_touch_index < 0 or not scrollable or held)):
 			_gesture = Gesture.DRAG
 			if not _gesture_from_party:
 				_source_rect = (_catalog.tiles[_gesture_id] as HeroCatalogTile).get_global_rect()
@@ -399,7 +405,7 @@ func _refresh_selection() -> void:
 	_catalog.refresh_selection(_focused_id, _selected_ids)
 	_party_bar.refresh(_selected_ids, _heroes, _party_capacity())
 	_adapt_party_row()
-	_start_button.disabled = not _party_rules.accepts_party(_selected_ids) if _adventure == null else _adventure.is_party_defeated() or _adventure.expedition.stage != ExpeditionState.HIRE
+	_start_button.disabled = not _party_rules.accepts_party(PartyFormation.members(_selected_ids)) if _adventure == null else _adventure.is_party_defeated() or _adventure.expedition.stage != ExpeditionState.HIRE
 	if _adventure != null:
 		_hire_budget.text = "Поход %d · Золото: %d" % [_adventure.expedition.next_raid_number, _adventure.gold]
 
@@ -490,31 +496,37 @@ func _begin_transfer(hero_id: String, source: Rect2, point: Vector2, from_party:
 
 
 func _move_to_party(hero_id: String, index: int) -> void:
-	if _adventure != null:
-		if _selected_ids.has(hero_id):
-			_settle_to_party(hero_id, RETURN_SECONDS)
+	if index < 0 or index >= PartyFormation.SLOT_COUNT:
+		return
+	if _adventure != null and not _selected_ids.has(hero_id):
+		if not _selected_ids[index].is_empty() or not _adventure.adventure_hire(_adventure.expedition.revision, hero_id):
+			_return_gesture()
 			return
-		if not _adventure.adventure_hire(_adventure.expedition.revision, hero_id):
-			_catalog.set_transfer("", hero_id)
-			_settle_to_catalog(hero_id, RETURN_SECONDS)
-			return
+		var member := _adventure_member(hero_id)
+		if member != null:
+			member.formation_slot = index
 		_party_bar.set_transfer(hero_id if _transfer_id == hero_id else "")
 		_refresh_selection()
 		_catalog.set_transfer("", "")
 		_show_preview()
 		_settle_to_party(hero_id, LAND_SECONDS)
 		return
-	if not _selected_ids.has(hero_id) and not _can_add_hero(hero_id):
+	if not _selected_ids.has(hero_id) and (not _can_add_hero(hero_id) or not _selected_ids[index].is_empty()):
 		return
 	var previous: int = _selected_ids.find(hero_id)
 	if previous >= 0:
-		_selected_ids.remove_at(previous)
-	_selected_ids.insert(clampi(index, 0, _selected_ids.size()), hero_id)
+		PartyFormation.swap(_selected_ids, previous, index)
+	else:
+		_selected_ids[index] = hero_id
+	if _adventure != null:
+		for member in _adventure.party:
+			var slot: int = _selected_ids.find(member.definition.hero_id)
+			if slot >= 0:
+				member.formation_slot = slot
 	_party_bar.set_transfer(hero_id)
 	_refresh_selection()
 	_catalog.set_transfer("", "")
 	_settle_to_party(hero_id, LAND_SECONDS)
-
 
 func _move_to_catalog(hero_id: String) -> void:
 	if not _can_remove_hero(hero_id):
@@ -522,7 +534,7 @@ func _move_to_catalog(hero_id: String) -> void:
 	if _adventure != null and not _adventure.adventure_cancel_hire(_adventure.expedition.revision, hero_id):
 		_settle_to_party(hero_id, RETURN_SECONDS)
 		return
-	_selected_ids.erase(hero_id)
+	_selected_ids[_selected_ids.find(hero_id)] = ""
 	if _separate_page and not _catalog.visible:
 		_show_catalog()
 	_catalog.set_transfer("", hero_id)
@@ -566,8 +578,8 @@ func _drop_slot(point: Vector2) -> int:
 	if index < 0:
 		return -1
 	if _gesture_from_party:
-		return mini(index, _selected_ids.size() - 1)
-	return _selected_ids.size() if _party_bar.accepts_drop(point) and _can_add_hero(_gesture_id) else -1
+		return index
+	return index if _selected_ids[index].is_empty() and _can_add_hero(_gesture_id) else -1
 
 
 func _return_gesture() -> void:
@@ -598,7 +610,7 @@ func _on_visibility_changed() -> void:
 
 
 func selected_party() -> Array[String]:
-	return _selected_ids.duplicate()
+	return PartyFormation.occupied_slots(_selected_ids)
 
 
 func reset_selection() -> void:
@@ -606,17 +618,17 @@ func reset_selection() -> void:
 	_pending_focus.stop()
 	_last_tap_id = ""
 	_ignore_emulated_mouse = false
-	_selected_ids.clear()
+	_selected_ids = PartyFormation.slots([])
 	if _adventure != null:
 		_sync_adventure_party()
 	else:
 		for id in _party_rules.required_ids:
 			if _heroes.has(id):
-				_selected_ids.append(id)
+				_selected_ids[PartyFormation.first_free(_selected_ids)] = id
 	_catalog.reset_filter()
 	_focused_id = ""
-	if not _selected_ids.is_empty():
-		_focused_id = _selected_ids[0]
+	if not PartyFormation.members(_selected_ids).is_empty():
+		_focused_id = PartyFormation.members(_selected_ids)[0]
 	elif _heroes.has(HeroCatalog.DEFAULT_HERO_ID) and _party_rules.allows(HeroCatalog.DEFAULT_HERO_ID):
 		_focused_id = HeroCatalog.DEFAULT_HERO_ID
 	else:
@@ -639,7 +651,7 @@ func _confirm_party() -> void:
 		_hire_confirmation_revision = _adventure.expedition.revision
 		_hire_confirmation.popup_centered()
 		return
-	if _gesture == Gesture.DRAG or not _party_rules.accepts_party(_selected_ids):
+	if _gesture == Gesture.DRAG or not _party_rules.accepts_party(PartyFormation.members(_selected_ids)):
 		return
 	party_chosen.emit(selected_party())
 
@@ -662,5 +674,5 @@ func focus_first() -> void:
 		if (tile as HeroCatalogTile).is_visible_in_tree() and not (tile as HeroCatalogTile).disabled:
 			(tile as HeroCatalogTile).grab_focus()
 			return
-	if not _selected_ids.is_empty():
-		_party_bar.focus_member(_selected_ids[0])
+	if not PartyFormation.members(_selected_ids).is_empty():
+		_party_bar.focus_member(PartyFormation.members(_selected_ids)[0])

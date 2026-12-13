@@ -69,7 +69,9 @@ static func _effect_mechanics(effect: AbilityEffectDefinition) -> PackedStringAr
 			lines.append("%s · Урон: база %s ×%s" % [target, DescriptionTemplate.number(effect.effective_base_damage()), DescriptionTemplate.number(effect.effective_damage_multiplier())])
 			if effect.hit_count > 1:
 				lines.append("Попаданий: %s" % DescriptionTemplate.number(effect.hit_count))
-			if effect.adjacent_targets_each_side > 0:
+			if effect.include_source_neighbors:
+				lines.append("Соседи цели и атакующего: %s%% мощности, всего до %s целей" % [DescriptionTemplate.number(effect.secondary_damage_percent), DescriptionTemplate.number(effect.maximum_adjacent_targets())])
+			elif effect.adjacent_targets_each_side > 0:
 				lines.append("Выбранная цель и ближайшие бойцы по обе стороны: по %s с каждой стороны" % DescriptionTemplate.number(effect.adjacent_targets_each_side))
 			if effect.armor_pierce_fraction > 0.0:
 				lines.append("Пробитие блока: %s%%" % DescriptionTemplate.number(effect.armor_pierce_fraction * BattleMath.PERCENT_SCALE))

@@ -62,8 +62,8 @@ func _check() -> void:
 
 func _check_playback() -> void:
 	var wolf := HeroState.new(HeroCatalog.get_hero("varg"))
-	var rooster := HeroState.new(HeroCatalog.get_hero("petushan"))
-	var party: Array[HeroState] = [wolf, rooster]
+	var miner := HeroState.new(HeroCatalog.get_hero("burolom"))
+	var party: Array[HeroState] = [wolf, miner]
 	var monster := MonsterCatalog.get_monster("skeleton")
 	var combat := CombatSession.new(monster, wolf, null, 123, party)
 	var view := load("res://scenes/battle_view.tscn").instantiate() as BattleView
@@ -102,14 +102,65 @@ func _check_playback() -> void:
 		assert(completed[0])
 		view._playback.kill()
 		view._clear_action_emblem()
+	_check_attack_preparation(view, "enemy", "hero", "skeleton_rusty_slash", true)
+	_check_attack_preparation(view, "hero", "enemy", "varg_strike_and_rebound", true)
+	_check_attack_preparation(view, "hero", "enemy", "varg_wolf_lunge", true)
+	_check_attack_preparation(view, "hero_2", "enemy", "basic_strike", true)
+	_check_attack_preparation(view, "enemy", "hero", "skeleton_rusty_slash", false)
 	view._cancel_playback()
 	view.queue_free()
 	await process_frame
 
 
+func _check_attack_preparation(view: BattleView, actor_id: String, target_id: String, ability_id: String, with_start: bool) -> void:
+	var actor: BattleFigureAnimator = view._impact_animators[actor_id]
+	var target: BattleFigureAnimator = view._impact_animators[target_id]
+	var recipient: BattleParticipant = view.current_battle_state().get_participant(target_id)
+	var event := {"type": "attack" if with_start else "counter", "actor_id": actor_id, "target_id": target_id, "ability_id": ability_id,
+		"damage": 1, "hp_damage": 1, "hp_after": recipient.health - 1, "hp_max": recipient.max_health}
+	var group: Array[Dictionary] = []
+	if with_start:
+		group.append({"type": "action_start", "actor_id": actor_id, "ability_id": ability_id, "slot_index": -1})
+	group.append(event)
+	var enemy_action := view._is_enemy_action(event)
+	actor.reset()
+	target.reset()
+	view._playback = view.create_tween()
+	view._playback.pause()
+	view._queue_clash_animation(group)
+	view._playback.custom_step(view.action_emblem_seconds * 0.5)
+	assert(actor.state == BattleFigureAnimator.WIND_UP)
+	assert(actor.current_pose == actor.profile.resolve_pose(BattleFigureAnimator.WIND_UP, ability_id))
+	assert(actor.figure.position.is_equal_approx(actor.home))
+	assert(target.state == BattleFigureAnimator.IDLE)
+	assert(is_instance_valid(view._action_emblem) == enemy_action)
+	var rig_pose := actor._can_sample_rig(actor.current_pose)
+	var rig_position: float = actor._rig_player.current_animation_position if rig_pose else 0.0
+	view._playback.custom_step(view.action_emblem_seconds * 0.5 + 0.03)
+	if rig_pose:
+		assert(is_equal_approx(actor._rig_player.current_animation_position, rig_position), "Prepared rig must not rewind")
+	assert(not is_instance_valid(view._action_emblem))
+	assert(not actor.figure.position.is_equal_approx(actor.home), "Attack movement must follow the preparation without a second announcement")
+	for i in range(120):
+		if actor.state == BattleFigureAnimator.STRIKE:
+			break
+		view._playback.custom_step(0.01)
+	assert(actor.state == BattleFigureAnimator.STRIKE)
+	assert(target.state == BattleFigureAnimator.HURT)
+	if ability_id == "varg_strike_and_rebound":
+		assert(is_instance_valid(actor._motion_trail))
+		assert(actor._motion_trail._clones[0].texture == actor.profile.resolve_pose(BattleFigureAnimator.WIND_UP, ability_id).texture)
+	else:
+		assert(not is_instance_valid(actor._motion_trail))
+	view._playback.custom_step(10.0)
+	assert(actor.state == BattleFigureAnimator.IDLE and target.state == BattleFigureAnimator.IDLE)
+	assert(actor.figure.position.is_equal_approx(actor.home))
+	assert(not is_instance_valid(actor._motion_trail))
+	assert(not is_instance_valid(view._action_emblem))
+
+
 func _check_player_input(as_companion: bool) -> void:
 	var wolf := HeroState.new(HeroCatalog.get_hero("varg"))
-	assert(wolf.equip_item(ItemCatalog.get_item("dagger")))
 	wolf.agility = 100
 	var party: Array[HeroState] = [wolf]
 	if as_companion:
@@ -135,8 +186,12 @@ func _check_player_input(as_companion: bool) -> void:
 	playback.pause()
 	var animator: BattleFigureAnimator = view._impact_animators[hero_id]
 	playback.custom_step(0.02)
-	assert(animator.state == BattleFigureAnimator.WIND_UP, "Player attack must start without announcement delay")
+	assert(animator.state == BattleFigureAnimator.WIND_UP, "Player windup must start immediately without an emblem")
 	assert(not is_instance_valid(view._action_emblem))
+	assert(animator.figure.position.is_equal_approx(animator.home))
+	playback.custom_step(view.action_emblem_seconds * 0.8)
+	assert(animator.state == BattleFigureAnimator.WIND_UP)
+	assert(animator.figure.position.is_equal_approx(animator.home))
 	for i in range(10):
 		if not playback.is_valid() or not is_instance_valid(view._impact_layer):
 			break

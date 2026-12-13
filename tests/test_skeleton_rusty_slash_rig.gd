@@ -43,14 +43,14 @@ func _run() -> void:
 				impacts.append(target.visible_point(actor.target_contact_point(target.current_pose, poses.strike)) - actor.visible_point(poses.strike.contact_anchor))))
 			tween.custom_step(poses.melee_choreography.windup_seconds * 0.9)
 			assert(impacts.is_empty() and actor.state == BattleFigureAnimator.WIND_UP)
-			assert(actor._pose_sprite.visible and actor._pose_sprite.texture == poses.wind_up.texture)
+			assert(actor._pose_sprite.visible and actor.is_rendering_pose(poses.wind_up))
 			assert(not player.is_playing())
 			for i in range(500):
 				if not impacts.is_empty():
 					break
 				tween.custom_step(0.005)
 			assert(impacts.size() == 1 and actor.state == BattleFigureAnimator.STRIKE)
-			assert(actor._pose_sprite.visible and actor._pose_sprite.texture == poses.strike.texture)
+			assert(actor._pose_sprite.visible and actor.is_rendering_pose(poses.strike))
 			assert(not player.is_playing())
 			assert(target.state == (BattleFigureAnimator.IDLE if miss else BattleFigureAnimator.HURT))
 			assert(absf(impacts[0].y) < 0.2)

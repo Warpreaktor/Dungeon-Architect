@@ -144,8 +144,10 @@ func _check_battle() -> void:
 		assert(feet <= ground + 1.0 or view._ground_spacers[0].visible == false)
 		assert(portrait.global_position.y < front.global_position.y)
 		if dimensions == Vector2(1280, 800) and feet < ground - 2.0:
-			var party_height := maxf(view._hero_party.get_combined_minimum_size().y, view._enemy_party.get_combined_minimum_size().y)
-			var free_height := maxf(0.0, minf(view._battlefield.size.y, view._available_figure_height()) - party_height)
+			var field_budget := view._available_figure_height()
+			var margin: MarginContainer = view.get_node("OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin")
+			var slot_height := (portrait.get_parent() as BattleFigureSlot).custom_minimum_size.y
+			var free_height := maxf(0.0, field_budget - slot_height - view._party_bar_height_limit(field_budget) - margin.get_theme_constant("margin_top") - margin.get_theme_constant("margin_bottom"))
 			var spacer := view._ground_spacers[0]
 			var shift := spacer.custom_minimum_size.y + (spacer.get_parent() as VBoxContainer).get_theme_constant("separation") if spacer.visible else 0.0
 			assert(free_height - shift < 2.0)

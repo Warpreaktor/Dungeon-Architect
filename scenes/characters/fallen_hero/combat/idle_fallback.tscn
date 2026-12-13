@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://bdrb6qd7os111"]
+
+[ext_resource type="Script" uid="uid://dx1bv7abrqrds" path="res://scripts/combat_pose_scene.gd" id="1_layout"]
+[ext_resource type="Texture2D" uid="uid://t8ry6cq2j2d3" path="res://assets/combat_poses/fallen_hero/idle.png" id="2_art"]
+
+[node name="CombatPose" type="Node2D" unique_id=1757030545]
+script = ExtResource("1_layout")
+
+[node name="Artwork" type="Sprite2D" parent="." unique_id=577969070]
+position = Vector2(-415, -732)
+texture = ExtResource("2_art")
+centered = false
+
+[node name="Ground" type="Marker2D" parent="." unique_id=736359039]
+unique_name_in_owner = true
+
+[node name="Hit" type="Marker2D" parent="." unique_id=1227415129]
+unique_name_in_owner = true
+position = Vector2(-210.94125, -619.93)
+
+[node name="Effect" type="Marker2D" parent="." unique_id=99971745]
+unique_name_in_owner = true
+position = Vector2(578.01855, -43.81)

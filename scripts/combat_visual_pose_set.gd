@@ -1,3 +1,4 @@
+@tool
 class_name CombatVisualPoseSet
 extends Resource
 
@@ -8,6 +9,7 @@ extends Resource
 @export var recovery: CombatVisualPose
 @export var melee_choreography: BattleMeleeChoreography
 @export var beam_visual: BattleBeamVisual
+@export var motion_trail: PackedScene
 
 
 func pose_for(state: StringName) -> CombatVisualPose:

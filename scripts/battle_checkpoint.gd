@@ -78,6 +78,9 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 	var combat := CombatSession.for_encounter(monsters, session.hero, 0, session.party)
 	if combat == null:
 		return null
+	var entity: Dictionary = session._monster_entity(session.encounter_monster_id)
+	if not entity.is_empty():
+		combat.set_enemy_formation_slots(DungeonMap.monster_party_slots(entity))
 	var state := combat.battle_state
 	if data.actors.size() != state.participants.size() or not _apply(state, STATE_FIELDS, data.get("state")) or not _apply(state.flow, FLOW_FIELDS, data.get("flow")):
 		return null

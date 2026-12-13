@@ -6,6 +6,7 @@ var rng: RandomNumberGenerator
 var current_tick: int = 0
 var round_number: int = 0
 var positions: Dictionary = {}
+var formation_slots: Dictionary = {}
 var redirects: Dictionary = {}
 var counter_multiplier: float = 0.0
 var counter_ability_id: String = ""
@@ -158,6 +159,48 @@ func adjacent_target_ids(source_id: String, target_id: String, ability: AbilityD
 		if index + distance < formation.size():
 			targets.append(formation[index + distance])
 	return targets
+
+
+func sweep_target_ids(source_id: String, target_id: String, ability: AbilityDefinition, each_side: int) -> Array[String]:
+	if not target_error(source_id, target_id, ability).is_empty():
+		return []
+	var result: Array[String] = [target_id]
+	for center_id in [target_id, source_id]:
+		for id in _formation_neighbors(center_id, each_side):
+			if id != source_id and not result.has(id):
+				result.append(id)
+	return result
+
+
+func _formation_neighbors(center_id: String, each_side: int) -> Array[String]:
+	var center := get_participant(center_id)
+	var result: Array[String] = []
+	if center == null:
+		return result
+	var occupied: Dictionary = {}
+	var unplaced: Array[String] = []
+	for id in participants:
+		var participant := get_participant(str(id))
+		if participant == null or participant.team_id != center.team_id:
+			continue
+		var slot := int(formation_slots.get(id, -1))
+		if slot >= 0 and not occupied.has(slot):
+			occupied[slot] = str(id)
+		else:
+			unplaced.append(str(id))
+	var next_slot := 0
+	for id in unplaced:
+		while occupied.has(next_slot):
+			next_slot += 1
+		occupied[next_slot] = id
+	var center_slot: int = int(occupied.find_key(center_id))
+	for distance in range(1, each_side + 1):
+		for slot in [center_slot - distance, center_slot + distance]:
+			var id := str(occupied.get(slot, ""))
+			var neighbor := get_participant(id)
+			if neighbor != null and neighbor.is_alive() and neighbor.is_targetable:
+				result.append(id)
+	return result
 
 
 func default_target_id(source_id: String, ability: AbilityDefinition) -> String:

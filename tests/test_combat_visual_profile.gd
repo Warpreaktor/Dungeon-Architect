@@ -56,7 +56,7 @@ func _check_profile(profile: CombatVisualProfile, faces_right: bool, embedded_sl
 		assert(pose != null)
 		if pose.texture != null:
 			assert(pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
-			assert(pose.texture.get_width() <= 1024 and pose.texture.get_height() <= 1024)
+			assert(pose.has_scene_layout() or (pose.fallback_pose != null and pose.fallback_pose.has_scene_layout()))
 		else:
 			assert(profile.idle_rig != null and not pose.rig_animation.is_empty())
 		assert(pose.embedded_slash == (embedded_slash and state == &"strike"))

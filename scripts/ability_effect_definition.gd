@@ -39,6 +39,8 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export_range(1, 20, 1) var hit_count: int = 1
 @export_range(0, 20, 1) var distinct_targets: int = 0
 @export_range(0, 20, 1) var adjacent_targets_each_side: int = 0
+@export var include_source_neighbors: bool = false
+@export_range(0, 100, 1) var secondary_damage_percent: int = 100
 @export var repeat_targets: bool = false
 @export_range(0, 20, 1) var fury_hit_count: int = 0
 @export_range(0.0, 10.0, 0.01) var fury_hit_multiplier: float = 0.0
@@ -89,6 +91,10 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 
 func effective_damage_multiplier() -> float:
 	return float(damage_scale_percent) / 100.0 if damage_scale_percent > 0 else damage_multiplier
+
+
+func maximum_adjacent_targets() -> int:
+	return 1 + adjacent_targets_each_side * 2 * (2 if include_source_neighbors else 1)
 
 
 func effective_base_damage() -> int:
@@ -164,6 +170,10 @@ func validation_error() -> String:
 			return zone_error
 	if adjacent_targets_each_side > 0 and (kind != Kind.DAMAGE or hit_count != 1 or distinct_targets != 0 or repeat_targets):
 		return "Атака по соседям несовместима с повторными или случайными целями"
+	if (include_source_neighbors or secondary_damage_percent != 100) and (adjacent_targets_each_side <= 0 or recipient != Recipient.TARGET):
+		return "Дополнительные цели требуют атаки по соседям"
+	if secondary_damage_percent < 0 or secondary_damage_percent > 100:
+		return "Некорректная мощность побочных попаданий"
 	if kind == Kind.DRAIN_ENERGY and energy_floor < 0:
 		return "Некорректная нижняя граница Энергии"
 	if kind < Kind.DAMAGE or kind > Kind.ENERGY_STRIKE:

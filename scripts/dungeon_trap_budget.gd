@@ -27,7 +27,9 @@ var _reserved_count := 0
 var _total_budget := 0.0
 
 
-static func create(map_data: DungeonMap, parameters: DungeonTrapParameters, seed_value: int = 0, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entries: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, rules: DungeonTrapBudgetRules = RULES, combat_rules: DungeonCombatLoadRules = DungeonCombatLoad.RULES) -> DungeonTrapBudget:
+static func create(map_data: DungeonMap, parameters: DungeonTrapParameters, seed_value: int = 0, source: GameSession = null, profile: DungeonHeroForecastProfile = null, entries: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, rules: DungeonTrapBudgetRules = RULES, combat_rules: DungeonCombatLoadRules = DungeonCombatLoad.RULES) -> DungeonTrapBudget:
+	if profile == null:
+		profile = DungeonHeroForecastProfile.default_profile()
 	if map_data == null or parameters == null or rules == null or not rules.is_valid() or combat_rules == null or not combat_rules.is_valid() or GenerationCancellation.requested(cancellation):
 		return null
 	var baseline := DungeonHeroForecast.prepare_baseline(source, profile)

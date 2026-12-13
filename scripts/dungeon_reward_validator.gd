@@ -1,6 +1,8 @@
 class_name DungeonRewardValidator
 extends RefCounted
 
+const DUNGEON_REWARD_VALUE := preload("res://scripts/dungeon_reward_value.gd")
+
 
 static func validate(map_data: DungeonMap, parameters: DungeonTreasureParameters, draft: Dictionary, selection: Dictionary, allocation: Dictionary, cancellation: GenerationCancellation = null) -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
@@ -39,7 +41,7 @@ static func validate(map_data: DungeonMap, parameters: DungeonTreasureParameters
 		var entries: Variant = placement.get("rewards")
 		if not entries is Array or entries.is_empty() or entries != allocated[cell].rewards or definition not in DungeonRewardSourceCatalog.compatible_from(entries, [definition]):
 			return failure("invalid_rewards")
-		var assessment := DungeonRewardValue.evaluate_rewards(entries)
+		var assessment := DUNGEON_REWARD_VALUE.evaluate_rewards(entries)
 		if not assessment.valid or not assessment.resolved or assessment.excluded_quantity != 0 or assessment.value != placement.get("value") or assessment.value > allocated[cell].budget:
 			return failure("invalid_value")
 		for entry in assessment.entries:
@@ -57,7 +59,7 @@ static func validate(map_data: DungeonMap, parameters: DungeonTreasureParameters
 		value += float(assessment.value)
 		ids[placement.id] = true
 		seen[cell] = true
-	if not DungeonRewardValue.evaluate_rewards(rewards).valid:
+	if not DUNGEON_REWARD_VALUE.evaluate_rewards(rewards).valid:
 		return failure("duplicate_item_instance")
 	if value > float(allocation.available) and not is_equal_approx(value, float(allocation.available)):
 		return failure("exceeded_budget")

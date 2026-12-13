@@ -1,6 +1,8 @@
 class_name DungeonRewardProgression
 extends RefCounted
 
+const DUNGEON_REWARD_VALUE := preload("res://scripts/dungeon_reward_value.gd")
+
 const PROFILE: DungeonDistributionProfile = preload("res://data/dungeon_distribution/progressive.tres")
 
 var _difficulty: DungeonRouteDifficulty
@@ -52,7 +54,7 @@ static func eligible_weights(weights: Dictionary, ceiling: float) -> Dictionary:
 		var item := ItemCatalog.get_item(str(id))
 		if not DungeonTreasureCatalog.is_eligible_item(item) or int(weights[id]) <= 0:
 			continue
-		var assessment := DungeonRewardValue.evaluate_item(item)
+		var assessment := DUNGEON_REWARD_VALUE.evaluate_item(item)
 		if not assessment.valid or assessment.excluded:
 			continue
 		var group := Vector3i(item.category, item.equipment_slot, item.consumable_effect)

@@ -96,32 +96,50 @@ func _build_monster_slots() -> void:
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.add_theme_constant_override("icon_max_width", 44)
 		_monster_slots.add_child(button)
+		button.set_drag_forwarding(_get_monster_drag.bind(index), _can_drop_monster.bind(index), _drop_monster.bind(index))
 		_monster_slot_buttons.append(button)
 
 
+func _get_monster_drag(_position: Vector2, index: int) -> Variant:
+	if not _editing_monster or index < 0 or index >= _monster_slot_ids.size() or _monster_slot_ids[index].is_empty():
+		return null
+	var preview := TextureRect.new()
+	preview.texture = MonsterTierIcon.compose(MonsterCatalog.definition(_monster_slot_ids[index]))
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	preview.size = _monster_slot_buttons[index].size
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_monster_slot_buttons[index].set_drag_preview(preview)
+	return {"popup": self, "source": index}
+
+
+func _can_drop_monster(_position: Vector2, data: Variant, target: int) -> bool:
+	if not _editing_monster or not data is Dictionary or data.get("popup") != self:
+		return false
+	var source: int = int(data.get("source", -1))
+	return source >= 0 and source < _monster_slot_ids.size() and target >= 0 and target < _monster_slot_ids.size() and source != target and not _monster_slot_ids[source].is_empty()
+
+
+func _drop_monster(position: Vector2, data: Variant, target: int) -> void:
+	if not _can_drop_monster(position, data, target):
+		return
+	PartyFormation.swap(_monster_slot_ids, int(data["source"]), target)
+	_refresh_monster_slots()
+	_refresh_preview()
+
+
 func _configure_monster_slots(monster_ids: Array[String]) -> void:
-	var definitions: Array[MonsterDefinition] = []
-	for monster_id in monster_ids:
-		definitions.append(MonsterCatalog.get_monster(monster_id))
-	var normalized: Array[MonsterDefinition] = MonsterCatalog.normalize_legacy_encounter(definitions)
-	_monster_slot_ids.clear()
-	for index in range(DungeonMap.MAX_MONSTERS_PER_ENCOUNTER):
-		_monster_slot_ids.append(normalized[index].monster_id if index < normalized.size() else "")
+	_monster_slot_ids = PartyFormation.positions(monster_ids)
 	_refresh_monster_slots()
 
 
 func _refresh_monster_slots() -> void:
-	var exclusive := false
-	for monster_id in _selected_monster_party():
-		if MonsterCatalog.is_exclusive_encounter(MonsterCatalog.definition(monster_id)):
-			exclusive = true
-			break
 	for index in range(_monster_slot_buttons.size()):
 		var button := _monster_slot_buttons[index]
 		var monster := MonsterCatalog.definition(_monster_slot_ids[index]) if not _monster_slot_ids[index].is_empty() else null
-		button.disabled = exclusive and monster == null
+		button.disabled = false
 		button.icon = MonsterTierIcon.compose(monster)
-		button.text = ("×" if button.disabled else "+") if monster == null else ""
+		button.text = "+" if monster == null else ""
 		button.tooltip_text = monster.display_name if monster != null else ""
 		var choices := button.get_popup()
 		for item_index in range(choices.item_count):
@@ -529,7 +547,7 @@ func _save() -> void:
 		var party: Array[String] = _selected_monster_party()
 		if not DungeonMap.valid_monster_party(party):
 			return
-		monster_configuration_changed.emit(_entity_id, party, contents, gold_amount, _random_check.button_pressed, _hidden_check.button_pressed, quantities, reward_level())
+		monster_configuration_changed.emit(_entity_id, _monster_slot_ids.duplicate(), contents, gold_amount, _random_check.button_pressed, _hidden_check.button_pressed, quantities, reward_level())
 	else:
 		contents_changed.emit(_entity_id, contents, gold_amount, _random_check.button_pressed, _hidden_check.button_pressed, quantities, reward_level())
 	hide()

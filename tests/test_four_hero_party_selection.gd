@@ -27,10 +27,10 @@ func _verify() -> void:
 
 	var wolf_button: Button = picker._catalog.tiles["varg"] as Button
 	picker._remove_hero("varg")
-	assert(picker.selected_party() == ["petushan", "burolom", "luma"])
+	assert(picker.selected_party() == ["", "petushan", "burolom", "luma"])
 	wolf_button.pressed.emit()
 	picker._catalog.hero_add_requested.emit("varg")
-	assert(picker.selected_party() == ["petushan", "burolom", "luma", "varg"])
+	assert(picker.selected_party() == PARTY_IDS)
 	picker.reset_selection()
 	assert(picker.selected_party().is_empty())
 	assert((picker.get_node("%StartPartyButton") as Button).disabled)

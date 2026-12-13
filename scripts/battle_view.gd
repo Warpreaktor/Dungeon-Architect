@@ -66,6 +66,8 @@ var _item_picker: BattleItemPicker
 ## Временные портреты поверх поля: движение не меняет настоящие UI-узлы.
 var _impact_layer: Control
 var _ground_spacers: Array[Control] = []
+var _formation_placeholders: Dictionary[Control, Control] = {}
+var _formation_edge_spacers: Dictionary[Control, Control] = {}
 var _environment_id: String = BattleEnvironmentCatalog.DEFAULT_ID
 var _active_impact_effect: BattleImpactEffect
 var _impact_shake: Vector2 = Vector2.ZERO
@@ -222,6 +224,7 @@ func _ready() -> void:
 	for card in _extra_hero_views.values():
 		(card as BattleSupportEnemyView).attach_durability_info(_touch_info)
 	_apply_team_styles()
+	_create_formation_placeholders()
 	_create_ground_spacers()
 	_build_round_controls()
 	_hero_profile = BattleArsenalView.new()
@@ -411,10 +414,9 @@ func _resize_battle_margins() -> void:
 
 func _layout_party_cards() -> void:
 	_clear_grip_visuals()
-	var figures: bool = _has_combat_figures()
 	_battlefield.add_theme_constant_override("separation", clampi(roundi(size.x * 0.045), 24, 88))
 	for party in [_hero_party, _enemy_party]:
-		(party.get_parent() as VBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN if figures else BoxContainer.ALIGNMENT_CENTER
+		(party.get_parent() as VBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN
 	_equalize_hero_cards()
 	_equalize_enemy_cards()
 	_place_parties_on_ground()
@@ -434,6 +436,13 @@ func _held_ability_for(actor: BattleParticipant) -> String:
 		if not ability_id.is_empty():
 			return ability_id
 	return ""
+
+
+func _visual_statuses(actor: BattleParticipant) -> Dictionary:
+	var result := actor.statuses.duplicate()
+	if actor.block_armor > 0:
+		result["block"] = true
+	return result
 
 
 func _clear_grip_visuals() -> void:
@@ -479,7 +488,8 @@ func _sync_grip_visuals() -> void:
 		if profile == null:
 			continue
 		var held_ability_id := _held_ability_for(actor)
-		var has_status_pose := profile.resolve_status_pose(actor.statuses) != null
+		var visual_statuses := _visual_statuses(actor)
+		var has_status_pose := profile.resolve_status_pose(visual_statuses) != null
 		var animator: BattleFigureAnimator = _grip_visuals.get(actor_id)
 		if animator == null:
 			if held_ability_id.is_empty() and not has_status_pose:
@@ -488,7 +498,29 @@ func _sync_grip_visuals() -> void:
 			_grip_visuals[actor_id] = animator
 			if not held_ability_id.is_empty() and not has_status_pose:
 				animator.hold_grip(held_ability_id, animator.home)
-		animator.set_status_poses(actor.statuses)
+		animator.set_status_poses(visual_statuses)
+
+
+func _create_formation_placeholders() -> void:
+	for party in [_hero_party, _enemy_party]:
+		for card in party.get_children():
+			var placeholder := Control.new()
+			placeholder.name = "EmptySlot%d" % (_formation_placeholders.size() + 1)
+			placeholder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			placeholder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			placeholder.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			party.add_child(placeholder)
+			party.move_child(placeholder, card.get_index() + 1)
+			placeholder.visible = not card.visible
+			_formation_placeholders[card] = placeholder
+		var edge := Control.new()
+		edge.name = "FormationInset"
+		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		edge.hide()
+		party.add_child(edge)
+		if party == _hero_party:
+			party.move_child(edge, 0)
+		_formation_edge_spacers[party] = edge
 
 
 func _create_ground_spacers() -> void:
@@ -508,13 +540,14 @@ func _place_parties_on_ground() -> void:
 		return
 	var field_origin: Vector2 = get_global_transform().affine_inverse() * _battlefield.global_position
 	var ground_y: float = _environment.layout_image_rect().position.y + _environment.layout_image_rect().size.y * _environment.profile.ground_line
-	var portrait_side: float = _figure_slots[_hero_portrait]._side
 	var slot_height: float = _figure_slots[_hero_portrait].custom_minimum_size.y
-	var top_inset: float = ($OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin as MarginContainer).get_theme_constant("margin_top")
-	var base_y: float = field_origin.y + top_inset + slot_height - portrait_side * (1.0 - BattleFigureLayout.GROUND_POINT.y)
-	var party_height: float = maxf(_hero_party.get_combined_minimum_size().y, _enemy_party.get_combined_minimum_size().y)
-	var free_height: float = maxf(0.0, minf(_battlefield.size.y, _available_figure_height()) - party_height)
-	var shift: float = clampf(ground_y - base_y, 0.0, free_height) if _has_combat_figures() else 0.0
+	var margin: MarginContainer = $OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin
+	var top_inset: float = margin.get_theme_constant("margin_top")
+	var base_y: float = field_origin.y + top_inset + slot_height * BattleFigureLayout.GROUND_POINT.y
+	var field_budget := _available_figure_height()
+	var row_height := slot_height + _party_bar_height_limit(field_budget) + top_inset + margin.get_theme_constant("margin_bottom")
+	var free_height := maxf(0.0, field_budget - row_height)
+	var shift: float = clampf(ground_y - base_y, 0.0, free_height)
 	for spacer in _ground_spacers:
 		var separation: float = (spacer.get_parent() as VBoxContainer).get_theme_constant("separation")
 		spacer.custom_minimum_size.y = maxf(0.0, floorf(shift - separation))
@@ -522,44 +555,41 @@ func _place_parties_on_ground() -> void:
 
 
 func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: HealthMeter, energy: Label) -> void:
-	var count: int = 0
-	for child in party.get_children():
-		if child.visible:
-			count += 1
-	if count == 0:
-		return
+	var count: int = HeroPartyRules.MAX_PARTY_SIZE if party == _hero_party else MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS
 	var margins: MarginContainer = $OuterMargin
 	var available: float = maxf(size.x - margins.get_theme_constant("margin_left") - margins.get_theme_constant("margin_right") - _battlefield.get_theme_constant("separation"), 0.0) * 0.5
 	var gap: int = _party_gap(available)
 	party.add_theme_constant_override("separation", gap)
-	var width: float = _party_card_width(available, count)
 	var field_budget: float = _available_figure_height()
-	var figures: bool = _has_combat_figures()
-	var side: float = _shared_figure_side(available, field_budget, figures)
-	if count == 1:
-		width = minf(width, 240.0 if figures else 202.0)
-	var depth_span: float = side * BattleFigureLayout.DEPTH_FRACTION
-	var lane_span: float = minf(depth_span, maxf(0.0, field_budget - side - BattleFigureLayout.hud_reserve(field_budget)))
-	if figures and _environment.profile != null:
-		var field_y := (get_global_transform().affine_inverse() * _battlefield.global_position).y
-		var ground_y := _environment.layout_image_rect().position.y + _environment.layout_image_rect().size.y * _environment.profile.ground_line
-		lane_span = minf(lane_span, maxf(0.0, ground_y - field_y - 4.0 - side * BattleFigureLayout.GROUND_POINT.y))
+	var side: float = _shared_figure_side(available, field_budget)
+	var edge_margin := float(mini(margins.get_theme_constant("margin_left"), margins.get_theme_constant("margin_right")))
+	var outer_clearance := maxf(0.0, side * BattleFigureLayout.FORMATION_EDGE_CLEARANCE - edge_margin)
+	var inner_clearance := maxf(0.0, side * BattleFigureLayout.FORMATION_INNER_CLEARANCE - _battlefield.get_theme_constant("separation") * 0.5)
+	var edge_spacer: Control = _formation_edge_spacers[party]
+	var edge_shift := maxf(0.0, outer_clearance - inner_clearance)
+	edge_spacer.visible = edge_shift > gap
+	edge_spacer.custom_minimum_size.x = maxf(0.0, edge_shift - gap)
+	if not edge_spacer.visible:
+		edge_shift = 0.0
+	var width := _party_card_width(available, count, outer_clearance, edge_shift)
+	var bar_height_limit := _party_bar_height_limit(field_budget)
+	var depth_span := minf(side * BattleFigureLayout.DEPTH_FRACTION, maxf(0.0, field_budget - side - bar_height_limit - 8.0 - side * BattleFigureLayout.FORMATION_HEADROOM_FRACTION))
+	var visible_count: int = 0
+	for child in party.get_children():
+		if child is PanelContainer and child.visible:
+			visible_count += 1
 	var index: int = 0
 	var font_size: int = clampi(floori(width / 8.0), 10, 17)
-	var common_width := width
-	for team in [_hero_party, _enemy_party]:
-		var team_count := 0
-		for member in team.get_children():
-			if member.visible:
-				team_count += 1
-		if team_count > 0:
-			common_width = minf(common_width, _party_card_width(available, team_count))
-	var hud_width := maxf(1.0, common_width - 8.0)
-	var bar_height_limit := clampf(field_budget * 0.11, 26.0, 52.0)
+	var hud_width := maxf(1.0, width - 8.0)
 	for child in party.get_children():
-		var card: PanelContainer = child as PanelContainer
+		var card := child as PanelContainer
+		if card == null:
+			continue
+		var placeholder: Control = _formation_placeholders[card]
+		placeholder.custom_minimum_size = Vector2(width, side)
+		placeholder.visible = not card.visible
 		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if figures else Control.SIZE_SHRINK_CENTER
+		card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		card.custom_minimum_size = Vector2(width, 0)
 		var margin: MarginContainer = card.get_child(0) as MarginContainer
 		if margin != null:
@@ -570,12 +600,11 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 			(card as BattleSupportEnemyView).fit_card(font_size, hud_width, bar_height_limit)
 			card_portrait = (card as BattleSupportEnemyView).portrait_node()
 		var slot: BattleActorView = _figure_slots[card_portrait]
-		var depth := BattleFigureLayout.lane_offset(mini(index, count - 1), count, lane_span)
+		var depth := BattleFigureLayout.lane_offset(index, count, depth_span) - depth_span
 		var member_side := side if card_portrait.has_meta(&"combat_figure") else minf(side, 160.0)
-		slot.fit(member_side, lane_span + side - member_side, depth + side - member_side, count > 1)
+		slot.fit(member_side, side - member_side, depth + (side - member_side) * BattleFigureLayout.GROUND_POINT.y, visible_count > 1)
 		slot.fit_resources(hud_width, font_size, bar_height_limit)
-		if card.visible:
-			index += 1
+		index += 1
 	_fit_meter(health, font_size)
 	energy.clip_text = true
 	energy.add_theme_font_size_override("font_size", font_size)
@@ -587,45 +616,24 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 		_mounted_details.add_theme_font_size_override("font_size", font_size)
 
 
+func _party_bar_height_limit(field_budget: float) -> float:
+	return clampf(field_budget * 0.11, 26.0, 52.0)
+
+
 func _party_gap(available: float) -> int:
 	return clampi(roundi(available * 0.012), 4, 10)
 
 
-func _party_card_width(available: float, count: int) -> float:
-	return maxf(1.0, floorf((available - _party_gap(available) * (count - 1)) / count))
+func _party_card_width(available: float, count: int, outer_clearance: float, edge_shift: float) -> float:
+	var gap := _party_gap(available)
+	var row_width := minf(available * BattleFigureLayout.FORMATION_WIDTH_FRACTION, available - edge_shift)
+	var width := (row_width - gap * (count - 1)) / count
+	var edge_width := (available + edge_shift - 2.0 * outer_clearance) / maxf(float(count - 1), 1.0) - gap
+	return maxf(1.0, floorf(minf(width, edge_width)))
 
 
-func _shared_figure_side(available: float, field_budget: float, figures: bool) -> float:
-	var side: float = BattleFigureLayout.slot_side(available, field_budget)
-	if not figures:
-		side = minf(side, 160.0)
-	side = minf(side, maxf(1.0, field_budget - BattleFigureLayout.hud_reserve(field_budget)))
-	for party in [_hero_party, _enemy_party]:
-		var members: Array[Control] = []
-		for child in party.get_children():
-			if child.visible:
-				members.append(child)
-		if members.is_empty():
-			continue
-		var width := _party_card_width(available, members.size())
-		if members.size() == 1:
-			width = minf(width, 240.0 if figures else 202.0)
-		var gap := _party_gap(available)
-		var first_center := (available - width * members.size() - gap * (members.size() - 1)) * 0.5 + width * 0.5
-		for index in range(members.size()):
-			var child := members[index]
-			var member: TextureRect = child.portrait_node() if child is BattleSupportEnemyView else (_hero_portrait if party == _hero_party else _enemy_portrait)
-			var unit_size := BattleFigureLayout.portrait_size(member, 1.0)
-			var visual := BattleFigureLayout.visual_rect(member, unit_size)
-			var anchor := BattleFigureLayout.ground_point(member, unit_size)
-			var center := first_center + index * (width + gap)
-			side = minf(side, field_budget * BattleFigureLayout.FIELD_HEIGHT_FRACTION / maxf(anchor.y - visual.position.y, 0.01))
-			side = minf(side, center / maxf(anchor.x - visual.position.x, 0.01))
-			side = minf(side, (available - center) / maxf(visual.end.x - anchor.x, 0.01))
-			if members.size() > 1:
-				var extent := maxf(anchor.x - visual.position.x, visual.end.x - anchor.x)
-				side = minf(side, maxf(1.0, width - BattleFigureLayout.CARD_INSET) * BattleFigureLayout.GROUP_OVERLAP_SCALE / maxf(1.0, 2.0 * extent))
-	return side
+func _shared_figure_side(available: float, field_budget: float) -> float:
+	return minf(BattleFigureLayout.slot_side(available, field_budget), maxf(1.0, field_budget - BattleFigureLayout.hud_reserve(field_budget)))
 
 
 func _available_figure_height() -> float:
@@ -1049,8 +1057,47 @@ func _sync_enemy_formation() -> void:
 			(_extra_enemy_views[state.bond_commander_id] as Control).visible = commander.is_alive() or not guardian.is_alive()
 	_mounted_details.visible = _mounted_display
 	_refresh_mounted_details()
+	_order_enemy_formation()
 	_layout_party_cards()
 
+
+func _order_hero_formation() -> void:
+	var cards: Dictionary = {"hero": _hero_party.get_node("HeroCard")}
+	var positions: Dictionary = {}
+	for actor_id in _extra_hero_views:
+		cards[actor_id] = _extra_hero_views[actor_id]
+	for actor_id in cards:
+		var source: HeroState = _combat.hero_sources.get(actor_id) as HeroState
+		if source != null:
+			positions[actor_id] = source.formation_slot
+	_order_party_formation(_hero_party, cards, positions)
+
+
+func _order_enemy_formation() -> void:
+	var cards: Dictionary = {"enemy": _main_enemy_card}
+	for actor_id in _extra_enemy_views:
+		cards[actor_id] = _extra_enemy_views[actor_id]
+	_order_party_formation(_enemy_party, cards, _combat.enemy_formation_positions)
+
+
+func _order_party_formation(party: HBoxContainer, cards: Dictionary, positions: Dictionary) -> void:
+	var order: Array[Control] = []
+	order.resize(HeroPartyRules.MAX_PARTY_SIZE)
+	var unused: Array[Control] = []
+	for actor_id in cards:
+		var card: Control = cards[actor_id]
+		var slot: int = int(positions.get(actor_id, -1))
+		if slot >= 0 and slot < order.size() and order[slot] == null:
+			order[slot] = card
+		else:
+			unused.append(card)
+	for index in range(order.size()):
+		if order[index] == null:
+			order[index] = unused.pop_front()
+	for card in order:
+		party.move_child(card, party.get_child_count() - 1)
+		party.move_child(_formation_placeholders[card], party.get_child_count() - 1)
+	party.move_child(_formation_edge_spacers[party], 0)
 
 func _refresh_mounted_details() -> void:
 	if not _mounted_display:
@@ -1123,6 +1170,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 		extra_view.reveal_all()
 		_extra_hero_hp[extra_id] = extra_actor.health
 		_extra_hero_max[extra_id] = extra_actor.max_health
+	_order_hero_formation()
 	call_deferred("_layout_party_cards")
 	if hero.definition != null:
 		_hero_portrait.texture = hero.definition.portrait
@@ -1585,9 +1633,10 @@ func _create_impact_layer() -> void:
 		portrait.texture = original.texture
 		portrait.material = original.material
 		portrait.flip_h = original.flip_h
-		if original.has_meta(&"combat_figure"):
+		var visual_profile := BattleFigureLayout.combat_profile(original)
+		if original.has_meta(&"combat_figure") and visual_profile != null:
 			portrait.set_meta(&"combat_figure", true)
-			portrait.set_meta(&"combat_profile", original.get_meta(&"combat_profile"))
+			portrait.set_meta(&"combat_profile", visual_profile)
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1730,12 +1779,15 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 				if pose_set != null and pose_set.melee_choreography != null:
 					holder.queue_grip_release(_playback, pose_set.melee_choreography.recover_seconds)
 		elif kind == "status_attempt":
-			if announces and (not announced.has(actor_id) or announced[actor_id] != ability_id):
-				_queue_action_emblem(event)
+			if not announced.has(actor_id) or announced[actor_id] != ability_id:
+				_queue_action_preparation(event, group_events)
 				announced[actor_id] = ability_id
 			_queue_status_attempt(event)
 			has_attack = true
 		elif kind == "grip":
+			if not announced.has(actor_id) or announced[actor_id] != ability_id:
+				_queue_action_preparation(event, group_events)
+				announced[actor_id] = ability_id
 			_queue_grip_animation(event)
 			has_attack = true
 		elif kind in ["attack", "counter"]:
@@ -1749,8 +1801,8 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 				for other in group_events:
 					if other != event and str(other.get("type", "")) == "attack" and str(other.get("actor_id", "")) == actor_id and str(other.get("ability_id", "")) == ability_id:
 						area_hits.append(other)
-			if announces and (not announced.has(actor_id) or announced[actor_id] != ability_id):
-				_queue_action_emblem(event)
+			if not announced.has(actor_id) or announced[actor_id] != ability_id:
+				_queue_action_preparation(event, group_events)
 				announced[actor_id] = ability_id
 			_queue_single_attack(event, area_hits)
 			for extra in area_hits:
@@ -1767,9 +1819,8 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 				var failed: bool = group_events.any(func(result: Dictionary) -> bool:
 					return result.get("type") == "failed" and result.get("actor_id") == actor_id and result.get("ability_id") == ability_id)
 				if not failed:
-					if announces:
-						_queue_action_emblem(event)
-						announced[actor_id] = ability_id
+					_queue_action_preparation(event, group_events)
+					announced[actor_id] = ability_id
 					var caster: BattleFigureAnimator = _queue_ability_without_attack(event, group_events)
 					if caster != null:
 						casters.append(caster)
@@ -1822,6 +1873,42 @@ func _is_enemy_action(event: Dictionary) -> bool:
 	var actor_id: String = str(event.get("actor_id", ""))
 	var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
 	return actor != null and actor.team_id == "enemies" and actor_id not in _combat.battle_state.hero_ids()
+
+
+func _queue_action_preparation(event: Dictionary, group_events: Array[Dictionary]) -> void:
+	var actor_id: String = str(event.get("actor_id", ""))
+	var ability_id: String = str(event.get("ability_id", ""))
+	var actor: BattleFigureAnimator = _impact_animators.get(actor_id)
+	var prepares_attack: bool = false
+	if actor != null:
+		for result in group_events:
+			if str(result.get("actor_id", "")) != actor_id or str(result.get("ability_id", "")) != ability_id:
+				continue
+			if _has_attack_playback(result, actor):
+				_playback.tween_callback(actor.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
+				prepares_attack = true
+				break
+	if _is_enemy_action(event):
+		_queue_action_emblem(event)
+	elif prepares_attack:
+		_playback.tween_interval(action_emblem_seconds)
+
+
+func _has_attack_playback(event: Dictionary, actor: BattleFigureAnimator) -> bool:
+	var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
+	if target == null or target == actor:
+		return false
+	var kind: String = str(event.get("type", ""))
+	if kind in ["attack", "counter"]:
+		return true
+	var ability_id: String = str(event.get("ability_id", ""))
+	if kind == "grip" and actor.profile != null:
+		var pose := actor.profile.resolve_pose(BattleFigureAnimator.STRIKE, ability_id)
+		return melee_choreography != null and pose != null and pose.has_contact_anchor()
+	if kind == "status_attempt":
+		var ability := AbilityCatalog.get_ability(ability_id)
+		return ability != null and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE
+	return false
 
 
 func _queue_action_emblem(event: Dictionary) -> void:
@@ -1884,7 +1971,23 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 	_playback.tween_callback(_begin_environment_windup.bind(event, config))
 	var is_melee: bool = ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE
 	var allow_slash: bool = is_melee or (ability != null and ability.impact_profile != null and (beam == null or not beam.applies_to(ability)))
-	var impact: Callable = _begin_attack_impact.bind(event, config, allow_slash) if area_hits.is_empty() else _begin_area_attack_impact.bind(event, config, allow_slash, area_hits)
+	var source_hits: Array[Dictionary] = []
+	var target_hits: Array[Dictionary] = []
+	var extra_targets: Array[BattleFigureAnimator] = []
+	var sweep: bool = event.has("sweep_source_side")
+	for extra in area_hits:
+		if sweep and bool(extra.get("sweep_source_side", false)):
+			source_hits.append(extra)
+		else:
+			target_hits.append(extra)
+		if sweep:
+			var extra_animator: BattleFigureAnimator = _impact_animators.get(str(extra.get("target_id", "")))
+			if extra_animator != null and extra_animator != animator and extra_animator != target_animator and not extra_targets.has(extra_animator):
+				extra_targets.append(extra_animator)
+	var windup_impact: Callable = Callable()
+	if not source_hits.is_empty():
+		windup_impact = _sweep_group_impact.bind(source_hits, config, animator, target_animator)
+	var impact: Callable = _begin_attack_impact.bind(event, config, allow_slash) if target_hits.is_empty() else _begin_area_attack_impact.bind(event, config, allow_slash, target_hits)
 	var pause: float = config.contact_pause(event) if config != null else 0.0
 	var dodge_recoil: float = config.dodge_recoil_fraction if config != null else 0.0
 	if not is_melee:
@@ -1893,7 +1996,7 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 		return
 	if is_melee:
 		var choreography: BattleMeleeChoreography = ability.melee_choreography if ability != null and ability.melee_choreography != null else melee_choreography
-		if animator.queue_melee(_playback, target_animator, event, choreography, impact, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil):
+		if animator.queue_melee(_playback, target_animator, event, choreography, impact, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil, windup_impact, extra_targets):
 			_queue_attack_defeat(event, target_animator)
 			return
 	var origin: Vector2 = _impact_origin[actor_id]
@@ -1912,7 +2015,7 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 	var approach: float = clampf(BattleClashGeometry.approach_seconds(clash_impact_seconds,
 		{actor_id: windup}, {actor_id: contact}, {actor_id: attacker.size}), clash_impact_seconds, maxf(clash_impact_seconds, 0.48))
 	animator.queue_attack(_playback, target_animator, event, contact, windup, clash_windup_seconds,
-		approach, clash_hold_seconds, clash_recover_seconds, clash_hurt_recoil_fraction, clash_strike_scale, impact, clash_impact_seconds, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil)
+		approach, clash_hold_seconds, clash_recover_seconds, clash_hurt_recoil_fraction, clash_strike_scale, impact, clash_impact_seconds, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil, 0.0, 0.0, false, windup_impact, extra_targets)
 	_queue_attack_defeat(event, target_animator)
 
 
@@ -1924,8 +2027,22 @@ func _impact_area_without_figure(event: Dictionary, others: Array[Dictionary]) -
 
 func _begin_area_attack_impact(event: Dictionary, config: BattleImpactProfile, allow_slash: bool, others: Array[Dictionary]) -> void:
 	_begin_attack_impact(event, config, allow_slash)
-	for other in others:
-		_impact(other, config)
+	if event.has("sweep_source_side"):
+		var source: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
+		var primary: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
+		_sweep_group_impact(others, config, source, primary)
+	else:
+		for other in others:
+			_impact(other, config)
+
+
+func _sweep_group_impact(hits: Array[Dictionary], config: BattleImpactProfile, source: BattleFigureAnimator, primary: BattleFigureAnimator) -> void:
+	for hit in hits:
+		var target: BattleFigureAnimator = _impact_animators.get(str(hit.get("target_id", "")))
+		if target != null and source != null and target != source and target != primary:
+			var recoil := melee_choreography.hurt_recoil_fraction if melee_choreography != null else clash_hurt_recoil_fraction
+			target.react_to_area_hit(hit, source, recoil, config.dodge_recoil_fraction if config != null else 0.0)
+		_impact(hit, config)
 
 
 func _begin_environment_windup(event: Dictionary, config: BattleImpactProfile) -> void:
@@ -2018,6 +2135,12 @@ func _clear_action_emblem() -> void:
 	_action_emblem = null
 
 
+func _update_impact_block_stance(actor_id: String, active: bool) -> void:
+	var animator: BattleFigureAnimator = _impact_animators.get(actor_id)
+	if animator != null:
+		animator.update_status_pose("block", active)
+
+
 func _update_impact_status_pose(event: Dictionary, active: bool) -> void:
 	var target_id := str(event.get("target_id", event.get("actor_id", "")))
 	var animator: BattleFigureAnimator = _impact_animators.get(target_id)
@@ -2080,10 +2203,15 @@ func _display_phase_event(event: Dictionary) -> void:
 				(_extra_enemy_views[actor_id] as BattleSupportEnemyView).reveal(int(event.get("slot_index", -1)), str(event.get("ability_id", "")))
 		"block":
 			var target_id: String = str(event.get("target_id", ""))
-			_set_block_display(target_id, int(event.get("armor", 0)))
+			var armor: int = int(event.get("armor", 0))
+			_set_block_display(target_id, armor)
+			_update_impact_block_stance(target_id, armor > 0)
 			_flash_shield(target_id)
-		"block_consumed":
-			_set_block_display(str(event.get("target_id", "")), int(event.get("armor", 0)))
+		"block_consumed", "block_expired":
+			var target_id: String = str(event.get("target_id", ""))
+			var armor: int = int(event.get("armor", 0))
+			_set_block_display(target_id, armor)
+			_update_impact_block_stance(target_id, armor > 0)
 		"item_used":
 			var hp: int = int(event.get("hp_after", 0))
 			var maximum: int = int(event.get("hp_max", 0))

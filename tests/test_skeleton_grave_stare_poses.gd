@@ -44,10 +44,10 @@ func _run() -> void:
 			assert(actor.figure.position.is_equal_approx(actor.home))
 			if actor.state == BattleFigureAnimator.WIND_UP:
 				saw_windup = true
-				assert(actor._pose_sprite.texture == poses.wind_up.texture)
+				assert(actor.is_rendering_pose(poses.wind_up))
 			elif actor.state == BattleFigureAnimator.STRIKE:
 				saw_strike = true
-				assert(actor._pose_sprite.texture == poses.strike.texture)
+				assert(actor.is_rendering_pose(poses.strike))
 		assert(saw_windup and saw_strike and actor.state == BattleFigureAnimator.IDLE)
 		assert(player.assigned_animation == &"idle" and player.is_playing())
 	view._cancel_playback()

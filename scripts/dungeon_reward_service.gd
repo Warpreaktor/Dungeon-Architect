@@ -13,7 +13,9 @@ static func prepare() -> void:
 		ResourceCatalog.warm(directory)
 
 
-static func generate(map_snapshot: DungeonMap, parameters: DungeonTreasureParameters, seed_value: int, replace_editor: bool = false, population_profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFILE_ID, distribution_id: String = "progressive", source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, progress: Dictionary = {}, source_ids: Array[String] = []) -> Dictionary:
+static func generate(map_snapshot: DungeonMap, parameters: DungeonTreasureParameters, seed_value: int, replace_editor: bool = false, population_profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFILE_ID, distribution_id: String = "progressive", source: GameSession = null, profile: DungeonHeroForecastProfile = null, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, progress: Dictionary = {}, source_ids: Array[String] = []) -> Dictionary:
+	if profile == null:
+		profile = DungeonHeroForecastProfile.default_profile()
 	if GenerationCancellation.requested(cancellation):
 		return _failure("cancelled", seed_value)
 	var distribution := DungeonDistributionCatalog.definition(distribution_id)
@@ -124,7 +126,9 @@ static func generate(map_snapshot: DungeonMap, parameters: DungeonTreasureParame
 	return {"ok": true, "seed": seed_value, "draft": draft, "validation": validation}
 
 
-static func validate_draft(map_snapshot: DungeonMap, parameters: DungeonTreasureParameters, draft: Dictionary, replace_editor: bool = false, population_profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFILE_ID, distribution_id: String = "progressive", source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, progress: Dictionary = {}, source_ids: Array[String] = []) -> Dictionary:
+static func validate_draft(map_snapshot: DungeonMap, parameters: DungeonTreasureParameters, draft: Dictionary, replace_editor: bool = false, population_profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFILE_ID, distribution_id: String = "progressive", source: GameSession = null, profile: DungeonHeroForecastProfile = null, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, progress: Dictionary = {}, source_ids: Array[String] = []) -> Dictionary:
+	if profile == null:
+		profile = DungeonHeroForecastProfile.default_profile()
 	if GenerationCancellation.requested(cancellation):
 		return DungeonRewardValidator.failure("cancelled")
 	if map_snapshot == null or draft.get("algorithm_version") != ALGORITHM_VERSION or not draft.get("seed") is int:

@@ -6,7 +6,9 @@ const DUNGEON_REWARD_VALUE := preload("res://scripts/dungeon_reward_value.gd")
 const RULES: DungeonExplorationBalanceRules = preload("res://data/dungeon_exploration_balance_rules.tres")
 
 
-static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: DungeonTreasureParameters, population_profile_id: String, seed_value: int, source: GameSession = null, profile: DungeonHeroForecastProfile = DungeonHeroForecast.PROFILE, combat_rules: DungeonCombatLoadRules = DungeonCombatLoad.RULES, cancellation: GenerationCancellation = null, rules: DungeonExplorationBalanceRules = RULES, progress: Dictionary = {}, entry_cells: Array[Vector2i] = [], distribution: DungeonDistributionProfile = DungeonRewardProgression.PROFILE, slot_sources: Dictionary = {}) -> Dictionary:
+static func plan(map_data: DungeonMap, cells: Array[Vector2i], parameters: DungeonTreasureParameters, population_profile_id: String, seed_value: int, source: GameSession = null, profile: DungeonHeroForecastProfile = null, combat_rules: DungeonCombatLoadRules = DungeonCombatLoad.RULES, cancellation: GenerationCancellation = null, rules: DungeonExplorationBalanceRules = RULES, progress: Dictionary = {}, entry_cells: Array[Vector2i] = [], distribution: DungeonDistributionProfile = DungeonRewardProgression.PROFILE, slot_sources: Dictionary = {}) -> Dictionary:
+	if profile == null:
+		profile = DungeonHeroForecastProfile.default_profile()
 	if map_data == null or parameters == null or DungeonPopulationCatalog.definition(population_profile_id) == null or profile == null or not profile.is_valid() or combat_rules == null or not combat_rules.is_valid() or rules == null or not rules.is_valid():
 		return _failure("invalid_input")
 	if GenerationCancellation.requested(cancellation):

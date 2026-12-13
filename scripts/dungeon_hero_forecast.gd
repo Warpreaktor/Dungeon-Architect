@@ -3,7 +3,9 @@ extends RefCounted
 
 const DUNGEON_REWARD_VALUE := preload("res://scripts/dungeon_reward_value.gd")
 
-const PROFILE: DungeonHeroForecastProfile = preload("res://data/dungeon_hero_forecast_profile.tres")
+static var PROFILE: DungeonHeroForecastProfile:
+	get:
+		return DungeonHeroForecastProfile.default_profile()
 
 
 static func stages_for_route(map_data: DungeonMap, route: Array[Vector2i], rewards_by_cell: Dictionary = {}, initial_keys: Dictionary = {}, cancellation: GenerationCancellation = null) -> Array[DungeonHeroForecastStage]:

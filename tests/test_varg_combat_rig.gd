@@ -60,7 +60,7 @@ func _run() -> void:
 	for state in [&"wind_up", &"strike", &"hurt"]:
 		animator.set_pose(state)
 		assert(animator._pose_sprite.visible)
-		assert(animator._pose_sprite.texture == profile.resolve_pose(state).texture)
+		assert(animator.is_rendering_pose(profile.resolve_pose(state)))
 		assert(animator.figure.self_modulate.a == 0.0)
 	animator.reset()
 	assert(not animator._pose_sprite.visible and animator.figure.self_modulate.a == 1.0)
@@ -95,7 +95,7 @@ func _run() -> void:
 	tween.custom_step(choreography.windup_seconds * 0.5)
 	assert(animator.state == BattleFigureAnimator.WIND_UP)
 	assert(animator.current_pose == windup_pose)
-	assert(animator._pose_sprite.texture == windup_pose.texture)
+	assert(animator.is_rendering_pose(windup_pose))
 	assert(animator._pose_sprite.size.is_equal_approx(windup_pose.rendered_size(animator.reference_height)))
 	assert((animator._pose_sprite.position + CombatVisualPose.point_offset(windup_pose.ground_anchor, animator._pose_sprite.size, false)).is_equal_approx(animator.ground))
 	for i in range(100):
@@ -104,7 +104,7 @@ func _run() -> void:
 		tween.custom_step(0.01)
 	assert(animator.state == BattleFigureAnimator.STRIKE and impacts.size() == 1)
 	assert(animator.current_pose == strike_pose and strike_pose.embedded_slash)
-	assert(animator._pose_sprite.texture == strike_pose.texture)
+	assert(animator.is_rendering_pose(strike_pose))
 	assert(animator._pose_sprite.size.is_equal_approx(strike_pose.rendered_size(animator.reference_height)))
 	assert((animator._pose_sprite.position + CombatVisualPose.point_offset(strike_pose.ground_anchor, animator._pose_sprite.size, false)).is_equal_approx(animator.ground))
 	for name in attack_parts:
@@ -119,14 +119,14 @@ func _run() -> void:
 	assert(foot.global_position.is_equal_approx(foot_position))
 	assert(not animator._pose_sprite.visible and animator.figure.self_modulate.a == 1.0)
 	animator.set_pose(&"strike", ability_id)
-	assert(animator._pose_sprite.texture == strike_pose.texture)
+	assert(animator.is_rendering_pose(strike_pose))
 	animator.reset()
 	animator.update_status_pose("varg_rebound_dodge", true)
 	assert(animator.current_pose == status_pose)
 	assert(animator._pose_sprite.texture == viewport.get_texture())
 	assert(animator._pose_sprite.visible and animator.figure.self_modulate.a == 0.0)
 	animator.set_pose(&"strike", "varg_strike_and_rebound")
-	assert(animator._pose_sprite.texture == rebound_pose.texture)
+	assert(animator.is_rendering_pose(rebound_pose))
 	animator.reset()
 	assert(animator.current_pose == status_pose)
 	await process_frame

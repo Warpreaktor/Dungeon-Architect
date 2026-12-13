@@ -79,7 +79,7 @@ func _run() -> void:
 	var animator: BattleFigureAnimator = view._impact_animators["enemy"]
 	for pose in [&"wind_up", &"strike", &"hurt"]:
 		animator.set_pose(pose)
-		assert(animator._pose_sprite.texture == profile.resolve_pose(pose).texture)
+		assert(animator.is_rendering_pose(profile.resolve_pose(pose)))
 		assert(not player.is_playing())
 		animator.reset()
 		assert(player.is_playing() and player.assigned_animation == &"idle")
@@ -92,17 +92,18 @@ func _run() -> void:
 	var disabled := profile.duplicate() as CombatVisualProfile
 	disabled.idle_rig_enabled = false
 	view._set_combat_figure(portrait, disabled, false)
-	assert(portrait.get_node_or_null("CombatIdleViewport") == null)
-	assert((portrait.texture as AtlasTexture).atlas == profile.idle.texture)
+	var fallback_viewport := portrait.get_node_or_null("CombatIdleViewport") as SubViewport
+	assert(fallback_viewport != null and fallback_viewport.get_child(0) is CombatPoseScene)
+	assert((portrait.texture as AtlasTexture).atlas == fallback_viewport.get_texture())
 	var fallback := BattleFigureAnimator.new(portrait, profile)
 	fallback.set_pose(&"wind_up", "skeleton_bone_kick")
 	assert(fallback.current_pose == profile.resolve_pose(&"wind_up", "skeleton_bone_kick") and fallback._pose_sprite.visible)
-	assert(fallback._pose_sprite.texture == fallback.current_pose.texture)
+	assert(fallback.is_rendering_pose(fallback.current_pose))
 	fallback.set_pose(&"strike", "skeleton_grave_stare")
 	assert(fallback.current_pose == profile.resolve_pose(&"strike", "skeleton_grave_stare") and fallback._pose_sprite.visible)
 	fallback.set_pose(&"hurt")
 	assert(fallback.current_pose == profile.hurt and fallback._pose_sprite.visible)
-	assert(fallback._pose_sprite.texture == profile.hurt.texture)
+	assert(fallback.is_rendering_pose(profile.hurt))
 	fallback.dispose()
 	var faster := profile.duplicate() as CombatVisualProfile
 	faster.idle_rig_speed = 2.0

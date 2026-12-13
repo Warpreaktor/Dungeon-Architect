@@ -26,19 +26,26 @@ func set_character(index: int, profile: CombatVisualProfile, entry: Dictionary) 
 		return
 	var data := {"profile": profile, "pose": pose, "label": entry.get("label", ""), "texture": pose.texture,
 		"canvas": Vector2.ZERO, "bounds": Rect2(), "idle_rig": false, "artwork": Rect2()}
-	var rig_scene: PackedScene = pose.rig_scene
+	var rig_scene := BattleRigCanvas.entry_scene(profile, entry)
+	if pose.has_scene_layout():
+		var scene_bounds: Rect2 = pose.scene_geometry()["bounds"]
+		var scene_viewport := CombatPoseScene.viewport_for(self, rig_scene, scene_bounds)
+		if scene_viewport != null:
+			data.bounds = scene_bounds
+			data.texture = scene_viewport.get_texture()
+			_viewports[index] = scene_viewport
+		_slots[index] = data
+		queue_redraw()
+		return
 	var animation: StringName = pose.rig_animation
-	var idle: bool = entry.get("state", &"") == &"idle" and profile.idle_rig_enabled and profile.idle_rig != null
+	var idle: bool = pose == profile.idle and rig_scene == profile.idle_rig and rig_scene != null
 	if idle:
 		data.idle_rig = true
-		rig_scene = profile.idle_rig
 		animation = &"idle"
+	if rig_scene != null and rig_scene == profile.idle_rig:
 		data.canvas = profile.idle_rig_canvas_size
 	else:
 		data.canvas = pose.rig_canvas_size
-		if rig_scene == null and not animation.is_empty() and profile.idle_rig_enabled and profile.idle_rig != null:
-			rig_scene = profile.idle_rig
-			data.canvas = profile.idle_rig_canvas_size
 	if rig_scene != null and data.canvas.x > 0.0 and data.canvas.y > 0.0:
 		var instance := rig_scene.instantiate() as Node2D
 		if instance != null:
@@ -110,11 +117,12 @@ func _draw_figure(index: int, data: Dictionary, slot: Rect2) -> Rect2:
 	var actual := BattleRigCanvas.preview_size(profile, pose, slot.size.y, bounds, idle_pose)
 	if actual.x <= 0.0 or actual.y <= 0.0:
 		return Rect2()
-	var anchor := profile.activity_center_anchor() if idle_pose else pose.ground_anchor
+	var anchor := profile.activity_center_anchor() if idle_pose and not pose.has_scene_layout() else pose.ground_anchor
 	var source := Rect2(Vector2.ZERO, texture.get_size())
 	var artwork: Rect2 = data.artwork
 	if bounds.has_area():
-		anchor = (anchor * data.canvas - bounds.position) / bounds.size
+		if not pose.has_scene_layout():
+			anchor = (anchor * data.canvas - bounds.position) / bounds.size
 		source = bounds
 		if is_instance_valid(_viewports[index]) and _viewports[index].get_child_count() > 0:
 			artwork = BattleRigCanvas.artwork_bounds(_viewports[index].get_child(0) as Node2D)

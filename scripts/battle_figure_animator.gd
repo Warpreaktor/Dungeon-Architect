@@ -16,6 +16,7 @@ var ground: Vector2
 var reference_height: float
 var visual_lift: float = 0.0
 var _pose_sprite: TextureRect
+var _scene_viewports: Dictionary = {}
 var _beam: Sprite2D
 var _motion_trail: BattleMotionTrail
 var _beam_motion: BattleBeamVisual.Motion
@@ -81,6 +82,33 @@ func _resolve_pose(next_state: StringName, ability_id: String = "") -> CombatVis
 	return pose
 
 
+func _texture_for_pose(pose: CombatVisualPose) -> Texture2D:
+	if pose == null:
+		return null
+	if not pose.has_scene_layout():
+		return pose.texture
+	var viewport := _scene_viewports.get(pose.rig_scene) as SubViewport
+	if not is_instance_valid(viewport):
+		viewport = CombatPoseScene.viewport_for(_pose_sprite, pose.rig_scene, pose.scene_geometry()["bounds"])
+		if viewport == null:
+			return null
+		_scene_viewports[pose.rig_scene] = viewport
+	return viewport.get_texture()
+
+
+func is_rendering_pose(pose: CombatVisualPose) -> bool:
+	if pose == null or current_pose != pose or not is_instance_valid(_pose_sprite) or not _pose_sprite.visible:
+		return false
+	if _can_sample_rig(pose):
+		return _pose_sprite.texture == _rig_viewport.get_texture()
+	if pose.has_scene_layout():
+		var viewport := _scene_viewports.get(pose.rig_scene) as SubViewport
+		return is_instance_valid(viewport) and viewport.get_child_count() > 0 and viewport.get_child(0).scene_file_path == pose.rig_scene.resource_path and _pose_sprite.texture == viewport.get_texture()
+	if pose.rig_scene != null and is_instance_valid(_status_viewport):
+		return _pose_sprite.texture == _status_viewport.get_texture()
+	return pose.texture != null and _pose_sprite.texture == pose.texture
+
+
 func _pose_size(pose: CombatVisualPose) -> Vector2:
 	return pose.rendered_size(reference_height, Vector2(_rig_viewport.size) if _can_sample_rig(pose) else Vector2.ZERO)
 
@@ -140,19 +168,20 @@ func _show_status_pose() -> bool:
 	var pose := profile.resolve_status_pose(active_status_poses)
 	if pose == null:
 		return false
-	if pose.rig_scene != null and _show_status_rig(pose):
+	if pose.rig_scene != null and not pose.has_scene_layout() and _show_status_rig(pose):
 		current_pose = pose
 		return true
 	if _can_sample_rig(pose) and _show_live_canvas(pose.rig_animation):
 		current_pose = pose
 		return true
-	if pose.texture == null:
+	var texture := _texture_for_pose(pose)
+	if texture == null:
 		return false
 	_restore_rig_idle()
 	if is_instance_valid(_rig_player):
 		_rig_player.pause()
 	current_pose = pose
-	_pose_sprite.texture = pose.texture
+	_pose_sprite.texture = texture
 	_pose_sprite.size = pose.rendered_size(reference_height)
 	_pose_sprite.position = ground - CombatVisualPose.point_offset(pose.ground_anchor, _pose_sprite.size, figure.flip_h)
 	_pose_sprite.self_modulate = _idle_self_modulate
@@ -258,7 +287,7 @@ func set_pose(next_state: StringName, ability_id: String = "", animation_overrid
 		_restore_rig_idle()
 		if is_instance_valid(_rig_player):
 			_rig_player.pause()
-		_pose_sprite.texture = current_pose.texture
+		_pose_sprite.texture = _texture_for_pose(current_pose)
 	_pose_sprite.size = _pose_size(current_pose)
 	_pose_sprite.position = ground - CombatVisualPose.point_offset(current_pose.ground_anchor, _pose_sprite.size, figure.flip_h)
 	_pose_sprite.self_modulate = _idle_self_modulate
@@ -315,6 +344,7 @@ func dispose() -> void:
 	if is_instance_valid(_pose_sprite):
 		figure.remove_child(_pose_sprite)
 		_pose_sprite.queue_free()
+	_scene_viewports.clear()
 
 
 func queue_grip_release(tween: Tween, seconds: float) -> void:
@@ -456,7 +486,10 @@ func _clear_motion_trail() -> void:
 
 
 func _begin_motion_trail(scene: PackedScene, pose: CombatVisualPose, start: Vector2, destination: Vector2, lift: float) -> void:
-	if pose == null or pose.texture == null or not is_instance_valid(figure) or figure.get_parent() == null:
+	if pose == null or not is_instance_valid(figure) or figure.get_parent() == null:
+		return
+	var texture := _texture_for_pose(pose)
+	if texture == null:
 		return
 	if not is_instance_valid(_motion_trail):
 		var instance := scene.instantiate()
@@ -468,7 +501,7 @@ func _begin_motion_trail(scene: PackedScene, pose: CombatVisualPose, start: Vect
 		figure.get_parent().add_child(_motion_trail)
 	var size := pose.rendered_size(reference_height) * figure.scale.abs()
 	var anchor := figure.get_transform() * ground - figure.position
-	_motion_trail.begin(pose.texture, start + anchor, destination + anchor, size, pose.ground_anchor, figure.flip_h, lift)
+	_motion_trail.begin(texture, start + anchor, destination + anchor, size, pose.ground_anchor, figure.flip_h, lift)
 
 func _advance_motion_trail(progress: float, fade_end: bool) -> void:
 	if is_instance_valid(_motion_trail):

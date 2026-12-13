@@ -10,8 +10,8 @@ func _run() -> void:
 	var profile := definition.combat_visual_profile
 	assert(profile != null and profile.idle_rig != null)
 	for entry in [
-		["fallen_hero_dead_strike", "dead_strike", "png"],
-		["fallen_hero_rotten_bite", "rotten_bite", "webp"]
+		["fallen_hero_dead_strike", "", "png"],
+		["fallen_hero_rotten_bite", "rotten_bite/", "png"]
 	]:
 		var ability_id: String = entry[0]
 		var folder: String = entry[1]
@@ -19,7 +19,7 @@ func _run() -> void:
 		assert(profile.ability_poses.has(ability_id))
 		for pose_name in [&"wind_up", &"strike"]:
 			var pose := profile.resolve_pose(pose_name, ability_id)
-			var path := "res://assets/combat_poses/fallen_hero/%s/%s.%s" % [folder, pose_name, extension]
+			var path := "res://assets/combat_poses/fallen_hero/%s%s.%s" % [folder, pose_name, extension]
 			assert(pose != null and pose.texture != null)
 			assert(pose.texture.resource_path == path)
 			assert(pose.ground_anchor.x >= 0.0 and pose.ground_anchor.x <= 1.0)
@@ -43,7 +43,7 @@ func _run() -> void:
 		for pose_name in [&"wind_up", &"strike"]:
 			animator.set_pose(pose_name, ability_id)
 			assert(animator.current_pose == profile.resolve_pose(pose_name, ability_id))
-			assert(animator._pose_sprite.texture == animator.current_pose.texture)
+			assert(animator.is_rendering_pose(animator.current_pose))
 		animator.reset()
 	assert(combat.battle_state.get_enemy().health == definition.max_health)
 	view._clear_impact_layer()

@@ -45,7 +45,7 @@ func _run() -> void:
 			))
 			tween.custom_step(timing.windup_seconds * 0.9)
 			assert(actor.state == BattleFigureAnimator.WIND_UP and impacts.is_empty())
-			assert(actor._pose_sprite.visible and actor._pose_sprite.texture == poses.wind_up.texture)
+			assert(actor._pose_sprite.visible and actor.is_rendering_pose(poses.wind_up))
 			assert(not player.is_playing())
 			assert((actor._pose_sprite.position + CombatVisualPose.point_offset(poses.wind_up.ground_anchor, actor._pose_sprite.size, actor.figure.flip_h)).is_equal_approx(actor.ground))
 			for i in range(500):
@@ -53,7 +53,7 @@ func _run() -> void:
 					break
 				tween.custom_step(0.005)
 			assert(impacts.size() == 1 and actor.state == BattleFigureAnimator.STRIKE)
-			assert(actor._pose_sprite.visible and actor._pose_sprite.texture == poses.strike.texture)
+			assert(actor._pose_sprite.visible and actor.is_rendering_pose(poses.strike))
 			assert(not player.is_playing())
 			assert((actor._pose_sprite.position + CombatVisualPose.point_offset(poses.strike.ground_anchor, actor._pose_sprite.size, actor.figure.flip_h)).is_equal_approx(actor.ground))
 			assert(target.state == (BattleFigureAnimator.IDLE if miss else BattleFigureAnimator.HURT))

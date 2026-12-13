@@ -2,18 +2,23 @@
 
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
-[ext_resource type="Texture2D" uid="uid://dvy1b7iiee2fr" path="res://assets/combat_poses/burolom/idle.png" id="3_idle"]
-[ext_resource type="Texture2D" uid="uid://dn5tfhs1uqqf2" path="res://assets/combat_poses/burolom/wind_up.png" id="4_wind_up"]
-[ext_resource type="Texture2D" uid="uid://c6v3kccjmhnxf" path="res://assets/combat_poses/burolom/strike.png" id="5_strike"]
-[ext_resource type="Texture2D" uid="uid://duc8odacov80m" path="res://assets/combat_poses/burolom/hurt.png" id="6_hurt"]
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/burolom_combat_rig.tscn" id="7_rig"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
-[ext_resource type="Texture2D" uid="uid://lb42vh8lpls0" path="res://assets/combat_poses/burolom/deep_drill_wind_up.png" id="9_deep_wind_up"]
-[ext_resource type="Texture2D" uid="uid://cetgqeiowugod" path="res://assets/combat_poses/burolom/deep_drill_strike.png" id="10_deep_strike"]
+[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/strike_fallback.tscn" id="scene_Pose_strike"]
+[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/wind_up_fallback.tscn" id="scene_Pose_wind_up"]
+[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/deep_drill/strike.tscn" id="scene_deep_drill_strike_pose"]
+[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/deep_drill/wind_up.tscn" id="scene_deep_drill_wind_up_pose"]
+[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/hurt.tscn" id="scene_Pose_hurt"]
+[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/idle_fallback.tscn" id="scene_Pose_idle"]
+
+[sub_resource type="Resource" id="Pose_strike_fallback"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Pose_strike")
+embedded_slash = true
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
-texture = ExtResource("5_strike")
+fallback_pose = SubResource("Pose_strike_fallback")
 ground_anchor = Vector2(0.496012, 0.94268)
 hit_anchor = Vector2(0.5, 0.36)
 effect_anchor = Vector2(0.963792, 0.568263)
@@ -24,9 +29,13 @@ rig_miss_animation = &"action/drill_attack_miss"
 rig_hold_progress = 0.690909
 rig_progress = 0.636364
 
+[sub_resource type="Resource" id="Pose_wind_up_fallback"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Pose_wind_up")
+
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
-texture = ExtResource("4_wind_up")
+fallback_pose = SubResource("Pose_wind_up_fallback")
 ground_anchor = Vector2(0.496012, 0.94268)
 hit_anchor = Vector2(0.5, 0.36)
 effect_anchor = Vector2(0.698152, 0.543887)
@@ -40,19 +49,12 @@ strike = SubResource("Pose_strike")
 
 [sub_resource type="Resource" id="deep_drill_strike_pose"]
 script = ExtResource("2_pose")
-texture = ExtResource("10_deep_strike")
-ground_anchor = Vector2(0.5, 0.98)
-hit_anchor = Vector2(0.5, 0.54)
-effect_anchor = Vector2(0.51, 0.94)
-contact_anchor = Vector2(0.51, 0.94)
+rig_scene = ExtResource("scene_deep_drill_strike_pose")
 embedded_slash = true
 
 [sub_resource type="Resource" id="deep_drill_wind_up_pose"]
 script = ExtResource("2_pose")
-texture = ExtResource("9_deep_wind_up")
-ground_anchor = Vector2(0.5, 0.96)
-hit_anchor = Vector2(0.6, 0.4)
-effect_anchor = Vector2(0.9, 0.27)
+rig_scene = ExtResource("scene_deep_drill_wind_up_pose")
 embedded_slash = true
 
 [sub_resource type="Resource" id="deep_drill_poses"]
@@ -62,15 +64,15 @@ strike = SubResource("deep_drill_strike_pose")
 
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
-texture = ExtResource("6_hurt")
-ground_anchor = Vector2(0.43, 0.99)
-hit_anchor = Vector2(0.49, 0.43)
-effect_anchor = Vector2(0.6, 0.38)
-height_scale = 0.8
+rig_scene = ExtResource("scene_Pose_hurt")
+
+[sub_resource type="Resource" id="Pose_idle_fallback"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Pose_idle")
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
-texture = ExtResource("3_idle")
+fallback_pose = SubResource("Pose_idle_fallback")
 ground_anchor = Vector2(0.492634, 0.94268)
 hit_anchor = Vector2(0.5, 0.36)
 effect_anchor = Vector2(0.970153, 0.538971)

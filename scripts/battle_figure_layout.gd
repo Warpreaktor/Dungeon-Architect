@@ -22,11 +22,15 @@ static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
 	var pose: CombatVisualPose = profile.resolve_pose(&"idle")
 	if pose == null:
 		return null
-	var source_size: Vector2 = pose.texture.get_size()
-	if profile.idle_rig_enabled and profile.idle_rig != null and profile.idle_rig_canvas_size.x > 0.0 and profile.idle_rig_canvas_size.y > 0.0:
+	var source_size: Vector2 = pose.texture.get_size() if pose.texture != null else Vector2.ZERO
+	if profile.uses_idle_rig():
 		source_size = profile.idle_rig_canvas_size
+	elif pose.has_scene_layout():
+		source_size = (pose.scene_geometry()["bounds"] as Rect2).size.ceil()
+	if source_size.x <= 0.0 or source_size.y <= 0.0:
+		return null
 	var anchor: Vector2 = profile.activity_center_anchor() * source_size
-	var logical_height: float = source_size.y * profile.idle_body_height_fraction / (FIGURE_HEIGHT_FRACTION * pose.height_scale * profile.display_scale)
+	var logical_height: float = _idle_body_height(profile, source_size) / (FIGURE_HEIGHT_FRACTION * profile.idle_reference_scale() * profile.display_scale)
 	logical_height = maxf(logical_height, anchor.y / GROUND_POINT.y)
 	logical_height = maxf(logical_height, (source_size.y - anchor.y) / (1.0 - GROUND_POINT.y))
 	var logical_width: float = maxf(logical_height, maxf(anchor.x / GROUND_POINT.x, (source_size.x - anchor.x) / (1.0 - GROUND_POINT.x)))
@@ -41,9 +45,21 @@ static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
 	return texture
 
 
+static func _idle_body_height(profile: CombatVisualProfile, source_size: Vector2) -> float:
+	var pose := profile.resolve_pose(&"idle")
+	if not profile.uses_idle_rig() and pose != null and pose.has_scene_layout():
+		var bounds: Rect2 = pose.scene_geometry()["bounds"]
+		return source_size.y * CombatPoseScene.REFERENCE_HEIGHT / bounds.size.y
+	return source_size.y * profile.idle_body_height_fraction
+
+
 static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, texture: AtlasTexture) -> void:
 	var previous := portrait.get_node_or_null("CombatIdleViewport") as SubViewport
-	var enabled := texture != null and profile != null and profile.idle_rig_enabled and profile.idle_rig != null and profile.idle_rig_canvas_size.x > 0.0 and profile.idle_rig_canvas_size.y > 0.0
+	var enabled := texture != null and profile != null and profile.uses_idle_rig()
+	var static_pose: CombatVisualPose = profile.resolve_pose(&"idle") if profile != null and texture != null and not enabled else null
+	if static_pose != null and static_pose.has_scene_layout() and previous != null and previous.get_meta(&"rig_scene", null) == static_pose.rig_scene:
+		texture.atlas = previous.get_texture()
+		return
 	if enabled:
 		var rig_scale: Vector2 = texture.region.size / profile.idle_rig_canvas_size
 		var padding: int = roundi(profile.rig_horizontal_padding * rig_scale.x)
@@ -59,6 +75,13 @@ static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, te
 		portrait.remove_child(previous)
 		previous.queue_free()
 	if not enabled:
+		if static_pose != null and static_pose.has_scene_layout():
+			var static_bounds: Rect2 = static_pose.scene_geometry()["bounds"]
+			var static_viewport := CombatPoseScene.viewport_for(portrait, static_pose.rig_scene, static_bounds)
+			if static_viewport != null:
+				static_viewport.name = "CombatIdleViewport"
+				static_viewport.set_meta(&"rig_scene", static_pose.rig_scene)
+				texture.atlas = static_viewport.get_texture()
 		return
 	var instance := profile.idle_rig.instantiate()
 	if not instance is Node2D:
@@ -144,7 +167,7 @@ static func portrait_size(portrait: TextureRect, side: float) -> Vector2:
 			var atlas := portrait.texture as AtlasTexture
 			var profile := combat_profile(portrait)
 			if atlas != null and profile != null:
-				var body_height := atlas.region.size.y * profile.idle_body_height_fraction
+				var body_height := _idle_body_height(profile, atlas.region.size)
 				if body_height > 0.0:
 					return canvas_size * (side * FIGURE_HEIGHT_FRACTION * profile.display_scale / body_height)
 			return Vector2(side * canvas_size.x / canvas_size.y, side)
@@ -183,7 +206,7 @@ static func ground_point(portrait: TextureRect, layout_size: Vector2 = Vector2.Z
 
 
 static func reference_height(portrait: TextureRect, profile: CombatVisualProfile) -> float:
-	return visual_rect(portrait).size.y * profile.idle_body_height_fraction / profile.idle.height_scale
+	return _idle_body_height(profile, visual_rect(portrait).size) / profile.idle_reference_scale()
 
 
 static func marker_size_for_body_height(body_height: float, stance_width_fraction: float) -> Vector2:

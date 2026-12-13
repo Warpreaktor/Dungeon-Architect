@@ -7,11 +7,11 @@
 [ext_resource type="Script" uid="uid://bumwbdcfu6sjr" path="res://scripts/battle_impact_profile.gd" id="4_impact"]
 [ext_resource type="Texture2D" uid="uid://bsawn6xb020gd" path="res://assets/combat_poses/lost_spirit/beam.png" id="beam"]
 [ext_resource type="AudioStream" uid="uid://ydu2uuc3ign8" path="res://assets/audio/sfx/battle_block.wav" id="block"]
-[ext_resource type="Texture2D" uid="uid://c6uwbc2uwo87i" path="res://assets/combat_poses/lost_spirit/final.png" id="final"]
-[ext_resource type="Texture2D" uid="uid://dk36anmv73c4d" path="res://assets/combat_poses/lost_spirit/idle.png" id="idle"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/lost_spirit_combat_rig.tscn" id="idle_rig"]
-[ext_resource type="Texture2D" uid="uid://c8m31m6o1f1s4" path="res://assets/combat_poses/lost_spirit/strike.png" id="strike"]
-[ext_resource type="Texture2D" uid="uid://b5o6suxaci1at" path="res://assets/combat_poses/lost_spirit/wind_up.png" id="wind_up"]
+[ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/final.tscn" id="scene_Pose_final"]
+[ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/idle_fallback.tscn" id="scene_Pose_idle"]
+[ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/strike.tscn" id="scene_Pose_strike"]
+[ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/wind_up.tscn" id="scene_Pose_wind_up"]
 
 [sub_resource type="Resource" id="Impact_beam"]
 script = ExtResource("4_impact")
@@ -27,35 +27,27 @@ impact_profile = SubResource("Impact_beam")
 
 [sub_resource type="Resource" id="Pose_final"]
 script = ExtResource("2_pose")
-texture = ExtResource("final")
-ground_anchor = Vector2(0.53, 1)
-hit_anchor = Vector2(0.58, 0.41)
-effect_anchor = Vector2(0.75, 0.2)
-height_scale = 0.94
+rig_scene = ExtResource("scene_Pose_final")
+
+[sub_resource type="Resource" id="Pose_idle_fallback"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Pose_idle")
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
-texture = ExtResource("idle")
+fallback_pose = SubResource("Pose_idle_fallback")
 ground_anchor = Vector2(0.55, 1)
 hit_anchor = Vector2(0.58, 0.4)
 effect_anchor = Vector2(0.78, 0.15)
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
-texture = ExtResource("strike")
-ground_anchor = Vector2(0.51, 1)
-hit_anchor = Vector2(0.56, 0.44)
-effect_anchor = Vector2(0.75, 0.29)
-height_scale = 0.88
+rig_scene = ExtResource("scene_Pose_strike")
 embedded_slash = true
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
-texture = ExtResource("wind_up")
-ground_anchor = Vector2(0.53, 1)
-hit_anchor = Vector2(0.54, 0.4)
-effect_anchor = Vector2(0.56, 0.16)
-height_scale = 1.06
+rig_scene = ExtResource("scene_Pose_wind_up")
 
 [resource]
 script = ExtResource("1_profile")

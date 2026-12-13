@@ -64,8 +64,8 @@ func _check_battle(dimensions: Vector2) -> void:
 	assert(not moved.has(false))
 	var expected_poses := {
 		"fallen_hero_dead_strike": [
-			"res://assets/combat_poses/fallen_hero/dead_strike/wind_up.png",
-			"res://assets/combat_poses/fallen_hero/dead_strike/strike.png"
+			"res://assets/combat_poses/fallen_hero/wind_up.png",
+			"res://assets/combat_poses/fallen_hero/strike.png"
 		],
 		"fallen_hero_rotten_bite": [
 			"res://assets/combat_poses/fallen_hero/rotten_bite/wind_up.png",
@@ -89,7 +89,7 @@ func _check_battle(dimensions: Vector2) -> void:
 	var animator: BattleFigureAnimator = view._impact_animators["enemy"]
 	for pose_name in [&"wind_up", &"strike", &"hurt"]:
 		animator.set_pose(pose_name)
-		assert(animator._pose_sprite.texture == profile.resolve_pose(pose_name).texture)
+		assert(animator.is_rendering_pose(profile.resolve_pose(pose_name)))
 		assert(not player.is_playing())
 		animator.reset()
 		assert(player.is_playing() and player.assigned_animation == &"idle")
@@ -97,7 +97,7 @@ func _check_battle(dimensions: Vector2) -> void:
 	for ability_id in expected_poses:
 		for pose_name in [&"wind_up", &"strike"]:
 			animator.set_pose(pose_name, ability_id)
-			assert(animator._pose_sprite.texture == profile.resolve_pose(pose_name, ability_id).texture)
+			assert(animator.is_rendering_pose(profile.resolve_pose(pose_name, ability_id)))
 			animator.reset()
 			assert(player.is_playing() and player.assigned_animation == &"idle")
 	assert(snapshot == [state.rng.state, state.events.size(), state.get_enemy().health])

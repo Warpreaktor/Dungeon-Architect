@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_pose_scene.gd" id="1_layout"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/strike.png" id="2_art"]
+
+[node name="CombatPose" type="Node2D"]
+script = ExtResource("1_layout")
+
+[node name="Artwork" type="Sprite2D" parent="."]
+position = Vector2(-293.384593438, -921.2)
+scale = Vector2(0.670470756, 0.670470756)
+texture = ExtResource("2_art")
+centered = false
+
+[node name="Ground" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(0, 0)
+
+[node name="Hit" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(127.885592011, -545.2)
+
+[node name="Effect" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(157.976319544, -526.4)
+
+[node name="Contact" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(157.976319544, -526.4)

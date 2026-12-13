@@ -12,6 +12,7 @@ var _enabled := true
 var _panel: VBoxContainer
 var _characters: OptionButton
 var _poses: OptionButton
+var _open_scene: Button
 var _compare: OptionButton
 var _preview: Control
 var _catalog: Array[Dictionary] = []
@@ -28,6 +29,7 @@ func _enter_tree() -> void:
 	_toggle.toggled.connect(_on_toggle)
 	add_control_to_container(CONTAINER_CANVAS_EDITOR_MENU, _toggle)
 	scene_changed.connect(_on_scene_changed)
+	scene_saved.connect(_on_scene_saved)
 	get_editor_interface().get_resource_filesystem().resources_reload.connect(_on_resources_reload)
 	set_force_draw_over_forwarding_enabled()
 	_create_preview_panel()
@@ -40,6 +42,7 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	scene_changed.disconnect(_on_scene_changed)
+	scene_saved.disconnect(_on_scene_saved)
 	get_editor_interface().get_resource_filesystem().resources_reload.disconnect(_on_resources_reload)
 	get_editor_interface().get_file_system_dock().selection_changed.disconnect(_on_files_selected)
 	get_editor_interface().get_inspector().edited_object_changed.disconnect(_on_inspector_changed)
@@ -70,6 +73,11 @@ func _create_preview_panel() -> void:
 	_poses = OptionButton.new()
 	_poses.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toolbar.add_child(_poses)
+	_open_scene = Button.new()
+	_open_scene.text = "Открыть сцену"
+	_open_scene.disabled = true
+	_open_scene.pressed.connect(_open_selected_scene)
+	toolbar.add_child(_open_scene)
 	var compare_title := Label.new()
 	compare_title.text = "Сравнить"
 	toolbar.add_child(compare_title)
@@ -125,6 +133,7 @@ func _on_character_selected(index: int) -> void:
 	if not _entries.is_empty():
 		_on_pose_selected(0)
 	else:
+		_open_scene.disabled = true
 		_preview.call("set_character", 0, null, {})
 
 
@@ -132,7 +141,19 @@ func _on_pose_selected(index: int) -> void:
 	if index < 0 or index >= _entries.size():
 		return
 	_poses.select(index)
-	_preview.call("set_character", 0, _catalog[_selected_character]["profile"], _entries[index])
+	var profile: CombatVisualProfile = _catalog[_selected_character]["profile"]
+	_open_scene.disabled = BattleRigCanvas.entry_scene(profile, _entries[index]) == null
+	_preview.call("set_character", 0, profile, _entries[index])
+
+
+func _open_selected_scene() -> void:
+	var index := _poses.selected
+	if index < 0 or index >= _entries.size():
+		return
+	var profile: CombatVisualProfile = _catalog[_selected_character]["profile"]
+	var scene := BattleRigCanvas.entry_scene(profile, _entries[index])
+	if scene != null and not scene.resource_path.is_empty():
+		get_editor_interface().open_scene_from_path(scene.resource_path)
 
 
 func _on_compare_selected(index: int) -> void:
@@ -190,10 +211,9 @@ func _select_for_path(path: String) -> void:
 		for entry_index in range(entries.size()):
 			var entry: Dictionary = entries[entry_index]
 			var pose: CombatVisualPose = entry["pose"]
-			var texture_path := pose.texture.resource_path if pose.texture != null else ""
-			var rig_path := pose.rig_scene.resource_path if pose.rig_scene != null else ""
-			if entry["state"] == &"idle" and profile.idle_rig != null:
-				rig_path = profile.idle_rig.resource_path
+			var texture_path := pose.texture.resource_path if pose.texture != null and pose.fallback_pose == null else ""
+			var scene := BattleRigCanvas.entry_scene(profile, entry)
+			var rig_path := scene.resource_path if scene != null else ""
 			if texture_path == path or rig_path == path:
 				_on_character_selected(index)
 				_on_pose_selected(entry_index)
@@ -209,6 +229,22 @@ func _on_scene_changed(root: Node) -> void:
 	_scene_path = root.scene_file_path if root != null else ""
 	_refresh_profile()
 	_select_for_path(_scene_path)
+
+
+func _on_scene_saved(path: String) -> void:
+	for item in _catalog:
+		var profile: CombatVisualProfile = item["profile"]
+		for entry in item["entries"]:
+			var scene := BattleRigCanvas.entry_scene(profile, entry)
+			if scene != null and scene.resource_path == path:
+				ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE)
+				for catalog_entry in item["entries"]:
+					var pose: CombatVisualPose = catalog_entry["pose"]
+					pose.invalidate_scene_geometry()
+				_refresh_profile()
+				_on_pose_selected(_poses.selected)
+				_on_compare_selected(_compare.selected)
+				return
 
 
 func _on_resources_reload(_paths: PackedStringArray) -> void:
@@ -248,6 +284,8 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 	if scene == null:
 		return
 	var ground: Vector2 = _guide["ground"]
+	if scene is CombatPoseScene:
+		ground = (scene as CombatPoseScene).marker_position(&"Ground", ground)
 	var side := BattleRigCanvas.slot_side(_guide["body_height"])
 	if side <= 0.0:
 		return

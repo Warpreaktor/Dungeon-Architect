@@ -30,7 +30,8 @@ func _run() -> void:
 		if entry.label.contains("rotten_bite / strike"):
 			has_bite = true
 			preview.set_character(0, a, entry)
-			assert(preview._slots[0].texture == pose.texture)
+			assert(pose.has_scene_layout())
+			assert(preview._viewports[0] != null and preview._slots[0].texture == preview._viewports[0].get_texture())
 			var expected := BattleRigCanvas.preview_size(a, pose, 100.0)
 			assert(is_equal_approx(expected.y, BattleRigCanvas.preview_reference_height(a, 100.0) * pose.height_scale))
 		if entry.label.contains("status / block"):

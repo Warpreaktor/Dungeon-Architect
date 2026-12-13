@@ -6,7 +6,7 @@ extends RefCounted
 static func scene_guide(profile: CombatVisualProfile, scene_path: String) -> Dictionary:
 	if profile == null or scene_path.is_empty():
 		return {}
-	if profile.idle_rig_enabled and profile.idle_rig != null and profile.idle_rig.resource_path == scene_path:
+	if profile.idle_rig != null and profile.idle_rig.resource_path == scene_path:
 		var canvas := profile.idle_rig_canvas_size
 		if canvas.y <= 0.0 or profile.idle == null:
 			return {}
@@ -17,23 +17,22 @@ static func scene_guide(profile: CombatVisualProfile, scene_path: String) -> Dic
 			"padding": profile.rig_horizontal_padding,
 			"pose": &"idle"
 		}
-	for pose: CombatVisualPose in profile.status_poses.values():
-		if pose != null and pose.rig_scene != null and pose.rig_scene.resource_path == scene_path:
-			return _pose_guide(profile, pose)
-	for set: CombatVisualPoseSet in profile.ability_poses.values():
-		if set != null:
-			for state in [&"wind_up", &"strike", &"hurt", &"recovery"]:
-				var pose := set.pose_for(state)
-				if pose != null and pose.rig_scene != null and pose.rig_scene.resource_path == scene_path:
-					return _pose_guide(profile, pose)
-	for state in [&"wind_up", &"strike", &"hurt", &"recovery"]:
-		var pose: CombatVisualPose = profile.pose_for(state)
-		if pose != null and pose.rig_scene != null and pose.rig_scene.resource_path == scene_path:
+	for entry in pose_entries(profile):
+		var pose: CombatVisualPose = entry.pose
+		var scene := entry_scene(profile, entry)
+		if scene != null and scene.resource_path == scene_path:
 			return _pose_guide(profile, pose)
 	return {}
 
 
 static func _pose_guide(profile: CombatVisualProfile, pose: CombatVisualPose) -> Dictionary:
+	if pose.has_scene_layout():
+		return {
+			"scene_layout": true,
+			"ground": pose.scene_geometry()["ground"],
+			"body_height": CombatPoseScene.REFERENCE_HEIGHT * profile.idle_reference_scale() / maxf(profile.display_scale, 0.01),
+			"pose": pose.rig_animation
+		}
 	var canvas := pose.rig_canvas_size
 	if canvas.y <= 0.0 or profile.idle == null:
 		return {}
@@ -57,6 +56,8 @@ static func slot_frame(ground: Vector2, side: float) -> Rect2:
 
 
 static func artwork_bounds(rig: Node2D) -> Rect2:
+	if rig is CombatPoseScene:
+		return (rig as CombatPoseScene).artwork_bounds(true)
 	var bounds := Rect2()
 	var has_sprite := false
 	var inverse := rig.global_transform.affine_inverse()
@@ -96,7 +97,7 @@ static func _idle_canvas_height(profile: CombatVisualProfile) -> float:
 static func reference_canvas_height(profile: CombatVisualProfile) -> float:
 	if profile == null or profile.idle == null:
 		return 0.0
-	return _idle_canvas_height(profile) * profile.idle_body_height_fraction / maxf(profile.idle.height_scale, 0.01)
+	return _idle_canvas_height(profile) * profile.idle_body_height_fraction / profile.idle_reference_scale()
 
 
 static func display_size(reference_height: float, profile: CombatVisualProfile, pose: CombatVisualPose, render_rect: Rect2) -> Vector2:
@@ -136,14 +137,32 @@ static func display_anchor(pose: CombatVisualPose, canvas: Vector2, render_rect:
 	return Vector2(1.0 - relative.x if flip_h else relative.x, relative.y)
 
 
+static func entry_scene(profile: CombatVisualProfile, entry: Dictionary) -> PackedScene:
+	var pose: CombatVisualPose = entry.get("pose")
+	if pose == null:
+		return null
+	if pose.rig_scene != null:
+		return pose.rig_scene
+	if pose == profile.idle or not pose.rig_animation.is_empty():
+		return profile.idle_rig
+	return null
+
+
+static func _append_pose_entry(entries: Array[Dictionary], pose: CombatVisualPose, state: StringName, label: String) -> void:
+	if pose == null:
+		return
+	if pose.texture != null or pose.rig_scene != null or not pose.rig_animation.is_empty():
+		entries.append({"label": label, "state": state, "pose": pose})
+	if pose.fallback_pose != null:
+		entries.append({"label": label + " / резерв", "state": state, "pose": pose.fallback_pose})
+
+
 static func pose_entries(profile: CombatVisualProfile) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	if profile == null:
 		return entries
 	for state in [&"idle", &"wind_up", &"strike", &"hurt", &"recovery"]:
-		var pose: CombatVisualPose = profile.pose_for(state)
-		if pose != null and (pose.texture != null or pose.rig_scene != null or not pose.rig_animation.is_empty()):
-			entries.append({"label": String(state), "state": state, "pose": pose})
+		_append_pose_entry(entries, profile.pose_for(state), state, String(state))
 	var ability_ids := profile.ability_poses.keys()
 	ability_ids.sort()
 	for ability_id in ability_ids:
@@ -151,28 +170,27 @@ static func pose_entries(profile: CombatVisualProfile) -> Array[Dictionary]:
 		if set == null:
 			continue
 		for state in [&"idle", &"wind_up", &"strike", &"hurt", &"recovery"]:
-			var pose: CombatVisualPose = set.pose_for(state)
-			if pose != null and (pose.texture != null or pose.rig_scene != null or not pose.rig_animation.is_empty()):
-				entries.append({"label": "%s / %s" % [ability_id, state], "state": state, "pose": pose})
+			_append_pose_entry(entries, set.pose_for(state), state, "%s / %s" % [ability_id, state])
 	var status_ids := profile.status_poses.keys()
 	status_ids.sort()
 	for status_id in status_ids:
-		var pose: CombatVisualPose = profile.status_poses[status_id]
-		if pose != null and (pose.texture != null or pose.rig_scene != null):
-			entries.append({"label": "status / %s" % status_id, "state": &"status", "pose": pose})
+		_append_pose_entry(entries, profile.status_poses[status_id], &"status", "status / %s" % status_id)
 	return entries
 
 
 static func preview_reference_height(profile: CombatVisualProfile, unit_height: float) -> float:
 	if profile == null or profile.idle == null:
 		return 0.0
-	return unit_height * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * profile.display_scale / maxf(profile.idle.height_scale, 0.01)
+	return unit_height * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * profile.display_scale / profile.idle_reference_scale()
 
 
 static func preview_size(profile: CombatVisualProfile, pose: CombatVisualPose, side: float, bounds: Rect2 = Rect2(), idle_pose: bool = false) -> Vector2:
 	if profile == null or pose == null:
 		return Vector2.ZERO
 	var reference := preview_reference_height(profile, side)
+	if pose.has_scene_layout():
+		var scene_bounds: Rect2 = bounds if bounds.has_area() else pose.scene_geometry()["bounds"]
+		return scene_bounds.size * (reference / CombatPoseScene.REFERENCE_HEIGHT)
 	if idle_pose:
 		var source_size := bounds.size if bounds.has_area() else (pose.texture.get_size() if pose.texture != null else Vector2.ZERO)
 		var body_height := _idle_canvas_height(profile) * profile.idle_body_height_fraction

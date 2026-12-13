@@ -70,6 +70,10 @@ func _check_battle(dimensions: Vector2) -> void:
 		"fallen_hero_rotten_bite": [
 			"res://assets/combat_poses/fallen_hero/rotten_bite/wind_up.png",
 			"res://assets/combat_poses/fallen_hero/rotten_bite/strike.png"
+		],
+		"fallen_hero_meat_shield": [
+			"res://assets/combat_poses/fallen_hero/meat_shield/wind_up.png",
+			"res://assets/combat_poses/fallen_hero/meat_shield/strike.png"
 		]
 	}
 	for ability_id in expected_poses:

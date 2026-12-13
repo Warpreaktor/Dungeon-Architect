@@ -10,6 +10,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/rotten_bite/strike.png" id="bite_strike"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/rotten_bite/wind_up.png" id="bite_wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/strike.png" id="shield_strike"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/wind_up.png" id="shield_wind_up"]
 
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
@@ -72,6 +74,28 @@ script = ExtResource("1_kcqle")
 wind_up = SubResource("Bite_wind_up")
 strike = SubResource("Bite_strike")
 
+[sub_resource type="Resource" id="Shield_wind_up"]
+script = ExtResource("2_pose")
+texture = ExtResource("shield_wind_up")
+ground_anchor = Vector2(0.39, 0.98)
+hit_anchor = Vector2(0.52, 0.42)
+effect_anchor = Vector2(0.58, 0.46)
+height_scale = 0.94
+
+[sub_resource type="Resource" id="Shield_strike"]
+script = ExtResource("2_pose")
+texture = ExtResource("shield_strike")
+ground_anchor = Vector2(0.39, 0.98)
+hit_anchor = Vector2(0.56, 0.4)
+effect_anchor = Vector2(0.6, 0.42)
+contact_anchor = Vector2(0.6, 0.42)
+height_scale = 0.94
+
+[sub_resource type="Resource" id="Meat_shield_poses"]
+script = ExtResource("1_kcqle")
+wind_up = SubResource("Shield_wind_up")
+strike = SubResource("Shield_strike")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("rig")
@@ -80,6 +104,7 @@ faces_right = false
 fit_idle_height = true
 ability_poses = Dictionary[String, ExtResource("1_kcqle")]({
 "fallen_hero_dead_strike": SubResource("Dead_strike_poses"),
+"fallen_hero_meat_shield": SubResource("Meat_shield_poses"),
 "fallen_hero_rotten_bite": SubResource("Rotten_bite_poses")
 })
 idle = SubResource("Pose_idle")

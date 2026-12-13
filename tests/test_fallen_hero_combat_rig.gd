@@ -62,6 +62,23 @@ func _check_battle(dimensions: Vector2) -> void:
 		moved[2] = moved[2] or not is_equal_approx(cape.rotation, cape_start)
 		moved[3] = moved[3] or not sword.global_transform.is_equal_approx(sword_start)
 	assert(not moved.has(false))
+	var expected_poses := {
+		"fallen_hero_dead_strike": [
+			"res://assets/combat_poses/fallen_hero/dead_strike/wind_up.png",
+			"res://assets/combat_poses/fallen_hero/dead_strike/strike.png"
+		],
+		"fallen_hero_rotten_bite": [
+			"res://assets/combat_poses/fallen_hero/rotten_bite/wind_up.png",
+			"res://assets/combat_poses/fallen_hero/rotten_bite/strike.png"
+		]
+	}
+	for ability_id in expected_poses:
+		var wind_up: CombatVisualPose = profile.resolve_pose(&"wind_up", ability_id)
+		var strike: CombatVisualPose = profile.resolve_pose(&"strike", ability_id)
+		assert(wind_up != null and wind_up.texture != null)
+		assert(strike != null and strike.texture != null)
+		assert(wind_up.texture.resource_path == expected_poses[ability_id][0])
+		assert(strike.texture.resource_path == expected_poses[ability_id][1])
 	var state := view.current_battle_state()
 	var snapshot := [state.rng.state, state.events.size(), state.get_enemy().health]
 	view._create_impact_layer()
@@ -73,6 +90,12 @@ func _check_battle(dimensions: Vector2) -> void:
 		animator.reset()
 		assert(player.is_playing() and player.assigned_animation == &"idle")
 		assert(not animator._pose_sprite.visible)
+	for ability_id in expected_poses:
+		for pose_name in [&"wind_up", &"strike"]:
+			animator.set_pose(pose_name, ability_id)
+			assert(animator._pose_sprite.texture == profile.resolve_pose(pose_name, ability_id).texture)
+			animator.reset()
+			assert(player.is_playing() and player.assigned_animation == &"idle")
 	assert(snapshot == [state.rng.state, state.events.size(), state.get_enemy().health])
 	view._clear_impact_layer()
 	view._set_combat_figure(portrait, profile, true)

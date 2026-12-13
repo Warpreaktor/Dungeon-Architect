@@ -8,8 +8,8 @@
 [ext_resource type="Texture2D" uid="uid://qmvf1wtcbjxe" path="res://assets/combat_poses/fallen_hero/dead_strike/strike.png" id="strike"]
 [ext_resource type="Texture2D" uid="uid://lpiq10didivj" path="res://assets/combat_poses/fallen_hero/dead_strike/wind_up.png" id="wind_up"]
 
-[ext_resource type="Texture2D" uid="uid://bdjyr11lo5qxg" path="res://assets/combat_poses/fallen_hero/rotten_bite/strike.webp" id="bite_strike"]
-[ext_resource type="Texture2D" uid="uid://dm2b5wv8qlvmu" path="res://assets/combat_poses/fallen_hero/rotten_bite/wind_up.webp" id="bite_wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/rotten_bite/strike.png" id="bite_strike"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/rotten_bite/wind_up.png" id="bite_wind_up"]
 
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")

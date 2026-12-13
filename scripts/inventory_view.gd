@@ -66,6 +66,11 @@ var _selected_member: HeroState
 var _entries: Array[String] = []
 var _bag_slots: Array[InventoryGridSlot] = []
 var _selector_members: Array[HeroState] = []
+var _formation_touch_index: int = -1
+var _formation_touch_source: int = -1
+var _formation_touch_origin: Vector2
+var _formation_touch_dragging: bool = false
+var _formation_touch_preview: TextureRect
 var _highlighted_index: int = -1
 var _selected_instance_id: String = ""
 var _selected_item_id: String = ""
@@ -174,21 +179,15 @@ func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 
 
 func _rebuild_hero_selector() -> void:
-	_selector_members.clear()
-	for member in _session.party_members():
-		if member != null and member.health > 0:
-			_selector_members.append(member)
-	while _hero_selector.get_child_count() > _selector_members.size():
-		var child: Node = _hero_selector.get_child(_hero_selector.get_child_count() - 1)
-		_hero_selector.remove_child(child)
-		child.queue_free()
-	while _hero_selector.get_child_count() < _selector_members.size():
+	_selector_members = PartyFormation.member_slots(_session.party_members())
+	while _hero_selector.get_child_count() < PartyFormation.SLOT_COUNT:
 		var index: int = _hero_selector.get_child_count()
 		var button := Button.new()
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = HERO_SELECTOR_BUTTON_SIZE
 		button.pressed.connect(_select_member_at.bind(index))
+		button.set_drag_forwarding(_get_formation_drag.bind(index), _can_drop_formation.bind(index), _drop_formation.bind(index))
 		var portrait := TextureRect.new()
 		portrait.name = "Portrait"
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -206,17 +205,128 @@ func _rebuild_hero_selector() -> void:
 		var button: Button = _hero_selector.get_child(index) as Button
 		var member: HeroState = _selector_members[index]
 		var portrait: TextureRect = button.get_node("Portrait") as TextureRect
-		portrait.texture = member.definition.portrait
+		portrait.texture = member.definition.portrait if member != null else null
 		button.text = ""
-		button.tooltip_text = member.definition.display_name
-		if _shop_mode:
+		button.tooltip_text = member.definition.display_name if member != null else ""
+		if _shop_mode and member != null:
 			button.tooltip_text += "\nHP: %d / %d · Энергия: %d / %d" % [member.health, member.effective_max_health(), member.energy, member.definition.max_energy]
 		button.set_pressed_no_signal(member == _selected_member)
 		_apply_hero_selector_button_theme(button, member == _selected_member)
 
 
+func _get_formation_drag(_position: Vector2, index: int) -> Variant:
+	if _session == null or index < 0 or index >= _selector_members.size():
+		return null
+	var member: HeroState = _selector_members[index]
+	if member == null or member.health <= 0:
+		return null
+	var button := _hero_selector.get_child(index) as Button
+	var preview := TextureRect.new()
+	preview.texture = member.definition.portrait
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	preview.custom_minimum_size = button.size
+	preview.size = button.size
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.set_drag_preview(preview)
+	return {"formation_owner": self, "source_slot": index, "member_id": member.instance_id}
+
+
+func _can_drop_formation(_position: Vector2, data: Variant, index: int) -> bool:
+	if not data is Dictionary or data.get("formation_owner") != self or _session == null:
+		return false
+	var source: int = int(data.get("source_slot", -1))
+	if source < 0 or source >= _selector_members.size() or index < 0 or index >= PartyFormation.SLOT_COUNT or source == index:
+		return false
+	var member: HeroState = _selector_members[source]
+	return member != null and member.health > 0 and member.instance_id == str(data.get("member_id", ""))
+
+
+func _drop_formation(position: Vector2, data: Variant, index: int) -> void:
+	if _can_drop_formation(position, data, index):
+		_move_formation_member(int(data["source_slot"]), index)
+
+
+func _move_formation_member(source: int, target: int) -> void:
+	if _session == null or source < 0 or source >= _selector_members.size():
+		return
+	var member: HeroState = _selector_members[source]
+	if member == null or member.health <= 0:
+		return
+	if not PartyFormation.swap_members(_session.party_members(), source, target):
+		return
+	_hide_item_tooltip()
+	_rebuild_hero_selector()
+
+
+func _formation_slot_at(point: Vector2) -> int:
+	if not _hero_selector.is_visible_in_tree():
+		return -1
+	for index in range(_hero_selector.get_child_count()):
+		var button := _hero_selector.get_child(index) as Button
+		if button.is_visible_in_tree() and button.get_global_rect().has_point(point):
+			return index
+	return -1
+
+
+func _handle_formation_touch(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if _formation_touch_index >= 0:
+				return false
+			var source := _formation_slot_at(event.position)
+			if source < 0 or source >= _selector_members.size():
+				return false
+			var member: HeroState = _selector_members[source]
+			if member == null or member.health <= 0:
+				return false
+			_formation_touch_index = event.index
+			_formation_touch_source = source
+			_formation_touch_origin = event.position
+			get_viewport().set_input_as_handled()
+			return true
+		if event.index != _formation_touch_index:
+			return false
+		var source := _formation_touch_source
+		if not event.canceled:
+			if _formation_touch_dragging:
+				var target := _formation_slot_at(event.position)
+				if target >= 0:
+					_move_formation_member(source, target)
+			elif event.position.distance_to(_formation_touch_origin) < 16.0:
+				_select_member_at(source)
+		_cancel_formation_touch()
+		get_viewport().set_input_as_handled()
+		return true
+	if event is InputEventScreenDrag and event.index == _formation_touch_index:
+		if not _formation_touch_dragging and event.position.distance_to(_formation_touch_origin) > 16.0:
+			_formation_touch_dragging = true
+			var member: HeroState = _selector_members[_formation_touch_source]
+			_formation_touch_preview = TextureRect.new()
+			_formation_touch_preview.texture = member.definition.portrait
+			_formation_touch_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			_formation_touch_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			_formation_touch_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_formation_touch_preview.size = _hero_selector.get_child(_formation_touch_source).size
+			add_child(_formation_touch_preview)
+		if _formation_touch_preview != null:
+			_formation_touch_preview.global_position = event.position + Vector2(12, -60)
+		get_viewport().set_input_as_handled()
+		return true
+	return false
+
+
+func _cancel_formation_touch() -> void:
+	_formation_touch_index = -1
+	_formation_touch_source = -1
+	_formation_touch_dragging = false
+	if _formation_touch_preview != null:
+		_formation_touch_preview.queue_free()
+		_formation_touch_preview = null
+
+
 func _select_member_at(index: int) -> void:
-	if index >= 0 and index < _selector_members.size():
+	if index >= 0 and index < _selector_members.size() and _selector_members[index] != null:
 		_select_member(_selector_members[index])
 		if _shop_mode:
 			_inspect_shop_hero(index)
@@ -830,6 +940,8 @@ func _dismiss_tooltip_outside(point: Vector2) -> bool:
 func _input(event: InputEvent) -> void:
 	if not visible or _session == null:
 		return
+	if (event is InputEventScreenTouch or event is InputEventScreenDrag) and _handle_formation_touch(event):
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_dismiss_tooltip_outside(event.position)
 	if _shop_mode and (event is InputEventScreenTouch or event is InputEventScreenDrag):
@@ -924,6 +1036,7 @@ func _cancel_touch_drag() -> void:
 
 func _cancel_drag() -> void:
 	_cancel_touch_drag()
+	_cancel_formation_touch()
 	if visible and get_viewport() != null and get_viewport().gui_is_dragging():
 		get_viewport().gui_cancel_drag()
 	for slot in _bag_slots:

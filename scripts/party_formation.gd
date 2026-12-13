@@ -45,3 +45,32 @@ static func occupied_slots(ids: Array[String]) -> Array[String]:
 	while not result.is_empty() and result.back().is_empty():
 		result.pop_back()
 	return result
+
+
+static func member_slots(members: Array[HeroState]) -> Array[HeroState]:
+	var result: Array[HeroState] = []
+	result.resize(SLOT_COUNT)
+	for member in members:
+		if member == null:
+			continue
+		var slot: int = member.formation_slot
+		if slot < 0 or slot >= SLOT_COUNT or result[slot] != null:
+			slot = result.find(null)
+		if slot >= 0:
+			member.formation_slot = slot
+			result[slot] = member
+	return result
+
+
+static func swap_members(members: Array[HeroState], source: int, target: int) -> bool:
+	if source < 0 or source >= SLOT_COUNT or target < 0 or target >= SLOT_COUNT or source == target:
+		return false
+	var current := member_slots(members)
+	var moving: HeroState = current[source]
+	if moving == null:
+		return false
+	var other: HeroState = current[target]
+	moving.formation_slot = target
+	if other != null:
+		other.formation_slot = source
+	return true

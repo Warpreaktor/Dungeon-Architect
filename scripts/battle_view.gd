@@ -1782,7 +1782,11 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 			if not announced.has(actor_id) or announced[actor_id] != ability_id:
 				_queue_action_preparation(event, group_events)
 				announced[actor_id] = ability_id
-			_queue_status_attempt(event)
+			var status_ability := AbilityCatalog.get_ability(ability_id)
+			if status_ability != null and status_ability.affects_all_enemies:
+				_playback.tween_callback(_display_status_attempt.bind(event))
+			else:
+				_queue_status_attempt(event)
 			has_attack = true
 		elif kind == "grip":
 			if not announced.has(actor_id) or announced[actor_id] != ability_id:
@@ -1859,7 +1863,7 @@ func _queue_ability_without_attack(event: Dictionary, group_events: Array[Dictio
 			return null
 		if kind == "status_attempt":
 			var ability := AbilityCatalog.get_ability(ability_id)
-			if ability != null and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE:
+			if ability != null and not ability.affects_all_enemies and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE:
 				return null
 	_playback.tween_callback(caster.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
 	_playback.tween_interval(clash_windup_seconds)
@@ -1907,7 +1911,7 @@ func _has_attack_playback(event: Dictionary, actor: BattleFigureAnimator) -> boo
 		return melee_choreography != null and pose != null and pose.has_contact_anchor()
 	if kind == "status_attempt":
 		var ability := AbilityCatalog.get_ability(ability_id)
-		return ability != null and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE
+		return ability != null and not ability.affects_all_enemies and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE
 	return false
 
 

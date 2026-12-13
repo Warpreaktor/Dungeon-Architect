@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ability_definition.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ability_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Chaos"]
+script = ExtResource("2_effect")
+kind = 3
+recipient = 1
+status_id = "chaos"
+status_label = "Хаос"
+rolls_status_hit = true
+accuracy_offset_percent = -40
+status_clock = 1
+full_owner_turns = true
+duration_ticks = 2
+randomizes_target = true
+battle_only = true
+
+[resource]
+script = ExtResource("1_script")
+ability_id = "otherworldly_wail"
+display_name = "Потусторонний вопль"
+description = "Все противники: меткость применения {effect_0_accuracy_offset_percent} п.п. При попадании накладывает Хаос {effect_0_status_duration}: выбранная цель заменяется случайной допустимой живой целью той же стороны, включая исходную. Без урона. {effect_0_stack_description}"
+category = 3
+target = 1
+damage_delivery = 1
+damage_source = 3
+affects_all_enemies = true
+effects = Array[Resource]([SubResource("Chaos")])
+resource_costs = {"energy": 0}

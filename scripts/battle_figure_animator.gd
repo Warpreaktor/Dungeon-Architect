@@ -29,6 +29,9 @@ var _rig_viewport: SubViewport
 var _rig_player: Node
 var _rig_active: bool = false
 var _rig_defeated: bool = false
+var _status_viewport: SubViewport
+var _status_player: AnimationPlayer
+var _status_rig_scene: PackedScene
 var held_ability_id: String = ""
 var active_status_poses: Dictionary = {}
 var grip_return_home: Vector2
@@ -135,6 +138,9 @@ func _show_status_pose() -> bool:
 	var pose := profile.resolve_status_pose(active_status_poses)
 	if pose == null:
 		return false
+	if pose.rig_scene != null and _show_status_rig(pose):
+		current_pose = pose
+		return true
 	if _can_sample_rig(pose) and _show_live_canvas(pose.rig_animation):
 		current_pose = pose
 		return true
@@ -151,6 +157,52 @@ func _show_status_pose() -> bool:
 	figure.self_modulate.a = 0.0
 	_pose_sprite.show()
 	return true
+
+
+func _show_status_rig(pose: CombatVisualPose) -> bool:
+	if pose.rig_canvas_size.x <= 0.0 or pose.rig_canvas_size.y <= 0.0:
+		return false
+	if _status_rig_scene != pose.rig_scene or not is_instance_valid(_status_viewport):
+		_clear_status_rig()
+		var instance := pose.rig_scene.instantiate()
+		if not instance is Node2D:
+			instance.free()
+			return false
+		var viewport := SubViewport.new()
+		viewport.name = "CombatStatusViewport"
+		viewport.size = Vector2i(pose.rig_canvas_size)
+		viewport.disable_3d = true
+		viewport.transparent_bg = true
+		viewport.world_2d = World2D.new()
+		viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+		figure.add_child(viewport)
+		viewport.add_child(instance)
+		_status_viewport = viewport
+		_status_player = instance.get_node_or_null("AnimationPlayer") as AnimationPlayer
+		_status_rig_scene = pose.rig_scene
+	if not is_instance_valid(_status_player) or not _status_player.has_animation(pose.rig_animation):
+		return false
+	_restore_rig_idle()
+	if is_instance_valid(_rig_player):
+		_rig_player.pause()
+	if not _status_player.is_playing() or _status_player.assigned_animation != pose.rig_animation:
+		_status_player.play(pose.rig_animation)
+		_status_player.advance(0.0)
+	_pose_sprite.texture = _status_viewport.get_texture()
+	_pose_sprite.size = pose.rendered_size(reference_height, pose.rig_canvas_size)
+	_pose_sprite.position = ground - CombatVisualPose.point_offset(pose.ground_anchor, _pose_sprite.size, figure.flip_h)
+	_pose_sprite.self_modulate = _idle_self_modulate
+	figure.self_modulate.a = 0.0
+	_pose_sprite.show()
+	return true
+
+
+func _clear_status_rig() -> void:
+	if is_instance_valid(_status_viewport):
+		_status_viewport.queue_free()
+	_status_viewport = null
+	_status_player = null
+	_status_rig_scene = null
 
 
 func _show_live_canvas(animation: StringName) -> bool:
@@ -177,10 +229,14 @@ func set_pose(next_state: StringName, ability_id: String = "", animation_overrid
 	if profile == null:
 		return
 	current_pose = _resolve_pose(next_state, ability_id)
+	if state != IDLE and is_instance_valid(_status_player):
+		_status_player.pause()
 	if current_pose == profile.resolve_pose(IDLE):
 		if _show_status_pose():
 			return
 		_restore_rig_idle()
+		if is_instance_valid(_status_player):
+			_status_player.pause()
 		_pose_sprite.hide()
 		figure.self_modulate = _idle_self_modulate
 		return
@@ -243,6 +299,7 @@ func clear_grip() -> void:
 
 
 func dispose() -> void:
+	_clear_status_rig()
 	active_status_poses.clear()
 	clear_grip()
 	reset()

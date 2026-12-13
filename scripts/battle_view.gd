@@ -438,6 +438,13 @@ func _held_ability_for(actor: BattleParticipant) -> String:
 	return ""
 
 
+func _visual_statuses(actor: BattleParticipant) -> Dictionary:
+	var result := actor.statuses.duplicate()
+	if actor.block_armor > 0:
+		result["block"] = true
+	return result
+
+
 func _clear_grip_visuals() -> void:
 	for animator in _grip_visuals.values():
 		if is_instance_valid(animator.figure):
@@ -481,7 +488,8 @@ func _sync_grip_visuals() -> void:
 		if profile == null:
 			continue
 		var held_ability_id := _held_ability_for(actor)
-		var has_status_pose := profile.resolve_status_pose(actor.statuses) != null
+		var visual_statuses := _visual_statuses(actor)
+		var has_status_pose := profile.resolve_status_pose(visual_statuses) != null
 		var animator: BattleFigureAnimator = _grip_visuals.get(actor_id)
 		if animator == null:
 			if held_ability_id.is_empty() and not has_status_pose:
@@ -490,7 +498,7 @@ func _sync_grip_visuals() -> void:
 			_grip_visuals[actor_id] = animator
 			if not held_ability_id.is_empty() and not has_status_pose:
 				animator.hold_grip(held_ability_id, animator.home)
-		animator.set_status_poses(actor.statuses)
+		animator.set_status_poses(visual_statuses)
 
 
 func _create_formation_placeholders() -> void:
@@ -2097,6 +2105,12 @@ func _clear_action_emblem() -> void:
 	_action_emblem = null
 
 
+func _update_impact_block_stance(actor_id: String, active: bool) -> void:
+	var animator: BattleFigureAnimator = _impact_animators.get(actor_id)
+	if animator != null:
+		animator.update_status_pose("block", active)
+
+
 func _update_impact_status_pose(event: Dictionary, active: bool) -> void:
 	var target_id := str(event.get("target_id", event.get("actor_id", "")))
 	var animator: BattleFigureAnimator = _impact_animators.get(target_id)
@@ -2159,10 +2173,15 @@ func _display_phase_event(event: Dictionary) -> void:
 				(_extra_enemy_views[actor_id] as BattleSupportEnemyView).reveal(int(event.get("slot_index", -1)), str(event.get("ability_id", "")))
 		"block":
 			var target_id: String = str(event.get("target_id", ""))
-			_set_block_display(target_id, int(event.get("armor", 0)))
+			var armor: int = int(event.get("armor", 0))
+			_set_block_display(target_id, armor)
+			_update_impact_block_stance(target_id, armor > 0)
 			_flash_shield(target_id)
-		"block_consumed":
-			_set_block_display(str(event.get("target_id", "")), int(event.get("armor", 0)))
+		"block_consumed", "block_expired":
+			var target_id: String = str(event.get("target_id", ""))
+			var armor: int = int(event.get("armor", 0))
+			_set_block_display(target_id, armor)
+			_update_impact_block_stance(target_id, armor > 0)
 		"item_used":
 			var hp: int = int(event.get("hp_after", 0))
 			var maximum: int = int(event.get("hp_max", 0))

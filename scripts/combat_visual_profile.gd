@@ -65,7 +65,7 @@ func resolve_beam_visual(ability_id: String = "") -> BattleBeamVisual:
 
 
 func _has_pose(pose: CombatVisualPose, allow_rig: bool) -> bool:
-	return pose != null and (pose.texture != null or (allow_rig and idle_rig_enabled and idle_rig != null and not pose.rig_animation.is_empty()))
+	return pose != null and (pose.texture != null or (allow_rig and not pose.rig_animation.is_empty() and ((idle_rig_enabled and idle_rig != null) or (pose.rig_scene != null and pose.rig_canvas_size.x > 0.0 and pose.rig_canvas_size.y > 0.0))))
 
 
 func should_flip(face_right: bool) -> bool:

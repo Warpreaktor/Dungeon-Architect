@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="Texture2D" uid="uid://t8ry6cq2j2d3" path="res://assets/combat_poses/fallen_hero/idle.png" id="idle"]
 [ext_resource type="PackedScene" uid="uid://k37fv2omc41w" path="res://scenes/characters/fallen_hero/fallen_hero_combat_rig.tscn" id="rig"]
+[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/fallen_hero_block_rig.tscn" id="block_rig"]
 [ext_resource type="Texture2D" uid="uid://qmvf1wtcbjxe" path="res://assets/combat_poses/fallen_hero/dead_strike/strike.png" id="strike"]
 [ext_resource type="Texture2D" uid="uid://lpiq10didivj" path="res://assets/combat_poses/fallen_hero/dead_strike/wind_up.png" id="wind_up"]
 
@@ -96,6 +97,13 @@ script = ExtResource("1_kcqle")
 wind_up = SubResource("Shield_wind_up")
 strike = SubResource("Shield_strike")
 
+[sub_resource type="Resource" id="Block_stance"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("block_rig")
+rig_canvas_size = Vector2(800, 584)
+rig_animation = &"guard"
+ground_anchor = Vector2(0.5, 0.98)
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("rig")
@@ -106,6 +114,9 @@ ability_poses = Dictionary[String, ExtResource("1_kcqle")]({
 "fallen_hero_dead_strike": SubResource("Dead_strike_poses"),
 "fallen_hero_meat_shield": SubResource("Meat_shield_poses"),
 "fallen_hero_rotten_bite": SubResource("Rotten_bite_poses")
+})
+status_poses = Dictionary[String, ExtResource("2_pose")]({
+"block": SubResource("Block_stance")
 })
 idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")

@@ -2,6 +2,8 @@ class_name CombatVisualPose
 extends Resource
 
 @export var texture: Texture2D
+@export var rig_scene: PackedScene
+@export var rig_canvas_size: Vector2 = Vector2.ZERO
 @export var ground_anchor: Vector2 = Vector2(0.5, 1.0)
 @export var hit_anchor: Vector2 = Vector2(0.5, 0.4)
 @export var effect_anchor: Vector2 = Vector2(0.5, 0.4)

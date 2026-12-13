@@ -107,6 +107,7 @@ test_skeleton_rusty_slash_rig.gd
 
 test_battle_attack_outcomes.gd
 test_fallen_hero_containers.gd
+test_fallen_hero_block_stance.gd
 test_fallen_hero_ability_poses.gd
 
 test_random_monster_variants.gd

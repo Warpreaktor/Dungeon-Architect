@@ -4,12 +4,12 @@
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/burolom_combat_rig.tscn" id="7_rig"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
-[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/strike_fallback.tscn" id="scene_Pose_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/wind_up_fallback.tscn" id="scene_Pose_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/deep_drill/strike.tscn" id="scene_deep_drill_strike_pose"]
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/deep_drill/wind_up.tscn" id="scene_deep_drill_wind_up_pose"]
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/hurt.tscn" id="scene_Pose_hurt"]
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/idle_fallback.tscn" id="scene_Pose_idle"]
+[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/strike_fallback.tscn" id="scene_Pose_strike"]
+[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/wind_up_fallback.tscn" id="scene_Pose_wind_up"]
 
 [sub_resource type="Resource" id="Pose_strike_fallback"]
 script = ExtResource("2_pose")
@@ -18,11 +18,11 @@ embedded_slash = true
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
-fallback_pose = SubResource("Pose_strike_fallback")
 ground_anchor = Vector2(0.496012, 0.94268)
 hit_anchor = Vector2(0.5, 0.36)
 effect_anchor = Vector2(0.963792, 0.568263)
 contact_anchor = Vector2(0.963792, 0.568263)
+fallback_pose = SubResource("Pose_strike_fallback")
 embedded_slash = true
 rig_animation = &"action/drill_attack"
 rig_miss_animation = &"action/drill_attack_miss"
@@ -35,10 +35,10 @@ rig_scene = ExtResource("scene_Pose_wind_up")
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
-fallback_pose = SubResource("Pose_wind_up_fallback")
 ground_anchor = Vector2(0.496012, 0.94268)
 hit_anchor = Vector2(0.5, 0.36)
 effect_anchor = Vector2(0.698152, 0.543887)
+fallback_pose = SubResource("Pose_wind_up_fallback")
 rig_animation = &"action/drill_attack"
 rig_progress = 0.454545
 
@@ -72,10 +72,10 @@ rig_scene = ExtResource("scene_Pose_idle")
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
-fallback_pose = SubResource("Pose_idle_fallback")
 ground_anchor = Vector2(0.492634, 0.94268)
 hit_anchor = Vector2(0.5, 0.36)
 effect_anchor = Vector2(0.970153, 0.538971)
+fallback_pose = SubResource("Pose_idle_fallback")
 
 [resource]
 script = ExtResource("1_profile")

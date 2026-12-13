@@ -8,13 +8,13 @@
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="pose_set"]
 [ext_resource type="Texture2D" uid="uid://d0ua4vdc1xf56" path="res://assets/combat_poses/luma/projectile.png" id="projectile"]
 [ext_resource type="PackedScene" path="res://scenes/characters/luma/luma_combat_rig.tscn" id="rig"]
-[ext_resource type="Texture2D" uid="uid://c50dhwu7vk780" path="res://assets/combat_poses/luma/star_spear/projectile.png" id="star_projectile"]
-[ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/star_spear/strike.tscn" id="scene_Pose_star_spear_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/star_spear/wind_up.tscn" id="scene_Pose_star_spear_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/hurt.tscn" id="scene_Pose_hurt"]
 [ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/idle_fallback.tscn" id="scene_Pose_idle"]
+[ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/star_spear/strike.tscn" id="scene_Pose_star_spear_strike"]
+[ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/star_spear/wind_up.tscn" id="scene_Pose_star_spear_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/strike.tscn" id="scene_Pose_strike"]
 [ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/wind_up.tscn" id="scene_Pose_wind_up"]
+[ext_resource type="Texture2D" uid="uid://c50dhwu7vk780" path="res://assets/combat_poses/luma/star_spear/projectile.png" id="star_projectile"]
 
 [sub_resource type="Resource" id="Impact_star_spear"]
 script = ExtResource("4_impact")
@@ -74,10 +74,10 @@ rig_scene = ExtResource("scene_Pose_idle")
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
-fallback_pose = SubResource("Pose_idle_fallback")
 ground_anchor = Vector2(0.526, 0.9932)
 hit_anchor = Vector2(0.5092, 0.3809)
 effect_anchor = Vector2(0.906, 0.3955)
+fallback_pose = SubResource("Pose_idle_fallback")
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")

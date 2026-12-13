@@ -5,14 +5,14 @@
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="PackedScene" uid="uid://betkl2v6lyup" path="res://scenes/characters/fallen_hero/fallen_hero_block_rig.tscn" id="block_rig"]
 [ext_resource type="PackedScene" uid="uid://k37fv2omc41w" path="res://scenes/characters/fallen_hero/fallen_hero_combat_rig.tscn" id="rig"]
-[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/strike.tscn" id="scene_Pose_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/wind_up.tscn" id="scene_Pose_wind_up"]
-[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/meat_shield/strike.tscn" id="scene_Shield_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/meat_shield/wind_up.tscn" id="scene_Shield_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/rotten_bite/strike.tscn" id="scene_Bite_strike"]
 [ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/rotten_bite/wind_up.tscn" id="scene_Bite_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/hurt.tscn" id="scene_Pose_hurt"]
 [ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/idle_fallback.tscn" id="scene_Pose_idle"]
+[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/strike.tscn" id="scene_Pose_strike"]
+[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/wind_up.tscn" id="scene_Pose_wind_up"]
+[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/meat_shield/strike.tscn" id="scene_Shield_strike"]
+[ext_resource type="PackedScene" uid="uid://b68jaocqnw0ha" path="res://scenes/characters/fallen_hero/combat/meat_shield/wind_up.tscn" id="scene_Shield_wind_up"]
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
@@ -65,10 +65,10 @@ rig_scene = ExtResource("scene_Pose_idle")
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
-fallback_pose = SubResource("Pose_idle_fallback")
 ground_anchor = Vector2(0.3757, 0.98028)
 hit_anchor = Vector2(0.34612, 0.36035)
 effect_anchor = Vector2(0.92166, 0.93647)
+fallback_pose = SubResource("Pose_idle_fallback")
 
 [sub_resource type="Resource" id="Block_stance"]
 script = ExtResource("2_pose")

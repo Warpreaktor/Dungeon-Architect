@@ -35,10 +35,10 @@ rig_scene = ExtResource("scene_Pose_idle")
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
-fallback_pose = SubResource("Pose_idle_fallback")
 ground_anchor = Vector2(0.55, 1)
 hit_anchor = Vector2(0.58, 0.4)
 effect_anchor = Vector2(0.78, 0.15)
+fallback_pose = SubResource("Pose_idle_fallback")
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")

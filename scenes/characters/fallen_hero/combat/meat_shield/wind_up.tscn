@@ -1,25 +1,24 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b68jaocqnw0ha"]
 
-[ext_resource type="Script" path="res://scripts/combat_pose_scene.gd" id="1_layout"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/wind_up.png" id="2_art"]
+[ext_resource type="Script" uid="uid://dx1bv7abrqrds" path="res://scripts/combat_pose_scene.gd" id="1_layout"]
+[ext_resource type="Texture2D" uid="uid://b4phi8kyhhmeq" path="res://assets/combat_poses/fallen_hero/meat_shield/wind_up.png" id="2_art"]
 
-[node name="CombatPose" type="Node2D"]
+[node name="CombatPose" type="Node2D" unique_id=153936075]
 script = ExtResource("1_layout")
 
-[node name="Artwork" type="Sprite2D" parent="."]
-position = Vector2(-549.9, -921.2)
-scale = Vector2(0.91796875, 0.91796875)
+[node name="Artwork" type="Sprite2D" parent="." unique_id=1641499743]
+position = Vector2(-492, -818)
+scale = Vector2(0.81315106, 0.8330078)
 texture = ExtResource("2_art")
 centered = false
 
-[node name="Ground" type="Marker2D" parent="."]
+[node name="Ground" type="Marker2D" parent="." unique_id=877845375]
 unique_name_in_owner = true
-position = Vector2(0, 0)
 
-[node name="Hit" type="Marker2D" parent="."]
+[node name="Hit" type="Marker2D" parent="." unique_id=1605018154]
 unique_name_in_owner = true
 position = Vector2(183.3, -526.4)
 
-[node name="Effect" type="Marker2D" parent="."]
+[node name="Effect" type="Marker2D" parent="." unique_id=935531464]
 unique_name_in_owner = true
 position = Vector2(267.9, -488.8)

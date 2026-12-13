@@ -5,14 +5,14 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_combat_rig.tscn" id="7_rig"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 [ext_resource type="Script" uid="uid://sxi05maf1qfu" path="res://scripts/battle_melee_choreography.gd" id="9_choreography"]
-[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/bone_kick/strike.tscn" id="scene_Kick_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/bone_kick/wind_up.tscn" id="scene_Kick_windup"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/grave_stare/strike.tscn" id="scene_Grave_stare_strike"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/grave_stare/wind_up.tscn" id="scene_Grave_stare_windup"]
-[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/rusty_slash/strike.tscn" id="scene_Pose_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/rusty_slash/wind_up.tscn" id="scene_Pose_wind_up"]
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/bone_kick/strike.tscn" id="scene_Kick_strike"]
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/bone_kick/wind_up.tscn" id="scene_Kick_windup"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/hurt.tscn" id="scene_Pose_hurt"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/idle_fallback.tscn" id="scene_Pose_idle"]
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/rusty_slash/strike.tscn" id="scene_Pose_strike"]
+[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/rusty_slash/wind_up.tscn" id="scene_Pose_wind_up"]
 
 [sub_resource type="Resource" id="Kick_choreography"]
 script = ExtResource("9_choreography")
@@ -108,10 +108,10 @@ rig_scene = ExtResource("scene_Pose_idle")
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
-fallback_pose = SubResource("Pose_idle_fallback")
 ground_anchor = Vector2(0.55, 0.975)
 hit_anchor = Vector2(0.56, 0.43)
 effect_anchor = Vector2(0.04, 0.25)
+fallback_pose = SubResource("Pose_idle_fallback")
 
 [resource]
 script = ExtResource("1_profile")

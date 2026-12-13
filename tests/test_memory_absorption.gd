@@ -24,6 +24,7 @@ func _hero(id: String) -> BattleParticipant:
 func _run() -> void:
 	var ability := AbilityCatalog.get_ability(ID)
 	assert(ability != null and ability.validation_error().is_empty())
+	assert(ability.display_name == "Поглощение воспоминаний")
 	var effect := ability.effects[0]
 	assert(effect.blocks_random_active_slot and effect.battle_only and effect.full_owner_turns)
 	var definition := MonsterCatalog.definition("lost_spirit")
@@ -99,6 +100,7 @@ func _run() -> void:
 	assert(profile.resolve_beam_visual(ID) == null)
 	assert(profile.resolve_beam_visual(definition.basic_ability_id).texture.resource_path.ends_with("/death_beam/death_beam_beam.png"))
 	for pose_name in [&"wind_up", &"strike"]:
+		assert(profile.resolve_pose(pose_name, ID).texture.resource_path == "res://assets/combat_poses/lost_spirit/memory_absorption/memory_absorption_%s.png" % pose_name)
 		assert(profile.resolve_pose(pose_name, definition.basic_ability_id).texture.resource_path.contains("/death_beam/"))
 		assert(profile.resolve_pose(pose_name, "otherworldly_wail").texture.resource_path.contains("/otherworldly_wail/"))
 	var layer := Node2D.new()

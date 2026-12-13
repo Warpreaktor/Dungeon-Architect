@@ -1,6 +1,8 @@
 class_name DungeonHeroForecast
 extends RefCounted
 
+const DUNGEON_REWARD_VALUE := preload("res://scripts/dungeon_reward_value.gd")
+
 const PROFILE: DungeonHeroForecastProfile = preload("res://data/dungeon_hero_forecast_profile.tres")
 
 
@@ -30,7 +32,7 @@ static func stages_for_route(map_data: DungeonMap, route: Array[Vector2i], rewar
 					stage.encounter_ids.append(str(entity.id))
 			if rewards_by_cell.has(cell):
 				var rewards: Variant = rewards_by_cell[cell]
-				if not rewards is Array or not DungeonRewardValue.evaluate_rewards(rewards).valid:
+				if not rewards is Array or not DUNGEON_REWARD_VALUE.evaluate_rewards(rewards).valid:
 					return []
 				stage.rewards_after.assign(rewards.duplicate(true))
 			seen[cell] = true
@@ -78,7 +80,7 @@ static func forecast(map_data: DungeonMap, stages: Array[DungeonHeroForecastStag
 		seen_stages[stage.stage_id] = true
 		var offered: Array[Dictionary] = stage.rewards_before.duplicate(true)
 		offered.append_array(stage.rewards_after)
-		var value := DungeonRewardValue.evaluate_rewards(offered)
+		var value := DUNGEON_REWARD_VALUE.evaluate_rewards(offered)
 		if not value.valid:
 			return {}
 		var minimum_damage := 0
@@ -160,7 +162,7 @@ static func forecast(map_data: DungeonMap, stages: Array[DungeonHeroForecastStag
 		_average(result.expected_load, result.reached)
 		_average(result.received, result.reached)
 		_average(result.consumed, result.reached)
-	return {"samples": rules.samples, "initial": initial, "initial_rewards_resolved": source != null or DungeonRewardValue.evaluate_rewards(profile.starting_rewards).resolved,
+	return {"samples": rules.samples, "initial": initial, "initial_rewards_resolved": source != null or DUNGEON_REWARD_VALUE.evaluate_rewards(profile.starting_rewards).resolved,
 		"map_id": map_data.map_id, "map_size": Vector2i(map_data.width, map_data.height), "stages": results,
 		"completion_probability": results.back().completion_probability}
 
@@ -192,7 +194,7 @@ static func _receive_rewards(session: GameSession, rewards: Array[Dictionary], r
 static func _equipment_utility(item: ItemDefinition, instance: ItemInstance) -> float:
 	if item == null or ItemDurabilityService.is_broken(instance, item):
 		return 0.0
-	return float(DungeonRewardValue.evaluate_item(item, instance).utility)
+	return float(DUNGEON_REWARD_VALUE.evaluate_item(item, instance).utility)
 
 
 static func _slot_utility(member: HeroState, slot: String) -> float:
@@ -261,7 +263,7 @@ static func _buff_potion(session: GameSession, effect: int) -> String:
 		var item := ItemCatalog.get_item(id)
 		if item == null or item.category != ItemDefinition.Category.CONSUMABLE or item.consumable_effect != effect or session.carried_items[id] <= 0:
 			continue
-		var utility := float(DungeonRewardValue.evaluate_item(item).utility)
+		var utility := float(DUNGEON_REWARD_VALUE.evaluate_item(item).utility)
 		if utility > best_value:
 			best = id
 			best_value = utility

@@ -1,6 +1,8 @@
 class_name DungeonRewardBudget
 extends RefCounted
 
+const DUNGEON_REWARD_VALUE := preload("res://scripts/dungeon_reward_value.gd")
+
 const RULES: DungeonRewardBudgetRules = preload("res://data/dungeon_reward_budget_rules.tres")
 
 var _parameters: DungeonTreasureParameters
@@ -136,7 +138,7 @@ func _plan(map_data: DungeonMap, cells: Array[Vector2i], budget: float, ceiling:
 			allowance = remaining
 		allowance = minf(allowance, maxf(available - allocated, 0.0))
 		var rewards := _allocate(slot, allowance)
-		var assessment := DungeonRewardValue.evaluate_rewards(rewards)
+		var assessment := DUNGEON_REWARD_VALUE.evaluate_rewards(rewards)
 		if not assessment.valid or not assessment.resolved or assessment.value > allowance:
 			return _failure("invalid_allocation")
 		var value: float = assessment.value
@@ -190,7 +192,7 @@ func _prepare_items() -> void:
 				compatible.append(source.source_id)
 		if compatible.is_empty():
 			continue
-		var assessment := DungeonRewardValue.evaluate_item(item)
+		var assessment := DUNGEON_REWARD_VALUE.evaluate_item(item)
 		if assessment.valid and not assessment.excluded and assessment.value > 0.0:
 			_values[id] = float(assessment.value)
 			_weights[id] = _parameters.item_weight(id)
@@ -211,7 +213,7 @@ func _allocate(slot: Dictionary, allowance: float) -> Array[Dictionary]:
 		var reward := _pick_reward(slot, allowance - spent, used, compatible)
 		if reward.is_empty():
 			break
-		var assessment := DungeonRewardValue.evaluate_rewards([reward])
+		var assessment := DUNGEON_REWARD_VALUE.evaluate_rewards([reward])
 		if not assessment.valid or not assessment.resolved or spent + float(assessment.value) > allowance:
 			break
 		spent += float(assessment.value)
@@ -276,11 +278,11 @@ func _pick_reward(slot: Dictionary, allowance: float, used: Dictionary, compatib
 		reward["roll_magic"] = true
 		reward["loot_stage"] = stage
 		var resolved := DungeonRewardPayload.materialize(reward, _rng, stage, _allocate_instance)
-		var assessment := DungeonRewardValue.evaluate_rewards([resolved])
+		var assessment := DUNGEON_REWARD_VALUE.evaluate_rewards([resolved])
 		if not assessment.valid or assessment.value > limit:
 			reward.erase("roll_magic")
 			resolved = DungeonRewardPayload.materialize(reward, _rng, stage, _allocate_instance)
-			assessment = DungeonRewardValue.evaluate_rewards([resolved])
+			assessment = DUNGEON_REWARD_VALUE.evaluate_rewards([resolved])
 		if not assessment.valid or assessment.value > limit:
 			return {}
 		reward = resolved
@@ -306,14 +308,14 @@ func _reserve_existing(map_data: DungeonMap, cancellation: GenerationCancellatio
 			var pickup := ItemCatalog.get_item(str(entity.get("type", "")))
 			if pickup != null:
 				var quantity := ItemCatalog.quantity_for_entity(entity)
-				var assessment := DungeonRewardValue.evaluate_rewards([{"item_id": pickup.item_id, "quantity": quantity}])
+				var assessment := DUNGEON_REWARD_VALUE.evaluate_rewards([{"item_id": pickup.item_id, "quantity": quantity}])
 				if not assessment.valid:
 					return {}
 				result.fixed_value += assessment.value
 				_add_quantity(result.quantities, pickup.item_id, quantity)
 			continue
 		var fixed := payload.fixed_at(_victories)
-		var assessment := DungeonRewardValue.evaluate_rewards(fixed)
+		var assessment := DUNGEON_REWARD_VALUE.evaluate_rewards(fixed)
 		if not assessment.valid:
 			return {}
 		var spatial := _progression.context_at(Vector2i(int(entity.x), int(entity.y)))
@@ -360,7 +362,7 @@ func _estimate_value(rewards: Array[Dictionary], rng: RandomNumberGenerator) -> 
 	var total := 0.0
 	for reward in rewards:
 		if reward.has("instances"):
-			var exact := DungeonRewardValue.evaluate_rewards([reward])
+			var exact := DUNGEON_REWARD_VALUE.evaluate_rewards([reward])
 			if not exact.valid:
 				return -1.0
 			total += float(exact.value)
@@ -369,7 +371,7 @@ func _estimate_value(rewards: Array[Dictionary], rng: RandomNumberGenerator) -> 
 		var unit := reward.duplicate(true)
 		unit.quantity = 1
 		var materialized := DungeonRewardPayload.materialize(unit, rng, ItemCatalog.LOOT_TABLE.stage_for_victories(_victories), _allocate_instance)
-		var value := DungeonRewardValue.evaluate_rewards([materialized])
+		var value := DUNGEON_REWARD_VALUE.evaluate_rewards([materialized])
 		if not value.valid:
 			return -1.0
 		total += float(value.value) * quantity

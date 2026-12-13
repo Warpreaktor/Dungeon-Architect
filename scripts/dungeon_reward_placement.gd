@@ -1,6 +1,8 @@
 class_name DungeonRewardPlacement
 extends RefCounted
 
+const DUNGEON_REWARD_VALUE := preload("res://scripts/dungeon_reward_value.gd")
+
 const RULES: DungeonRewardPlacementRules = preload("res://data/dungeon_reward_placement_rules.tres")
 
 
@@ -153,7 +155,7 @@ static func resolve_sources(selection: Dictionary, allocation: Dictionary, seed_
 		seen[reward_slot.cell] = true
 		if reward_slot.rewards.is_empty():
 			continue
-		var assessed := DungeonRewardValue.evaluate_rewards(reward_slot.rewards)
+		var assessed := DUNGEON_REWARD_VALUE.evaluate_rewards(reward_slot.rewards)
 		if not assessed.valid or not assessed.resolved or not is_equal_approx(float(assessed.value), float(reward_slot.value)):
 			return _failure("invalid_rewards")
 		var slot: Dictionary = slots[reward_slot.cell]

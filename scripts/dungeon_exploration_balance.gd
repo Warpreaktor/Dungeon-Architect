@@ -1,6 +1,8 @@
 class_name DungeonExplorationBalance
 extends RefCounted
 
+const DUNGEON_REWARD_VALUE := preload("res://scripts/dungeon_reward_value.gd")
+
 const RULES: DungeonExplorationBalanceRules = preload("res://data/dungeon_exploration_balance_rules.tres")
 
 
@@ -160,7 +162,7 @@ static func _reference_values(parameters: DungeonTreasureParameters, victories: 
 	for id in parameters.allowed_item_ids():
 		if not DungeonRewardProgression.supply_allows(supply, id) or (supply.is_empty() and not table.allows(id, stage)):
 			continue
-		var assessment := DungeonRewardValue.evaluate_item(ItemCatalog.get_item(id))
+		var assessment := DUNGEON_REWARD_VALUE.evaluate_item(ItemCatalog.get_item(id))
 		if assessment.valid and not assessment.excluded and assessment.value > 0.0:
 			values.append(float(assessment.value))
 	if values.is_empty():

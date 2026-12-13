@@ -1966,11 +1966,12 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 	var ability: AbilityDefinition = AbilityCatalog.get_ability(str(event.get("ability_id", "")))
 	var config: BattleImpactProfile = ability.impact_profile if ability != null and ability.impact_profile != null else impact_profile
 	var beam: BattleBeamVisual = animator.profile.resolve_beam_visual(str(event.get("ability_id", ""))) if animator.profile != null else null
-	if beam != null and beam.applies_to(ability) and beam.impact_profile != null:
+	var uses_beam: bool = beam != null and beam.applies_to(ability)
+	if uses_beam and beam.impact_profile != null:
 		config = beam.impact_profile
 	_playback.tween_callback(_begin_environment_windup.bind(event, config))
-	var is_melee: bool = ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE
-	var allow_slash: bool = is_melee or (ability != null and ability.impact_profile != null and (beam == null or not beam.applies_to(ability)))
+	var is_melee: bool = not uses_beam and (ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE)
+	var allow_slash: bool = not uses_beam and (is_melee or (ability != null and ability.impact_profile != null))
 	var source_hits: Array[Dictionary] = []
 	var target_hits: Array[Dictionary] = []
 	var extra_targets: Array[BattleFigureAnimator] = []

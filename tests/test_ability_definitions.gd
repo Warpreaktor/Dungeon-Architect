@@ -24,7 +24,9 @@ func _initialize() -> void:
 	assert(not AbilityCatalog.validate_definitions(invalid).is_empty())
 
 	var wolf := HeroState.new(HeroCatalog.get_hero("varg"))
-	assert(wolf.equip_item(ItemCatalog.get_item("dagger")))
+	assert(wolf.personal_armament != null)
+	assert(not wolf.equip_item(ItemCatalog.get_item("dagger")))
+	assert(wolf.equipped_weapon_id.is_empty())
 	var rooster := HeroState.new(HeroCatalog.get_hero("petushan"))
 	var hunter: MonsterDefinition = FixedMonsterFixture.definition("hunter")
 	var battle: BattleState = BattleState.begin(hunter, wolf)
@@ -38,7 +40,9 @@ func _initialize() -> void:
 	assert(AbilityCatalog.can_prepare(battle.get_enemy(), "hunter_shot"))
 	var rooster_actor: BattleParticipant = BattleParticipant.from_hero(rooster)
 	assert(AbilityCatalog.can_prepare(rooster_actor, "petushan_peck_while_hot"))
-	rooster.equip_weapon(ItemCatalog.get_item("sword"))
+	assert(rooster.personal_armament != null)
+	assert(not rooster.equip_item(ItemCatalog.get_item("sword")))
+	assert(rooster.equipped_weapon_id.is_empty())
 	rooster_actor = BattleParticipant.from_hero(rooster)
 	assert(AbilityCatalog.can_prepare(rooster_actor, "petushan_peck_while_hot"))
 

@@ -934,11 +934,6 @@ auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 1.5707959
 
-[node name="HairBack" type="Sprite2D" parent="Skeleton2D/Motion/Body/Head" unique_id=204573289]
-z_index = 13
-position = Vector2(-29, -48)
-scale = Vector2(0.31, 0.31)
-
 [node name="HeadSprite" type="Sprite2D" parent="Skeleton2D/Motion/Body/Head" unique_id=418774138]
 z_index = 17
 position = Vector2(0.76340675, -27.083195)

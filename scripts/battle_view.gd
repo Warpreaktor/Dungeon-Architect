@@ -1971,7 +1971,23 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 	_playback.tween_callback(_begin_environment_windup.bind(event, config))
 	var is_melee: bool = ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE
 	var allow_slash: bool = is_melee or (ability != null and ability.impact_profile != null and (beam == null or not beam.applies_to(ability)))
-	var impact: Callable = _begin_attack_impact.bind(event, config, allow_slash) if area_hits.is_empty() else _begin_area_attack_impact.bind(event, config, allow_slash, area_hits)
+	var source_hits: Array[Dictionary] = []
+	var target_hits: Array[Dictionary] = []
+	var extra_targets: Array[BattleFigureAnimator] = []
+	var sweep: bool = event.has("sweep_source_side")
+	for extra in area_hits:
+		if sweep and bool(extra.get("sweep_source_side", false)):
+			source_hits.append(extra)
+		else:
+			target_hits.append(extra)
+		if sweep:
+			var extra_animator: BattleFigureAnimator = _impact_animators.get(str(extra.get("target_id", "")))
+			if extra_animator != null and extra_animator != animator and extra_animator != target_animator and not extra_targets.has(extra_animator):
+				extra_targets.append(extra_animator)
+	var windup_impact: Callable = Callable()
+	if not source_hits.is_empty():
+		windup_impact = _sweep_group_impact.bind(source_hits, config, animator, target_animator)
+	var impact: Callable = _begin_attack_impact.bind(event, config, allow_slash) if target_hits.is_empty() else _begin_area_attack_impact.bind(event, config, allow_slash, target_hits)
 	var pause: float = config.contact_pause(event) if config != null else 0.0
 	var dodge_recoil: float = config.dodge_recoil_fraction if config != null else 0.0
 	if not is_melee:
@@ -1980,7 +1996,7 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 		return
 	if is_melee:
 		var choreography: BattleMeleeChoreography = ability.melee_choreography if ability != null and ability.melee_choreography != null else melee_choreography
-		if animator.queue_melee(_playback, target_animator, event, choreography, impact, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil):
+		if animator.queue_melee(_playback, target_animator, event, choreography, impact, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil, windup_impact, extra_targets):
 			_queue_attack_defeat(event, target_animator)
 			return
 	var origin: Vector2 = _impact_origin[actor_id]
@@ -1999,7 +2015,7 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 	var approach: float = clampf(BattleClashGeometry.approach_seconds(clash_impact_seconds,
 		{actor_id: windup}, {actor_id: contact}, {actor_id: attacker.size}), clash_impact_seconds, maxf(clash_impact_seconds, 0.48))
 	animator.queue_attack(_playback, target_animator, event, contact, windup, clash_windup_seconds,
-		approach, clash_hold_seconds, clash_recover_seconds, clash_hurt_recoil_fraction, clash_strike_scale, impact, clash_impact_seconds, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil)
+		approach, clash_hold_seconds, clash_recover_seconds, clash_hurt_recoil_fraction, clash_strike_scale, impact, clash_impact_seconds, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil, 0.0, 0.0, false, windup_impact, extra_targets)
 	_queue_attack_defeat(event, target_animator)
 
 
@@ -2011,8 +2027,22 @@ func _impact_area_without_figure(event: Dictionary, others: Array[Dictionary]) -
 
 func _begin_area_attack_impact(event: Dictionary, config: BattleImpactProfile, allow_slash: bool, others: Array[Dictionary]) -> void:
 	_begin_attack_impact(event, config, allow_slash)
-	for other in others:
-		_impact(other, config)
+	if event.has("sweep_source_side"):
+		var source: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
+		var primary: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
+		_sweep_group_impact(others, config, source, primary)
+	else:
+		for other in others:
+			_impact(other, config)
+
+
+func _sweep_group_impact(hits: Array[Dictionary], config: BattleImpactProfile, source: BattleFigureAnimator, primary: BattleFigureAnimator) -> void:
+	for hit in hits:
+		var target: BattleFigureAnimator = _impact_animators.get(str(hit.get("target_id", "")))
+		if target != null and source != null and target != source and target != primary:
+			var recoil := melee_choreography.hurt_recoil_fraction if melee_choreography != null else clash_hurt_recoil_fraction
+			target.react_to_area_hit(hit, source, recoil, config.dodge_recoil_fraction if config != null else 0.0)
+		_impact(hit, config)
 
 
 func _begin_environment_windup(event: Dictionary, config: BattleImpactProfile) -> void:

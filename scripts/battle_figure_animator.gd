@@ -458,7 +458,8 @@ func melee_contact(target: BattleFigureAnimator, event: Dictionary, choreography
 
 func queue_melee(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		choreography: BattleMeleeChoreography, impact: Callable, hit_stop: float = 0.0,
-		effect_advance: Callable = Callable(), effect_finish: Callable = Callable(), dodge_recoil: float = 0.0) -> bool:
+		effect_advance: Callable = Callable(), effect_finish: Callable = Callable(), dodge_recoil: float = 0.0,
+		windup_impact: Callable = Callable(), extra_targets: Array[BattleFigureAnimator] = []) -> bool:
 	if profile == null or choreography == null:
 		return false
 	var pose: CombatVisualPose = _resolve_pose(STRIKE, str(event.get("ability_id", "")))
@@ -474,7 +475,7 @@ func queue_melee(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	var lift_fraction: float = 0.0 if profile != null and profile.straight_melee_advance else choreography.approach_lift_fraction
 	queue_attack(tween, target, event, contact, windup, choreography.windup_seconds,
 		approach, choreography.contact_seconds + choreography.hold_seconds, choreography.recover_seconds,
-		choreography.hurt_recoil_fraction, choreography.strike_scale, impact, choreography.contact_seconds, hit_stop, effect_advance, effect_finish, dodge_recoil, lift_fraction, choreography.recovery_move_delay_fraction, choreography.rig_linear_timing)
+		choreography.hurt_recoil_fraction, choreography.strike_scale, impact, choreography.contact_seconds, hit_stop, effect_advance, effect_finish, dodge_recoil, lift_fraction, choreography.recovery_move_delay_fraction, choreography.rig_linear_timing, windup_impact, extra_targets)
 	return true
 
 
@@ -644,7 +645,8 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		contact: Vector2, windup: Vector2, windup_seconds: float, approach_seconds: float,
 		hold_seconds: float, recover_seconds: float, recoil_fraction: float, strike_scale: float,
 		impact: Callable, contact_seconds: float = 0.09, hit_stop: float = 0.0,
-		effect_advance: Callable = Callable(), effect_finish: Callable = Callable(), dodge_recoil: float = 0.0, lift_fraction: float = 0.0, recovery_move_delay_fraction: float = 0.0, rig_linear_timing: bool = false) -> void:
+		effect_advance: Callable = Callable(), effect_finish: Callable = Callable(), dodge_recoil: float = 0.0, lift_fraction: float = 0.0, recovery_move_delay_fraction: float = 0.0, rig_linear_timing: bool = false,
+		windup_impact: Callable = Callable(), extra_targets: Array[BattleFigureAnimator] = []) -> void:
 	var ability_id: String = str(event.get("ability_id", ""))
 	var windup_pose: CombatVisualPose = _resolve_pose(WIND_UP, ability_id) if profile != null else null
 	var strike_pose: CombatVisualPose = _resolve_pose(STRIKE, ability_id) if profile != null else null
@@ -660,6 +662,10 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	tween.tween_property(figure, "position", windup, windup_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if rig_motion:
 		tween.parallel().tween_method(_advance_rig_windup.bind(windup_pose.rig_progress, attack_animation), 0.0, 1.0, windup_seconds).set_trans(Tween.TRANS_LINEAR if rig_linear_timing else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if windup_impact.is_valid():
+		if not rig_motion:
+			tween.tween_callback(set_pose.bind(STRIKE, ability_id))
+		tween.tween_callback(windup_impact)
 	if trail_scene != null:
 		tween.tween_callback(_begin_motion_trail.bind(trail_scene, windup_pose, windup, contact, reference_height * lift_fraction))
 	if lift_fraction > 0.0 and reference_height > 0.0:
@@ -712,12 +718,27 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 	tween.parallel().tween_property(figure, "scale", _idle_scale, recover_seconds)
 	tween.parallel().tween_property(target.figure, "position", target.home, recover_seconds)
 	tween.parallel().tween_property(target.figure, "modulate", target._idle_modulate, recover_seconds)
+	for extra in extra_targets:
+		tween.parallel().tween_property(extra.figure, "position", extra.home, recover_seconds)
+		tween.parallel().tween_property(extra.figure, "modulate", extra._idle_modulate, recover_seconds)
 	if effect_advance.is_valid():
 		tween.parallel().tween_method(effect_advance, hit_stop + hold_seconds, hit_stop + hold_seconds + recover_seconds, recover_seconds).set_trans(Tween.TRANS_LINEAR)
 	if effect_finish.is_valid():
 		tween.tween_callback(effect_finish)
 	tween.tween_callback(reset)
 	tween.tween_callback(target.reset)
+	for extra in extra_targets:
+		tween.tween_callback(extra.reset)
+
+
+func react_to_area_hit(event: Dictionary, source: BattleFigureAnimator, recoil_fraction: float, dodge_recoil: float) -> void:
+	if receives_hurt(event) and held_ability_id.is_empty():
+		set_pose(HURT)
+	var direction: Vector2 = (home - source.home).normalized()
+	if receives_hurt(event):
+		figure.position = home + direction * figure.size.x * recoil_fraction
+	elif bool(event.get("dodged", false)):
+		figure.position = home + direction * figure.size.x * dodge_recoil
 
 
 func _approach_with_lift(progress: float, start: Vector2, destination: Vector2, height: float) -> void:

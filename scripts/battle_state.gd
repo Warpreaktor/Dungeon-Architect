@@ -13,6 +13,7 @@ class EnemyRuntime:
 ## Фазы управляются BattleFlow, участники адресуются только через ID.
 var participants: Dictionary = {}
 var positions: Dictionary = {}
+var formation_slots: Dictionary = {}
 var hero_id: String = "hero"
 var party_hero_ids: Array[String] = []
 var enemy_id: String = "enemy"
@@ -113,6 +114,7 @@ static func begin_for_party(monster: MonsterDefinition, heroes: Array[HeroState]
 		fighter.action_chain = member.get_saved_action_slots()
 		state.participants[participant_id] = fighter
 		state.party_hero_ids.append(participant_id)
+		state.formation_slots[participant_id] = member.formation_slot
 	return state
 
 
@@ -721,6 +723,7 @@ func create_context() -> BattleContext:
 		battle_bond.protect_ability_id if battle_bond != null else "",
 		bond_guardian_id if battle_bond != null else "", bond_marked_target_id,
 		battle_bond.marked_accuracy_bonus if battle_bond != null else 0)
+	context.formation_slots = formation_slots
 	context.round_number = round_number
 	context.battle_bond = battle_bond
 	context.bond_guardian_id = bond_guardian_id

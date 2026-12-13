@@ -11,7 +11,8 @@ func _run() -> void:
 	assert(profile != null and profile.idle_rig != null)
 	for entry in [
 		["fallen_hero_dead_strike", "", "png"],
-		["fallen_hero_rotten_bite", "rotten_bite/", "png"]
+		["fallen_hero_rotten_bite", "rotten_bite/", "png"],
+		["fallen_hero_battle_memory", "battle_memory/battle_memory_", "png"]
 	]:
 		var ability_id: String = entry[0]
 		var folder: String = entry[1]
@@ -27,7 +28,7 @@ func _run() -> void:
 	assert(profile.resolve_pose(&"strike", "fallen_hero_dead_strike") != profile.resolve_pose(&"strike", "fallen_hero_rotten_bite"))
 	assert(profile.resolve_pose(&"hurt", "fallen_hero_rotten_bite") == profile.hurt)
 	assert(profile.resolve_pose(&"idle", "fallen_hero_rotten_bite") == profile.idle)
-	assert(profile.resolve_pose(&"strike", "fallen_hero_battle_memory") == profile.strike)
+	assert(profile.resolve_pose(&"strike", "fallen_hero_battle_memory") != profile.strike)
 	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var combat := CombatSession.new(definition, hero, null, 4277)
 	var view := preload("res://scenes/battle_view.tscn").instantiate() as BattleView
@@ -39,7 +40,7 @@ func _run() -> void:
 	await process_frame
 	view._create_impact_layer()
 	var animator: BattleFigureAnimator = view._impact_animators["enemy"]
-	for ability_id in ["fallen_hero_dead_strike", "fallen_hero_rotten_bite"]:
+	for ability_id in ["fallen_hero_dead_strike", "fallen_hero_rotten_bite", "fallen_hero_battle_memory"]:
 		for pose_name in [&"wind_up", &"strike"]:
 			animator.set_pose(pose_name, ability_id)
 			assert(animator.current_pose == profile.resolve_pose(pose_name, ability_id))

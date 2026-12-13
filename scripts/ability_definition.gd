@@ -205,6 +205,8 @@ func get_description(participant: BattleParticipant = null) -> String:
 		values[prefix + "stack_description"] = effect.stack_description()
 		values[prefix + "armor_pierce_percent"] = effect.armor_pierce_fraction * BattleMath.PERCENT_SCALE
 		values[prefix + "damage_multiplier"] = effect.effective_damage_multiplier()
+		values[prefix + "damage_percent"] = effect.effective_damage_multiplier() * BattleMath.PERCENT_SCALE
+		values[prefix + "maximum_adjacent_targets"] = effect.maximum_adjacent_targets()
 		values[prefix + "base_damage"] = effect.effective_base_damage()
 		if effect.vs_low_health_multiplier > 0.0 and effect.effective_damage_multiplier() > 0.0:
 			values[prefix + "low_health_bonus_percent"] = (effect.vs_low_health_multiplier / effect.effective_damage_multiplier() - 1.0) * BattleMath.PERCENT_SCALE

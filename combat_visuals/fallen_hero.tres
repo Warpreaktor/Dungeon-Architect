@@ -14,6 +14,36 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/meat_shield/strike.tscn" id="scene_Shield_strike"]
 [ext_resource type="PackedScene" uid="uid://b68jaocqnw0ha" path="res://scenes/characters/fallen_hero/combat/meat_shield/wind_up.tscn" id="scene_Shield_wind_up"]
 
+[ext_resource type="Script" path="res://scripts/battle_melee_choreography.gd" id="memory_timing"]
+[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/battle_memory/strike.tscn" id="scene_Memory_strike"]
+[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/combat/battle_memory/wind_up.tscn" id="scene_Memory_wind_up"]
+
+[sub_resource type="Resource" id="Memory_strike"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Memory_strike")
+embedded_slash = true
+
+[sub_resource type="Resource" id="Memory_wind_up"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Memory_wind_up")
+
+[sub_resource type="Resource" id="Memory_timing"]
+script = ExtResource("memory_timing")
+windup_seconds = 0.23
+approach_seconds = 0.2
+max_approach_seconds = 0.36
+contact_seconds = 0.09
+hold_seconds = 0.22
+recover_seconds = 0.3
+windup_fraction = 0.04
+strike_scale = 1.0
+
+[sub_resource type="Resource" id="Battle_memory_poses"]
+script = ExtResource("1_kcqle")
+wind_up = SubResource("Memory_wind_up")
+strike = SubResource("Memory_strike")
+melee_choreography = SubResource("Memory_timing")
+
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_strike")
@@ -86,7 +116,8 @@ fit_idle_height = true
 ability_poses = Dictionary[String, ExtResource("1_kcqle")]({
 "fallen_hero_dead_strike": SubResource("Dead_strike_poses"),
 "fallen_hero_meat_shield": SubResource("Meat_shield_poses"),
-"fallen_hero_rotten_bite": SubResource("Rotten_bite_poses")
+"fallen_hero_rotten_bite": SubResource("Rotten_bite_poses"),
+"fallen_hero_battle_memory": SubResource("Battle_memory_poses")
 })
 status_poses = Dictionary[String, ExtResource("2_pose")]({
 "block": SubResource("Block_stance")

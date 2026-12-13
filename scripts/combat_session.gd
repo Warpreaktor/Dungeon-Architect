@@ -77,12 +77,15 @@ func _init(monster: MonsterDefinition = null, participant: HeroState = null, sec
 func set_enemy_formation_slots(slots: Array[String]) -> void:
 	enemy_formation_positions.clear()
 	var actors := battle_state.enemy_ids()
+	for actor_id in actors:
+		battle_state.formation_slots.erase(actor_id)
 	var members := PartyFormation.members(slots)
 	if members.size() != actors.size():
 		if members.size() == 1 and actors.size() == 2 and battle_state.battle_bond != null:
 			var slot := slots.find(members[0])
 			enemy_formation_positions[actors[0]] = slot
 			enemy_formation_positions[actors[1]] = slot - 1 if slot > 0 else slot + 1
+		battle_state.formation_slots.merge(enemy_formation_positions, true)
 		return
 	var actor_index := 0
 	for index in range(slots.size()):
@@ -90,6 +93,7 @@ func set_enemy_formation_slots(slots: Array[String]) -> void:
 			continue
 		enemy_formation_positions[actors[actor_index]] = index
 		actor_index += 1
+	battle_state.formation_slots.merge(enemy_formation_positions, true)
 
 
 func hero_attack(_legacy_attack_damage: int = 0) -> int:

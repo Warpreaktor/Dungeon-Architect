@@ -78,15 +78,17 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 			AbilityEffectDefinition.Kind.DAMAGE:
 				var hit_count: int = effect.fury_hit_count if actor.is_fury_unleashed() and effect.fury_hit_count > 0 else effect.hit_count
 				var attack_targets: Array[String] = _attack_targets(context, actor, recipient, ability, effect, hit_count)
+				var resolved_targets: Dictionary = {}
 				var raw_by_target: Dictionary = {}
 				var intercepted_raw_by_target: Dictionary = {}
 				var damage_target_ids: Array[String] = context.target_ids(actor_id, ability) if effect.repeat_targets else attack_targets
 				for id in damage_target_ids:
 					if not raw_by_target.has(id):
-						raw_by_target[id] = preview_damage(actor, ability, effect, context.get_participant(id), -1, energy_before_cast)
+						var power_percent := effect.secondary_damage_percent if id != target_id else BattleMath.PERCENT_SCALE
+						raw_by_target[id] = preview_damage(actor, ability, effect, context.get_participant(id), -1, energy_before_cast, false, power_percent)
 						var interceptor := context.get_participant(str(context.redirects.get(id, "")))
 						if interceptor != null and interceptor.is_alive():
-							intercepted_raw_by_target[id] = preview_damage(actor, ability, effect, interceptor, -1, energy_before_cast, true)
+							intercepted_raw_by_target[id] = preview_damage(actor, ability, effect, interceptor, -1, energy_before_cast, true, power_percent)
 				# Атака опускает собственный поднятый блок, но не меняет
 				# уклонение: оно тратится только при входящей атаке.
 				if actor.block_armor > 0:
@@ -106,10 +108,14 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 						if living.is_empty():
 							break
 						original_target = context.get_participant(living[context.rng.randi_range(0, living.size() - 1)] if context.rng != null else living[0])
+					if effect.include_source_neighbors and resolved_targets.has(original_target.participant_id):
+						continue
 					recipient = original_target
 					var raw_damage: int = int(raw_by_target.get(original_target.participant_id, 0))
 					var protector_id: String = str(context.redirects.get(recipient.participant_id, ""))
 					var protector: BattleParticipant = context.get_participant(protector_id) if not protector_id.is_empty() else null
+					if effect.include_source_neighbors and protector != null and (protector == actor or resolved_targets.has(protector.participant_id)):
+						protector = null
 					if protector != null and protector.is_alive():
 						context.redirects.erase(original_target.participant_id)
 						recipient = protector
@@ -129,6 +135,9 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 						attack_pierce(actor, effect), accuracy_offset, ability.damage_delivery, true, effect)
 					if protector != null and recipient == protector:
 						recipient.block_armor = saved_block
+					if effect.include_source_neighbors:
+						resolved_targets[recipient.participant_id] = true
+						last_hit["sweep_source_side"] = recipient.team_id == actor.team_id
 					last_hit["hit_index"] = hit_index
 					last_hit["hit_count"] = attack_targets.size()
 					event_list.append(last_hit)
@@ -270,7 +279,7 @@ static func _energy_strike(context: BattleContext, actor: BattleParticipant, tar
 
 
 ## Общий расчёт мощности до защиты для исполнения и подсказок.
-static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, target: BattleParticipant = null, slot_index: int = -1, energy_before: int = -999999, ignore_target_block: bool = false) -> int:
+static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, target: BattleParticipant = null, slot_index: int = -1, energy_before: int = -999999, ignore_target_block: bool = false, target_power_percent: int = BattleMath.PERCENT_SCALE) -> int:
 	if actor == null or ability == null or effect == null or effect.kind != AbilityEffectDefinition.Kind.DAMAGE:
 		return 0
 	var source_power: int = 0
@@ -321,7 +330,7 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 		fury_factor += actor.fury_rules.physical_bonus
 	var passive_factor: float = AbilityCatalog.passive_damage_multiplier(actor) * maxf(actor.outgoing_damage_multiplier, 0.0)
 	var total: float = _damage_power(base, scale, target_factor, attack_modifier, fury_factor, passive_factor)
-	return maxi(floori(total), 0)
+	return maxi(floori(total * float(target_power_percent) / BattleMath.PERCENT_SCALE), 0)
 
 
 static func _damage_power(base: float, scale: float, target_factor: float, attack_modifier: int, fury_factor: float, passive_factor: float) -> float:
@@ -467,6 +476,8 @@ static func resolve_stance_reaction(actor: BattleParticipant, recipient: BattleP
 static func _attack_targets(context: BattleContext, actor: BattleParticipant, target: BattleParticipant,
 		ability: AbilityDefinition, effect: AbilityEffectDefinition, hit_count: int) -> Array[String]:
 	var result: Array[String] = []
+	if effect.include_source_neighbors:
+		return context.sweep_target_ids(actor.participant_id, target.participant_id, ability, effect.adjacent_targets_each_side)
 	if effect.adjacent_targets_each_side > 0:
 		return context.adjacent_target_ids(actor.participant_id, target.participant_id, ability, effect.adjacent_targets_each_side)
 	if effect.distinct_targets <= 0:

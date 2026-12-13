@@ -8,14 +8,16 @@
 script = ExtResource("2_effect")
 kind = 0
 recipient = 1
-damage_multiplier = 0.8
-accuracy_offset_percent = -15
+damage_multiplier = 1.0
+adjacent_targets_each_side = 1
+include_source_neighbors = true
+secondary_damage_percent = 50
 
 [resource]
 script = ExtResource("1_script")
 ability_id = "fallen_hero_battle_memory"
 display_name = "Память о битве"
-description = "Удар с множителем {effect_0_damage_multiplier}. Меткость атаки {effect_0_accuracy_offset_percent} п.п. от текущей."
+description = "Размашистый удар: основной цели наносит {effect_0_damage_percent}% мощности, непосредственным соседям цели и атакующего слева и справа — по {effect_0_secondary_damage_percent}% мощности. Учитываются обе стороны боя. Не более {effect_0_maximum_adjacent_targets} целей, без повторного попадания по одной цели."
 icon = ExtResource("3_icon")
 category = 0
 target = 1

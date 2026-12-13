@@ -1,14 +1,10 @@
 [gd_scene format=3 uid="uid://k37fv2omc41w"]
 
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/fallen_hero/fallen_hero_idle.tres" id="idle_library"]
+[ext_resource type="AnimationLibrary" uid="uid://b45qskwc3dvck" path="res://combat_visuals/animations/fallen_hero/fallen_hero_idle.tres" id="idle_library"]
 [ext_resource type="Texture2D" uid="uid://db01qifouxjsb" path="res://assets/combat_poses/fallen_hero/idle_rig/head.png" id="part_1"]
-[ext_resource type="Texture2D" uid="uid://cl3e50yyr4oah" path="res://assets/combat_poses/fallen_hero/idle_rig/shoulder_armor_large.png" id="part_2"]
 [ext_resource type="Texture2D" uid="uid://brvybu0pxsq8q" path="res://assets/combat_poses/fallen_hero/idle_rig/torso_upper.png" id="part_3"]
-[ext_resource type="Texture2D" uid="uid://4nyfpro7g1v5" path="res://assets/combat_poses/fallen_hero/idle_rig/shoulder_armor_small.png" id="part_4"]
 [ext_resource type="Texture2D" uid="uid://bj78b5iwkhg6y" path="res://assets/combat_poses/fallen_hero/idle_rig/upper_arm_screen_left.png" id="part_5"]
-[ext_resource type="Texture2D" uid="uid://brdxgahv5wet6" path="res://assets/combat_poses/fallen_hero/idle_rig/upper_arm_screen_right.png" id="part_6"]
 [ext_resource type="Texture2D" uid="uid://byai3o7w28f2i" path="res://assets/combat_poses/fallen_hero/idle_rig/forearm_hand_screen_left_open.png" id="part_7"]
-[ext_resource type="Texture2D" uid="uid://bwyboqamscpu5" path="res://assets/combat_poses/fallen_hero/idle_rig/forearm_screen_right_bracer.png" id="part_8"]
 [ext_resource type="Texture2D" uid="uid://bodhkxgge4lf1" path="res://assets/combat_poses/fallen_hero/idle_rig/hand_sword_screen_right.png" id="part_9"]
 [ext_resource type="Texture2D" uid="uid://bh83ihd0hvuxm" path="res://assets/combat_poses/fallen_hero/idle_rig/lower_body_tabard.png" id="part_10"]
 [ext_resource type="Texture2D" uid="uid://bl7lfe8vk73ba" path="res://assets/combat_poses/fallen_hero/idle_rig/thigh_screen_right.png" id="part_11"]
@@ -20,10 +16,8 @@
 [ext_resource type="Texture2D" uid="uid://427prsbvvqqq" path="res://assets/combat_poses/fallen_hero/idle_rig/back_cape.png" id="part_17"]
 [ext_resource type="Texture2D" uid="uid://csv3de5buekr3" path="res://assets/combat_poses/fallen_hero/idle_rig/pouch.png" id="part_18"]
 [ext_resource type="Texture2D" uid="uid://nol1on8ukt4x" path="res://assets/combat_poses/fallen_hero/idle_rig/vial.png" id="part_19"]
-[ext_resource type="Texture2D" uid="uid://dvc4q141jqxv8" path="res://assets/combat_poses/fallen_hero/idle_rig/scarf_front.png" id="part_20"]
 [ext_resource type="Texture2D" uid="uid://c0yirl0aovoqe" path="res://assets/combat_poses/fallen_hero/idle_rig/rope_loop.png" id="part_21"]
 [ext_resource type="Texture2D" uid="uid://dr4gb6wmfm4ck" path="res://assets/combat_poses/fallen_hero/idle_rig/bedroll.png" id="part_22"]
-[ext_resource type="Texture2D" uid="uid://eu2ycf2aa31a" path="res://assets/combat_poses/fallen_hero/idle_rig/sword.png" id="part_23"]
 
 [node name="FallenHeroCombatRig" type="Node2D" unique_id=2036821365]
 
@@ -51,10 +45,10 @@ length = 167.50522
 bone_angle = -1.493109
 
 [node name="ChestArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest" unique_id=608845139]
-z_index = 12
-position = Vector2(-36, -78)
-rotation = -0.27925268
-scale = Vector2(0.622807, 0.614754)
+z_index = 11
+position = Vector2(-35.00006, -9.000015)
+rotation = -0.3424562
+scale = Vector2(0.5, 0.494)
 texture = ExtResource("part_3")
 
 [node name="Cape" type="Bone2D" parent="Skeleton2D/Pelvis/Chest" unique_id=470488681]
@@ -94,22 +88,8 @@ bone_angle = -2.944197
 z_index = 9
 position = Vector2(-14, 36)
 rotation = 0.41887903
-scale = Vector2(0.540541, 0.450893)
+scale = Vector2(0.641, 0.534)
 texture = ExtResource("part_5")
-
-[node name="LeftShoulder" type="Bone2D" parent="Skeleton2D/Pelvis/Chest/LeftUpperArm" unique_id=1958315682]
-position = Vector2(-5, -1)
-rest = Transform2D(1, 0, 0, 1, -5, -1)
-auto_calculate_length_and_angle = false
-length = 25.0
-bone_angle = 1.5707959
-
-[node name="LeftShoulderArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/LeftUpperArm/LeftShoulder" unique_id=324190397]
-z_index = 13
-position = Vector2(3, 2)
-rotation = 0.34906584
-scale = Vector2(0.503268, 0.454545)
-texture = ExtResource("part_4")
 
 [node name="LeftForearm" type="Bone2D" parent="Skeleton2D/Pelvis/Chest/LeftUpperArm" unique_id=1250863938]
 position = Vector2(-36, 68)
@@ -120,9 +100,9 @@ bone_angle = 1.5707959
 
 [node name="LeftForearmArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/LeftUpperArm/LeftForearm" unique_id=1048270987]
 z_index = 10
-position = Vector2(-47, 67)
-rotation = 0.5061455
-scale = Vector2(0.584071, 0.533101)
+position = Vector2(-41, 79)
+rotation = 0.45772377
+scale = Vector2(0.684, 0.624)
 texture = ExtResource("part_7")
 
 [node name="RightUpperArm" type="Bone2D" parent="Skeleton2D/Pelvis/Chest" unique_id=2098663670]
@@ -132,13 +112,6 @@ auto_calculate_length_and_angle = false
 length = 32.01562
 bone_angle = -2.2455368
 
-[node name="RightUpperArmArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/RightUpperArm" unique_id=931634153]
-z_index = 14
-position = Vector2(46, 56)
-rotation = -0.6457718
-scale = Vector2(0.666667, 0.623318)
-texture = ExtResource("part_6")
-
 [node name="RightShoulder" type="Bone2D" parent="Skeleton2D/Pelvis/Chest/RightUpperArm" unique_id=1294686876]
 position = Vector2(-20, -25)
 rest = Transform2D(1, 0, 0, 1, -20, -25)
@@ -146,26 +119,12 @@ auto_calculate_length_and_angle = false
 length = 25.0
 bone_angle = 1.5707959
 
-[node name="RightShoulderArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/RightUpperArm/RightShoulder" unique_id=385276143]
-z_index = 17
-position = Vector2(5, 0)
-rotation = -0.12217305
-scale = Vector2(0.578199, 0.601093)
-texture = ExtResource("part_2")
-
 [node name="RightForearm" type="Bone2D" parent="Skeleton2D/Pelvis/Chest/RightUpperArm" unique_id=1055446515]
 position = Vector2(78, 91)
 rest = Transform2D(1, 0, 0, 1, 78, 91)
 auto_calculate_length_and_angle = false
 length = 96.519424
 bone_angle = 0.97704697
-
-[node name="RightForearmArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/RightUpperArm/RightForearm" unique_id=647440151]
-z_index = 15
-position = Vector2(28, 36)
-rotation = -0.4712389
-scale = Vector2(0.714286, 0.514706)
-texture = ExtResource("part_8")
 
 [node name="Grip" type="Bone2D" parent="Skeleton2D/Pelvis/Chest/RightUpperArm/RightForearm" unique_id=1394948605]
 position = Vector2(54, 80)
@@ -176,9 +135,9 @@ bone_angle = 1.0206308
 
 [node name="GripArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/RightUpperArm/RightForearm/Grip" unique_id=725914036]
 z_index = 20
-position = Vector2(26, 45)
-rotation = -0.5934119
-scale = Vector2(0.535433, 0.491736)
+position = Vector2(-16, -53.000023)
+rotation = -0.090947926
+scale = Vector2(0.4, 0.368)
 texture = ExtResource("part_9")
 
 [node name="Sword" type="Bone2D" parent="Skeleton2D/Pelvis/Chest/RightUpperArm/RightForearm/Grip" unique_id=950566559]
@@ -188,26 +147,12 @@ auto_calculate_length_and_angle = false
 length = 25.0
 bone_angle = 1.5707959
 
-[node name="SwordArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/RightUpperArm/RightForearm/Grip/Sword" unique_id=673778341]
-z_index = 19
-position = Vector2(125, 80)
-rotation = 0.5934119
-scale = Vector2(0.335052, 0.455696)
-texture = ExtResource("part_23")
-
 [node name="Scarf" type="Bone2D" parent="Skeleton2D/Pelvis/Chest" unique_id=1756779388]
 position = Vector2(-107, -103)
 rest = Transform2D(1, 0, 0, 1, -107, -103)
 auto_calculate_length_and_angle = false
 length = 25.0
 bone_angle = 1.5707959
-
-[node name="ScarfArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/Scarf" unique_id=1937007094]
-z_index = 16
-position = Vector2(61, -8)
-rotation = -0.57114905
-scale = Vector2(0.441088, 0.365123)
-texture = ExtResource("part_20")
 
 [node name="Head" type="Bone2D" parent="Skeleton2D/Pelvis/Chest" unique_id=671584962]
 position = Vector2(-110, -96)
@@ -217,10 +162,10 @@ length = 25.0
 bone_angle = 1.5707959
 
 [node name="HeadArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Chest/Head" unique_id=1976658602]
-z_index = 18
-position = Vector2(19, -127.00001)
-rotation = -0.21991295
-scale = Vector2(0.621908, 0.612546)
+z_index = 20
+position = Vector2(24.99997, -64.00001)
+rotation = -0.39703068
+scale = Vector2(0.222, 0.219)
 texture = ExtResource("part_1")
 
 [node name="LeftThigh" type="Bone2D" parent="Skeleton2D/Pelvis" unique_id=2049728637]
@@ -301,8 +246,8 @@ length = 25.0
 bone_angle = 1.5707959
 
 [node name="RightBootArt" type="Sprite2D" parent="Skeleton2D/Pelvis/RightThigh/RightShin/RightBoot" unique_id=325745266]
-z_index = 8
-position = Vector2(3, 14)
+z_index = 10
+position = Vector2(-11, 39)
 rotation = -0.12217305
 scale = Vector2(0.864, 0.622222)
 texture = ExtResource("part_15")
@@ -315,7 +260,7 @@ length = 25.0
 bone_angle = 1.5707959
 
 [node name="PouchArt" type="Sprite2D" parent="Skeleton2D/Pelvis/Pouch" unique_id=349200519]
-z_index = 21
+z_index = 19
 position = Vector2(14, 19)
 rotation = -0.40142572
 scale = Vector2(0.568345, 0.571429)

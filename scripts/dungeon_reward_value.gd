@@ -1,10 +1,17 @@
 class_name DungeonRewardValue
 extends RefCounted
 
-const RULES: DungeonRewardValueRules = preload("res://data/dungeon_reward_value_rules.tres")
+static var _rules: DungeonRewardValueRules
+static var RULES: DungeonRewardValueRules:
+	get:
+		if _rules == null:
+			_rules = load("res://data/dungeon_reward_value_rules.tres") as DungeonRewardValueRules
+		return _rules
 
 
-static func evaluate_item(item: ItemDefinition, instance: ItemInstance = null, rules: DungeonRewardValueRules = RULES) -> Dictionary:
+static func evaluate_item(item: ItemDefinition, instance: ItemInstance = null, rules: DungeonRewardValueRules = null) -> Dictionary:
+	if rules == null:
+		rules = RULES
 	if rules == null or not rules.is_valid():
 		return _invalid("invalid_rules")
 	return _evaluate_item(item, instance, rules)

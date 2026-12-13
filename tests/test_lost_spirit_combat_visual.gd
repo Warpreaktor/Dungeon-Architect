@@ -12,7 +12,7 @@ func _run() -> void:
 	assert(ability_id == "lost_spirit_energy_beam")
 	assert(spirit.personal_ability_ids.has(ability_id) and not spirit.personal_ability_ids.has("basic_strike"))
 	var ability := AbilityCatalog.get_ability(ability_id)
-	assert(ability != null and ability.display_name == "Энергетический луч")
+	assert(ability != null and ability.display_name == "Луч смерти")
 	var original := AbilityCatalog.get_ability("basic_strike")
 	assert(ability.damage_delivery == original.damage_delivery and ability.damage_source == original.damage_source)
 	assert(ability.effects[0].amount == original.effects[0].amount and ability.resource_costs == original.resource_costs)

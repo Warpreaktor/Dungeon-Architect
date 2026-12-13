@@ -203,6 +203,22 @@ func _formation_neighbors(center_id: String, each_side: int) -> Array[String]:
 	return result
 
 
+func resolve_action_target_id(source_id: String, target_id: String, ability: AbilityDefinition) -> String:
+	if ability == null or ability.target == AbilityDefinition.Target.SELF or ability.affects_all_enemies or rng == null:
+		return target_id
+	var source := get_participant(source_id)
+	var selected := get_participant(target_id)
+	if source == null or selected == null:
+		return target_id
+	if not source.statuses.values().any(func(status: Dictionary) -> bool: return bool(status.get("randomizes_target", false))):
+		return target_id
+	var candidates: Array[String] = []
+	for candidate_id in target_ids(source_id, ability):
+		if get_participant(candidate_id).team_id == selected.team_id:
+			candidates.append(candidate_id)
+	return candidates[rng.randi_range(0, candidates.size() - 1)] if candidates.size() > 1 else target_id
+
+
 func default_target_id(source_id: String, ability: AbilityDefinition) -> String:
 	var candidates: Array[String] = target_ids(source_id, ability)
 	return candidates[0] if not candidates.is_empty() else ""

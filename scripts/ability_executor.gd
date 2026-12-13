@@ -44,6 +44,12 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 			return _failure("Нет цели эффекта")
 	# Атомарное списание: одна стоимость на всё действие, а не на каждый эффект.
 	var event_list: Array[Dictionary] = []
+	var selected_target_id := target_id
+	target_id = context.resolve_action_target_id(actor_id, target_id, ability)
+	target = context.get_participant(target_id)
+	if selected_target_id != target_id:
+		event_list.append({"type": "target_randomized", "actor_id": actor_id, "ability_id": ability_id,
+			"selected_target_id": selected_target_id, "target_id": target_id})
 	var energy_before_cast: int = actor.current_energy()
 	for resource_id in ability.resource_costs:
 		var cost: int = ability.resource_cost(str(resource_id), actor)
@@ -63,7 +69,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 	if ability.affects_all_enemies:
 		event_list.append_array(EnergyAbilityResolver.resolve_area(context, actor, ability, energy_before_cast))
 		_finish_action(context, actor, ability, event_list)
-		return {"success": true, "reason": "", "events": event_list}
+		return {"success": true, "reason": "", "target_id": target_id, "events": event_list}
 	var last_hit: Dictionary = {}
 	var damaged_targets: Dictionary = {}
 	var resonance_triggered: bool = false
@@ -252,7 +258,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 			_:
 				event_list.append_array(EnergyAbilityResolver.resolve(context, actor, recipient, ability, effect, energy_before_cast))
 	_finish_action(context, actor, ability, event_list)
-	return {"success": true, "reason": "", "events": event_list}
+	return {"success": true, "reason": "", "target_id": target_id, "events": event_list}
 
 
 static func _energy_strike(context: BattleContext, actor: BattleParticipant, target: BattleParticipant,

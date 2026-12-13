@@ -75,6 +75,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export_range(0, 1000, 1) var bonus_after_armor_damage_percent: int = 0
 @export var immobilizes: bool = false
 @export var interrupt_preparation: bool = false
+@export var randomizes_target: bool = false
 @export var marks_damaged_armor: bool = false
 @export var battle_only: bool = false
 @export_range(0, 100, 1) var max_health_reduction_percent: int = 0
@@ -184,6 +185,8 @@ func validation_error() -> String:
 		return "Для эффекта состояния нужен status_id"
 	if immobilizes and (kind != Kind.APPLY_STATUS or recipient != Recipient.TARGET or status_clock != Clock.SKIPPED_TURN or not battle_only):
 		return "Захват требует боевого эффекта пропуска хода цели"
+	if randomizes_target and (kind != Kind.APPLY_STATUS or not battle_only or effective_status_clock() != Clock.OWNER_PHASE or not full_owner_turns):
+		return "Перенаправление цели требует боевого эффекта с полными ходами носителя"
 	if kind == Kind.APPLY_STATUS and duration_ticks == 0:
 		return "Эффект состояния должен иметь длительность"
 	return ""

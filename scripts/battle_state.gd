@@ -394,7 +394,7 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 					"target_id": target_id, "ability_id": ability_id, "round": round_number, "tick": tick})
 		var outcome: Dictionary = execute_ability(actor_id, target_id, ability_id)
 		if dynamic_enemy:
-			MonsterAiPlanner.after_round_action(enemy_definition_for(actor_id), create_context(), actor_id, {"ability_id": ability_id, "target_id": target_id}, outcome, round_number)
+			MonsterAiPlanner.after_round_action(enemy_definition_for(actor_id), create_context(), actor_id, {"ability_id": ability_id, "target_id": str(outcome.get("target_id", target_id))}, outcome, round_number)
 		if not bool(outcome.get("success", false)):
 			events.append({"type": "failed", "actor_id": actor_id, "ability_id": ability_id,
 				"slot_index": slot_index, "tick": tick,
@@ -742,7 +742,7 @@ func execute_ability(actor_id: String, target_id: String, ability_id: String) ->
 	var event_start := events.size()
 	var outcome: Dictionary = _commit_action(AbilityExecutor.execute(create_context(), actor_id, target_id, ability_id))
 	if bool(outcome.get("success", false)):
-		_bond_after_action(actor_id, target_id, ability_id)
+		_bond_after_action(actor_id, str(outcome.get("target_id", target_id)), ability_id)
 		outcome["events"] = events.slice(event_start)
 	return outcome
 

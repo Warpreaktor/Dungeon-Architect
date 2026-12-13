@@ -7,8 +7,8 @@
 script = ExtResource("1_layout")
 
 [node name="Artwork" type="Sprite2D" parent="." unique_id=165873179]
-position = Vector2(-339.99997, -917.99994)
-scale = Vector2(0.6704708, 0.6704708)
+position = Vector2(-339.99997, -1021)
+scale = Vector2(0.7655971, 0.7439373)
 texture = ExtResource("2_art")
 centered = false
 

@@ -3,31 +3,15 @@
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="1_kcqle"]
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
+[ext_resource type="Texture2D" uid="uid://b5j3283wxjtb" path="res://assets/combat_poses/fallen_hero/rotten_bite/strike.png" id="bite_strike"]
+[ext_resource type="Texture2D" uid="uid://hvw3pjkdlftv" path="res://assets/combat_poses/fallen_hero/rotten_bite/wind_up.png" id="bite_wind_up"]
+[ext_resource type="PackedScene" uid="uid://betkl2v6lyup" path="res://scenes/characters/fallen_hero/fallen_hero_block_rig.tscn" id="block_rig"]
 [ext_resource type="Texture2D" uid="uid://t8ry6cq2j2d3" path="res://assets/combat_poses/fallen_hero/idle.png" id="idle"]
 [ext_resource type="PackedScene" uid="uid://k37fv2omc41w" path="res://scenes/characters/fallen_hero/fallen_hero_combat_rig.tscn" id="rig"]
-[ext_resource type="PackedScene" path="res://scenes/characters/fallen_hero/fallen_hero_block_rig.tscn" id="block_rig"]
-[ext_resource type="Texture2D" uid="uid://qmvf1wtcbjxe" path="res://assets/combat_poses/fallen_hero/dead_strike/strike.png" id="strike"]
-[ext_resource type="Texture2D" uid="uid://lpiq10didivj" path="res://assets/combat_poses/fallen_hero/dead_strike/wind_up.png" id="wind_up"]
-
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/rotten_bite/strike.png" id="bite_strike"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/rotten_bite/wind_up.png" id="bite_wind_up"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/strike.png" id="shield_strike"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/wind_up.png" id="shield_wind_up"]
-
-[sub_resource type="Resource" id="Pose_hurt"]
-script = ExtResource("2_pose")
-texture = ExtResource("wind_up")
-ground_anchor = Vector2(0.29209, 0.95976)
-hit_anchor = Vector2(0.35294, 0.40732)
-effect_anchor = Vector2(0.90737, 0.95122)
-height_scale = 0.89814
-
-[sub_resource type="Resource" id="Pose_idle"]
-script = ExtResource("2_pose")
-texture = ExtResource("idle")
-ground_anchor = Vector2(0.3757, 0.98028)
-hit_anchor = Vector2(0.34612, 0.36035)
-effect_anchor = Vector2(0.92166, 0.93647)
+[ext_resource type="Texture2D" uid="uid://mac3ievme6t3" path="res://assets/combat_poses/fallen_hero/meat_shield/strike.png" id="shield_strike"]
+[ext_resource type="Texture2D" uid="uid://b4phi8kyhhmeq" path="res://assets/combat_poses/fallen_hero/meat_shield/wind_up.png" id="shield_wind_up"]
+[ext_resource type="Texture2D" uid="uid://cnsp1gh2a0goy" path="res://assets/combat_poses/fallen_hero/strike.png" id="strike"]
+[ext_resource type="Texture2D" uid="uid://vks58d77oc6e" path="res://assets/combat_poses/fallen_hero/wind_up.png" id="wind_up"]
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
@@ -52,13 +36,27 @@ script = ExtResource("1_kcqle")
 wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")
 
-[sub_resource type="Resource" id="Bite_wind_up"]
+[sub_resource type="Resource" id="Shield_strike"]
 script = ExtResource("2_pose")
-texture = ExtResource("bite_wind_up")
-ground_anchor = Vector2(0.43, 0.975)
-hit_anchor = Vector2(0.18, 0.32)
-effect_anchor = Vector2(0.15, 0.27)
-height_scale = 0.9
+texture = ExtResource("shield_strike")
+ground_anchor = Vector2(0.39, 0.98)
+hit_anchor = Vector2(0.56, 0.4)
+effect_anchor = Vector2(0.6, 0.42)
+contact_anchor = Vector2(0.6, 0.42)
+height_scale = 0.94
+
+[sub_resource type="Resource" id="Shield_wind_up"]
+script = ExtResource("2_pose")
+texture = ExtResource("shield_wind_up")
+ground_anchor = Vector2(0.39, 0.98)
+hit_anchor = Vector2(0.52, 0.42)
+effect_anchor = Vector2(0.58, 0.46)
+height_scale = 0.94
+
+[sub_resource type="Resource" id="Meat_shield_poses"]
+script = ExtResource("1_kcqle")
+wind_up = SubResource("Shield_wind_up")
+strike = SubResource("Shield_strike")
 
 [sub_resource type="Resource" id="Bite_strike"]
 script = ExtResource("2_pose")
@@ -70,39 +68,40 @@ contact_anchor = Vector2(0.14, 0.23)
 height_scale = 0.88
 target_contact_height_fraction = 0.16
 
+[sub_resource type="Resource" id="Bite_wind_up"]
+script = ExtResource("2_pose")
+texture = ExtResource("bite_wind_up")
+ground_anchor = Vector2(0.43, 0.975)
+hit_anchor = Vector2(0.18, 0.32)
+effect_anchor = Vector2(0.15, 0.27)
+height_scale = 0.9
+
 [sub_resource type="Resource" id="Rotten_bite_poses"]
 script = ExtResource("1_kcqle")
 wind_up = SubResource("Bite_wind_up")
 strike = SubResource("Bite_strike")
 
-[sub_resource type="Resource" id="Shield_wind_up"]
+[sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
-texture = ExtResource("shield_wind_up")
-ground_anchor = Vector2(0.39, 0.98)
-hit_anchor = Vector2(0.52, 0.42)
-effect_anchor = Vector2(0.58, 0.46)
-height_scale = 0.94
+texture = ExtResource("wind_up")
+ground_anchor = Vector2(0.29209, 0.95976)
+hit_anchor = Vector2(0.35294, 0.40732)
+effect_anchor = Vector2(0.90737, 0.95122)
+height_scale = 0.89814
 
-[sub_resource type="Resource" id="Shield_strike"]
+[sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
-texture = ExtResource("shield_strike")
-ground_anchor = Vector2(0.39, 0.98)
-hit_anchor = Vector2(0.56, 0.4)
-effect_anchor = Vector2(0.6, 0.42)
-contact_anchor = Vector2(0.6, 0.42)
-height_scale = 0.94
-
-[sub_resource type="Resource" id="Meat_shield_poses"]
-script = ExtResource("1_kcqle")
-wind_up = SubResource("Shield_wind_up")
-strike = SubResource("Shield_strike")
+texture = ExtResource("idle")
+ground_anchor = Vector2(0.3757, 0.98028)
+hit_anchor = Vector2(0.34612, 0.36035)
+effect_anchor = Vector2(0.92166, 0.93647)
 
 [sub_resource type="Resource" id="Block_stance"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("block_rig")
 rig_canvas_size = Vector2(800, 1000)
-rig_animation = &"guard"
 ground_anchor = Vector2(0.46, 0.965)
+rig_animation = &"guard"
 
 [resource]
 script = ExtResource("1_profile")

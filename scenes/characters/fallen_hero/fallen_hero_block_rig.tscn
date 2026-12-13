@@ -1,109 +1,111 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3 uid="uid://betkl2v6lyup"]
 
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/fallen_hero/fallen_hero_block.tres" id="block_library"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/back_leg.png" id="part_0"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/front_leg.png" id="part_1"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/cape.png" id="part_2"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/torso.png" id="part_3"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/free_arm.png" id="part_4"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/sword_arm.png" id="part_5"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/head.png" id="part_6"]
+[ext_resource type="AnimationLibrary" uid="uid://c730hwxkn2441" path="res://combat_visuals/animations/fallen_hero/fallen_hero_block.tres" id="block_library"]
+[ext_resource type="Texture2D" uid="uid://bc1ohw2xnf140" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/back_leg.png" id="part_0"]
+[ext_resource type="Texture2D" uid="uid://ua7ppj2mnbfm" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/front_leg.png" id="part_1"]
+[ext_resource type="Texture2D" uid="uid://dyt34vqxxuars" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/cape.png" id="part_2"]
+[ext_resource type="Texture2D" uid="uid://pjx6dj5yt8uw" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/torso.png" id="part_3"]
+[ext_resource type="Texture2D" uid="uid://bhqw6rtalknyn" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/free_arm.png" id="part_4"]
+[ext_resource type="Texture2D" uid="uid://beq1sw7v4di78" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/sword_arm.png" id="part_5"]
+[ext_resource type="Texture2D" uid="uid://5xvs6vdlgfet" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/head.png" id="part_6"]
 
-[node name="FallenHeroBlockRig" type="Node2D"]
+[node name="FallenHeroBlockRig" type="Node2D" unique_id=2021650307]
 
-[node name="Skeleton2D" type="Skeleton2D" parent="."]
+[node name="Skeleton2D" type="Skeleton2D" parent="." unique_id=468984521]
 
-[node name="BackLeg" type="Bone2D" parent="Skeleton2D"]
+[node name="BackLeg" type="Bone2D" parent="Skeleton2D" unique_id=423530166]
 position = Vector2(410, 620)
 rest = Transform2D(1, 0, 0, 1, 410, 620)
 auto_calculate_length_and_angle = false
 length = 36.0
-bone_angle = -1.5707964
+bone_angle = -1.5707963
 
-[node name="BackLegArt" type="Sprite2D" parent="Skeleton2D/BackLeg"]
+[node name="BackLegArt" type="Sprite2D" parent="Skeleton2D/BackLeg" unique_id=203030655]
 z_index = -3
 position = Vector2(92, 164)
 scale = Vector2(0.75, 0.75)
 texture = ExtResource("part_0")
 
-[node name="FrontLeg" type="Bone2D" parent="Skeleton2D"]
+[node name="FrontLeg" type="Bone2D" parent="Skeleton2D" unique_id=1767646982]
 position = Vector2(252, 620)
 rest = Transform2D(1, 0, 0, 1, 252, 620)
 auto_calculate_length_and_angle = false
 length = 36.0
-bone_angle = -1.5707964
+bone_angle = -1.5707963
 
-[node name="FrontLegArt" type="Sprite2D" parent="Skeleton2D/FrontLeg"]
+[node name="FrontLegArt" type="Sprite2D" parent="Skeleton2D/FrontLeg" unique_id=312541173]
 z_index = -2
 position = Vector2(-4, 165)
 scale = Vector2(0.75, 0.75)
 texture = ExtResource("part_1")
 
-[node name="Torso" type="Bone2D" parent="Skeleton2D"]
+[node name="Torso" type="Bone2D" parent="Skeleton2D" unique_id=2077991499]
 position = Vector2(339, 530)
 rest = Transform2D(1, 0, 0, 1, 339, 530)
 auto_calculate_length_and_angle = false
 length = 36.0
-bone_angle = -1.5707964
+bone_angle = -1.5707963
 
-[node name="TorsoArt" type="Sprite2D" parent="Skeleton2D/Torso"]
+[node name="TorsoArt" type="Sprite2D" parent="Skeleton2D/Torso" unique_id=245698171]
 z_index = 2
-position = Vector2(34, -58)
+position = Vector2(58, -52)
 scale = Vector2(0.76, 0.75)
 texture = ExtResource("part_3")
 
-[node name="Cape" type="Bone2D" parent="Skeleton2D/Torso"]
+[node name="Cape" type="Bone2D" parent="Skeleton2D/Torso" unique_id=1073833506]
 position = Vector2(98, -270)
 rest = Transform2D(1, 0, 0, 1, 98, -270)
 auto_calculate_length_and_angle = false
 length = 36.0
-bone_angle = -1.5707964
+bone_angle = -1.5707963
 
-[node name="CapeArt" type="Sprite2D" parent="Skeleton2D/Torso/Cape"]
+[node name="CapeArt" type="Sprite2D" parent="Skeleton2D/Torso/Cape" unique_id=1378726746]
 z_index = -4
 position = Vector2(103, 135)
 scale = Vector2(0.72, 0.93)
 texture = ExtResource("part_2")
 
-[node name="FreeArm" type="Bone2D" parent="Skeleton2D/Torso"]
+[node name="FreeArm" type="Bone2D" parent="Skeleton2D/Torso" unique_id=1875645569]
 position = Vector2(-88, -229)
 rest = Transform2D(1, 0, 0, 1, -88, -229)
 auto_calculate_length_and_angle = false
 length = 36.0
-bone_angle = -1.5707964
+bone_angle = -1.5707963
 
-[node name="FreeArmArt" type="Sprite2D" parent="Skeleton2D/Torso/FreeArm"]
-z_index = 6
-position = Vector2(-62, -60)
-scale = Vector2(0.77, 0.77)
+[node name="FreeArmArt" type="Sprite2D" parent="Skeleton2D/Torso/FreeArm" unique_id=1425386284]
+z_index = 1
+position = Vector2(-83, -55)
+rotation = 0.010509297
 texture = ExtResource("part_4")
 
-[node name="SwordArm" type="Bone2D" parent="Skeleton2D/Torso"]
+[node name="SwordArm" type="Bone2D" parent="Skeleton2D/Torso" unique_id=64552560]
 position = Vector2(27, -282)
 rest = Transform2D(1, 0, 0, 1, 27, -282)
 auto_calculate_length_and_angle = false
 length = 36.0
-bone_angle = -1.5707964
+bone_angle = -1.5707963
 
-[node name="SwordArmArt" type="Sprite2D" parent="Skeleton2D/Torso/SwordArm"]
+[node name="SwordArmArt" type="Sprite2D" parent="Skeleton2D/Torso/SwordArm" unique_id=1574421382]
 z_index = 7
-position = Vector2(-83, 2)
-scale = Vector2(0.75, 0.75)
+position = Vector2(57, 38)
+rotation = 0.091361865
+scale = Vector2(0.4, 0.4)
 texture = ExtResource("part_5")
 
-[node name="Head" type="Bone2D" parent="Skeleton2D/Torso"]
+[node name="Head" type="Bone2D" parent="Skeleton2D/Torso" unique_id=2016595351]
 position = Vector2(-64, -244)
 rest = Transform2D(1, 0, 0, 1, -64, -244)
 auto_calculate_length_and_angle = false
 length = 36.0
-bone_angle = -1.5707964
+bone_angle = -1.5707963
 
-[node name="HeadArt" type="Sprite2D" parent="Skeleton2D/Torso/Head"]
-z_index = 8
-position = Vector2(7, -111)
-scale = Vector2(0.78, 0.78)
+[node name="HeadArt" type="Sprite2D" parent="Skeleton2D/Torso/Head" unique_id=1053353386]
+z_index = 3
+position = Vector2(18, -125)
+rotation = -0.3816652
+scale = Vector2(0.7, 0.7)
 texture = ExtResource("part_6")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=2002883312]
 libraries/ = ExtResource("block_library")
 autoplay = &"guard"

@@ -430,8 +430,9 @@ func _cancel_player_step() -> void:
 
 func _sync_player_animation() -> bool:
 	var definition: HeroDefinition = null
-	if game_session != null and game_session.hero != null:
-		definition = game_session.hero.definition
+	if game_session != null:
+		var representative := game_session.map_party_representative()
+		definition = representative.definition if representative != null else null
 	var scene: PackedScene = definition.map_rig_scene if definition != null else null
 	var changed := scene != _player_rig_scene
 	if changed:
@@ -1289,7 +1290,8 @@ func _draw_player(origin: Vector2) -> void:
 		else:
 			draw_texture_rect(frame, Rect2(origin, Vector2.ONE * TILE_SIZE), false, _player_flash_color)
 		return
-	var icon: Texture2D = game_session.hero.definition.map_icon if game_session != null and game_session.hero != null and game_session.hero.definition != null else null
+	var representative := game_session.map_party_representative() if game_session != null else null
+	var icon: Texture2D = representative.definition.map_icon if representative != null and representative.definition != null else null
 	if icon != null:
 		draw_texture_rect(icon, Rect2(origin, Vector2.ONE * TILE_SIZE), false, _player_flash_color)
 		return

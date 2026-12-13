@@ -92,7 +92,7 @@ func _run() -> void:
 	_choose(popup, 2, "kadavr")
 	assert(popup._selected_monster_party() == ["kadavr"])
 	for index in range(4):
-		assert(popup._monster_slot_buttons[index].disabled == (index != 2))
+		assert(not popup._monster_slot_buttons[index].disabled)
 	_choose(popup, 2, "")
 	assert(popup.get_node("%SaveButton").disabled)
 	for button in popup._monster_slot_buttons:
@@ -103,7 +103,7 @@ func _run() -> void:
 		popup.configure("boss", [], 1, true, true, false, {}, [monster_id])
 		assert(not popup._monster_slot_buttons[0].disabled)
 		for index in range(1, 4):
-			assert(popup._monster_slot_buttons[index].disabled)
+			assert(not popup._monster_slot_buttons[index].disabled)
 			assert(popup._monster_slot_buttons[index].icon == null)
 			_choose(popup, index, "skeleton")
 		assert(popup._selected_monster_party() == [monster_id])

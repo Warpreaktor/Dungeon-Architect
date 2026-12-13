@@ -4,10 +4,17 @@ extends RefCounted
 const SLOT_COUNT: int = HeroPartyRules.MAX_PARTY_SIZE
 
 
-static func slots(ids: Array[String]) -> Array[String]:
+static func positions(ids: Array[String]) -> Array[String]:
 	var result: Array[String] = []
 	result.resize(SLOT_COUNT)
 	result.fill("")
+	for index in mini(ids.size(), SLOT_COUNT):
+		result[index] = ids[index]
+	return result
+
+
+static func slots(ids: Array[String]) -> Array[String]:
+	var result := positions([])
 	var seen: Dictionary = {}
 	for index in mini(ids.size(), SLOT_COUNT):
 		var id := ids[index]

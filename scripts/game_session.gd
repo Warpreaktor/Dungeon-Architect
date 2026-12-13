@@ -1019,6 +1019,15 @@ func _planned_inventory_transfer(from_kind: String, from_slot: Variant, to_kind:
 	return plan
 
 
+func map_party_representative() -> HeroState:
+	var positions := PartyFormation.member_slots(party)
+	for index in range(positions.size() - 1, -1, -1):
+		var member: HeroState = positions[index]
+		if member != null and member.health > 0:
+			return member
+	return hero
+
+
 func party_members() -> Array[HeroState]:
 	var members: Array[HeroState] = []
 	members.append_array(party)

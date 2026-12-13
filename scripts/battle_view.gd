@@ -1049,20 +1049,36 @@ func _sync_enemy_formation() -> void:
 			(_extra_enemy_views[state.bond_commander_id] as Control).visible = commander.is_alive() or not guardian.is_alive()
 	_mounted_details.visible = _mounted_display
 	_refresh_mounted_details()
+	_order_enemy_formation()
 	_layout_party_cards()
 
 
 func _order_hero_formation() -> void:
 	var cards: Dictionary = {"hero": _hero_party.get_node("HeroCard")}
+	var positions: Dictionary = {}
 	for actor_id in _extra_hero_views:
 		cards[actor_id] = _extra_hero_views[actor_id]
+	for actor_id in cards:
+		var source: HeroState = _combat.hero_sources.get(actor_id) as HeroState
+		if source != null:
+			positions[actor_id] = source.formation_slot
+	_order_party_formation(_hero_party, cards, positions)
+
+
+func _order_enemy_formation() -> void:
+	var cards: Dictionary = {"enemy": _main_enemy_card}
+	for actor_id in _extra_enemy_views:
+		cards[actor_id] = _extra_enemy_views[actor_id]
+	_order_party_formation(_enemy_party, cards, _combat.enemy_formation_positions)
+
+
+func _order_party_formation(party: HBoxContainer, cards: Dictionary, positions: Dictionary) -> void:
 	var order: Array[Control] = []
 	order.resize(HeroPartyRules.MAX_PARTY_SIZE)
 	var unused: Array[Control] = []
 	for actor_id in cards:
 		var card: Control = cards[actor_id]
-		var source: HeroState = _combat.hero_sources.get(actor_id) as HeroState
-		var slot: int = source.formation_slot if source != null else -1
+		var slot: int = int(positions.get(actor_id, -1))
 		if slot >= 0 and slot < order.size() and order[slot] == null:
 			order[slot] = card
 		else:
@@ -1071,10 +1087,9 @@ func _order_hero_formation() -> void:
 		if order[index] == null:
 			order[index] = unused.pop_front()
 	for card in order:
-		_hero_party.move_child(card, _hero_party.get_child_count() - 1)
-		_hero_party.move_child(_formation_placeholders[card], _hero_party.get_child_count() - 1)
-	_hero_party.move_child(_formation_edge_spacers[_hero_party], 0)
-
+		party.move_child(card, party.get_child_count() - 1)
+		party.move_child(_formation_placeholders[card], party.get_child_count() - 1)
+	party.move_child(_formation_edge_spacers[party], 0)
 
 func _refresh_mounted_details() -> void:
 	if not _mounted_display:

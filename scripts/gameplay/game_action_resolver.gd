@@ -159,6 +159,9 @@ static func _collect_exploration_result(session: GameSession, result: GameAction
 		var monsters: Array[MonsterDefinition] = MonsterCatalog.normalize_legacy_encounter(session.pending_monster_definitions())
 		session.active_combat = CombatSession.for_encounter(monsters, session.hero, session.trap_random.randi(), session.party)
 		if session.active_combat != null:
+			var source: Dictionary = session._monster_entity(session.encounter_monster_id)
+			if not source.is_empty():
+				session.active_combat.set_enemy_formation_slots(DungeonMap.monster_party_slots(source))
 			session.restore_pending_monster_health(session.active_combat.battle_state)
 	_set_status(session, result)
 

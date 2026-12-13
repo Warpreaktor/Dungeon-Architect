@@ -2282,13 +2282,13 @@ func _on_monster_tapped(monster_entity_id: String) -> void:
 	for entity in map_data.entities:
 		if str(entity.get("id", "")) == monster_entity_id and str(entity.get("type", "")) == "monster":
 			_ensure_monster_loot_popup()
-			_monster_loot_popup.configure(monster_entity_id, DungeonMap.monster_loot_contents(entity), DungeonMap.monster_gold_amount(entity), true, DungeonMap.monster_loot_is_random(entity), bool(entity.get("properties", {}).get("hidden", false)), DungeonMap.monster_item_quantities(entity), DungeonMap.monster_party_ids(entity), entity)
+			_monster_loot_popup.configure(monster_entity_id, DungeonMap.monster_loot_contents(entity), DungeonMap.monster_gold_amount(entity), true, DungeonMap.monster_loot_is_random(entity), bool(entity.get("properties", {}).get("hidden", false)), DungeonMap.monster_item_quantities(entity), DungeonMap.monster_party_slots(entity), entity)
 			_monster_loot_popup.popup_centered_clamped(Vector2i(470, 630), 0.9)
 			return
 
 
 func _on_monster_configuration_changed(monster_entity_id: String, party: Array[String], contents: Array[String], gold_amount: int, random_mode: bool, hidden: bool, quantities: Dictionary, reward_level: int = 1) -> void:
-	if is_play_mode or not DungeonMap.valid_monster_party(party):
+	if is_play_mode or not DungeonMap.valid_monster_party(PartyFormation.members(party)):
 		return
 	var before := _canvas.capture_edit_state()
 	var changed: bool = map_data.set_monster_party(monster_entity_id, party)

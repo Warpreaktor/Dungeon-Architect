@@ -243,33 +243,33 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 		return
 	var canvas: Vector2 = _guide["canvas"]
 	var ground: Vector2 = _guide["ground"]
-	var unit_height: float = _guide["standard_height"]
+	var side := BattleRigCanvas.slot_side(_guide["body_height"])
 	var padding: float = _guide["padding"]
-	if canvas.y <= 0.0 or unit_height <= 0.0:
+	if canvas.y <= 0.0 or side <= 0.0:
 		return
 	var transform := get_editor_interface().get_editor_viewport_2d().global_canvas_transform * scene.global_transform
 	var source_frame := Rect2(Vector2.ZERO, canvas)
-	var reference := BattleRigCanvas.reference_frame(_profile, ground, unit_height)
+	var slot := BattleRigCanvas.slot_frame(ground, side)
 	var render := BattleRigCanvas.render_bounds(scene, canvas, padding)
 	_outline(overlay, transform, source_frame, Color(CANVAS_COLOR, 0.3), true)
 	_outline(overlay, transform, render, EXTENT_COLOR, true)
-	_outline(overlay, transform, reference, CANVAS_COLOR, false)
-	_label(overlay, transform * reference.position + Vector2(5, -8), "100% боевой рост | холст %d × %d" % [canvas.x, canvas.y], CANVAS_COLOR)
+	_outline(overlay, transform, slot, CANVAS_COLOR, false)
+	_label(overlay, transform * slot.position + Vector2(5, -8), "Боевой слот | холст %d × %d" % [canvas.x, canvas.y], CANVAS_COLOR)
 	for step in range(1, 7):
 		var fraction := float(step) / 4.0
-		var y := ground.y - unit_height * fraction
+		var y := ground.y - slot.size.y * BattleFigureLayout.GROUND_POINT.y * fraction
 		var color := HEIGHT_COLOR if step == 4 else Color(HEIGHT_COLOR, 0.45)
 		_dashed(overlay, transform * Vector2(render.position.x, y), transform * Vector2(render.end.x, y), color)
 		_label(overlay, transform * Vector2(render.position.x, y) + Vector2(5, -5), "%d%%" % (step * 25), color)
 	var artwork := BattleRigCanvas.artwork_bounds(scene)
 	if artwork.has_area():
-		var body_ratio := artwork.size.y / unit_height * 100.0
-		var color := OUTSIDE_COLOR if not reference.encloses(artwork) else CANVAS_COLOR
+		var body_ratio := artwork.size.y / side * 100.0
+		var color := OUTSIDE_COLOR if not slot.encloses(artwork) else CANVAS_COLOR
 		_outline(overlay, transform, artwork, Color(color, 0.5), true)
-		_label(overlay, transform * artwork.position + Vector2(5, -9), "Все детали: %.0f%%" % body_ratio, color)
+		_label(overlay, transform * artwork.position + Vector2(5, -9), "Габариты: %.0f%% слота" % body_ratio, color)
 	_dashed(overlay, transform * Vector2(ground.x, render.position.y), transform * Vector2(ground.x, render.end.y), FLOOR_COLOR)
 	overlay.draw_line(transform * Vector2(render.position.x, ground.y), transform * Vector2(render.end.x, ground.y), FLOOR_COLOR, 2.0, true)
-	var marker := BattleFigureLayout.marker_size_for_body_height(unit_height * _profile.display_scale, _profile.stance_width_fraction)
+	var marker := BattleFigureLayout.marker_size_for_body_height(side * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * _profile.display_scale, _profile.stance_width_fraction)
 	var ellipse := PackedVector2Array()
 	for index in range(65):
 		var angle := TAU * float(index) / 64.0

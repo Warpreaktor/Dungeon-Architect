@@ -9,11 +9,13 @@ func _run() -> void:
 	var a := load("res://combat_visuals/fallen_hero.tres") as CombatVisualProfile
 	var b := load("res://combat_visuals/varg.tres") as CombatVisualProfile
 	assert(a != null and b != null)
-	var guard_frame := BattleRigCanvas.reference_frame(a, Vector2(280, 320), 140.0)
-	var idle_frame := BattleRigCanvas.reference_frame(a, Vector2(280, 320), 140.0)
-	assert(guard_frame == idle_frame)
-	assert(guard_frame.size.y == 140.0)
-	assert(guard_frame.position.y == 180.0)
+	var guard_frame := BattleRigCanvas.slot_frame(Vector2(280, 320), 140.0)
+	var idle_frame := BattleRigCanvas.slot_frame(Vector2(280, 320), 140.0)
+	var varg_frame := BattleRigCanvas.slot_frame(Vector2(280, 320), 140.0)
+	assert(guard_frame == idle_frame and idle_frame == varg_frame)
+	assert(guard_frame.size == Vector2(140.0, 140.0))
+	assert(guard_frame.position.is_equal_approx(Vector2(280, 320) - Vector2.ONE * 140.0 * BattleFigureLayout.GROUND_POINT))
+	assert(is_equal_approx(BattleRigCanvas.preview_reference_height(a, 100.0), 100.0 * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * a.display_scale / a.idle.height_scale))
 	var a_entries := BattleRigCanvas.pose_entries(a)
 	var b_entries := BattleRigCanvas.pose_entries(b)
 	assert(a_entries.size() > 5 and b_entries.size() > 2)

@@ -27,11 +27,12 @@ func set_character(index: int, profile: CombatVisualProfile, entry: Dictionary) 
 		queue_redraw()
 		return
 	var data := {"profile": profile, "pose": pose, "label": entry.get("label", ""), "texture": pose.texture,
-		"canvas": Vector2.ZERO, "bounds": Rect2(), "anchor": pose.ground_anchor}
+		"canvas": Vector2.ZERO, "bounds": Rect2(), "anchor": pose.ground_anchor, "idle_rig": false}
 	var rig_scene: PackedScene = pose.rig_scene
 	var animation: StringName = pose.rig_animation
 	var idle: bool = entry.get("state", &"") == &"idle" and profile.idle_rig_enabled and profile.idle_rig != null
 	if idle:
+		data.idle_rig = true
 		rig_scene = profile.idle_rig
 		animation = &"idle"
 		data.canvas = profile.idle_rig_canvas_size
@@ -80,13 +81,12 @@ func _exit_tree() -> void:
 
 func _draw() -> void:
 	var ground_y := size.y * 0.81
-	var unit_height := maxf(1.0, minf(size.y * 0.46, size.y - ground_y + size.y * 0.05 + size.y * 0.3))
-	unit_height = minf(unit_height, ground_y / 1.65)
+	var slot_side := maxf(1.0, minf(size.y * 0.46, ground_y / (BattleFigureLayout.GROUND_POINT.y * 1.65)))
 	var axis_start := size.x * 0.08
 	var axis_end := size.x * 0.98
 	for step in range(7):
 		var level := float(step) / 4.0
-		var y := ground_y - unit_height * level
+		var y := ground_y - slot_side * BattleFigureLayout.GROUND_POINT.y * level
 		if y < 0.0:
 			continue
 		var color := FLOOR if step == 0 else RULER
@@ -103,7 +103,7 @@ func _draw() -> void:
 		if texture == null:
 			continue
 		var bounds: Rect2 = data.bounds
-		var actual: Vector2 = BattleRigCanvas.preview_size(profile, pose, unit_height, bounds)
+		var actual: Vector2 = BattleRigCanvas.preview_size(profile, pose, slot_side, bounds, data.idle_rig)
 		if actual.x <= 0.0 or actual.y <= 0.0:
 			continue
 		var anchor: Vector2 = data.anchor
@@ -111,12 +111,12 @@ func _draw() -> void:
 			anchor = (anchor * data.canvas - bounds.position) / bounds.size
 		var origin := Vector2(centers[index], ground_y) - anchor * actual
 		var source_frame := Rect2(origin, actual)
-		var reference := BattleRigCanvas.reference_frame(profile, Vector2(centers[index], ground_y), unit_height)
+		var slot := BattleRigCanvas.slot_frame(Vector2(centers[index], ground_y), slot_side)
 		draw_texture_rect(texture, source_frame, false, Color.WHITE if index == 0 else Color(0.53, 0.82, 1.0, 0.66))
 		draw_rect(source_frame, Color(FRAME, 0.45), false, 1.0)
-		draw_rect(reference, FRAME, false, 1.5)
+		draw_rect(slot, FRAME, false, 1.5)
 		draw_circle(Vector2(centers[index], ground_y), 3.0, FLOOR)
-		_draw_label(Vector2(centers[index] - size.x * 0.13, size.y - 7), "%s · %.0f%%" % [data.label, actual.y / unit_height * 100.0], FRAME)
+		_draw_label(Vector2(centers[index] - size.x * 0.13, size.y - 7), "%s · %.0f%% слота" % [data.label, actual.y / slot_side * 100.0], FRAME)
 
 
 func _draw_label(point: Vector2, value: String, color: Color) -> void:

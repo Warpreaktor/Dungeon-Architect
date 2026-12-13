@@ -13,7 +13,7 @@ static func scene_guide(profile: CombatVisualProfile, scene_path: String) -> Dic
 		return {
 			"canvas": canvas,
 			"ground": profile.activity_center_anchor() * canvas,
-			"standard_height": canvas.y * profile.idle_body_height_fraction / maxf(profile.display_scale, 0.01),
+			"body_height": canvas.y * profile.idle_body_height_fraction / maxf(profile.display_scale, 0.01),
 			"padding": profile.rig_horizontal_padding,
 			"pose": &"idle"
 		}
@@ -40,22 +40,20 @@ static func _pose_guide(profile: CombatVisualProfile, pose: CombatVisualPose) ->
 	return {
 		"canvas": canvas,
 		"ground": pose.ground_anchor * canvas,
-		"standard_height": _idle_canvas_height(profile) * profile.idle_body_height_fraction / maxf(profile.display_scale * pose.height_scale, 0.01),
+		"body_height": _idle_canvas_height(profile) * profile.idle_body_height_fraction / maxf(profile.display_scale * pose.height_scale, 0.01),
 		"padding": 0.0,
 		"pose": pose.rig_animation
 	}
 
 
-static func reference_frame(profile: CombatVisualProfile, ground: Vector2, height: float) -> Rect2:
-	if profile == null or height <= 0.0:
+static func slot_side(body_height: float) -> float:
+	return body_height / BattleFigureLayout.FIGURE_HEIGHT_FRACTION if body_height > 0.0 else 0.0
+
+
+static func slot_frame(ground: Vector2, side: float) -> Rect2:
+	if side <= 0.0:
 		return Rect2()
-	var source := profile.idle_rig_canvas_size
-	if source.x <= 0.0 or source.y <= 0.0:
-		if profile.idle == null or profile.idle.texture == null:
-			return Rect2()
-		source = profile.idle.texture.get_size()
-	var width := height * source.x / source.y
-	return Rect2(ground - Vector2(width * 0.5, height), Vector2(width, height))
+	return Rect2(ground - BattleFigureLayout.GROUND_POINT * side, Vector2.ONE * side)
 
 
 static func artwork_bounds(rig: Node2D) -> Rect2:
@@ -168,13 +166,17 @@ static func pose_entries(profile: CombatVisualProfile) -> Array[Dictionary]:
 static func preview_reference_height(profile: CombatVisualProfile, unit_height: float) -> float:
 	if profile == null or profile.idle == null:
 		return 0.0
-	return unit_height * profile.display_scale / maxf(profile.idle.height_scale, 0.01)
+	return unit_height * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * profile.display_scale / maxf(profile.idle.height_scale, 0.01)
 
 
-static func preview_size(profile: CombatVisualProfile, pose: CombatVisualPose, unit_height: float, bounds: Rect2 = Rect2()) -> Vector2:
+static func preview_size(profile: CombatVisualProfile, pose: CombatVisualPose, side: float, bounds: Rect2 = Rect2(), idle_rig: bool = false) -> Vector2:
 	if profile == null or pose == null:
 		return Vector2.ZERO
-	var reference := preview_reference_height(profile, unit_height)
+	var reference := preview_reference_height(profile, side)
 	if bounds.has_area():
+		if idle_rig:
+			var body_height := _idle_canvas_height(profile) * profile.idle_body_height_fraction
+			if body_height > 0.0:
+				return bounds.size * (side * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * profile.display_scale / body_height)
 		return display_size(reference, profile, pose, bounds)
 	return pose.rendered_size(reference)

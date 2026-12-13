@@ -100,9 +100,9 @@ strike = SubResource("Shield_strike")
 [sub_resource type="Resource" id="Block_stance"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("block_rig")
-rig_canvas_size = Vector2(800, 584)
+rig_canvas_size = Vector2(800, 1000)
 rig_animation = &"guard"
-ground_anchor = Vector2(0.5, 0.98)
+ground_anchor = Vector2(0.46, 0.965)
 
 [resource]
 script = ExtResource("1_profile")

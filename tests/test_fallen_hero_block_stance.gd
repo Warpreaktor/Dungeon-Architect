@@ -16,11 +16,12 @@ func _run() -> void:
 	var player := rig.get_node("AnimationPlayer") as AnimationPlayer
 	var skeleton := rig.get_node("Skeleton2D") as Skeleton2D
 	var clip := player.get_animation(&"guard")
-	assert(skeleton.get_bone_count() == 23)
+	assert(skeleton.get_bone_count() == 7)
 	assert(clip.loop_mode == Animation.LOOP_LINEAR)
-	var left_foot := skeleton.find_child("LeftBoot", true, false) as Bone2D
-	var right_foot := skeleton.find_child("RightBoot", true, false) as Bone2D
-	var chest := skeleton.find_child("Chest", true, false) as Bone2D
+	assert(block_pose.rig_canvas_size == Vector2(800, 1000))
+	var left_foot := skeleton.find_child("FrontLeg", true, false) as Bone2D
+	var right_foot := skeleton.find_child("BackLeg", true, false) as Bone2D
+	var chest := skeleton.find_child("Torso", true, false) as Bone2D
 	player.seek(0.0, true)
 	var foot_positions := [left_foot.global_transform, right_foot.global_transform]
 	var chest_start := chest.position
@@ -31,8 +32,14 @@ func _run() -> void:
 		assert(right_foot.global_transform.is_equal_approx(foot_positions[1]))
 		moved = moved or not chest.position.is_equal_approx(chest_start)
 	assert(moved)
-	for node in skeleton.find_children("*Art", "Sprite2D", true, false):
-		assert((node as Sprite2D).texture == null)
+	var expected_parts := ["back_leg", "front_leg", "torso", "cape", "free_arm", "sword_arm", "head"]
+	var artwork_count := 0
+	for part in expected_parts:
+		var sprite := skeleton.find_child(part.to_pascal_case().replace(" ", "") + "Art", true, false) as Sprite2D
+		assert(sprite != null and sprite.texture != null)
+		assert(sprite.texture.resource_path == "res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/%s.png" % part)
+		artwork_count += 1
+	assert(artwork_count == 7)
 	rig.queue_free()
 	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var combat := CombatSession.new(monster, hero, null, 4277)

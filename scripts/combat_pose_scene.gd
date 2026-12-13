@@ -80,6 +80,8 @@ func geometry() -> Dictionary:
 		"ground": marker_position(&"Ground", bounds.position + bounds.size * Vector2(0.5, 1.0)),
 		"hit": marker_position(&"Hit", bounds.position + bounds.size * Vector2(0.5, 0.4)),
 		"effect": marker_position(&"Effect", bounds.position + bounds.size * Vector2(0.5, 0.4))}
+	if get_node_or_null("%Mouth") is Marker2D:
+		result["mouth"] = marker_position(&"Mouth")
 	if get_node_or_null("%Contact") is Marker2D:
 		result["contact"] = marker_position(&"Contact")
 	return result

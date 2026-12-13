@@ -31,6 +31,9 @@ var _scene_geometry_cached := false
 @export var effect_anchor: Vector2 = Vector2(0.5, 0.4):
 	get:
 		return CombatPoseScene.anchor(scene_geometry(), "effect", effect_anchor)
+@export var mouth_anchor: Vector2 = Vector2(-1.0, -1.0):
+	get:
+		return CombatPoseScene.anchor(scene_geometry(), "mouth", mouth_anchor if mouth_anchor.x >= 0.0 else effect_anchor)
 @export var contact_anchor: Vector2 = Vector2(-1.0, -1.0):
 	get:
 		return CombatPoseScene.anchor(scene_geometry(), "contact", contact_anchor)

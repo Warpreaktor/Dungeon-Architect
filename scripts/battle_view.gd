@@ -1929,6 +1929,8 @@ func _queue_status_attempt(event: Dictionary) -> void:
 	var contact := _display_status_attempt.bind(event)
 	if actor != null and target != null and actor != target:
 		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
+		if actor.queue_soul_absorption(_playback, target, event, contact):
+			return
 		if ability != null and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE:
 			actor.queue_ranged(_playback, target, event, melee_choreography, contact)
 			return

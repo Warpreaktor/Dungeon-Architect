@@ -226,7 +226,10 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 				var before_max_health: int = recipient.max_health
 				if not BattleStatusRules.can_apply(recipient.statuses, effect):
 					continue
-				recipient.apply_status(effect, context.current_tick, actor_id, context.round_number)
+				if not recipient.apply_status(effect, context.current_tick, actor_id, context.round_number, context.rng):
+					continue
+				if effect.blocks_random_active_slot and not event_list.is_empty() and event_list.back().get("type") == "status_attempt":
+					event_list.back()["status_applied"] = true
 				if effect.immobilizes or effect.hold_combat_pose:
 					recipient.statuses[effect.status_id]["ability_id"] = ability_id
 				event_list.append({"type": "status_applied", "actor_id": actor_id,

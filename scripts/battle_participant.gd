@@ -449,10 +449,21 @@ func status_modifier(stat: int) -> int:
 	return BattleStatusRules.modifier(statuses, stat)
 
 
-func apply_status(effect: AbilityEffectDefinition, tick: int, source_id: String = "", round_number: int = -1) -> void:
+func apply_status(effect: AbilityEffectDefinition, tick: int, source_id: String = "", round_number: int = -1, rng: RandomNumberGenerator = null) -> bool:
+	if not BattleStatusRules.can_apply(statuses, effect):
+		return false
+	var blocked_id := ""
+	if effect.blocks_random_active_slot:
+		var candidates := AbilityCatalog.round_hero_ability_ids(self) if team_id == "heroes" else []
+		if candidates.is_empty() or rng == null:
+			return false
+		blocked_id = candidates[rng.randi_range(0, candidates.size() - 1)] if candidates.size() > 1 else candidates[0]
 	var partial_phase: bool = not effect.full_owner_turns and action_cursor > 0
 	BattleStatusRules.apply(statuses, effect, tick, partial_phase, source_id, round_number)
+	if not blocked_id.is_empty():
+		statuses[effect.status_id]["blocked_ability_id"] = blocked_id
 	_sync_status_health_limit(false)
+	return true
 
 
 func remove_status(status_id: String) -> bool:

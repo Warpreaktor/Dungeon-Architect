@@ -123,7 +123,8 @@ static func resolve_area(context: BattleContext, actor: BattleParticipant,
 							continue
 					if not BattleStatusRules.can_apply(target.statuses, effect):
 						continue
-					target.apply_status(effect, context.current_tick, actor.participant_id, context.round_number)
+					if not target.apply_status(effect, context.current_tick, actor.participant_id, context.round_number, context.rng):
+						continue
 					if effect.hold_combat_pose:
 						target.statuses[effect.status_id]["ability_id"] = ability.ability_id
 					result.append({"type": "status_applied", "actor_id": actor.participant_id,

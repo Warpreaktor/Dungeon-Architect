@@ -46,6 +46,18 @@ static func _pose_guide(profile: CombatVisualProfile, pose: CombatVisualPose) ->
 	}
 
 
+static func reference_frame(profile: CombatVisualProfile, ground: Vector2, height: float) -> Rect2:
+	if profile == null or height <= 0.0:
+		return Rect2()
+	var source := profile.idle_rig_canvas_size
+	if source.x <= 0.0 or source.y <= 0.0:
+		if profile.idle == null or profile.idle.texture == null:
+			return Rect2()
+		source = profile.idle.texture.get_size()
+	var width := height * source.x / source.y
+	return Rect2(ground - Vector2(width * 0.5, height), Vector2(width, height))
+
+
 static func artwork_bounds(rig: Node2D) -> Rect2:
 	var bounds := Rect2()
 	var has_sprite := false

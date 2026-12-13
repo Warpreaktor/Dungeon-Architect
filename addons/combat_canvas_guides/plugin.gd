@@ -248,11 +248,13 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 	if canvas.y <= 0.0 or unit_height <= 0.0:
 		return
 	var transform := get_editor_interface().get_editor_viewport_2d().global_canvas_transform * scene.global_transform
-	var frame := Rect2(Vector2.ZERO, canvas)
+	var source_frame := Rect2(Vector2.ZERO, canvas)
+	var reference := BattleRigCanvas.reference_frame(_profile, ground, unit_height)
 	var render := BattleRigCanvas.render_bounds(scene, canvas, padding)
+	_outline(overlay, transform, source_frame, Color(CANVAS_COLOR, 0.3), true)
 	_outline(overlay, transform, render, EXTENT_COLOR, true)
-	_outline(overlay, transform, frame, CANVAS_COLOR, false)
-	_label(overlay, transform * Vector2.ZERO + Vector2(5, -8), "%d × %d | масштаб %.0f%%" % [canvas.x, canvas.y, _profile.display_scale * 100.0], CANVAS_COLOR)
+	_outline(overlay, transform, reference, CANVAS_COLOR, false)
+	_label(overlay, transform * reference.position + Vector2(5, -8), "100% боевой рост | холст %d × %d" % [canvas.x, canvas.y], CANVAS_COLOR)
 	for step in range(1, 7):
 		var fraction := float(step) / 4.0
 		var y := ground.y - unit_height * fraction
@@ -262,9 +264,9 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 	var artwork := BattleRigCanvas.artwork_bounds(scene)
 	if artwork.has_area():
 		var body_ratio := artwork.size.y / unit_height * 100.0
-		var color := OUTSIDE_COLOR if not frame.encloses(artwork) or body_ratio > 100.0 else CANVAS_COLOR
+		var color := OUTSIDE_COLOR if not reference.encloses(artwork) else CANVAS_COLOR
 		_outline(overlay, transform, artwork, Color(color, 0.5), true)
-		_label(overlay, transform * artwork.position + Vector2(5, -9), "Габариты: %.0f%%" % body_ratio, color)
+		_label(overlay, transform * artwork.position + Vector2(5, -9), "Все детали: %.0f%%" % body_ratio, color)
 	_dashed(overlay, transform * Vector2(ground.x, render.position.y), transform * Vector2(ground.x, render.end.y), FLOOR_COLOR)
 	overlay.draw_line(transform * Vector2(render.position.x, ground.y), transform * Vector2(render.end.x, ground.y), FLOOR_COLOR, 2.0, true)
 	var marker := BattleFigureLayout.marker_size_for_body_height(unit_height * _profile.display_scale, _profile.stance_width_fraction)

@@ -17,6 +17,17 @@ func _run() -> void:
 	assert(is_equal_approx(guard.standard_height, 584.0))
 	assert(is_equal_approx(BattleRigCanvas.reference_canvas_height(profile), 584.0))
 	assert(guard.ground == Vector2(460.0 * 0.8, 965.0))
+	var idle_frame := BattleRigCanvas.reference_frame(profile, idle.ground, idle.standard_height)
+	var guard_frame := BattleRigCanvas.reference_frame(profile, guard.ground, guard.standard_height)
+	assert(is_equal_approx(idle_frame.size.y, guard_frame.size.y))
+	assert(is_equal_approx(idle_frame.size.x, guard_frame.size.x))
+	assert(is_equal_approx(idle_frame.position.y, idle.ground.y - idle.standard_height))
+	assert(is_equal_approx(guard_frame.position.y, guard.ground.y - guard.standard_height))
+	assert(is_equal_approx(idle_frame.end.y, idle.ground.y))
+	assert(is_equal_approx(guard_frame.end.y, guard.ground.y))
+	assert(guard_frame.position.y > 0.0)
+	assert(idle_frame.position.y < 0.0)
+	assert(guard_frame.size.y < guard.canvas.y)
 	assert(BattleRigCanvas.scene_guide(profile, "res://scenes/characters/fallen_hero/fallen_hero_map_rig.tscn").is_empty())
 	var scene: PackedScene = profile.status_poses["block"].rig_scene
 	var rig := scene.instantiate() as Node2D

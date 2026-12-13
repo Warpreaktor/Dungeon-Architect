@@ -110,9 +110,11 @@ func _draw() -> void:
 		if bounds.has_area():
 			anchor = (anchor * data.canvas - bounds.position) / bounds.size
 		var origin := Vector2(centers[index], ground_y) - anchor * actual
-		var frame := Rect2(origin, actual)
-		draw_texture_rect(texture, frame, false, Color.WHITE if index == 0 else Color(0.53, 0.82, 1.0, 0.66))
-		draw_rect(frame, Color(FRAME, 0.9 if index == 0 else 0.5), false, 1.0)
+		var source_frame := Rect2(origin, actual)
+		var reference := BattleRigCanvas.reference_frame(profile, Vector2(centers[index], ground_y), unit_height)
+		draw_texture_rect(texture, source_frame, false, Color.WHITE if index == 0 else Color(0.53, 0.82, 1.0, 0.66))
+		draw_rect(source_frame, Color(FRAME, 0.45), false, 1.0)
+		draw_rect(reference, FRAME, false, 1.5)
 		draw_circle(Vector2(centers[index], ground_y), 3.0, FLOOR)
 		_draw_label(Vector2(centers[index] - size.x * 0.13, size.y - 7), "%s · %.0f%%" % [data.label, actual.y / unit_height * 100.0], FRAME)
 

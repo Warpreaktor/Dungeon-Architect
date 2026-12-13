@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ability_definition.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ability_effect_definition.gd" id="2_effect"]
+[ext_resource type="Script" path="res://scripts/ability_requirement_definition.gd" id="3_requirement"]
+
+[ext_resource type="Texture2D" path="res://assets/abilities/common/basic_strike.png" id="4_icon"]
+
+[sub_resource type="Resource" id="Effect0"]
+script = ExtResource("2_effect")
+kind = 0
+recipient = 1
+amount = 1
+
+[resource]
+script = ExtResource("1_script")
+ability_id = "lost_spirit_energy_beam"
+display_name = "Энергетический луч"
+icon = ExtResource("4_icon")
+category = 0
+target = 1
+damage_source = 3
+effects = Array[Resource]([SubResource("Effect0")])
+resource_costs = {"energy": 0}

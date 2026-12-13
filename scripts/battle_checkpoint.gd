@@ -130,7 +130,7 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			return null
 		var definition := state.enemy_definition_for(id) if actor.monster_loadout_selected else null
 		var loadout_version := int(data.get("monster_loadout_version", 0))
-		if definition != null and definition.uses_tiered_loadout() and loadout_version < 3:
+		if definition != null and definition.uses_tiered_loadout() and (loadout_version < 3 or not actor.personal_ability_ids.has(definition.basic_ability_id)):
 			var runtime = state._runtime_for(id)
 			var cards: Array[String] = runtime.initial_chain if loadout_version == 0 else actor.personal_ability_ids
 			var migration_rng := RandomNumberGenerator.new()

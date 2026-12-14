@@ -1077,6 +1077,8 @@ func _dismiss_tooltip_outside(point: Vector2) -> bool:
 func _input(event: InputEvent) -> void:
 	if not visible or _session == null:
 		return
+	if _shop_mode and _shop_sale_confirmation.visible:
+		return
 	if _shop_mode and _item_tooltip.visible and event.is_action_pressed("ui_cancel"):
 		_close_item_tooltip()
 		get_viewport().set_input_as_handled()
@@ -1293,7 +1295,12 @@ func _build_shop_controls() -> void:
 	_shop_sale_confirmation.ok_button_text = "Продать"
 	_shop_sale_confirmation.cancel_button_text = "Отмена"
 	_shop_sale_confirmation.confirmed.connect(_confirm_equipped_sale)
-	_shop_sale_confirmation.canceled.connect(func() -> void: _pending_equipped_sale.clear())
+	_shop_sale_confirmation.canceled.connect(_cancel_equipped_sale)
+	_shop_sale_confirmation.close_requested.connect(_cancel_equipped_sale)
+	_shop_sale_confirmation.dialog_autowrap = true
+	var sale_theme := Theme.new()
+	sale_theme.set_constant("buttons_min_height", "AcceptDialog", int(StoneMenuButton.MIN_TOUCH_HEIGHT))
+	_shop_sale_confirmation.theme = sale_theme
 	add_child(_shop_sale_confirmation)
 	_shop_error = Label.new()
 	_shop_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1421,7 +1428,7 @@ func _execute_trade_action() -> void:
 	elif quote.get("kind") == "equipment":
 		var instance_id := str(quote.get("instance", {}).get("instance_id", ""))
 		if not instance_id.is_empty() and _owned_sale_quote(instance_id) == quote:
-			_request_equipped_sale(instance_id)
+			_request_equipped_sale(instance_id, quote)
 		else:
 			_hide_item_tooltip()
 			_refresh_contents()
@@ -1556,6 +1563,7 @@ func _select_shop_filter(index: int) -> void:
 
 
 func _on_shop_section_changed() -> void:
+	_cancel_equipped_sale()
 	_cancel_drag()
 	_hide_item_tooltip()
 	_reset_selection()
@@ -1709,32 +1717,50 @@ func _owned_sale_quote(instance_id: String) -> Dictionary:
 	return ShopTradeService.sell_quote(_session, "equipment", context.slot, context.member)
 
 
-func _request_equipped_sale(instance_id: String) -> void:
-	var quote := _owned_sale_quote(instance_id)
-	if not quote.get("available", false):
+func _request_equipped_sale(instance_id: String, displayed_quote: Dictionary = {}) -> void:
+	if not _shop_mode or _session == null or _shop_shelf.section == "upgrades" or _shop_sale_confirmation.visible:
 		return
-	_pending_equipped_sale = {"id": instance_id, "quote": quote}
+	var quote := _owned_sale_quote(instance_id)
+	if displayed_quote.is_empty():
+		var tile := _shop_equipped_tiles.get(instance_id) as InventoryGridSlot
+		if tile != null:
+			displayed_quote = tile._trade_card._quote
+	if quote != displayed_quote or not quote.get("available", false):
+		_hide_item_tooltip()
+		_refresh_contents()
+		return
+	_pending_equipped_sale = {"id": instance_id, "quote": quote.duplicate(true)}
 	_hide_item_tooltip()
-	_shop_sale_confirmation.dialog_text = "%s\nИспользуется героем. Продать?" % ItemMagicCatalog.display_name(ItemCatalog.get_item(quote.item_id), _session.item_instance(instance_id))
-	_shop_sale_confirmation.popup_centered()
+	var item_name := ItemMagicCatalog.display_name(ItemCatalog.get_item(quote.item_id), _session.item_instance(instance_id))
+	var context := _owned_equipment_context(instance_id)
+	_shop_sale_confirmation.dialog_text = "%s\n%s · Цена: %d\nИспользуется героем. Продать?" % [item_name, context.member.definition.display_name, int(quote.price)]
+	var width := mini(420, maxi(1, int(get_viewport().get_visible_rect().size.x) - 24))
+	_shop_sale_confirmation.popup_centered(Vector2i(width, 0))
+	_shop_sale_confirmation.get_cancel_button().grab_focus()
+
+
+func _cancel_equipped_sale() -> void:
+	_pending_equipped_sale.clear()
+	_shop_sale_confirmation.hide()
 
 
 func _confirm_equipped_sale() -> void:
-	var pending := _pending_equipped_sale.duplicate()
+	var pending := _pending_equipped_sale.duplicate(true)
 	_pending_equipped_sale.clear()
-	if not _shop_mode or _session == null or pending.is_empty():
+	if not _shop_mode or _session == null or not visible or pending.is_empty() or _shop_shelf.section == "upgrades":
 		return
 	var context := _owned_equipment_context(pending.id)
 	if context.is_empty() or _owned_sale_quote(pending.id) != pending.quote:
 		_refresh_contents()
 		return
-	var sold := ShopTradeService.sell(_session, pending.quote, context.member)
-	if sold:
+	if ShopTradeService.sell(_session, pending.quote, context.member):
 		_selected_member = _shop_filter_member
 		_session.inventory_member = _selected_member
 		_reset_selection()
 		_refresh_contents()
 		equipment_changed.emit()
+	else:
+		_refresh_contents()
 
 
 func _shop_signature() -> Array:
@@ -2021,7 +2047,7 @@ func _inspect_offer(section: String, offer_id: String) -> void:
 
 
 func _buy_offer(section: String, offer_id: String, target_index: int = -1, displayed_quote: Dictionary = {}) -> void:
-	if not _shop_mode or _session == null or _shop_shelf.section == "upgrades":
+	if not _shop_mode or _session == null or _shop_shelf.section == "upgrades" or _shop_sale_confirmation.visible:
 		return
 	var quote := displayed_quote
 	if quote.is_empty():
@@ -2043,10 +2069,10 @@ func _buy_offer(section: String, offer_id: String, target_index: int = -1, displ
 
 
 func _sell_item(kind: String, slot: Variant, displayed_quote: Dictionary = {}) -> void:
-	if not _shop_mode or _session == null or _shop_shelf.section == "upgrades":
+	if not _shop_mode or _session == null or _shop_shelf.section == "upgrades" or _shop_sale_confirmation.visible:
 		return
 	if kind == "owned_equipment" or kind == "equipment":
-		_request_equipped_sale(str(slot) if kind == "owned_equipment" else _session.equipment_instance_id(str(slot)))
+		_request_equipped_sale(str(slot) if kind == "owned_equipment" else _session.equipment_instance_id(str(slot)), displayed_quote)
 		return
 	var quote: Dictionary = displayed_quote if not displayed_quote.is_empty() else _shop_sale_quotes.get("%s:%s" % [kind, slot], {})
 	if not quote.get("available", false):

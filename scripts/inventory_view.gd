@@ -56,7 +56,7 @@ var _shop_touch_scrolled := false
 var _shop_drag_last_y := 0.0
 var _inventory_content: VBoxContainer
 var _columns_index := 0
-var _selector_index := 0
+var _inventory_grid_spacing := Vector2i.ZERO
 var _shop_start: StoneMenuButton
 var _shop_exit: StoneMenuButton
 var _shop_confirmation: ConfirmationDialog
@@ -442,6 +442,7 @@ func _refresh_contents() -> void:
 	if _shop_mode:
 		_shop_shelf.refresh()
 		_refresh_sale_quotes()
+		_refresh_shop_owned()
 		_shop_state_signature = _shop_signature()
 		_shop_start.disabled = _session.is_party_defeated()
 		_rebuild_hero_selector()
@@ -458,10 +459,16 @@ func _restore_selection() -> void:
 		_selected_equipped_slot = ""
 		for index in range(_entries.size()):
 			if _session.inventory_instance_id(index) == _selected_instance_id:
+				if _shop_mode and not _matches_shop_category(ItemCatalog.get_item(_entries[index])):
+					_reset_selection()
+					return
 				_selected_index = index
 				return
 		for slot_id in EquipmentSlotRules.SLOT_IDS:
 			if _session.equipment_instance_id(slot_id) == _selected_instance_id:
+				if _shop_mode and not _matches_shop_category(ItemCatalog.get_item(_session.equipment_item_id(slot_id))):
+					_reset_selection()
+					return
 				_selected_equipped_slot = slot_id
 				return
 		_reset_selection()
@@ -591,6 +598,14 @@ func _on_bag_slot_activated(index: int) -> void:
 		_hide_item_tooltip()
 		return
 	_hide_item_tooltip()
+	if _shop_mode:
+		_shop_shelf.select_offer("")
+		_selected_member = _shop_filter_member
+		_session.inventory_member = _selected_member
+		for tile: InventoryGridSlot in _shop_equipped_tiles.values():
+			tile.set_selected(false)
+		_refresh_sale_quotes()
+		_shop_state_signature = _shop_signature()
 	_show_item(index)
 	_show_item_tooltip()
 
@@ -661,6 +676,10 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 	_use_feedback.text = ""
 	_price_footer.hide()
 	var details := PackedStringArray()
+	if _shop_mode:
+		var quality := TradeItemCard.quality_description(instance)
+		if not quality.is_empty():
+			details.append(quality)
 	if item.stackable and bag_index >= 0:
 		details.append("Количество: %d / %d" % [_session.inventory_slot_quantity(bag_index), item.stack_limit()])
 	if not equipped_slot.is_empty():
@@ -1299,80 +1318,194 @@ func _make_trade_panel(title: String) -> VBoxContainer:
 
 
 func _set_shop_layout(enabled: bool) -> void:
-	if enabled and _columns.get_parent() != _shop_scroll:
-		_columns.reparent(_shop_scroll, false)
-		_columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_hero_selector.reparent(_columns, false)
-		_shop_scroll.show()
+	_shop_body.visible = enabled
+	_shop_title.visible = enabled
+	(_gold_label.get_parent() as Control).size_flags_horizontal = Control.SIZE_FILL if enabled else Control.SIZE_EXPAND_FILL
+	_columns.visible = not enabled
+	_hero_selector.visible = not enabled
+	if enabled:
+		if _bag_grid.get_parent() != _shop_scroll:
+			_inventory_grid_spacing = Vector2i(_bag_grid.get_theme_constant("h_separation"), _bag_grid.get_theme_constant("v_separation"))
+			_bag_grid.add_theme_constant_override("h_separation", int(TradeItemCard.GAP))
+			_bag_grid.add_theme_constant_override("v_separation", int(TradeItemCard.GAP))
+		if _bag_grid.get_parent() != _shop_scroll:
+			_bag_grid.reparent(_shop_scroll, false)
+		_bag_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_shop_scroll.scroll_vertical = 0
-	elif not enabled and _columns.get_parent() == _shop_scroll:
-		_hero_selector.reparent(_inventory_content, false)
-		_inventory_content.move_child(_hero_selector, _selector_index)
-		_columns.reparent(_inventory_content, false)
-		_inventory_content.move_child(_columns, _columns_index)
-		_columns.custom_minimum_size = Vector2.ZERO
-		_shop_scroll.hide()
-		_bag.position = Vector2.ZERO
-		for button: Button in _hero_selector.get_children():
-			button.custom_minimum_size = HERO_SELECTOR_BUTTON_SIZE
+	else:
+		_clear_shop_equipped()
+		for slot in _bag_slots:
+			slot.clear_trade()
+			slot.show()
+		if _bag_grid.get_parent() != _bag:
+			_bag_grid.reparent(_bag, false)
+			_bag_grid.add_theme_constant_override("h_separation", _inventory_grid_spacing.x)
+			_bag_grid.add_theme_constant_override("v_separation", _inventory_grid_spacing.y)
+		_bag_grid.position = Vector2.ZERO
+		_shop_filter_member = null
 
 
 func _resize_shop_scroll() -> void:
 	if not _shop_mode:
 		return
-	var narrow := _shop_scroll.size.x < 560.0
-	_columns.custom_minimum_size.y = 790.0 if narrow else 510.0
-
-
-func _layout_shop_body(available: Vector2) -> void:
-	var gap := 10.0
-	var narrow := available.x < 560.0
-	var right := Rect2(Vector2.ZERO, available)
-	var shelf_height := 250.0
-	if narrow:
-		_shop_shelf.set_available_width(available.x)
-		_shop_shelf.position = Vector2.ZERO
-		_shop_shelf.size = Vector2(available.x, shelf_height)
-		right.position.y = shelf_height + gap
-		right.size.y = maxf(1.0, available.y - shelf_height - gap)
-	else:
-		var shelf_width := floorf(available.x * 0.43)
-		_shop_shelf.set_available_width(shelf_width)
-		_shop_shelf.position = Vector2.ZERO
-		_shop_shelf.size = Vector2(shelf_width, available.y)
-		right.position.x = shelf_width + gap
-		right.size.x = available.x - shelf_width - gap
-	var portrait_size := clampf((right.size.x - 24.0) / 4.0, 40.0, 66.0)
-	for button: Button in _hero_selector.get_children():
-		button.custom_minimum_size = Vector2(portrait_size, portrait_size)
-	_hero_selector.position = right.position
-	_hero_selector.size = Vector2(right.size.x, portrait_size)
-	var hero_height := maxf(portrait_size, _hero_selector.get_combined_minimum_size().y)
-	right.position.y += hero_height + gap
-	right.size.y = maxf(1.0, right.size.y - hero_height - gap)
-	var bag_height := clampf(right.size.y * 0.44, 170.0, 250.0)
-	if narrow:
-		_bag.position = right.position
-		_bag.size = Vector2(right.size.x, bag_height)
-		_equipment_area.position = right.position + Vector2(0, bag_height + gap)
-		_equipment_area.size = Vector2(right.size.x, maxf(1.0, right.size.y - bag_height - gap))
-	else:
-		_equipment_area.position = right.position
-		_equipment_area.size = Vector2(right.size.x, maxf(1.0, right.size.y - bag_height - gap))
-		_bag.position = right.position + Vector2(0, _equipment_area.size.y + gap)
-		_bag.size = Vector2(right.size.x, bag_height)
-	var columns := clampi(roundi(sqrt(float(_bag_slots.size()) * _bag.size.x / maxf(1.0, _bag.size.y))), 4, 10)
+	var width := _shop_scroll.size.x
+	if width <= 0.0:
+		return
+	var usable := maxf(1.0, width - _shop_scroll.get_v_scroll_bar().get_combined_minimum_size().x)
+	var columns := TradeItemCard.columns_for(usable)
 	_bag_grid.columns = columns
-	var rows := maxi(1, ceili(float(_bag_slots.size()) / columns))
-	var h_gap := float(_bag_grid.get_theme_constant("h_separation"))
-	var v_gap := float(_bag_grid.get_theme_constant("v_separation"))
-	_bag_cell_size = maxf(1.0, floorf(minf(59.0, minf((_bag.size.x - h_gap * (columns - 1)) / columns, (_bag.size.y - v_gap * (rows - 1)) / rows))))
+	_bag_cell_size = TradeItemCard.side_for(usable, columns)
 	for slot in _bag_slots:
 		slot.set_cell_size(_bag_cell_size)
 	for tile: InventoryGridSlot in _shop_equipped_tiles.values():
 		tile.set_cell_size(_bag_cell_size)
 	_queue_tooltip_layout()
+
+
+func _layout_shop_body(available: Vector2) -> void:
+	_shop_body.vertical = available.x < 560.0
+	_resize_shop_scroll()
+
+
+func _build_shop_filters() -> void:
+	_shop_owned_filter.clear()
+	for category in [["Все", -1], ["Доспехи", ItemDefinition.TradeCategory.ARMOR], ["Аксессуары", ItemDefinition.TradeCategory.ACCESSORY], ["Зелья", ItemDefinition.TradeCategory.POTION]]:
+		_shop_owned_filter.add_item(category[0])
+		_shop_owned_filter.set_item_metadata(_shop_owned_filter.item_count - 1, category[1])
+	for member in _session.party:
+		if member.health > 0:
+			_shop_owned_filter.add_item(member.definition.display_name)
+			_shop_owned_filter.set_item_metadata(_shop_owned_filter.item_count - 1, member.instance_id)
+	_shop_owned_filter.select(0)
+	_shop_services.disabled = true
+
+
+func _select_shop_filter(index: int) -> void:
+	_cancel_drag()
+	_hide_item_tooltip()
+	var value: Variant = _shop_owned_filter.get_item_metadata(index)
+	_shop_filter_member = ShopTradeService._rest_member(_session, str(value)) if value is String else null
+	_shop_category = int(value) if value is int else -1
+	_selected_member = _shop_filter_member
+	if _selected_armament:
+		_reset_selection()
+	elif not _selected_instance_id.is_empty() and not _selected_equipped_slot.is_empty():
+		var context := _owned_equipment_context(_selected_instance_id)
+		if context.is_empty() or (_shop_filter_member != null and context.member != _shop_filter_member) or not _matches_shop_category(ItemCatalog.get_item(_selected_item_id)):
+			_reset_selection()
+		else:
+			_selected_member = context.member
+	elif not _matches_shop_category(ItemCatalog.get_item(_selected_item_id)):
+		_reset_selection()
+	_session.inventory_member = _selected_member
+	_shop_services.disabled = _shop_filter_member == null
+	_refresh_contents()
+	_shop_scroll.scroll_vertical = 0
+
+
+func _open_shop_services() -> void:
+	var index := _selector_members.find(_shop_filter_member)
+	if index >= 0:
+		_inspect_shop_hero(index)
+
+
+func _clear_shop_equipped() -> void:
+	for tile: InventoryGridSlot in _shop_equipped_tiles.values():
+		_bag_grid.remove_child(tile)
+		tile.queue_free()
+	_shop_equipped_tiles.clear()
+
+
+func _matches_shop_category(item: ItemDefinition) -> bool:
+	return _shop_category < 0 or item == null or item.trade_category == _shop_category
+
+
+func _refresh_shop_owned() -> void:
+	_clear_shop_equipped()
+	for slot in _bag_slots:
+		var item := ItemCatalog.get_item(slot.item_id)
+		slot.visible = _matches_shop_category(item)
+		slot.configure_trade(item, _session.item_instance(_session.inventory_instance_id(slot.slot_index)), _session.inventory_slot_quantity(slot.slot_index), _shop_sale_quotes.get("bag:%d" % slot.slot_index, {}))
+	for member in _session.party:
+		if _shop_filter_member != null and member != _shop_filter_member:
+			continue
+		for slot_id in EquipmentSlotRules.SLOT_IDS:
+			var id := _session.equipment_instance_id(slot_id, member)
+			var instance := _session.item_instance(id)
+			if instance == null:
+				continue
+			var item := ItemCatalog.get_item(instance.item_id)
+			if item == null or (_shop_category >= 0 and item.trade_category != _shop_category):
+				continue
+			var tile := InventoryGridSlot.new()
+			_bag_grid.add_child(tile)
+			tile.configure(-1, item, 1, id == _selected_instance_id, _bag_cell_size, _session, instance)
+			tile.configure_trade(item, instance, 1, ShopTradeService.sell_quote(_session, "equipment", slot_id, member), member.definition.display_name)
+			tile.activated.connect(func(_index: int) -> void: _inspect_owned_equipment(id))
+			tile.double_activated.connect(func(_index: int) -> void: _sell_item("owned_equipment", id))
+			_shop_equipped_tiles[id] = tile
+			_bag_grid.move_child(tile, _shop_equipped_tiles.size() - 1)
+	_resize_shop_scroll()
+
+
+func _owned_equipment_context(instance_id: String) -> Dictionary:
+	if instance_id.is_empty() or _session == null:
+		return {}
+	for member in _session.party:
+		for slot in EquipmentSlotRules.SLOT_IDS:
+			if _session.equipment_instance_id(slot, member) == instance_id:
+				return {"member": member, "slot": slot}
+	return {}
+
+
+func _inspect_owned_equipment(instance_id: String) -> void:
+	var context := _owned_equipment_context(instance_id)
+	if context.is_empty():
+		return
+	_shop_shelf.select_offer("")
+	_selected_member = context.member
+	_session.inventory_member = context.member
+	_select_equipped(context.slot)
+	for id in _shop_equipped_tiles:
+		_shop_equipped_tiles[id].set_selected(id == instance_id)
+	_refresh_sale_quotes()
+	_shop_state_signature = _shop_signature()
+
+
+func _owned_sale_quote(instance_id: String) -> Dictionary:
+	var context := _owned_equipment_context(instance_id)
+	if context.is_empty():
+		return {}
+	return ShopTradeService.sell_quote(_session, "equipment", context.slot, context.member)
+
+
+func _request_equipped_sale(instance_id: String) -> void:
+	var quote := _owned_sale_quote(instance_id)
+	if not quote.get("available", false):
+		return
+	_pending_equipped_sale = {"id": instance_id, "quote": quote}
+	_hide_item_tooltip()
+	_shop_sale_confirmation.dialog_text = "%s\nИспользуется героем. Продать?" % ItemMagicCatalog.display_name(ItemCatalog.get_item(quote.item_id), _session.item_instance(instance_id))
+	_shop_sale_confirmation.popup_centered()
+
+
+func _confirm_equipped_sale() -> void:
+	var pending := _pending_equipped_sale.duplicate()
+	_pending_equipped_sale.clear()
+	if not _shop_mode or _session == null or pending.is_empty():
+		return
+	var context := _owned_equipment_context(pending.id)
+	if context.is_empty() or _owned_sale_quote(pending.id) != pending.quote:
+		_refresh_contents()
+		return
+	var sold := ShopTradeService.sell(_session, pending.quote, context.member)
+	if sold:
+		_selected_member = _shop_filter_member
+		_session.inventory_member = _selected_member
+		_reset_selection()
+		_refresh_contents()
+		equipment_changed.emit()
+
 
 func _shop_signature() -> Array:
 	var member := _session._inventory_equipment_member()
@@ -1647,6 +1780,9 @@ func _inspect_offer(section: String, offer_id: String) -> void:
 	_item_name.add_theme_color_override("font_color", ItemMagicCatalog.display_color(instance))
 	_item_description.text = item.get_description(instance, true)
 	_item_properties.text = "В наличии: %d" % quote.remaining
+	var quality := TradeItemCard.quality_description(instance)
+	if not quality.is_empty():
+		_item_properties.text += "\n" + quality
 	_show_trade_price(quote.price)
 	if not quote.available:
 		_item_properties.text += "\n" + quote.reason
@@ -1659,7 +1795,12 @@ func _inspect_offer(section: String, offer_id: String) -> void:
 				_item_comparison.text = "После замены (%s):\n%s" % [EquipmentSlotRules.LABELS[slots[0]], "\n".join(differences)]
 				_item_comparison.show()
 				_comparison_separator.show()
+	_shop_shelf.select_offer(offer_id)
 	_shop_offer_source = _shop_shelf._tiles.get(offer_id) as Control
+	for slot in _bag_slots:
+		slot.set_selected(false)
+	for tile: InventoryGridSlot in _shop_equipped_tiles.values():
+		tile.set_selected(false)
 	_detail_scroll.scroll_vertical = 0
 	_show_item_tooltip()
 
@@ -1679,6 +1820,7 @@ func _buy_offer(section: String, offer_id: String, target_index: int = -1, displ
 		_refresh_contents()
 		return
 	if ShopTradeService.buy(_session, quote, target_index):
+		_shop_shelf.select_offer("")
 		_hide_item_tooltip()
 		_reset_selection()
 		_refresh_contents()

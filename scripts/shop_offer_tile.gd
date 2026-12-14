@@ -10,6 +10,9 @@ var quote: Dictionary = {}
 var _double_press := false
 var sale_validator: Callable
 var sale_handler: Callable
+var _card: TradeItemCard
+var _selected := false
+var _texture: Texture2D
 
 
 func configure(data: Dictionary, offer_section: String, current_quote: Dictionary) -> void:
@@ -18,20 +21,33 @@ func configure(data: Dictionary, offer_section: String, current_quote: Dictionar
 	quote = current_quote.duplicate(true)
 	var item := ItemCatalog.get_item(data.item_id)
 	var instance := ItemInstance.from_dict(quote.get("instance", {})) if not quote.get("instance", {}).is_empty() else null
-	custom_minimum_size = Vector2(76, 80)
-	icon = item.icon if item != null else null
-	expand_icon = true
-	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	text = "%d  ·  ×%d" % [data.price, data.remaining]
-	add_theme_constant_override("icon_max_width", 48)
-	add_theme_font_size_override("font_size", 13)
-	var display := ItemMagicCatalog.display_name(item, instance) if item != null else ""
-	tooltip_text = display + ("\n" + str(quote.get("reason", "")) if not quote.get("available", false) else "")
-	if instance != null and instance.rarity != ItemInstance.Rarity.COMMON:
-		add_theme_color_override("font_color", ItemMagicCatalog.display_color(instance))
-	modulate = Color.WHITE if quote.get("available", false) else Color(0.55, 0.55, 0.55)
+	_texture = item.icon if item != null else null
+	_card = TradeItemCard.new()
+	add_child(_card)
+	_card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_card.configure(item, instance, data.remaining, quote)
+	tooltip_text = _card.description()
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	mouse_entered.connect(_update_card_state)
+	mouse_exited.connect(_update_card_state)
+	focus_entered.connect(_update_card_state)
+	focus_exited.connect(_update_card_state)
 	pressed.connect(_on_pressed)
+	set_cell_size(TradeItemCard.MIN_SIDE)
+
+
+func set_cell_size(side: float) -> void:
+	custom_minimum_size = TradeItemCard.card_size(side)
+
+
+func set_selected(value: bool) -> void:
+	_selected = value
+	_update_card_state()
+
+
+func _update_card_state() -> void:
+	_card.set_state(_selected, 0, is_hovered() or has_focus())
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -52,7 +68,7 @@ func _get_drag_data(_position: Vector2) -> Variant:
 	if not quote.get("available", false):
 		return null
 	var preview := TextureRect.new()
-	preview.texture = icon
+	preview.texture = _texture
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	preview.custom_minimum_size = Vector2(48, 48)

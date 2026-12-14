@@ -24,6 +24,8 @@ var _mouse_dragged: bool = false
 var _double_press: bool = false
 var _panel_style := StyleBoxFlat.new()
 var _mouse_drop_data: Dictionary = {}
+var _trade_card: TradeItemCard
+var _trade_empty_style := StyleBoxEmpty.new()
 
 
 func _ready() -> void:
@@ -81,8 +83,36 @@ func configure(index: int, definition: ItemDefinition, quantity: int, selected: 
 		_apply_style()
 
 
+func configure_trade(definition: ItemDefinition, instance: ItemInstance, quantity: int, quote: Dictionary, owner_name: String = "") -> void:
+	if _trade_card == null:
+		_trade_card = TradeItemCard.new()
+		add_child(_trade_card)
+	_owned_instance_id = instance.instance_id if instance != null and not owner_name.is_empty() else ""
+	_trade_card.configure(definition, instance, quantity, quote, owner_name)
+	_trade_card.show()
+	_icon.hide()
+	_count.hide()
+	_durability.hide()
+	tooltip_text = _trade_card.description()
+	add_theme_stylebox_override("panel", _trade_empty_style)
+	set_cell_size(_cell_size)
+	_apply_style()
+
+
+func clear_trade() -> void:
+	if _trade_card == null or not _trade_card.visible:
+		return
+	_trade_card.hide()
+	_owned_instance_id = ""
+	tooltip_text = ""
+	_icon.show()
+	_count.show()
+	add_theme_stylebox_override("panel", _panel_style)
+	set_cell_size(_cell_size)
+
+
 func set_cell_size(value: float) -> void:
-	var minimum := Vector2(value, value)
+	var minimum := TradeItemCard.card_size(value) if _trade_card != null and _trade_card.visible else Vector2(value, value)
 	if custom_minimum_size != minimum:
 		_count.add_theme_font_size_override("font_size", clampi(roundi(13.0 * value / 44.0), 1, 13))
 		custom_minimum_size = minimum
@@ -112,6 +142,9 @@ func set_drag_drop_state(state: int, source: String = "") -> void:
 
 
 func _apply_style() -> void:
+	if _trade_card != null and _trade_card.visible:
+		_trade_card.set_state(_selected, _drag_drop_state)
+		return
 	_panel_style.bg_color = Color(0.18, 0.24, 0.29, 1) if _selected else Color(0.055, 0.085, 0.12, 1)
 	_panel_style.border_color = Color(0.92, 0.73, 0.36) if _drag_drop_state == 1 else (Color(0.82, 0.28, 0.3) if _drag_drop_state == 2 else (Color(0.93, 0.73, 0.38, 1) if _selected else _rarity_color))
 	_panel_style.set_border_width_all(2 if (_selected or _drag_drop_state != 0) else 1)

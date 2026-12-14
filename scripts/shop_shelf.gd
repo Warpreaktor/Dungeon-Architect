@@ -15,7 +15,7 @@ var _filter: OptionButton
 var _scroll: ScrollContainer
 var _grid: GridContainer
 var _tiles: Dictionary = {}
-var _available_width := 0.0
+var _selected_offer_id := ""
 
 
 func _ready() -> void:
@@ -60,6 +60,7 @@ func _ready() -> void:
 func configure(next_session: GameSession) -> void:
 	session = next_session
 	section = "stock"
+	_selected_offer_id = ""
 	_category = -1
 	_filter.select(0)
 	_tabs.get_child(0).set_pressed_no_signal(true)
@@ -69,10 +70,13 @@ func configure(next_session: GameSession) -> void:
 
 func clear() -> void:
 	session = null
+	_selected_offer_id = ""
 	refresh()
 
 
 func _select_section(next: String) -> void:
+	if section != next:
+		_selected_offer_id = ""
 	section = next
 	filter_changed.emit()
 	refresh()
@@ -85,7 +89,11 @@ func _select_category(index: int) -> void:
 
 
 func _resize_grid() -> void:
-	_grid.columns = maxi(1, floori((maxf(_available_width, 1.0) - 20.0) / 82.0))
+	var width := maxf(1.0, _scroll.size.x - _scroll.get_v_scroll_bar().get_combined_minimum_size().x)
+	_grid.columns = TradeItemCard.columns_for(width)
+	var side := TradeItemCard.side_for(width, _grid.columns)
+	for tile: ShopOfferTile in _tiles.values():
+		tile.set_cell_size(side)
 
 
 func refresh() -> void:
@@ -101,7 +109,7 @@ func refresh() -> void:
 		if item == null or (_category >= 0 and item.trade_category != _category):
 			continue
 		var tile := ShopOfferTile.new()
-		tile.size_flags_horizontal = SIZE_EXPAND_FILL
+		tile.size_flags_horizontal = SIZE_SHRINK_BEGIN
 		tile.configure(data, section, ShopTradeService.buy_quote(session, section, data.id))
 		tile.sale_validator = _can_drop_data
 		tile.sale_handler = _drop_data
@@ -109,7 +117,16 @@ func refresh() -> void:
 		tile.purchase_requested.connect(func(id: String) -> void: purchase_requested.emit(tile.section, id, tile.quote.duplicate(true)))
 		_grid.add_child(tile)
 		_tiles[data.id] = tile
+	if not _tiles.has(_selected_offer_id):
+		_selected_offer_id = ""
+	select_offer(_selected_offer_id)
 	_resize_grid()
+
+
+func select_offer(id: String) -> void:
+	_selected_offer_id = id if _tiles.has(id) else ""
+	for tile: ShopOfferTile in _tiles.values():
+		tile.set_selected(tile.offer_id == _selected_offer_id)
 
 
 func offer_at(point: Vector2) -> Dictionary:

@@ -5,8 +5,6 @@ const SLOT_ITEMS: Dictionary = {
 	"head": "leather_cap",
 	"neck": "plain_amulet",
 	"body": "armor_canvas_jacket",
-	"main_hand": "sword",
-	"off_hand": "shield",
 	"ring_left": "copper_ring",
 	"ring_right": "copper_ring",
 	"belt": "cloth_belt",
@@ -19,7 +17,7 @@ func _initialize() -> void:
 	_test_weapon_compatibility()
 	_test_all_slots_and_instances()
 	_test_party_ownership_and_restore()
-	_test_two_handed_and_full_bag()
+	_test_full_bag()
 	print("DA-6.03: equipment slots and identities OK")
 	quit()
 
@@ -138,33 +136,26 @@ func _test_party_ownership_and_restore() -> void:
 	_assert_integrity(restored)
 
 
-func _test_two_handed_and_full_bag() -> void:
+func _test_full_bag() -> void:
 	var session: GameSession = _session()
-	assert(session._receive_item("shield", 1, [4]) == 1)
-	var shield_id: String = session.equipment_instance_id("off_hand")
-	assert(session._receive_item("warhammer", 1) == 1)
-	var hammer_slot: int = session.inventory_slot_ids().find("warhammer")
-	assert(session.transfer_inventory_item("bag", hammer_slot, "equipment", "main_hand"))
-	assert(session.equipment_item_id("main_hand") == "warhammer")
-	assert(session.equipment_item_id("off_hand").is_empty())
-	var shield_slot: int = session.inventory_slot_ids().find("shield")
-	assert(shield_slot >= 0 and session.inventory_instance_id(shield_slot) == shield_id)
-	assert(session.item_instance(shield_id).durability == 4)
-	assert(not session.transfer_inventory_item("bag", shield_slot, "equipment", "off_hand"))
+	var before_armament := session.hero.personal_armament.to_snapshot()
+	assert(session._receive_item("leather_cap", 1) == 1)
+	var original := session.equipment_instance_id("head")
+	assert(not original.is_empty())
+	var capacity := session.inventory_slot_ids().size()
+	assert(session._receive_item("leather_cap", capacity) == capacity)
+	assert(not session.inventory_slot_ids().has(""))
+	var before := session.party_state_snapshot()
+	assert(not session.unequip_equipment_slot("head"))
+	assert(not session.transfer_inventory_item("bag", 0, "equipment", "main_hand"))
+	assert(not session.transfer_inventory_item("equipment", "head", "equipment", "off_hand"))
+	assert(session.party_state_snapshot() == before)
+	var replacement := session.inventory_instance_id(0)
+	assert(session.transfer_inventory_item("bag", 0, "equipment", "head"))
+	assert(session.equipment_instance_id("head") == replacement)
+	assert(session.inventory_instance_id(0) == original)
+	assert(session.hero.personal_armament.to_snapshot() == before_armament)
 	_assert_integrity(session)
-
-	var full: GameSession = _session()
-	assert(full._receive_item("shield", 1) == 1)
-	assert(full._receive_item("sword", 40) == 40)
-	assert(full._receive_item("warhammer", 1) == 1)
-	assert(full.inventory_slot_ids().find("") == -1)
-	var before: Dictionary = full.party_state_snapshot()
-	var index: int = full.inventory_slot_ids().find("warhammer")
-	assert(not full.transfer_inventory_item("bag", index, "equipment", "main_hand"))
-	assert(full.party_state_snapshot() == before)
-	assert(not full.unequip_equipment_slot("off_hand"))
-	assert(full.party_state_snapshot() == before)
-	_assert_integrity(full)
 
 
 func _test_weapon_compatibility() -> void:

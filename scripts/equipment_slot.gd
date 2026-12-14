@@ -11,7 +11,6 @@ const EMPTY_ICONS: Dictionary = {
 	"neck": preload("res://assets/icons/equipment_slots/amulet.png"),
 	"body": preload("res://assets/icons/equipment_slots/armor.png"),
 	"main_hand": preload("res://assets/icons/equipment_slots/sword.png"),
-	"off_hand": preload("res://assets/icons/equipment_slots/shield.png"),
 	"ring_left": preload("res://assets/icons/equipment_slots/ring.png"),
 	"ring_right": preload("res://assets/icons/equipment_slots/ring.png"),
 	"belt": preload("res://assets/icons/equipment_slots/belt.png"),
@@ -34,7 +33,6 @@ var _drag_drop_state: int = 0
 var _panel_style := StyleBoxFlat.new()
 var _mouse_drop_data: Dictionary = {}
 var _drag_state_source: String = ""
-var _virtual_two_handed: bool = false
 var _selected: bool = false
 var _rarity_color: Color = Color(0.36, 0.49, 0.57)
 
@@ -80,7 +78,7 @@ func set_slot_size(side: float) -> void:
 		_durability.add_theme_font_size_override("font_size", clampi(roundi(side * 0.22), 8, 13))
 
 
-func configure(next_slot_id: String, next_session: GameSession, virtual_texture: Texture2D = null) -> void:
+func configure(next_slot_id: String, next_session: GameSession) -> void:
 	slot_id = next_slot_id
 	session = next_session
 	item_id = session.equipment_item_id(slot_id) if session != null else ""
@@ -91,23 +89,18 @@ func configure(next_slot_id: String, next_session: GameSession, virtual_texture:
 	var item: ItemDefinition = ItemCatalog.get_item(item_id)
 	var instance: ItemInstance = session.item_instance(session.equipment_instance_id(slot_id)) if session != null and item != null else null
 	var rarity: Color = ItemMagicCatalog.display_color(instance) if instance != null and instance.rarity != ItemInstance.Rarity.COMMON else Color(0.36, 0.49, 0.57)
-	var is_virtual: bool = item == null and virtual_texture != null
-	if _rarity_color != rarity or _virtual_two_handed != is_virtual:
+	if _rarity_color != rarity:
 		_last_visual_state = -1
 	_rarity_color = rarity
-	_virtual_two_handed = is_virtual
 	var placeholder: Texture2D = EMPTY_ICONS.get(slot_id) as Texture2D
 	var personal_icon: Texture2D = personal.icon if slot_id == "main_hand" and personal != null else null
-	var texture: Texture2D = personal_icon if personal_icon != null else (item.icon if item != null else (virtual_texture if is_virtual else placeholder))
-	var material: Material = _empty_icon_material if item == null and not is_virtual and personal_icon == null else null
-	var tint: Color = Color(0.62, 0.66, 0.7, 0.73) if is_virtual else Color.WHITE
-	var glyph: String = "" if item != null or personal_icon != null or placeholder != null or is_virtual else str(EquipmentSlotRules.SYMBOLS.get(slot_id, ""))
+	var texture: Texture2D = personal_icon if personal_icon != null else (item.icon if item != null else placeholder)
+	var material: Material = _empty_icon_material if item == null and personal_icon == null else null
+	var glyph: String = "" if item != null or personal_icon != null or placeholder != null else str(EquipmentSlotRules.SYMBOLS.get(slot_id, ""))
 	if _icon.texture != texture:
 		_icon.texture = texture
 	if _icon.material != material:
 		_icon.material = material
-	if _icon.modulate != tint:
-		_icon.modulate = tint
 	DescriptionTemplate.configure_durability_badge(_durability, _icon, item, instance, custom_minimum_size.x)
 	tooltip_text = personal.display_name if slot_id == "main_hand" and personal != null else (item.display_name if item != null else "")
 	if _glyph.text != glyph:
@@ -124,6 +117,8 @@ func set_selected(value: bool) -> void:
 
 
 func set_drag_drop_state(state: int, source: String = "") -> void:
+	if not EquipmentSlotRules.is_slot(slot_id):
+		state = 0
 	var next_source: String = source if state != 0 else ""
 	if _drag_state_source != next_source:
 		_drag_state_source = next_source
@@ -139,7 +134,7 @@ func _style(highlight: bool, invalid: bool = false) -> void:
 	if state == _last_visual_state:
 		return
 	_last_visual_state = state
-	_panel_style.bg_color = Color(0.13, 0.24, 0.29, 0.95) if highlight or _selected else (Color(0.075, 0.105, 0.15, 0.97) if _virtual_two_handed else Color(0.06, 0.09, 0.14, 0.97))
+	_panel_style.bg_color = Color(0.13, 0.24, 0.29, 0.95) if highlight or _selected else Color(0.06, 0.09, 0.14, 0.97)
 	_panel_style.border_color = Color(0.82, 0.29, 0.30) if invalid else (Color(0.9, 0.72, 0.38) if highlight or _selected else _rarity_color)
 	_panel_style.set_border_width_all(2 if highlight or _selected else 1)
 
@@ -157,7 +152,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _get_drag_data(_pos: Vector2) -> Variant:
-	if item_id.is_empty() or session == null:
+	if not EquipmentSlotRules.is_slot(slot_id) or item_id.is_empty() or session == null:
 		return null
 	var preview := TextureRect.new()
 	preview.texture = _icon.texture
@@ -170,7 +165,7 @@ func _get_drag_data(_pos: Vector2) -> Variant:
 
 
 func _can_drop_data(_pos: Vector2, data: Variant) -> bool:
-	if not data is Dictionary or not data.has("kind") or not data.has("slot") or session == null:
+	if not EquipmentSlotRules.is_slot(slot_id) or not data is Dictionary or not data.has("kind") or not data.has("slot") or session == null:
 		return false
 	if drop_validator.is_valid():
 		return bool(drop_validator.call(str(data["kind"]), data["slot"], "equipment", slot_id))
@@ -196,4 +191,5 @@ func _notification(what: int) -> void:
 
 
 func _drop_data(_pos: Vector2, data: Variant) -> void:
-	transferred.emit(str(data["kind"]), data["slot"], "equipment", slot_id)
+	if _can_drop_data(_pos, data):
+		transferred.emit(str(data["kind"]), data["slot"], "equipment", slot_id)

@@ -633,16 +633,16 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 
 
 func _comparison_slot(item: ItemDefinition) -> String:
-	if item == null or item.equipment_slot in [ItemDefinition.EquipmentSlot.WEAPON, ItemDefinition.EquipmentSlot.SHIELD]:
+	var slots: Array[String] = EquipmentSlotRules.matching_slots(item)
+	if slots.is_empty():
 		return ""
-	if not _comparison_target.is_empty() and EquipmentSlotRules.accepts(_comparison_target, item):
+	if slots.has(_comparison_target):
 		return _comparison_target
 	if _session != null and _selected_index >= 0:
 		var preferred: String = _session.preferred_equipment_slot(_selected_index)
 		if not preferred.is_empty():
 			return preferred
-	var slots: Array[String] = EquipmentSlotRules.matching_slots(item)
-	return slots[0] if not slots.is_empty() else ""
+	return slots[0]
 
 
 func _update_equipment_actions(item: ItemDefinition, instance: ItemInstance, bag_index: int, equipped_slot: String) -> void:
@@ -904,7 +904,7 @@ func _source_at(point: Vector2) -> Dictionary:
 	for child in _bag_slots:
 		if not child.item_id.is_empty() and child.get_global_rect().has_point(point):
 			return {"kind": "bag", "slot": child.slot_index}
-	for slot_id in _mannequin.slots:
+	for slot_id in EquipmentSlotRules.SLOT_IDS:
 		var slot: EquipmentSlotControl = _mannequin.slots[slot_id]
 		if not slot.item_id.is_empty() and slot.get_global_rect().has_point(point):
 			return {"kind": "equipment", "slot": slot_id}
@@ -921,7 +921,7 @@ func _target_at(point: Vector2) -> Dictionary:
 	for child in _bag_slots:
 		if child.get_global_rect().has_point(point):
 			return {"kind": "bag", "slot": child.slot_index}
-	for slot_id in _mannequin.slots:
+	for slot_id in EquipmentSlotRules.SLOT_IDS:
 		var slot: EquipmentSlotControl = _mannequin.slots[slot_id]
 		if slot.get_global_rect().has_point(point):
 			return {"kind": "equipment", "slot": slot_id}

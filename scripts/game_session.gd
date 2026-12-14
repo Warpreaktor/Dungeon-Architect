@@ -668,7 +668,7 @@ func inventory_instance_id(index: int) -> String:
 
 func equipment_instance_id(slot_id: String, member: HeroState = null) -> String:
 	var selected: HeroState = member if member != null else _inventory_equipment_member()
-	return str(selected.equipped_instance_ids.get(slot_id, "")) if selected != null else ""
+	return EquipmentSlotRules.equipped_instance_id(selected, slot_id)
 
 
 func _allocate_item_instance(item: ItemDefinition, durability: int = -1) -> ItemInstance:
@@ -712,16 +712,17 @@ func _restore_legacy_item_instances(shield_layout: Dictionary) -> void:
 func _instance_at(kind: String, slot: Variant, member: HeroState) -> String:
 	if kind == "bag":
 		return _bag_instance_ids[int(slot)]
-	return str(member.equipped_instance_ids.get(str(slot), ""))
+	return EquipmentSlotRules.equipped_instance_id(member, str(slot)) if kind == "equipment" else ""
 
 
 func _set_instance_at(kind: String, slot: Variant, member: HeroState, instance_id: String) -> void:
 	if kind == "bag":
 		_bag_instance_ids[int(slot)] = instance_id
-	elif instance_id.is_empty():
-		member.equipped_instance_ids.erase(str(slot))
-	else:
-		member.equipped_instance_ids[str(slot)] = instance_id
+	elif kind == "equipment" and EquipmentSlotRules.is_slot(slot):
+		if instance_id.is_empty():
+			member.equipped_instance_ids.erase(str(slot))
+		else:
+			member.equipped_instance_ids[str(slot)] = instance_id
 
 
 func swap_inventory_slots(source: int, destination: int) -> bool:
@@ -747,13 +748,13 @@ func _apply_equipment_snapshot(member: HeroState, equipped: Dictionary) -> void:
 
 func _can_equip_layout(equipped: Dictionary) -> bool:
 	for slot_id in equipped:
-		if not EquipmentSlotRules.SLOT_IDS.has(slot_id):
+		if not EquipmentSlotRules.is_slot(slot_id):
 			return false
 		var item_id: String = str(equipped.get(slot_id, ""))
 		if item_id.is_empty():
 			continue
 		var definition: ItemDefinition = ItemCatalog.get_item(item_id)
-		if definition == null or definition.stackable or not EquipmentSlotRules.accepts(slot_id, definition):
+		if not EquipmentSlotRules.accepts(slot_id, definition):
 			return false
 	return true
 
@@ -826,10 +827,14 @@ func transfer_inventory_item(from_kind: String, from_slot: Variant, to_kind: Str
 	return true
 
 
+func _valid_inventory_location(kind: String, slot: Variant) -> bool:
+	if kind == "bag":
+		return typeof(slot) == TYPE_INT and int(slot) >= 0 and int(slot) < _inventory_order.size()
+	return kind == "equipment" and EquipmentSlotRules.is_slot(slot)
+
+
 func _planned_inventory_transfer(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> Dictionary:
-	if hero == null or not (from_kind in ["bag", "equipment"]) or not (to_kind in ["bag", "equipment"]):
-		return {}
-	if (from_kind == "bag" and typeof(from_slot) != TYPE_INT) or (to_kind == "bag" and typeof(to_slot) != TYPE_INT):
+	if hero == null or not _valid_inventory_location(from_kind, from_slot) or not _valid_inventory_location(to_kind, to_slot):
 		return {}
 	var bag: Array[String] = inventory_slot_ids()
 	var quantities: Array[int] = _bag_quantities.duplicate()
@@ -842,25 +847,17 @@ func _planned_inventory_transfer(from_kind: String, from_slot: Variant, to_kind:
 	var target_slot: String = ""
 	if from_kind == "bag":
 		source_index = int(from_slot)
-		if source_index < 0 or source_index >= bag.size():
-			return {}
 		source = bag[source_index]
 	else:
 		source_slot = str(from_slot)
-		if not equipped.has(source_slot):
-			return {}
 		source = str(equipped[source_slot])
 	if source.is_empty():
 		return {}
 	if to_kind == "bag":
 		target_index = int(to_slot)
-		if target_index < 0 or target_index >= bag.size():
-			return {}
 		target = bag[target_index]
 	else:
 		target_slot = str(to_slot)
-		if not equipped.has(target_slot):
-			return {}
 		target = str(equipped[target_slot])
 	if from_kind == to_kind and from_slot == to_slot:
 		return {}
@@ -3989,7 +3986,7 @@ func unequip_item(item_id: String) -> bool:
 
 
 func unequip_equipment_slot(slot_id: String) -> bool:
-	if hero == null or not EquipmentSlotRules.SLOT_IDS.has(slot_id) or equipment_item_id(slot_id).is_empty():
+	if hero == null or not EquipmentSlotRules.is_slot(slot_id) or equipment_item_id(slot_id).is_empty():
 		return false
 	var free: int = inventory_slot_ids().find("")
 	return free >= 0 and transfer_inventory_item("equipment", slot_id, "bag", free)
@@ -4602,9 +4599,11 @@ func developer_can_remove_item(kind: String, slot: Variant) -> bool:
 	if not _developer_loadout_allowed():
 		return false
 	var item_id := ""
-	if kind == "bag" and typeof(slot) == TYPE_INT and int(slot) >= 0 and int(slot) < _inventory_order.size():
+	if not _valid_inventory_location(kind, slot):
+		return false
+	if kind == "bag":
 		item_id = _inventory_order[int(slot)]
-	elif kind == "equipment" and EquipmentSlotRules.SLOT_IDS.has(str(slot)):
+	else:
 		item_id = equipment_item_id(str(slot))
 	var item := ItemCatalog.get_item(item_id)
 	return item != null and item.category != ItemDefinition.Category.QUEST and not ItemCatalog.STARTER_ONLY_EQUIPMENT_IDS.has(item.item_id)
@@ -4841,14 +4840,14 @@ func developer_equipment_destination(item: ItemDefinition) -> String:
 func _planned_developer_creation(item: ItemDefinition, quantity: int, kind: String, slot: Variant) -> Dictionary:
 	if not DeveloperMode.is_enabled() or not is_editor_test or hero == null or item == null or quantity < 1 or quantity > 9999:
 		return {}
+	if not _valid_inventory_location(kind, slot):
+		return {}
 	var bag := inventory_slot_ids()
 	var quantities := _bag_quantities.duplicate()
 	var equipped := _equipment_snapshot()
 	var displaced: Dictionary = {}
 	var displaced_bag := -1
 	if kind == "bag":
-		if typeof(slot) != TYPE_INT or int(slot) < 0 or int(slot) >= bag.size():
-			return {}
 		if item.category == ItemDefinition.Category.CURRENCY:
 			return {"currency": true}
 		var index := int(slot)
@@ -4869,7 +4868,7 @@ func _planned_developer_creation(item: ItemDefinition, quantity: int, kind: Stri
 		if remaining > 0 and _fill_stack_slots(bag, quantities, item, remaining) != remaining:
 			return {}
 	elif kind == "equipment":
-		if quantity != 1 or item.stackable or not EquipmentSlotRules.accepts(str(slot), item):
+		if quantity != 1 or not EquipmentSlotRules.accepts(str(slot), item):
 			return {}
 		var destination := str(slot)
 		var replaced := str(equipped[destination])

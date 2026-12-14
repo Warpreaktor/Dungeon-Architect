@@ -15,8 +15,6 @@ const STATUS_MAX_ICONS: int = 4
 const CRITICAL_COLUMNS: int = 4
 const CRITICAL_ICON_SIDE: float = (PORTRAIT_SIDE - (CRITICAL_COLUMNS - 1) * BADGE_SPACING) / CRITICAL_COLUMNS
 const CRITICAL_TEXTURES: Dictionary = {
-	"main_hand": preload("res://assets/hud/durability/weapon.png"),
-	"off_hand": preload("res://assets/hud/durability/shield.png"),
 	"head": preload("res://assets/hud/durability/head.png"),
 	"body": preload("res://assets/hud/durability/body.png"),
 	"gloves": preload("res://assets/hud/durability/gloves.png"),

@@ -536,11 +536,11 @@ func _refresh_locations(preferred_id: String = "", preferred_bag_index: int = -1
 		if (not preferred_id.is_empty() and instance_id == preferred_id) or (preferred_bag_index == index and not bag[index].is_empty()):
 			_selection = {"kind": "bag", "slot": index}
 	_mannequin.show_hero(_session)
-	for id in _mannequin.slots:
+	for id in EquipmentSlotRules.SLOT_IDS:
 		var item := ItemCatalog.get_item(_session.equipment_item_id(id))
 		var instance_id := _session.equipment_instance_id(id)
 		var slot: EquipmentSlotControl = _mannequin.slots[id]
-		slot.tooltip_text = item.display_name + "\n" + item.get_description(_session.item_instance(instance_id)) if item != null else (_session._inventory_equipment_member().personal_armament.definition.display_name if id == "main_hand" and _session._inventory_equipment_member().personal_armament != null else str(EquipmentSlotRules.LABELS[id]))
+		slot.tooltip_text = item.display_name + "\n" + item.get_description(_session.item_instance(instance_id)) if item != null else str(EquipmentSlotRules.LABELS[id])
 		if not preferred_id.is_empty() and instance_id == preferred_id:
 			_selection = {"kind": "equipment", "slot": id}
 	if was_editing and _selection.is_empty():
@@ -672,7 +672,7 @@ func _update_drag_highlights(data: Dictionary) -> void:
 	_trash.self_modulate = Color(1.0, 0.48, 0.48) if valid else Color.WHITE
 	for slot in _bag_slots:
 		slot.set_drag_drop_state(1 if not data.is_empty() and _can_transfer_item(str(data["kind"]), data["slot"], "bag", slot.slot_index) else 0, "workshop")
-	for id in _mannequin.slots:
+	for id in EquipmentSlotRules.SLOT_IDS:
 		var slot: EquipmentSlotControl = _mannequin.slots[id]
 		slot.set_drag_drop_state(1 if not data.is_empty() and _can_transfer_item(str(data["kind"]), data["slot"], "equipment", id) else 0, "workshop")
 
@@ -694,7 +694,7 @@ func _slot_at(point: Vector2) -> Dictionary:
 	for slot in _bag_slots:
 		if _visible_at(slot, point):
 			return {"kind": "bag", "slot": slot.slot_index}
-	for id in _mannequin.slots:
+	for id in EquipmentSlotRules.SLOT_IDS:
 		if _visible_at(_mannequin.slots[id], point):
 			return {"kind": "equipment", "slot": id}
 	return {}

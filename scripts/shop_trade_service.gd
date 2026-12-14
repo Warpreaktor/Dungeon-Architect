@@ -80,7 +80,7 @@ static func sell_quote(session: GameSession, kind: String, slot: Variant) -> Dic
 		item_id = session.inventory_slot_ids()[int(slot)]
 		quantity = session.inventory_slot_quantity(int(slot))
 		instance = session.item_instance(session.inventory_instance_id(int(slot)))
-	elif kind == "equipment" and member != null and str(slot) not in ["main_hand", "off_hand"] and EquipmentSlotRules.SLOT_IDS.has(str(slot)):
+	elif kind == "equipment" and member != null and EquipmentSlotRules.is_slot(slot):
 		item_id = session.equipment_item_id(str(slot))
 		instance = session.item_instance(session.equipment_instance_id(str(slot)))
 	else:
@@ -153,8 +153,6 @@ static func buy(session: GameSession, expected: Dictionary, target_index: int = 
 	session._bag_instance_ids = ids
 	if instance != null:
 		session._item_instances[instance.instance_id] = instance
-		if session._is_shield(instance.item_id):
-			session._refresh_inventory_equipment(session.hero)
 	session._update_carried_count(item.item_id, 1)
 	session.gold -= int(quote.price)
 	_set_shop(session, shop)

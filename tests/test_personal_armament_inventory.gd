@@ -31,22 +31,30 @@ func _run() -> void:
 	assert(session.equipment_item_id("off_hand").is_empty())
 	assert(session.inventory_slot_ids().has("sword"))
 	assert(session.inventory_slot_ids().has("shield"))
+	var armament_before := session.hero.personal_armament.to_snapshot()
+	var before_rejected := session.party_state_snapshot()
 	for item_id in ["sword", "shield"]:
 		var bag_index := session.inventory_slot_ids().find(item_id)
 		assert(bag_index >= 0)
 		assert(session.preferred_equipment_slot(bag_index).is_empty())
 		assert(not session.equip_item(item_id))
-		for target in ["main_hand", "off_hand"]:
+		for target in EquipmentSlotRules.SLOT_IDS + ["main_hand", "off_hand"]:
 			assert(not session.can_transfer_inventory_item("bag", bag_index, "equipment", target))
 			assert(not session.transfer_inventory_item("bag", bag_index, "equipment", target))
+			assert(not session.execute(GameAction.transfer_item("bag", bag_index, "equipment", target)).accepted)
+		assert(session.party_state_snapshot() == before_rejected)
 	assert(not session.unequip_equipment_slot("main_hand"))
 	assert(not session.unequip_equipment_slot("off_hand"))
 	assert(not session._can_equip_layout({"main_hand": "sword", "off_hand": ""}))
 	assert(not session._can_equip_layout({"main_hand": "", "off_hand": "shield"}))
 	var developer_was_enabled := DeveloperMode.is_enabled()
 	assert(DeveloperMode.set_enabled(true))
-	assert(session._planned_developer_creation(ItemCatalog.get_item("sword"), 1, "equipment", "main_hand").is_empty())
-	assert(session._planned_developer_creation(ItemCatalog.get_item("shield"), 1, "equipment", "off_hand").is_empty())
+	for item_id in ["sword", "shield"]:
+		assert(session.developer_equipment_destination(ItemCatalog.get_item(item_id)).is_empty())
+		for target in EquipmentSlotRules.SLOT_IDS + ["main_hand", "off_hand"]:
+			assert(not session.developer_can_create_at(item_id, {}, 1, "equipment", target))
+			assert(session.developer_create_at(item_id, {}, 1, "equipment", target).is_empty())
+	assert(session.party_state_snapshot() == before_rejected)
 	DeveloperMode.set_enabled(developer_was_enabled)
 	assert(not session.can_transfer_inventory_item("equipment", "head", "equipment", "main_hand"))
 	assert(session.unequip_equipment_slot("head"))
@@ -54,6 +62,11 @@ func _run() -> void:
 	assert(session.equipment_item_id("head").is_empty())
 	assert(session.equip_item("helmet_leather"))
 	assert(session.equipment_item_id("head") == "helmet_leather")
+	assert(session.hero.personal_armament.to_snapshot() == armament_before)
+	for slot_id in ["main_hand", "off_hand"]:
+		assert(not EquipmentSlotRules.is_slot(slot_id))
+		assert(not EquipmentSlotRules.LABELS.has(slot_id) and not EquipmentSlotRules.SYMBOLS.has(slot_id))
+		assert(session.equipment_instance_id(slot_id).is_empty())
 
 	var view := (load("res://scenes/inventory_view.tscn") as PackedScene).instantiate() as InventoryView
 	root.add_child(view)
@@ -64,6 +77,9 @@ func _run() -> void:
 	assert(not EquipmentSlotRules.SLOT_IDS.has("off_hand"))
 	assert(not EquipmentSlotRules.SLOT_IDS.has("main_hand"))
 	assert(view._mannequin.slots["main_hand"]._icon.texture == session.hero.personal_armament.definition.icon)
+	var armament_slot: EquipmentSlotControl = view._mannequin.slots["main_hand"]
+	assert(armament_slot._get_drag_data(Vector2.ZERO) == null)
+	assert(not armament_slot._can_drop_data(Vector2.ZERO, {"kind": "bag", "slot": session.inventory_slot_ids().find("sword")}))
 	view._select_equipped("main_hand")
 	assert(view._selected_equipped_slot == "main_hand")
 	assert(view._item_name.text == session.hero.personal_armament.definition.display_name)

@@ -63,10 +63,10 @@ func _test_scaled_values() -> void:
 	var parameters := _parameters({"quality_ceiling": 0.6}, "dragon_hoard")
 	var progressive := DungeonDistributionCatalog.definition("progressive")
 	var uniform := DungeonDistributionCatalog.definition("uniform")
-	var item := ItemCatalog.get_item("sword")
+	var item := ItemCatalog.get_item("armor_canvas_jacket")
 	var original := DungeonRewardValue.evaluate_item(item)
 	var stronger := item.duplicate(true) as ItemDefinition
-	stronger.weapon_damage *= 100
+	stronger.armor_bonus += 100
 	var changed := DungeonRewardValue.evaluate_item(stronger)
 	assert(changed.valid and changed.value > original.value)
 	var ratio: float = changed.value / original.value
@@ -93,16 +93,16 @@ func _test_filters() -> void:
 		assert(baseline.allows_item(item_id) == (ItemCatalog.list_ids().has(item_id) and item.category != ItemDefinition.Category.QUEST))
 	assert(not baseline.allows_item("key") and not baseline.allows_item("burolom_drill"))
 	var params := _parameters({"category_weights": {"equipment": 2.0, "currency": 1.0},
-		"equipment_slot_weights": {"weapon": 0.5, "shield": 0.0}, "item_limits": {"sword": 2, "gold": 0}})
-	assert(params.item_weight("sword") == 1.0 and params.allows_item("sword"))
-	assert(not params.allows_item("shield") and not params.allows_item("potion_health_small") and not params.allows_item("gold"))
-	assert(params.remaining_item_quantity("sword", 0) == 2 and params.remaining_item_quantity("sword", 1) == 1)
-	assert(params.remaining_item_quantity("sword", 2) == 0 and params.remaining_item_quantity("sword", 3) == 0)
-	assert(params.remaining_item_quantity("greatsword", 2) == -1)
+		"equipment_slot_weights": {"body": 0.5, "head": 0.0}, "item_limits": {"armor_canvas_jacket": 2, "gold": 0}})
+	assert(params.item_weight("armor_canvas_jacket") == 1.0 and params.allows_item("armor_canvas_jacket"))
+	assert(not params.allows_item("helmet_canvas_hood") and not params.allows_item("potion_health_small") and not params.allows_item("gold"))
+	assert(params.remaining_item_quantity("armor_canvas_jacket", 0) == 2 and params.remaining_item_quantity("armor_canvas_jacket", 1) == 1)
+	assert(params.remaining_item_quantity("armor_canvas_jacket", 2) == 0 and params.remaining_item_quantity("armor_canvas_jacket", 3) == 0)
+	assert(params.remaining_item_quantity("armor_leather_vest", 2) == -1)
 	assert(params.remaining_item_quantity("missing", 0) == 0)
 	assert(_parameters({"category_weights": {}}).allowed_item_ids().is_empty())
 	var ids := params.allowed_item_ids()
-	assert(ids.has("sword") and not ids.has("gold"))
+	assert(ids.has("armor_canvas_jacket") and not ids.has("gold"))
 	var sorted := ids.duplicate()
 	sorted.sort()
 	assert(ids == sorted)
@@ -121,6 +121,10 @@ func _test_snapshot() -> void:
 	var decoded: Dictionary = JSON.parse_string(JSON.stringify(snapshot))
 	var restored := DungeonTreasureParameters.restore(decoded)
 	assert(restored.ok and restored.parameters.to_dict() == snapshot)
+	decoded.settings.equipment_slot_weights["weapon"] = 2.0
+	decoded.settings.item_limits["sword"] = 3
+	var migrated := DungeonTreasureParameters.restore(decoded)
+	assert(migrated.ok and migrated.parameters.to_dict() == snapshot)
 	snapshot.settings.item_limits.gold = 0
 	assert(parameters.item_limit("gold") == 10)
 	assert(profile.settings() == original)
@@ -132,7 +136,7 @@ func _test_invalid() -> void:
 		{"budget_multiplier": INF}, {"budget_multiplier": -1}, {"max_sources": -2}, {"max_sources": 1.5}, {"max_sources": "10"},
 		{"category_weights": {"quest": 1}}, {"category_weights": {"unknown": 1}}, {"category_weights": {"equipment": -1}},
 		{"equipment_slot_weights": {"none": 1}}, {"equipment_slot_weights": {"weapon": INF}},
-		{"category_weights": {"equipment": 1e200}, "equipment_slot_weights": {"weapon": 1e200}},
+		{"category_weights": {"equipment": 1e200}, "equipment_slot_weights": {"body": 1e200}},
 		{"item_limits": {"missing": 1}}, {"item_limits": {"key": 1}}, {"item_limits": {"gold": -1}}, {"item_limits": {"gold": 1.5}},
 		{"distribution_id": "progressive"}, {"monster_density": 0.5}]:
 		assert(not DungeonTreasureParameters.prepare(DungeonTreasureCatalog.DEFAULT_PROFILE_ID, overrides).ok, str(overrides))

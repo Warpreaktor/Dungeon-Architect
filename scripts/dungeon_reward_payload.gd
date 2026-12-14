@@ -41,6 +41,33 @@ static func from_entity(source: Dictionary) -> DungeonRewardPayload:
 	return payload
 
 
+static func remove_retired_armament(properties: Dictionary) -> void:
+	var removed_fixed := false
+	var remaining_fixed := false
+	for field in ["contents", "loot_contents"]:
+		if properties.get(field) is Array:
+			var before: Array = properties[field]
+			var retained := before.filter(func(id: Variant) -> bool: return not ItemCatalog.RETIRED_ARMAMENT_IDS.has(id))
+			removed_fixed = removed_fixed or retained.size() != before.size()
+			remaining_fixed = remaining_fixed or not retained.is_empty()
+			properties[field] = retained
+	for field in ["item_quantities", "loot_item_quantities", INSTANCES_KEY]:
+		if properties.get(field) is Dictionary:
+			for id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+				properties[field].erase(id)
+	if ItemCatalog.RETIRED_ARMAMENT_IDS.has(properties.get("reward")):
+		properties.erase("reward")
+		removed_fixed = true
+	elif properties.get("reward") is String and not properties.reward.is_empty():
+		remaining_fixed = true
+	if removed_fixed and not remaining_fixed and not properties.has("loot_mode"):
+		properties["loot_mode"] = "fixed"
+	if properties.get("variant") == "weapon_rack":
+		properties.erase("variant")
+	if properties.get("loot_profile_id") == "weapon_rack":
+		properties.erase("loot_profile_id")
+
+
 static func placement_entity(placement: Dictionary, origin: String = DungeonRewardSourceOrigin.EDITOR) -> Dictionary:
 	var cell: Vector2i = placement.cell
 	var properties: Dictionary = placement.options.duplicate(true)

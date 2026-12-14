@@ -51,6 +51,8 @@ static func from_snapshot(raw: Variant) -> TradePriceContext:
 			if not key is String or not key.is_valid_int() or str(int(key)) != key:
 				return null
 			var category := int(key)
+			if category in [1, 2]:
+				continue
 			if category == ItemDefinition.TradeCategory.NONE or not ItemDefinition.TradeCategory.values().has(category) or not _valid_percent(raw[field][key], 1 if field == "category_buy_percent" else 0):
 				return null
 			if field == "category_buy_percent":

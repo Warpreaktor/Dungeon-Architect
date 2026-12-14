@@ -8,7 +8,7 @@
 script = ExtResource("2_pool")
 table = ExtResource("3_table")
 allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(2, 3, 4, 7, 8, 9)
+allowed_slots = PackedInt32Array(3, 4, 7, 8, 9)
 
 [resource]
 script = ExtResource("1_profile")

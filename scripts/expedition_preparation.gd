@@ -172,10 +172,7 @@ static func prepare_worker() -> void:
 	for directory in [TerrainStyleCatalog.DIRECTORY, EnergySourceCatalog.DIRECTORY, AdventureThemeCatalog.DIRECTORY, DungeonGenerationCatalog.DIRECTORY]:
 		ResourceCatalog.warm(directory)
 	ItemMagicCatalog.prepare()
-	for item_id in ItemCatalog.all_ids():
-		var item := ItemCatalog.get_item(item_id)
-		if item != null:
-			item.weapon_compatibility_tags()
+	ResourceCatalog.warm(ItemCatalog.ITEM_DIRECTORY)
 
 
 static func compute(request_data: Dictionary, cancellation: GenerationCancellation = null) -> Dictionary:

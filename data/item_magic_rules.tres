@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ItemMagicRules" load_steps=22 format=3]
+[gd_resource type="Resource" script_class="ItemMagicRules" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/item_magic_rules.gd" id="1_rules"]
 [ext_resource type="Script" path="res://scripts/item_quality_definition.gd" id="2_quality"]
@@ -102,7 +102,7 @@ roll_weight = 12
 minimum_value = 1
 maximum_value = 3
 allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(1, 5, 6, 7, 8)
+allowed_slots = PackedInt32Array(5, 6, 7, 8)
 
 
 [sub_resource type="Resource" id="affix_swiftness"]
@@ -150,7 +150,7 @@ roll_weight = 14
 minimum_value = 3
 maximum_value = 8
 allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(1, 5, 6, 8)
+allowed_slots = PackedInt32Array(5, 6, 8)
 
 
 [sub_resource type="Resource" id="affix_evasion"]
@@ -177,32 +177,8 @@ allowed_categories = PackedInt32Array(3)
 allowed_slots = PackedInt32Array(3, 4, 5, 6, 7, 8, 9)
 
 
-[sub_resource type="Resource" id="affix_edge"]
-script = ExtResource("4_affix")
-affix_id = "edge"
-display_name = "Острота"
-stat_id = "weapon_damage"
-roll_weight = 12
-minimum_value = 1
-maximum_value = 3
-allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(1)
-
-
-[sub_resource type="Resource" id="affix_guard"]
-script = ExtResource("4_affix")
-affix_id = "guard"
-display_name = "Стойкость щита"
-stat_id = "defense_bonus"
-roll_weight = 12
-minimum_value = 1
-maximum_value = 3
-allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(2)
-
-
 [resource]
 script = ExtResource("1_rules")
 qualities = Array[ExtResource("2_quality")]([SubResource("quality_standard"), SubResource("quality_sturdy"), SubResource("quality_masterwork")])
 rarities = Array[ExtResource("3_rarity")]([SubResource("rarity_0"), SubResource("rarity_1"), SubResource("rarity_2"), SubResource("rarity_3")])
-affixes = Array[ExtResource("4_affix")]([SubResource("affix_vigor"), SubResource("affix_might"), SubResource("affix_swiftness"), SubResource("affix_insight"), SubResource("affix_warding"), SubResource("affix_keen"), SubResource("affix_evasion"), SubResource("affix_venom_ward"), SubResource("affix_edge"), SubResource("affix_guard")])
+affixes = Array[ExtResource("4_affix")]([SubResource("affix_vigor"), SubResource("affix_might"), SubResource("affix_swiftness"), SubResource("affix_insight"), SubResource("affix_warding"), SubResource("affix_keen"), SubResource("affix_evasion"), SubResource("affix_venom_ward")])

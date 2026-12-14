@@ -19,6 +19,8 @@ static func restore(raw: Variant, seed_value: int) -> Dictionary:
 	var seen_instances := {}
 	for section in ["stock", "buyback"]:
 		for entry in raw.get(section, []):
+			if entry is Dictionary and ItemCatalog.RETIRED_ARMAMENT_IDS.has(entry.get("item_id")):
+				continue
 			var decoded := _restore_entry(entry, section == "buyback", seen_offers, seen_instances)
 			if decoded.is_empty():
 				return {}

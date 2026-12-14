@@ -69,18 +69,18 @@ func _run() -> void:
 func _test_custom_stock(assortment: Dictionary) -> void:
 	var custom := assortment.duplicate(true)
 	custom.stock_slots = 3
-	custom.item_weights = {"sword": 1, "potion_health_small": 1, "potion_energy_small": 1}
-	custom.quantity_ranges[ItemDefinition.TradeCategory.WEAPON] = Vector2i(2, 2)
+	custom.item_weights = {"armor_canvas_jacket": 1, "potion_health_small": 1, "potion_energy_small": 1}
+	custom.quantity_ranges[ItemDefinition.TradeCategory.ARMOR] = Vector2i(2, 2)
 	var context := TradePriceContext.new()
-	context.category_buy_percent = {ItemDefinition.TradeCategory.WEAPON: 80}
+	context.category_buy_percent = {ItemDefinition.TradeCategory.ARMOR: 80}
 	var shop := AdventureShopGenerator.generate(custom, 45, context)
 	assert(not shop.is_empty())
 	var entry: Dictionary = shop.stock[2]
-	assert(entry.item_id == "sword" and entry.remaining == 2 and entry.instances.size() == 2)
+	assert(entry.item_id == "armor_canvas_jacket" and entry.remaining == 2 and entry.instances.size() == 2)
 	assert(entry.instances[0].instance_id != entry.instances[1].instance_id)
 	for data in entry.instances:
 		var instance := ItemInstance.from_dict(data)
-		assert(instance != null and entry.price == ItemPriceService.quote(ItemCatalog.get_item("sword"), instance, 1, context).unit_buy_price)
+		assert(instance != null and entry.price == ItemPriceService.quote(ItemCatalog.get_item("armor_canvas_jacket"), instance, 1, context).unit_buy_price)
 	var after := ExpeditionShopState.after_purchase(shop, entry.id, 1)
 	assert(after.stock[2].remaining == 1 and after.stock[2].instances[0] == entry.instances[1])
 

@@ -116,7 +116,14 @@ static func restore(value: Variant) -> Dictionary:
 		return {"ok": false, "error": "invalid_treasure_parameters"}
 	if DungeonTreasureCatalog.definition(value.profile_id) == null:
 		return {"ok": false, "error": "invalid_profile"}
-	return _prepare_settings(value.profile_id, value.settings)
+	var settings: Dictionary = value.settings.duplicate(true)
+	if settings.get("equipment_slot_weights") is Dictionary:
+		settings.equipment_slot_weights.erase("weapon")
+		settings.equipment_slot_weights.erase("shield")
+	if settings.get("item_limits") is Dictionary:
+		for id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+			settings.item_limits.erase(id)
+	return _prepare_settings(value.profile_id, settings)
 
 
 func source_target(eligible_cell_count: int) -> int:

@@ -1523,6 +1523,8 @@ static func from_dict(value: Variant) -> DungeonMap:
 			return null
 		seen_ids[entity_id] = true
 		var properties: Dictionary = props.duplicate(true)
+		if kind in ["chest", "monster", "stairs_down"]:
+			DungeonRewardPayload.remove_retired_armament(properties)
 		if kind == "door" and properties.has("secret") and not properties["secret"] is bool:
 			return null
 		if kind == "door" and bool(properties.get("secret", false)):

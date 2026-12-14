@@ -180,10 +180,8 @@ func _test_profile_pools() -> void:
 					if profile_id == "alchemy_table":
 						assert(item.category == ItemDefinition.Category.CONSUMABLE)
 						assert(int(reward["quantity"]) in [1, 2, 3])
-					elif profile_id == "weapon_rack":
-						assert(item.equipment_slot == ItemDefinition.EquipmentSlot.WEAPON)
 					elif profile_id == "armor_rack":
-						assert(item.equipment_slot in [ItemDefinition.EquipmentSlot.SHIELD, ItemDefinition.EquipmentSlot.HEAD, ItemDefinition.EquipmentSlot.BODY, ItemDefinition.EquipmentSlot.BELT, ItemDefinition.EquipmentSlot.GLOVES, ItemDefinition.EquipmentSlot.BOOTS])
+						assert(item.equipment_slot in [ItemDefinition.EquipmentSlot.HEAD, ItemDefinition.EquipmentSlot.BODY, ItemDefinition.EquipmentSlot.BELT, ItemDefinition.EquipmentSlot.GLOVES, ItemDefinition.EquipmentSlot.BOOTS])
 					elif profile_id == "jewelry_box":
 						assert(item.equipment_slot in [ItemDefinition.EquipmentSlot.NECK, ItemDefinition.EquipmentSlot.RING])
 					elif profile_id == "coin_purse":
@@ -225,8 +223,8 @@ func _test_no_drop_chance() -> void:
 
 func _test_source_selection() -> void:
 	assert(LootProfileCatalog.for_source({"type": "chest"}) == LootProfileCatalog.get_profile("chest"))
-	assert(LootProfileCatalog.for_source({"type": "weapon_rack"}) == LootProfileCatalog.get_profile("weapon_rack"))
-	assert(LootProfileCatalog.for_source({"type": "chest", "properties": {"variant": "weapon_rack"}}) == LootProfileCatalog.get_profile("weapon_rack"))
+	assert(LootProfileCatalog.get_profile("weapon_rack") == null)
+	assert(LootProfileCatalog.for_source({"type": "chest", "properties": {"variant": "weapon_rack"}}) == LootProfileCatalog.get_profile("chest"))
 	assert(LootProfileCatalog.for_source({"type": "chest", "properties": {"variant": "alchemy_table"}}) == LootProfileCatalog.get_profile("alchemy_table"))
 	assert(LootProfileCatalog.for_source({"type": "monster", "properties": {"monster_id": "skeleton"}}) == LootProfileCatalog.get_profile("monster"))
 	assert(LootProfileCatalog.for_source({"type": "monster", "properties": {"monster_id": "rabbit_symbiont"}}) == LootProfileCatalog.get_profile("boss"))
@@ -239,7 +237,6 @@ func _test_container_variants() -> void:
 	var placements := [
 		{"cell": Vector2i(2, 2), "variant": "chest_gold", "profile": "coin_purse"},
 		{"cell": Vector2i(3, 2), "variant": "jewelry_table", "profile": "jewelry_box"},
-		{"cell": Vector2i(4, 2), "variant": "weapon_rack", "profile": "weapon_rack"},
 		{"cell": Vector2i(5, 2), "variant": "armor_rack", "profile": "armor_rack"},
 		{"cell": Vector2i(6, 2), "variant": "alchemy_table", "profile": "alchemy_table"}
 	]
@@ -266,15 +263,15 @@ func _test_depth_and_rarity() -> void:
 	assert(table.stage_for_progress(0, 1) == 1)
 	assert(table.stage_for_progress(0, 2) == 2)
 	assert(table.stage_for_progress(3, 0) == 2)
-	var sword: ItemDefinition = ItemCatalog.get_item("sword")
+	var armor: ItemDefinition = ItemCatalog.get_item("armor_canvas_jacket")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 611
 	var weights: Dictionary = {0: 0, 1: 0, 2: 1}
-	var early: ItemInstance = ItemInstance.create("early", sword)
-	ItemMagicCatalog.roll(early, sword, rng, 0, weights)
+	var early: ItemInstance = ItemInstance.create("early", armor)
+	ItemMagicCatalog.roll(early, armor, rng, 0, weights)
 	assert(early.rarity == ItemInstance.Rarity.COMMON)
-	var late: ItemInstance = ItemInstance.create("late", sword)
-	ItemMagicCatalog.roll(late, sword, rng, 2, weights)
+	var late: ItemInstance = ItemInstance.create("late", armor)
+	ItemMagicCatalog.roll(late, armor, rng, 2, weights)
 	assert(late.rarity == ItemInstance.Rarity.RARE and late.affix_ids.size() >= 2)
 
 
@@ -288,7 +285,7 @@ func _test_profile_chest_and_persistence() -> void:
 	assert(not dungeon.set_loot_profile(str(chest["id"]), "missing"))
 	assert(not dungeon.set_loot_profile(str(chest["id"]), "alchemy_table"))
 	var fixed: Dictionary = dungeon.entities_at(4, 2)[0]
-	assert(dungeon.set_loot_profile(str(fixed["id"]), "weapon_rack"))
+	assert(dungeon.set_loot_profile(str(fixed["id"]), "armor_rack"))
 	assert(dungeon.set_chest_contents(str(fixed["id"]), ["gold"], 19))
 	dungeon.metadata["loot_depth"] = 2
 	var restored_map: DungeonMap = DungeonMap.from_dict(JSON.parse_string(JSON.stringify(dungeon.to_dict())))
@@ -441,7 +438,7 @@ func _test_author_rewards_and_legacy_maps() -> void:
 	var chest: Dictionary = dungeon.entities_at(4, 2)[0]
 	assert(dungeon.set_chest_contents(str(chest["id"]), ["gold", "potion_health_medium", "ring_copper_wire"], 37, false, false,
 		{"gold": 37, "potion_health_medium": 12, "ring_copper_wire": 2}))
-	assert(dungeon.set_loot_profile(str(chest["id"]), "weapon_rack"))
+	assert(dungeon.set_loot_profile(str(chest["id"]), "armor_rack"))
 	var empty: Dictionary = dungeon.entities_at(5, 2)[0]
 	assert(dungeon.set_chest_contents(str(empty["id"]), [], 5, false))
 	var missing: Dictionary = dungeon.entities_at(6, 2)[0]

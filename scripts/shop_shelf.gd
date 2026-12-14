@@ -33,7 +33,7 @@ func _ready() -> void:
 		tab.pressed.connect(_select_section.bind(str(entry[1])))
 		_tabs.add_child(tab)
 	_filter = OptionButton.new()
-	for category in [["Все", -1], ["Оружие", ItemDefinition.TradeCategory.WEAPON], ["Щиты", ItemDefinition.TradeCategory.SHIELD], ["Доспехи", ItemDefinition.TradeCategory.ARMOR], ["Аксессуары", ItemDefinition.TradeCategory.ACCESSORY], ["Зелья", ItemDefinition.TradeCategory.POTION]]:
+	for category in [["Все", -1], ["Доспехи", ItemDefinition.TradeCategory.ARMOR], ["Аксессуары", ItemDefinition.TradeCategory.ACCESSORY], ["Зелья", ItemDefinition.TradeCategory.POTION]]:
 		_filter.add_item(category[0])
 		_filter.set_item_metadata(_filter.item_count - 1, category[1])
 	_filter.item_selected.connect(_select_category)

@@ -6,7 +6,7 @@ const MAX_AMOUNT := 9007199254740991
 
 
 static func is_tradeable(item: ItemDefinition) -> bool:
-	return item != null and not item.item_id.is_empty() and item.base_price > 0 and item.category in [ItemDefinition.Category.CONSUMABLE, ItemDefinition.Category.EQUIPMENT] and item.item_id not in ItemCatalog.STARTER_ONLY_EQUIPMENT_IDS and item.trade_category != ItemDefinition.TradeCategory.NONE and ItemDefinition.TradeCategory.values().has(item.trade_category)
+	return item != null and not item.item_id.is_empty() and item.base_price > 0 and item.category in [ItemDefinition.Category.CONSUMABLE, ItemDefinition.Category.EQUIPMENT] and item.trade_category != ItemDefinition.TradeCategory.NONE and ItemDefinition.TradeCategory.values().has(item.trade_category)
 
 
 static func quote(item: ItemDefinition, instance: ItemInstance = null, quantity: int = 1, context: TradePriceContext = null, rules: TradePriceRules = RULES) -> Dictionary:

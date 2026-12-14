@@ -10,12 +10,10 @@ var _catalog: ItemList
 var _catalog_model := WorkshopItemCatalog.new()
 var _catalog_search: LineEdit
 var _catalog_categories: HFlowContainer
-var _catalog_weapon_filter: OptionButton
 var _catalog_sort: OptionButton
 var _catalog_count: Label
 var _catalog_category: String = WorkshopItemCatalog.ALL
 var _catalog_sort_field: String = WorkshopItemCatalog.NAME
-var _catalog_weapon_kind: int = WorkshopItemCatalog.WEAPON_ALL
 var _catalog_filter_pending: bool = false
 var _mannequin: EquipmentMannequin
 var _bag_grid: GridContainer
@@ -383,12 +381,6 @@ func _build_catalog_filters(parent: VBoxContainer) -> void:
 		button.set_pressed_no_signal(category == _catalog_category)
 		button.pressed.connect(_on_catalog_category.bind(category))
 		_catalog_categories.add_child(button)
-	_catalog_weapon_filter = OptionButton.new()
-	for caption in ["Всё оружие", "Одноручное", "Двуручное", "Дистанционное"]:
-		_catalog_weapon_filter.add_item(caption)
-	_catalog_weapon_filter.item_selected.connect(_on_catalog_weapon_filter)
-	_catalog_weapon_filter.hide()
-	parent.add_child(_catalog_weapon_filter)
 	_catalog_sort = OptionButton.new()
 	_catalog_sort.fit_to_longest_item = false
 	_catalog_sort.item_selected.connect(_on_catalog_sort)
@@ -407,20 +399,13 @@ func _fill_item_choices() -> void:
 
 func _on_catalog_category(category: String) -> void:
 	_catalog_category = category
-	_catalog_weapon_filter.visible = category == WorkshopItemCatalog.slot_category(ItemDefinition.EquipmentSlot.WEAPON)
 	_refresh_sort_choices()
 	_refresh_catalog()
 	_queue_layout()
 
 
-func _on_catalog_weapon_filter(index: int) -> void:
-	_catalog_weapon_kind = index
-	_refresh_sort_choices()
-	_refresh_catalog()
-
-
 func _refresh_sort_choices() -> void:
-	var choices := _catalog_model.sort_choices(_catalog_category, _catalog_weapon_kind)
+	var choices := _catalog_model.sort_choices(_catalog_category)
 	if not choices.has(_catalog_sort_field):
 		_catalog_sort_field = WorkshopItemCatalog.NAME
 	_catalog_sort.clear()
@@ -445,7 +430,7 @@ func _refresh_catalog() -> void:
 	_cancel_touch_drag()
 	_last_tap.clear()
 	_catalog_filter_pending = false
-	var items := _catalog_model.matching(_catalog_category, _catalog_weapon_kind, _catalog_search.text)
+	var items := _catalog_model.matching(_catalog_category, _catalog_search.text)
 	WorkshopItemCatalog.sort_items(items, _catalog_sort_field)
 	_catalog.clear()
 	var selected := -1

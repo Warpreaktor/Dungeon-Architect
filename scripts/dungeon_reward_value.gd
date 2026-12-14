@@ -77,8 +77,6 @@ static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: 
 	for contribution in contributions.values():
 		full_utility += float(contribution)
 	full_utility = maxf(full_utility, 0.0)
-	if item.category == ItemDefinition.Category.EQUIPMENT and item.two_handed:
-		full_utility *= rules.two_handed_multiplier
 	var floor_value := rules.worn_value_floor if bool(result.repairable) else 0.0
 	var utility := full_utility * lerpf(floor_value, 1.0, result.condition)
 	var rarity_value := utility * rules.rarity_premiums[result.rarity] if item.category == ItemDefinition.Category.EQUIPMENT else 0.0

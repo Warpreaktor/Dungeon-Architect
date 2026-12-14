@@ -6,9 +6,9 @@ static var RULES: ItemMagicRules:
 	get:
 		prepare()
 		return _rules
-const SCALED_FIELDS: Array[String] = ["weapon_damage", "defense_bonus", "armor_bonus", "max_durability"]
+const SCALED_FIELDS: Array[String] = ["armor_bonus", "max_durability"]
 const MODIFIER_FIELDS: Array[String] = [
-	"weapon_damage", "defense_bonus", "armor_bonus", "health_bonus", "strength_bonus",
+	"armor_bonus", "health_bonus", "strength_bonus",
 	"agility_bonus", "perception_bonus", "dodge_bonus_percent", "accuracy_bonus_percent",
 	"poison_resistance_percent"
 ]
@@ -43,12 +43,6 @@ static func affix(affix_id: String) -> ItemAffixDefinition:
 static func modifier_is_valid(item: ItemDefinition, key: String) -> bool:
 	if item == null or not MODIFIER_FIELDS.has(key):
 		return false
-	if key == "weapon_damage":
-		return item.equipment_slot == ItemDefinition.EquipmentSlot.WEAPON
-	if key == "defense_bonus":
-		return item.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD
-	if key == "armor_bonus":
-		return item.equipment_slot not in [ItemDefinition.EquipmentSlot.WEAPON, ItemDefinition.EquipmentSlot.SHIELD]
 	return true
 
 

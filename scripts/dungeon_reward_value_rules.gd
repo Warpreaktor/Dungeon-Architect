@@ -6,7 +6,6 @@ extends Resource
 @export var consumable_effect_weights: Dictionary[int, float] = {}
 @export var rarity_premiums: Dictionary[int, float] = {}
 @export_range(0.0, 1.0, 0.01) var worn_value_floor: float = 0.0
-@export_range(0.0, 1.0, 0.01) var two_handed_multiplier: float = 1.0
 
 
 func is_valid() -> bool:
@@ -26,4 +25,4 @@ func is_valid() -> bool:
 		for weight in weights.values():
 			if not is_finite(weight) or weight < 0.0:
 				return false
-	return is_finite(worn_value_floor) and worn_value_floor >= 0.0 and worn_value_floor <= 1.0 and is_finite(two_handed_multiplier) and two_handed_multiplier >= 0.0 and two_handed_multiplier <= 1.0
+	return is_finite(worn_value_floor) and worn_value_floor >= 0.0 and worn_value_floor <= 1.0

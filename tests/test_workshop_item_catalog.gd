@@ -11,46 +11,33 @@ func _run() -> void:
 	model.load_items()
 	assert(model.items.size() == ItemCatalog.all_ids().size())
 	var categories := WorkshopItemCatalog.categories()
-	var weapons := WorkshopItemCatalog.slot_category(ItemDefinition.EquipmentSlot.WEAPON)
+	var armor := WorkshopItemCatalog.slot_category(ItemDefinition.EquipmentSlot.BODY)
 	var counted := 0
 	for category in categories:
 		if category == WorkshopItemCatalog.ALL:
 			continue
-		for item in model.matching(category, WorkshopItemCatalog.WEAPON_ALL, ""):
+		for item in model.matching(category, ""):
 			assert(WorkshopItemCatalog.category_for(item) == category)
 			assert(model.tooltip(item) == item.display_name + "\n" + item.get_description())
 			counted += 1
 	assert(counted == model.items.size())
-	var all_weapons := model.matching(weapons, WorkshopItemCatalog.WEAPON_ALL, "")
-	var weapon_count := 0
-	for filter in [WorkshopItemCatalog.WEAPON_ONE_HANDED, WorkshopItemCatalog.WEAPON_TWO_HANDED, WorkshopItemCatalog.WEAPON_RANGED]:
-		for item in model.matching(weapons, filter, ""):
-			match filter:
-				WorkshopItemCatalog.WEAPON_ONE_HANDED:
-					assert(not item.two_handed and item.weapon_kind == ItemDefinition.WeaponKind.MELEE)
-				WorkshopItemCatalog.WEAPON_TWO_HANDED:
-					assert(item.two_handed and item.weapon_kind == ItemDefinition.WeaponKind.MELEE)
-				WorkshopItemCatalog.WEAPON_RANGED:
-					assert(item.weapon_kind == ItemDefinition.WeaponKind.RANGED)
-			weapon_count += 1
-	assert(weapon_count == all_weapons.size())
-	assert(model.matching(weapons, WorkshopItemCatalog.WEAPON_ONE_HANDED, "  МЕЧ ").has(ItemCatalog.get_item("sword")))
-	assert(model.matching(weapons, WorkshopItemCatalog.WEAPON_TWO_HANDED, "МЕЧ ДВУРУЧНЫЙ").has(ItemCatalog.get_item("greatsword")))
-	assert(model.matching(weapons, WorkshopItemCatalog.WEAPON_ONE_HANDED, "ДВУРУЧНЫЙ").is_empty())
-	assert(model.sort_choices(weapons, WorkshopItemCatalog.WEAPON_ALL).has("weapon_damage"))
-	assert(not model.sort_choices(WorkshopItemCatalog.ALL, WorkshopItemCatalog.WEAPON_ALL).has("weapon_damage"))
-	WorkshopItemCatalog.sort_items(all_weapons, "weapon_damage")
-	for i in range(1, all_weapons.size()):
-		assert(ItemMagicCatalog.effective_value(all_weapons[i - 1], null, "weapon_damage") >= ItemMagicCatalog.effective_value(all_weapons[i], null, "weapon_damage"))
-	WorkshopItemCatalog.sort_items(all_weapons, WorkshopItemCatalog.NAME)
-	for i in range(1, all_weapons.size()):
-		assert(all_weapons[i - 1].display_name.naturalnocasecmp_to(all_weapons[i].display_name) <= 0)
-	await _check_dialog(weapons)
-	print("Workshop catalog: category partition, weapon filters, search, sorting and selection preservation OK")
+	var all_armor := model.matching(armor, "")
+	var item := ItemCatalog.get_item("armor_canvas_jacket")
+	assert(model.matching(armor, "  " + item.display_name.to_upper() + " ").has(item))
+	assert(model.sort_choices(armor).has("armor_bonus"))
+	assert(not model.sort_choices(WorkshopItemCatalog.ALL).has("armor_bonus"))
+	WorkshopItemCatalog.sort_items(all_armor, "armor_bonus")
+	for i in range(1, all_armor.size()):
+		assert(ItemMagicCatalog.effective_value(all_armor[i - 1], null, "armor_bonus") >= ItemMagicCatalog.effective_value(all_armor[i], null, "armor_bonus"))
+	WorkshopItemCatalog.sort_items(all_armor, WorkshopItemCatalog.NAME)
+	for i in range(1, all_armor.size()):
+		assert(all_armor[i - 1].display_name.naturalnocasecmp_to(all_armor[i].display_name) <= 0)
+	await _check_dialog(armor)
+	print("Workshop catalog: category partition, search, sorting and selection preservation OK")
 	quit()
 
 
-func _check_dialog(weapons: String) -> void:
+func _check_dialog(armor: String) -> void:
 	var previous_mode := DeveloperMode.is_enabled()
 	assert(DeveloperMode.set_enabled(true))
 	var map := DungeonMap.create_blank(8, 8)
@@ -62,16 +49,15 @@ func _check_dialog(weapons: String) -> void:
 	await process_frame
 	dialog._on_hero_selected(1)
 	var bag_before := session.inventory_slot_ids().duplicate()
-	var equipped_before := session.equipment_item_id("main_hand")
-	dialog._on_catalog_category(weapons)
-	assert(dialog._catalog_weapon_filter.visible)
-	dialog._catalog_search.text = "ДВУРУЧНЫЙ МЕЧ"
+	var equipped_before := session.equipment_item_id("body")
+	dialog._on_catalog_category(armor)
+	dialog._catalog_search.text = ItemCatalog.get_item("armor_canvas_jacket").display_name
 	dialog._catalog_search.text_changed.emit(dialog._catalog_search.text)
 	await process_frame
 	assert(dialog._catalog.item_count > 0)
 	var index := -1
 	for i in dialog._catalog.item_count:
-		if dialog._catalog.get_item_metadata(i) == "greatsword":
+		if dialog._catalog.get_item_metadata(i) == "armor_canvas_jacket":
 			index = i
 	assert(index >= 0)
 	dialog._on_item_selected(index)
@@ -89,7 +75,7 @@ func _check_dialog(weapons: String) -> void:
 	dialog._on_catalog_query_changed(dialog._catalog_search.text)
 	await process_frame
 	assert(dialog._catalog.item_count == 0)
-	assert(dialog._item_id == "greatsword")
+	assert(dialog._item_id == "armor_canvas_jacket")
 	assert(dialog._quality_selector.selected == quality_index)
 	assert(dialog._rarity_selector.selected == rarity_index)
 	assert(dialog._affix_controls == affix_controls)
@@ -99,21 +85,20 @@ func _check_dialog(weapons: String) -> void:
 	dialog._on_catalog_query_changed("")
 	await process_frame
 	assert(dialog._catalog.get_selected_items().size() == 1)
-	assert(dialog._catalog.get_item_metadata(dialog._catalog.get_selected_items()[0]) == "greatsword")
+	assert(dialog._catalog.get_item_metadata(dialog._catalog.get_selected_items()[0]) == "armor_canvas_jacket")
 	for i in dialog._catalog_sort.item_count:
-		if dialog._catalog_sort.get_item_metadata(i) == "weapon_damage":
+		if dialog._catalog_sort.get_item_metadata(i) == "armor_bonus":
 			dialog._on_catalog_sort(i)
 			break
-	assert(dialog._catalog_sort_field == "weapon_damage")
-	dialog._on_catalog_weapon_filter(WorkshopItemCatalog.WEAPON_ONE_HANDED)
+	assert(dialog._catalog_sort_field == "armor_bonus")
+	dialog._on_catalog_category(WorkshopItemCatalog.CONSUMABLES)
 	assert(dialog._catalog.get_selected_items().is_empty())
-	assert(dialog._item_id == "greatsword")
+	assert(dialog._item_id == "armor_canvas_jacket")
 	dialog._on_catalog_category(WorkshopItemCatalog.ALL)
-	assert(not dialog._catalog_weapon_filter.visible)
 	assert(dialog._catalog_sort_field == WorkshopItemCatalog.NAME)
 	assert(session.inventory_member == session.party[1])
 	assert(session.inventory_slot_ids() == bag_before)
-	assert(session.equipment_item_id("main_hand") == equipped_before)
+	assert(session.equipment_item_id("body") == equipped_before)
 	assert(dialog._quality_selector.selected == quality_index)
 	assert(dialog._rarity_selector.selected == rarity_index)
 	dialog.hide()
@@ -125,14 +110,14 @@ func _test_new_resource() -> void:
 	var id := "workshop_catalog_probe_%d" % Time.get_ticks_usec()
 	var directory := ItemCatalog.ITEM_DIRECTORY
 	var path := directory.path_join(id + ".tres")
-	var definition := ItemCatalog.get_item("sword").duplicate() as ItemDefinition
+	var definition := ItemCatalog.get_item("armor_canvas_jacket").duplicate() as ItemDefinition
 	definition.item_id = id
-	definition.display_name = "Каталожный клинок"
+	definition.display_name = "Каталожный доспех"
 	assert(ResourceSaver.save(definition, path) == OK)
 	ResourceCatalog._ids_by_directory.erase(directory)
 	var model := WorkshopItemCatalog.new()
 	model.load_items()
-	var matches := model.matching(WorkshopItemCatalog.slot_category(definition.equipment_slot), WorkshopItemCatalog.WEAPON_ONE_HANDED, definition.display_name)
+	var matches := model.matching(WorkshopItemCatalog.slot_category(definition.equipment_slot), definition.display_name)
 	var removed := DirAccess.remove_absolute(path)
 	ResourceCatalog._ids_by_directory.erase(directory)
 	if ResourceCatalog._resources_by_directory.has(directory):

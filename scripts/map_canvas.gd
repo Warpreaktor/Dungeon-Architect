@@ -1673,7 +1673,7 @@ func _edit_at(point: Vector2, erase: bool) -> void:
 					placement_rejected.emit(error)
 					return
 				modified = map_data.place_entity("trap", cell.x, cell.y, {"trap_id": trap_id})
-	elif selected_tool not in ["key", "potion", "gold", "sword"]:
+	elif selected_tool not in ["key", "potion", "gold"]:
 		# Подбираемые вещи появляются только через источники добычи (пока сундуки).
 		modified = map_data.place_entity(selected_tool, cell.x, cell.y)
 	if modified:

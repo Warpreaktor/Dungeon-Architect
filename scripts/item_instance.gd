@@ -110,8 +110,7 @@ static func from_dict(data: Variant) -> ItemInstance:
 			result.durability_limit = -1
 		ItemDurabilityService.set_current(result, item, durability_value)
 	else:
-		var legacy_current := durability_value if item.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD else -1
-		ItemDurabilityService.initialize(result, item, legacy_current)
+		ItemDurabilityService.initialize(result, item)
 	return result
 
 

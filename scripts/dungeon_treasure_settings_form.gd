@@ -29,7 +29,7 @@ func _ready() -> void:
 	for slot in ItemDefinition.EquipmentSlot.values():
 		var id := DungeonTreasureCatalog.equipment_slot_id(slot)
 		if not id.is_empty():
-			_slots[id] = _add_spin(str({"weapon": "Оружие", "shield": "Щиты", "ring": "Кольца"}.get(id, EquipmentSlotRules.LABELS.get(id, id))), 0, 10, 0.01, true)
+			_slots[id] = _add_spin(str({"ring": "Кольца"}.get(id, EquipmentSlotRules.LABELS.get(id, id))), 0, 10, 0.01, true)
 	_add_label("Источники наград")
 	for definition in DungeonRewardPlacement._placement_sources():
 		var check := CheckBox.new()

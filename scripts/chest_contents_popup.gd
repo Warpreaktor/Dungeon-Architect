@@ -16,12 +16,10 @@ signal monster_configuration_changed(entity_id: String, party: Array[String], co
 @onready var _monster_party: VBoxContainer = %MonsterParty
 @onready var _monster_slots: HBoxContainer = %MonsterSlots
 
-const CATEGORY_NAMES := ["Ключи", "Зелья", "Оружие", "Щиты", "Шлемы", "Броня", "Перчатки", "Сапоги", "Пояса", "Амулеты", "Кольца", "Прочее"]
+const CATEGORY_NAMES := ["Ключи", "Зелья", "Шлемы", "Броня", "Перчатки", "Сапоги", "Пояса", "Амулеты", "Кольца", "Прочее"]
 const CATEGORY_ICONS := {
 	"Ключи": preload("res://assets/icons/keys/key.png"),
 	"Зелья": preload("res://assets/icons/stats/24x24/potion.png"),
-	"Оружие": preload("res://assets/icons/weapons/sword.png"),
-	"Щиты": preload("res://assets/icons/shields/shield.png"),
 	"Шлемы": preload("res://assets/icons/helmets/helmet_leather.png"),
 	"Броня": preload("res://assets/icons/armors/armor_leather_vest.png"),
 	"Перчатки": preload("res://assets/icons/gloves/gloves_cloth_wraps.png"),
@@ -182,8 +180,6 @@ func _selected_monster_party(replaced_slot: int = -1, replacement_id: String = "
 
 
 func _build_item_rows() -> void:
-	var weapons: Array[String] = []
-	var shields: Array[String] = []
 	var helmets: Array[String] = []
 	var armor: Array[String] = []
 	var gloves: Array[String] = []
@@ -194,10 +190,6 @@ func _build_item_rows() -> void:
 	for item_id in ItemCatalog.equipment_ids():
 		var item: ItemDefinition = ItemCatalog.get_item(item_id)
 		match item.equipment_slot:
-			ItemDefinition.EquipmentSlot.WEAPON:
-				weapons.append(item_id)
-			ItemDefinition.EquipmentSlot.SHIELD:
-				shields.append(item_id)
 			ItemDefinition.EquipmentSlot.HEAD:
 				helmets.append(item_id)
 			ItemDefinition.EquipmentSlot.BODY:
@@ -221,8 +213,6 @@ func _build_item_rows() -> void:
 	var groups: Array[Dictionary] = [
 		{"title": "Ключи", "items": LockCatalog.LOCK_IDS},
 		{"title": "Зелья", "items": potions},
-		{"title": "Оружие", "items": weapons},
-		{"title": "Щиты", "items": shields},
 		{"title": "Шлемы", "items": helmets},
 		{"title": "Броня", "items": armor},
 		{"title": "Перчатки", "items": gloves},
@@ -493,8 +483,6 @@ func _preview_category(item: ItemDefinition) -> String:
 			return "Ключи"
 		ItemDefinition.Category.EQUIPMENT:
 			match item.equipment_slot:
-				ItemDefinition.EquipmentSlot.WEAPON: return "Оружие"
-				ItemDefinition.EquipmentSlot.SHIELD: return "Щиты"
 				ItemDefinition.EquipmentSlot.HEAD: return "Шлемы"
 				ItemDefinition.EquipmentSlot.BODY: return "Броня"
 				ItemDefinition.EquipmentSlot.GLOVES: return "Перчатки"

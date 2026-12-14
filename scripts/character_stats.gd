@@ -35,8 +35,6 @@ static func equipment_values(ids: Array[String]) -> Dictionary:
 		if item == null or item.category != ItemDefinition.Category.EQUIPMENT:
 			continue
 		for key in EQUIPMENT_FIELDS:
-			if key == "armor_bonus" and item.equipment_slot in [ItemDefinition.EquipmentSlot.WEAPON, ItemDefinition.EquipmentSlot.SHIELD]:
-				continue
 			totals[key] += ItemMagicCatalog.effective_value(item, null, key)
 	return totals
 

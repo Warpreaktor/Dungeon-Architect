@@ -55,9 +55,9 @@ func _test_progression(profile: AdventureProfile) -> void:
 				assert(not assortment.equipment_variants.has(id))
 		for forbidden in ["gold", "key", "burolom_drill", "helmet_buried_king", "leather_armor"]:
 			assert(not assortment.item_weights.has(forbidden))
-		assert(assortment.item_weights.has("sword") and assortment.item_weights.has("wooden_shield"))
-		assert(assortment.item_weights.has("greatsword") == (index >= 4))
-		assert(assortment.item_weights.has("warhammer") == (index >= 6))
+		for retired_id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+			assert(not assortment.item_weights.has(retired_id))
+			assert(not assortment.equipment_variants.has(retired_id))
 		assert(assortment.item_weights.has("potion_health_small"))
 		assert(assortment.item_weights.has("potion_health_medium") == (index >= 1))
 		assert(assortment.item_weights.has("potion_health_large") == (index >= 3))
@@ -71,8 +71,8 @@ func _test_progression(profile: AdventureProfile) -> void:
 		previous = assortment
 	assert(shop.assortment_for_raid(progression, 1000000) == previous)
 	assert(ItemCatalog.possible_loot_ids(100).has("helmet_buried_king"))
-	assert(previous.equipment_variants.sword.rarity_weights.has(ItemInstance.Rarity.MAGIC))
-	assert(previous.equipment_variants.sword.quality_weights.has("masterwork"))
+	assert(previous.equipment_variants.armor_canvas_jacket.rarity_weights.has(ItemInstance.Rarity.MAGIC))
+	assert(previous.equipment_variants.armor_canvas_jacket.quality_weights.has("masterwork"))
 
 
 func _test_independence(profile: AdventureProfile) -> void:
@@ -98,7 +98,7 @@ func _test_independence(profile: AdventureProfile) -> void:
 	assert(expected.tier_id == profile.progression_profile.tier_for_raid(8).assortment_tier_id)
 	var changed := full.adventure_shop_assortment()
 	changed.item_weights.clear()
-	changed.equipment_variants.sword.rarity_weights.clear()
+	changed.equipment_variants.armor_canvas_jacket.rarity_weights.clear()
 	changed.quantity_ranges.clear()
 	assert(expected == full.adventure_shop_assortment())
 	assert(before_solo == solo.party_state_snapshot() and before_full == full.party_state_snapshot())
@@ -120,14 +120,14 @@ func _test_custom_configuration(profile: AdventureProfile) -> void:
 	var original := custom.shop_profile.tiers[1]
 	var extra := original.duplicate(true) as AdventureShopTier
 	extra.tier_id = "custom_supply"
-	extra.item_weights = {"sword": 20, "potion_health_medium": 5}
+	extra.item_weights = {"armor_canvas_jacket": 20, "potion_health_medium": 5}
 	extra.stock_slots = 11
 	custom.shop_profile.tiers.append(extra)
 	step.assortment_tier_id = extra.tier_id
 	assert(custom.validation_error().is_empty())
 	var result := custom.shop_profile.assortment_for_raid(custom.progression_profile, 5)
-	assert(result.tier_id == extra.tier_id and result.stock_slots == 11 and result.item_weights.sword == 20)
-	assert(result.item_weights.has("dagger"))
+	assert(result.tier_id == extra.tier_id and result.stock_slots == 11 and result.item_weights.armor_canvas_jacket == 20)
+	assert(result.item_weights.has("helmet_canvas_hood"))
 	assert(not result.item_weights.has("armor_ranger_jacket"))
 	assert(profile.shop_profile.tier_by_id("custom_supply") == null)
 	extra.item_weights["key"] = 1

@@ -16,6 +16,12 @@ static func from_metadata(metadata: Dictionary) -> DungeonTreasureConfiguration:
 		var restored := DungeonTreasureParameters.restore(raw.get("parameters"))
 		var distribution: Variant = raw.get("distribution_id")
 		var sources: Variant = raw.get("source_ids", [])
+		if sources is Array and sources.has("weapon_rack"):
+			sources = sources.duplicate()
+			if sources.has("chest"):
+				sources.erase("weapon_rack")
+			else:
+				sources[sources.find("weapon_rack")] = "chest"
 		if restored.ok and distribution is String and DungeonDistributionCatalog.definition(distribution) != null and _valid_sources(sources):
 			configuration.enabled = raw.enabled
 			configuration.parameters = restored.parameters

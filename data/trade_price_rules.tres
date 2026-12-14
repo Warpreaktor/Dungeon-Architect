@@ -10,8 +10,6 @@ maximum_buy_percent = 300
 maximum_sell_percent = 300
 repairable_condition_floor_percent = 15
 modifier_coin_weights = Dictionary[String, float]({
-"weapon_damage": 5.0,
-"defense_bonus": 4.0,
 "armor_bonus": 4.0,
 "health_bonus": 1.5,
 "strength_bonus": 4.0,

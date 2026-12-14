@@ -4,8 +4,8 @@ extends RefCounted
 const ITEM_DIRECTORY: String = "res://items"
 const LOOT_TABLE: WeightedLootTable = preload("res://data/default_loot.tres")
 const LEGACY_IDS := {"key_yellow": "key"}
+const RETIRED_ARMAMENT_IDS := ["battle_axe", "burolom_drill", "dagger", "flail", "greatsword", "halberd", "hatchet", "heraldic_shield", "mace", "pickaxe", "shield", "spear", "spiked_shield", "sword", "tower_shield", "warhammer", "wooden_shield"]
 const LEGACY_UNLISTED_EQUIPMENT_IDS := ["leather_armor", "leather_boots", "leather_gloves", "plain_amulet", "cloth_belt", "copper_ring"]
-const STARTER_ONLY_EQUIPMENT_IDS := ["burolom_drill"]
 
 static var _prepared: bool = false
 static var _default_loot_stages: Array[int] = []
@@ -55,16 +55,16 @@ static func _prepared_loot_weights(stage: int) -> Dictionary:
 
 
 static func all_ids() -> Array[String]:
-	return ResourceCatalog.list_ids(ITEM_DIRECTORY)
+	return ResourceCatalog.list_ids(ITEM_DIRECTORY).filter(func(id: String) -> bool: return not RETIRED_ARMAMENT_IDS.has(id))
 
 
 static func is_listed(item_id: String) -> bool:
-	return not LEGACY_IDS.has(item_id) and item_id not in LEGACY_UNLISTED_EQUIPMENT_IDS and item_id not in STARTER_ONLY_EQUIPMENT_IDS and has(item_id)
+	return not LEGACY_IDS.has(item_id) and item_id not in LEGACY_UNLISTED_EQUIPMENT_IDS and has(item_id)
 
 
 static func list_ids() -> Array[String]:
 	var ids: Array[String] = all_ids()
-	for item_id in LEGACY_UNLISTED_EQUIPMENT_IDS + STARTER_ONLY_EQUIPMENT_IDS:
+	for item_id in LEGACY_UNLISTED_EQUIPMENT_IDS:
 		ids.erase(item_id)
 	return ids
 
@@ -74,7 +74,12 @@ static func has(item_id: String) -> bool:
 
 
 static func get_item(item_id: String) -> ItemDefinition:
-	return ResourceCatalog.load_by_id(ITEM_DIRECTORY, str(LEGACY_IDS.get(item_id, item_id))) as ItemDefinition
+	if RETIRED_ARMAMENT_IDS.has(item_id):
+		return null
+	var item := ResourceCatalog.load_by_id(ITEM_DIRECTORY, str(LEGACY_IDS.get(item_id, item_id))) as ItemDefinition
+	if item != null and item.category == ItemDefinition.Category.EQUIPMENT and (item.equipment_slot == ItemDefinition.EquipmentSlot.NONE or not ItemDefinition.EquipmentSlot.values().has(item.equipment_slot)):
+		return null
+	return item
 
 
 static func quantity_for_entity(entity: Dictionary) -> int:

@@ -5,13 +5,7 @@ const ALL := "all"
 const CONSUMABLES := "consumables"
 const OTHER := "other"
 const NAME := "name"
-const WEAPON_ALL := 0
-const WEAPON_ONE_HANDED := 1
-const WEAPON_TWO_HANDED := 2
-const WEAPON_RANGED := 3
 const SLOT_CATEGORIES := {
-	ItemDefinition.EquipmentSlot.WEAPON: "Оружие",
-	ItemDefinition.EquipmentSlot.SHIELD: "Щиты",
 	ItemDefinition.EquipmentSlot.HEAD: "Шлемы",
 	ItemDefinition.EquipmentSlot.BODY: "Броня",
 	ItemDefinition.EquipmentSlot.GLOVES: "Перчатки",
@@ -68,19 +62,12 @@ func tooltip(item: ItemDefinition) -> String:
 	return str(_tooltips.get(item.item_id, ""))
 
 
-func matching(category: String, weapon_filter: int, query: String) -> Array[ItemDefinition]:
+func matching(category: String, query: String) -> Array[ItemDefinition]:
 	var result: Array[ItemDefinition] = []
 	var words := _normalize(query).split(" ", false)
 	for item in items:
 		if category != ALL and category_for(item) != category:
 			continue
-		if category == slot_category(ItemDefinition.EquipmentSlot.WEAPON):
-			if weapon_filter == WEAPON_ONE_HANDED and (item.two_handed or item.weapon_kind == ItemDefinition.WeaponKind.RANGED):
-				continue
-			if weapon_filter == WEAPON_TWO_HANDED and (not item.two_handed or item.weapon_kind == ItemDefinition.WeaponKind.RANGED):
-				continue
-			if weapon_filter == WEAPON_RANGED and item.weapon_kind != ItemDefinition.WeaponKind.RANGED:
-				continue
 		var matches := true
 		for word in words:
 			if not str(_search_names.get(item.item_id, "")).contains(word):
@@ -91,17 +78,13 @@ func matching(category: String, weapon_filter: int, query: String) -> Array[Item
 	return result
 
 
-func sort_choices(category: String, weapon_filter: int) -> Dictionary:
+func sort_choices(category: String) -> Dictionary:
 	var result := {NAME: "Название"}
 	if not category.begins_with("slot_"):
 		return result
 	var fields := CharacterStats.EQUIPMENT_LABELS.duplicate()
-	if category == slot_category(ItemDefinition.EquipmentSlot.WEAPON):
-		fields["weapon_damage"] = "Урон оружия"
-	elif category == slot_category(ItemDefinition.EquipmentSlot.SHIELD):
-		fields["defense_bonus"] = "Блок"
 	fields["max_durability"] = "Прочность"
-	var candidates := matching(category, weapon_filter, "")
+	var candidates := matching(category, "")
 	for field in fields:
 		for item in candidates:
 			if ItemMagicCatalog.effective_value(item, null, field) != 0:

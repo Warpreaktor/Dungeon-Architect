@@ -9,6 +9,7 @@ func _run() -> void:
 	_test_catalog()
 	_test_selection()
 	_test_payloads()
+	_test_retired_rewards()
 	_test_session()
 	await _test_editor()
 	print("Dungeon reward sources: OK")
@@ -34,7 +35,8 @@ func _reward(item_id: String, quantity: int = 1) -> Dictionary:
 
 func _test_catalog() -> void:
 	var containers := DungeonRewardSourceCatalog.container_sources()
-	assert(_ids(containers) == ["chest", "chest_gold", "jewelry_table", "weapon_rack", "armor_rack", "alchemy_table"])
+	assert(not _ids(containers).has("weapon_rack"))
+	assert(DungeonRewardSourceCatalog.definition("weapon_rack") == null)
 	assert(_ids(DungeonRewardSourceCatalog.placement_sources()) == _ids(containers))
 	var dungeon := DungeonMap.create_blank(12, 8)
 	for i in range(containers.size()):
@@ -60,11 +62,12 @@ func _test_catalog() -> void:
 
 func _test_selection() -> void:
 	assert(_ids(DungeonRewardSourceCatalog.compatible_sources([_reward("gold")])) == ["chest", "chest_gold"])
-	assert(_ids(DungeonRewardSourceCatalog.compatible_sources([_reward("sword")])) == ["chest", "weapon_rack"])
-	assert(_ids(DungeonRewardSourceCatalog.compatible_sources([_reward("shield")])) == ["chest", "armor_rack"])
+	for id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+		assert(DungeonRewardSourceCatalog.compatible_sources([_reward(id)]).is_empty())
+	assert(_ids(DungeonRewardSourceCatalog.compatible_sources([_reward("armor_canvas_jacket")])) == ["chest", "armor_rack"])
 	assert(_ids(DungeonRewardSourceCatalog.compatible_sources([_reward("ring_copper_wire")])) == ["chest", "jewelry_table"])
 	assert(_ids(DungeonRewardSourceCatalog.compatible_sources([_reward("potion_health_small")])) == ["chest", "alchemy_table"])
-	var mixed := [_reward("sword"), _reward("gold", 20), _reward("potion_health_small", 3)]
+	var mixed := [_reward("armor_canvas_jacket"), _reward("gold", 20), _reward("potion_health_small", 3)]
 	assert(_ids(DungeonRewardSourceCatalog.compatible_sources(mixed)) == ["chest"])
 	var before := mixed.duplicate(true)
 	var rng := _rng(331)
@@ -79,16 +82,16 @@ func _test_selection() -> void:
 		var state := rng.state
 		assert(DungeonRewardSourceCatalog.choose(invalid, rng) == null)
 		assert(rng.state == state)
-	var additional := DungeonRewardSourceCatalog.definition("weapon_rack").duplicate() as DungeonRewardSourceDefinition
-	additional.source_id = "weapon_pedestal"
+	var additional := DungeonRewardSourceCatalog.definition("armor_rack").duplicate() as DungeonRewardSourceDefinition
+	additional.source_id = "armor_pedestal"
 	var candidates: Array[DungeonRewardSourceDefinition] = [additional]
-	assert(DungeonRewardSourceCatalog.choose_from([_reward("sword")], candidates, rng) == additional)
+	assert(DungeonRewardSourceCatalog.choose_from([_reward("armor_canvas_jacket")], candidates, rng) == additional)
 	assert(DungeonRewardSourceCatalog.choose_from([_reward("gold")], candidates, rng) == null)
 	additional.placement_weight = 0.0
-	assert(DungeonRewardSourceCatalog.choose_from([_reward("sword")], candidates, rng) == null)
-	var sword := ItemCatalog.get_item("sword").duplicate() as ItemDefinition
-	sword.weapon_damage *= 100
-	assert(DungeonRewardSourceCatalog.definition("weapon_rack").accepts_item(sword))
+	assert(DungeonRewardSourceCatalog.choose_from([_reward("armor_canvas_jacket")], candidates, rng) == null)
+	var armor := ItemCatalog.get_item("armor_canvas_jacket").duplicate() as ItemDefinition
+	armor.armor_bonus += 1
+	assert(DungeonRewardSourceCatalog.definition("armor_rack").accepts_item(armor))
 
 
 func _test_payloads() -> void:
@@ -112,16 +115,16 @@ func _test_payloads() -> void:
 	var empty_stairs := DungeonRewardPayload.from_entity({"type": "stairs_down"})
 	assert(not empty_stairs.random_mode and empty_stairs.fixed_rewards.is_empty())
 	assert(DungeonRewardPayload.from_entity({"type": "door"}) == null)
-	var source := {"type": "monster", "properties": {"monster_id": "rabbit_symbiont", "loot_mode": "mixed", "loot_contents": ["gold", "sword"], "loot_item_quantities": {"gold": 23, "sword": 2}, "loot_level": 2}}
+	var source := {"type": "monster", "properties": {"monster_id": "rabbit_symbiont", "loot_mode": "mixed", "loot_contents": ["gold", "armor_canvas_jacket"], "loot_item_quantities": {"gold": 23, "armor_canvas_jacket": 2}, "loot_level": 2}}
 	var payload := DungeonRewardPayload.from_entity(source)
 	assert(payload.random_profile == LootProfileCatalog.get_profile("boss"))
-	assert(payload.fixed_rewards == [_reward("gold", 23), {"item_id": "sword", "quantity": 2, "roll_magic": true}])
+	assert(payload.fixed_rewards == [_reward("gold", 23), {"item_id": "armor_canvas_jacket", "quantity": 2, "roll_magic": true}])
 	var before := source.duplicate(true)
 	var rng := _rng(90)
 	var replay := _rng(90)
 	var expected := payload.random_profile.roll(replay, 0, 0, payload.level)
 	expected.append(_reward("gold", 23))
-	expected.append({"item_id": "sword", "quantity": 2, "roll_magic": true, "loot_stage": LootProfile.level_rules(payload.level).minimum_stage})
+	expected.append({"item_id": "armor_canvas_jacket", "quantity": 2, "roll_magic": true, "loot_stage": LootProfile.level_rules(payload.level).minimum_stage})
 	assert(payload.roll(rng, 0, 0) == expected and rng.state == replay.state)
 	assert(source == before and not payload.fixed_rewards.back().has("loot_stage"))
 
@@ -129,15 +132,15 @@ func _test_payloads() -> void:
 func _test_session() -> void:
 	var dungeon := DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	assert(dungeon.place_entity("chest", 3, 2, {"variant": "weapon_rack"}, "reward"))
+	assert(dungeon.place_entity("chest", 3, 2, {"variant": "armor_rack"}, "reward"))
 	assert(dungeon.set_chest_contents("reward", ["key", "gold", "potion_health_small"], 13, true, false, {"key": 1, "gold": 13, "potion_health_small": 2}))
-	assert(dungeon.set_loot_profile("reward", "weapon_rack"))
+	assert(dungeon.set_loot_profile("reward", "armor_rack"))
 	var chest: Dictionary = dungeon.entities_at(3, 2)[0]
 	var before := dungeon.to_dict().duplicate(true)
 	var session := GameSession.start_for(dungeon, "varg", false, _rng(789))
 	var replay := GameSession.start_for(dungeon, "varg", false, _rng(789))
 	var context := replay.reward_progression_at(Vector2i(3, 2))
-	var expected := LootProfileCatalog.get_profile("weapon_rack").roll(replay.trap_random, replay.loot_victories, replay.loot_depth(), 1, context, DungeonRewardProgression.eligible_weights.bind(float(context.quality_ceiling)))
+	var expected := LootProfileCatalog.get_profile("armor_rack").roll(replay.trap_random, replay.loot_victories, replay.loot_depth(), 1, context, DungeonRewardProgression.eligible_weights.bind(float(context.quality_ceiling)))
 	expected.append_array([_reward("key"), _reward("gold", 13), _reward("potion_health_small", 2)])
 	for i in range(expected.size()):
 		expected[i] = replay._materialize_reward(expected[i], replay.trap_random)
@@ -166,6 +169,7 @@ func _test_editor() -> void:
 	root.add_child(editor)
 	await process_frame
 	var buttons: Dictionary = editor.get("_palette_buttons")
+	assert(not buttons.has("chest:weapon_rack"))
 	for definition in DungeonRewardSourceCatalog.container_sources():
 		var id := definition.entity_type if definition.source_id == definition.entity_type else definition.entity_type + ":" + definition.source_id
 		var button := buttons.get(id) as Button
@@ -173,3 +177,21 @@ func _test_editor() -> void:
 	editor.queue_free()
 	await process_frame
 	storage.cleanup()
+
+
+func _test_retired_rewards() -> void:
+	var dungeon := DungeonMap.create_blank(8, 8)
+	assert(dungeon.place_entity("chest", 2, 2))
+	assert(dungeon.place_entity("chest", 3, 2))
+	var raw := dungeon.to_dict()
+	raw.entities[0].properties = {"variant": "weapon_rack", "contents": ["sword"], "item_quantities": {"sword": 1}}
+	raw.entities[1].properties = {"contents": ["shield", "gold"], "item_quantities": {"shield": 1, "gold": 7}, "gold_amount": 7}
+	var original := raw.duplicate(true)
+	var restored := DungeonMap.from_dict(raw)
+	assert(restored != null and raw == original)
+	var first: Dictionary = restored.entities_at(2, 2)[0]
+	var second: Dictionary = restored.entities_at(3, 2)[0]
+	assert(DungeonMap.chest_variant(first) == "chest")
+	assert(DungeonRewardPayload.from_entity(first).fixed_rewards.is_empty())
+	assert(not DungeonRewardPayload.from_entity(first).random_mode)
+	assert(DungeonRewardPayload.from_entity(second).fixed_rewards == [_reward("gold", 7)])

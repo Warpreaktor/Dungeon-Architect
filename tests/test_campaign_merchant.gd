@@ -94,13 +94,13 @@ func _test_trade() -> void:
 	assert(back.instances[0].instance_id == instance_id)
 	assert(ShopTradeService.buy(session, ShopTradeService.buy_quote(session, "buyback", back.id)))
 	assert(session.item_instance(instance_id) != null)
-	assert(session._receive_item("sword", 1) == 1)
-	var sword_id := session.inventory_instance_id(session.inventory_slot_ids().find("sword"))
-	if sword_id.is_empty():
-		sword_id = session.equipment_instance_id("main_hand", session.hero)
-	assert(not sword_id.is_empty() and session.item_instance(sword_id).item_id == "sword")
-	assert(session.damage_item_durability(sword_id, session.item_instance(sword_id).durability) > 0)
-	var repair := ShopTradeService.repair_quote(session, sword_id)
+	assert(session._receive_item("armor_canvas_jacket", 1) == 1)
+	var armor_id := session.inventory_instance_id(session.inventory_slot_ids().find("armor_canvas_jacket"))
+	if armor_id.is_empty():
+		armor_id = session.equipment_instance_id("body", session.hero)
+	assert(not armor_id.is_empty() and session.item_instance(armor_id).item_id == "armor_canvas_jacket")
+	assert(session.damage_item_durability(armor_id, session.item_instance(armor_id).durability) > 0)
+	var repair := ShopTradeService.repair_quote(session, armor_id)
 	assert(repair.available and ShopTradeService.repair(session, repair))
 	session.hero.health = 1
 	var rest := ShopTradeService.rest_quote(session, session.hero.instance_id)

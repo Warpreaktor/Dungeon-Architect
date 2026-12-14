@@ -10,8 +10,6 @@ category_values = Dictionary[int, float]({
 3: 2.0
 })
 equipment_stat_weights = Dictionary[String, float]({
-"weapon_damage": 4.0,
-"defense_bonus": 2.0,
 "armor_bonus": 3.0,
 "health_bonus": 1.0,
 "strength_bonus": 3.0,
@@ -36,4 +34,3 @@ rarity_premiums = Dictionary[int, float]({
 3: 0.2
 })
 worn_value_floor = 0.15
-two_handed_multiplier = 0.9

@@ -89,12 +89,6 @@ static func equipment_properties(item: ItemDefinition, instance: ItemInstance = 
 		var suffix: String = " п.п." if key in ["dodge_bonus_percent", "accuracy_bonus_percent"] else ("%" if key == "poison_resistance_percent" else "")
 		var formatted: String = ("+" if value > 0 else "") + number(value) + suffix
 		lines.append("%s: %s" % [CharacterStats.EQUIPMENT_LABELS[key], equipment_value(item, instance, key, formatted, rich)])
-	var damage: int = ItemMagicCatalog.effective_value(item, instance, "weapon_damage")
-	if damage > 0:
-		lines.append("Урон оружия: %s (%s)" % [equipment_value(item, instance, "weapon_damage", number(damage), rich), "дальний" if item.weapon_kind == ItemDefinition.WeaponKind.RANGED else "ближний"])
-	var block: int = ItemMagicCatalog.effective_value(item, instance, "defense_bonus")
-	if block > 0:
-		lines.append("Блок: %s" % equipment_value(item, instance, "defense_bonus", "+" + number(block), rich))
 	var condition := durability_text(item, instance, rich)
 	if not condition.is_empty():
 		lines.append(condition)

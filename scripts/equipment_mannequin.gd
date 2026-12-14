@@ -2,15 +2,18 @@ class_name EquipmentMannequin
 extends Control
 
 signal slot_selected(slot_id: String)
+signal personal_armament_selected
 signal item_transferred(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant)
 
 const POSITIONS: Dictionary = {
 	"head": Vector2(0.5, 0.24), "neck": Vector2(0.76, 0.31),
-	"body": Vector2(0.5, 0.49), "main_hand": Vector2(0.18, 0.49),
+	"body": Vector2(0.5, 0.49),
 	"ring_left": Vector2(0.20, 0.64),
 	"ring_right": Vector2(0.80, 0.64), "belt": Vector2(0.5, 0.67),
 	"gloves": Vector2(0.31, 0.84), "boots": Vector2(0.69, 0.84)
 }
+
+const ARMAMENT_POSITION := Vector2(0.18, 0.49)
 
 const STATS: Array[Dictionary] = [
 	{"id": "strength", "label": "Сила", "icon": preload("res://assets/icons/stats/24x24/strength.png")},
@@ -22,6 +25,8 @@ const STATS: Array[Dictionary] = [
 ]
 
 var slots: Dictionary = {}
+var armament_control: PersonalArmamentControl
+var armament_interactive := true
 var _portrait: TextureRect
 var _stats_panel: PanelContainer
 var _stats_grid: GridContainer
@@ -63,12 +68,16 @@ func _ready() -> void:
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_portrait.modulate = Color(0.45, 0.59, 0.69, 0.66)
 	add_child(_portrait)
-	for slot_id in EquipmentSlotRules.SLOT_IDS + ["main_hand"]:
+	for slot_id in EquipmentSlotRules.SLOT_IDS:
 		var slot := EquipmentSlotControl.new()
 		add_child(slot)
 		slot.selected.connect(func(id: String) -> void: slot_selected.emit(id))
 		slot.transferred.connect(func(kind: String, origin: Variant, dest_kind: String, dest: Variant) -> void: item_transferred.emit(kind, origin, dest_kind, dest))
 		slots[slot_id] = slot
+	armament_control = PersonalArmamentControl.new()
+	armament_control.name = "PersonalArmament"
+	add_child(armament_control)
+	armament_control.pressed.connect(func() -> void: personal_armament_selected.emit())
 	resized.connect(_layout_slots)
 	_layout_slots()
 
@@ -82,12 +91,18 @@ func show_hero(session: GameSession) -> void:
 	for slot_id in slots:
 		var slot: EquipmentSlotControl = slots[slot_id]
 		slot.configure(str(slot_id), session)
+	armament_control.configure(member.personal_armament if member != null else null)
+	if not armament_interactive:
+		armament_control.disabled = true
+	armament_control.mouse_filter = Control.MOUSE_FILTER_STOP if armament_interactive else Control.MOUSE_FILTER_IGNORE
 
 
 func clear_session() -> void:
 	_update_stats(null)
 	for slot in slots.values():
 		slot.session = null
+	armament_control.configure(null)
+	armament_control.set_selected(false)
 
 
 func set_selected_slot(slot_id: String) -> void:
@@ -112,7 +127,7 @@ func _layout_slots() -> void:
 	_portrait.position = Vector2(size.x * 0.24, body_top + body_size.y * 0.12)
 	_portrait.size = Vector2(size.x * 0.52, body_size.y * 0.68)
 	var side := minf(58.0, minf(size.x / 4.9, body_size.y / 5.8))
-	var centers := POSITIONS.values()
+	var centers := POSITIONS.values() + [ARMAMENT_POSITION]
 	for first in range(centers.size()):
 		for second in range(first + 1, centers.size()):
 			var distance: Vector2 = (centers[first] - centers[second]) * body_size
@@ -124,6 +139,9 @@ func _layout_slots() -> void:
 		slot.set_slot_size(side)
 		var local_center := Vector2(center.x * body_size.x, center.y * body_size.y)
 		slot.position = Vector2(local_center.x - side * 0.5, body_top + local_center.y - side * 0.5)
+	armament_control.set_control_size(side)
+	armament_control.position = Vector2(ARMAMENT_POSITION.x * body_size.x, body_top + ARMAMENT_POSITION.y * body_size.y) - Vector2.ONE * side * 0.5
+
 
 func _build_stat_rows() -> void:
 	for entry in STATS:

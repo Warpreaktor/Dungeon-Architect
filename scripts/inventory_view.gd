@@ -76,6 +76,7 @@ var _selected_instance_id: String = ""
 var _selected_item_id: String = ""
 var _selected_index: int = -1
 var _selected_equipped_slot: String = ""
+var _selected_armament := false
 var _comparison_target: String = ""
 var _comparison_text: String = ""
 var _bag_cell_size: float = 52.0
@@ -110,6 +111,7 @@ func _ready() -> void:
 	_equip_target.item_selected.connect(_on_comparison_target_changed)
 	_mannequin.item_transferred.connect(_transfer_item)
 	_mannequin.slot_selected.connect(_select_equipped)
+	_mannequin.personal_armament_selected.connect(_select_personal_armament)
 	for slot: EquipmentSlotControl in _mannequin.slots.values():
 		slot.drag_started.connect(_hide_item_tooltip)
 	_build_shop_controls()
@@ -378,6 +380,8 @@ func _apply_hero_selector_button_theme(button: Button, selected: bool) -> void:
 
 
 func _reset_selection() -> void:
+	_selected_armament = false
+	_mannequin.armament_control.set_selected(false)
 	_selected_index = -1
 	_selected_equipped_slot = ""
 	_selected_instance_id = ""
@@ -429,6 +433,10 @@ func _refresh_contents() -> void:
 
 
 func _restore_selection() -> void:
+	if _selected_armament:
+		if _selected_member != null and _selected_member.personal_armament != null:
+			return
+		_reset_selection()
 	if not _selected_instance_id.is_empty():
 		_selected_index = -1
 		_selected_equipped_slot = ""
@@ -445,8 +453,7 @@ func _restore_selection() -> void:
 		if _selected_index < 0 or _selected_index >= _entries.size() or _entries[_selected_index] != _selected_item_id:
 			_selected_index = _entries.find(_selected_item_id)
 	if not _selected_equipped_slot.is_empty() and _session.equipment_item_id(_selected_equipped_slot).is_empty():
-		if _selected_equipped_slot != "main_hand" or _selected_member == null or _selected_member.personal_armament == null:
-			_selected_equipped_slot = ""
+		_selected_equipped_slot = ""
 	if _selected_equipped_slot.is_empty() and (_selected_index < 0 or _selected_index >= _entries.size() or _entries[_selected_index].is_empty()):
 		_selected_index = _first_occupied_slot()
 		_comparison_target = ""
@@ -459,10 +466,12 @@ func _update_selection() -> void:
 		_bag_slots[_selected_index].set_selected(true)
 	_highlighted_index = _selected_index
 	_mannequin.set_selected_slot(_selected_equipped_slot)
-	if _selected_equipped_slot == "main_hand" and _selected_member != null and _selected_member.personal_armament != null:
-		_selected_instance_id = ""
-		_selected_item_id = ""
+	_mannequin.armament_control.set_selected(_selected_armament)
+	if _selected_armament and _selected_member != null and _selected_member.personal_armament != null:
+		var was_open := _item_tooltip.visible
 		_show_personal_armament(_selected_member)
+		if was_open:
+			_show_item_tooltip()
 	elif not _selected_equipped_slot.is_empty():
 		_selected_instance_id = _session.equipment_instance_id(_selected_equipped_slot)
 		_selected_item_id = _session.equipment_item_id(_selected_equipped_slot)
@@ -515,11 +524,21 @@ func _select_equipped(slot_id: String) -> void:
 		return
 	_hide_item_tooltip()
 	_reset_selection()
-	if not _session.equipment_item_id(slot_id).is_empty() or (slot_id == "main_hand" and _selected_member != null and _selected_member.personal_armament != null):
+	if EquipmentSlotRules.is_slot(slot_id) and not _session.equipment_item_id(slot_id).is_empty():
 		_selected_equipped_slot = slot_id
 	_update_selection()
 	if not _selected_equipped_slot.is_empty():
 		_show_item_tooltip()
+
+
+func _select_personal_armament() -> void:
+	if _session == null or _selected_member == null or _selected_member.personal_armament == null:
+		return
+	_hide_item_tooltip()
+	_reset_selection()
+	_selected_armament = true
+	_update_selection()
+	_show_item_tooltip()
 
 
 func _clear_item_info() -> void:
@@ -539,6 +558,10 @@ func _clear_item_info() -> void:
 	_unequip_button.hide()
 	_use_button.hide()
 	_hide_item_tooltip()
+	_clear_personal_upgrades()
+
+
+func _clear_personal_upgrades() -> void:
 	if _armament_upgrades != null:
 		for entry in _armament_upgrades.get_children():
 			_armament_upgrades.remove_child(entry)
@@ -592,6 +615,7 @@ func _show_item(index: int) -> void:
 	var item_id := _entries[index]
 	if item_id.is_empty():
 		return
+	_selected_armament = false
 	if index != _selected_index or not _selected_equipped_slot.is_empty():
 		_comparison_target = ""
 	_selected_index = index
@@ -600,6 +624,7 @@ func _show_item(index: int) -> void:
 
 
 func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: String = "") -> void:
+	_clear_personal_upgrades()
 	var item: ItemDefinition = ItemCatalog.get_item(item_id)
 	if item == null:
 		_clear_item_info()
@@ -867,6 +892,8 @@ func _reposition_item_tooltip() -> void:
 	var source: Control
 	if is_instance_valid(_shop_offer_source):
 		source = _shop_offer_source
+	elif _selected_armament:
+		source = _mannequin.armament_control
 	elif _selected_index >= 0 and _selected_index < _bag_slots.size():
 		source = _bag_slots[_selected_index]
 	elif not _selected_equipped_slot.is_empty():
@@ -1261,6 +1288,7 @@ func _process(_delta: float) -> void:
 		return
 	if _shop_signature() != _shop_state_signature:
 		var inspected := _shop_hero_context
+		var inspected_armament := _selected_armament and _item_tooltip.visible
 		var inspected_offer := _shop_offer_source as ShopOfferTile if is_instance_valid(_shop_offer_source) else null
 		var offer_id := inspected_offer.offer_id if _item_tooltip.visible and is_instance_valid(inspected_offer) else ""
 		var offer_section := inspected_offer.section if not offer_id.is_empty() else ""
@@ -1272,8 +1300,10 @@ func _process(_delta: float) -> void:
 		_hide_item_tooltip()
 		_refresh_contents()
 		var index := _selector_members.find(inspected)
-		if index >= 0:
+		if inspected != null and index >= 0:
 			_inspect_shop_hero(index)
+		elif inspected_armament and _selected_armament:
+			_show_item_tooltip()
 		elif not offer_id.is_empty() and _shop_shelf.section == offer_section and _shop_shelf._tiles.has(offer_id):
 			_inspect_offer(offer_section, offer_id)
 		elif not inspected_item.is_empty() and _selected_instance_id == inspected_item:
@@ -1332,6 +1362,7 @@ func _inspect_shop_hero(index: int) -> void:
 
 func _show_personal_armament(member: HeroState) -> void:
 	_clear_item_info()
+	_use_feedback.text = ""
 	var state: PersonalArmamentState = member.personal_armament
 	if state == null or state.definition == null:
 		return
@@ -1343,7 +1374,7 @@ func _show_personal_armament(member: HeroState) -> void:
 		armament.magical_damage_with_components(state.installed_components, state.upgrade_levels)]
 	_item_properties.show()
 	_populate_personal_upgrades(member)
-	_show_item_tooltip()
+	_detail_scroll.scroll_vertical = 0
 
 
 func _populate_personal_upgrades(member: HeroState) -> void:

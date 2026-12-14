@@ -92,6 +92,7 @@ func _ready() -> void:
 	_hero_selector = HFlowContainer.new()
 	left.add_child(_hero_selector)
 	_mannequin = EquipmentMannequin.new()
+	_mannequin.armament_interactive = false
 	_mannequin.custom_minimum_size = Vector2(240, 265)
 	left.add_child(_mannequin)
 	_mannequin.slot_selected.connect(_select_equipment)

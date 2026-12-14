@@ -10,7 +10,6 @@ const EMPTY_ICONS: Dictionary = {
 	"head": preload("res://assets/icons/equipment_slots/helmet.png"),
 	"neck": preload("res://assets/icons/equipment_slots/amulet.png"),
 	"body": preload("res://assets/icons/equipment_slots/armor.png"),
-	"main_hand": preload("res://assets/icons/equipment_slots/sword.png"),
 	"ring_left": preload("res://assets/icons/equipment_slots/ring.png"),
 	"ring_right": preload("res://assets/icons/equipment_slots/ring.png"),
 	"belt": preload("res://assets/icons/equipment_slots/belt.png"),
@@ -82,10 +81,6 @@ func configure(next_slot_id: String, next_session: GameSession) -> void:
 	slot_id = next_slot_id
 	session = next_session
 	item_id = session.equipment_item_id(slot_id) if session != null else ""
-	var member: HeroState = session._inventory_equipment_member() if session != null else null
-	var personal: PersonalArmamentDefinition = member.personal_armament.definition if member != null and member.personal_armament != null else null
-	if slot_id == "main_hand" and personal != null:
-		item_id = ""
 	var item: ItemDefinition = ItemCatalog.get_item(item_id)
 	var instance: ItemInstance = session.item_instance(session.equipment_instance_id(slot_id)) if session != null and item != null else null
 	var rarity: Color = ItemMagicCatalog.display_color(instance) if instance != null and instance.rarity != ItemInstance.Rarity.COMMON else Color(0.36, 0.49, 0.57)
@@ -93,16 +88,15 @@ func configure(next_slot_id: String, next_session: GameSession) -> void:
 		_last_visual_state = -1
 	_rarity_color = rarity
 	var placeholder: Texture2D = EMPTY_ICONS.get(slot_id) as Texture2D
-	var personal_icon: Texture2D = personal.icon if slot_id == "main_hand" and personal != null else null
-	var texture: Texture2D = personal_icon if personal_icon != null else (item.icon if item != null else placeholder)
-	var material: Material = _empty_icon_material if item == null and personal_icon == null else null
-	var glyph: String = "" if item != null or personal_icon != null or placeholder != null else str(EquipmentSlotRules.SYMBOLS.get(slot_id, ""))
+	var texture: Texture2D = item.icon if item != null else placeholder
+	var material: Material = _empty_icon_material if item == null else null
+	var glyph: String = "" if item != null or placeholder != null else str(EquipmentSlotRules.SYMBOLS.get(slot_id, ""))
 	if _icon.texture != texture:
 		_icon.texture = texture
 	if _icon.material != material:
 		_icon.material = material
 	DescriptionTemplate.configure_durability_badge(_durability, _icon, item, instance, custom_minimum_size.x)
-	tooltip_text = personal.display_name if slot_id == "main_hand" and personal != null else (item.display_name if item != null else "")
+	tooltip_text = item.display_name if item != null else ""
 	if _glyph.text != glyph:
 		_glyph.text = glyph
 	set_drag_drop_state(0)

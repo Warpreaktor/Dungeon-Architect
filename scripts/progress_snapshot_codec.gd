@@ -1,7 +1,8 @@
 class_name ProgressSnapshotCodec
 extends RefCounted
 
-const FORMAT_VERSION: int = 11
+const FORMAT_VERSION: int = 12
+const MERCHANT_FORMAT_VERSION: int = 11
 const ACTION_FORMAT_VERSION: int = 10
 const EXPEDITION_FORMAT_VERSION: int = 9
 const TRAP_SETTINGS_FORMAT_VERSION: int = 8
@@ -12,6 +13,12 @@ const MOVEMENT_FORMAT_VERSION: int = 4
 const ITEM_FORMAT_VERSION: int = 3
 const PREVIOUS_FORMAT_VERSION: int = 2
 const LEGACY_FORMAT_VERSION: int = 1
+const RETIRED_ARMAMENT_MAP_SIGNATURES := {
+	"map_varg_01_dead_garrison_treasury": {
+		"current": "4497cbc67a0b14461122edca84c0822d1428a6c80c7a65306f4f04902288cd26",
+		"previous": ["d1e483bc4517a6502f6c3c72234f6e0e081ec2ba3edd15596c11db32eadf87f8", "d8f5fd8f2bf99ef13bde504b8819ba1f952a6d391b56986d94ccfbe2fc9bd240"]
+	}
+}
 const FLOOR_FLAGS := [
 	"exit_rewards", "removed", "chests", "traps", "revealed_traps", "discharged_traps", "failed_trap_disarms", "discovered_secret_doors", "triggers", "messages"
 ]
@@ -21,13 +28,26 @@ static func map_signature(map_ref: DungeonMap, include_wander: bool = true) -> S
 	return JSON.stringify(_normalize_signature_numbers(_signature_data(map_ref, include_wander))).sha256_text()
 
 
-static func matches_map_signature(map_ref: DungeonMap, signature: String, include_wander: bool = true) -> bool:
+static func matches_map_signature(map_ref: DungeonMap, signature: String, include_wander: bool = true, allow_retired_armament: bool = false) -> bool:
 	if signature == map_signature(map_ref, include_wander):
 		return true
 	if signature == JSON.stringify(_signature_data(map_ref, include_wander)).sha256_text():
 		return true
 	var reloaded := DungeonMap.from_dict(JSON.parse_string(JSON.stringify(map_ref.to_dict())))
-	return reloaded != null and signature == JSON.stringify(_signature_data(reloaded, include_wander)).sha256_text()
+	if reloaded != null and signature == JSON.stringify(_signature_data(reloaded, include_wander)).sha256_text():
+		return true
+	if not allow_retired_armament:
+		return false
+	var known: Dictionary = RETIRED_ARMAMENT_MAP_SIGNATURES.get(map_ref.map_id, {})
+	if not known.is_empty() and map_signature(map_ref) == known.current and signature in known.previous:
+		return true
+	var current := _signature_data(map_ref, true)
+	if not map_ref._retired_armament_previous_entities.is_empty() and map_ref._retired_armament_current_signature == JSON.stringify(current).sha256_text():
+		var previous := _signature_data(map_ref, include_wander)
+		previous.entities = map_ref._retired_armament_previous_entities
+		if signature in [JSON.stringify(previous).sha256_text(), JSON.stringify(_normalize_signature_numbers(previous)).sha256_text()]:
+			return true
+	return false
 
 
 static func _signature_data(map_ref: DungeonMap, include_wander: bool) -> Dictionary:
@@ -118,6 +138,7 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 	if not (raw_ground is Array):
 		return {}
 	var ground_ids: Dictionary = {}
+	var retained_ground: Array = []
 	var ordinary_count := 0
 	for container in raw_ground:
 		if not (container is Dictionary) or typeof(container.get("id")) != TYPE_STRING:
@@ -141,11 +162,17 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 			return {}
 		if not (container.get("loot") is Array) or container["loot"].is_empty():
 			return {}
+		var retained_loot: Array = []
 		for item in container["loot"]:
 			if not (item is Dictionary) or typeof(item.get("item_id")) != TYPE_STRING:
 				return {}
-			if ItemCatalog.get_item(str(item["item_id"])) == null or not _is_integer(item.get("quantity")) or int(item["quantity"]) <= 0:
+			if not _is_integer(item.get("quantity")) or int(item["quantity"]) <= 0:
 				return {}
+			if ItemCatalog.RETIRED_ARMAMENT_IDS.has(item["item_id"]):
+				continue
+			if ItemCatalog.get_item(str(item["item_id"])) == null:
+				return {}
+			retained_loot.append(item.duplicate(true))
 			if item.has("instances"):
 				var instances: Variant = item["instances"]
 				var definition: ItemDefinition = ItemCatalog.get_item(str(item["item_id"]))
@@ -164,12 +191,16 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 						return {}
 					if item.has("instances") and int(item["instances"][index]["durability"]) != int(durability):
 						return {}
+		if not retained_loot.is_empty():
+			var retained: Dictionary = container.duplicate(true)
+			retained.loot = retained_loot
+			retained_ground.append(retained)
 	var restored: Dictionary = {
 		"map_id": map_ref.map_id,
 		"sliding_plates_shifted": map_ref.sliding_plates_is_shifted(),
 		"sliding_plates_trigger_id": trigger_id,
 		"position": position,
-		"ground_loot": raw_ground.duplicate(true),
+		"ground_loot": retained_ground,
 		"revealed": raw_revealed.duplicate(true)
 	}
 	for field in FLOOR_FLAGS:
@@ -303,6 +334,12 @@ static func _decode_generated_rewards(raw: Variant, map_ref: DungeonMap, populat
 		if not _valid_cell([entity.get("x"), entity.get("y")], map_ref):
 			return {}
 		var cell := Vector2i(int(entity.x), int(entity.y))
+		entity = entity.duplicate(true)
+		var previous_contents: Variant = entity.properties.get("contents")
+		var had_retired: bool = previous_contents is Array and previous_contents.any(func(item_id: Variant) -> bool: return ItemCatalog.RETIRED_ARMAMENT_IDS.has(item_id))
+		DungeonRewardPayload.remove_retired_armament(entity.properties)
+		if had_retired and entity.properties.get("contents") == []:
+			entity.properties.erase("variant")
 		var source := DungeonRewardSourceCatalog.for_entity(entity)
 		if source == null or source.placement_weight <= 0.0 or DungeonRewardSourceOrigin.of(entity) != DungeonRewardSourceOrigin.SESSION or reserved.has(cell) or occupied.has(cell):
 			return {}
@@ -311,7 +348,7 @@ static func _decode_generated_rewards(raw: Variant, map_ref: DungeonMap, populat
 		var properties: Dictionary = entity.properties
 		if properties.get("loot_mode") != "fixed" or not properties.get("hidden") is bool or (properties.hidden and not source.supports_hidden) or not properties.get("contents") is Array or not properties.get("item_quantities") is Dictionary:
 			return {}
-		if properties.contents.is_empty() or properties.contents.size() != properties.item_quantities.size():
+		if properties.contents.size() != properties.item_quantities.size() or (properties.contents.is_empty() and source.source_id != DungeonRewardSourceCatalog.DEFAULT_CONTAINER_ID):
 			return {}
 		if not properties.get(DungeonRewardPayload.INSTANCES_KEY, {}) is Dictionary:
 			return {}

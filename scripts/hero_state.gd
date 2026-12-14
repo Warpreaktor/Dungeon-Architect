@@ -399,6 +399,10 @@ func to_snapshot() -> Dictionary:
 
 
 static func from_snapshot(data: Dictionary) -> HeroState:
+	for key in ["equipped_weapon_id", "equipped_shield_id"]:
+		var old_item: Variant = data.get(key, "")
+		if not old_item is String or (not old_item.is_empty() and not ItemCatalog.RETIRED_ARMAMENT_IDS.has(old_item)):
+			return null
 	var hero_id: String = str(data.get("hero_id", ""))
 	if not HeroCatalog.has(hero_id):
 		return null
@@ -477,7 +481,12 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 		prepared.append(str(action_id_raw))
 	result.saved_action_slots = prepared
 	result.saved_action_slots = result.get_saved_action_slots()
-	var accessories: Dictionary = data["equipped_accessories"]
+	var accessories: Dictionary = data["equipped_accessories"].duplicate(true)
+	for slot in ["main_hand", "off_hand"]:
+		if accessories.has(slot):
+			if accessories[slot] != "" and not ItemCatalog.RETIRED_ARMAMENT_IDS.has(accessories[slot]):
+				return null
+			accessories.erase(slot)
 	for raw_slot in accessories:
 		var slot_id: String = str(raw_slot)
 		var accessory_item_id: String = str(accessories[raw_slot])

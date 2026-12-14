@@ -64,7 +64,7 @@ func restore_snapshot(data: Dictionary) -> bool:
 	if not (levels is Dictionary) or not (components is Dictionary):
 		return false
 	for upgrade_id in levels:
-		if typeof(upgrade_id) != TYPE_STRING or str(upgrade_id).is_empty() or typeof(levels[upgrade_id]) != TYPE_INT or int(levels[upgrade_id]) < 0:
+		if typeof(upgrade_id) != TYPE_STRING or str(upgrade_id).is_empty() or not ProgressSnapshotCodec._is_integer(levels[upgrade_id]) or int(levels[upgrade_id]) < 0:
 			return false
 		var upgrade: PersonalArmamentUpgradeDefinition = definition.upgrade_by_id(str(upgrade_id))
 		if upgrade != null and int(levels[upgrade_id]) > upgrade.level_limit():
@@ -72,6 +72,8 @@ func restore_snapshot(data: Dictionary) -> bool:
 	for slot_id in components:
 		if typeof(slot_id) != TYPE_STRING or typeof(components[slot_id]) != TYPE_STRING or not definition.supports_component(str(slot_id), str(components[slot_id])):
 			return false
-	upgrade_levels = levels.duplicate(true)
+	upgrade_levels = {}
+	for upgrade_id in levels:
+		upgrade_levels[upgrade_id] = int(levels[upgrade_id])
 	installed_components = components.duplicate(true)
 	return true

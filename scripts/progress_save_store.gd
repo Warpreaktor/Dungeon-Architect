@@ -866,7 +866,7 @@ func _has_external_incompatibility(snapshot: Dictionary, maps_by_id: Dictionary,
 		if map_ref == null:
 			return true
 		var signature: Variant = snapshot.floors[map_id].get("map_signature")
-		if signature is String and not ProgressSnapshotCodec.matches_map_signature(map_ref, signature, version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION):
+		if signature is String and not ProgressSnapshotCodec.matches_map_signature(map_ref, signature, version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, version < ProgressSnapshotCodec.FORMAT_VERSION):
 			return true
 	var campaign_id: Variant = snapshot.get("campaign_id", "")
 	if campaign_id is String and not campaign_id.is_empty():

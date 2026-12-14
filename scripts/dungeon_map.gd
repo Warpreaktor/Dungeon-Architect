@@ -46,6 +46,9 @@ var _sliding_wall_sources: Dictionary = {}
 var _sliding_plates_a: Dictionary = {}
 var _sliding_plates_b: Dictionary = {}
 var _sliding_plates_shifted: bool = false
+var _retired_armament_previous_entities: Array = []
+var _retired_armament_current_signature: String = ""
+var _retired_armament_metadata_changed: bool = false
 
 
 ## Генератор названий для новых карт и кнопки с кубиком.
@@ -1504,6 +1507,7 @@ static func from_dict(value: Variant) -> DungeonMap:
 	if not result.restore_terrain_styles(value.get("terrain_styles", []), preserve_style_ids):
 		return null
 	var seen_ids: Dictionary = {}
+	var previous_reward_properties := {}
 	for index in range(raw_entities.size()):
 		var entry: Variant = raw_entities[index]
 		if typeof(entry) != TYPE_DICTIONARY:
@@ -1525,6 +1529,15 @@ static func from_dict(value: Variant) -> DungeonMap:
 		var properties: Dictionary = props.duplicate(true)
 		if kind in ["chest", "monster", "stairs_down"]:
 			DungeonRewardPayload.remove_retired_armament(properties)
+			if properties != props:
+				var changed := {}
+				for key in props:
+					if not properties.has(key) or properties[key] != props[key]:
+						changed[key] = props[key]
+				for key in properties:
+					if not props.has(key):
+						changed[key] = null
+				previous_reward_properties[entity_id] = changed
 		if kind == "door" and properties.has("secret") and not properties["secret"] is bool:
 			return null
 		if kind == "door" and bool(properties.get("secret", false)):
@@ -1587,6 +1600,7 @@ static func from_dict(value: Variant) -> DungeonMap:
 	var raw_metadata: Variant = value.get("metadata", {"theme": DEFAULT_THEME})
 	if typeof(raw_metadata) == TYPE_DICTIONARY:
 		result.metadata = raw_metadata.duplicate(true)
+		result._retired_armament_metadata_changed = DungeonTreasureConfiguration.remove_retired_armament(result.metadata)
 		if not preserve_style_ids and result.metadata.has(DungeonGenerationParameters.METADATA_KEY):
 			var generation: Variant = result.metadata[DungeonGenerationParameters.METADATA_KEY]
 			var restored := DungeonGenerationParameters.restore(generation)
@@ -1594,4 +1608,20 @@ static func from_dict(value: Variant) -> DungeonMap:
 				generation.merge(restored["parameters"].to_dict(), true)
 	if HeroPartyRules.from_metadata(result.metadata) == null:
 		return null
+	if not previous_reward_properties.is_empty():
+		var previous := result.entities.duplicate(true)
+		for entity: Dictionary in previous:
+			for key in previous_reward_properties.get(entity.id, {}):
+				var old_value: Variant = previous_reward_properties[entity.id][key]
+				if old_value == null:
+					entity.properties.erase(key)
+				else:
+					entity.properties[key] = old_value
+		result._retired_armament_previous_entities = previous
+		var current := {"width": result.width, "height": result.height, "terrain": result.terrain, "entities": DungeonTrapOrigin.without_session(result.entities)}
+		if not result.monster_no_wander_cells().is_empty():
+			current["monster_no_wander_cells"] = result.monster_no_wander_cells()
+		result._retired_armament_current_signature = JSON.stringify(current).sha256_text()
+	if (not previous_reward_properties.is_empty() or result._retired_armament_metadata_changed) and preserve_style_ids and not AdventureOfferPassport.describe(value).is_empty():
+		result.metadata[AdventureOfferPassport.METADATA_KEY]["signature"] = AdventureOfferPassport._signature(result.to_dict())
 	return result

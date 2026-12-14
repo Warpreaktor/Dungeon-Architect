@@ -48,6 +48,8 @@ var selected_difficulty_id: String:
 	get:
 		return _selected_difficulty_id
 var _selected_map: Dictionary = {}
+var _retired_armament_selected_entities: Array = []
+var _retired_armament_selected_signature: String = ""
 var _history: Array[Dictionary] = []
 var _raid_statistics: Dictionary = {}
 var _statistics_context: Dictionary = AdventureExpeditionStatistics.new_context()
@@ -170,17 +172,27 @@ func _set_selection(map_ref: DungeonMap, difficulty_id: String) -> bool:
 		return false
 	if selected_map_id != map_ref.map_id or selected_difficulty_id != difficulty_id:
 		_generation.clear()
+		_retired_armament_selected_entities.clear()
+		_retired_armament_selected_signature = ""
 	_selected_map = data
 	_selected_difficulty_id = difficulty_id
 	return true
 
 
 func selected_map() -> DungeonMap:
-	return _decode_map(_selected_map) if _selected_map.has("width") else null
+	if not _selected_map.has("width"):
+		return null
+	var result := _decode_map(_selected_map)
+	if result != null and not _retired_armament_selected_entities.is_empty():
+		result._retired_armament_previous_entities = _retired_armament_selected_entities.duplicate(true)
+		result._retired_armament_current_signature = _retired_armament_selected_signature
+	return result
 
 
 func _clear_selection() -> void:
 	_selected_map = {}
+	_retired_armament_selected_entities.clear()
+	_retired_armament_selected_signature = ""
 	_selected_difficulty_id = ""
 	_generation.clear()
 	_active_progression.clear()
@@ -632,9 +644,12 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 		if result._generation.is_empty():
 			return null
 	if raw.has("active_progression"):
-		if result.stage not in [EXPLORATION, CREDIT, RESULT] or not raw.active_progression is Dictionary or not ExpeditionPreparation.valid_progression(raw.active_progression):
+		if result.stage not in [EXPLORATION, CREDIT, RESULT] or not raw.active_progression is Dictionary:
 			return null
-		result._active_progression = ExpeditionPreparation.normalize_progression(raw.active_progression)
+		var progression := ExpeditionPreparation.migrate_progression(raw.active_progression)
+		if not ExpeditionPreparation.valid_progression(progression):
+			return null
+		result._active_progression = ExpeditionPreparation.normalize_progression(progression)
 	if settings == null:
 		var profile := AdventureProfile.default_profile()
 		if profile == null:
@@ -642,6 +657,20 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 		settings = profile.difficulty_settings
 	if not result._restore_difficulty(raw, settings):
 		return null
+	for index in range(result._offers.size()):
+		var decoded := _decode_map(result._offers[index])
+		if decoded == null:
+			return null
+		if decoded._retired_armament_previous_entities.is_empty() and not decoded._retired_armament_metadata_changed:
+			continue
+		var canonical := decoded.to_dict()
+		if _decode_map(canonical) == null:
+			return null
+		result._offers[index] = canonical
+		if decoded.map_id == result.selected_map_id:
+			result._selected_map = canonical
+			result._retired_armament_selected_entities = decoded._retired_armament_previous_entities.duplicate(true)
+			result._retired_armament_selected_signature = decoded._retired_armament_current_signature
 	if result._selection_locked():
 		result._retain_selected_offer()
 	return result

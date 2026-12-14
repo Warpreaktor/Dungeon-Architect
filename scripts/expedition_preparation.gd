@@ -102,13 +102,21 @@ static func restore(raw: Variant, map_ref: DungeonMap, difficulty_id: String, ra
 	var geometry := map_ref.to_dict()
 	if not raw.get("map_id") is String or not raw.get("map_signature") is String or not raw.get("difficulty_id") is String:
 		return {}
-	if raw.map_id != map_ref.map_id or raw.map_signature != _signature(geometry) or raw.difficulty_id != difficulty_id or not ProgressSnapshotCodec._is_integer(raw.get("raid_number")) or int(raw.raid_number) != raid_number:
+	if raw.map_id != map_ref.map_id or raw.difficulty_id != difficulty_id or not ProgressSnapshotCodec._is_integer(raw.get("raid_number")) or int(raw.raid_number) != raid_number:
 		return {}
 	var legacy: bool = not raw.has("contract_version")
 	if legacy:
+		if raw.map_signature != _signature(geometry):
+			return {}
 		raw = _upgrade_legacy(raw, geometry, expedition_id, raid_number)
-	if not ExpeditionState._json_value(raw) or not valid_input(raw, expedition_id, map_ref.map_id, difficulty_id, raid_number) or raw.map_signature != _signature(geometry):
+	if not ExpeditionState._json_value(raw) or not valid_input(raw, expedition_id, map_ref.map_id, difficulty_id, raid_number):
 		return {}
+	var migrated := false
+	if raw.map_signature != _signature(geometry):
+		var previous_map := ExpeditionState._decode_map(raw.geometry)
+		if previous_map == null or (previous_map._retired_armament_previous_entities.is_empty() and not previous_map._retired_armament_metadata_changed) or _signature(previous_map.to_dict()) != _signature(geometry):
+			return {}
+		migrated = true
 	if not ProgressSnapshotCodec.valid_random_integer(raw.get("seed")) or not raw.get("party") is Dictionary or not raw.get("result") is Dictionary:
 		return {}
 	if not GameSession._valid_current_party_snapshot(raw.party):
@@ -117,14 +125,27 @@ static func restore(raw: Variant, map_ref: DungeonMap, difficulty_id: String, ra
 	if not context.restore_party_state(raw.party) or context.is_party_defeated() or not context.fallen_heroes.is_empty():
 		return {}
 	var result: Dictionary = raw.duplicate(true)
+	if migrated:
+		result.geometry = geometry
+		result.map_signature = _signature(geometry)
+	if _has_retired_party_data(raw.party):
+		result.party = context.party_state_snapshot()
+		migrated = true
 	if raw.has("difficulty_configuration"):
-		var configuration := AdventureDifficultyProfile.restore_configuration(raw.difficulty_configuration)
+		if not raw.difficulty_configuration is Dictionary:
+			return {}
+		var previous_configuration: Dictionary = raw.difficulty_configuration.duplicate(true)
+		migrated = DungeonTreasureConfiguration.remove_retired_armament(previous_configuration) or migrated
+		var configuration := AdventureDifficultyProfile.restore_configuration(previous_configuration)
 		if configuration.is_empty():
 			return {}
 		result["difficulty_configuration"] = configuration
 	if raw.has("progression"):
-		var progression: Variant = raw.progression
-		if not raw.has("difficulty_configuration") or not progression is Dictionary or not valid_progression(progression) or context.loot_victories != int(progression.reward_victories):
+		if not raw.has("difficulty_configuration") or not raw.progression is Dictionary:
+			return {}
+		var progression := migrate_progression(raw.progression)
+		migrated = migrated or progression != raw.progression
+		if not valid_progression(progression) or context.loot_victories != int(progression.reward_victories):
 			return {}
 		if not str(progression.boss_id).is_empty() and AdventureBossEncounter.exit_cell(map_ref) == DungeonPopulationGeometry.NO_CELL:
 			return {}
@@ -146,9 +167,25 @@ static func restore(raw: Variant, map_ref: DungeonMap, difficulty_id: String, ra
 	result.contract_version = CONTRACT_VERSION
 	for key in LAYER_IDS:
 		result.algorithm_versions[key] = int(result.algorithm_versions[key])
-	if result.input_hash != input_signature(result):
+	if migrated:
+		result.input_hash = input_signature(result)
+	elif result.input_hash != input_signature(result):
 		return {}
 	return result
+
+
+static func _has_retired_party_data(party: Dictionary) -> bool:
+	for id in party.get("carried_items", {}):
+		if ItemCatalog.RETIRED_ARMAMENT_IDS.has(id):
+			return true
+	for member in party.get("active_heroes", []) + party.get("fallen_heroes", []):
+		for key in ["equipped_weapon_id", "equipped_shield_id", "shield_durabilities", "last_shield_broken"]:
+			if member.has(key):
+				return true
+	for location in party.get("fallen_locations", []):
+		if location.has("shield_durabilities_at_death"):
+			return true
+	return false
 
 
 static func valid_input(job: Dictionary, expedition_id: String, map_id: String, difficulty_id: String, raid_number: int) -> bool:
@@ -295,8 +332,15 @@ static func decode_content(raw: Dictionary, map_ref: DungeonMap, seed_value: int
 	if traps.is_empty():
 		return {}
 	var materialized := DungeonTrapSessionLayout.materialize(destination, traps)
-	if materialized == null or (raw.has("map") and (not raw.map is Dictionary or _signature(raw.map) != _signature(materialized.to_dict()))):
+	if materialized == null:
 		return {}
+	if raw.has("map"):
+		if not raw.map is Dictionary:
+			return {}
+		if _signature(raw.map) != _signature(materialized.to_dict()):
+			var previous_map := ExpeditionState._decode_map(raw.map)
+			if previous_map == null or (previous_map._retired_armament_previous_entities.is_empty() and not previous_map._retired_armament_metadata_changed) or _signature(previous_map.to_dict()) != _signature(materialized.to_dict()):
+				return {}
 	var content := {"map": materialized, "population": GameSession._restore_population(destination, population), "rewards": GameSession._restore_generated_rewards(rewards), "traps": traps, "attempt": int(attempt)}
 	var validation := DungeonFloorContentService.validate(map_ref, content, configuration, cancellation)
 	if not validation.ok:
@@ -304,6 +348,14 @@ static func decode_content(raw: Dictionary, map_ref: DungeonMap, seed_value: int
 			push_warning("Floor content validation %s: %s" % [map_ref.map_id, validation.error])
 		return {}
 	return content
+
+
+static func migrate_progression(value: Dictionary) -> Dictionary:
+	var result := value.duplicate(true)
+	var supply: Variant = result.get("reward_supply")
+	if supply is Dictionary and supply.get("item_ids") is Array:
+		supply.item_ids = supply.item_ids.filter(func(id: Variant) -> bool: return not ItemCatalog.RETIRED_ARMAMENT_IDS.has(id))
+	return result
 
 
 static func valid_progression(value: Dictionary) -> bool:

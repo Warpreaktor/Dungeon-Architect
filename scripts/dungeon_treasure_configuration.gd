@@ -9,19 +9,34 @@ var distribution_id := "progressive"
 var source_ids: Array[String] = []
 
 
+static func remove_retired_armament(metadata: Dictionary) -> bool:
+	var raw: Variant = metadata.get(METADATA_KEY)
+	if not raw is Dictionary:
+		return false
+	var before: Dictionary = raw.duplicate(true)
+	var sources: Variant = raw.get("source_ids")
+	if sources is Array and sources.has("weapon_rack"):
+		if sources.has("chest"):
+			sources.erase("weapon_rack")
+		else:
+			sources[sources.find("weapon_rack")] = "chest"
+			if sources.all(func(id: Variant) -> bool: return id is String):
+				sources.sort()
+	var parameters: Variant = raw.get("parameters")
+	if parameters is Dictionary and parameters.get("settings") is Dictionary:
+		DungeonTreasureParameters.remove_retired_armament(parameters.settings)
+	return raw != before
+
+
 static func from_metadata(metadata: Dictionary) -> DungeonTreasureConfiguration:
 	var configuration := DungeonTreasureConfiguration.new()
+	metadata = {METADATA_KEY: metadata.get(METADATA_KEY)}.duplicate(true)
+	remove_retired_armament(metadata)
 	var raw: Variant = metadata.get(METADATA_KEY)
 	if raw is Dictionary and raw.get("enabled") is bool:
 		var restored := DungeonTreasureParameters.restore(raw.get("parameters"))
 		var distribution: Variant = raw.get("distribution_id")
 		var sources: Variant = raw.get("source_ids", [])
-		if sources is Array and sources.has("weapon_rack"):
-			sources = sources.duplicate()
-			if sources.has("chest"):
-				sources.erase("weapon_rack")
-			else:
-				sources[sources.find("weapon_rack")] = "chest"
 		if restored.ok and distribution is String and DungeonDistributionCatalog.definition(distribution) != null and _valid_sources(sources):
 			configuration.enabled = raw.enabled
 			configuration.parameters = restored.parameters

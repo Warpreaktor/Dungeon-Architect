@@ -119,5 +119,7 @@ func _run() -> void:
 	assert(restored.equipment_item_id("head") == old.equipment_item_id("head"))
 	assert(restored.hero.personal_armament.to_snapshot() == old.hero.personal_armament.to_snapshot())
 	assert(legacy_snapshot == original)
+	_test_legacy_floor()
+	_test_legacy_battle()
 	print("DA-4.27.5: personal armament slot, blocked equipment paths, armor and legacy migration OK")
 	quit()

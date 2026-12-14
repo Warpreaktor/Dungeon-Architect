@@ -114,7 +114,7 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			return null
 		if not entry.get("monster_items") is Array or not entry.get("wear") is Dictionary:
 			return null
-		actor._equipment._pending_durability_wear = entry.wear if actor._hero_snapshot != null else {}
+		actor._equipment._pending_durability_wear = entry.wear.duplicate(true) if actor._hero_snapshot != null else {}
 		if actor._hero_snapshot != null:
 			if not entry.get("hero") is Dictionary or not entry.get("hero_items") is Array:
 				return null
@@ -122,9 +122,26 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			var copy := HeroState.from_snapshot(entry.hero)
 			if copy == null or copy.instance_id != member.instance_id or copy.definition != member.definition or mini(actor.health, member.effective_max_health()) != member.health:
 				return null
-			copy.item_instances = _restore_items(entry.hero_items)
-			if copy.item_instances.size() != entry.hero_items.size():
+			var retained_items: Array = []
+			var retired_instances := {}
+			for record in entry.hero_items:
+				if record is Dictionary and ItemCatalog.RETIRED_ARMAMENT_IDS.has(record.get("item_id")):
+					if not record.get("instance_id") is String or record.instance_id.is_empty() or retired_instances.has(record.instance_id):
+						return null
+					retired_instances[record.instance_id] = true
+				else:
+					retained_items.append(record)
+			copy.item_instances = _restore_items(retained_items)
+			if copy.item_instances.size() != retained_items.size():
 				return null
+			for instance_id in retired_instances:
+				if copy.item_instances.has(instance_id):
+					return null
+				actor._equipment._pending_durability_wear.erase(instance_id)
+			for slot in copy.equipped_instance_ids:
+				var instance := copy.item_instances.get(copy.equipped_instance_ids[slot]) as ItemInstance
+				if instance == null or instance.item_id != copy.equipped_accessories.get(slot, ""):
+					return null
 			copy._recalculate_equipment_stats()
 			actor._hero_snapshot = copy
 			actor._equipment.set_snapshot(copy)

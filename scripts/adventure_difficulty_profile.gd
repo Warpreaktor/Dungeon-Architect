@@ -37,6 +37,8 @@ func generation_configuration() -> Dictionary:
 static func restore_configuration(raw: Variant) -> Dictionary:
 	if not raw is Dictionary or raw.size() != 3:
 		return {}
+	raw = raw.duplicate(true)
+	DungeonTreasureConfiguration.remove_retired_armament(raw)
 	var population := DungeonPopulationConfiguration.from_metadata(raw)
 	var treasure := DungeonTreasureConfiguration.from_metadata(raw)
 	var traps := DungeonTrapConfiguration.from_metadata(raw)

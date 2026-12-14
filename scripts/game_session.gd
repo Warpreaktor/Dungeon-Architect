@@ -1036,7 +1036,6 @@ func record_casualties() -> Array[HeroState]:
 		fallen_hero_locations.append({
 			"hero": member, "map_id": map_data.map_id,
 			"position": player_pos, "equipment_at_death": equipped_at_death,
-			"shield_durabilities_at_death": {},
 			"gold_at_death": 0
 		})
 		party.erase(member)
@@ -1319,7 +1318,6 @@ func party_state_snapshot() -> Dictionary:
 			"x": cell.x,
 			"y": cell.y,
 			"equipment_at_death": location.get("equipment_at_death", {}).duplicate(true),
-			"shield_durabilities_at_death": location.get("shield_durabilities_at_death", {}).duplicate(true),
 			"gold_at_death": int(location.get("gold_at_death", 0))
 		})
 	return {
@@ -1419,15 +1417,23 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 			return false
 		if str(location.get("map_id", "")).is_empty():
 			return false
-		if not (location.get("equipment_at_death") is Dictionary) or not (location.get("shield_durabilities_at_death") is Dictionary):
+		if not location.get("equipment_at_death") is Dictionary or (location.has("shield_durabilities_at_death") and not location.shield_durabilities_at_death is Dictionary):
 			return false
+		var equipment: Dictionary = location.equipment_at_death.duplicate(true)
+		for slot in ["main_hand", "off_hand"]:
+			if equipment.has(slot):
+				if not ItemCatalog.RETIRED_ARMAMENT_IDS.has(equipment[slot]) and equipment[slot] != "":
+					return false
+				equipment.erase(slot)
+		for slot in equipment:
+			if not EquipmentSlotRules.accepts(slot, ItemCatalog.get_item(str(equipment[slot]))):
+				return false
 		seen_fallen[index] = true
 		restored_locations.append({
 			"hero": restored_fallen[index],
 			"map_id": str(location["map_id"]),
 			"position": Vector2i(int(location.get("x", -1)), int(location.get("y", -1))),
-			"equipment_at_death": location["equipment_at_death"].duplicate(true),
-			"shield_durabilities_at_death": location["shield_durabilities_at_death"].duplicate(true),
+			"equipment_at_death": equipment,
 			"gold_at_death": int(location.get("gold_at_death", 0))
 		})
 	var new_carried: Dictionary = snapshot["carried_items"].duplicate(true)
@@ -1454,11 +1460,6 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 			saved_quantities[index] = 0
 		if saved_bag_instance_ids.size() == INVENTORY_SLOT_COUNT:
 			saved_bag_instance_ids[index] = ""
-	for active_snapshot in active_data:
-		for key in ["equipped_weapon_id", "equipped_shield_id"]:
-			var former_item_id: Variant = active_snapshot.get(key, "")
-			if not former_item_id is String or (not former_item_id.is_empty() and not ItemCatalog.RETIRED_ARMAMENT_IDS.has(former_item_id)):
-				return false
 	if not _valid_snapshot_inventory(new_carried, new_slots, restored_party, saved_quantities):
 		return false
 	if not (snapshot.get("steps") is int) and not (snapshot.get("steps") is float):
@@ -1485,14 +1486,19 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 		if not ProgressSnapshotCodec._is_integer(snapshot.get("next_item_instance_number")) or int(snapshot["next_item_instance_number"]) < 0:
 			return false
 		restored_serial = int(snapshot["next_item_instance_number"])
+		var seen_instances := {}
 		for raw_instance in snapshot["item_instances"]:
-			if raw_instance is Dictionary and ItemCatalog.RETIRED_ARMAMENT_IDS.has(raw_instance.get("item_id")):
+			if not raw_instance is Dictionary or not raw_instance.get("instance_id") is String:
+				return false
+			var id: String = raw_instance.instance_id
+			var number_text: String = id.trim_prefix("item_")
+			if seen_instances.has(id) or not id.begins_with("item_") or not number_text.is_valid_int() or int(number_text) < 1 or int(number_text) > restored_serial:
+				return false
+			seen_instances[id] = true
+			if ItemCatalog.RETIRED_ARMAMENT_IDS.has(raw_instance.get("item_id")):
 				continue
 			var instance: ItemInstance = ItemInstance.from_dict(raw_instance)
-			if instance == null or restored_instances.has(instance.instance_id):
-				return false
-			var number_text: String = instance.instance_id.trim_prefix("item_")
-			if not instance.instance_id.begins_with("item_") or not number_text.is_valid_int() or int(number_text) < 1 or int(number_text) > restored_serial:
+			if instance == null:
 				return false
 			restored_instances[instance.instance_id] = instance
 		if saved_bag_instance_ids.size() != INVENTORY_SLOT_COUNT:
@@ -4167,7 +4173,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		return null
 	var adventure: bool = category == PlaythroughCategory.ADVENTURE
 	var version: int = int(snapshot["version"])
-	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.ACTION_FORMAT_VERSION, ProgressSnapshotCodec.EXPEDITION_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_SETTINGS_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
+	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.MERCHANT_FORMAT_VERSION, ProgressSnapshotCodec.ACTION_FORMAT_VERSION, ProgressSnapshotCodec.EXPEDITION_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_SETTINGS_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
 		return null
 	if version == ProgressSnapshotCodec.LEGACY_FORMAT_VERSION and snapshot.has("campaign_id"):
 		return null
@@ -4281,10 +4287,10 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		if (adventure and map_ref.find_entity_position("merchant") != Vector2i(-1, -1)) or map_ref.map_id != raw_map_id or not DungeonMap.valid_arrival_cell(map_ref, map_ref.find_entity_position("player_spawn")):
 			return null
 		var raw_floor: Variant = floors_data[raw_map_id]
-		if not (raw_floor is Dictionary) or (version < ProgressSnapshotCodec.FORMAT_VERSION and raw_floor.has("merchant_shop")):
+		if not (raw_floor is Dictionary) or (version < ProgressSnapshotCodec.MERCHANT_FORMAT_VERSION and raw_floor.has("merchant_shop")):
 			return null
 		if raw_floor.has("map_signature"):
-			if typeof(raw_floor["map_signature"]) != TYPE_STRING or not ProgressSnapshotCodec.matches_map_signature(map_ref, str(raw_floor["map_signature"]), version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION):
+			if typeof(raw_floor["map_signature"]) != TYPE_STRING or not ProgressSnapshotCodec.matches_map_signature(map_ref, str(raw_floor["map_signature"]), version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, version < ProgressSnapshotCodec.FORMAT_VERSION):
 				return null
 		var runtime_map: DungeonMap = map_ref.copy_for_play()
 		if runtime_map == null or typeof(raw_floor.get("sliding_plates_shifted", false)) != TYPE_BOOL:

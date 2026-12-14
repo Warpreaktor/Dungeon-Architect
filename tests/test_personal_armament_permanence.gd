@@ -37,7 +37,7 @@ func _run() -> void:
 		assert(hero.take_damage(1) >= 0)
 		assert(hero.personal_armament.to_snapshot() == before)
 		assert(hero.copy_for_battle().personal_armament.to_snapshot() == before)
-		var restored := HeroState.from_snapshot(hero.to_snapshot())
+		var restored := HeroState.from_snapshot(JSON.parse_string(JSON.stringify(hero.to_snapshot())))
 		assert(restored != null)
 		assert(restored.personal_armament.to_snapshot() == before)
 		assert(restored.equipped_instance_ids.is_empty())

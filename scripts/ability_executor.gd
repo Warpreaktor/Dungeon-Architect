@@ -19,11 +19,9 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 		return _failure("Участник связан захватом")
 	if ability == null:
 		return _failure("Неизвестный приём")
-	if actor.team_id == "heroes" and (ability_id == AbilityCatalog.UNARMED_ABILITY_ID or MonsterWeaponStrike.is_weapon_strike(ability_id)):
+	if actor.team_id == "heroes" and ability_id == AbilityCatalog.UNARMED_ABILITY_ID:
 		return _failure("Приём недоступен герою")
-	var known := AbilityCatalog.knows_ability(actor, ability_id)
-	if not actor.monster_loadout_selected or (ability_id != actor.monster_weapon_replaced_ability_id and not MonsterWeaponStrike.is_weapon_strike(ability_id)):
-		known = known or ability_id in actor.personal_ability_ids or ability_id in actor.learned_ability_ids
+	var known := AbilityCatalog.knows_ability(actor, ability_id) or ability_id in actor.personal_ability_ids or ability_id in actor.learned_ability_ids
 	if not known:
 		return _failure("Приём не изучен")
 	if AbilityCatalog.is_personal_ability_locked(actor, ability_id):
@@ -161,7 +159,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					if resolve_stance_reaction(actor, recipient, incoming_stances, last_hit, ability.damage_delivery, context.rng, event_list, not stance_counter_used and not context.action_blocked(recipient.participant_id)):
 						stance_counter_used = true
 					if protector != null and recipient == protector and protector.is_alive() and actor.is_alive() and context.counter_multiplier > 0.0 and not context.action_blocked(protector.participant_id):
-						var counter_damage: int = floori(protector.melee_attack_value() * context.counter_multiplier)
+						var counter_damage: int = floori(protector.melee_attack_value(false) * context.counter_multiplier)
 						var counter_hit := apply_damage(protector, actor, counter_damage, context.counter_ability_id, context.rng)
 						event_list.append(counter_hit)
 					if not recipient.is_alive() and effect.distinct_targets == 0 and effect.adjacent_targets_each_side == 0:
@@ -297,10 +295,9 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 			source_power = actor.personal_armament_damage(true)
 	else:
 		var ranged: bool = ability.damage_delivery == AbilityDefinition.DamageDelivery.RANGED
-		var weapon_kind: int = ItemDefinition.WeaponKind.RANGED if ranged else ItemDefinition.WeaponKind.MELEE
 		stat_power = actor.ranged_attack_value(false) if ranged else actor.melee_attack_value(false)
 		if ability.uses_weapon_damage(actor):
-			source_power = actor.personal_armament_damage(false, ranged) if ability.is_personal_armament_action(actor) else actor.weapon_damage(weapon_kind)
+			source_power = actor.personal_armament_damage(false, ranged)
 	var base: float = stat_power + float(source_power) + float(effect.effective_base_damage())
 	if actor.energy_enabled and effect.energy_damage_factor > 0.0:
 		var current: int = actor.current_energy() if energy_before == -999999 else energy_before
@@ -316,7 +313,7 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 			multiplier = effect.first_slot_multiplier
 	if target != null:
 		var target_blocking: bool = not ignore_target_block and target.block_armor > 0
-		if effect.vs_protected_multiplier > 0.0 and (target.effective_defense() > 0 or (target_blocking and target.has_serviceable_shield())):
+		if effect.vs_protected_multiplier > 0.0 and target.effective_defense() > 0:
 			multiplier = effect.vs_protected_multiplier
 		if effect.vs_undead_multiplier > 0.0 and target.creature_type == MonsterDefinition.CreatureType.UNDEAD:
 			multiplier = effect.vs_undead_multiplier
@@ -364,8 +361,6 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 	var raw: int = maxi(amount, 0)
 	# Снимок делаем непосредственно в момент удара. В конце фазы HP и
 	# прочность уже могут быть другими после следующих действий.
-	var shield_before: String = target.equipped_shield_id
-	var shield_durability_before: int = target.shield_durability(shield_before)
 	var was_blocking: bool = target.block_armor > 0
 	var dodge_percent: int = attack_dodge_chance(actor, target, accuracy_offset_percent, delivery)
 	var dodged: bool = allow_dodge and rng != null and dodge_percent > 0 and rng.randf() < float(dodge_percent) / float(BattleMath.PERCENT_SCALE)
@@ -384,11 +379,10 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 	var hp_before: int = target.health
 	var equipment_only: bool = effect != null and effect.equipment_damage_only
 	var wear_multiplier: float = effect.equipment_wear_multiplier if effect != null else 1.0
-	var taken: int = 0 if dodged else target.receive_damage(reduced_raw, armor_pierce_fraction, equipment_only, wear_multiplier)
+	var taken: int = 0 if dodged else target.receive_damage(reduced_raw, armor_pierce_fraction, equipment_only)
 	var guard_triggered: bool = not dodged and target.fury_guard_armed
 	if guard_triggered:
 		target.fury_guard_armed = false
-	var shield_durability_after: int = 0 if not dodged and not target.last_shield_broken.is_empty() else target.shield_durability(shield_before)
 	var physical_contact: bool = not dodged and delivery != AbilityDefinition.DamageDelivery.MAGIC and target.last_physical_contact
 	var result := {"type": "attack", "actor_id": actor.participant_id, "target_id": target.participant_id,
 		"ability_id": ability_id, "raw_damage": raw, "damage": taken,
@@ -402,24 +396,17 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		"physical_contact": physical_contact,
 		"armor_contact": physical_contact and target.last_armor_contact,
 		"armor_absorbed": 0 if dodged else target.last_armor_absorbed,
-		"was_blocking": was_blocking, "armor_damaged": not dodged and target.last_shield_blocked > 0,
+		"was_blocking": was_blocking, "armor_damaged": false,
 		"blocked": 0 if dodged else (target.last_block_absorbed + target.last_armor_absorbed if equipment_only else maxi(typed_raw - taken, 0)), "hp_after": target.health,
 		"hp_max": target.max_health, "armor_after": target.effective_defense(),
 		"active_block_after": target.block_armor,
-		"shield_durability_after": shield_durability_after,
-		"shield_blocked": 0 if dodged else target.last_shield_blocked,
-		"block_absorbed": 0 if dodged else target.last_block_absorbed,
-		"shield_broken": "" if dodged else target.last_shield_broken}
+		"block_absorbed": 0 if dodged else target.last_block_absorbed}
 	var source_ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 	var personal := actor.personal_armament_state()
 	if personal != null and source_ability != null:
 		var armament: PersonalArmamentDefinition = personal.definition
 		if armament != null and (source_ability.is_personal_armament_action(actor) or (delivery == AbilityDefinition.DamageDelivery.MAGIC and source_ability.uses_personal_magic_bonus)):
 			result["personal_armament_id"] = armament.armament_id
-	if int(result.shield_blocked) > 0 and target._hero_snapshot != null:
-		var shield_instance := CharacterStats._slot_instance(target._hero_snapshot, "off_hand", shield_before)
-		if shield_instance != null:
-			result["shield_durability_max"] = ItemDurabilityService.maximum(ItemCatalog.get_item(shield_before), shield_instance)
 	var zone: HitZoneDefinition
 	var profile := effect.hit_zones_override if effect != null and effect.hit_zones_override != null else BattleMath.RULES.hit_zones
 	if bool(result.physical_contact) and profile != null:
@@ -440,8 +427,7 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 				result["accuracy_after"] = target.accuracy_percent()
 	if equipment_only:
 		result["equipment_damage_only"] = true
-		result["shield_wear"] = maxi(0, shield_durability_before - shield_durability_after) if not dodged and shield_durability_before >= 0 else 0
-		result["armor_damaged"] = int(result.shield_blocked) > 0 or int(result.get("armor_wear", {}).get("amount", 0)) > 0
+		result["armor_damaged"] = int(result.get("armor_wear", {}).get("amount", 0)) > 0
 	return result
 
 
@@ -476,7 +462,7 @@ static func resolve_stance_reaction(actor: BattleParticipant, recipient: BattleP
 			multiplier = candidate
 	if selected.is_empty():
 		return false
-	var raw: int = floori(recipient.melee_attack_value() * multiplier * AbilityCatalog.passive_damage_multiplier(recipient))
+	var raw: int = floori(recipient.melee_attack_value(false) * multiplier * AbilityCatalog.passive_damage_multiplier(recipient))
 	var counter: Dictionary = apply_damage(recipient, actor, raw, str(selected.get("counter_ability_id", "")), rng)
 	counter["type"] = "counter"
 	events.append(counter)

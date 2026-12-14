@@ -161,11 +161,6 @@ func _register_enemy(definition: MonsterDefinition, actor_id: String) -> BattleP
 	actor.personal_ability_ids = drawn.duplicate()
 	if definition.uses_tiered_loadout():
 		actor.learned_ability_ids.clear()
-	var weapon_id := AbilityCatalog.equipped_weapon_ability_id(actor)
-	var weapon_index := actor.personal_ability_ids.find(weapon_id)
-	if not weapon_id.is_empty() and weapon_index >= 0:
-		actor.personal_ability_ids[weapon_index] = definition.weapon_replaced_ability_id
-		actor.learned_ability_ids.erase(weapon_id)
 	actor.monster_loadout_selected = true
 	actor.action_chain = drawn if MonsterAiPlanner.uses_round_selection(definition) else drawn.slice(0, actor.action_slot_capacity)
 	participants[actor_id] = actor
@@ -479,7 +474,6 @@ func _prepare_round_enemy(actor_id: String) -> void:
 		return
 	var base_chain: Array[String] = runtime.initial_chain
 	var planned: Array[String] = base_chain.duplicate() if profile == null else MonsterAiPlanner.planned_chain(profile, actor, rng)
-	planned = MonsterWeaponStrike.replace_default_card(definition, actor, planned)
 	if planned.is_empty():
 		return
 	runtime.profile_id = profile_id
@@ -671,7 +665,6 @@ func _reconfigure_enemy_for_actor(actor_id: String) -> void:
 	if profile_id == active_profile and (profile == null or not definition.reconsider_tactics_each_phase):
 		return
 	var planned: Array[String] = initial_chain.duplicate() if profile == null else MonsterAiPlanner.planned_chain(profile, actor, rng)
-	planned = MonsterWeaponStrike.replace_default_card(definition, actor, planned)
 	if planned.is_empty():
 		return
 	runtime.profile_id = profile_id
@@ -1085,7 +1078,7 @@ func _counterattack() -> void:
 	var definition := enemy_definition_for(enemy.participant_id)
 	var candidates: Array[String] = []
 	if definition != null:
-		candidates = MonsterWeaponStrike.replace_default_card(definition, enemy, definition.base_ability_ids())
+		candidates = definition.base_ability_ids()
 	candidates.append_array(AbilityCatalog.known_ability_ids(enemy))
 	var ability: AbilityDefinition
 	var damage_effect: AbilityEffectDefinition

@@ -77,13 +77,10 @@ static func _fallback_ability_id(definition: MonsterDefinition) -> String:
 	return definition.ai_policy.fallback_ability_id if definition.ai_policy != null else ""
 
 
-static func _rule_for(definition: MonsterDefinition, actor: BattleParticipant, ability_id: String) -> MonsterAiAbilityRule:
+static func _rule_for(definition: MonsterDefinition, _actor: BattleParticipant, ability_id: String) -> MonsterAiAbilityRule:
 	if definition.ai_policy == null:
 		return null
-	var rule := definition.ai_policy.rule_for(ability_id)
-	if rule == null and ability_id == AbilityCatalog.equipped_weapon_ability_id(actor) and not definition.weapon_replaced_ability_id.is_empty():
-		rule = definition.ai_policy.rule_for(definition.weapon_replaced_ability_id)
-	return rule
+	return definition.ai_policy.rule_for(ability_id)
 
 
 static func choose_round_action(definition: MonsterDefinition, context: BattleContext, actor_id: String, round_number: int = 0) -> Dictionary:
@@ -96,7 +93,7 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 	var modifiers := _modifiers(definition)
 	var candidates: Array[String] = []
 	var weights: Array[float] = []
-	var known := MonsterWeaponStrike.replace_default_card(definition, actor, AbilityCatalog.known_ability_ids(actor))
+	var known := AbilityCatalog.known_ability_ids(actor)
 	for ability_id in known:
 		if not candidates.has(ability_id) and _selection_weight(definition, actor, ability_id) > 0.0:
 			candidates.append(ability_id)
@@ -112,7 +109,7 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 	if not candidates.is_empty():
 		attempted.append(_weighted_ability(candidates, weights, context.rng))
 	var fallback_ids: Array[String] = [_basic_ability_id(definition), _fallback_ability_id(definition)]
-	for ability_id in MonsterWeaponStrike.replace_default_card(definition, actor, fallback_ids):
+	for ability_id in fallback_ids:
 		if not ability_id.is_empty() and not attempted.has(ability_id):
 			attempted.append(ability_id)
 	for ability_id in attempted:
@@ -277,8 +274,6 @@ static func _has_useful_effect(actor: BattleParticipant, target: BattleParticipa
 static func _equipment_target_useful(target: BattleParticipant) -> bool:
 	if target == null:
 		return false
-	if target.block_armor > 0 and target.has_serviceable_shield():
-		return true
 	return not ItemDurabilityService.equipped_armor_slot(target._hero_snapshot).is_empty()
 
 

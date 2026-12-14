@@ -83,8 +83,7 @@ func _clear_stats() -> void:
 func _stat_entries(actor: BattleParticipant) -> Array[Dictionary]:
 	var values: Dictionary = CharacterStats.participant_values(actor)
 	var entries: Array[Dictionary] = []
-	var weapon: ItemDefinition = actor.serviceable_weapon_with_grip()
-	if weapon != null and weapon.weapon_kind == ItemDefinition.WeaponKind.RANGED:
+	if actor.has_ranged_armament():
 		entries.append({"id": "ranged_attack", "label": "Дальний урон", "value": int(values.get("ranged_attack", 0)), "suffix": ""})
 	else:
 		entries.append({"id": "melee_attack", "label": "Ближний урон", "value": int(values.get("melee_attack", 0)), "suffix": ""})
@@ -93,7 +92,7 @@ func _stat_entries(actor: BattleParticipant) -> Array[Dictionary]:
 	entries.append({"id": "defense", "label": "Броня", "value": int(values.get("defense", 0)), "suffix": ""})
 	entries.append({"id": "dodge_percent", "label": "Уклонение", "value": int(values.get("dodge_percent", 0)), "suffix": "%"})
 	entries.append({"id": "accuracy_percent", "label": "Меткость", "value": int(values.get("accuracy_percent", 0)), "suffix": "%"})
-	if actor.block_armor > 0 or actor.has_serviceable_shield():
+	if actor.block_armor > 0:
 		entries.append({"id": "block_armor", "label": "Блок", "value": actor.block_armor, "suffix": ""})
 	return entries
 

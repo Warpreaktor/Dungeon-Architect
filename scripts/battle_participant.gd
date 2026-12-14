@@ -20,12 +20,9 @@ var defense: int = 0
 var base_dodge_percent: int = 0
 ## Редактируемый дополнительный бонус меткости; Ловкость даёт основной.
 var accuracy_bonus: int = 0
-var equipped_weapon_id: String = ""
-var equipped_shield_id: String = ""
 var effects: Dictionary = {}
 var variant_loadout: bool = false
 var monster_loadout_selected: bool = false
-var monster_weapon_replaced_ability_id: String = ""
 var personal_ability_ids: Array[String] = []
 var learned_ability_ids: Array[String] = []
 var action_chain: Array[String] = []
@@ -42,10 +39,8 @@ var block_duration_turns: int = 0
 var last_physical_contact: bool = false
 var last_armor_contact: bool = false
 var last_armor_absorbed: int = 0
-var last_shield_blocked: int = 0
 ## Фактическая часть удара, остановленная активным блоком (в т.ч. у монстров).
 var last_block_absorbed: int = 0
-var last_shield_broken: String = ""
 var statuses: Dictionary = {}
 var completed_phases: int = 0
 var fury_rules: MonsterFuryRules
@@ -118,11 +113,6 @@ static func from_monster(source: MonsterDefinition, id: String = "enemy") -> Bat
 	if source.personal_armament != null:
 		participant.monster_personal_armament = PersonalArmamentState.new(source.personal_armament)
 	participant.variant_loadout = not source.variant_base_donor_ids.is_empty()
-	participant.monster_weapon_replaced_ability_id = source.weapon_replaced_ability_id
-	if not source.shield_item_id.is_empty():
-		var shield: ItemDefinition = ItemCatalog.get_item(source.shield_item_id)
-		if shield != null and shield.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD:
-			participant.equipped_shield_id = shield.item_id
 	for action in source.intermission_actions:
 		if action != null and not participant.learned_ability_ids.has(action.ability_id):
 			participant.learned_ability_ids.append(action.ability_id)
@@ -148,8 +138,6 @@ func refresh_from_hero() -> void:
 	base_dodge_percent = int(stats["base_dodge_percent"])
 	accuracy_bonus = int(stats["accuracy_bonus"])
 	defense = int(stats["defense"])
-	equipped_weapon_id = ""
-	equipped_shield_id = ""
 	effects = {
 		"strength_bonus": _hero_snapshot.strength_bonus,
 		"strength_phases": _hero_snapshot.strength_phases,
@@ -167,31 +155,22 @@ func personal_armament_state() -> PersonalArmamentState:
 
 func personal_armament_damage(magical: bool = false, ranged: bool = false) -> int:
 	var personal := personal_armament_state()
-	if personal == null or personal.definition == null:
-		return 0
-	if magical:
-		return personal.definition.magical_damage_with_components(personal.installed_components, personal.upgrade_levels)
-	var source: int = PersonalArmamentDefinition.PhysicalSource.RANGED if ranged else PersonalArmamentDefinition.PhysicalSource.MELEE
-	if personal.definition.physical_source != source:
-		return 0
-	return personal.definition.physical_damage_with_components(personal.installed_components, personal.upgrade_levels)
+	return personal.damage(magical, ranged) if personal != null else 0
 
 
-func weapon_damage(kind: int) -> int:
-	var weapon: ItemDefinition = serviceable_weapon_with_grip()
-	if weapon == null or weapon.weapon_kind != kind:
-		return 0
-	return weapon.weapon_damage
+func has_ranged_armament() -> bool:
+	var personal := personal_armament_state()
+	return personal != null and personal.definition != null and personal.definition.physical_source == PersonalArmamentDefinition.PhysicalSource.RANGED
 
 
-func melee_attack_value(include_equipment: bool = true) -> float:
-	var item_damage: int = weapon_damage(ItemDefinition.WeaponKind.MELEE) if include_equipment else 0
-	return BattleMath.melee_power(item_damage, int(effects.get("strength_bonus", 0)) if int(effects.get("strength_phases", 0)) > 0 else 0, effective_strength())
+func melee_attack_value(include_armament: bool = true) -> float:
+	var armament_damage: int = personal_armament_damage() if include_armament else 0
+	return BattleMath.melee_power(armament_damage, int(effects.get("strength_bonus", 0)) if int(effects.get("strength_phases", 0)) > 0 else 0, effective_strength())
 
 
-func ranged_attack_value(include_equipment: bool = true) -> float:
-	var item_damage: int = weapon_damage(ItemDefinition.WeaponKind.RANGED) if include_equipment else 0
-	return BattleMath.ranged_power(item_damage, int(effects.get("strength_bonus", 0)) if int(effects.get("strength_phases", 0)) > 0 else 0, effective_agility())
+func ranged_attack_value(include_armament: bool = true) -> float:
+	var armament_damage: int = personal_armament_damage(false, true) if include_armament else 0
+	return BattleMath.ranged_power(armament_damage, int(effects.get("strength_bonus", 0)) if int(effects.get("strength_phases", 0)) > 0 else 0, effective_agility())
 
 
 func melee_attack() -> int:
@@ -233,47 +212,12 @@ func advance_block_duration() -> bool:
 
 func preview_block_armor(base_armor: int = BattleMath.USE_DEFAULT_BLOCK_ARMOR) -> int:
 	var requested: int = BattleMath.RULES.unarmed_block_armor if base_armor == BattleMath.USE_DEFAULT_BLOCK_ARMOR else base_armor
-	var armor: int = _equipment.block_armor(equipped_shield_id, maxi(BattleMath.RULES.unarmed_block_armor, requested))
+	var armor: int = maxi(BattleMath.RULES.unarmed_block_armor, requested)
 	for status in statuses.values():
 		armor -= int(status.get("next_block_penalty", 0))
 	if is_fury_unleashed():
 		armor -= fury_rules.block_penalty
 	return maxi(armor, 0)
-
-
-func has_serviceable_weapon() -> bool:
-	return _equipment.has_weapon(equipped_weapon_id)
-
-
-func equipped_weapon() -> ItemDefinition:
-	return ItemCatalog.get_item(equipped_weapon_id) if not equipped_weapon_id.is_empty() else null
-
-
-func free_hand_count() -> int:
-	var main_occupied: bool = not equipped_weapon_id.is_empty()
-	var off_occupied: bool = not equipped_shield_id.is_empty()
-	var weapon: ItemDefinition = equipped_weapon()
-	if weapon != null and weapon.two_handed:
-		return 0
-	return 2 - int(main_occupied) - int(off_occupied)
-
-
-func serviceable_weapon_with_grip() -> ItemDefinition:
-	if not has_serviceable_weapon():
-		return null
-	var weapon: ItemDefinition = equipped_weapon()
-	if weapon.two_handed:
-		if not equipped_shield_id.is_empty():
-			return null
-	return weapon
-
-
-func has_serviceable_shield() -> bool:
-	return _equipment.has_shield(equipped_shield_id)
-
-
-func shield_durability(shield_id: String) -> int:
-	return _equipment.shield_durability(shield_id)
 
 
 func restore_health(amount: int) -> int:
@@ -286,13 +230,11 @@ func restore_health(amount: int) -> int:
 	return healed
 
 
-func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0, equipment_only: bool = false, wear_multiplier: float = 1.0) -> int:
+func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0, equipment_only: bool = false) -> int:
 	last_physical_contact = false
 	last_armor_contact = false
 	last_armor_absorbed = 0
-	last_shield_blocked = 0
 	last_block_absorbed = 0
-	last_shield_broken = ""
 	var raw: int = maxi(incoming, 0)
 	var absorbed_barrier: int = mini(raw, energy_barrier_hp)
 	energy_barrier_hp -= absorbed_barrier
@@ -304,14 +246,8 @@ func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0, equipment
 	var armor_after_base: int = non_piercing
 	last_armor_absorbed = BattleMath.passive_armor_absorption(armor_after_base, effective_defense())
 	armor_after_base -= last_armor_absorbed
-	var requested_block: int = mini(armor_after_base, block_armor)
-	var absorption: Dictionary = _equipment.absorb(equipped_shield_id, armor_after_base, requested_block, wear_multiplier)
-	var blocked: int = int(absorption["blocked"])
-	last_shield_blocked = int(absorption["shield_blocked"])
-	var fully_blocked_by_shield: bool = last_shield_blocked > 0 and last_shield_blocked >= armor_after_base
-	last_armor_contact = non_piercing > 0 and not fully_blocked_by_shield
-	last_shield_broken = str(absorption["broken"])
-	# Показываем поглощение и монстру без физического щита.
+	var blocked: int = mini(armor_after_base, block_armor)
+	last_armor_contact = non_piercing > 0
 	last_block_absorbed = blocked
 	# Блок защищает от одного попадания, даже если оно было нулевым.
 	block_armor = 0
@@ -466,8 +402,6 @@ func remove_status(status_id: String) -> bool:
 
 
 func has_damaged_armor() -> bool:
-	if _equipment.has_damaged_shield(equipped_shield_id):
-		return true
 	for status in statuses.values():
 		if bool(status.get("marks_damaged_armor", false)):
 			return true
@@ -564,11 +498,6 @@ func commit_hero_result(destination: HeroState) -> Array[String]:
 					instance.erase("source_id")
 		_hero_snapshot.overworld_statuses = persistent
 		_hero_snapshot.energy = current_energy()
-		var shield_id := str(_hero_snapshot.equipped_instance_ids.get("off_hand", ""))
-		var shield := destination.item_instances.get(shield_id) as ItemInstance
-		var before := shield.durability if shield != null else -1
 		changed = _equipment.commit_durability_wear(destination)
 		destination.apply_battle_result(_hero_snapshot)
-		if shield != null and shield.durability != before and not changed.has(shield_id):
-			changed.append(shield_id)
 	return changed

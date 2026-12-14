@@ -527,7 +527,7 @@ func _check_policy_weapon() -> void:
 			definition.ai_policy.ability_rules.append(_policy_rule(id, 0.0))
 	var battle := _battle(definition)
 	var actor := battle.get_enemy()
-	assert(actor.equipped_weapon_id.is_empty() and actor.personal_armament_state() != null)
+	assert(actor.personal_armament_state() != null)
 	battle.get_participant("hero_2").health = 1
 	for i in range(20):
 		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id) == {"ability_id": strike, "target_id": "hero_2"})
@@ -713,7 +713,7 @@ func _check_catalog_migration() -> void:
 		var basic := MonsterAiPlanner._basic_ability_id(definition)
 		assert(definition.personal_ability_ids.has(basic), monster_id)
 		var actor := battle.get_enemy()
-		var expected := MonsterWeaponStrike.replace_default_card(definition, actor, [basic])[0]
+		var expected := basic
 		assert(AbilityCatalog.can_prepare(actor, expected), monster_id)
 		actor.action_chain.clear()
 		var seen: Dictionary = {}
@@ -728,7 +728,7 @@ func _check_catalog_migration() -> void:
 			if decision.target_id in battle.hero_ids():
 				targets[decision.target_id] = true
 		assert(seen.has(expected) and targets.size() == battle.hero_ids().size(), monster_id)
-		for ability_id in MonsterWeaponStrike.replace_default_card(definition, actor, definition.personal_ability_ids):
+		for ability_id in definition.personal_ability_ids:
 			if AbilityCatalog.can_prepare(actor, ability_id) and not MonsterAiPlanner.useful_target_ids(battle.create_context(), battle.enemy_id, AbilityCatalog.get_ability(ability_id)).is_empty():
 				assert(seen.has(ability_id), "%s: %s" % [monster_id, ability_id])
 		actor.resource_amounts["energy"] = 0
@@ -746,7 +746,7 @@ func _check_catalog_weapon_fallback() -> void:
 		var battle := _battle(definition, 42)
 		var actor := battle.get_enemy()
 		var strike := MonsterAiPlanner._basic_ability_id(definition)
-		assert(actor.equipped_weapon_id.is_empty())
+		assert(actor.personal_armament_state().definition == definition.personal_armament)
 		for ability_id in AbilityCatalog.known_ability_ids(actor):
 			definition.ai_policy.ability_rules.append(_policy_rule(ability_id, 0.0))
 		assert(MonsterAiPlanner.choose_round_action(definition, battle.create_context(), battle.enemy_id).ability_id == strike)

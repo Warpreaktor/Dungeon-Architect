@@ -10,6 +10,17 @@ func _init(source: PersonalArmamentDefinition) -> void:
 	definition = source
 
 
+func damage(magical: bool = false, ranged: bool = false) -> int:
+	if definition == null:
+		return 0
+	if magical:
+		return definition.magical_damage_with_components(installed_components, upgrade_levels)
+	var source := PersonalArmamentDefinition.PhysicalSource.RANGED if ranged else PersonalArmamentDefinition.PhysicalSource.MELEE
+	if definition.physical_source != source:
+		return 0
+	return definition.physical_damage_with_components(installed_components, upgrade_levels)
+
+
 func install_component(slot_id: String, component_id: String) -> bool:
 	if definition == null or not definition.supports_component(slot_id, component_id):
 		return false

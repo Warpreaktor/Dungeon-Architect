@@ -125,11 +125,10 @@ func _check_avoided_block_metadata() -> void:
 	var blocked: Dictionary = AbilityExecutor.apply_damage(attacker, target, 2, "basic_strike")
 	assert(blocked.block_absorbed > 0)
 	target.base_dodge_percent = 100
-	target.last_shield_broken = "previous_shield"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 19
 	var avoided: Dictionary = AbilityExecutor.apply_damage(attacker, target, 2, "basic_strike", rng)
-	assert(avoided.dodged and avoided.block_absorbed == 0 and avoided.shield_blocked == 0 and avoided.shield_broken == "")
+	assert(avoided.dodged and avoided.block_absorbed == 0 and avoided.armor_absorbed == 0 and not avoided.armor_contact)
 
 
 func _check_real_multi_hit(view: BattleView) -> void:

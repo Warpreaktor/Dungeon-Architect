@@ -73,8 +73,8 @@ func preferred_target_ids(ability: AbilityDefinition, candidates: Array[String])
 		return candidates
 	var ranged: Array[String] = []
 	for target_id in candidates:
-		var weapon := get_participant(target_id).serviceable_weapon_with_grip()
-		if weapon != null and weapon.weapon_kind == ItemDefinition.WeaponKind.RANGED:
+		var target := get_participant(target_id)
+		if target != null and target.has_ranged_armament():
 			ranged.append(target_id)
 	return ranged if not ranged.is_empty() else candidates
 

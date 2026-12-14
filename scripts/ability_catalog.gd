@@ -2,13 +2,7 @@ class_name AbilityCatalog
 extends RefCounted
 
 const ABILITY_DIRECTORY: String = "res://abilities"
-
-
-## Общий приём выдаётся только при выполнении условия экипировки.
-## Список расширяется новыми правилами без особых веток для героев.
 const UNARMED_ABILITY_ID: String = "basic_strike"
-
-const COMMON_EQUIPMENT_ABILITIES: Dictionary = {}
 
 
 static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
@@ -17,13 +11,7 @@ static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
 		return ids
 	for stored_id in participant.personal_ability_ids + participant.learned_ability_ids:
 		var id: String = stored_id
-		if participant.team_id == "heroes" and (id == UNARMED_ABILITY_ID or MonsterWeaponStrike.is_weapon_strike(id)):
-			continue
-		if participant.monster_loadout_selected and id == participant.monster_weapon_replaced_ability_id:
-			var weapon_id := equipped_weapon_ability_id(participant)
-			if not weapon_id.is_empty():
-				id = weapon_id
-		if MonsterWeaponStrike.is_weapon_strike(id) and id != equipped_weapon_ability_id(participant):
+		if participant.team_id == "heroes" and id == UNARMED_ABILITY_ID:
 			continue
 		if get_ability(id) != null and not ids.has(id):
 			ids.append(id)
@@ -34,17 +22,8 @@ static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
 	return ids
 
 
-static func equipped_weapon_ability_id(participant: BattleParticipant) -> String:
-	if participant == null or participant.team_id == "heroes":
-		return ""
-	var weapon: ItemDefinition = participant.serviceable_weapon_with_grip()
-	if weapon == null or weapon.equipment_slot != ItemDefinition.EquipmentSlot.WEAPON:
-		return ""
-	return MonsterWeaponStrike.ability_id(weapon.item_id)
-
-
-static func is_automatic_equipment_ability(ability_id: String) -> bool:
-	return ability_id == UNARMED_ABILITY_ID or MonsterWeaponStrike.is_weapon_strike(ability_id)
+static func is_monster_basic_ability(ability_id: String) -> bool:
+	return ability_id == UNARMED_ABILITY_ID
 
 
 static func is_personal_ability_locked(participant: BattleParticipant, ability_id: String) -> bool:
@@ -54,7 +33,7 @@ static func is_personal_ability_locked(participant: BattleParticipant, ability_i
 
 
 static func uses_hero_action_slot(ability_id: String) -> bool:
-	if ability_id.is_empty() or is_automatic_equipment_ability(ability_id):
+	if ability_id.is_empty() or is_monster_basic_ability(ability_id):
 		return false
 	var ability: AbilityDefinition = get_ability(ability_id)
 	return ability != null and not ability.passive and ability.validation_error().is_empty()
@@ -109,8 +88,6 @@ static func knows_ability(participant: BattleParticipant, ability_id: String) ->
 
 
 static func get_ability(ability_id: String) -> AbilityDefinition:
-	if MonsterWeaponStrike.is_weapon_strike(ability_id):
-		return MonsterWeaponStrike.make_ability(ability_id)
 	return ResourceCatalog.load_by_id(ABILITY_DIRECTORY, ability_id) as AbilityDefinition
 
 

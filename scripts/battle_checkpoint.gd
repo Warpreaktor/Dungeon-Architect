@@ -2,7 +2,7 @@ class_name BattleCheckpoint
 extends RefCounted
 
 const STATE_FIELDS := ["positions", "locked_hero_arsenal", "manual_combat_active", "manual_used_slots", "_manual_phase_start", "bond_guardian_id", "bond_commander_id", "bond_mounted", "bond_marked_target_id", "intercept_targets", "is_victory", "is_defeat", "last_counter_damage", "last_blocked_damage", "turn_index", "events", "next_enemy_clash_cursor", "round_number", "round_order", "round_cursor", "round_tie_order", "round_turn_count", "round_combat_active", "_prepared_turn_actor", "_prepared_turn_event_start", "last_phase_events"]
-const ACTOR_FIELDS := ["is_targetable", "is_passive", "max_health", "_base_max_health", "health", "strength", "agility", "defense", "base_dodge_percent", "accuracy_bonus", "equipped_weapon_id", "equipped_shield_id", "effects", "personal_ability_ids", "learned_ability_ids", "action_chain", "action_cursor", "action_slot_capacity", "tactic_changes_remaining", "block_armor", "block_attack_bonus_percent", "block_duration_turns", "last_physical_contact", "last_armor_contact", "last_armor_absorbed", "last_shield_blocked", "last_block_absorbed", "last_shield_broken", "statuses", "completed_phases", "fury_gained_this_round", "fury_guard_armed", "resource_amounts", "max_energy", "energy_enabled", "energy_barrier_hp", "energy_meditation_pending", "energy_delayed_attacks", "energy_resonance_charges", "energy_resonance_turns", "energy_resonance_restore", "energy_cooldowns"]
+const ACTOR_FIELDS := ["is_targetable", "is_passive", "max_health", "_base_max_health", "health", "strength", "agility", "defense", "base_dodge_percent", "accuracy_bonus", "effects", "personal_ability_ids", "learned_ability_ids", "action_chain", "action_cursor", "action_slot_capacity", "tactic_changes_remaining", "block_armor", "block_attack_bonus_percent", "block_duration_turns", "last_physical_contact", "last_armor_contact", "last_armor_absorbed", "last_block_absorbed", "statuses", "completed_phases", "fury_gained_this_round", "fury_guard_armed", "resource_amounts", "max_energy", "energy_enabled", "energy_barrier_hp", "energy_meditation_pending", "energy_delayed_attacks", "energy_resonance_charges", "energy_resonance_turns", "energy_resonance_restore", "energy_cooldowns"]
 const RUNTIME_FIELDS := ["initial_chain", "profile_id", "intermission_usage"]
 const MEMORY_FIELDS := ["data", "action_count", "last_decision", "last_result"]
 const FLOW_FIELDS := ["stage", "phase_number", "completed_ticks"]
@@ -97,13 +97,15 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 		if not entry is Dictionary or entry.get("definition_id") != actor.definition_id:
 			return null
 		var fields: Variant = entry.get("fields", {})
-		if fields is Dictionary and not fields.has("block_duration_turns"):
+		if fields is Dictionary:
 			fields = fields.duplicate()
-			fields["block_duration_turns"] = 0
+			for retired_field in ["equipped_weapon_id", "equipped_shield_id", "last_shield_blocked", "last_shield_broken"]:
+				fields.erase(retired_field)
+			if not fields.has("block_duration_turns"):
+				fields["block_duration_turns"] = 0
 		if not _apply(actor, ACTOR_FIELDS, fields):
 			return null
 		if actor.team_id == "enemies":
-			actor.equipped_weapon_id = ""
 			actor.energy_enabled = false
 			actor.max_energy = 0
 			actor.resource_amounts.erase("energy")
@@ -126,14 +128,24 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			copy._recalculate_equipment_stats()
 			actor._hero_snapshot = copy
 			actor._equipment.set_snapshot(copy)
-			actor.equipped_weapon_id = ""
-			actor.equipped_shield_id = ""
-			actor.last_shield_broken = ""
 		elif not _apply(actor.ai_memory, MEMORY_FIELDS, entry.get("memory")) or not _apply(state._runtime_for(id), RUNTIME_FIELDS, entry.get("runtime")):
 			return null
 		var definition := state.enemy_definition_for(id) if actor.monster_loadout_selected else null
+		var retired_weapon_cards: bool = false
+		if definition != null:
+			var runtime = state._runtime_for(id)
+			var basic := MonsterAiPlanner._basic_ability_id(definition)
+			for card in actor.personal_ability_ids + actor.action_chain + runtime.initial_chain:
+				if card.begins_with("monster_weapon_"):
+					retired_weapon_cards = true
+					break
+			actor.personal_ability_ids = _retire_weapon_cards(actor.personal_ability_ids, basic)
+			actor.learned_ability_ids = _retire_weapon_cards(actor.learned_ability_ids, basic)
+			actor.action_chain = _retire_weapon_cards(actor.action_chain, basic)
+			runtime.initial_chain = _retire_weapon_cards(runtime.initial_chain, basic)
+			actor.action_cursor = mini(actor.action_cursor, actor.action_chain.size())
 		var loadout_version := int(data.get("monster_loadout_version", 0))
-		if definition != null and definition.uses_tiered_loadout() and (loadout_version < 3 or not actor.personal_ability_ids.has(definition.basic_ability_id)):
+		if definition != null and definition.uses_tiered_loadout() and (loadout_version < 3 or retired_weapon_cards or not actor.personal_ability_ids.has(definition.basic_ability_id)):
 			var runtime = state._runtime_for(id)
 			var cards: Array[String] = runtime.initial_chain if loadout_version == 0 else actor.personal_ability_ids
 			var migration_rng := RandomNumberGenerator.new()
@@ -175,7 +187,7 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 static func _current_monster_cards(cards: Array[String], basic: String, actor: BattleParticipant) -> Array[String]:
 	var result: Array[String] = []
 	for card in cards:
-		var id := basic if MonsterWeaponStrike.is_weapon_strike(card) else card
+		var id := basic if card.begins_with("monster_weapon_") else card
 		var ability := AbilityCatalog.get_ability(id)
 		if ability == null:
 			continue
@@ -183,4 +195,14 @@ static func _current_monster_cards(cards: Array[String], basic: String, actor: B
 			id = basic
 		if not id.is_empty() and not result.has(id):
 			result.append(id)
+	return result
+
+
+static func _retire_weapon_cards(cards: Array[String], basic: String) -> Array[String]:
+	var result: Array[String] = []
+	for card in cards:
+		if not card.begins_with("monster_weapon_"):
+			result.append(card)
+		elif not basic.is_empty() and not cards.has(basic) and not result.has(basic):
+			result.append(basic)
 	return result

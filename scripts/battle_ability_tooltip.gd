@@ -81,12 +81,6 @@ static func describe(ability: AbilityDefinition, participant: BattleParticipant 
 					lines.append("Пропуск действия")
 	for requirement in ability.requirements:
 		match requirement.kind:
-			AbilityRequirementDefinition.Kind.WEAPON:
-				lines.append("Требуется оружие")
-			AbilityRequirementDefinition.Kind.SHIELD:
-				lines.append("Требуется щит")
-			AbilityRequirementDefinition.Kind.TWO_HANDED_WEAPON:
-				lines.append("Требуется двуручное оружие")
 			AbilityRequirementDefinition.Kind.HEALTH_AT_LEAST_PERCENT:
 				lines.append("Требуется минимум %d%% HP" % requirement.min_health_percent)
 	if participant != null:

@@ -7,58 +7,24 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var skeleton: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
-	var weapon: ItemDefinition = ItemCatalog.get_item("sword")
-	var shield: ItemDefinition = ItemCatalog.get_item("shield")
-	assert(weapon != null and shield != null)
-	assert(ItemCatalog.equipment_ids().has(weapon.item_id))
-	assert(ItemCatalog.equipment_ids().has(shield.item_id))
-	assert(MonsterWeaponStrike.weapon_pool().has(weapon.item_id))
-
-	var armed: BattleParticipant = BattleParticipant.from_monster(skeleton)
-	armed.equipped_weapon_id = weapon.item_id
-	var weapon_ability_id := MonsterWeaponStrike.ability_id(weapon.item_id)
-	var strike: AbilityDefinition = AbilityCatalog.get_ability(weapon_ability_id)
-	assert(strike != null and strike.validation_error().is_empty())
-	assert(strike.requirements_met(armed))
-	assert(AbilityExecutor.preview_damage(armed, strike, strike.effects[0]) > 0)
-	armed.equipped_weapon_id = ""
-	assert(not strike.requirements_met(armed))
-	assert(armed.weapon_damage(ItemDefinition.WeaponKind.MELEE) == 0)
-
-	var shielded_definition: MonsterDefinition = skeleton.duplicate(true) as MonsterDefinition
-
-	shielded_definition.shield_item_id = shield.item_id
-	var shielded: BattleParticipant = BattleParticipant.from_monster(shielded_definition)
-	assert(shielded.equipped_shield_id == shield.item_id)
-	assert(shielded.has_serviceable_shield())
-	shielded.prepare_block()
-	assert(shielded.block_armor == shield.defense_bonus)
-	var blocked: int = shielded.receive_damage(shield.defense_bonus + 5)
-	assert(blocked == 5)
-	assert(shielded.last_shield_blocked == shield.defense_bonus)
-	assert(shielded.last_shield_broken.is_empty())
-	assert(shielded.has_serviceable_shield())
-	assert(shielded.preview_block_armor() == shield.defense_bonus)
-
-	var no_shield: BattleParticipant = BattleParticipant.from_monster(skeleton)
-	assert(not no_shield.has_serviceable_shield())
-	no_shield.prepare_block()
-	assert(no_shield.block_armor == BattleMath.RULES.unarmed_block_armor)
-
-	var guarded: BattleState = BattleState.begin(shielded_definition, null, 1982)
-	assert(guarded.get_enemy().has_serviceable_shield())
-	assert(guarded.get_enemy().equipped_shield_id == shield.item_id)
-	assert(guarded.get_enemy().personal_ability_ids.has("skeleton_rusty_slash"))
-	assert(guarded.get_enemy().action_chain.has("skeleton_rusty_slash"))
-
-	var unarmed_definition: MonsterDefinition = skeleton.duplicate(true) as MonsterDefinition
-	unarmed_definition.personal_ability_ids.clear()
-	unarmed_definition.guaranteed_card_ids.clear()
-
-	var natural: BattleState = BattleState.begin(unarmed_definition, null, 44)
-	assert(natural.get_enemy().equipped_weapon_id.is_empty())
-	assert(natural.get_enemy().action_chain.is_empty())
-	assert(AbilityCatalog.known_ability_ids(natural.get_enemy()).is_empty())
+	var armed := BattleParticipant.from_monster(skeleton)
+	var basic := AbilityCatalog.get_ability(skeleton.basic_ability_id)
+	assert(basic.requirements_met(armed))
+	assert(armed.personal_armament_state().definition == skeleton.personal_armament)
+	var natural_definition := skeleton.duplicate(true) as MonsterDefinition
+	natural_definition.personal_armament = null
+	var natural := BattleParticipant.from_monster(natural_definition)
+	assert(not basic.requirements_met(natural))
+	assert(natural.personal_armament_damage() == 0)
+	assert(natural.preview_block_armor() == armed.preview_block_armor())
+	for actor in [armed, natural]:
+		actor.defense = 0
+		actor.prepare_block(BattleMath.USE_DEFAULT_BLOCK_ARMOR)
+		var protection: int = actor.block_armor
+		var damage: int = protection + 1
+		assert(actor.receive_damage(damage) == damage - protection)
+		assert(actor.last_block_absorbed == protection and actor.block_armor == 0)
+	assert(AbilityCatalog.get_ability("monster_weapon_sword") == null)
 
 	var party: Array[MonsterDefinition] = [skeleton, skeleton]
 	var group: BattleState = BattleState.begin_for_encounter(party, [], 511)
@@ -87,5 +53,5 @@ func _run() -> void:
 	assert(encounter.bond_mounted and not commander.is_targetable)
 	assert(commander.action_chain == initial)
 	assert(companion.monster_loadout_selected and commander.monster_loadout_selected)
-	print("DA-4.27.6: monster weapons, shields, natural attacks, groups and boss forms OK")
+	print("Monster armaments, natural attacks, blocks, groups and boss forms OK")
 	quit()

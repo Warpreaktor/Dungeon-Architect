@@ -33,7 +33,7 @@ func _initialize() -> void:
 		assert(actor.health == definitions[index].max_health)
 		assert(not actor.action_chain.is_empty())
 		assert(actor.action_chain == replay.battle_state.get_participant(id).action_chain)
-		assert(actor.equipped_weapon_id == replay.battle_state.get_participant(id).equipped_weapon_id)
+		assert(actor.personal_armament_damage() == replay.battle_state.get_participant(id).personal_armament_damage())
 	assert(battle.rng.state == replay.battle_state.rng.state)
 	assert(battle.add_enemy(skeleton) == null)
 	var third: BattleParticipant = battle.get_participant(ids[2])

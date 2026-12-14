@@ -95,16 +95,10 @@ func requirements_failure(participant: BattleParticipant) -> String:
 	if participant == null or not participant.is_alive():
 		return "Участник боя недоступен"
 	if damage_source == DamageSource.WEAPON:
-		var expected_kind: int = ItemDefinition.WeaponKind.RANGED if damage_delivery == DamageDelivery.RANGED else ItemDefinition.WeaponKind.MELEE
-		if is_personal_armament_action(participant):
-			var armament: PersonalArmamentDefinition = participant.personal_armament_state().definition
-			var expected_source: int = PersonalArmamentDefinition.PhysicalSource.RANGED if damage_delivery == DamageDelivery.RANGED else PersonalArmamentDefinition.PhysicalSource.MELEE
-			if armament.physical_source != expected_source:
-				return "Неподходящий источник физической атаки"
-		else:
-			var weapon: ItemDefinition = participant.serviceable_weapon_with_grip()
-			if weapon == null or weapon.weapon_kind != expected_kind:
-				return "Нужно подходящее исправное оружие"
+		var personal := participant.personal_armament_state()
+		var expected_source := PersonalArmamentDefinition.PhysicalSource.RANGED if damage_delivery == DamageDelivery.RANGED else PersonalArmamentDefinition.PhysicalSource.MELEE
+		if personal == null or personal.definition == null or personal.definition.physical_source != expected_source:
+			return "Неподходящий источник физической атаки"
 	for requirement in requirements:
 		if requirement == null:
 			return "Некорректное требование"
@@ -115,7 +109,7 @@ func requirements_failure(participant: BattleParticipant) -> String:
 
 
 func is_personal_armament_action(participant: BattleParticipant) -> bool:
-	if damage_source not in [DamageSource.WEAPON, DamageSource.LEGACY] or damage_delivery == DamageDelivery.MAGIC or MonsterWeaponStrike.is_weapon_strike(ability_id):
+	if damage_source not in [DamageSource.WEAPON, DamageSource.LEGACY] or damage_delivery == DamageDelivery.MAGIC:
 		return false
 	if participant == null or (participant.team_id == "enemies" and damage_source != DamageSource.WEAPON):
 		return false
@@ -132,7 +126,7 @@ func uses_weapon_damage(participant: BattleParticipant) -> bool:
 		DamageSource.MAGIC, DamageSource.UNARMED:
 			return false
 		_:
-			return participant.team_id != "enemies" or MonsterWeaponStrike.is_weapon_strike(ability_id)
+			return participant.team_id != "enemies"
 
 
 func resource_cost(resource_id: String, participant: BattleParticipant = null) -> int:

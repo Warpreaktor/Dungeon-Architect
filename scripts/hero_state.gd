@@ -64,21 +64,6 @@ func _init(hero_definition: HeroDefinition = null) -> void:
 			saved_action_slots.append(ability_id)
 
 
-func weapon_damage(kind: int) -> int:
-	var armament := personal_armament.definition
-	var source := PersonalArmamentDefinition.PhysicalSource.NONE
-	match kind:
-		ItemDefinition.WeaponKind.MELEE:
-			source = PersonalArmamentDefinition.PhysicalSource.MELEE
-		ItemDefinition.WeaponKind.RANGED:
-			source = PersonalArmamentDefinition.PhysicalSource.RANGED
-		_:
-			return 0
-	if armament.physical_source != source:
-		return 0
-	return armament.physical_damage_with_components(personal_armament.installed_components, personal_armament.upgrade_levels)
-
-
 func melee_attack_value() -> float:
 	return float(CharacterStats.hero_values(self)["melee_power"])
 

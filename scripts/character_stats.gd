@@ -115,8 +115,8 @@ static func hero_values(hero: Variant, include_temporary: bool = true) -> Dictio
 		"base_dodge_percent": definition.base_dodge_percent if definition != null else 0,
 		"accuracy_bonus": accuracy_bonus,
 		"attack_power_bonus": hero.strength_bonus if hero.strength_phases > 0 else 0,
-		"melee_weapon_damage": hero.weapon_damage(ItemDefinition.WeaponKind.MELEE),
-		"ranged_weapon_damage": hero.weapon_damage(ItemDefinition.WeaponKind.RANGED),
+		"melee_weapon_damage": hero.personal_armament.damage(),
+		"ranged_weapon_damage": hero.personal_armament.damage(false, true),
 		"block_rating": 0
 	}
 	var statuses: Dictionary = hero.overworld_statuses if include_temporary else {}
@@ -132,8 +132,8 @@ static func participant_values(participant: Variant) -> Dictionary:
 		"defense": participant.defense, "base_dodge_percent": participant.base_dodge_percent,
 		"accuracy_bonus": participant.accuracy_bonus,
 		"attack_power_bonus": int(participant.effects.get("strength_bonus", 0)) if int(participant.effects.get("strength_phases", 0)) > 0 else 0,
-		"melee_weapon_damage": participant.weapon_damage(ItemDefinition.WeaponKind.MELEE) + participant.personal_armament_damage(),
-		"ranged_weapon_damage": participant.weapon_damage(ItemDefinition.WeaponKind.RANGED) + participant.personal_armament_damage(false, true),
+		"melee_weapon_damage": participant.personal_armament_damage(),
+		"ranged_weapon_damage": participant.personal_armament_damage(false, true),
 		"block_rating": participant.block_armor
 	}
 	return resolve(base, {}, participant.statuses)

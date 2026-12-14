@@ -24,7 +24,7 @@ func _verify() -> void:
 			var cards := AbilityCatalog.known_ability_ids(actor)
 			assert(actor.action_slot_capacity == 2)
 			assert(cards.size() == 2 and cards[0] == expected[0] and cards[1] in expected.slice(1))
-			assert(actor.action_chain == cards and actor.equipped_weapon_id.is_empty())
+			assert(actor.action_chain == cards)
 			assert(actor.personal_armament_state().definition == definition.personal_armament)
 			assert(cards == AbilityCatalog.known_ability_ids(replay.get_participant(id)))
 			observed[cards[1]] = true
@@ -102,7 +102,11 @@ func _test_spirit_checkpoint() -> void:
 	assert(session.execute(GameAction.move(Vector2i.RIGHT)).accepted and session.has_pending_encounter())
 	var checkpoint: Dictionary = JSON.to_native(BattleCheckpoint.encode(session.active_combat), false)
 	var entry: Dictionary = checkpoint.actors.enemy
-	var legacy: Array[String] = ["basic_strike", "guard"]
+	var legacy: Array[String] = ["monster_weapon_sword", "guard"]
+	entry.fields["equipped_weapon_id"] = "sword"
+	entry.fields["equipped_shield_id"] = "shield"
+	entry.fields["last_shield_blocked"] = 0
+	entry.fields["last_shield_broken"] = ""
 	entry.fields.personal_ability_ids = legacy.duplicate()
 	entry.fields.action_chain = legacy.duplicate()
 	entry.runtime.initial_chain = legacy.duplicate()
@@ -115,3 +119,8 @@ func _test_spirit_checkpoint() -> void:
 		assert(MonsterCatalog.definition("lost_spirit").personal_ability_ids.has(id) and actor.personal_ability_ids.count(id) == 1)
 	assert(actor.action_chain == actor.personal_ability_ids)
 	assert(restored.battle_state._runtime_for("enemy").initial_chain == actor.action_chain)
+
+	var current: Dictionary = JSON.to_native(BattleCheckpoint.encode(restored), false)
+	for key in ["equipped_weapon_id", "equipped_shield_id", "last_shield_blocked", "last_shield_broken"]:
+		assert(not current.actors.enemy.fields.has(key))
+	assert(BattleCheckpoint.restore(JSON.from_native(current), session) != null)

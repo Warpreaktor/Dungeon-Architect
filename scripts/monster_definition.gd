@@ -51,8 +51,6 @@ var variant_resolved: bool = false
 ## Случайный добор для индивидуальных правил арсенала.
 @export_range(0, 8, 1) var random_card_count: int = 1
 @export var personal_armament: PersonalArmamentDefinition
-@export var weapon_replaced_ability_id: String = ""
-@export var shield_item_id: String = ""
 ## Вместимость слотов для боссов и процедурных монстров.
 @export_range(1, 8, 1) var base_action_slots: int = 3
 @export_range(1, 999, 1) var max_health: int = 1

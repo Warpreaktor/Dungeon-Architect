@@ -32,34 +32,6 @@ func durability_instances() -> Array[ItemInstance]:
 	return result
 
 
-func shield_durability(_shield_id: String) -> int:
-	return -1
-
-
-func has_shield(shield_id: String) -> bool:
-	var item: ItemDefinition = ItemCatalog.get_item(shield_id)
-	return _hero == null and item != null and item.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD
-
-
-func block_armor(shield_id: String, unarmed_armor: int) -> int:
-	if has_shield(shield_id):
-		return (ItemCatalog.get_item(shield_id) as ItemDefinition).defense_bonus
-	return unarmed_armor
-
-
-func absorb(shield_id: String, _incoming: int, blocked: int, _wear_multiplier: float = 1.0) -> Dictionary:
-	return {"blocked": blocked, "shield_blocked": blocked if has_shield(shield_id) else 0, "broken": ""}
-
-
-func has_damaged_shield(_shield_id: String) -> bool:
-	return false
-
-
-func has_weapon(equipped_id: String) -> bool:
-	var item := ItemCatalog.get_item(equipped_id)
-	return _hero == null and item != null and item.equipment_slot == ItemDefinition.EquipmentSlot.WEAPON
-
-
 func wear_armor(zone: HitZoneDefinition, damage_override: int = -1, wear_multiplier: float = 1.0) -> Dictionary:
 	if _hero == null or zone == null:
 		return {}

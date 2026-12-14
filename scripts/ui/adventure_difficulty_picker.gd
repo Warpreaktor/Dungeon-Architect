@@ -28,6 +28,7 @@ var _closed: Dictionary[String, Texture2D] = {}
 var _opened: Dictionary[String, Texture2D] = {}
 var _group := ButtonGroup.new()
 var _touch_mode := false
+var _keyboard_mode := false
 
 
 func _ready() -> void:
@@ -52,6 +53,7 @@ func configure(settings: AdventureDifficultySettings, confirmed_id: String, edit
 	_group = ButtonGroup.new()
 	_group.allow_unpress = false
 	_touch_mode = false
+	_keyboard_mode = false
 	for profile in settings.profiles:
 		_add_gate(profile)
 	if _buttons.has(confirmed_id):
@@ -73,6 +75,9 @@ func _add_gate(profile: AdventureDifficultyProfile) -> void:
 	button.custom_minimum_size = Vector2(GATE_MIN_WIDTH, 76)
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.text = profile.display_name
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button.focus_entered.connect(_refresh_gate.bind(id))
+	button.focus_exited.connect(_refresh_gate.bind(id))
 	button.pressed.connect(select_difficulty.bind(id))
 	button.mouse_entered.connect(_refresh_gate.bind(id))
 	button.mouse_exited.connect(_refresh_gate.bind(id))
@@ -83,8 +88,9 @@ func _add_gate(profile: AdventureDifficultyProfile) -> void:
 	var opened := _load_art(art_name + "_opened.png")
 	if closed == null or opened == null:
 		return
-	_closed[id] = closed
-	_opened[id] = opened
+	_closed[id] = _visible_texture(closed)
+	_opened[id] = _visible_texture(opened)
+	_pair_sizes[id] = _closed[id].get_size().max(_opened[id].get_size())
 	button.text = ""
 	button.flat = true
 	var content := VBoxContainer.new()
@@ -92,15 +98,19 @@ func _add_gate(profile: AdventureDifficultyProfile) -> void:
 	content.add_theme_constant_override("separation", CAPTION_GAP)
 	button.add_child(content)
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var slot := Control.new()
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(slot)
+	_art_slots[id] = slot
 	var art := TextureRect.new()
 	art.name = "GateArtwork"
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	art.texture = closed
-	content.add_child(art)
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.texture = _closed[id]
+	slot.add_child(art)
 	_artwork[id] = art
 	var caption := Label.new()
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -119,6 +129,33 @@ func _load_art(filename: String) -> Texture2D:
 	return ResourceLoader.load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
+func _visible_texture(texture: Texture2D) -> Texture2D:
+	var image := texture.get_image()
+	if image == null or image.is_empty():
+		return texture
+	if image.is_compressed() and image.decompress() != OK:
+		return texture
+	var bounds := image.get_used_rect()
+	if not bounds.has_area() or bounds == Rect2i(Vector2i.ZERO, image.get_size()):
+		return texture
+	var cropped := AtlasTexture.new()
+	cropped.atlas = texture
+	cropped.region = Rect2(bounds)
+	cropped.filter_clip = true
+	return cropped
+
+
+func _fit_artwork(id: String) -> void:
+	if not _artwork.has(id):
+		return
+	var art := _artwork[id]
+	var slot := _art_slots[id]
+	var pair_size := _pair_sizes[id]
+	var factor := minf(slot.size.x / pair_size.x, slot.size.y / pair_size.y)
+	art.size = art.texture.get_size() * factor
+	art.position = Vector2((slot.size.x - art.size.x) * 0.5, slot.size.y - art.size.y)
+
+
 func select_difficulty(id: String) -> void:
 	if disabled or not _buttons.has(id):
 		return
@@ -132,21 +169,26 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	var was_touch := _touch_mode
+	var was_keyboard := _keyboard_mode
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_touch_mode = true
+		_keyboard_mode = false
 	elif event is InputEventMouseMotion or event is InputEventMouseButton:
 		_touch_mode = false
-	if was_touch != _touch_mode:
+		_keyboard_mode = false
+	elif event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):
+		_keyboard_mode = true
+	if was_touch != _touch_mode or was_keyboard != _keyboard_mode:
 		_refresh_gates()
 
 
 func _refresh_gates() -> void:
-	for id in _artwork:
+	for id in _buttons:
 		_refresh_gate(id)
 
 
 func _refresh_gate(id: String) -> void:
-	if not _artwork.has(id):
+	if not _buttons.has(id):
 		return
 	var button := _buttons[id]
 	var opened := button.button_pressed or (not disabled and not _touch_mode and button.is_hovered())

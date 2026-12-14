@@ -11,7 +11,7 @@ const CARD_INSET: float = 12.0
 const DEPTH_FRACTION: float = 0.22
 const HUD_RESERVE: float = 112.0
 const FORMATION_WIDTH_FRACTION: float = 0.92
-const FORMATION_EDGE_CLEARANCE: float = 0.42
+const FORMATION_EDGE_CLEARANCE: float = 0.60
 const FORMATION_INNER_CLEARANCE: float = 0.22
 const FORMATION_HEADROOM_FRACTION: float = 0.04
 

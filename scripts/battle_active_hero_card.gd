@@ -3,6 +3,7 @@ extends HBoxContainer
 
 signal stat_info_requested(content: String)
 
+const MIN_PORTRAIT_WIDTH: float = 48.0
 const STAT_BUTTON_MIN_SIZE := Vector2(78, 34)
 const NORMAL_VALUE_COLOR: Color = Color("#ead3a5")
 const BUFF_VALUE_COLOR: Color = Color("#8fc79a")
@@ -20,6 +21,7 @@ const STAT_ICON_KEYS := {
 
 @onready var _portrait: TextureRect = %Portrait
 @onready var _stats_grid: GridContainer = %StatsGrid
+@onready var _portrait_default_size: Vector2 = _portrait.custom_minimum_size
 
 
 func _ready() -> void:
@@ -49,6 +51,15 @@ func show_participant(actor: BattleParticipant, texture: Texture2D, caption: Str
 	_clear_stats()
 	for stat in _stat_entries(actor):
 		_stats_grid.add_child(_make_stat_button(stat, baseline))
+
+
+func minimum_width_without_portrait() -> float:
+	return _stats_grid.get_combined_minimum_size().x + get_theme_constant("separation")
+
+
+func fit_portrait_width(width: float) -> void:
+	var scale_factor := clampf(width / _portrait_default_size.x, MIN_PORTRAIT_WIDTH / _portrait_default_size.x, 1.0)
+	_portrait.custom_minimum_size = _portrait_default_size * scale_factor
 
 
 func reserve_stat_space() -> void:

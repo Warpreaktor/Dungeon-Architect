@@ -751,8 +751,17 @@ func _hero_name_for_id(actor_id: String) -> String:
 
 
 func _refresh_bottom_layout() -> void:
-	var width: float = ($OuterMargin/Main/BottomPanel as Control).size.x
-	_bottom_layout.vertical = width < 900.0
+	var outer := $OuterMargin as MarginContainer
+	var panel := $OuterMargin/Main/BottomPanel as PanelContainer
+	var margin := panel.get_node("ActionsMargin") as MarginContainer
+	var width := size.x - outer.get_theme_constant("margin_left") - outer.get_theme_constant("margin_right")
+	width -= margin.get_theme_constant("margin_left") + margin.get_theme_constant("margin_right") + panel.get_theme_stylebox("panel").get_minimum_size().x
+	var fixed_width := _active_hero_card.minimum_width_without_portrait() + _active_enemy_card.minimum_width_without_portrait()
+	fixed_width += _actions_column.get_combined_minimum_size().x + _bottom_layout.get_theme_constant("separation") * 2
+	var portrait_width := floorf((width - fixed_width) * 0.5)
+	_bottom_layout.vertical = portrait_width < BattleActiveHeroCard.MIN_PORTRAIT_WIDTH
+	_active_hero_card.fit_portrait_width(INF if _bottom_layout.vertical else portrait_width)
+	_active_enemy_card.fit_portrait_width(INF if _bottom_layout.vertical else portrait_width)
 	_active_hero_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_actions_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -1097,7 +1106,7 @@ func _order_party_formation(party: HBoxContainer, cards: Dictionary, positions: 
 	for card in order:
 		party.move_child(card, party.get_child_count() - 1)
 		party.move_child(_formation_placeholders[card], party.get_child_count() - 1)
-	party.move_child(_formation_edge_spacers[party], 0)
+	party.move_child(_formation_edge_spacers[party], 0 if party == _hero_party else party.get_child_count() - 1)
 
 func _refresh_mounted_details() -> void:
 	if not _mounted_display:

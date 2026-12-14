@@ -84,7 +84,7 @@ func _check() -> void:
 	var card := BattleSupportEnemyView.new()
 	root.add_child(card)
 	second.action_chain = [actual.ability_id]
-	card.configure(second, null, "Проверка")
+	card.configure(second, null)
 	card.reveal(0, actual.ability_id)
 	var compact_icon: AbilityIcon = card._slots.get_child(0).get_node("AbilityIcon") as AbilityIcon
 	assert(compact_icon.texture == AbilityIconCatalog.art_for(actual))

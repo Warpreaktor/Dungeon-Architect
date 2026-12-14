@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import tempfile
+import os
 import unittest
 from unittest.mock import patch
 
@@ -21,17 +22,28 @@ class RunnerTests(unittest.TestCase):
                              ["test_a.gd", "test_z.gd"])
             self.assertEqual([p.name for p in run_tests.discover(root, "_Z")], ["test_z.gd"])
 
-    def test_failure_is_detected_even_with_zero_exit_code(self):
+    def _run_child(self, code, timeout=5):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            path = root / "tests" / "test_a.gd"
-            path.parent.mkdir()
-            path.touch()
-            with patch("run_tests.subprocess.run") as execute:
-                execute.return_value.returncode = 0
-                execute.return_value.stdout = "SCRIPT ERROR: Assertion failed.\n"
-                execute.return_value.stderr = ""
-                self.assertEqual(run_tests.run_test("godot", root, path, 1)[0], "FAIL")
+            return run_tests._run_process([sys.executable, "-u", "-c", code], root,
+                                          dict(os.environ), timeout, root / "output.log")
+
+    def test_failure_is_detected_even_with_zero_exit_code(self):
+        status, output = self._run_child('print("SCRIPT ERROR: Assertion failed.")')
+        self.assertEqual(status, "FAIL")
+        self.assertIn("Assertion failed", output)
+
+    def test_assertion_stops_hanging_process(self):
+        status, output = self._run_child('import time; print("SCRIPT ERROR: Assertion failed."); time.sleep(60)')
+        self.assertEqual(status, "FAIL")
+        self.assertIn("Assertion failed", output)
+        self.assertIn("Process stopped after reported error", output)
+
+    def test_success_and_nonzero_exit(self):
+        self.assertEqual(self._run_child('print("OK")'), ("PASS", "OK\n"))
+        status, output = self._run_child('raise SystemExit(7)')
+        self.assertEqual(status, "FAIL")
+        self.assertIn("Exit code: 7", output)
 
     def test_group_manifest_matches_existing_tests(self):
         root = Path(__file__).resolve().parents[2]
@@ -89,26 +101,19 @@ class RunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             path = root / "test_a.gd"
-            with patch("run_tests.subprocess.run") as execute:
-                execute.return_value.returncode = 0
-                execute.return_value.stdout = ""
-                execute.return_value.stderr = ""
+            with patch("run_tests._run_process", return_value=("PASS", "")) as execute:
                 run_tests.run_test("godot", root, path, 1)
-                first = execute.call_args.kwargs["env"]["XDG_DATA_HOME"]
+                first = execute.call_args.args[2]["XDG_DATA_HOME"]
                 run_tests.run_test("godot", root, path, 1)
-                second = execute.call_args.kwargs["env"]["XDG_DATA_HOME"]
+                second = execute.call_args.args[2]["XDG_DATA_HOME"]
                 self.assertNotEqual(first, second)
                 self.assertFalse(Path(first).exists())
                 self.assertFalse(Path(second).exists())
 
     def test_timeout_is_reported(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            path = root / "tests" / "test_a.gd"
-            path.parent.mkdir()
-            path.touch()
-            with patch("run_tests.subprocess.run", side_effect=run_tests.subprocess.TimeoutExpired("godot", 1)):
-                self.assertEqual(run_tests.run_test("godot", root, path, 1)[0], "TIMEOUT")
+        status, output = self._run_child('import time; time.sleep(60)', timeout=0.2)
+        self.assertEqual(status, "TIMEOUT")
+        self.assertIn("Exceeded", output)
 
 
 if __name__ == "__main__":

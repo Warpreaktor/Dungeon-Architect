@@ -98,11 +98,13 @@ func _run() -> void:
 		assert(view.get_global_rect().grow(2.0).encloses(bottom.get_global_rect()))
 		assert(view._active_hero_card.global_position.x <= view._actions_column.global_position.x + 1.0)
 		if not view._bottom_layout.vertical:
-			assert(view._active_hero_card.size.x < view._actions_column.size.x)
+			assert(view._actions_column.size.x >= view._actions_column.get_combined_minimum_size().x)
+			if hud._portrait.custom_minimum_size.is_equal_approx(hud._portrait_default_size):
+				assert(view._active_hero_card.size.x < view._actions_column.size.x)
 		for actor_id in state.hero_ids() + state.enemy_ids():
-			var portrait := view._portrait_for_id(actor_id)
-			var visual := BattleFigureLayout.visual_rect(portrait)
-			visual.position += portrait.global_position
+			var figure := view._portrait_for_id(actor_id)
+			var visual := BattleFigureLayout.visual_rect(figure)
+			visual.position += figure.global_position
 			assert(view.get_global_rect().grow(2.0).encloses(visual))
 	view.queue_free()
 	await process_frame

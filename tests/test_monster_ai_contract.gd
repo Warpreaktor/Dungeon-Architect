@@ -94,15 +94,14 @@ func _initialize() -> void:
 	self_heal_battle._run_enemy_intermission()
 	assert(self_heal_battle.events.size() == event_count)
 	var hero: BattleParticipant = battle.get_hero()
-	var action_id: String = ""
-	for candidate_id in AbilityCatalog.known_ability_ids(hero):
-		if AbilityCatalog.can_prepare(hero, candidate_id):
-			action_id = candidate_id
-			break
-	assert(not action_id.is_empty())
 	var hero_chain: Array[String] = []
-	for slot in range(hero.action_slot_capacity):
-		hero_chain.append(action_id)
+	for candidate_id in AbilityCatalog.known_ability_ids(hero):
+		if AbilityCatalog.can_prepare(hero, candidate_id) and AbilityCatalog.uses_hero_action_slot(candidate_id):
+			hero_chain.append(candidate_id)
+			if hero_chain.size() == hero.action_slot_capacity:
+				break
+	assert(hero_chain.size() == hero.action_slot_capacity)
+	assert(BattleChainPlanner.validate(hero_chain, hero).is_empty())
 	var result: Dictionary = BattlePhaseTestDriver.run_phase(battle, hero_chain, unchanged_chain)
 	assert(bool(result.get("success", false)))
 	var support_events: int = 0

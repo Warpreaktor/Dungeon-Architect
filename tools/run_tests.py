@@ -36,6 +36,46 @@ def discover(root: Path, pattern: str) -> list[Path]:
                   if pattern.lower() in path.name.lower())
 
 
+def _run_process(command: list[str], root: Path, environment: dict[str, str],
+                 timeout: float, log_path: Path) -> tuple[str, str]:
+    deadline = time.monotonic() + timeout
+    with log_path.open("wb") as writer, log_path.open("rb") as reader:
+        with subprocess.Popen(command, cwd=root, env=environment, stdout=writer,
+                              stderr=subprocess.STDOUT) as process:
+            output = bytearray()
+            status = "PASS"
+            while True:
+                chunk = reader.read()
+                if chunk:
+                    output.extend(chunk)
+                if chunk and ERROR_PATTERN.search(output.decode("utf-8", errors="replace")):
+                    status = "FAIL"
+                    break
+                if process.poll() is not None:
+                    break
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    status = "TIMEOUT"
+                    break
+                time.sleep(min(0.1, remaining))
+            stopped_after_error = status == "FAIL" and process.poll() is None
+            if process.poll() is None:
+                process.kill()
+            returncode = process.wait()
+            output.extend(reader.read())
+    text = output.decode("utf-8", errors="replace")
+    if ERROR_PATTERN.search(text):
+        status = "FAIL"
+    if status == "TIMEOUT":
+        text = f"Exceeded {timeout:g}s timeout\n{text}"
+    elif stopped_after_error:
+        text += "\nProcess stopped after reported error"
+    elif returncode != 0:
+        status = "FAIL"
+        text += f"\nExit code: {returncode}"
+    return status, text
+
+
 def run_test(godot: str, root: Path, path: Path, timeout: float, user_args: list[str] | None = None) -> tuple[str, float, str]:
     relative = path.relative_to(root).as_posix()
     command = [godot, "--headless", "--audio-driver", "Dummy", "--path", str(root), "--script", f"res://{relative}"]
@@ -46,20 +86,11 @@ def run_test(godot: str, root: Path, path: Path, timeout: float, user_args: list
         with tempfile.TemporaryDirectory(prefix="da-test-") as directory:
             environment = dict(os.environ, XDG_DATA_HOME=directory, XDG_CONFIG_HOME=directory,
                                APPDATA=directory, LOCALAPPDATA=directory, HOME=directory)
-            process = subprocess.run(command, cwd=root, env=environment, capture_output=True, text=True,
-                                     errors="replace", timeout=timeout, check=False)
-        output = process.stdout + process.stderr
-        failed = process.returncode != 0 or bool(ERROR_PATTERN.search(output))
-        status = "FAIL" if failed else "PASS"
-        if process.returncode != 0:
-            output += f"\nExit code: {process.returncode}"
-    except subprocess.TimeoutExpired as exc:
-        status = "TIMEOUT"
-        output = f"Exceeded {timeout:g}s timeout\n{exc.stdout or b''}\n{exc.stderr or b''}"
+            status, output = _run_process(command, root, environment, timeout, Path(directory) / "test-output.log")
     except OSError as exc:
         status = "ERROR"
         output = str(exc)
-    return status, time.monotonic() - start, str(output)
+    return status, time.monotonic() - start, output
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -118,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
         def execute(path: Path) -> tuple[str, str, float, str]:
             default_timeout = (1800.0 if path.name.startswith("test_adventure_generation_matrix_") else
                                600.0 if path.name.startswith(("test_adventure_background_", "test_adventure_profile_matrix_", "test_dungeon_trap_acceptance_")) or path.name == "test_dungeon_population_acceptance.gd" else
-                               180.0 if path.name in ("test_progress_atomic_recovery.gd", "test_progress_crash_events.gd", "test_adventure_multiple_cycles.gd", "test_adventure_final_acceptance.gd", "test_adventure_hire_acceptance.gd", "test_dungeon_generation_density.gd") else 60.0)
+                               180.0 if path.name in ("test_progress_atomic_recovery.gd", "test_progress_crash_events.gd", "test_adventure_multiple_cycles.gd", "test_adventure_final_acceptance.gd", "test_adventure_hire_acceptance.gd", "test_dungeon_generation_density.gd", "test_battle_figure_layout.gd", "test_battle_fixed_formation.gd") else 60.0)
             timeout = args.timeout if args.timeout is not None else default_timeout
             user_args = ["--population-only"] if args.population_only and path.name.startswith("test_adventure_generation_matrix_") else []
             status, duration, output = run_test(godot, root, path, timeout, user_args)

@@ -64,10 +64,10 @@ func _run() -> void:
 	for ability_id in ["petushan_peck_while_hot", "petushan_not_in_brow_but_eye"]:
 		actor.set_pose(BattleFigureAnimator.WIND_UP, ability_id)
 		assert(actor.current_pose == actor.profile.ability_poses[ability_id].wind_up)
-		assert(actor._pose_sprite.texture == actor.current_pose.texture)
+		assert(actor.is_rendering_pose(actor.current_pose))
 		actor.set_pose(BattleFigureAnimator.STRIKE, ability_id)
 		assert(actor.current_pose == actor.profile.ability_poses[ability_id].strike)
-		assert(actor._pose_sprite.texture == actor.current_pose.texture)
+		assert(actor.is_rendering_pose(actor.current_pose))
 		actor.reset()
 
 	for ability_id in ["petushan_peck_while_hot", "petushan_not_in_brow_but_eye"]:

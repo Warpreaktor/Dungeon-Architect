@@ -28,12 +28,16 @@ func _make_view(hero_ids: Array[String], enemy_ids: Array[String], dimensions: V
 
 
 func _run() -> void:
-	for dimensions in [Vector2(1280, 800), Vector2(800, 600), Vector2(1600, 900)]:
+	var previous_side := 0.0
+	for dimensions in [Vector2(800, 600), Vector2(1280, 800), Vector2(1600, 900)]:
 		var view: BattleView = _make_view(["varg"], ["skeleton"], dimensions)
 		await process_frame
 		await process_frame
 		_check_figures(view)
-		assert(view._hero_portrait.size.x > 160.0)
+		var side := (view._hero_portrait.get_parent() as BattleFigureSlot)._side
+		assert(side > previous_side)
+		assert(view._hero_portrait.size.is_equal_approx(BattleFigureLayout.portrait_size(view._hero_portrait, side)))
+		previous_side = side
 		_check_playback(view, "hero", "enemy")
 		_check_playback(view, "enemy", "hero")
 		view._create_impact_layer()
@@ -67,17 +71,14 @@ func _run() -> void:
 					var front := view._portrait_for_id(view.current_battle_state().enemy_ids()[-1])
 					assert(front.get_parent()._depth >= view._enemy_portrait.get_parent()._depth or not front.has_meta(&"combat_figure"))
 				if hero_count == 4 and enemy_count == 4:
-					var greben: AtlasTexture = view._portrait_for_id("hero_2").texture as AtlasTexture
-					assert(greben != null and greben.atlas == HeroCatalog.get_hero("petushan").combat_visual_profile.idle.texture)
+					_check_idle_texture(view._portrait_for_id("hero_2"), HeroCatalog.get_hero("petushan").combat_visual_profile)
 					assert(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID).texture == view._enemy_texture(MonsterCatalog.get_monster("hunter")))
 					assert(view._portrait_for_id("enemy_3").has_meta(&"combat_figure"))
 					assert(view._turn_frame_overlays["hero"].get_node_or_null("ActiveTurnIndicator") != null)
 					assert(view._turn_frame_overlays["hero_2"].get_node_or_null("ActiveTurnIndicator") != null)
-					var mole: AtlasTexture = view._portrait_for_id("hero_3").texture as AtlasTexture
-					assert(mole != null and mole.atlas == (view._portrait_for_id("hero_3").get_node("CombatIdleViewport") as SubViewport).get_texture())
+					_check_idle_texture(view._portrait_for_id("hero_3"), HeroCatalog.get_hero("burolom").combat_visual_profile)
 					assert(view._turn_frame_overlays["hero_3"].get_node_or_null("ActiveTurnIndicator") != null)
-					var luma: AtlasTexture = view._portrait_for_id("hero_4").texture as AtlasTexture
-					assert(luma != null and luma.atlas == HeroCatalog.get_hero("luma").combat_visual_profile.idle.texture)
+					_check_idle_texture(view._portrait_for_id("hero_4"), HeroCatalog.get_hero("luma").combat_visual_profile)
 					assert(view._turn_frame_overlays["hero_4"].get_node_or_null("ActiveTurnIndicator") != null)
 					_check_playback(view, "hero_3", "enemy_3")
 					_check_playback(view, "enemy_3", "hero_3")
@@ -99,7 +100,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	assert(legacy._has_combat_figures())
-	assert((legacy._hero_portrait.texture as AtlasTexture).atlas == HeroCatalog.get_hero("luma").combat_visual_profile.idle.texture)
+	_check_idle_texture(legacy._hero_portrait, HeroCatalog.get_hero("luma").combat_visual_profile)
 	assert(legacy._enemy_portrait.texture == legacy._enemy_texture(MonsterCatalog.get_monster("hunter")))
 	assert(legacy._turn_frame_overlays["hero"].get_node_or_null("ActiveTurnIndicator") != null)
 	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
@@ -145,7 +146,6 @@ func _check_teams(view: BattleView) -> void:
 		var previous := Rect2()
 		for id in ids:
 			var portrait: TextureRect = view._portrait_for_id(id)
-			var primary := view._portrait_for_id(ids[0])
 			var slot_side := (portrait.get_parent() as BattleFigureSlot)._side
 			assert(portrait.size.is_equal_approx(BattleFigureLayout.portrait_size(portrait, slot_side)))
 			var visual := BattleFigureLayout.visual_rect(portrait)
@@ -160,6 +160,20 @@ func _check_teams(view: BattleView) -> void:
 			previous = slot.get_global_rect()
 
 
+func _check_idle_texture(portrait: TextureRect, profile: CombatVisualProfile) -> void:
+	var texture := portrait.texture as AtlasTexture
+	assert(texture != null)
+	var pose := profile.resolve_pose(&"idle")
+	if profile.uses_idle_rig() or pose.has_scene_layout():
+		var expected_scene := profile.idle_rig if profile.uses_idle_rig() else pose.rig_scene
+		var viewport := portrait.get_node_or_null("CombatIdleViewport") as SubViewport
+		assert(viewport != null and viewport.get_child_count() == 1)
+		assert(viewport.get_child(0).scene_file_path == expected_scene.resource_path)
+		assert(texture.atlas == viewport.get_texture())
+	else:
+		assert(texture.atlas == pose.texture)
+
+
 func _check_figures(view: BattleView, hero_id: String = "varg") -> void:
 	var hero_profile: CombatVisualProfile = HeroCatalog.get_hero(hero_id).combat_visual_profile
 	var enemy_profile: CombatVisualProfile = MonsterCatalog.get_monster("skeleton").combat_visual_profile
@@ -167,13 +181,7 @@ func _check_figures(view: BattleView, hero_id: String = "varg") -> void:
 	for pair in [[view._hero_portrait, hero_profile], [view._enemy_portrait, enemy_profile]]:
 		var portrait: TextureRect = pair[0]
 		var profile: CombatVisualProfile = pair[1]
-		var texture: AtlasTexture = portrait.texture as AtlasTexture
-		assert(texture != null)
-		if profile.idle_rig != null:
-			var viewport := portrait.get_node("CombatIdleViewport") as SubViewport
-			assert(texture.atlas == viewport.get_texture())
-		else:
-			assert(texture.atlas == profile.idle.texture)
+		_check_idle_texture(portrait, profile)
 		assert(not portrait.flip_h)
 		var rect: Rect2 = BattleFigureLayout.visual_rect(portrait)
 		assert(Rect2(Vector2.ZERO, portrait.size).grow(1.0).encloses(rect))

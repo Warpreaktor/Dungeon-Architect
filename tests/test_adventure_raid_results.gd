@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _summary() -> Dictionary:
 	var ids := HeroCatalog.list_ids()
-	var members: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero(ids[0]), false), HeroState.new(HeroCatalog.get_hero(ids[1]), false)]
+	var members: Array[HeroState] = [HeroState.new(HeroCatalog.get_hero(ids[0])), HeroState.new(HeroCatalog.get_hero(ids[1]))]
 	var data := AdventureRaidStatistics.begin("awards", members, 0)
 	AdventureRaidStatistics.add_hero(data, members[0], "damage_dealt", 123)
 	AdventureRaidStatistics.add_hero(data, members[1], "damage_dealt", 123)

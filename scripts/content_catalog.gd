@@ -16,7 +16,7 @@ static func categories() -> Array[String]:
 static func list_ids(category: String) -> Array[String]:
 	match category:
 		HERO:
-			return HeroCatalog.list_ids()
+			return ResourceCatalog.list_ids(HeroCatalog.HERO_DIRECTORY)
 		MONSTER:
 			return MonsterCatalog.list_ids()
 		ITEM:

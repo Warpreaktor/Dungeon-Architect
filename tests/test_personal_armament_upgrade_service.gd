@@ -90,7 +90,7 @@ func _run() -> void:
 		assert(session.gold == wallet - offer.price)
 		assert(member.personal_armament.upgrade_levels[upgrade_id] == 1)
 		assert(member.personal_armament.definition == armament)
-		assert(member.equipped_weapon_id.is_empty() and member.equipped_shield_id.is_empty())
+		assert(member.equipped_instance_ids.is_empty())
 		assert(armament.physical_damage_with_components(member.personal_armament.installed_components, member.personal_armament.upgrade_levels) == physical_before + (0 if hero_id == "luma" else 1))
 		assert(armament.magical_damage_with_components(member.personal_armament.installed_components, member.personal_armament.upgrade_levels) == magical_before + (1 if hero_id == "luma" else 0))
 		assert(AbilityExecutor.preview_damage(BattleParticipant.from_hero(member), basic, basic.effects[0]) >= predicted_before)

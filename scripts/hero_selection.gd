@@ -95,7 +95,7 @@ func set_heroes(heroes: Array[HeroDefinition]) -> void:
 	_heroes.clear()
 	var unique: Array[HeroDefinition] = []
 	for hero in heroes:
-		if hero == null or hero.hero_id.is_empty() or _heroes.has(hero.hero_id):
+		if hero == null or not hero.validation_error().is_empty() or hero.hero_id.is_empty() or _heroes.has(hero.hero_id):
 			continue
 		_heroes[hero.hero_id] = hero
 		unique.append(hero)
@@ -175,7 +175,7 @@ func _catalog_add_requested(hero_id: String) -> void:
 
 
 func _show_preview() -> void:
-	_preview.show_hero(_heroes.get(_focused_id) as HeroDefinition, _adventure_member(_focused_id), _adventure == null)
+	_preview.show_hero(_heroes.get(_focused_id) as HeroDefinition, _adventure_member(_focused_id))
 
 
 func show_save_error(message: String) -> void:

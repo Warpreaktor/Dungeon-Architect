@@ -24,15 +24,13 @@ var learned_ability_ids: Array[String] = []
 var saved_action_slots: Array[String] = []
 ## Будущие артефакты и эффекты смогут изменять число доступных слотов.
 var bonus_action_slots: int = 0
-var personal_armament: PersonalArmamentState
-var equipped_weapon_id: String = ""
-var equipped_shield_id: String = ""
+var personal_armament: PersonalArmamentState:
+	get:
+		return _personal_armament
+var _personal_armament: PersonalArmamentState
 var equipped_accessories: Dictionary = {}
 var equipped_instance_ids: Dictionary = {}
 var item_instances: Dictionary = {}
-## Состояние экземпляров щитов: каждый найденный щит имеет собственную прочность.
-var shield_durabilities: Dictionary = {} # item_id -> Array[int]
-var last_shield_broken: String = ""
 
 # Временные эффекты принадлежат прохождению, а не карте или ресурсам предметов.
 var strength_bonus: int = 0
@@ -47,10 +45,10 @@ var _potion_phase_progress: int = 0
 
 
 
-func _init(hero_definition: HeroDefinition = null, with_starting_equipment: bool = true) -> void:
+func _init(hero_definition: HeroDefinition = null) -> void:
 	definition = hero_definition if hero_definition != null else HeroCatalog.get_hero(HeroCatalog.DEFAULT_HERO_ID)
-	if definition.personal_armament != null:
-		personal_armament = PersonalArmamentState.new(definition.personal_armament)
+	assert(definition != null and definition.validation_error().is_empty(), "Герою необходимо личное вооружение")
+	_personal_armament = PersonalArmamentState.new(definition.personal_armament)
 	max_health = definition.max_health
 	health = max_health
 	energy = definition.max_energy
@@ -58,7 +56,6 @@ func _init(hero_definition: HeroDefinition = null, with_starting_equipment: bool
 	agility = definition.agility
 	perception = definition.perception
 	base_defense = definition.base_defense
-	equipped_weapon_id = definition.starting_weapon_id if with_starting_equipment and personal_armament == null else ""
 	_recalculate_equipment_stats()
 	for ability_id in definition.personal_ability_ids:
 		if saved_action_slots.size() >= action_slot_capacity():
@@ -67,14 +64,19 @@ func _init(hero_definition: HeroDefinition = null, with_starting_equipment: bool
 			saved_action_slots.append(ability_id)
 
 
-## Ближний и дальний урон: собственная мощность оружия нужного типа +
-## коэффициент характеристики из боевых правил + временное усиление атаки.
-## Число из эффекта способности прибавляется в AbilityExecutor.
 func weapon_damage(kind: int) -> int:
-	var item: ItemDefinition = ItemCatalog.get_item(equipped_weapon_id)
-	if item == null or item.equipment_slot != ItemDefinition.EquipmentSlot.WEAPON or item.weapon_kind != kind:
+	var armament := personal_armament.definition
+	var source := PersonalArmamentDefinition.PhysicalSource.NONE
+	match kind:
+		ItemDefinition.WeaponKind.MELEE:
+			source = PersonalArmamentDefinition.PhysicalSource.MELEE
+		ItemDefinition.WeaponKind.RANGED:
+			source = PersonalArmamentDefinition.PhysicalSource.RANGED
+		_:
+			return 0
+	if armament.physical_source != source:
 		return 0
-	return CharacterStats.slot_item_value(self, "main_hand", "weapon_damage")
+	return armament.physical_damage_with_components(personal_armament.installed_components, personal_armament.upgrade_levels)
 
 
 func melee_attack_value() -> float:
@@ -125,63 +127,9 @@ func save_action_slots(slots: Array[String]) -> bool:
 	return true
 
 
-## Экипируем предмет в заданный ресурсом слот, не расходуя его из рюкзака.
-## Если слот занят, прежний предмет остаётся в инвентаре.
-func equip_item(item: ItemDefinition) -> bool:
-	if item == null or item.category != ItemDefinition.Category.EQUIPMENT:
-		return false
-	if personal_armament != null and item.equipment_slot in [ItemDefinition.EquipmentSlot.WEAPON, ItemDefinition.EquipmentSlot.SHIELD]:
-		return false
-	match item.equipment_slot:
-		ItemDefinition.EquipmentSlot.WEAPON:
-			if equipped_weapon_id == item.item_id:
-				return false
-			equipped_weapon_id = item.item_id
-			if item.two_handed:
-				# Щит остаётся в рюкзаке с прежней прочностью.
-				equipped_shield_id = ""
-		ItemDefinition.EquipmentSlot.SHIELD:
-			if equipped_shield_id == item.item_id:
-				return false
-			var weapon: ItemDefinition = ItemCatalog.get_item(equipped_weapon_id)
-			if weapon != null and weapon.two_handed:
-				return false
-			equipped_shield_id = item.item_id
-		_:
-			return false
-	_recalculate_equipment_stats()
-	return true
-
-
-func unequip_item(item_id: String) -> bool:
-	if personal_armament != null:
-		return false
-	if item_id.is_empty():
-		return false
-	if equipped_weapon_id == item_id:
-		equipped_weapon_id = ""
-	elif equipped_shield_id == item_id:
-		equipped_shield_id = ""
-	else:
-		return false
-	_recalculate_equipment_stats()
-	return true
-
-
 ## Постоянная защита складывается из базовой брони и снаряжения.
 func _recalculate_equipment_stats() -> void:
 	defense = CharacterStats.hero_base_defense(self)
-
-
-## Совместимые методы для уже существующей игровой логики.
-func equip_weapon(item: ItemDefinition) -> void:
-	if item != null and item.equipment_slot == ItemDefinition.EquipmentSlot.WEAPON:
-		equip_item(item)
-
-
-func equip_shield(item: ItemDefinition) -> void:
-	if item != null and item.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD:
-		equip_item(item)
 
 
 func critical_equipment() -> Array[Dictionary]:
@@ -219,46 +167,6 @@ func restore_health(amount: int) -> int:
 	return restored
 
 
-## У нового щита полная прочность; копии одного типа изнашиваются независимо.
-func register_shield(item: ItemDefinition) -> void:
-	if item == null or item.equipment_slot != ItemDefinition.EquipmentSlot.SHIELD:
-		return
-	var values: Array = shield_durabilities.get(item.item_id, [])
-	values.append(ItemDurabilityService.nominal_maximum(item))
-	shield_durabilities[item.item_id] = values
-
-
-func current_shield_durability(item_id: String) -> int:
-	var values: Array = shield_durabilities.get(item_id, [])
-	return int(values[0]) if not values.is_empty() else 0
-
-
-## Удар по щиту уменьшает прочность на ВСЮ силу удара после пассивной
-## защиты, а не только на поглощённую часть. Даже щит с 1 прочности
-## защищает этим ударом на полную величину брони, затем разрушается.
-## Возвращает поглощённые HP; ID сломанного экземпляра сохраняется отдельно.
-func consume_shield_block(incoming: int, maximum_absorption: int = -1, wear_multiplier: float = 1.0) -> int:
-	last_shield_broken = ""
-	if equipped_shield_id.is_empty() or incoming <= 0:
-		return 0
-	var item: ItemDefinition = ItemCatalog.get_item(equipped_shield_id)
-	var durability: int = current_shield_durability(equipped_shield_id)
-	if item == null or durability <= 0:
-		return 0
-	var blocked: int = mini(incoming, CharacterStats.slot_item_value(self, "off_hand", "defense_bonus"))
-	if maximum_absorption >= 0:
-		blocked = mini(blocked, maximum_absorption)
-	var values: Array = shield_durabilities.get(equipped_shield_id, [])
-	values[0] = ItemDurabilityService.remaining_after_damage(durability, ceili(float(incoming) * wear_multiplier))
-	if int(values[0]) <= 0:
-		last_shield_broken = equipped_shield_id
-	shield_durabilities[equipped_shield_id] = values
-	if not last_shield_broken.is_empty():
-		_recalculate_equipment_stats()
-	return blocked
-
-
-## Щит не защищает пассивно, но базовая броня и зелья работают по-прежнему.
 func take_damage(incoming: int, apply_passive_armor: bool = true) -> int:
 	var remaining: int = maxi(incoming, 0)
 	if apply_passive_armor:
@@ -428,17 +336,13 @@ func copy_for_battle() -> HeroState:
 	copy.defense = defense
 	copy.instance_id = instance_id
 	copy.formation_slot = formation_slot
-	copy.personal_armament = personal_armament.copy() if personal_armament != null else null
+	copy._personal_armament = personal_armament.copy()
 	copy.learned_ability_ids = learned_ability_ids.duplicate()
 	copy.saved_action_slots = get_saved_action_slots()
 	copy.bonus_action_slots = bonus_action_slots
-	copy.equipped_weapon_id = equipped_weapon_id
-	copy.equipped_shield_id = equipped_shield_id
 	copy.equipped_accessories = equipped_accessories.duplicate(true)
 	copy.equipped_instance_ids = equipped_instance_ids.duplicate(true)
 	copy.item_instances = item_instances
-	copy.shield_durabilities = shield_durabilities.duplicate(true)
-	copy.last_shield_broken = last_shield_broken
 	copy.strength_bonus = strength_bonus
 	copy.strength_phases = strength_phases
 	copy.vitality_percent = vitality_percent
@@ -463,19 +367,10 @@ func copy_for_forecast() -> HeroState:
 func apply_battle_result(snapshot: HeroState) -> void:
 	if snapshot == null:
 		return
-	var previous_shield := equipped_shield_id
-	var previous_durability := current_shield_durability(previous_shield)
 	health = snapshot.health
 	energy = snapshot.energy
-	equipped_weapon_id = snapshot.equipped_weapon_id
-	equipped_shield_id = snapshot.equipped_shield_id
 	equipped_accessories = snapshot.equipped_accessories.duplicate(true)
 	equipped_instance_ids = snapshot.equipped_instance_ids.duplicate(true)
-	if equipped_shield_id.is_empty() and not item_instances.has(str(equipped_instance_ids.get("off_hand", ""))):
-		equipped_instance_ids.erase("off_hand")
-	shield_durabilities = snapshot.shield_durabilities.duplicate(true)
-	if previous_shield == equipped_shield_id and not equipped_shield_id.is_empty() and previous_durability > 0 and current_shield_durability(equipped_shield_id) == 0:
-		last_shield_broken = equipped_shield_id
 	strength_bonus = snapshot.strength_bonus
 	strength_phases = snapshot.strength_phases
 	vitality_percent = snapshot.vitality_percent
@@ -484,17 +379,8 @@ func apply_battle_result(snapshot: HeroState) -> void:
 	vision_phases = snapshot.vision_phases
 	overworld_statuses = snapshot.overworld_statuses.duplicate(true)
 	reset_exploration_phase()
-	sync_equipped_shield_instance()
 	_recalculate_equipment_stats()
 	health = mini(health, effective_max_health())
-
-
-func sync_equipped_shield_instance() -> void:
-	if equipped_shield_id.is_empty():
-		return
-	var instance: ItemInstance = item_instances.get(str(equipped_instance_ids.get("off_hand", ""))) as ItemInstance
-	if instance != null and instance.item_id == equipped_shield_id:
-		ItemDurabilityService.sync_shield(instance, current_shield_durability(equipped_shield_id))
 
 
 func to_snapshot() -> Dictionary:
@@ -502,7 +388,7 @@ func to_snapshot() -> Dictionary:
 		"hero_id": definition.hero_id,
 		"instance_id": instance_id,
 		"formation_slot": formation_slot,
-		"personal_armament": personal_armament.to_snapshot() if personal_armament != null else {},
+		"personal_armament": personal_armament.to_snapshot(),
 		"max_health": max_health,
 		"health": health,
 		"energy": energy,
@@ -514,12 +400,8 @@ func to_snapshot() -> Dictionary:
 		"learned_ability_ids": learned_ability_ids.duplicate(),
 		"saved_action_slots": get_saved_action_slots(),
 		"bonus_action_slots": bonus_action_slots,
-		"equipped_weapon_id": equipped_weapon_id,
-		"equipped_shield_id": equipped_shield_id,
 		"equipped_accessories": equipped_accessories.duplicate(true),
 		"equipped_instance_ids": equipped_instance_ids.duplicate(true),
-		"shield_durabilities": shield_durabilities.duplicate(true),
-		"last_shield_broken": last_shield_broken,
 		"strength_bonus": strength_bonus,
 		"strength_phases": strength_phases,
 		"vitality_percent": vitality_percent,
@@ -555,7 +437,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 		return null
 	if not (data.get("learned_ability_ids") is Array) or not (data.get("saved_action_slots") is Array):
 		return null
-	if not (data.get("equipped_accessories") is Dictionary) or not (data.get("shield_durabilities") is Dictionary):
+	if not (data.get("equipped_accessories") is Dictionary):
 		return null
 	if not (data.get("overworld_statuses") is Dictionary):
 		return null
@@ -577,10 +459,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 		if not (data["personal_armament"] is Dictionary):
 			return null
 		var armament_data: Dictionary = data["personal_armament"]
-		if result.personal_armament == null:
-			if not armament_data.is_empty():
-				return null
-		elif not result.personal_armament.restore_snapshot(armament_data):
+		if not armament_data.is_empty() and not result.personal_armament.restore_snapshot(armament_data):
 			return null
 	result.known_traps_by_map = trap_knowledge.duplicate(true)
 	result.max_health = int(data["max_health"])
@@ -613,20 +492,11 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 		prepared.append(str(action_id_raw))
 	result.saved_action_slots = prepared
 	result.saved_action_slots = result.get_saved_action_slots()
-	result.equipped_weapon_id = str(data.get("equipped_weapon_id", ""))
-	result.equipped_shield_id = str(data.get("equipped_shield_id", ""))
-	for slot_id in ["main_hand", "off_hand"]:
-		var equipped_id: String = result.equipped_weapon_id if slot_id == "main_hand" else result.equipped_shield_id
-		if not equipped_id.is_empty() and not EquipmentSlotRules.accepts(slot_id, ItemCatalog.get_item(equipped_id)):
-			return null
-	var weapon: ItemDefinition = ItemCatalog.get_item(result.equipped_weapon_id)
-	if weapon != null and weapon.two_handed and not result.equipped_shield_id.is_empty():
-		return null
 	var accessories: Dictionary = data["equipped_accessories"]
 	for raw_slot in accessories:
 		var slot_id: String = str(raw_slot)
 		var accessory_item_id: String = str(accessories[raw_slot])
-		if slot_id not in EquipmentSlotRules.SLOT_IDS or slot_id in ["main_hand", "off_hand"]:
+		if slot_id not in EquipmentSlotRules.SLOT_IDS:
 			return null
 		if not accessory_item_id.is_empty() and not EquipmentSlotRules.accepts(slot_id, ItemCatalog.get_item(accessory_item_id)):
 			return null
@@ -635,24 +505,15 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 		if not (data["equipped_instance_ids"] is Dictionary):
 			return null
 		for slot in data["equipped_instance_ids"]:
-			if typeof(slot) != TYPE_STRING or str(slot) not in EquipmentSlotRules.SLOT_IDS or typeof(data["equipped_instance_ids"][slot]) != TYPE_STRING:
+			if typeof(slot) != TYPE_STRING or typeof(data["equipped_instance_ids"][slot]) != TYPE_STRING:
 				return null
 			if str(data["equipped_instance_ids"][slot]).is_empty():
 				return null
-		result.equipped_instance_ids = data["equipped_instance_ids"].duplicate(true)
-	var durabilities: Dictionary = data["shield_durabilities"]
-	for durability_id in durabilities:
-		var shield_item_id: String = str(durability_id)
-		var item: ItemDefinition = ItemCatalog.get_item(shield_item_id)
-		if item == null or item.equipment_slot != ItemDefinition.EquipmentSlot.SHIELD:
-			return null
-		if not (durabilities[durability_id] is Array):
-			return null
-		for durability in durabilities[durability_id]:
-			if typeof(durability) not in [TYPE_INT, TYPE_FLOAT] or int(durability) < 0 or float(durability) != float(int(durability)):
+			if slot in ["main_hand", "off_hand"]:
+				continue
+			if not EquipmentSlotRules.SLOT_IDS.has(slot):
 				return null
-	result.shield_durabilities = durabilities.duplicate(true)
-	result.last_shield_broken = str(data.get("last_shield_broken", ""))
+			result.equipped_instance_ids[slot] = data["equipped_instance_ids"][slot]
 	result.strength_bonus = int(data["strength_bonus"])
 	result.strength_phases = int(data["strength_phases"])
 	result.vitality_percent = int(data["vitality_percent"])

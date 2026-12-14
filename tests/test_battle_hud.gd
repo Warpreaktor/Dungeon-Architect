@@ -8,10 +8,10 @@ func _initialize() -> void:
 func _run() -> void:
 	var heroes: Array[HeroState] = []
 	for id in ["varg", "petushan", "burolom", "luma"]:
-		var member := HeroState.new(HeroCatalog.get_hero(id), false)
+		var member := HeroState.new(HeroCatalog.get_hero(id))
 		member.agility = 100
 		assert(member.personal_armament != null)
-		assert(member.equipped_weapon_id.is_empty())
+		assert(member.equipped_instance_ids.is_empty())
 		heroes.append(member)
 	var enemies: Array[MonsterDefinition] = [MonsterCatalog.get_monster("skeleton"), MonsterCatalog.get_monster("fallen_hero"), MonsterCatalog.get_monster("lost_spirit")]
 	var combat := CombatSession.for_encounter(enemies, heroes[0], 7331, heroes)

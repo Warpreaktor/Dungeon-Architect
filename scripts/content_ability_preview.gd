@@ -16,7 +16,7 @@ static func participant(category: String, resource_id: String) -> BattleParticip
 	match category:
 		ContentCatalog.HERO:
 			var hero := ContentCatalog.get_resource(category, resource_id) as HeroDefinition
-			return BattleParticipant.from_hero(HeroState.new(hero)) if hero != null else null
+			return BattleParticipant.from_hero(HeroState.new(hero)) if hero != null and hero.validation_error().is_empty() else null
 		ContentCatalog.MONSTER:
 			var monster := ContentCatalog.get_resource(category, resource_id) as MonsterDefinition
 			return BattleParticipant.from_monster(monster) if monster != null else null

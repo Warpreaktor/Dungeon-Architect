@@ -78,7 +78,7 @@ static func critical_equipment(hero: Variant) -> Array[Dictionary]:
 	if hero == null:
 		return result
 	for slot_id in EquipmentSlotRules.SLOT_IDS:
-		if slot_id not in ["main_hand", "off_hand"] and not EquipmentSlotIds.ARMOR_WEAR_SLOT_IDS.has(slot_id):
+		if not EquipmentSlotIds.ARMOR_WEAR_SLOT_IDS.has(slot_id):
 			continue
 		var instance_id := str(hero.equipped_instance_ids.get(slot_id, ""))
 		var instance := hero.item_instances.get(instance_id) as ItemInstance

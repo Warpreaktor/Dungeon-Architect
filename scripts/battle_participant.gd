@@ -148,8 +148,8 @@ func refresh_from_hero() -> void:
 	base_dodge_percent = int(stats["base_dodge_percent"])
 	accuracy_bonus = int(stats["accuracy_bonus"])
 	defense = int(stats["defense"])
-	equipped_weapon_id = _hero_snapshot.equipped_weapon_id
-	equipped_shield_id = _hero_snapshot.equipped_shield_id
+	equipped_weapon_id = ""
+	equipped_shield_id = ""
 	effects = {
 		"strength_bonus": _hero_snapshot.strength_bonus,
 		"strength_phases": _hero_snapshot.strength_phases,
@@ -181,8 +181,6 @@ func weapon_damage(kind: int) -> int:
 	var weapon: ItemDefinition = serviceable_weapon_with_grip()
 	if weapon == null or weapon.weapon_kind != kind:
 		return 0
-	if _hero_snapshot != null:
-		return _equipment.weapon_damage(kind)
 	return weapon.weapon_damage
 
 
@@ -254,9 +252,6 @@ func equipped_weapon() -> ItemDefinition:
 func free_hand_count() -> int:
 	var main_occupied: bool = not equipped_weapon_id.is_empty()
 	var off_occupied: bool = not equipped_shield_id.is_empty()
-	if _hero_snapshot != null:
-		main_occupied = main_occupied or not str(_hero_snapshot.equipped_instance_ids.get("main_hand", "")).is_empty()
-		off_occupied = off_occupied or not str(_hero_snapshot.equipped_instance_ids.get("off_hand", "")).is_empty()
 	var weapon: ItemDefinition = equipped_weapon()
 	if weapon != null and weapon.two_handed:
 		return 0
@@ -269,8 +264,6 @@ func serviceable_weapon_with_grip() -> ItemDefinition:
 	var weapon: ItemDefinition = equipped_weapon()
 	if weapon.two_handed:
 		if not equipped_shield_id.is_empty():
-			return null
-		if _hero_snapshot != null and not str(_hero_snapshot.equipped_instance_ids.get("off_hand", "")).is_empty():
 			return null
 	return weapon
 
@@ -300,8 +293,6 @@ func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0, equipment
 	last_shield_blocked = 0
 	last_block_absorbed = 0
 	last_shield_broken = ""
-	if _hero_snapshot != null:
-		_hero_snapshot.last_shield_broken = ""
 	var raw: int = maxi(incoming, 0)
 	var absorbed_barrier: int = mini(raw, energy_barrier_hp)
 	energy_barrier_hp -= absorbed_barrier

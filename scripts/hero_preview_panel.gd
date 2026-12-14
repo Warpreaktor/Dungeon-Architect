@@ -51,7 +51,7 @@ func _ready() -> void:
 		stats.add_child(row)
 
 
-func show_hero(hero: HeroDefinition, member: HeroState = null, with_starting_equipment: bool = true) -> void:
+func show_hero(hero: HeroDefinition, member: HeroState = null) -> void:
 	for child in abilities.get_children():
 		abilities.remove_child(child)
 		child.queue_free()
@@ -62,10 +62,9 @@ func show_hero(hero: HeroDefinition, member: HeroState = null, with_starting_equ
 			(label as Label).text = ""
 		ability_title.hide()
 		return
-	var state := member if member != null else HeroState.new(hero, with_starting_equipment)
+	var state := member if member != null else HeroState.new(hero)
 	var values: Dictionary = CharacterStats.hero_values(state)
-	var weapon: ItemDefinition = ItemCatalog.get_item(state.equipped_weapon_id)
-	var ranged: bool = weapon != null and weapon.weapon_kind == ItemDefinition.WeaponKind.RANGED
+	var ranged: bool = state.personal_armament.definition.physical_source == PersonalArmamentDefinition.PhysicalSource.RANGED
 	values["damage"] = values["ranged_attack"] if ranged else values["melee_attack"]
 	(_stat_names["damage"] as Label).text = "Дальний урон" if ranged else "Ближний урон"
 	values["energy"] = state.energy

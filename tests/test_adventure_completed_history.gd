@@ -4,7 +4,7 @@ extends SceneTree
 func _initialize() -> void:
 	var state := ExpeditionState.create(512)
 	assert(state._confirm_difficulty("quiet_descent"))
-	var member := HeroState.new(HeroCatalog.get_hero(HeroCatalog.DEFAULT_HERO_ID), false)
+	var member := HeroState.new(HeroCatalog.get_hero(HeroCatalog.DEFAULT_HERO_ID))
 	var members: Array[HeroState] = [member]
 	var fallen: Array[HeroState] = []
 	for number in range(1, 4):

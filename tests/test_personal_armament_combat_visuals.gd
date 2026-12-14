@@ -46,9 +46,7 @@ func _verify() -> void:
 			assert(owned.requirements.is_empty(), personal_id)
 		var hero := HeroState.new(definition)
 		hero.energy = 0
-		assert(hero.equipped_weapon_id.is_empty() and hero.equipped_shield_id.is_empty())
-		for item_id in ["dagger", "warhammer", "burolom_drill", "shield"]:
-			assert(not hero.equip_item(ItemCatalog.get_item(item_id)))
+		assert(hero.equipped_instance_ids.is_empty())
 		var actor := BattleParticipant.from_hero(hero)
 		assert(ability.requirements_met(actor) and AbilityCatalog.can_prepare(actor, ability_id))
 		var enemy := _target()
@@ -65,7 +63,7 @@ func _verify() -> void:
 		assert(not result.events.any(func(event: Dictionary) -> bool:
 			return event.get("type") == "weapon_wear"))
 		assert(hero.personal_armament.definition.armament_id == personal.armament_id)
-		assert(hero.equipped_weapon_id.is_empty())
+		assert(hero.equipped_instance_ids.is_empty())
 		if hero_id == "luma":
 			assert(ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC)
 			assert(ability.damage_source == AbilityDefinition.DamageSource.MAGIC)

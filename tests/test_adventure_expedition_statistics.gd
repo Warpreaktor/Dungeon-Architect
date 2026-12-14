@@ -70,7 +70,7 @@ func _summary(member: HeroState, map_ref: DungeonMap, kills: int, coins: int, fa
 func _test_aggregate() -> void:
 	var state := ExpeditionState.create(51)
 	assert(state._confirm_difficulty("quiet_descent"))
-	var member := HeroState.new(HeroCatalog.get_hero(HeroCatalog.DEFAULT_HERO_ID), false)
+	var member := HeroState.new(HeroCatalog.get_hero(HeroCatalog.DEFAULT_HERO_ID))
 	var map_ref := DungeonMap.create_blank(8, 8)
 	for index in range(50):
 		map_ref.map_id = "archive_%d" % index
@@ -92,7 +92,7 @@ func _test_aggregate() -> void:
 	var restored := ExpeditionState.from_snapshot(JSON.parse_string(JSON.stringify(state.to_snapshot(), "", true, true)))
 	assert(restored != null and restored._statistics_context.achievement_ids == earned)
 	assert(_canonical(AdventureExpeditionStatistics.collect(restored)) == _canonical(AdventureExpeditionStatistics.collect(state)))
-	var last := HeroState.new(member.definition, false)
+	var last := HeroState.new(member.definition)
 	state._stage = ExpeditionState.RESULT
 	var active := _summary(last, DungeonMap.create_blank(16, 16), 5, 37, true)
 	var final := AdventureExpeditionStatistics.collect(state, active)

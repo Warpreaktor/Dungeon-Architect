@@ -16,23 +16,15 @@ const SYMBOLS: Dictionary = {
 static func equipped_item_id(hero: Variant, slot_id: String) -> String:
 	if hero == null:
 		return ""
-	match slot_id:
-		"main_hand":
-			return str(hero.equipped_weapon_id)
-		"off_hand":
-			return str(hero.equipped_shield_id)
-		_:
-			return str(hero.equipped_accessories.get(slot_id, ""))
+	if not SLOT_IDS.has(slot_id):
+		return ""
+	return str(hero.equipped_accessories.get(slot_id, ""))
 
 
 static func accepts(slot_id: String, item: ItemDefinition) -> bool:
 	if item == null or item.category != ItemDefinition.Category.EQUIPMENT:
 		return false
 	match slot_id:
-		"main_hand":
-			return item.equipment_slot == ItemDefinition.EquipmentSlot.WEAPON
-		"off_hand":
-			return item.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD
 		"head":
 			return item.equipment_slot == ItemDefinition.EquipmentSlot.HEAD
 		"body":

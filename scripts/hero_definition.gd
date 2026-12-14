@@ -9,7 +9,6 @@ extends CharacterVisualDefinition
 @export var map_sprite_frames: SpriteFrames
 @export var personal_ability_ids: Array[String] = []
 @export_range(0, 128, 1, "or_greater") var unlocked_personal_ability_count: int = 1
-@export var starting_weapon_id: String = ""
 @export var personal_armament: PersonalArmamentDefinition
 @export_range(0, 999, 1) var max_energy: int = 0
 ## Сколько действий в алгоритме доступно без артефактов и усилений.
@@ -32,3 +31,9 @@ extends CharacterVisualDefinition
 func is_personal_ability_locked(ability_id: String) -> bool:
 	var index: int = personal_ability_ids.find(ability_id)
 	return index >= 0 and index >= unlocked_personal_ability_count
+
+
+func validation_error() -> String:
+	if personal_armament == null or personal_armament.armament_id.is_empty():
+		return "Герою необходимо личное вооружение"
+	return ""

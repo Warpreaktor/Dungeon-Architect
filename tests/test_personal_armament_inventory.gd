@@ -15,10 +15,11 @@ func _run() -> void:
 	for hero_id in HeroCatalog.list_ids():
 		var member := HeroState.new(HeroCatalog.get_hero(hero_id))
 		assert(member.personal_armament != null)
-		assert(not member.equip_item(ItemCatalog.get_item("sword")))
-		assert(not member.equip_item(ItemCatalog.get_item("shield")))
-		assert(member.equipped_weapon_id.is_empty() and member.equipped_shield_id.is_empty())
-		assert(not member.unequip_item(member.personal_armament.definition.armament_id))
+		for method in ["equip_item", "unequip_item", "equip_weapon", "equip_shield", "register_shield", "consume_shield_block", "current_shield_durability"]:
+			assert(not member.has_method(method))
+		for key in ["equipped_weapon_id", "equipped_shield_id", "shield_durabilities", "last_shield_broken"]:
+			assert(not member.to_snapshot().has(key))
+
 
 	var session := GameSession.start_for_party(_map(), ["varg"], false, null, true)
 	assert(session != null)
@@ -61,6 +62,7 @@ func _run() -> void:
 	assert(view._mannequin.slots.has("main_hand"))
 	assert(not view._mannequin.slots.has("off_hand"))
 	assert(not EquipmentSlotRules.SLOT_IDS.has("off_hand"))
+	assert(not EquipmentSlotRules.SLOT_IDS.has("main_hand"))
 	assert(view._mannequin.slots["main_hand"]._icon.texture == session.hero.personal_armament.definition.icon)
 	view._select_equipped("main_hand")
 	assert(view._selected_equipped_slot == "main_hand")
@@ -73,23 +75,22 @@ func _run() -> void:
 	assert(old._receive_item("sword", 1) == 1)
 	assert(old._receive_item("shield", 1) == 1)
 	var old_count := old.carried_items.duplicate(true)
+	var legacy_snapshot := old.party_state_snapshot()
+	var saved_hero: Dictionary = legacy_snapshot["active_heroes"][0]
 	for slot_id in ["main_hand", "off_hand"]:
 		var item_id: String = "sword" if slot_id == "main_hand" else "shield"
 		var index: int = old.inventory_slot_ids().find(item_id)
 		assert(index >= 0)
-		old.hero.equipped_instance_ids[slot_id] = old.inventory_instance_id(index)
-		old._inventory_order[index] = ""
-		old._bag_quantities[index] = 0
-		old._bag_instance_ids[index] = ""
-		if slot_id == "main_hand":
-			old.hero.equipped_weapon_id = item_id
-		else:
-			old.hero.equipped_shield_id = item_id
-	var legacy_snapshot := old.party_state_snapshot()
+		saved_hero["equipped_instance_ids"][slot_id] = old.inventory_instance_id(index)
+		legacy_snapshot["inventory_slots"][index] = ""
+		legacy_snapshot["bag_quantities"][index] = 0
+		legacy_snapshot["bag_instance_ids"][index] = ""
+		var key: String = "equipped_weapon_id" if slot_id == "main_hand" else "equipped_shield_id"
+		saved_hero[key] = item_id
 	var restored := GameSession.new()
 	assert(restored.restore_party_state(legacy_snapshot))
 	assert(restored.carried_items == old_count)
-	assert(restored.hero.equipped_weapon_id.is_empty() and restored.hero.equipped_shield_id.is_empty())
+	assert(restored.equipment_item_id("main_hand").is_empty() and restored.equipment_item_id("off_hand").is_empty())
 	assert(restored.hero.equipped_instance_ids.is_empty())
 	assert(restored.inventory_slot_ids().has("sword") and restored.inventory_slot_ids().has("shield"))
 	for item_id in ["sword", "shield"]:

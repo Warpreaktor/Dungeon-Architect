@@ -195,7 +195,7 @@ func _run() -> void:
 	picker._catalog.hero_add_requested.emit(picker._focused_id)
 	var replacement := restored.party[1]
 	assert(replacement.instance_id != fallen_id and replacement.instance_id != original_id)
-	var fresh := HeroState.new(replacement.definition, false)
+	var fresh := HeroState.new(replacement.definition)
 	var expected := fresh.to_snapshot()
 	expected.instance_id = replacement.instance_id
 	assert(_canonical(replacement.to_snapshot()) == _canonical(expected))

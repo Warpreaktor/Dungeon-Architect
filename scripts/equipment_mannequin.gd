@@ -63,9 +63,7 @@ func _ready() -> void:
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_portrait.modulate = Color(0.45, 0.59, 0.69, 0.66)
 	add_child(_portrait)
-	for slot_id in EquipmentSlotRules.SLOT_IDS:
-		if slot_id == "off_hand":
-			continue
+	for slot_id in EquipmentSlotRules.SLOT_IDS + ["main_hand"]:
 		var slot := EquipmentSlotControl.new()
 		add_child(slot)
 		slot.selected.connect(func(id: String) -> void: slot_selected.emit(id))

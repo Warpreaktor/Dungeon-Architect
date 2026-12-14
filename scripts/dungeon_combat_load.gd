@@ -315,8 +315,6 @@ static func _durability(hero: HeroState) -> int:
 		if not ItemDurabilityService.tracks(item):
 			continue
 		var instance := CharacterStats._slot_instance(hero, slot, item_id)
-		if slot == "off_hand":
-			total += hero.current_shield_durability(item_id)
-		elif instance != null:
+		if instance != null:
 			total += instance.durability
 	return total

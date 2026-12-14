@@ -211,13 +211,6 @@ static func _execute_battle(session: GameSession, action: GameAction, result: Ga
 	session.record_adventure_combat(combat)
 	if action.kind == GameAction.Kind.BATTLE_NEXT or combat.is_victory or combat.is_defeat:
 		combat.sync_hero_results()
-	for actor_id in combat.hero_sources:
-		var member: HeroState = combat.hero_sources[actor_id]
-		if not member.last_shield_broken.is_empty():
-			session.resolve_broken_shield(member)
-			var fighter: BattleParticipant = combat.battle_state.get_participant(actor_id)
-			if fighter != null and fighter._hero_snapshot != null:
-				fighter._hero_snapshot.last_shield_broken = ""
 	if combat.is_victory or combat.is_defeat:
 		var previous_chests: Dictionary = session.opened_chests.duplicate()
 		result.battle_finished = true

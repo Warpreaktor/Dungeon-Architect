@@ -1,38 +1,30 @@
 extends SceneTree
 
-const PERSONAL_ARMAMENTS := {
-	"varg": "varg_dual_daggers",
-	"burolom": "burolom_personal_drill",
-	"luma": "luma_midnight_heart",
-	"petushan": "greb_crimson_spur"
-}
-
-
 func _initialize() -> void:
 	call_deferred("_run")
 
 
 func _run() -> void:
 	var identifiers: Dictionary = {}
-	for hero_id in PERSONAL_ARMAMENTS:
+	var invalid := HeroDefinition.new()
+	assert(not invalid.validation_error().is_empty())
+	for hero_id in ResourceCatalog.list_ids(HeroCatalog.HERO_DIRECTORY):
+		assert(HeroCatalog.has(hero_id))
 		var definition: HeroDefinition = HeroCatalog.get_hero(hero_id)
 		var armament: PersonalArmamentDefinition = definition.personal_armament
 		assert(armament != null)
-		assert(armament.armament_id == PERSONAL_ARMAMENTS[hero_id])
+		assert(definition.validation_error().is_empty())
 		assert(not identifiers.has(armament.armament_id))
 		identifiers[armament.armament_id] = true
 		assert(not armament.display_name.is_empty())
 		assert(armament.icon != null and armament.combat_icon != null)
-		assert(armament.physical_source == PersonalArmamentDefinition.PhysicalSource.MELEE)
-		assert(armament.physical_damage == 0 and armament.magical_damage == 0)
-		assert(definition.starting_weapon_id.is_empty())
 
 		var first := HeroState.new(definition)
 		var second := HeroState.new(definition)
 		assert(first.personal_armament != null and second.personal_armament != null)
 		assert(first.personal_armament != second.personal_armament)
 		assert(first.personal_armament.definition == armament)
-		assert(first.equipped_weapon_id.is_empty() and first.equipped_shield_id.is_empty())
+		assert(first.equipped_accessories.is_empty() and first.equipped_instance_ids.is_empty())
 		assert(first.personal_armament.set_upgrade_level("trial", 1))
 		assert(second.personal_armament.upgrade_levels.is_empty())
 		var snapshot := first.to_snapshot()
@@ -49,11 +41,11 @@ func _run() -> void:
 	var session := GameSession.create_adventure(profile, 1472, "quiet_descent")
 	assert(session != null)
 	session.gold = 100000
-	for hero_id in PERSONAL_ARMAMENTS:
+	for hero_id in HeroCatalog.list_ids().slice(0, GameSession.MAX_PARTY_SIZE):
 		assert(session.adventure_hire(session.expedition.revision, hero_id))
 		var member: HeroState = session.party.back()
-		assert(member.personal_armament.definition.armament_id == PERSONAL_ARMAMENTS[hero_id])
-		assert(member.equipped_weapon_id.is_empty() and member.equipped_shield_id.is_empty())
+		assert(member.personal_armament.definition == HeroCatalog.get_hero(hero_id).personal_armament)
+		assert(member.equipped_accessories.is_empty() and member.equipped_instance_ids.is_empty())
 	assert(session.carried_items.is_empty())
 	var before := session.party_state_snapshot()
 	var restored_session := GameSession.from_progress_snapshot(JSON.parse_string(JSON.stringify(session.progress_snapshot(), "", true, true)), {})

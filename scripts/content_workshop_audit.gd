@@ -60,8 +60,6 @@ static func check_resource(category: String, resource_id: String, resource: Reso
 			var hero := resource as HeroDefinition
 			issues.append_array(_visual_references(category, resource_id, hero, hero.personal_armament))
 			issues.append_array(_references(category, resource_id, "personal_ability_ids", hero.personal_ability_ids, ContentCatalog.ABILITY))
-			if not hero.starting_weapon_id.is_empty() and ContentCatalog.get_resource(ContentCatalog.ITEM, hero.starting_weapon_id) == null:
-				issues.append(_issue(ERROR, category, resource_id, "starting_weapon_id", "Неизвестный предмет: " + hero.starting_weapon_id))
 			if hero.unlocked_personal_ability_count > hero.personal_ability_ids.size():
 				issues.append(_issue(WARNING, category, resource_id, "unlocked_personal_ability_count", "Открытых способностей больше, чем указано в составе"))
 		ContentCatalog.MONSTER:

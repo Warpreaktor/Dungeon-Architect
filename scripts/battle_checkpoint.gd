@@ -126,6 +126,9 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			copy._recalculate_equipment_stats()
 			actor._hero_snapshot = copy
 			actor._equipment.set_snapshot(copy)
+			actor.equipped_weapon_id = ""
+			actor.equipped_shield_id = ""
+			actor.last_shield_broken = ""
 		elif not _apply(actor.ai_memory, MEMORY_FIELDS, entry.get("memory")) or not _apply(state._runtime_for(id), RUNTIME_FIELDS, entry.get("runtime")):
 			return null
 		var definition := state.enemy_definition_for(id) if actor.monster_loadout_selected else null

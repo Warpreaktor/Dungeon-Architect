@@ -39,7 +39,7 @@ func _hire(session: GameSession, store: ProgressSaveStore, id: String) -> GameSe
 	assert(session.adventure_hire(session.expedition.revision, id))
 	assert(session.gold == gold - price and session.party.size() == existing.size() + 1)
 	var newcomer: HeroState = session.party.back()
-	var expected := HeroState.new(HeroCatalog.get_hero(id), false).to_snapshot()
+	var expected := HeroState.new(HeroCatalog.get_hero(id)).to_snapshot()
 	expected.instance_id = newcomer.instance_id
 	assert(_canonical(newcomer.to_snapshot()) == _canonical(expected))
 	assert(newcomer.equipped_instance_ids.is_empty())
@@ -116,7 +116,7 @@ func _test_roster(order: Array[String], seed_value: int) -> void:
 	assert(session.party.size() == profile.max_party_size)
 	var duplicate := session.progress_snapshot()
 	var other_id: String = duplicate.party.active_heroes[1].instance_id
-	duplicate.party.active_heroes[1] = HeroState.new(HeroCatalog.get_hero(order[0]), false).to_snapshot()
+	duplicate.party.active_heroes[1] = HeroState.new(HeroCatalog.get_hero(order[0])).to_snapshot()
 	duplicate.party.active_heroes[1].instance_id = other_id
 	assert(GameSession.from_progress_snapshot(duplicate, {}) == null)
 	for id in order:

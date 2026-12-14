@@ -53,10 +53,8 @@ static func _slot_instance(hero: Variant, slot_id: String, item_id: String) -> I
 static func is_slot_serviceable(hero: Variant, slot_id: String) -> bool:
 	var item_id := _slot_item_id(hero, slot_id)
 	var item := ItemCatalog.get_item(item_id)
-	if item == null:
+	if not EquipmentSlotRules.accepts(slot_id, item):
 		return false
-	if slot_id == "off_hand" and ItemDurabilityService.tracks(item):
-		return hero.current_shield_durability(item_id) > 0
 	return not ItemDurabilityService.is_broken(_slot_instance(hero, slot_id, item_id), item)
 
 
@@ -68,14 +66,10 @@ static func slot_item_value(hero: Variant, slot_id: String, field: String) -> in
 	return ItemMagicCatalog.effective_value(definition, _slot_instance(hero, slot_id, item_id), field) if definition != null else 0
 
 
-static func _equipment_totals(hero: Variant, fields: Array[String], include_hands: bool = false) -> Dictionary:
+static func _equipment_totals(hero: Variant, fields: Array[String]) -> Dictionary:
 	var totals: Dictionary = {}
 	for field in fields:
 		totals[field] = 0
-	if include_hands:
-		totals["melee_weapon_damage"] = 0
-		totals["ranged_weapon_damage"] = 0
-		totals["block_rating"] = 0
 	for slot_id in EquipmentSlotRules.SLOT_IDS:
 		var item_id: String = _slot_item_id(hero, slot_id)
 		if item_id.is_empty():
@@ -85,16 +79,7 @@ static func _equipment_totals(hero: Variant, fields: Array[String], include_hand
 			continue
 		var instance: ItemInstance = _slot_instance(hero, slot_id, item_id)
 		for field in fields:
-			if field == "armor_bonus" and slot_id in ["main_hand", "off_hand"]:
-				continue
 			totals[field] += ItemMagicCatalog.effective_value(definition, instance, field)
-		if include_hands and slot_id == "main_hand" and definition.equipment_slot == ItemDefinition.EquipmentSlot.WEAPON:
-			if definition.weapon_kind == ItemDefinition.WeaponKind.MELEE:
-				totals["melee_weapon_damage"] = ItemMagicCatalog.effective_value(definition, instance, "weapon_damage")
-			elif definition.weapon_kind == ItemDefinition.WeaponKind.RANGED:
-				totals["ranged_weapon_damage"] = ItemMagicCatalog.effective_value(definition, instance, "weapon_damage")
-		elif include_hands and slot_id == "off_hand":
-			totals["block_rating"] = ItemMagicCatalog.effective_value(definition, instance, "defense_bonus")
 	return totals
 
 
@@ -104,8 +89,6 @@ static func equipment_values_for_hero(hero: Variant) -> Dictionary:
 
 static func equipped_ids(hero: Variant) -> Array[String]:
 	var result: Array[String] = []
-	result.append(str(hero.equipped_weapon_id))
-	result.append(str(hero.equipped_shield_id))
 	for item_id in hero.equipped_accessories.values():
 		result.append(str(item_id))
 	return result
@@ -121,29 +104,20 @@ static func equipment_bonus(hero: Variant, field: String) -> int:
 static func hero_values(hero: Variant, include_temporary: bool = true) -> Dictionary:
 	if hero == null:
 		return {}
-	var equipment: Dictionary = _equipment_totals(hero, EQUIPMENT_FIELDS, true)
+	var equipment: Dictionary = _equipment_totals(hero, EQUIPMENT_FIELDS)
 	var definition: HeroDefinition = hero.definition
 	var accuracy_bonus: int = definition.accuracy_bonus if definition != null else 0
 	if definition != null and definition.base_accuracy_percent >= 0:
 		accuracy_bonus += definition.base_accuracy_percent - BattleMath.accuracy_total(definition.agility, 0, 0)
-	var personal_melee: int = 0
-	var personal_ranged: int = 0
-	if hero.personal_armament != null and hero.personal_armament.definition != null:
-		var armament: PersonalArmamentDefinition = hero.personal_armament.definition
-		var physical: int = armament.physical_damage_with_components(hero.personal_armament.installed_components, hero.personal_armament.upgrade_levels)
-		if armament.physical_source == PersonalArmamentDefinition.PhysicalSource.MELEE:
-			personal_melee = physical
-		elif armament.physical_source == PersonalArmamentDefinition.PhysicalSource.RANGED:
-			personal_ranged = physical
 	var base: Dictionary = {
 		"max_health": hero.max_health, "strength": hero.strength, "agility": hero.agility,
 		"perception": hero.perception, "defense": hero.base_defense,
 		"base_dodge_percent": definition.base_dodge_percent if definition != null else 0,
 		"accuracy_bonus": accuracy_bonus,
 		"attack_power_bonus": hero.strength_bonus if hero.strength_phases > 0 else 0,
-		"melee_weapon_damage": equipment["melee_weapon_damage"] + personal_melee,
-		"ranged_weapon_damage": equipment["ranged_weapon_damage"] + personal_ranged,
-		"block_rating": equipment["block_rating"]
+		"melee_weapon_damage": hero.weapon_damage(ItemDefinition.WeaponKind.MELEE),
+		"ranged_weapon_damage": hero.weapon_damage(ItemDefinition.WeaponKind.RANGED),
+		"block_rating": 0
 	}
 	var statuses: Dictionary = hero.overworld_statuses if include_temporary else {}
 	return resolve(base, equipment, statuses)
@@ -213,25 +187,11 @@ static func preview_equipment(hero: Variant, slot_id: String, item: ItemDefiniti
 	if hero == null or not EquipmentSlotRules.accepts(slot_id, item):
 		return {}
 	var preview = hero.copy_for_battle()
-	match slot_id:
-		"main_hand":
-			preview.equipped_weapon_id = item.item_id
-			if item.two_handed:
-				preview.equipped_shield_id = ""
-				preview.equipped_instance_ids.erase("off_hand")
-		"off_hand":
-			var weapon: ItemDefinition = ItemCatalog.get_item(preview.equipped_weapon_id)
-			if weapon != null and weapon.two_handed:
-				return {}
-			preview.equipped_shield_id = item.item_id
-		_:
-			preview.equipped_accessories[slot_id] = item.item_id
+	preview.equipped_accessories[slot_id] = item.item_id
 	if instance != null and instance.item_id == item.item_id:
 		preview.equipped_instance_ids[slot_id] = instance.instance_id
 		preview.item_instances = preview.item_instances.duplicate()
 		preview.item_instances[instance.instance_id] = instance
 	else:
 		preview.equipped_instance_ids.erase(slot_id)
-	if slot_id == "off_hand":
-		preview.shield_durabilities[item.item_id] = [instance.durability if instance != null and instance.item_id == item.item_id else ItemDurabilityService.nominal_maximum(item)]
 	return hero_values(preview)

@@ -219,8 +219,6 @@ static func _equip_upgrades(session: GameSession) -> void:
 			session.inventory_member = member
 			for slot in EquipmentSlotRules.matching_slots(item):
 				var gain := utility - _slot_utility(member, slot)
-				if slot == "main_hand" and item.two_handed:
-					gain -= _slot_utility(member, "off_hand")
 				if gain > best_gain and session.can_transfer_inventory_item("bag", index, "equipment", slot):
 					best_gain = gain
 					best_member = member

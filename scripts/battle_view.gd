@@ -5,7 +5,6 @@ extends Control
 ## Сведения о здоровье, атаке и блоке берутся из CombatSession/HeroState.
 signal battle_won
 signal battle_lost
-signal shield_broken(item_id: String, member: HeroState)
 signal combat_log_line(message: String)
 signal item_use_requested(item_id: String)
 
@@ -2535,18 +2534,6 @@ func _after_phase_playback() -> void:
 	if _combat.battle_state.get_enemy() != null and not _combat.battle_state.get_enemy().is_alive():
 		_enemy_portrait.modulate = BattleFigureAnimator.DEFEATED_MODULATE
 		BattleFigureLayout.set_idle_rig_playing(_enemy_portrait, false)
-	# При нескольких ударах за фазу щит мог сломаться не на последнем.
-	# Берём ID из событий, а не из состояния последнего попадания.
-	for event in _combat.battle_state.last_phase_events:
-		var broken_id: String = str(event.get("shield_broken", ""))
-		if _action_session == null and not broken_id.is_empty():
-			_combat.hero.last_shield_broken = broken_id
-			_set_block_display("hero", _combat.battle_state.get_hero().block_armor)
-			shield_broken.emit(broken_id, _combat.hero)
-			_combat.hero.last_shield_broken = ""
-			var hero_actor: BattleParticipant = _combat.battle_state.get_hero()
-			if hero_actor != null and hero_actor._hero_snapshot != null:
-				hero_actor._hero_snapshot.last_shield_broken = ""
 	if _combat.is_victory:
 		combat_log_line.emit("Бой окончен: победа %s" % _hero_name_for_id("hero"))
 		_refresh_active_turn_frame()
@@ -2593,15 +2580,6 @@ func _after_round_playback() -> void:
 	_sync_enemy_formation()
 	_layout_party_cards()
 	_refresh_energy_labels()
-	for event_index in range(_round_event_cursor, state.events.size()):
-		var event: Dictionary = state.events[event_index]
-		var broken_id: String = str(event.get("shield_broken", ""))
-		if broken_id.is_empty():
-			continue
-		var source: HeroState = _combat.hero_sources.get(str(event.get("target_id", ""))) as HeroState
-		if _action_session == null and source != null and source.last_shield_broken == broken_id:
-			shield_broken.emit(broken_id, source)
-			source.last_shield_broken = ""
 	_round_event_cursor = state.events.size()
 	if _combat.is_victory:
 		_refresh_active_turn_frame()

@@ -19,7 +19,7 @@ func durability_instances() -> Array[ItemInstance]:
 		return result
 	var instances := _hero.item_instances
 	var ids: Array = []
-	for slot in ["main_hand", "off_hand"] + EquipmentSlotRules.ARMOR_WEAR_SLOT_IDS:
+	for slot in EquipmentSlotRules.ARMOR_WEAR_SLOT_IDS:
 		ids.append(_hero.equipped_instance_ids.get(slot, ""))
 	for slot in EquipmentSlotRules.SLOT_IDS:
 		var id: String = str(_hero.equipped_instance_ids.get(slot, ""))
@@ -32,86 +32,32 @@ func durability_instances() -> Array[ItemInstance]:
 	return result
 
 
-func weapon_damage(weapon_kind: int) -> int:
-	return _hero.weapon_damage(weapon_kind) if _hero != null else 0
-
-
-func shield_durability(shield_id: String) -> int:
-	if _hero == null or shield_id.is_empty():
-		return -1
-	return _hero.current_shield_durability(shield_id)
+func shield_durability(_shield_id: String) -> int:
+	return -1
 
 
 func has_shield(shield_id: String) -> bool:
 	var item: ItemDefinition = ItemCatalog.get_item(shield_id)
-	if item == null or item.equipment_slot != ItemDefinition.EquipmentSlot.SHIELD:
-		return false
-	if _hero == null:
-		return true
-	return shield_durability(shield_id) > 0
+	return _hero == null and item != null and item.equipment_slot == ItemDefinition.EquipmentSlot.SHIELD
 
 
 func block_armor(shield_id: String, unarmed_armor: int) -> int:
 	if has_shield(shield_id):
-		if _hero != null:
-			return CharacterStats.slot_item_value(_hero, "off_hand", "defense_bonus")
 		return (ItemCatalog.get_item(shield_id) as ItemDefinition).defense_bonus
 	return unarmed_armor
 
 
-func absorb(shield_id: String, incoming: int, blocked: int, wear_multiplier: float = 1.0) -> Dictionary:
-	if not has_shield(shield_id) or blocked <= 0:
-		return {"blocked": blocked, "shield_blocked": 0, "broken": ""}
-	if _hero == null:
-		return {"blocked": blocked, "shield_blocked": blocked, "broken": ""}
-	var actual: int = _hero.consume_shield_block(incoming, blocked, wear_multiplier)
-	var instance := CharacterStats._slot_instance(_hero, "off_hand", shield_id)
-	if instance != null and instance.durability != _hero.current_shield_durability(shield_id):
-		var snapshot := ItemInstance.from_dict(instance.to_dict())
-		if snapshot != null:
-			_hero.item_instances = _hero.item_instances.duplicate()
-			_hero.item_instances[snapshot.instance_id] = snapshot
-			ItemDurabilityService.sync_shield(snapshot, _hero.current_shield_durability(shield_id))
-	return {"blocked": actual, "shield_blocked": actual, "broken": _hero.last_shield_broken}
+func absorb(shield_id: String, _incoming: int, blocked: int, _wear_multiplier: float = 1.0) -> Dictionary:
+	return {"blocked": blocked, "shield_blocked": blocked if has_shield(shield_id) else 0, "broken": ""}
 
 
-func has_damaged_shield(shield_id: String) -> bool:
-	if _hero == null or not has_shield(shield_id):
-		return false
-	var shield: ItemDefinition = ItemCatalog.get_item(shield_id)
-	if shield == null:
-		return false
-	var full: int = CharacterStats.slot_item_value(_hero, "off_hand", "max_durability")
-	return shield_durability(shield_id) < full
+func has_damaged_shield(_shield_id: String) -> bool:
+	return false
 
 
 func has_weapon(equipped_id: String) -> bool:
 	var item := ItemCatalog.get_item(equipped_id)
-	if item == null or item.equipment_slot != ItemDefinition.EquipmentSlot.WEAPON:
-		return false
-	if _hero != null:
-		return CharacterStats.is_slot_serviceable(_hero, "main_hand")
-	return true
-
-
-func wear_weapon(equipped_id: String, weapon_kind: int, armored_contact: bool, rng: RandomNumberGenerator) -> Dictionary:
-	if _hero == null or rng == null:
-		return {}
-	var instances := _hero.item_instances
-	var instance_id: String = str(_hero.equipped_instance_ids.get("main_hand", ""))
-	var instance := instances.get(instance_id) as ItemInstance
-	if instance == null or instance.item_id != equipped_id:
-		return {}
-	var item := ItemCatalog.get_item(instance.item_id)
-	if item == null or item.equipment_slot != ItemDefinition.EquipmentSlot.WEAPON or item.weapon_kind != weapon_kind:
-		return {}
-	if not ItemDurabilityService.tracks(item) or ItemDurabilityService.is_broken(instance, item):
-		return {}
-	var result := _roll_wear(instances, instance, item, ItemDurabilityService.wear_parameters(item, armored_contact), rng)
-	if not result.is_empty():
-		result["type"] = "weapon_wear"
-		result["armored_contact"] = armored_contact
-	return result
+	return _hero == null and item != null and item.equipment_slot == ItemDefinition.EquipmentSlot.WEAPON
 
 
 func wear_armor(zone: HitZoneDefinition, damage_override: int = -1, wear_multiplier: float = 1.0) -> Dictionary:
@@ -134,18 +80,6 @@ func wear_armor(zone: HitZoneDefinition, damage_override: int = -1, wear_multipl
 		result["hit_zone_id"] = zone.zone_id
 		return result
 	return {}
-
-
-func _roll_wear(instances: Dictionary, instance: ItemInstance, item: ItemDefinition,
-		parameters: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
-	if parameters.x <= 0 or parameters.y <= 0:
-		return {}
-	var roll := rng.randi_range(1, 100)
-	var result := _apply_wear(instances, instance, item, parameters.y if roll <= parameters.x else 0)
-	if not result.is_empty():
-		result["chance"] = parameters.x
-		result["roll"] = roll
-	return result
 
 
 func _apply_wear(instances: Dictionary, instance: ItemInstance, item: ItemDefinition, amount: int) -> Dictionary:

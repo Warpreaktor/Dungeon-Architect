@@ -20,7 +20,31 @@ func _legacy_record(difficulty: String, number: int) -> Dictionary:
 		"difficulty_id": difficulty, "selected_difficulty_id": difficulty, "ended_at": number + 1}
 
 
+func _test_generated_names() -> void:
+	var names := {}
+	seed(43)
+	var next_random := randi()
+	seed(43)
+	for index in range(128):
+		var id := "expedition_%032x" % index
+		var generated := ExpeditionState.default_name(id)
+		assert(ExpeditionState.valid_name(generated))
+		assert(generated == ExpeditionState.default_name(id))
+		assert(generated.split(" ", false).size() >= 2)
+		names[generated] = true
+	assert(names.size() > 1)
+	assert(randi() == next_random)
+	var state := ExpeditionState.create(512)
+	assert(state.expedition_name == ExpeditionState.default_name(state.expedition_id))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 512
+	assert(state.random.state == rng.state)
+	var restored := ExpeditionState.from_snapshot(JSON.parse_string(JSON.stringify(state.to_snapshot())))
+	assert(restored != null and restored.expedition_name == state.expedition_name)
+
+
 func _run() -> void:
+	_test_generated_names()
 	var state := ExpeditionState.create(512)
 	assert(state.started_at > 0 and ExpeditionState.valid_name(state.expedition_name))
 	assert(not state._confirm_difficulty("quiet_descent", "\n"))

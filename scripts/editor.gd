@@ -444,7 +444,7 @@ func _build_interface() -> void:
 	toolbar.add_child(_issues_toggle)
 	_register_editor_control(_issues_toggle)
 
-	_play_button = _button("Тест", "Проверить карту без сохранения игрового прогресса", _toggle_play_mode)
+	_play_button = _button("Тест", "Запустить карту", _toggle_play_mode)
 	_set_command_icon(_play_button, "test")
 	_play_button.custom_minimum_size.y = 44
 	toolbar.add_child(_play_button)

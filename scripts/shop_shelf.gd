@@ -231,7 +231,7 @@ func select_offer(id: String) -> void:
 
 
 func offer_at(point: Vector2) -> Dictionary:
-	if not _scroll.get_global_rect().has_point(point):
+	if not is_visible_in_tree() or not _scroll.is_visible_in_tree() or not _scroll.get_global_rect().has_point(point):
 		return {}
 	for tile: ShopOfferTile in _tiles.values():
 		if tile.get_global_rect().has_point(point):

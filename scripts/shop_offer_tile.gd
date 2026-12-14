@@ -45,7 +45,7 @@ func set_selected(value: bool) -> void:
 
 
 func _update_card_state() -> void:
-	_card.set_state(_selected, 0, is_hovered() or has_focus())
+	_card.set_state(_selected, 0, is_hovered(), has_focus())
 
 
 func _on_pressed() -> void:

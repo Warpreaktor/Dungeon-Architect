@@ -41,6 +41,12 @@ var _shop_shelf: ShopShelf
 var _shop_footer: HFlowContainer
 var _shop_scroll: ScrollContainer
 var _shop_body: BoxContainer
+var _shop_pages: HBoxContainer
+var _shop_owned_page: Button
+var _shop_vendor_page: Button
+var _shop_narrow := false
+var _shop_page := 0
+var _shop_feedback: Tween
 var _shop_owned_panel: PanelContainer
 var _shop_vendor_panel: PanelContainer
 var _shop_owned_filter: OptionButton
@@ -175,6 +181,7 @@ func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 		_session.item_durability_changed.disconnect(_on_durability_changed)
 	_session = session
 	_shop_mode = shop_mode
+	_shop_page = 0
 	_shop_sale_confirmation.hide()
 	_pending_equipped_sale.clear()
 	_set_shop_layout(shop_mode)
@@ -1030,7 +1037,7 @@ func _reposition_item_tooltip() -> void:
 func _source_at(point: Vector2) -> Dictionary:
 	if _shop_mode and _shop_shelf.section == "upgrades":
 		for group in [[_shop_shelf._scroll, _shop_shelf._upgrade_list, "upgrade_offer"], [_shop_scroll, _shop_owned_upgrades, "upgrade_owned"]]:
-			if not group[0].get_global_rect().has_point(point):
+			if not group[0].is_visible_in_tree() or not group[0].get_global_rect().has_point(point):
 				continue
 			for tile: ShopUpgradeTile in group[1].get_children():
 				if tile.get_global_rect().has_point(point):
@@ -1040,7 +1047,7 @@ func _source_at(point: Vector2) -> Dictionary:
 		var offer := _shop_shelf.offer_at(point)
 		if not offer.is_empty():
 			return offer
-		if not _shop_scroll.get_global_rect().has_point(point):
+		if not _shop_scroll.is_visible_in_tree() or not _shop_scroll.get_global_rect().has_point(point):
 			return {}
 		for id in _shop_equipped_tiles:
 			if _shop_equipped_tiles[id].get_global_rect().has_point(point):
@@ -1059,11 +1066,11 @@ func _source_at(point: Vector2) -> Dictionary:
 func _target_at(point: Vector2) -> Dictionary:
 	if _shop_mode and _shop_shelf.section == "upgrades":
 		return {}
-	if _shop_mode and _shop_shelf.get_global_rect().has_point(point):
+	if _shop_mode and _shop_shelf.is_visible_in_tree() and _shop_shelf.get_global_rect().has_point(point):
 		if _touch_source.get("kind") in ["stock", "buyback"]:
 			return _shop_shelf.offer_at(point)
 		return {"kind": "shop", "slot": ""}
-	if _shop_mode and not _shop_scroll.get_global_rect().has_point(point):
+	if _shop_mode and (not _shop_scroll.is_visible_in_tree() or not _shop_scroll.get_global_rect().has_point(point)):
 		return {}
 	for child in _bag_slots:
 		if child.visible and child.get_global_rect().has_point(point):
@@ -1248,6 +1255,9 @@ func _build_shop_controls() -> void:
 	_shop_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_shop_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_shop_background.self_modulate = Color(0.82, 0.80, 0.76)
+	var lighting := ShaderMaterial.new()
+	lighting.shader = preload("res://shaders/shop_ambient_light.gdshader")
+	_shop_background.material = lighting
 	add_child(_shop_background)
 	move_child(_shop_background, _card.get_parent().get_index())
 	_shop_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1285,12 +1295,39 @@ func _build_shop_controls() -> void:
 	header.add_child(_shop_title)
 	header.move_child(_shop_title, 0)
 	_shop_title.hide()
+	_shop_pages = HBoxContainer.new()
+	_shop_pages.name = "ShopPages"
+	var pages := ButtonGroup.new()
+	for index in range(2):
+		var button := Button.new()
+		button.text = ["Рюкзак", "Торговец"][index]
+		button.toggle_mode = true
+		button.button_group = pages
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = 40
+		_style_trade_action(button)
+		var selected_style := button.get_theme_stylebox("pressed").duplicate() as StyleBoxFlat
+		selected_style.bg_color = Color("503e29")
+		selected_style.border_color = Color("d9b36d")
+		selected_style.border_width_bottom = 4
+		button.add_theme_stylebox_override("pressed", selected_style)
+		button.add_theme_stylebox_override("hover_pressed", selected_style)
+		button.pressed.connect(_select_shop_page.bind(index))
+		button.set_drag_forwarding(Callable(), _can_drop_on_page.bind(index), _drop_on_page.bind(index))
+		_shop_pages.add_child(button)
+		if index == 0:
+			_shop_owned_page = button
+		else:
+			_shop_vendor_page = button
+	_inventory_content.add_child(_shop_pages)
+	_inventory_content.move_child(_shop_pages, _columns_index + 1)
+	_shop_pages.hide()
 	_shop_body = BoxContainer.new()
 	_shop_body.name = "ShopTradingAreas"
 	_shop_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_shop_body.add_theme_constant_override("separation", 10)
 	_inventory_content.add_child(_shop_body)
-	_inventory_content.move_child(_shop_body, _columns_index + 1)
+	_inventory_content.move_child(_shop_body, _columns_index + 2)
 	_shop_body.hide()
 	var owned := _make_trade_panel("Рюкзак отряда")
 	_shop_owned_panel = owned.get_parent() as PanelContainer
@@ -1619,6 +1656,9 @@ func _set_shop_layout(enabled: bool) -> void:
 	_shop_vendor_panel.queue_redraw()
 	_configure_trade_tooltip(enabled)
 	_shop_body.visible = enabled
+	_shop_pages.visible = enabled and _shop_narrow
+	if not enabled:
+		_stop_shop_feedback()
 	_shop_title.visible = enabled
 	(_gold_label.get_parent() as Control).size_flags_horizontal = Control.SIZE_FILL if enabled else Control.SIZE_EXPAND_FILL
 	_columns.visible = not enabled
@@ -1666,8 +1706,73 @@ func _resize_shop_scroll() -> void:
 
 
 func _layout_shop_body(available: Vector2) -> void:
-	_shop_body.vertical = available.x < 560.0
+	var narrow := available.x < 560.0
+	if _shop_narrow != narrow:
+		_cancel_drag()
+		_hide_item_tooltip()
+	_shop_narrow = narrow
+	_shop_body.vertical = false
+	_apply_shop_page()
 	_resize_shop_scroll()
+
+
+func _select_shop_page(index: int) -> void:
+	if not _shop_mode or not _shop_narrow or index not in [0, 1] or index == _shop_page:
+		return
+	_cancel_drag()
+	_hide_item_tooltip()
+	_shop_page = index
+	_apply_shop_page()
+	_resize_shop_scroll.call_deferred()
+
+
+func _apply_shop_page() -> void:
+	_shop_pages.visible = _shop_mode and _shop_narrow
+	_shop_owned_page.set_pressed_no_signal(_shop_page == 0)
+	_shop_vendor_page.set_pressed_no_signal(_shop_page == 1)
+	_shop_owned_panel.visible = not _shop_narrow or _shop_page == 0
+	_shop_vendor_panel.visible = not _shop_narrow or _shop_page == 1
+
+
+func _can_drop_on_page(_position: Vector2, data: Variant, index: int) -> bool:
+	if not _shop_mode or _session == null or not _shop_narrow or index == _shop_page or not data is Dictionary or _shop_shelf.section == "upgrades" or _shop_sale_confirmation.visible:
+		return false
+	if index == 0 and data.get("kind") in ["stock", "buyback"]:
+		return ShopTradeService.buy_quote(_session, data.kind, data.slot).get("available", false)
+	if index == 1:
+		return _shop_shelf._can_drop_data(Vector2.ZERO, data)
+	return false
+
+
+func _drop_on_page(position: Vector2, data: Variant, index: int) -> void:
+	if not _can_drop_on_page(position, data, index):
+		return
+	if index == 0:
+		_buy_offer(data.kind, str(data.slot))
+	else:
+		_sell_item(data.kind, data.slot)
+
+
+func _stop_shop_feedback() -> void:
+	if _shop_feedback != null and _shop_feedback.is_valid():
+		_shop_feedback.kill()
+	_gold_label.modulate = Color.WHITE
+	_shop_owned_title.modulate = Color.WHITE
+	_shop_vendor_title.modulate = Color.WHITE
+	_shop_owned_page.modulate = Color.WHITE
+	_shop_vendor_page.modulate = Color.WHITE
+
+
+func _play_shop_feedback(owned: bool) -> void:
+	_stop_shop_feedback()
+	var title: Control = _shop_owned_title if owned else _shop_vendor_title
+	if _shop_narrow:
+		title = _shop_owned_page if owned else _shop_vendor_page
+	_gold_label.modulate = Color(1.5, 1.22, 0.73)
+	title.modulate = Color(1.5, 1.22, 0.73)
+	_shop_feedback = create_tween().set_parallel(true)
+	_shop_feedback.tween_property(_gold_label, "modulate", Color.WHITE, 0.35)
+	_shop_feedback.tween_property(title, "modulate", Color.WHITE, 0.35)
 
 
 func _build_shop_filters() -> void:
@@ -1902,6 +2007,7 @@ func _confirm_equipped_sale() -> void:
 		_session.inventory_member = _selected_member
 		_reset_selection()
 		_refresh_contents()
+		_play_shop_feedback(false)
 		equipment_changed.emit()
 	else:
 		_refresh_contents()
@@ -1961,7 +2067,7 @@ func _process(_delta: float) -> void:
 		var point := _touch_preview.global_position - Vector2(22, -58) if _touch_preview != null else _shop_scroll.get_global_mouse_position()
 		for scroll in [_shop_scroll, _shop_shelf._scroll]:
 			var bounds: Rect2 = scroll.get_global_rect()
-			if bounds.has_point(point):
+			if scroll.is_visible_in_tree() and bounds.has_point(point):
 				if point.y < bounds.position.y + 24.0:
 					scroll.scroll_vertical -= maxi(1, roundi(_delta * 280.0))
 				elif point.y > bounds.end.y - 24.0:
@@ -2064,6 +2170,7 @@ func _purchase_personal_upgrade(member: HeroState, upgrade_id: String, displayed
 		return
 	_hide_item_tooltip()
 	_refresh_contents()
+	_play_shop_feedback(true)
 
 
 
@@ -2072,8 +2179,8 @@ func _rest_selected() -> void:
 		return
 	var member := _shop_hero_context
 	var quote := ShopTradeService.rest_quote(_session, member.instance_id)
-	if quote == _rest_quote and quote.get("available", false):
-		ShopTradeService.rest(_session, quote)
+	if quote == _rest_quote and quote.get("available", false) and ShopTradeService.rest(_session, quote):
+		_play_shop_feedback(true)
 	_refresh_contents()
 	var index := _selector_members.find(member)
 	if index >= 0:
@@ -2101,8 +2208,8 @@ func _repair_selected() -> void:
 	var inspected := _shop_hero_context
 	var instance_id := _selected_instance_id
 	var quote := ShopTradeService.repair_all_quote(_session, inspected.instance_id) if inspected != null else ShopTradeService.repair_quote(_session, instance_id)
-	if quote == _repair_quote and quote.get("available", false):
-		ShopTradeService.repair(_session, quote)
+	if quote == _repair_quote and quote.get("available", false) and ShopTradeService.repair(_session, quote):
+		_play_shop_feedback(true)
 	_hide_item_tooltip()
 	_refresh_contents()
 	var index := _selector_members.find(inspected)
@@ -2210,6 +2317,7 @@ func _buy_offer(section: String, offer_id: String, target_index: int = -1, displ
 		_hide_item_tooltip()
 		_reset_selection()
 		_refresh_contents()
+		_play_shop_feedback(true)
 
 
 func _sell_item(kind: String, slot: Variant, displayed_quote: Dictionary = {}) -> void:
@@ -2229,6 +2337,7 @@ func _sell_item(kind: String, slot: Variant, displayed_quote: Dictionary = {}) -
 		_hide_item_tooltip()
 		_reset_selection()
 		_refresh_contents()
+		_play_shop_feedback(false)
 
 
 func _shop_touch(event: InputEvent) -> void:
@@ -2249,9 +2358,14 @@ func _shop_touch(event: InputEvent) -> void:
 		elif event.index == _touch_index:
 			if not event.canceled and not _shop_touch_scrolled:
 				if _touch_dragging:
-					var target := _target_at(event.position)
-					if not target.is_empty() and _can_transfer(_touch_source.kind, _touch_source.slot, target.kind, target.slot):
-						_transfer_item(_touch_source.kind, _touch_source.slot, target.kind, target.slot)
+					var page := 1 - _shop_page
+					var page_button := _shop_owned_page if page == 0 else _shop_vendor_page
+					if _shop_narrow and page_button.get_global_rect().has_point(event.position):
+						_drop_on_page(Vector2.ZERO, _touch_source, page)
+					else:
+						var target := _target_at(event.position)
+						if not target.is_empty() and _can_transfer(_touch_source.kind, _touch_source.slot, target.kind, target.slot):
+							_transfer_item(_touch_source.kind, _touch_source.slot, target.kind, target.slot)
 				elif event.position.distance_to(_touch_origin) < 16.0:
 					var source := _touch_source.duplicate()
 					if source.kind in ["stock", "buyback"]:

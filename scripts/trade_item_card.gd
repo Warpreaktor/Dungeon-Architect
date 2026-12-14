@@ -18,6 +18,9 @@ var _owner_name := ""
 var _selected := false
 var _drop_state := 0
 var _hovered := false
+var _focused := false
+var _highlight := 0.0
+var _highlight_tween: Tween
 var _frame := StyleBoxFlat.new()
 
 
@@ -52,12 +55,24 @@ func configure(item: ItemDefinition, instance: ItemInstance, quantity: int, quot
 	queue_redraw()
 
 
-func set_state(selected: bool, drop_state: int = 0, hovered: bool = false) -> void:
-	if _selected == selected and _drop_state == drop_state and _hovered == hovered:
+func set_state(selected: bool, drop_state: int = 0, hovered: bool = false, focused: bool = false) -> void:
+	if _selected == selected and _drop_state == drop_state and _hovered == hovered and _focused == focused:
 		return
 	_selected = selected
 	_drop_state = drop_state
 	_hovered = hovered
+	_focused = focused
+	if _highlight_tween != null and _highlight_tween.is_valid():
+		_highlight_tween.kill()
+	var target := 1.0 if _hovered and _item != null else 0.0
+	if not is_equal_approx(_highlight, target):
+		_highlight_tween = create_tween()
+		_highlight_tween.tween_method(_set_highlight, _highlight, target, 0.12)
+	queue_redraw()
+
+
+func _set_highlight(value: float) -> void:
+	_highlight = value
 	queue_redraw()
 
 
@@ -93,10 +108,17 @@ func _draw() -> void:
 	var icon_rect := Rect2(Vector2((size.x - side) * 0.5, 0), Vector2(side, side))
 	var available: bool = _quote.get("available", false)
 	var rarity := ItemMagicCatalog.display_color(_instance) if _instance != null and _instance.rarity != ItemInstance.Rarity.COMMON else Color(0.35, 0.44, 0.47)
-	_frame.bg_color = Color(0.17, 0.23, 0.26) if _selected or _hovered else Color(0.065, 0.095, 0.12)
+	_frame.bg_color = Color(0.19, 0.23, 0.24) if _selected else Color(0.065, 0.095, 0.12).lerp(Color(0.15, 0.19, 0.20), _highlight)
 	_frame.border_color = Color(0.83, 0.29, 0.31) if _drop_state == 2 else (Color(0.91, 0.72, 0.37) if _selected or _drop_state == 1 else rarity)
 	_frame.set_border_width_all(2 if _selected or _drop_state != 0 else 1)
 	draw_style_box(_frame, icon_rect)
+	if _focused:
+		var focus_rect := icon_rect.grow(-3.0)
+		var length := minf(8.0, side * 0.2)
+		for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+			var start: Vector2 = focus_rect.position + focus_rect.size * corner
+			draw_line(start, start + Vector2((1.0 - 2.0 * corner.x) * length, 0), Color("f6e1ab"), 2.0, true)
+			draw_line(start, start + Vector2(0, (1.0 - 2.0 * corner.y) * length), Color("f6e1ab"), 2.0, true)
 	if _item == null:
 		return
 	var font := get_theme_default_font()

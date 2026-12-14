@@ -24,6 +24,7 @@ var _mouse_dragged: bool = false
 var _double_press: bool = false
 var _panel_style := StyleBoxFlat.new()
 var _mouse_drop_data: Dictionary = {}
+var _trade_hovered := false
 var _trade_card: TradeItemCard
 var _trade_empty_style := StyleBoxEmpty.new()
 
@@ -56,6 +57,10 @@ func _ready() -> void:
 	_durability = DescriptionTemplate.make_durability_badge(self)
 	_panel_style.set_corner_radius_all(4)
 	add_theme_stylebox_override("panel", _panel_style)
+	mouse_entered.connect(_set_trade_hovered.bind(true))
+	mouse_exited.connect(_set_trade_hovered.bind(false))
+	focus_entered.connect(_refresh_trade_focus)
+	focus_exited.connect(_refresh_trade_focus)
 	_apply_style()
 	set_process(false)
 
@@ -141,9 +146,19 @@ func set_drag_drop_state(state: int, source: String = "") -> void:
 	_apply_style()
 
 
+func _set_trade_hovered(value: bool) -> void:
+	_trade_hovered = value
+	_refresh_trade_focus()
+
+
+func _refresh_trade_focus() -> void:
+	if _trade_card != null and _trade_card.visible:
+		_apply_style()
+
+
 func _apply_style() -> void:
 	if _trade_card != null and _trade_card.visible:
-		_trade_card.set_state(_selected, _drag_drop_state)
+		_trade_card.set_state(_selected, _drag_drop_state, _trade_hovered, has_focus())
 		return
 	_panel_style.bg_color = Color(0.18, 0.24, 0.29, 1) if _selected else Color(0.055, 0.085, 0.12, 1)
 	_panel_style.border_color = Color(0.92, 0.73, 0.36) if _drag_drop_state == 1 else (Color(0.82, 0.28, 0.3) if _drag_drop_state == 2 else (Color(0.93, 0.73, 0.38, 1) if _selected else _rarity_color))

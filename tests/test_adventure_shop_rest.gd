@@ -165,7 +165,12 @@ func _test_ui() -> void:
 	view.open_shop(session)
 	await _settle()
 	Input.emulate_mouse_from_touch = true
-	await _click((view._hero_selector.get_child(1) as Control).get_global_rect().get_center(), true)
+	for index in range(view._shop_owned_filter.item_count):
+		if str(view._shop_owned_filter.get_item_metadata(index)) == member.instance_id:
+			view._shop_owned_filter.select(index)
+			view._select_shop_filter(index)
+			break
+	await _click(view._shop_services.get_global_rect().get_center(), true)
 	await _settle()
 	assert(view._item_tooltip.visible and view._rest_button.visible and view._rest_button.disabled)
 	assert(view._rest_button.tooltip_text.contains("Недостаточно золота"))

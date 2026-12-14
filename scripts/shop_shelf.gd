@@ -5,6 +5,7 @@ signal offer_inspected(section: String, id: String)
 signal purchase_requested(section: String, id: String, quote: Dictionary)
 signal sale_requested(kind: String, slot: Variant)
 signal filter_changed
+var owned_sale_validator: Callable
 
 var session: GameSession
 var section := "stock"
@@ -33,6 +34,7 @@ func _ready() -> void:
 		tab.pressed.connect(_select_section.bind(str(entry[1])))
 		_tabs.add_child(tab)
 	_filter = OptionButton.new()
+	_filter.fit_to_longest_item = false
 	for category in [["Все", -1], ["Доспехи", ItemDefinition.TradeCategory.ARMOR], ["Аксессуары", ItemDefinition.TradeCategory.ACCESSORY], ["Зелья", ItemDefinition.TradeCategory.POTION]]:
 		_filter.add_item(category[0])
 		_filter.set_item_metadata(_filter.item_count - 1, category[1])
@@ -40,7 +42,7 @@ func _ready() -> void:
 	add_child(_filter)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.scroll_deadzone = 12
 	add_child(_scroll)
 	_grid = GridContainer.new()
@@ -82,11 +84,6 @@ func _select_category(index: int) -> void:
 	refresh()
 
 
-func set_available_width(width: float) -> void:
-	_available_width = width
-	_resize_grid()
-
-
 func _resize_grid() -> void:
 	_grid.columns = maxi(1, floori((maxf(_available_width, 1.0) - 20.0) / 82.0))
 
@@ -125,7 +122,11 @@ func offer_at(point: Vector2) -> Dictionary:
 
 
 func _can_drop_data(_position: Vector2, data: Variant) -> bool:
-	return data is Dictionary and data.get("kind") in ["bag", "equipment"] and ShopTradeService.sell_quote(session, data.kind, data.slot).get("available", false)
+	if not data is Dictionary:
+		return false
+	if data.get("kind") == "owned_equipment":
+		return owned_sale_validator.is_valid() and owned_sale_validator.call(str(data.slot))
+	return data.get("kind") in ["bag", "equipment"] and ShopTradeService.sell_quote(session, data.kind, data.slot).get("available", false)
 
 
 func _drop_data(_position: Vector2, data: Variant) -> void:

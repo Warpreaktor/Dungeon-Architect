@@ -85,6 +85,8 @@ func _run() -> void:
 	root.size = Vector2i(1280, 800)
 	var session := GameSession.create_adventure(null, 73945612124398173, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, "varg"))
+	session.gold = 1000
+	assert(session.adventure_hire(session.expedition.revision, "petushan"))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(3):
@@ -102,6 +104,11 @@ func _run() -> void:
 	await _settle()
 	assert(view.visible and view._shop_mode and view._shop_shelf.visible)
 	assert(view._shop_footer.get_child_count() == 2)
+	assert(not view._columns.visible and not view._hero_selector.visible)
+	assert(view._shop_filter_member == null and view._shop_owned_filter.selected == 0)
+	assert(view._bag_grid.get_parent() == view._shop_scroll)
+	assert(view._shop_owned_panel.get_global_rect().end.x <= view._shop_vendor_panel.get_global_rect().position.x)
+	assert(view._shop_scroll.get_global_rect().size.x > 0 and view._shop_shelf._scroll.get_global_rect().size.x > 0)
 	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
 	var shop := session.expedition.shop_snapshot()
 	assert(view._shop_shelf._tiles.size() == shop.stock.size())
@@ -201,6 +208,7 @@ func _run() -> void:
 	assert(not view.visible and not view._shop_shelf.visible and session.inventory_member == null)
 	view.open_for(session)
 	assert(not view._shop_mode and not view._shop_shelf.visible)
+	assert(view._bag_grid.get_parent() == view._bag and view._columns.visible and view._hero_selector.visible)
 	view.dismiss()
 	view.queue_free()
 	await process_frame

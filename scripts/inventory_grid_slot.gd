@@ -10,6 +10,7 @@ var slot_index: int = -1
 var item_id: String = ""
 var session: GameSession
 var drop_validator: Callable
+var _owned_instance_id := ""
 var _icon: TextureRect
 var _count: Label
 var _durability: Label
@@ -57,11 +58,11 @@ func _ready() -> void:
 	set_process(false)
 
 
-func configure(index: int, definition: ItemDefinition, quantity: int, selected: bool, cell_size: float, next_session: GameSession = null) -> void:
+func configure(index: int, definition: ItemDefinition, quantity: int, selected: bool, cell_size: float, next_session: GameSession = null, explicit_instance: ItemInstance = null) -> void:
 	session = next_session
 	slot_index = index
 	item_id = definition.item_id if definition != null else ""
-	var instance: ItemInstance = session.item_instance(session.inventory_instance_id(index)) if session != null and definition != null else null
+	var instance: ItemInstance = explicit_instance if explicit_instance != null else (session.item_instance(session.inventory_instance_id(index)) if session != null and definition != null else null)
 	var rarity: Color = ItemMagicCatalog.display_color(instance) if instance != null and instance.rarity != ItemInstance.Rarity.COMMON else Color(0.3, 0.4, 0.46, 1)
 	var style_changed: bool = rarity != _rarity_color or selected != _selected
 	_rarity_color = rarity
@@ -143,11 +144,11 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	preview.custom_minimum_size = Vector2(_cell_size, _cell_size)
 	set_drag_preview(preview)
-	return {"kind": "bag", "slot": slot_index}
+	return {"kind": "owned_equipment", "slot": _owned_instance_id} if not _owned_instance_id.is_empty() else {"kind": "bag", "slot": slot_index}
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	if not data is Dictionary or not data.has("kind") or not data.has("slot") or session == null:
+	if not _owned_instance_id.is_empty() or not data is Dictionary or not data.has("kind") or not data.has("slot") or session == null:
 		return false
 	if drop_validator.is_valid():
 		return bool(drop_validator.call(str(data["kind"]), data["slot"], "bag", slot_index))

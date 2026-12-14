@@ -68,11 +68,13 @@ static func buy_quote(session: GameSession, section: String, offer_id: String) -
 	return {}
 
 
-static func sell_quote(session: GameSession, kind: String, slot: Variant) -> Dictionary:
+static func sell_quote(session: GameSession, kind: String, slot: Variant, owner: HeroState = null) -> Dictionary:
 	var shop := _shop(session)
 	if shop.is_empty():
 		return {}
-	var member := session._inventory_equipment_member()
+	if owner != null and (kind != "equipment" or not session.party.has(owner)):
+		return {}
+	var member := owner if owner != null else session._inventory_equipment_member()
 	var item_id := ""
 	var quantity := 1
 	var instance: ItemInstance
@@ -81,8 +83,8 @@ static func sell_quote(session: GameSession, kind: String, slot: Variant) -> Dic
 		quantity = session.inventory_slot_quantity(int(slot))
 		instance = session.item_instance(session.inventory_instance_id(int(slot)))
 	elif kind == "equipment" and member != null and EquipmentSlotRules.is_slot(slot):
-		item_id = session.equipment_item_id(str(slot))
-		instance = session.item_instance(session.equipment_instance_id(str(slot)))
+		item_id = EquipmentSlotRules.equipped_item_id(member, str(slot))
+		instance = session.item_instance(session.equipment_instance_id(str(slot), member))
 	else:
 		return {}
 	var item := ItemCatalog.get_item(item_id)
@@ -160,8 +162,8 @@ static func buy(session: GameSession, expected: Dictionary, target_index: int = 
 	return true
 
 
-static func sell(session: GameSession, expected: Dictionary) -> bool:
-	var quote := sell_quote(session, str(expected.get("kind", "")), expected.get("slot"))
+static func sell(session: GameSession, expected: Dictionary, owner: HeroState = null) -> bool:
+	var quote := sell_quote(session, str(expected.get("kind", "")), expected.get("slot"), owner)
 	if quote.is_empty() or not quote.available or quote != expected or not ExpeditionFlow._shop_disjoint(session, _shop(session)):
 		return false
 	var shop := _shop(session)
@@ -182,7 +184,7 @@ static func sell(session: GameSession, expected: Dictionary) -> bool:
 		if not session._remove_carried_item(quote.item_id, 1, int(quote.slot)):
 			return false
 	else:
-		var member := session._inventory_equipment_member()
+		var member := owner if owner != null else session._inventory_equipment_member()
 		var equipped := session._equipment_snapshot(member)
 		var id := session.equipment_instance_id(str(quote.slot), member)
 		equipped[str(quote.slot)] = ""

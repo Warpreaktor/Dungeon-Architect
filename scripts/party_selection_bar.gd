@@ -8,7 +8,7 @@ signal member_focused(hero_id: String)
 
 var portraits: Array[TextureRect] = []
 var _buttons: Array[Button] = []
-var _names: Array[Label] = []
+var _empty_markers: Array[Label] = []
 var _ids: Array[String] = []
 var _contents: Array[VBoxContainer] = []
 var _transfer_id := ""
@@ -18,7 +18,7 @@ var _highlights: Array[Panel] = []
 func _ready() -> void:
 	for index in range(GameSession.MAX_PARTY_SIZE):
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(60, 82)
+		button.custom_minimum_size = Vector2(60, 60)
 		button.pressed.connect(_focus.bind(index))
 		row.add_child(button)
 		_buttons.append(button)
@@ -42,10 +42,12 @@ func _ready() -> void:
 		var label := Label.new()
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override("font_size", 13)
-		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.text = "+"
+		label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		content.add_child(label)
-		_names.append(label)
+		_empty_markers.append(label)
 		var highlight := Panel.new()
 		highlight.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var style := StyleBoxFlat.new()
@@ -68,9 +70,7 @@ func refresh(ids: Array[String], heroes: Dictionary, capacity: int = GameSession
 		var hero: HeroDefinition = heroes.get(ids[index]) as HeroDefinition if index < ids.size() else null
 		portraits[index].texture = hero.portrait if hero != null else null
 		portraits[index].visible = hero != null
-		_names[index].text = hero.display_name if hero != null else "+"
-		_names[index].size_flags_vertical = Control.SIZE_FILL if hero != null else Control.SIZE_EXPAND_FILL
-		_names[index].vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_empty_markers[index].visible = hero == null
 		_buttons[index].tooltip_text = hero.display_name if hero != null else ""
 		_buttons[index].disabled = false
 	_apply_transfer()
@@ -78,8 +78,8 @@ func refresh(ids: Array[String], heroes: Dictionary, capacity: int = GameSession
 
 func adapt(side: float) -> void:
 	for index in range(_buttons.size()):
-		_buttons[index].custom_minimum_size = Vector2(side, side + 22.0)
-		_names[index].add_theme_font_size_override("font_size", 12 if side < 80.0 else 13)
+		_buttons[index].custom_minimum_size = Vector2(side, side)
+		_empty_markers[index].add_theme_font_size_override("font_size", 12 if side < 80.0 else 13)
 
 
 func _focus(index: int) -> void:

@@ -312,7 +312,7 @@ func _verify() -> void:
 			var rect: Rect2 = picker._party_bar.target_rect(slot)
 			assert(root.get_visible_rect().encloses(rect))
 			assert(rect.end.x <= picker._start_button.get_global_rect().position.x)
-			assert(rect.size.y > rect.size.x)
+			assert(rect.encloses(picker._party_bar.portraits[slot].get_global_rect()))
 			assert(picker._party_bar.portraits[slot].size.x > 40.0)
 		assert(picker.selected_party() == original)
 		assert(picker.get_node_or_null("Title") == null and picker.get_node_or_null("Rule") == null)

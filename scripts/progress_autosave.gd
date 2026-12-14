@@ -101,7 +101,7 @@ func _start_work(session: GameSession, snapshot: Dictionary) -> bool:
 	_in_flight = snapshot
 	var prepared := snapshot.duplicate(true)
 	store.prepare_metadata(prepared, session, session.save_slot_id())
-	if session.expedition != null and not _adventure_resources_prepared:
+	if session.expedition != null and not _adventure_resources_prepared and _has_dungeon_content(snapshot):
 		ExpeditionPreparation.prepare_worker()
 		_adventure_resources_prepared = true
 	_worker = Thread.new()
@@ -114,6 +114,11 @@ func _start_work(session: GameSession, snapshot: Dictionary) -> bool:
 		last_error = "Не удалось запустить сохранение."
 		return false
 	return true
+
+
+static func _has_dungeon_content(snapshot: Dictionary) -> bool:
+	var expedition: Dictionary = snapshot.get("expedition", {})
+	return not snapshot.floors.is_empty() or not expedition.get("offers", []).is_empty() or not expedition.get("generation", {}).is_empty()
 
 
 static func _serialize(snapshot: Dictionary, path: String, owner: int) -> Dictionary:

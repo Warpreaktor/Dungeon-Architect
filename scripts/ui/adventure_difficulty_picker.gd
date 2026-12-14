@@ -1,0 +1,160 @@
+class_name AdventureDifficultyPicker
+extends GridContainer
+
+signal selection_changed(difficulty_id: String)
+
+const GATE_ART := {
+	"quiet_descent": "easy",
+	"unfriendly_depths": "normal",
+	"cursed_catacombs": "hard",
+	"inferno": "hell",
+}
+const ART_DIRECTORY := "res://assets/ui/difficult_level/"
+
+var selected_id := ""
+var disabled := false:
+	set(value):
+		disabled = value
+		for button in _buttons.values():
+			button.disabled = value
+		_refresh_gates()
+
+var _buttons: Dictionary[String, Button] = {}
+var _artwork: Dictionary[String, TextureRect] = {}
+var _closed: Dictionary[String, Texture2D] = {}
+var _opened: Dictionary[String, Texture2D] = {}
+var _group := ButtonGroup.new()
+var _touch_mode := false
+
+
+func _ready() -> void:
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_theme_constant_override("h_separation", 8)
+	add_theme_constant_override("v_separation", 8)
+	_group.allow_unpress = false
+	get_viewport().size_changed.connect(_update_columns)
+	_update_columns()
+
+
+func configure(settings: AdventureDifficultySettings, confirmed_id: String, editable: bool) -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	_buttons.clear()
+	_artwork.clear()
+	_closed.clear()
+	_opened.clear()
+	selected_id = ""
+	_group = ButtonGroup.new()
+	_group.allow_unpress = false
+	_touch_mode = false
+	for profile in settings.profiles:
+		_add_gate(profile)
+	if _buttons.has(confirmed_id):
+		selected_id = confirmed_id
+		_buttons[confirmed_id].set_pressed_no_signal(true)
+	disabled = not editable
+	_update_columns()
+
+
+func _add_gate(profile: AdventureDifficultyProfile) -> void:
+	var id := profile.difficulty_id
+	var button := Button.new()
+	button.name = id
+	button.toggle_mode = true
+	button.button_group = _group
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size = Vector2(64, 76)
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.text = profile.display_name
+	button.pressed.connect(select_difficulty.bind(id))
+	button.mouse_entered.connect(_refresh_gate.bind(id))
+	button.mouse_exited.connect(_refresh_gate.bind(id))
+	_buttons[id] = button
+	add_child(button)
+	var art_name: String = GATE_ART.get(id, id)
+	var closed := _load_art(art_name + "_closed.png")
+	var opened := _load_art(art_name + "_opened.png")
+	if closed == null or opened == null:
+		return
+	_closed[id] = closed
+	_opened[id] = opened
+	button.text = ""
+	button.flat = true
+	var content := VBoxContainer.new()
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_theme_constant_override("separation", 4)
+	button.add_child(content)
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var art := TextureRect.new()
+	art.name = "GateArtwork"
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art.texture = closed
+	content.add_child(art)
+	_artwork[id] = art
+	var caption := Label.new()
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption.custom_minimum_size.y = 42
+	caption.text = profile.display_name
+	content.add_child(caption)
+
+
+func _load_art(filename: String) -> Texture2D:
+	var path := ART_DIRECTORY + filename
+	return ResourceLoader.load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+func select_difficulty(id: String) -> void:
+	if disabled or not _buttons.has(id):
+		return
+	_buttons[id].button_pressed = true
+	selected_id = id
+	_refresh_gates()
+	selection_changed.emit(id)
+
+
+func focus_selection() -> void:
+	if disabled or _buttons.is_empty():
+		return
+	var button: Button = _buttons.get(selected_id, _buttons.values()[0])
+	button.grab_focus()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	var was_touch := _touch_mode
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		_touch_mode = true
+	elif event is InputEventMouseMotion or event is InputEventMouseButton:
+		_touch_mode = false
+	if was_touch != _touch_mode:
+		_refresh_gates()
+
+
+func _refresh_gates() -> void:
+	for id in _artwork:
+		_refresh_gate(id)
+
+
+func _refresh_gate(id: String) -> void:
+	if not _artwork.has(id):
+		return
+	var button := _buttons[id]
+	var opened := button.button_pressed or (not disabled and not _touch_mode and button.is_hovered())
+	_artwork[id].texture = _opened[id] if opened else _closed[id]
+
+
+func _update_columns() -> void:
+	var viewport_size := get_viewport_rect().size
+	columns = maxi(1, mini(_buttons.size(), 2 if viewport_size.x < viewport_size.y else 4))

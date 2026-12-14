@@ -141,9 +141,8 @@ func _run() -> void:
 
 
 func _choose_difficulty(menu: MainMenu) -> void:
-	assert(menu._adventure_difficulty_picker.visible and menu._adventure_difficulty_picker.item_count == 5)
-	menu._adventure_difficulty_picker.select(1)
-	menu._adventure_difficulty_picker.item_selected.emit(1)
+	assert(menu._adventure_difficulty_picker.visible and menu._adventure_difficulty_picker.get_child_count() == menu._adventure_stage_session.adventure_profile.difficulty_settings.level_count)
+	menu._adventure_difficulty_picker.select_difficulty("quiet_descent")
 	assert(not menu._adventure_continue.disabled)
 	menu._adventure_continue.pressed.emit()
 

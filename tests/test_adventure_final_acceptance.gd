@@ -165,8 +165,7 @@ func _run() -> void:
 	session._population_run_seed = 42
 	menu._adventure_name.text = EXPEDITION_NAME
 	menu._adventure_name.text_changed.emit(EXPEDITION_NAME)
-	menu._adventure_difficulty_picker.select(1)
-	menu._adventure_difficulty_picker.item_selected.emit(1)
+	menu._adventure_difficulty_picker.select_difficulty("quiet_descent")
 	menu._adventure_continue.pressed.emit()
 	assert(session.expedition.difficulty_id == DIFFICULTY)
 	menu._hero_selection._focus_hero(HeroCatalog.DEFAULT_HERO_ID)

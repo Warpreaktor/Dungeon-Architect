@@ -115,7 +115,7 @@ var _adventure_stage_title: Label
 var _adventure_stage_panel: PanelContainer
 var _adventure_offer_selection: AdventureOfferSelection
 var _adventure_name: LineEdit
-var _adventure_difficulty_picker: OptionButton
+var _adventure_difficulty_picker: AdventureDifficultyPicker
 var _adventure_difficulty_save_pending := false
 var _adventure_continue: StoneMenuButton
 var _adventure_stage_back: StoneMenuButton
@@ -720,11 +720,10 @@ func _build_slot_screens() -> void:
 	_adventure_name.text_changed.connect(_update_adventure_continue.unbind(1))
 	_adventure_name.hide()
 	content.add_child(_adventure_name)
-	_adventure_difficulty_picker = OptionButton.new()
+	_adventure_difficulty_picker = AdventureDifficultyPicker.new()
 	_adventure_difficulty_picker.name = "DifficultyPicker"
 	_adventure_difficulty_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_adventure_difficulty_picker.custom_minimum_size.y = 48
-	_adventure_difficulty_picker.item_selected.connect(_update_adventure_continue.unbind(1))
+	_adventure_difficulty_picker.selection_changed.connect(_update_adventure_continue.unbind(1))
 	_adventure_difficulty_picker.hide()
 	content.add_child(_adventure_difficulty_picker)
 	_adventure_offer_selection = AdventureOfferSelection.new()
@@ -891,8 +890,8 @@ func _show_adventure_stage() -> void:
 	if choosing_difficulty:
 		_configure_adventure_difficulty(session)
 	_adventure_offer_selection.visible = choosing
-	_adventure_stage_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if choosing else Control.SIZE_SHRINK_CENTER
-	_adventure_stage_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if choosing else Control.SIZE_SHRINK_CENTER
+	_adventure_stage_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if choosing or choosing_difficulty else Control.SIZE_SHRINK_CENTER
+	_adventure_stage_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if choosing or choosing_difficulty else Control.SIZE_SHRINK_CENTER
 	if choosing:
 		var focus_style := _entry_focus_style.duplicate() as StyleBoxFlat
 		focus_style.draw_center = false
@@ -915,7 +914,7 @@ func _show_adventure_stage() -> void:
 		_adventure_stage.show()
 		_refresh_adventure_stage_title()
 		if choosing_difficulty:
-			_adventure_difficulty_picker.grab_focus()
+			_adventure_difficulty_picker.focus_selection()
 		elif choosing:
 			_adventure_offer_selection.focus_selection()
 		else:
@@ -973,22 +972,11 @@ func _choosing_adventure_difficulty() -> bool:
 func _configure_adventure_difficulty(session: GameSession) -> void:
 	_adventure_name.text = session.expedition.expedition_name
 	_adventure_name.editable = session.expedition.needs_difficulty()
-	_adventure_difficulty_picker.clear()
-	_adventure_difficulty_picker.add_item("Выбрать сложность")
-	_adventure_difficulty_picker.set_item_disabled(0, true)
-	var selected := 0
-	for profile in session.adventure_profile.difficulty_settings.profiles:
-		_adventure_difficulty_picker.add_item(profile.display_name)
-		var index := _adventure_difficulty_picker.item_count - 1
-		_adventure_difficulty_picker.set_item_metadata(index, profile.difficulty_id)
-		if profile.difficulty_id == session.expedition.difficulty_id:
-			selected = index
-	_adventure_difficulty_picker.select(selected)
-	_adventure_difficulty_picker.disabled = not session.expedition.needs_difficulty()
+	_adventure_difficulty_picker.configure(session.adventure_profile.difficulty_settings, session.expedition.difficulty_id, session.expedition.needs_difficulty())
 
 
 func _update_adventure_continue() -> void:
-	_adventure_continue.disabled = ((_adventure_difficulty_picker.selected <= 0 or not ExpeditionState.valid_name(_adventure_name.text.strip_edges())) if _choosing_adventure_difficulty() else _adventure_offer_selection.selected_map_id.is_empty())
+	_adventure_continue.disabled = ((_adventure_difficulty_picker.selected_id.is_empty() or not ExpeditionState.valid_name(_adventure_name.text.strip_edges())) if _choosing_adventure_difficulty() else _adventure_offer_selection.selected_map_id.is_empty())
 
 
 func _confirm_adventure_choice() -> void:
@@ -996,7 +984,7 @@ func _confirm_adventure_choice() -> void:
 	if session == null or _adventure_continue.disabled or not _adventure_continue.visible:
 		return
 	if _choosing_adventure_difficulty():
-		var id: String = _adventure_difficulty_picker.get_item_metadata(_adventure_difficulty_picker.selected)
+		var id: String = _adventure_difficulty_picker.selected_id
 		if session.expedition.needs_difficulty() and not session.adventure_confirm_difficulty(session.expedition.revision, id, _adventure_name.text):
 			return
 		_adventure_name.text = session.expedition.expedition_name

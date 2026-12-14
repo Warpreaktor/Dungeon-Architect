@@ -200,7 +200,7 @@ func _run() -> void:
 		session.trap_random.seed = seed_value
 		session._population_run_seed = seed_value
 		menu._adventure_name.text = "Сквозной поход %d" % index
-		menu._adventure_difficulty_picker.select(index + 1)
+		menu._adventure_difficulty_picker.select_difficulty(difficulty)
 		menu._update_adventure_continue()
 		menu._confirm_adventure_choice()
 		assert(menu._hero_selection.visible and session.expedition.difficulty_id == difficulty)

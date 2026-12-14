@@ -102,9 +102,9 @@ func _run() -> void:
 	await _settle()
 	assert(menu._adventure_difficulty_picker.visible and not menu._hero_selection.visible)
 	assert(not store.slot_occupied(PlaythroughCategory.ADVENTURE, 1))
-	assert(menu._adventure_continue.disabled and menu._adventure_difficulty_picker.item_count == 5)
-	menu._adventure_difficulty_picker.select(2)
-	menu._adventure_difficulty_picker.item_selected.emit(2)
+	assert(menu._adventure_continue.disabled and menu._adventure_difficulty_picker.get_child_count() == menu._adventure_stage_session.adventure_profile.difficulty_settings.level_count)
+	await _click(menu._adventure_difficulty_picker._buttons["unfriendly_depths"])
+	assert(menu._adventure_difficulty_picker.selected_id == "unfriendly_depths")
 	assert(menu._adventure_name.visible)
 	for dimensions in [Vector2i(640, 360), Vector2i(600, 900), Vector2i(1280, 800)]:
 		root.size = dimensions

@@ -116,7 +116,7 @@ var _adventure_stage_panel: PanelContainer
 var _adventure_difficulty_panel_style: StyleBoxFlat
 var _adventure_difficulty_area: Control
 var _adventure_offer_selection: AdventureOfferSelection
-var _adventure_name: LineEdit
+var _adventure_name: ExpeditionNameEdit
 var _adventure_difficulty_picker: AdventureDifficultyPicker
 var _adventure_difficulty_save_pending := false
 var _adventure_continue: StoneMenuButton
@@ -449,6 +449,8 @@ func _resize_layout() -> void:
 		return
 	_layout_ambience()
 	var available: Vector2 = size
+	if is_instance_valid(_adventure_name):
+		_adventure_name.fit_to_viewport(available)
 	if is_instance_valid(_adventure_stage_back):
 		var action_width := clampf(minf((available.x - 80.0) / 2.0, available.y * 0.31), 112.0, 180.0)
 		for button in [_adventure_stage_back, _adventure_continue]:
@@ -714,13 +716,11 @@ func _build_slot_screens() -> void:
 	_adventure_stage_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_adventure_stage_title.add_theme_font_size_override("font_size", 18)
 	content.add_child(_adventure_stage_title)
-	_adventure_name = LineEdit.new()
+	_adventure_name = ExpeditionNameEdit.new()
 	_adventure_name.name = "ExpeditionName"
 	_adventure_name.placeholder_text = "Название экспедиции"
 	_adventure_name.max_length = ExpeditionState.MAX_NAME_LENGTH
 	_adventure_name.select_all_on_focus = true
-	_adventure_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_adventure_name.custom_minimum_size.y = 48
 	_adventure_name.text_changed.connect(_update_adventure_continue.unbind(1))
 	_adventure_name.hide()
 	content.add_child(_adventure_name)

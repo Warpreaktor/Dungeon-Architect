@@ -69,8 +69,15 @@ var _trade_action: Button
 var _trade_action_quote: Dictionary = {}
 var _trade_actions_parent: Control
 var _trade_tooltip_frame: StyleBoxTexture
+var _shop_background: TextureRect
+var _inventory_card_style: StyleBox
+var _shop_card_style: StyleBoxFlat
+var _shop_panel_style: StyleBoxFlat
+var _shop_artwork_loaded := false
 var _inventory_tooltip_style: StyleBox
 var _shop_tooltip_style: StyleBoxFlat
+const SHOP_BACKGROUND_PATH := "res://assets/ui/shop/shop_background.png"
+const SHOP_TITLE_FONT := preload("res://themes/battle_display_font.tres")
 const TRADE_FRAME_PATH := "res://assets/ui/shop/trade_panel_frame.png"
 var _shop_hero_context: HeroState
 var _rest_quote: Dictionary = {}
@@ -843,6 +850,7 @@ func _resize_card() -> void:
 		var title_width := inner_width - (_gold_label.get_parent() as Control).get_combined_minimum_size().x - header.get_theme_constant("separation") * 2.0
 		if _close_button.visible:
 			title_width -= _close_button.get_combined_minimum_size().x
+		title_width -= _shop_title.get_theme_stylebox("normal").get_minimum_size().x
 		var title_font := _shop_title.get_theme_font("font")
 		var full_width := title_font.get_string_size(_shop_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		_shop_title.add_theme_font_size_override("font_size", clampi(floori(22.0 * title_width / maxf(full_width, 1.0)), 13, 22))
@@ -1226,6 +1234,28 @@ func dismiss() -> void:
 
 
 func _build_shop_controls() -> void:
+	_inventory_card_style = _card.get_theme_stylebox("panel")
+	_shop_card_style = _inventory_card_style.duplicate() as StyleBoxFlat
+	_shop_card_style.bg_color = Color("24201b")
+	_shop_card_style.border_color = Color("937448")
+	_shop_card_style.set_border_width_all(1)
+	_shop_background = TextureRect.new()
+	_shop_background.name = "ShopBackground"
+	_shop_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shop_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shop_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_shop_background.self_modulate = Color(0.82, 0.80, 0.76)
+	add_child(_shop_background)
+	move_child(_shop_background, _card.get_parent().get_index())
+	_shop_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_shop_background.hide()
+	_shop_panel_style = StyleBoxFlat.new()
+	_shop_panel_style.bg_color = Color(0.075, 0.085, 0.082, 0.84)
+	_shop_panel_style.border_color = Color("92764c")
+	_shop_panel_style.set_border_width_all(1)
+	_shop_panel_style.set_corner_radius_all(7)
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		_shop_panel_style.set_content_margin(side, 7.0)
 	_inventory_content = _columns.get_parent() as VBoxContainer
 	_columns_index = _columns.get_index()
 	_shop_title = Label.new()
@@ -1235,6 +1265,19 @@ func _build_shop_controls() -> void:
 	_shop_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_shop_title.add_theme_color_override("font_color", Color(0.9, 0.78, 0.55))
 	_shop_title.add_theme_font_size_override("font_size", 22)
+	_shop_title.add_theme_font_override("font", SHOP_TITLE_FONT)
+	_shop_title.add_theme_color_override("font_shadow_color", Color(0.08, 0.05, 0.025, 0.85))
+	_shop_title.add_theme_constant_override("shadow_offset_y", 2)
+	var title_style := StyleBoxFlat.new()
+	title_style.bg_color = Color(0.11, 0.085, 0.055, 0.72)
+	title_style.border_color = Color("a0804d")
+	title_style.border_width_top = 1
+	title_style.border_width_bottom = 1
+	title_style.content_margin_left = 8.0
+	title_style.content_margin_right = 8.0
+	title_style.content_margin_top = 2.0
+	title_style.content_margin_bottom = 2.0
+	_shop_title.add_theme_stylebox_override("normal", title_style)
 	var header := _gold_label.get_parent().get_parent()
 	header.add_child(_shop_title)
 	header.move_child(_shop_title, 0)
@@ -1356,6 +1399,7 @@ func _build_trade_tooltip() -> void:
 	_trade_action.custom_minimum_size.y = 40
 	_trade_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_trade_action.pressed.connect(_execute_trade_action)
+	_style_trade_action(_trade_action)
 	_price_footer.add_child(_trade_action)
 	_trade_action.hide()
 	_item_tooltip.draw.connect(_draw_trade_tooltip_frame)
@@ -1365,24 +1409,9 @@ func _configure_trade_tooltip(enabled: bool) -> void:
 	if enabled:
 		if _shop_tooltip_style == null:
 			_shop_tooltip_style = _inventory_tooltip_style.duplicate() as StyleBoxFlat
-			if ResourceLoader.exists(TRADE_FRAME_PATH, "Texture2D"):
-				var texture := ResourceLoader.load(TRADE_FRAME_PATH) as Texture2D
-				if texture != null:
-					var image := texture.get_image()
-					if image != null and not image.is_empty():
-						var region := image.get_used_rect()
-						if region.has_area():
-							image = image.get_region(region)
-							var scale_factor := minf(1.0, 144.0 / maxf(image.get_width(), image.get_height()))
-							image.resize(maxi(1, roundi(image.get_width() * scale_factor)), maxi(1, roundi(image.get_height() * scale_factor)), Image.INTERPOLATE_LANCZOS)
-							_trade_tooltip_frame = StyleBoxTexture.new()
-							_trade_tooltip_frame.texture = ImageTexture.create_from_image(image)
-							_trade_tooltip_frame.draw_center = false
-							for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-								var margin := (image.get_width() if side in [SIDE_LEFT, SIDE_RIGHT] else image.get_height()) * 0.125
-								_trade_tooltip_frame.set_texture_margin(side, margin)
-								_shop_tooltip_style.set_content_margin(side, maxf(12.0, margin + 2.0))
-							_shop_tooltip_style.set_border_width_all(0)
+			_shop_tooltip_style.bg_color = Color(0.075, 0.075, 0.065, 0.98)
+			if _trade_tooltip_frame != null:
+				_apply_trade_frame_margins(_shop_tooltip_style, 12.0)
 		_item_tooltip.add_theme_stylebox_override("panel", _shop_tooltip_style)
 		if _trade_actions_parent.get_parent() != _details:
 			_trade_actions_parent.reparent(_details, false)
@@ -1447,18 +1476,86 @@ func show_shop_error(message: String) -> void:
 	_shop_error.visible = _shop_mode and not message.is_empty()
 
 
+func _load_shop_artwork() -> void:
+	if _shop_artwork_loaded:
+		return
+	_shop_artwork_loaded = true
+	if ResourceLoader.exists(SHOP_BACKGROUND_PATH, "Texture2D"):
+		_shop_background.texture = ResourceLoader.load(SHOP_BACKGROUND_PATH) as Texture2D
+	if _shop_background.texture != null:
+		_shop_card_style.bg_color = Color(0.065, 0.055, 0.042, 0.22)
+		_shop_card_style.shadow_size = 0
+	if not ResourceLoader.exists(TRADE_FRAME_PATH, "Texture2D"):
+		return
+	var texture := ResourceLoader.load(TRADE_FRAME_PATH) as Texture2D
+	if texture == null:
+		return
+	var image := texture.get_image()
+	if image == null or image.is_empty():
+		return
+	var region := image.get_used_rect()
+	if not region.has_area():
+		return
+	image = image.get_region(region)
+	var scale_factor := minf(1.0, 144.0 / maxf(image.get_width(), image.get_height()))
+	if scale_factor < 1.0:
+		image.resize(maxi(1, roundi(image.get_width() * scale_factor)), maxi(1, roundi(image.get_height() * scale_factor)), Image.INTERPOLATE_LANCZOS)
+	_trade_tooltip_frame = StyleBoxTexture.new()
+	_trade_tooltip_frame.texture = ImageTexture.create_from_image(image)
+	_trade_tooltip_frame.draw_center = false
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		var margin := (image.get_width() if side in [SIDE_LEFT, SIDE_RIGHT] else image.get_height()) * 0.125
+		_trade_tooltip_frame.set_texture_margin(side, margin)
+	_apply_trade_frame_margins(_shop_panel_style, 7.0)
+
+
+func _apply_trade_frame_margins(style: StyleBoxFlat, minimum: float) -> void:
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		style.set_content_margin(side, maxf(minimum, _trade_tooltip_frame.get_texture_margin(side) + 2.0))
+	style.set_border_width_all(0)
+
+
+func _draw_shop_panel_frame(panel: PanelContainer) -> void:
+	if _shop_mode and _trade_tooltip_frame != null:
+		panel.draw_style_box(_trade_tooltip_frame, Rect2(Vector2.ZERO, panel.size))
+
+
+func _style_trade_action(button: Button) -> void:
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("392c1f")
+		style.border_color = Color("aa8750")
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(4)
+		match state:
+			"hover":
+				style.bg_color = Color("574029")
+				style.border_color = Color("e4bb75")
+			"pressed":
+				style.bg_color = Color("271e16")
+			"disabled":
+				style.bg_color = Color("242421")
+				style.border_color = Color("625a4c")
+			"focus":
+				style.draw_center = false
+				style.border_color = Color("f3d695")
+				style.set_border_width_all(2)
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			style.set_content_margin(side, 6.0)
+		button.add_theme_stylebox_override(state, style)
+	button.add_theme_color_override("font_color", Color("e9d2a3"))
+	button.add_theme_color_override("font_hover_color", Color("fff0cc"))
+	button.add_theme_color_override("font_pressed_color", Color("e9d2a3"))
+	button.add_theme_color_override("font_disabled_color", Color("aaa291"))
+
+
 func _make_trade_panel(title: String) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.055, 0.085, 0.115, 0.8)
-	style.border_color = Color(0.45, 0.38, 0.26)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(7)
-	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		style.set_content_margin(side, 7.0)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", _shop_panel_style)
+	panel.draw.connect(_draw_shop_panel_frame.bind(panel))
+	panel.resized.connect(panel.queue_redraw)
 	_shop_body.add_child(panel)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 5)
@@ -1466,6 +1563,7 @@ func _make_trade_panel(title: String) -> VBoxContainer:
 	var label := Label.new()
 	label.text = title
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", SHOP_TITLE_FONT)
 	label.add_theme_color_override("font_color", Color(0.9, 0.78, 0.55))
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	content.add_child(label)
@@ -1473,6 +1571,12 @@ func _make_trade_panel(title: String) -> VBoxContainer:
 
 
 func _set_shop_layout(enabled: bool) -> void:
+	if enabled:
+		_load_shop_artwork()
+	_card.add_theme_stylebox_override("panel", _shop_card_style if enabled else _inventory_card_style)
+	_shop_background.visible = enabled and _shop_background.texture != null
+	_shop_owned_panel.queue_redraw()
+	_shop_vendor_panel.queue_redraw()
 	_configure_trade_tooltip(enabled)
 	_shop_body.visible = enabled
 	_shop_title.visible = enabled

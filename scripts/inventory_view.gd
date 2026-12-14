@@ -70,6 +70,8 @@ var _trade_action_quote: Dictionary = {}
 var _trade_actions_parent: Control
 var _trade_tooltip_frame: StyleBoxTexture
 var _shop_background: TextureRect
+var _shop_merchant: Texture2D
+var _shop_merchant_region := Rect2()
 var _inventory_card_style: StyleBox
 var _shop_card_style: StyleBoxFlat
 var _shop_panel_style: StyleBoxFlat
@@ -77,6 +79,7 @@ var _shop_artwork_loaded := false
 var _inventory_tooltip_style: StyleBox
 var _shop_tooltip_style: StyleBoxFlat
 const SHOP_BACKGROUND_PATH := "res://assets/ui/shop/shop_background.png"
+const SHOP_MERCHANT_PATH := "res://assets/ui/shop/merchant_badger.png"
 const SHOP_TITLE_FONT := preload("res://themes/battle_display_font.tres")
 const TRADE_FRAME_PATH := "res://assets/ui/shop/trade_panel_frame.png"
 var _shop_hero_context: HeroState
@@ -1332,6 +1335,11 @@ func _build_shop_controls() -> void:
 	_shop_shelf.section_changed.connect(_on_shop_section_changed)
 	_shop_shelf.upgrade_inspected.connect(_inspect_upgrade)
 	_shop_shelf._scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _hide_item_tooltip())
+	_shop_shelf._scroll.resized.connect(_shop_vendor_panel.queue_redraw)
+	for content in [_shop_shelf._grid, _shop_shelf._upgrade_list]:
+		content.resized.connect(_shop_vendor_panel.queue_redraw)
+		content.minimum_size_changed.connect(_shop_vendor_panel.queue_redraw)
+		content.visibility_changed.connect(_shop_vendor_panel.queue_redraw)
 	_shop_sale_confirmation = ConfirmationDialog.new()
 	_shop_sale_confirmation.title = "Продажа"
 	_shop_sale_confirmation.exclusive = true
@@ -1485,6 +1493,12 @@ func _load_shop_artwork() -> void:
 	if _shop_background.texture != null:
 		_shop_card_style.bg_color = Color(0.065, 0.055, 0.042, 0.22)
 		_shop_card_style.shadow_size = 0
+	if ResourceLoader.exists(SHOP_MERCHANT_PATH, "Texture2D"):
+		_shop_merchant = ResourceLoader.load(SHOP_MERCHANT_PATH) as Texture2D
+		if _shop_merchant != null:
+			var merchant_image := _shop_merchant.get_image()
+			if merchant_image != null and not merchant_image.is_empty():
+				_shop_merchant_region = Rect2(merchant_image.get_used_rect())
 	if not ResourceLoader.exists(TRADE_FRAME_PATH, "Texture2D"):
 		return
 	var texture := ResourceLoader.load(TRADE_FRAME_PATH) as Texture2D
@@ -1515,8 +1529,34 @@ func _apply_trade_frame_margins(style: StyleBoxFlat, minimum: float) -> void:
 	style.set_border_width_all(0)
 
 
+func _shop_merchant_rect() -> Rect2:
+	if not _shop_mode or _shop_merchant == null or not _shop_merchant_region.has_area():
+		return Rect2()
+	var scroll := _shop_shelf._scroll
+	var content: Control = _shop_shelf._upgrade_list if _shop_shelf.section == "upgrades" else _shop_shelf._grid
+	var bounds := scroll.get_global_rect()
+	bounds.position -= _shop_vendor_panel.global_position
+	bounds.size.x -= scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	var occupied := maxf(content.size.y, content.get_combined_minimum_size().y) if content.visible else 0.0
+	bounds.position.y += occupied
+	bounds.size.y -= occupied
+	bounds = bounds.grow(-8.0)
+	if bounds.size.y < TradeItemCard.MIN_SIDE or bounds.size.x < TradeItemCard.MIN_SIDE:
+		return Rect2()
+	var available := Vector2(bounds.size.x * 0.72, bounds.size.y)
+	var scale_factor := minf(available.x / _shop_merchant_region.size.x, available.y / _shop_merchant_region.size.y)
+	var fitted := _shop_merchant_region.size * scale_factor
+	return Rect2(bounds.end - fitted, fitted)
+
+
 func _draw_shop_panel_frame(panel: PanelContainer) -> void:
-	if _shop_mode and _trade_tooltip_frame != null:
+	if not _shop_mode:
+		return
+	if panel == _shop_vendor_panel:
+		var portrait_rect := _shop_merchant_rect()
+		if portrait_rect.has_area():
+			panel.draw_texture_rect_region(_shop_merchant, portrait_rect, _shop_merchant_region, Color(0.9, 0.87, 0.82, 0.85))
+	if _trade_tooltip_frame != null:
 		panel.draw_style_box(_trade_tooltip_frame, Rect2(Vector2.ZERO, panel.size))
 
 

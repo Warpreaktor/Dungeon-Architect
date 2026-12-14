@@ -17,11 +17,13 @@
 [sub_resource type="Resource" id="Rig_rebound_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Rig_rebound_strike")
+mouth_anchor = Vector2(0.98, 0.45000005)
 embedded_slash = true
 
 [sub_resource type="Resource" id="Rig_rebound_wind_up"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Rig_rebound_wind_up")
+mouth_anchor = Vector2(0.49999997, 0.4)
 
 [sub_resource type="Resource" id="Strike_and_rebound_poses"]
 script = ExtResource("8_pose_set")
@@ -32,11 +34,13 @@ motion_trail = ExtResource("13_motion_trail")
 [sub_resource type="Resource" id="Wolf_lunge_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Wolf_lunge_strike")
+mouth_anchor = Vector2(0.9800001, 0.44)
 embedded_slash = true
 
 [sub_resource type="Resource" id="Wolf_lunge_wind_up"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Wolf_lunge_wind_up")
+mouth_anchor = Vector2(0.5, 0.4)
 
 [sub_resource type="Resource" id="Wolf_lunge_poses"]
 script = ExtResource("8_pose_set")
@@ -46,31 +50,37 @@ strike = SubResource("Wolf_lunge_strike")
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_hurt")
+mouth_anchor = Vector2(0.9000001, 0.30000004)
 
 [sub_resource type="Resource" id="Pose_idle_fallback"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_idle")
+mouth_anchor = Vector2(0.96000004, 0.34999996)
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
 ground_anchor = Vector2(0.55, 0.965)
 hit_anchor = Vector2(0.55, 0.44)
 effect_anchor = Vector2(0.96, 0.35)
+mouth_anchor = Vector2(0.96, 0.35)
 fallback_pose = SubResource("Pose_idle_fallback")
 
 [sub_resource type="Resource" id="Resource_3cwyo"]
 script = ExtResource("2_pose")
+mouth_anchor = Vector2(0.5, 0.4)
 rig_animation = &"rebound_idle"
 metadata/_custom_type_script = "uid://rv457fg0l5oc"
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_strike")
+mouth_anchor = Vector2(0.96999997, 0.42999995)
 embedded_slash = true
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_wind_up")
+mouth_anchor = Vector2(0.96000004, 0.34999996)
 
 [resource]
 script = ExtResource("1_profile")

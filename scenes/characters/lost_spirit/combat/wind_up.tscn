@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://dc4vj36qnw3tc"]
+
+[ext_resource type="Script" uid="uid://dx1bv7abrqrds" path="res://scripts/combat_pose_scene.gd" id="1_layout"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/lost_spirit/wind_up.png" id="2_art"]
+
+[node name="CombatPose" type="Node2D" unique_id=470342843]
+script = ExtResource("1_layout")
+
+[node name="Artwork" type="Sprite2D" parent="." unique_id=308639930]
+position = Vector2(-421.35, -1060)
+scale = Vector2(1.0351563, 1.0351563)
+texture = ExtResource("2_art")
+centered = false
+
+[node name="Ground" type="Marker2D" parent="." unique_id=70035543]
+unique_name_in_owner = true
+
+[node name="Hit" type="Marker2D" parent="." unique_id=1930712257]
+unique_name_in_owner = true
+position = Vector2(7.95, -636)
+
+[node name="Effect" type="Marker2D" parent="." unique_id=1126071187]
+unique_name_in_owner = true
+position = Vector2(23.85, -890.4)

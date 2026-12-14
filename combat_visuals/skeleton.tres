@@ -30,11 +30,13 @@ dodge_gap_fraction = 0.22
 [sub_resource type="Resource" id="Kick_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Kick_strike")
+mouth_anchor = Vector2(0.105, 0.395)
 target_contact_height_fraction = 0.56
 
 [sub_resource type="Resource" id="Kick_windup"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Kick_windup")
+mouth_anchor = Vector2(0.5, 0.39999998)
 
 [sub_resource type="Resource" id="Kick_poses"]
 script = ExtResource("8_pose_set")
@@ -57,10 +59,12 @@ dodge_gap_fraction = 0.0
 [sub_resource type="Resource" id="Grave_stare_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Grave_stare_strike")
+mouth_anchor = Vector2(0.35, 0.2)
 
 [sub_resource type="Resource" id="Grave_stare_windup"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Grave_stare_windup")
+mouth_anchor = Vector2(0.65, 0.24)
 
 [sub_resource type="Resource" id="Grave_stare_poses"]
 script = ExtResource("8_pose_set")
@@ -85,12 +89,14 @@ dodge_gap_fraction = 0.22
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_strike")
+mouth_anchor = Vector2(0.23999998, 0.90999997)
 embedded_slash = true
 target_contact_height_fraction = 0.0352
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_wind_up")
+mouth_anchor = Vector2(0.5, 0.4)
 
 [sub_resource type="Resource" id="Rusty_poses"]
 script = ExtResource("8_pose_set")
@@ -101,16 +107,19 @@ melee_choreography = SubResource("Rusty_choreography")
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_hurt")
+mouth_anchor = Vector2(0.54, 0.37)
 
 [sub_resource type="Resource" id="Pose_idle_fallback"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_idle")
+mouth_anchor = Vector2(0.04, 0.25)
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
 ground_anchor = Vector2(0.55, 0.975)
 hit_anchor = Vector2(0.56, 0.43)
 effect_anchor = Vector2(0.04, 0.25)
+mouth_anchor = Vector2(0.04, 0.25)
 fallback_pose = SubResource("Pose_idle_fallback")
 
 [resource]

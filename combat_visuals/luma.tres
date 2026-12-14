@@ -36,10 +36,12 @@ impact_profile = SubResource("Impact_star_spear")
 [sub_resource type="Resource" id="Pose_star_spear_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_star_spear_strike")
+mouth_anchor = Vector2(0.9759999, 0.15900001)
 
 [sub_resource type="Resource" id="Pose_star_spear_wind_up"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_star_spear_wind_up")
+mouth_anchor = Vector2(0.9179999, 0.27400002)
 
 [sub_resource type="Resource" id="Star_spear_poses"]
 script = ExtResource("pose_set")
@@ -67,25 +69,30 @@ impact_profile = SubResource("Impact_light")
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_hurt")
+mouth_anchor = Vector2(0.57869995, 0.4395)
 
 [sub_resource type="Resource" id="Pose_idle_fallback"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_idle")
+mouth_anchor = Vector2(0.90599996, 0.3955)
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
 ground_anchor = Vector2(0.526, 0.9932)
 hit_anchor = Vector2(0.5092, 0.3809)
 effect_anchor = Vector2(0.906, 0.3955)
+mouth_anchor = Vector2(0.906, 0.3955)
 fallback_pose = SubResource("Pose_idle_fallback")
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_strike")
+mouth_anchor = Vector2(0.82650006, 0.2112)
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_wind_up")
+mouth_anchor = Vector2(0.6491, 0.17719997)
 
 [resource]
 script = ExtResource("1_profile")

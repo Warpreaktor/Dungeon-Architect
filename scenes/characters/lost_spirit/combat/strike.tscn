@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://bri6qx5a66oaf"]
+
+[ext_resource type="Script" uid="uid://dx1bv7abrqrds" path="res://scripts/combat_pose_scene.gd" id="1_layout"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/lost_spirit/strike.png" id="2_art"]
+
+[node name="CombatPose" type="Node2D" unique_id=2076832200]
+script = ExtResource("1_layout")
+
+[node name="Artwork" type="Sprite2D" parent="." unique_id=1510297166]
+position = Vector2(-480.67645, -880)
+scale = Vector2(0.9921082, 0.9921082)
+texture = ExtResource("2_art")
+centered = false
+
+[node name="Ground" type="Marker2D" parent="." unique_id=1094492855]
+unique_name_in_owner = true
+
+[node name="Hit" type="Marker2D" parent="." unique_id=1313657594]
+unique_name_in_owner = true
+position = Vector2(47.12514, -492.8)
+
+[node name="Effect" type="Marker2D" parent="." unique_id=1736037590]
+unique_name_in_owner = true
+position = Vector2(226.20068, -624.8)

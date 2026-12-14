@@ -16,11 +16,13 @@
 [sub_resource type="Resource" id="not_in_brow_but_eye_strike_pose"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_not_in_brow_but_eye_strike_pose")
+mouth_anchor = Vector2(0.84, 0.44)
 embedded_slash = true
 
 [sub_resource type="Resource" id="not_in_brow_but_eye_wind_up_pose"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_not_in_brow_but_eye_wind_up_pose")
+mouth_anchor = Vector2(0.7, 0.48)
 
 [sub_resource type="Resource" id="not_in_brow_but_eye_poses"]
 script = ExtResource("8_pose_set")
@@ -30,10 +32,12 @@ strike = SubResource("not_in_brow_but_eye_strike_pose")
 [sub_resource type="Resource" id="peck_while_hot_strike_pose"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_peck_while_hot_strike_pose")
+mouth_anchor = Vector2(0.84, 0.44)
 
 [sub_resource type="Resource" id="peck_while_hot_wind_up_pose"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_peck_while_hot_wind_up_pose")
+mouth_anchor = Vector2(0.7, 0.48)
 
 [sub_resource type="Resource" id="peck_while_hot_poses"]
 script = ExtResource("8_pose_set")
@@ -43,25 +47,30 @@ strike = SubResource("peck_while_hot_strike_pose")
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_hurt")
+mouth_anchor = Vector2(0.6, 0.79)
 
 [sub_resource type="Resource" id="Pose_idle_fallback"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_idle")
+mouth_anchor = Vector2(0.65, 0.82)
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
 ground_anchor = Vector2(0.56, 0.989)
 hit_anchor = Vector2(0.61, 0.39)
 effect_anchor = Vector2(0.65, 0.82)
+mouth_anchor = Vector2(0.65, 0.82)
 fallback_pose = SubResource("Pose_idle_fallback")
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_strike")
+mouth_anchor = Vector2(0.96, 0.56)
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_wind_up")
+mouth_anchor = Vector2(0.81, 0.045)
 
 [resource]
 script = ExtResource("1_profile")

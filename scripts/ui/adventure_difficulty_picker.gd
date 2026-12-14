@@ -10,7 +10,15 @@ const GATE_ART := {
 	"inferno": "hell",
 }
 const ART_DIRECTORY := "res://assets/ui/difficult_level/"
-const CAPTION_HEIGHT := 42.0
+const CAPTION_MIN_HEIGHT := 42.0
+const CAPTION_MAX_HEIGHT := 76.0
+const CAPTION_FONT := preload("res://themes/battle_display_font.tres")
+const CAPTION_PROFILES := {
+	"quiet_descent": preload("res://data/adventure/gate_magic/frost.tres"),
+	"unfriendly_depths": preload("res://data/adventure/gate_magic/gold.tres"),
+	"cursed_catacombs": preload("res://data/adventure/gate_magic/curse.tres"),
+	"inferno": preload("res://data/adventure/gate_magic/fire.tres"),
+}
 const CAPTION_GAP := 4
 const GATE_MIN_WIDTH := 64.0
 
@@ -24,6 +32,10 @@ var disabled := false:
 
 var _buttons: Dictionary[String, Button] = {}
 var _artwork: Dictionary[String, TextureRect] = {}
+var _art_slots: Dictionary[String, Control] = {}
+var _captions: Dictionary[String, MagicalLabel] = {}
+var _caption_slots: Dictionary[String, Control] = {}
+var _pair_sizes: Dictionary[String, Vector2] = {}
 var _closed: Dictionary[String, Texture2D] = {}
 var _opened: Dictionary[String, Texture2D] = {}
 var _group := ButtonGroup.new()
@@ -47,6 +59,10 @@ func configure(settings: AdventureDifficultySettings, confirmed_id: String, edit
 		child.queue_free()
 	_buttons.clear()
 	_artwork.clear()
+	_art_slots.clear()
+	_captions.clear()
+	_caption_slots.clear()
+	_pair_sizes.clear()
 	_closed.clear()
 	_opened.clear()
 	selected_id = ""
@@ -112,16 +128,43 @@ func _add_gate(profile: AdventureDifficultyProfile) -> void:
 	art.texture = _closed[id]
 	slot.add_child(art)
 	_artwork[id] = art
-	var caption := Label.new()
-	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	caption.custom_minimum_size.y = CAPTION_HEIGHT
-	caption.add_theme_font_override("font", preload("res://themes/battle_display_font.tres"))
-	caption.add_theme_color_override("font_color", Color(0.94, 0.84, 0.65))
+	slot.resized.connect(_fit_artwork.bind(id))
+	_fit_artwork(id)
+	var caption_slot := Control.new()
+	caption_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption_slot.custom_minimum_size.y = CAPTION_MIN_HEIGHT
+	content.add_child(caption_slot)
+	_caption_slots[id] = caption_slot
+	var caption := MagicalLabel.new()
+	caption.name = "GateCaption"
 	caption.text = profile.display_name
-	content.add_child(caption)
+	caption.font = CAPTION_FONT
+	caption.font_size = 16
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	if CAPTION_PROFILES.has(id):
+		caption.effect_profile = CAPTION_PROFILES[id]
+	caption_slot.add_child(caption)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_captions[id] = caption
+
+
+func _fit_captions(width: float, height: float) -> void:
+	var font_size := clampi(roundi(width * 0.105), 12, 26)
+	while font_size > 10:
+		var fits := true
+		for caption in _captions.values():
+			var padding: int = caption.effect_profile.padding_for_font(font_size) * 2
+			var measured := CAPTION_FONT.get_multiline_string_size(caption.text, HORIZONTAL_ALIGNMENT_CENTER, maxf(1.0, width - padding), font_size)
+			if measured.y + padding > height or measured.x + padding > width + 0.5:
+				fits = false
+				break
+		if fits:
+			break
+		font_size -= 1
+	for id in _captions:
+		_caption_slots[id].custom_minimum_size.y = height
+		if _captions[id].font_size != font_size:
+			_captions[id].font_size = font_size
 
 
 func _load_art(filename: String) -> Texture2D:
@@ -191,8 +234,18 @@ func _refresh_gate(id: String) -> void:
 	if not _buttons.has(id):
 		return
 	var button := _buttons[id]
-	var opened := button.button_pressed or (not disabled and not _touch_mode and button.is_hovered())
-	_artwork[id].texture = _opened[id] if opened else _closed[id]
+	var focused := not disabled and _keyboard_mode and button.has_focus()
+	if not _artwork.has(id):
+		button.add_theme_color_override("font_focus_color", Color(1.0, 0.83, 0.48) if focused else button.get_theme_color("font_color"))
+		return
+	var opened := selected_id == id or (not disabled and not _touch_mode and button.is_hovered())
+	var texture := _opened[id] if opened else _closed[id]
+	if _artwork[id].texture != texture:
+		_artwork[id].texture = texture
+		_fit_artwork(id)
+	_artwork[id].self_modulate = Color(1.12, 1.07, 0.92) if focused else Color.WHITE
+	if _captions.has(id):
+		_captions[id].set_revealed(opened)
 
 
 func fit_to_parent() -> void:
@@ -206,9 +259,11 @@ func fit_to_parent() -> void:
 	var vertical_gaps := float(get_theme_constant("v_separation") * (rows - 1))
 	var available_width := (area.size.x - horizontal_gaps) / columns
 	var available_height := (area.size.y - vertical_gaps) / rows
-	var caption_height := CAPTION_HEIGHT + CAPTION_GAP
+	var caption_space := clampf(minf(available_width * 0.25, available_height * 0.33), CAPTION_MIN_HEIGHT, CAPTION_MAX_HEIGHT)
+	var caption_height := caption_space + CAPTION_GAP
 	var gate_width := minf(available_width, maxf(GATE_MIN_WIDTH, available_height - caption_height))
 	var gate_height := minf(available_height, gate_width + caption_height)
+	_fit_captions(gate_width, caption_space)
 	var target := Vector2(gate_width * columns + horizontal_gaps, gate_height * rows + vertical_gaps)
 	size = target.max(get_combined_minimum_size())
 	position = (area.size - size) * 0.5

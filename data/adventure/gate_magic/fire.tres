@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MagicalLabelProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/magical_label_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+text_color = Color(1.0, 0.83, 0.45, 1)
+glow_color = Color(1.0, 0.25, 0.08, 1)
+glow_radius = 0.32
+glow_strength = 1.4
+haze_strength = 0.28
+distortion = 0.05
+flow = Vector2(0.0, -1.7)
+motion_speed = 1.45
+appear_duration = 0.42
+disappear_duration = 0.3
+spark_strength = 0.85
+flame_strength = 0.95

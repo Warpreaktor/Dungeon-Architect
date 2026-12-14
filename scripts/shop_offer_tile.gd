@@ -2,12 +2,10 @@ class_name ShopOfferTile
 extends Button
 
 signal inspected(offer_id: String)
-signal purchase_requested(offer_id: String)
 
 var offer_id := ""
 var section := "stock"
 var quote: Dictionary = {}
-var _double_press := false
 var sale_validator: Callable
 var sale_handler: Callable
 var _card: TradeItemCard
@@ -50,19 +48,8 @@ func _update_card_state() -> void:
 	_card.set_state(_selected, 0, is_hovered() or has_focus())
 
 
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		_double_press = event.double_click
-
-
 func _on_pressed() -> void:
-	if _double_press:
-		if quote.get("available", false):
-			purchase_requested.emit(offer_id)
-		_double_press = false
-	else:
-		inspected.emit(offer_id)
-
+	inspected.emit(offer_id)
 
 func _get_drag_data(_position: Vector2) -> Variant:
 	if not quote.get("available", false):

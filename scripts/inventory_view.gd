@@ -62,6 +62,13 @@ var _shop_exit: StoneMenuButton
 var _shop_confirmation: ConfirmationDialog
 var _shop_error: Label
 var _shop_offer_source: Control
+var _trade_action: Button
+var _trade_action_quote: Dictionary = {}
+var _trade_actions_parent: Control
+var _trade_tooltip_frame: StyleBoxTexture
+var _inventory_tooltip_style: StyleBox
+var _shop_tooltip_style: StyleBoxFlat
+const TRADE_FRAME_PATH := "res://assets/ui/shop/trade_panel_frame.png"
 var _shop_hero_context: HeroState
 var _rest_quote: Dictionary = {}
 var _repair_quote: Dictionary = {}
@@ -69,8 +76,6 @@ var _armament_upgrades: VBoxContainer
 var _service_touch_button: Button
 var _rest_touch_index := -1
 var _rest_touch_started := 0
-var _last_shop_tap: Dictionary = {}
-var _last_shop_tap_time := 0
 var _shop_state_signature: Array = []
 var _shop_sale_quotes: Dictionary = {}
 var _selected_member: HeroState
@@ -110,7 +115,7 @@ const HERO_SELECTOR_STYLE_SELECTED_BORDER := Color(0.86, 0.7, 0.4, 1.0)
 
 
 func _ready() -> void:
-	_tooltip_close.pressed.connect(_hide_item_tooltip)
+	_tooltip_close.pressed.connect(_close_item_tooltip)
 	_details.minimum_size_changed.connect(_queue_tooltip_layout)
 	_item_tooltip.resized.connect(_reposition_item_tooltip)
 	_use_button.pressed.connect(_use_selected)
@@ -126,6 +131,7 @@ func _ready() -> void:
 	for slot: EquipmentSlotControl in _mannequin.slots.values():
 		slot.drag_started.connect(_hide_item_tooltip)
 	_build_shop_controls()
+	_build_trade_tooltip()
 	_armament_upgrades = VBoxContainer.new()
 	_armament_upgrades.name = "PersonalArmamentUpgrades"
 	_details.add_child(_armament_upgrades)
@@ -158,8 +164,6 @@ func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 	_shop_mode = shop_mode
 	_shop_sale_confirmation.hide()
 	_pending_equipped_sale.clear()
-	_last_shop_tap.clear()
-	_last_shop_tap_time = 0
 	_set_shop_layout(shop_mode)
 	_shop_shelf.visible = shop_mode
 	_shop_footer.visible = shop_mode and session.expedition != null
@@ -614,7 +618,7 @@ func _on_bag_slot_double_activated(index: int) -> void:
 	if _session == null:
 		return
 	if _shop_mode:
-		_sell_item("bag", index)
+		_on_bag_slot_activated(index)
 		return
 	var slot_id: String = _session.preferred_equipment_slot(index)
 	if slot_id.is_empty():
@@ -675,6 +679,7 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 	_use_button.tooltip_text = "Выберите героя в фильтрах предметов" if _use_button.disabled else ""
 	_use_feedback.text = ""
 	_price_footer.hide()
+	_trade_action_quote.clear()
 	var details := PackedStringArray()
 	if _shop_mode:
 		var quality := TradeItemCard.quality_description(instance)
@@ -686,9 +691,8 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 		details.append("Надето: %s" % _selected_member.definition.display_name if _shop_mode and _selected_member != null else "Надето")
 	if _shop_mode and (bag_index >= 0 or not equipped_slot.is_empty()):
 		var sale := ShopTradeService.sell_quote(_session, "bag" if bag_index >= 0 else "equipment", bag_index if bag_index >= 0 else equipped_slot)
-		if sale.get("available", false):
-			_show_trade_price(sale.price)
-		elif not sale.is_empty():
+		_set_trade_action(sale, "Продать")
+		if not sale.get("available", false) and not sale.is_empty():
 			details.append(str(sale.reason))
 	_item_properties.text = "\n".join(details)
 	_item_properties.visible = not details.is_empty()
@@ -898,6 +902,17 @@ func _show_item_tooltip() -> void:
 	_item_tooltip.show()
 	_reposition_item_tooltip()
 	_queue_tooltip_layout()
+	if _shop_mode:
+		var source := _tooltip_source()
+		if is_instance_valid(source) and source.has_focus():
+			_tooltip_close.grab_focus()
+
+
+func _close_item_tooltip() -> void:
+	var source := _tooltip_source() if _shop_mode else null
+	_hide_item_tooltip()
+	if is_instance_valid(source) and source.is_visible_in_tree() and source.focus_mode != Control.FOCUS_NONE:
+		source.grab_focus()
 
 
 func _hide_item_tooltip() -> void:
@@ -909,6 +924,9 @@ func _hide_item_tooltip() -> void:
 	_rest_touch_index = -1
 	_shop_offer_source = null
 	_shop_hero_context = null
+	_trade_action_quote.clear()
+	if is_instance_valid(_trade_action):
+		_trade_action.hide()
 	_item_tooltip.hide()
 
 
@@ -923,8 +941,12 @@ func _layout_item_tooltip() -> void:
 	if not visible or not _item_tooltip.visible:
 		_tooltip_layout_pending = false
 		return
+	if _shop_mode:
+		_use_feedback.visible = not _use_feedback.text.is_empty()
+		_trade_actions_parent.visible = _trade_actions_parent.get_children().any(func(child: Control) -> bool: return child.visible)
+		_armament_upgrades.visible = _armament_upgrades.get_child_count() > 0
 	var bounds: Rect2 = get_viewport().get_visible_rect().grow(-8.0)
-	var width: float = minf(380.0, bounds.size.x)
+	var width: float = _tooltip_width(bounds)
 	_item_tooltip.size.x = width
 	_reposition_item_tooltip()
 	await get_tree().process_frame
@@ -932,20 +954,22 @@ func _layout_item_tooltip() -> void:
 	if not visible or not _item_tooltip.visible:
 		return
 	bounds = get_viewport().get_visible_rect().grow(-8.0)
-	if not is_equal_approx(width, minf(380.0, bounds.size.x)):
+	if not is_equal_approx(width, _tooltip_width(bounds)):
 		_queue_tooltip_layout()
 		return
 	var chrome: float = _item_tooltip.get_combined_minimum_size().y - _detail_scroll.get_combined_minimum_size().y
-	var available_height: float = maxf(0.0, bounds.size.y * 0.8 - chrome)
+	var available_height: float = maxf(0.0, bounds.size.y * (0.9 if _shop_mode else 0.8) - chrome)
 	var detail_height: float = minf(_details.get_combined_minimum_size().y, available_height)
 	_detail_scroll.custom_minimum_size.y = detail_height
 	_item_tooltip.size = Vector2(width, chrome + detail_height)
 	_reposition_item_tooltip()
 
 
-func _reposition_item_tooltip() -> void:
-	if not visible or not _item_tooltip.visible:
-		return
+func _tooltip_width(bounds: Rect2) -> float:
+	return minf(340.0 if _shop_mode else 380.0, bounds.size.x)
+
+
+func _tooltip_source() -> Control:
 	var source: Control
 	if is_instance_valid(_shop_offer_source):
 		source = _shop_offer_source
@@ -955,6 +979,13 @@ func _reposition_item_tooltip() -> void:
 		source = _bag_slots[_selected_index]
 	elif not _selected_equipped_slot.is_empty():
 		source = _shop_equipped_tiles.get(_selected_instance_id) as Control if _shop_mode else _mannequin.slots.get(_selected_equipped_slot) as Control
+	return source
+
+
+func _reposition_item_tooltip() -> void:
+	if not visible or not _item_tooltip.visible:
+		return
+	var source := _tooltip_source()
 	if source == null:
 		_hide_item_tooltip()
 		return
@@ -1028,6 +1059,10 @@ func _dismiss_tooltip_outside(point: Vector2) -> bool:
 
 func _input(event: InputEvent) -> void:
 	if not visible or _session == null:
+		return
+	if _shop_mode and _item_tooltip.visible and event.is_action_pressed("ui_cancel"):
+		_close_item_tooltip()
+		get_viewport().set_input_as_handled()
 		return
 	if not _shop_mode and (event is InputEventScreenTouch or event is InputEventScreenDrag) and _handle_formation_touch(event):
 		return
@@ -1223,7 +1258,6 @@ func _build_shop_controls() -> void:
 	vendor.add_child(_shop_shelf)
 	_shop_shelf.hide()
 	_shop_shelf.offer_inspected.connect(_inspect_offer)
-	_shop_shelf.purchase_requested.connect(func(section: String, id: String, quote: Dictionary) -> void: _buy_offer(section, id, -1, quote))
 	_shop_shelf.sale_requested.connect(_sell_item)
 	_shop_shelf.owned_sale_validator = func(id: String) -> bool: return _owned_sale_quote(id).get("available", false)
 	_shop_shelf.filter_changed.connect(_hide_item_tooltip)
@@ -1318,6 +1352,7 @@ func _make_trade_panel(title: String) -> VBoxContainer:
 
 
 func _set_shop_layout(enabled: bool) -> void:
+	_configure_trade_tooltip(enabled)
 	_shop_body.visible = enabled
 	_shop_title.visible = enabled
 	(_gold_label.get_parent() as Control).size_flags_horizontal = Control.SIZE_FILL if enabled else Control.SIZE_EXPAND_FILL
@@ -1442,7 +1477,7 @@ func _refresh_shop_owned() -> void:
 			tile.configure(-1, item, 1, id == _selected_instance_id, _bag_cell_size, _session, instance)
 			tile.configure_trade(item, instance, 1, ShopTradeService.sell_quote(_session, "equipment", slot_id, member), member.definition.display_name)
 			tile.activated.connect(func(_index: int) -> void: _inspect_owned_equipment(id))
-			tile.double_activated.connect(func(_index: int) -> void: _sell_item("owned_equipment", id))
+			tile.double_activated.connect(func(_index: int) -> void: _inspect_owned_equipment(id))
 			_shop_equipped_tiles[id] = tile
 			_bag_grid.move_child(tile, _shop_equipped_tiles.size() - 1)
 	_resize_shop_scroll()
@@ -1541,7 +1576,6 @@ func _process(_delta: float) -> void:
 		var inspected_item := _selected_instance_id if _item_tooltip.visible and inspected == null and offer_id.is_empty() else ""
 		var inspected_stack := _selected_item_id if _item_tooltip.visible and inspected == null and offer_id.is_empty() and inspected_item.is_empty() else ""
 		var inspected_slot := _selected_index
-		_last_shop_tap.clear()
 		_cancel_drag()
 		_hide_item_tooltip()
 		_refresh_contents()
@@ -1729,12 +1763,12 @@ func _repair_selected() -> void:
 
 func _rest_touch(event: InputEvent) -> bool:
 	if event is InputEventScreenTouch and event.pressed and _item_tooltip.visible:
-		for button in [_rest_button, _repair_button, _equip_button, _use_button]:
+		for button in [_rest_button, _repair_button, _equip_button, _use_button, _trade_action]:
 			if button.visible and button.disabled and button.get_global_rect().has_point(event.position):
 				_service_touch_button = button
 				_rest_touch_index = event.index
 				_rest_touch_started = Time.get_ticks_msec()
-				if button == _equip_button or button == _use_button:
+				if button == _equip_button or button == _use_button or button == _trade_action:
 					_show_rest_reason()
 				get_viewport().set_input_as_handled()
 				return true
@@ -1783,7 +1817,7 @@ func _inspect_offer(section: String, offer_id: String) -> void:
 	var quality := TradeItemCard.quality_description(instance)
 	if not quality.is_empty():
 		_item_properties.text += "\n" + quality
-	_show_trade_price(quote.price)
+	_set_trade_action(quote, "Выкупить" if section == "buyback" else "Купить")
 	if not quote.available:
 		_item_properties.text += "\n" + quote.reason
 	_item_properties.show()
@@ -1817,6 +1851,7 @@ func _buy_offer(section: String, offer_id: String, target_index: int = -1, displ
 	if not quote.get("available", false):
 		return
 	if quote != ShopTradeService.buy_quote(_session, section, offer_id):
+		_hide_item_tooltip()
 		_refresh_contents()
 		return
 	if ShopTradeService.buy(_session, quote, target_index):
@@ -1832,10 +1867,11 @@ func _sell_item(kind: String, slot: Variant) -> void:
 	if kind == "owned_equipment" or kind == "equipment":
 		_request_equipped_sale(str(slot) if kind == "owned_equipment" else _session.equipment_instance_id(str(slot)))
 		return
-	var quote: Dictionary = _shop_sale_quotes.get("%s:%s" % [kind, slot], {})
+	var quote: Dictionary = displayed_quote if not displayed_quote.is_empty() else _shop_sale_quotes.get("%s:%s" % [kind, slot], {})
 	if not quote.get("available", false):
 		return
 	if quote != ShopTradeService.sell_quote(_session, kind, slot):
+		_hide_item_tooltip()
 		_refresh_contents()
 		return
 	if ShopTradeService.sell(_session, quote):
@@ -1867,17 +1903,8 @@ func _shop_touch(event: InputEvent) -> void:
 						_transfer_item(_touch_source.kind, _touch_source.slot, target.kind, target.slot)
 				elif event.position.distance_to(_touch_origin) < 16.0:
 					var source := _touch_source.duplicate()
-					var now := Time.get_ticks_msec()
-					var double := source == _last_shop_tap and now - _last_shop_tap_time <= 350 and now - _touch_started_at < 500
-					_last_shop_tap = {} if double else source
-					_last_shop_tap_time = now
 					if source.kind in ["stock", "buyback"]:
-						if double:
-							_buy_offer(source.kind, source.slot)
-						else:
-							_inspect_offer(source.kind, source.slot)
-					elif double:
-						_sell_item(source.kind, source.slot)
+						_inspect_offer(source.kind, source.slot)
 					elif source.kind == "bag":
 						_on_bag_slot_activated(source.slot)
 					elif source.kind == "owned_equipment":

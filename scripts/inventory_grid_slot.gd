@@ -151,6 +151,10 @@ func _apply_style() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if _trade_card != null and _trade_card.visible and event.is_action_pressed("ui_accept") and not item_id.is_empty():
+		activated.emit(slot_index)
+		accept_event()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_mouse_press_started = true

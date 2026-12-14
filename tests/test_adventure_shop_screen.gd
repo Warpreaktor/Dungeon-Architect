@@ -32,6 +32,16 @@ func _touch_tap(point: Vector2) -> void:
 		await process_frame
 
 
+func _press_key(key: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = down
+		Input.parse_input_event(event)
+		await process_frame
+
+
 func _mouse_drag(source: Vector2, target: Vector2) -> void:
 	var press := InputEventMouseButton.new()
 	press.position = source
@@ -125,7 +135,7 @@ func _run() -> void:
 	var tile: ShopOfferTile = view._shop_shelf._tiles[offer_id]
 	assert(not tile.quote.available and tile.tooltip_text.contains("Недостаточно золота"))
 	view._inspect_offer("stock", offer_id)
-	assert(view._item_tooltip.visible and view._item_properties.text.contains("Недостаточно золота"))
+	assert(view._item_tooltip.visible and view._trade_action.visible and view._trade_action.disabled)
 	view._buy_offer("stock", offer_id)
 	assert(session.expedition.shop_snapshot() == shop and session.gold == 0)
 	var blocked_snapshot := session.progress_snapshot()
@@ -141,12 +151,28 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	assert(view._shop_shelf._tiles[offer_id].quote.available)
+	var keyboard_tile := view._shop_shelf._tiles[offer_id] as ShopOfferTile
+	keyboard_tile.grab_focus()
+	await _press_key(KEY_ENTER)
+	await _settle()
+	assert(view._item_tooltip.visible and view._trade_action.visible)
+	await _press_key(KEY_ESCAPE)
+	assert(not view._item_tooltip.visible and keyboard_tile.has_focus())
 	var before: int = session.gold
 	var old_quantity: int = int(session.carried_items.get(potion.item_id, 0))
 	var point: Vector2 = view._shop_shelf._tiles[offer_id].get_global_rect().get_center()
 	await _mouse_click(point)
 	assert(view._item_tooltip.visible)
 	assert(view._shop_shelf._selected_offer_id == offer_id)
+	var displayed := view._trade_action_quote.duplicate(true)
+	assert(displayed == ShopTradeService.buy_quote(session, "stock", offer_id))
+	session.gold = 0
+	var stale_snapshot := session.progress_snapshot()
+	view._execute_trade_action()
+	assert(session.progress_snapshot() == stale_snapshot)
+	session.gold = before
+	await _settle()
+	view._inspect_offer("stock", offer_id)
 	for filter_index in range(view._shop_shelf._filter.item_count):
 		if view._shop_shelf._filter.get_item_metadata(filter_index) == ItemDefinition.TradeCategory.POTION:
 			view._shop_shelf._filter.select(filter_index)
@@ -160,6 +186,9 @@ func _run() -> void:
 	await _settle()
 	point = view._shop_shelf._tiles[offer_id].get_global_rect().get_center()
 	await _mouse_click(point, true)
+	await _settle()
+	assert(session.gold == before and view._trade_action.visible and not view._trade_action.disabled)
+	await _mouse_click(view._trade_action.get_global_rect().get_center())
 	assert(session.gold == before - potion.price)
 	assert(int(session.carried_items.get(potion.item_id, 0)) == old_quantity + 1)
 	var index := session.inventory_slot_ids().find(potion.item_id)
@@ -168,6 +197,9 @@ func _run() -> void:
 	var bag_point := view._bag_slots[index].get_global_rect().get_center()
 	await _touch_tap(bag_point)
 	await _touch_tap(bag_point)
+	await _settle()
+	assert(int(session.carried_items.get(potion.item_id, 0)) == old_quantity + 1 and view._trade_action.visible)
+	await _touch_tap(view._trade_action.get_global_rect().get_center())
 	assert(int(session.carried_items.get(potion.item_id, 0)) == old_quantity)
 	assert(session.expedition.shop_snapshot().buyback.size() == 1)
 	view._shop_shelf._select_section("buyback")
@@ -177,6 +209,9 @@ func _run() -> void:
 	var sold_point: Vector2 = view._shop_shelf._tiles[sold.id].get_global_rect().get_center()
 	await _touch_tap(sold_point)
 	await _touch_tap(sold_point)
+	await _settle()
+	assert(not session.expedition.shop_snapshot().buyback.is_empty() and view._trade_action.visible)
+	await _touch_tap(view._trade_action.get_global_rect().get_center())
 	assert(session.expedition.shop_snapshot().buyback.is_empty())
 	assert(int(session.carried_items.get(potion.item_id, 0)) == old_quantity + 1)
 	view._shop_shelf._select_section("stock")
@@ -228,6 +263,10 @@ func _run() -> void:
 	assert(view._bag_slots[other_helmet_index]._trade_card._instance.instance_id == other_helmet_id)
 	view._on_bag_slot_activated(helmet_index)
 	assert(view._equip_button.visible and view._equip_button.disabled)
+	await _settle()
+	var unequipped_snapshot := session.progress_snapshot()
+	await _touch_tap(view._equip_button.get_global_rect().get_center())
+	assert(view._use_feedback.text == view._equip_button.tooltip_text and session.progress_snapshot() == unequipped_snapshot)
 	var member := session.party[1]
 	for filter_index in range(view._shop_owned_filter.item_count):
 		if str(view._shop_owned_filter.get_item_metadata(filter_index)) == member.instance_id:
@@ -238,7 +277,8 @@ func _run() -> void:
 	assert(view._selected_instance_id == helmet_id)
 	view._on_bag_slot_activated(helmet_index)
 	assert(view._equip_button.visible and not view._equip_button.disabled)
-	view._equip_selected()
+	await _settle()
+	await _touch_tap(view._equip_button.get_global_rect().get_center())
 	assert(session.equipment_instance_id("head", member) == helmet_id)
 	assert(view._shop_equipped_tiles.has(helmet_id))
 	assert(view._shop_equipped_tiles[helmet_id]._trade_card._owner_name == member.definition.display_name)
@@ -261,12 +301,13 @@ func _run() -> void:
 	view._inspect_owned_equipment(helmet_id)
 	assert(view._unequip_button.visible and view._selected_member == member)
 	var before_sale := session.progress_snapshot()
-	view._sell_item("owned_equipment", helmet_id)
+	view._execute_trade_action()
 	assert(view._shop_sale_confirmation.visible and session.progress_snapshot() == before_sale)
 	view._shop_sale_confirmation.canceled.emit()
 	view._shop_sale_confirmation.hide()
 	assert(session.progress_snapshot() == before_sale)
-	view._sell_item("owned_equipment", helmet_id)
+	view._inspect_owned_equipment(helmet_id)
+	view._execute_trade_action()
 	view._shop_sale_confirmation.confirmed.emit()
 	view._shop_sale_confirmation.hide()
 	assert(session.equipment_instance_id("head", member).is_empty() and session.item_instance(helmet_id) == null)

@@ -78,6 +78,14 @@ func _run() -> void:
 	assert(store.slot_token(adventure, 1) == old_token)
 	assert(menu._adventure_stage_session.expedition.needs_difficulty())
 	assert(menu._adventure_continue.disabled)
+	var canceled_name := menu._adventure_name.text
+	assert(ExpeditionState.valid_name(canceled_name))
+	menu._adventure_name.text = canceled_name + "!" if canceled_name.length() < ExpeditionState.MAX_NAME_LENGTH else "Отменённая экспедиция"
+	menu._adventure_name.text_changed.emit(menu._adventure_name.text)
+	var profiles := menu._adventure_stage_session.adventure_profile.difficulty_settings.profiles
+	menu._adventure_difficulty_picker.select_difficulty(profiles.back().difficulty_id)
+	assert(not menu._adventure_continue.disabled)
+	assert(store.slot_token(adventure, 1) == old_token)
 	menu._leave_adventure_stage()
 	assert(store.slot_token(adventure, 1) == old_token)
 	menu._slots._select(0)
@@ -87,6 +95,7 @@ func _run() -> void:
 	_choose_difficulty(menu)
 	var replaced := store.load_game({}, adventure, 1)
 	assert(replaced != null and replaced.expedition.expedition_id != first.expedition.expedition_id)
+	assert(replaced.expedition.expedition_name == menu._adventure_name.text.strip_edges())
 	assert(replaced.gold == replaced.adventure_profile.starting_gold and replaced.party_members().is_empty())
 	assert(not FileAccess.file_exists(store.slot_path(adventure, 1, ProgressSaveStore.BACKUP_FILE)))
 	assert(menu._adventure_stage_session.expedition.expedition_id == replaced.expedition.expedition_id)
@@ -142,9 +151,28 @@ func _run() -> void:
 
 func _choose_difficulty(menu: MainMenu) -> void:
 	assert(menu._adventure_difficulty_picker.visible and menu._adventure_difficulty_picker.get_child_count() == menu._adventure_stage_session.adventure_profile.difficulty_settings.level_count)
-	menu._adventure_difficulty_picker.select_difficulty("quiet_descent")
+	var picker := menu._adventure_difficulty_picker
+	var profiles := menu._adventure_stage_session.adventure_profile.difficulty_settings.profiles
+	assert(picker.selected_id.is_empty() and menu._adventure_continue.disabled)
+	for button in picker._buttons.values():
+		assert(not button.button_pressed)
+	var name := menu._adventure_name.text
+	assert(ExpeditionState.valid_name(name))
+	picker.select_difficulty(profiles.back().difficulty_id)
+	assert(not menu._adventure_continue.disabled)
+	menu._adventure_name.text = "   "
+	menu._adventure_name.text_changed.emit(menu._adventure_name.text)
+	assert(menu._adventure_continue.disabled)
+	menu._adventure_name.text = name
+	menu._adventure_name.text_changed.emit(name)
+	picker.select_difficulty(profiles.front().difficulty_id)
+	assert(picker.selected_id == profiles.front().difficulty_id)
+	for id in picker._buttons:
+		assert(picker._buttons[id].button_pressed == (id == picker.selected_id))
 	assert(not menu._adventure_continue.disabled)
 	menu._adventure_continue.pressed.emit()
+	assert(menu._adventure_stage_session.expedition.expedition_name == name)
+	assert(menu._adventure_stage_session.expedition.difficulty_id == profiles.front().difficulty_id)
 
 
 func _mouse_click(button: Button) -> void:

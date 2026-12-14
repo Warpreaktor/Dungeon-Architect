@@ -983,6 +983,7 @@ func _choosing_adventure_difficulty() -> bool:
 
 func _configure_adventure_difficulty(session: GameSession) -> void:
 	_adventure_name.text = session.expedition.expedition_name
+	_adventure_name.fit_to_viewport(size)
 	_adventure_name.editable = session.expedition.needs_difficulty()
 	_adventure_difficulty_picker.configure(session.adventure_profile.difficulty_settings, session.expedition.difficulty_id, session.expedition.needs_difficulty())
 
@@ -1000,6 +1001,7 @@ func _confirm_adventure_choice() -> void:
 		if session.expedition.needs_difficulty() and not session.adventure_confirm_difficulty(session.expedition.revision, id, _adventure_name.text):
 			return
 		_adventure_name.text = session.expedition.expedition_name
+		_adventure_name.fit_to_viewport(size)
 		_adventure_name.editable = false
 		_adventure_difficulty_picker.disabled = true
 		_adventure_difficulty_save_pending = true

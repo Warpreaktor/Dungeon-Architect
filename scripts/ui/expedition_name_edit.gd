@@ -10,6 +10,9 @@ const EDIT_ICON_SIZE := 20.0
 var _frame: NinePatchRect
 var _hovered := false
 var _field_style: StyleBox
+var _available := Vector2.ZERO
+var _frame_region := Rect2()
+var _side_padding := TEXT_PADDING
 
 
 func _ready() -> void:
@@ -30,7 +33,14 @@ func _ready() -> void:
 	if ResourceLoader.exists(FRAME_PATH):
 		_frame.texture = ResourceLoader.load(FRAME_PATH) as Texture2D
 	if _frame.texture != null:
-		var texture_size := _frame.texture.get_size()
+		_frame_region = Rect2(Vector2.ZERO, _frame.texture.get_size())
+		var image := _frame.texture.get_image()
+		if image != null and not image.is_empty():
+			var visible_region := image.get_used_rect()
+			if visible_region.has_area():
+				_frame_region = Rect2(visible_region)
+		_frame.region_rect = _frame_region
+		var texture_size := _frame_region.size
 		var side := mini(roundi(texture_size.y * FRAME_SIDE_RATIO), floori(texture_size.x * 0.5))
 		var vertical := roundi(texture_size.y * FRAME_VERTICAL_RATIO)
 		_frame.patch_margin_left = side
@@ -53,33 +63,51 @@ func _ready() -> void:
 	focus_entered.connect(_refresh_appearance)
 	focus_exited.connect(_refresh_appearance)
 	resized.connect(_layout_frame)
+	text_changed.connect(_fit_name.unbind(1))
 	visibility_changed.connect(_refresh_appearance)
 	_layout_frame()
 	_refresh_appearance()
 
 
 func fit_to_viewport(available: Vector2) -> void:
-	var font_size := clampi(roundi(available.x * 0.022), 17, 28)
+	_available = available
+	_fit_name()
+
+
+func _fit_name() -> void:
+	if not is_instance_valid(_frame) or _available.x <= 0.0:
+		return
+	var font := get_theme_font("font")
+	var font_size := clampi(roundi(_available.x * 0.022), 17, 28)
+	var height := maxf(48.0, ceilf(font.get_height(font_size)) + TEXT_PADDING * 2.0 + 8.0)
+	var frame_side := height * FRAME_SIDE_RATIO
+	if _frame_region.has_area():
+		frame_side = height * _frame.patch_margin_left / _frame_region.size.y
+	_side_padding = ceilf(frame_side + EDIT_ICON_SIZE + TEXT_PADDING)
+	var max_width := minf(_available.x * 0.88, maxf(0.0, _available.x - 64.0))
+	var min_width := minf(max_width, clampf(_available.x * 0.42, 280.0, 440.0))
+	var value := text if not text.is_empty() else placeholder_text
+	var text_width := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var width := clampf(ceilf(text_width + 2.0 * _side_padding), min_width, max_width)
+	while font_size > 12 and text_width + 2.0 * _side_padding > width:
+		font_size -= 1
+		text_width = font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	add_theme_font_size_override("font_size", font_size)
-	custom_minimum_size = Vector2(
-		minf(maxf(0.0, available.x - 64.0), clampf(available.x * 0.68, 280.0, 880.0)),
-		maxf(48.0, font_size + 24.0))
+	_field_style.content_margin_left = _side_padding
+	_field_style.content_margin_right = _side_padding
+	_field_style.content_margin_top = TEXT_PADDING
+	_field_style.content_margin_bottom = TEXT_PADDING
+	custom_minimum_size = Vector2(width, height)
 	_layout_frame()
 
 
 func _layout_frame() -> void:
 	if not is_instance_valid(_frame):
 		return
-	var height := maxf(size.y, custom_minimum_size.y)
-	var side_padding := ceilf(height * FRAME_SIDE_RATIO + EDIT_ICON_SIZE + TEXT_PADDING)
-	_field_style.content_margin_left = side_padding
-	_field_style.content_margin_right = side_padding
-	_field_style.content_margin_top = TEXT_PADDING
-	_field_style.content_margin_bottom = TEXT_PADDING
-	if _frame.texture != null and height > 0.0:
-		var frame_scale := height / _frame.texture.get_height()
+	if _frame.texture != null and _frame_region.has_area() and size.y > 0.0:
+		var frame_scale := size.y / _frame_region.size.y
 		_frame.scale = Vector2.ONE * frame_scale
-		_frame.size = Vector2(size.x, height) / frame_scale
+		_frame.size = size / frame_scale
 	queue_redraw()
 
 
@@ -101,7 +129,7 @@ func _refresh_appearance() -> void:
 func _draw() -> void:
 	if not editable:
 		return
-	var center := Vector2(size.x - size.y * FRAME_SIDE_RATIO - EDIT_ICON_SIZE * 0.5, size.y * 0.5)
+	var center := Vector2(size.x - _side_padding + TEXT_PADDING + EDIT_ICON_SIZE * 0.5, size.y * 0.5)
 	var radius := EDIT_ICON_SIZE * 0.35
 	var color := Color(0.98, 0.80, 0.47) if _hovered or has_focus() else Color(0.75, 0.60, 0.37)
 	var start := center + Vector2(-radius, radius - 3.0)

@@ -113,6 +113,8 @@ var _adventure_results: AdventureRaidResults
 var _record_board: AdventureRecordBoard
 var _adventure_stage_title: Label
 var _adventure_stage_panel: PanelContainer
+var _adventure_difficulty_panel_style: StyleBoxFlat
+var _adventure_difficulty_area: Control
 var _adventure_offer_selection: AdventureOfferSelection
 var _adventure_name: LineEdit
 var _adventure_difficulty_picker: AdventureDifficultyPicker
@@ -172,6 +174,8 @@ func _ready() -> void:
 	add_child(_record_board)
 	_setup_card_styles()
 	_adventure_stage_panel.add_theme_stylebox_override("panel", _panel_style)
+	_adventure_difficulty_panel_style = _panel_style.duplicate() as StyleBoxFlat
+	_adventure_difficulty_panel_style.bg_color.a = 0.66
 	_configure_library_widgets()
 	_update_selection_screen()
 	get_viewport().size_changed.connect(_resize_layout)
@@ -720,12 +724,18 @@ func _build_slot_screens() -> void:
 	_adventure_name.text_changed.connect(_update_adventure_continue.unbind(1))
 	_adventure_name.hide()
 	content.add_child(_adventure_name)
+	_adventure_difficulty_area = Control.new()
+	_adventure_difficulty_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_adventure_difficulty_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_adventure_difficulty_area.hide()
+	content.add_child(_adventure_difficulty_area)
 	_adventure_difficulty_picker = AdventureDifficultyPicker.new()
 	_adventure_difficulty_picker.name = "DifficultyPicker"
 	_adventure_difficulty_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_adventure_difficulty_picker.selection_changed.connect(_update_adventure_continue.unbind(1))
 	_adventure_difficulty_picker.hide()
-	content.add_child(_adventure_difficulty_picker)
+	_adventure_difficulty_area.add_child(_adventure_difficulty_picker)
+	_adventure_difficulty_area.resized.connect(_adventure_difficulty_picker.fit_to_parent)
 	_adventure_offer_selection = AdventureOfferSelection.new()
 	_adventure_offer_selection.name = "OfferSelection"
 	_adventure_offer_selection.hide()
@@ -884,7 +894,9 @@ func _show_adventure_stage() -> void:
 	var choosing_difficulty := _choosing_adventure_difficulty()
 	var choosing := not choosing_difficulty and session.expedition.stage == ExpeditionState.SELECTION
 	_adventure_name.visible = choosing_difficulty
+	_adventure_difficulty_area.visible = choosing_difficulty
 	_adventure_difficulty_picker.visible = choosing_difficulty
+	_adventure_stage_panel.add_theme_stylebox_override("panel", _adventure_difficulty_panel_style if choosing_difficulty else _panel_style)
 	_adventure_continue.visible = choosing or choosing_difficulty
 	_adventure_stage_back.text = "Назад" if _pending_slot > 0 else "Сохранить\nи выйти"
 	if choosing_difficulty:
@@ -914,7 +926,7 @@ func _show_adventure_stage() -> void:
 		_adventure_stage.show()
 		_refresh_adventure_stage_title()
 		if choosing_difficulty:
-			_adventure_difficulty_picker.focus_selection()
+			_adventure_difficulty_picker.fit_to_parent()
 		elif choosing:
 			_adventure_offer_selection.focus_selection()
 		else:
@@ -1271,8 +1283,10 @@ func _refresh_adventure_stage_title() -> void:
 	var session := _adventure_stage_session
 	if session != null:
 		if _choosing_adventure_difficulty():
-			_adventure_stage_title.text = "Название и сложность экспедиции"
+			_adventure_stage_title.text = ""
+			_adventure_stage_title.hide()
 			return
+		_adventure_stage_title.show()
 		_adventure_stage_title.text = "%s\nПоход %d · Золото: %d" % [PlaythroughSlots.stage_name(session.expedition.stage), session.expedition.next_raid_number, session.gold]
 		if session.expedition.stage == ExpeditionState.PREPARATION:
 			var difficulty := session.adventure_profile.difficulty_settings.profile(session.expedition.difficulty_id)
@@ -1302,7 +1316,8 @@ func _on_stage_save_failed(message: String) -> void:
 		_hero_selection.show_save_error(message)
 		return
 	_refresh_adventure_stage_title()
-	_adventure_stage_title.text += "\n" + message
+	_adventure_stage_title.text = message if _adventure_stage_title.text.is_empty() else _adventure_stage_title.text + "\n" + message
+	_adventure_stage_title.show()
 
 
 func _leave_adventure_stage() -> void:

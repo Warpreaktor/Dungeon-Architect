@@ -10,6 +10,9 @@ const GATE_ART := {
 	"inferno": "hell",
 }
 const ART_DIRECTORY := "res://assets/ui/difficult_level/"
+const CAPTION_HEIGHT := 42.0
+const CAPTION_GAP := 4
+const GATE_MIN_WIDTH := 64.0
 
 var selected_id := ""
 var disabled := false:
@@ -33,8 +36,8 @@ func _ready() -> void:
 	add_theme_constant_override("h_separation", 8)
 	add_theme_constant_override("v_separation", 8)
 	_group.allow_unpress = false
-	get_viewport().size_changed.connect(_update_columns)
-	_update_columns()
+	get_viewport().size_changed.connect(fit_to_parent)
+	fit_to_parent()
 
 
 func configure(settings: AdventureDifficultySettings, confirmed_id: String, editable: bool) -> void:
@@ -55,7 +58,7 @@ func configure(settings: AdventureDifficultySettings, confirmed_id: String, edit
 		selected_id = confirmed_id
 		_buttons[confirmed_id].set_pressed_no_signal(true)
 	disabled = not editable
-	_update_columns()
+	fit_to_parent()
 
 
 func _add_gate(profile: AdventureDifficultyProfile) -> void:
@@ -67,7 +70,7 @@ func _add_gate(profile: AdventureDifficultyProfile) -> void:
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size = Vector2(64, 76)
+	button.custom_minimum_size = Vector2(GATE_MIN_WIDTH, 76)
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.text = profile.display_name
 	button.pressed.connect(select_difficulty.bind(id))
@@ -86,7 +89,7 @@ func _add_gate(profile: AdventureDifficultyProfile) -> void:
 	button.flat = true
 	var content := VBoxContainer.new()
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_theme_constant_override("separation", 4)
+	content.add_theme_constant_override("separation", CAPTION_GAP)
 	button.add_child(content)
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var art := TextureRect.new()
@@ -104,7 +107,9 @@ func _add_gate(profile: AdventureDifficultyProfile) -> void:
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	caption.custom_minimum_size.y = 42
+	caption.custom_minimum_size.y = CAPTION_HEIGHT
+	caption.add_theme_font_override("font", preload("res://themes/battle_display_font.tres"))
+	caption.add_theme_color_override("font_color", Color(0.94, 0.84, 0.65))
 	caption.text = profile.display_name
 	content.add_child(caption)
 
@@ -121,13 +126,6 @@ func select_difficulty(id: String) -> void:
 	selected_id = id
 	_refresh_gates()
 	selection_changed.emit(id)
-
-
-func focus_selection() -> void:
-	if disabled or _buttons.is_empty():
-		return
-	var button: Button = _buttons.get(selected_id, _buttons.values()[0])
-	button.grab_focus()
 
 
 func _input(event: InputEvent) -> void:
@@ -155,6 +153,20 @@ func _refresh_gate(id: String) -> void:
 	_artwork[id].texture = _opened[id] if opened else _closed[id]
 
 
-func _update_columns() -> void:
+func fit_to_parent() -> void:
 	var viewport_size := get_viewport_rect().size
 	columns = maxi(1, mini(_buttons.size(), 2 if viewport_size.x < viewport_size.y else 4))
+	var area := get_parent() as Control
+	if area == null or _buttons.is_empty() or area.size.x <= 0.0 or area.size.y <= 0.0:
+		return
+	var rows := ceili(float(_buttons.size()) / columns)
+	var horizontal_gaps := float(get_theme_constant("h_separation") * (columns - 1))
+	var vertical_gaps := float(get_theme_constant("v_separation") * (rows - 1))
+	var available_width := (area.size.x - horizontal_gaps) / columns
+	var available_height := (area.size.y - vertical_gaps) / rows
+	var caption_height := CAPTION_HEIGHT + CAPTION_GAP
+	var gate_width := minf(available_width, maxf(GATE_MIN_WIDTH, available_height - caption_height))
+	var gate_height := minf(available_height, gate_width + caption_height)
+	var target := Vector2(gate_width * columns + horizontal_gaps, gate_height * rows + vertical_gaps)
+	size = target.max(get_combined_minimum_size())
+	position = (area.size - size) * 0.5

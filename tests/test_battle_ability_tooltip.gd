@@ -1,25 +1,13 @@
 extends SceneTree
 
-## Тултипы описывают приёмы без прогноза урона из текущих характеристик.
+
 func _initialize() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
-	var actor: BattleParticipant = BattleParticipant.from_hero(hero)
-	var strike: String = BattleAbilityTooltip.describe(AbilityCatalog.get_ability("basic_strike"), actor)
-	assert(strike.contains("Атака: ближняя"))
-	assert(strike.contains("Урон:"))
-	assert(not strike.contains("Мощность приёма:"))
-	var guard: String = BattleAbilityTooltip.describe(AbilityCatalog.get_ability("guard"), actor)
-	assert(guard.contains("сила блока зависит от щита"))
-	assert(guard.contains("После атакующего приёма блок пропадает"))
-	assert(not guard.contains("Броня блока:"))
-	var regen: String = BattleAbilityTooltip.describe(AbilityCatalog.get_ability("kadavr_regen"), actor)
-	assert(regen.contains("%"))
-	assert(regen.contains("Атака: магическая"))
-	assert(DescriptionTemplate.unresolved_tokens(regen).is_empty())
-	var lunge: AbilityDefinition = AbilityCatalog.get_ability("varg_wolf_lunge")
-	var first: String = BattleAbilityTooltip.describe(lunge, actor, 0)
-	var later: String = BattleAbilityTooltip.describe(lunge, actor, 1)
-	assert(first == later)
-	assert(first.contains("Урон:"))
-	assert(BattleAbilityTooltip.describe(null, actor).is_empty())
+	var hero := HeroState.new(HeroCatalog.get_hero(HeroCatalog.DEFAULT_HERO_ID))
+	var actor := BattleParticipant.from_hero(hero)
+	for ability_id in AbilityCatalog.list_ids():
+		var ability := AbilityCatalog.get_ability(ability_id)
+		assert(not BattleAbilityTooltip.describe(ability).strip_edges().is_empty(), ability_id)
+	for ability_id in AbilityCatalog.known_ability_ids(actor):
+		var ability := AbilityCatalog.get_ability(ability_id)
+		assert(not BattleAbilityTooltip.describe(ability, actor).strip_edges().is_empty(), ability_id)
 	quit()

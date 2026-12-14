@@ -45,6 +45,9 @@ var _shop_owned_panel: PanelContainer
 var _shop_vendor_panel: PanelContainer
 var _shop_owned_filter: OptionButton
 var _shop_services: Button
+var _shop_owned_title: Label
+var _shop_vendor_title: Label
+var _shop_owned_upgrades: VBoxContainer
 var _shop_title: Label
 var _shop_filter_member: HeroState
 var _shop_category := -1
@@ -444,9 +447,11 @@ func _refresh_contents() -> void:
 		_bag_slots[index].drop_validator = _can_transfer if _shop_mode else Callable()
 	_update_selection()
 	if _shop_mode:
+		_shop_shelf.upgrade_member = _shop_filter_member
 		_shop_shelf.refresh()
 		_refresh_sale_quotes()
 		_refresh_shop_owned()
+		_refresh_upgrade_layout()
 		_shop_state_signature = _shop_signature()
 		_shop_start.disabled = _session.is_party_defeated()
 		_rebuild_hero_selector()
@@ -522,6 +527,8 @@ func _first_occupied_slot() -> int:
 
 func _transfer_item(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> void:
 	if _shop_mode:
+		if _shop_shelf.section == "upgrades":
+			return
 		if from_kind in ["stock", "buyback"]:
 			if to_kind == "bag" and _can_transfer(from_kind, from_slot, to_kind, to_slot):
 				_buy_offer(from_kind, str(from_slot), int(to_slot))
@@ -1010,6 +1017,14 @@ func _reposition_item_tooltip() -> void:
 
 
 func _source_at(point: Vector2) -> Dictionary:
+	if _shop_mode and _shop_shelf.section == "upgrades":
+		for group in [[_shop_shelf._scroll, _shop_shelf._upgrade_list, "upgrade_offer"], [_shop_scroll, _shop_owned_upgrades, "upgrade_owned"]]:
+			if not group[0].get_global_rect().has_point(point):
+				continue
+			for tile: ShopUpgradeTile in group[1].get_children():
+				if tile.get_global_rect().has_point(point):
+					return {"kind": group[2], "slot": tile}
+		return {}
 	if _shop_mode:
 		var offer := _shop_shelf.offer_at(point)
 		if not offer.is_empty():
@@ -1031,6 +1046,8 @@ func _source_at(point: Vector2) -> Dictionary:
 
 
 func _target_at(point: Vector2) -> Dictionary:
+	if _shop_mode and _shop_shelf.section == "upgrades":
+		return {}
 	if _shop_mode and _shop_shelf.get_global_rect().has_point(point):
 		if _touch_source.get("kind") in ["stock", "buyback"]:
 			return _shop_shelf.offer_at(point)
@@ -1229,6 +1246,7 @@ func _build_shop_controls() -> void:
 	_shop_body.hide()
 	var owned := _make_trade_panel("Рюкзак отряда")
 	_shop_owned_panel = owned.get_parent() as PanelContainer
+	_shop_owned_title = owned.get_child(0) as Label
 	var controls := HBoxContainer.new()
 	owned.add_child(controls)
 	_shop_owned_filter = OptionButton.new()
@@ -1249,10 +1267,15 @@ func _build_shop_controls() -> void:
 	_shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_shop_scroll.scroll_deadzone = 12
 	owned.add_child(_shop_scroll)
+	_shop_owned_upgrades = VBoxContainer.new()
+	_shop_owned_upgrades.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shop_owned_upgrades.hide()
+	_shop_scroll.add_child(_shop_owned_upgrades)
 	_shop_scroll.resized.connect(_resize_shop_scroll)
 	_shop_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _hide_item_tooltip())
 	var vendor := _make_trade_panel("Товары торговца")
 	_shop_vendor_panel = vendor.get_parent() as PanelContainer
+	_shop_vendor_title = vendor.get_child(0) as Label
 	_shop_shelf = ShopShelf.new()
 	_shop_shelf.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vendor.add_child(_shop_shelf)
@@ -1261,6 +1284,9 @@ func _build_shop_controls() -> void:
 	_shop_shelf.sale_requested.connect(_sell_item)
 	_shop_shelf.owned_sale_validator = func(id: String) -> bool: return _owned_sale_quote(id).get("available", false)
 	_shop_shelf.filter_changed.connect(_hide_item_tooltip)
+	_shop_shelf.section_changed.connect(_on_shop_section_changed)
+	_shop_shelf.upgrade_inspected.connect(_inspect_upgrade)
+	_shop_shelf._scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _hide_item_tooltip())
 	_shop_sale_confirmation = ConfirmationDialog.new()
 	_shop_sale_confirmation.title = "Продажа"
 	_shop_sale_confirmation.exclusive = true
@@ -1313,6 +1339,94 @@ func _confirm_shop_departure() -> void:
 	if visible and _shop_mode and _session != null and _session.expedition != null and not _shop_start.disabled and not _shop_confirmation.visible:
 		_hide_item_tooltip()
 		_shop_confirmation.popup_centered()
+
+
+func _build_trade_tooltip() -> void:
+	_inventory_tooltip_style = _item_tooltip.get_theme_stylebox("panel")
+	_trade_actions_parent = _equip_button.get_parent() as Control
+	_trade_action = Button.new()
+	_trade_action.name = "TradeAction"
+	_trade_action.custom_minimum_size.y = 40
+	_trade_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_trade_action.pressed.connect(_execute_trade_action)
+	_price_footer.add_child(_trade_action)
+	_trade_action.hide()
+	_item_tooltip.draw.connect(_draw_trade_tooltip_frame)
+
+
+func _configure_trade_tooltip(enabled: bool) -> void:
+	if enabled:
+		if _shop_tooltip_style == null:
+			_shop_tooltip_style = _inventory_tooltip_style.duplicate() as StyleBoxFlat
+			if ResourceLoader.exists(TRADE_FRAME_PATH, "Texture2D"):
+				var texture := ResourceLoader.load(TRADE_FRAME_PATH) as Texture2D
+				if texture != null:
+					var image := texture.get_image()
+					if image != null and not image.is_empty():
+						var region := image.get_used_rect()
+						if region.has_area():
+							image = image.get_region(region)
+							var scale_factor := minf(1.0, 144.0 / maxf(image.get_width(), image.get_height()))
+							image.resize(maxi(1, roundi(image.get_width() * scale_factor)), maxi(1, roundi(image.get_height() * scale_factor)), Image.INTERPOLATE_LANCZOS)
+							_trade_tooltip_frame = StyleBoxTexture.new()
+							_trade_tooltip_frame.texture = ImageTexture.create_from_image(image)
+							_trade_tooltip_frame.draw_center = false
+							for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+								var margin := (image.get_width() if side in [SIDE_LEFT, SIDE_RIGHT] else image.get_height()) * 0.125
+								_trade_tooltip_frame.set_texture_margin(side, margin)
+								_shop_tooltip_style.set_content_margin(side, maxf(12.0, margin + 2.0))
+							_shop_tooltip_style.set_border_width_all(0)
+		_item_tooltip.add_theme_stylebox_override("panel", _shop_tooltip_style)
+		if _trade_actions_parent.get_parent() != _details:
+			_trade_actions_parent.reparent(_details, false)
+	else:
+		_item_tooltip.add_theme_stylebox_override("panel", _inventory_tooltip_style)
+		_trade_actions_parent.show()
+		_use_feedback.show()
+		_armament_upgrades.show()
+		if _trade_actions_parent.get_parent() == _details:
+			_trade_actions_parent.reparent(_price_footer.get_parent(), false)
+			_price_footer.get_parent().move_child(_trade_actions_parent, _price_footer.get_index())
+	_item_tooltip.queue_redraw()
+
+
+func _draw_trade_tooltip_frame() -> void:
+	if _shop_mode and _trade_tooltip_frame != null:
+		_item_tooltip.draw_style_box(_trade_tooltip_frame, Rect2(Vector2.ZERO, _item_tooltip.size))
+
+
+func _set_trade_action(quote: Dictionary, action: String) -> void:
+	_trade_action_quote = quote.duplicate(true)
+	_trade_action.visible = not quote.is_empty()
+	_trade_action.disabled = not quote.get("available", false)
+	_trade_action.text = action
+	_trade_action.tooltip_text = str(quote.get("reason", ""))
+	if quote.has("price"):
+		_show_trade_price(int(quote.price))
+	else:
+		_trade_price.text = "—"
+		_price_footer.visible = not quote.is_empty()
+
+
+func _execute_trade_action() -> void:
+	if not _shop_mode or _session == null or not _item_tooltip.visible or _trade_action.disabled:
+		return
+	var quote := _trade_action_quote.duplicate(true)
+	if quote.has("upgrade_id"):
+		if _shop_shelf.section != "upgrades" or _shop_filter_member == null or quote.member_id != _shop_filter_member.instance_id:
+			return
+		_purchase_personal_upgrade(_shop_filter_member, quote.upgrade_id, quote)
+	elif quote.has("section"):
+		_buy_offer(quote.section, quote.offer_id, -1, quote)
+	elif quote.get("kind") == "equipment":
+		var instance_id := str(quote.get("instance", {}).get("instance_id", ""))
+		if not instance_id.is_empty() and _owned_sale_quote(instance_id) == quote:
+			_request_equipped_sale(instance_id)
+		else:
+			_hide_item_tooltip()
+			_refresh_contents()
+	elif quote.get("kind") == "bag":
+		_sell_item("bag", quote.slot, quote)
 
 
 func _show_trade_price(price: int) -> void:
@@ -1369,6 +1483,9 @@ func _set_shop_layout(enabled: bool) -> void:
 		_shop_scroll.scroll_vertical = 0
 	else:
 		_clear_shop_equipped()
+		_clear_owned_upgrades()
+		_shop_owned_upgrades.hide()
+		_bag_grid.show()
 		for slot in _bag_slots:
 			slot.clear_trade()
 			slot.show()
@@ -1436,6 +1553,84 @@ func _select_shop_filter(index: int) -> void:
 	_shop_services.disabled = _shop_filter_member == null
 	_refresh_contents()
 	_shop_scroll.scroll_vertical = 0
+
+
+func _on_shop_section_changed() -> void:
+	_cancel_drag()
+	_hide_item_tooltip()
+	_reset_selection()
+	_selected_member = _shop_filter_member
+	_session.inventory_member = _selected_member
+	_refresh_contents()
+	_shop_scroll.scroll_vertical = 0
+	_shop_shelf._scroll.scroll_vertical = 0
+
+
+func _clear_owned_upgrades() -> void:
+	for child in _shop_owned_upgrades.get_children():
+		_shop_owned_upgrades.remove_child(child)
+		child.queue_free()
+
+
+func _refresh_upgrade_layout() -> void:
+	var upgrades := _shop_shelf.section == "upgrades"
+	_shop_owned_title.text = "Улучшения отряда" if upgrades else "Рюкзак отряда"
+	_shop_vendor_title.text = "Улучшения торговца" if upgrades else "Товары торговца"
+	_bag_grid.visible = not upgrades
+	_shop_owned_upgrades.visible = upgrades
+	_clear_owned_upgrades()
+	if not upgrades:
+		return
+	for member in _session.party:
+		if member.health <= 0 or member.personal_armament == null or (_shop_filter_member != null and member != _shop_filter_member):
+			continue
+		for upgrade in member.personal_armament.definition.allowed_upgrades:
+			if upgrade == null or int(member.personal_armament.upgrade_levels.get(upgrade.upgrade_id, 0)) <= 0:
+				continue
+			var tile := ShopUpgradeTile.new()
+			tile.configure(member, upgrade, {}, true, false)
+			_shop_owned_upgrades.add_child(tile)
+			tile.pressed.connect(_inspect_upgrade.bind(tile))
+
+
+func _inspect_upgrade(tile: ShopUpgradeTile) -> void:
+	if not _shop_mode or _shop_shelf.section != "upgrades" or not is_instance_valid(tile) or not _session.party.has(tile.member):
+		return
+	_reset_selection()
+	_clear_item_info()
+	_use_feedback.text = ""
+	var member := tile.member
+	var upgrade := tile.upgrade
+	var state := member.personal_armament
+	var level := int(state.upgrade_levels.get(upgrade.upgrade_id, 0))
+	_item_icon.texture = state.definition.icon
+	_item_name.text = upgrade.display_name
+	var details := PackedStringArray([member.definition.display_name, state.definition.display_name, "Уровень: %d / %d" % [level, upgrade.level_limit()]])
+	if tile.owned:
+		_append_upgrade_damage(details, upgrade.damage_bonus(level), upgrade.damage_bonus(level, true))
+	else:
+		var quote := PersonalArmamentUpgradeService.quote(_session, member.instance_id, upgrade.upgrade_id)
+		if quote.is_empty():
+			return
+		_append_upgrade_damage(details, int(quote.physical_damage), int(quote.magical_damage))
+		if member != _shop_filter_member:
+			quote.available = false
+			quote.reason = "Выберите героя в фильтрах предметов"
+		_set_trade_action(quote, "Улучшить")
+		if not quote.available:
+			details.append(str(quote.reason))
+	_item_properties.text = "\n".join(details)
+	_item_properties.show()
+	_shop_offer_source = tile
+	_detail_scroll.scroll_vertical = 0
+	_show_item_tooltip()
+
+
+func _append_upgrade_damage(details: PackedStringArray, physical: int, magical: int) -> void:
+	if physical > 0:
+		details.append("Физический урон +%d" % physical)
+	if magical > 0:
+		details.append("Магический урон +%d" % magical)
 
 
 func _open_shop_services() -> void:
@@ -1604,7 +1799,7 @@ func _process(_delta: float) -> void:
 
 
 func _can_transfer(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> bool:
-	if _session == null:
+	if _session == null or (_shop_mode and _shop_shelf.section == "upgrades"):
 		return false
 	if _shop_mode and from_kind in ["stock", "buyback"]:
 		if to_kind != "bag" or typeof(to_slot) != TYPE_INT:
@@ -1638,7 +1833,6 @@ func _inspect_shop_hero(index: int) -> void:
 	_rest_button.text = "Отдохнуть за %d монет" % int(_rest_quote.get("price", 0))
 	_rest_button.tooltip_text = str(_rest_quote.get("reason", ""))
 	_set_repair_quote(ShopTradeService.repair_all_quote(_session, member.instance_id))
-	_populate_personal_upgrades(member)
 	_show_item_tooltip()
 
 
@@ -1684,35 +1878,22 @@ func _populate_personal_upgrades(member: HeroState) -> void:
 			var stats := Label.new()
 			stats.text = ", ".join(details)
 			row.add_child(stats)
-		if not _shop_mode or _session == null:
-			continue
-		var quote: Dictionary = PersonalArmamentUpgradeService.quote(_session, member.instance_id, upgrade.upgrade_id)
-		var next_level: PersonalArmamentUpgradeLevelDefinition = upgrade.level_definition(level + 1)
-		if next_level == null:
-			continue
-		var button := Button.new()
-		button.text = "Улучшить за %d монет" % int(quote.get("price", next_level.gold_price))
-		button.disabled = not quote.get("available", false)
-		button.pressed.connect(_purchase_personal_upgrade.bind(member, upgrade.upgrade_id, quote))
-		row.add_child(button)
 
 
 func _purchase_personal_upgrade(member: HeroState, upgrade_id: String, displayed_quote: Dictionary) -> void:
-	if not _shop_mode or _session == null or not _session.party.has(member) or member.health <= 0:
+	if not _shop_mode or _session == null or _shop_shelf.section != "upgrades" or member != _shop_filter_member or not _session.party.has(member) or member.health <= 0:
 		return
 	var current_quote: Dictionary = PersonalArmamentUpgradeService.quote(_session, member.instance_id, upgrade_id)
 	if current_quote != displayed_quote or not current_quote.get("available", false):
+		_hide_item_tooltip()
 		_refresh_contents()
 		return
-	var from_portrait: bool = _shop_hero_context == member
 	if not PersonalArmamentUpgradeService.purchase(_session, current_quote):
+		_hide_item_tooltip()
 		_refresh_contents()
 		return
+	_hide_item_tooltip()
 	_refresh_contents()
-	if from_portrait:
-		var index: int = _selector_members.find(member)
-		if index >= 0:
-			_inspect_shop_hero(index)
 
 
 
@@ -1794,7 +1975,7 @@ func _show_rest_reason() -> void:
 
 
 func _inspect_offer(section: String, offer_id: String) -> void:
-	if not _shop_mode or _session == null:
+	if not _shop_mode or _session == null or _shop_shelf.section != section or section == "upgrades":
 		return
 	_selected_member = _shop_filter_member
 	_session.inventory_member = _selected_member
@@ -1840,7 +2021,7 @@ func _inspect_offer(section: String, offer_id: String) -> void:
 
 
 func _buy_offer(section: String, offer_id: String, target_index: int = -1, displayed_quote: Dictionary = {}) -> void:
-	if not _shop_mode or _session == null:
+	if not _shop_mode or _session == null or _shop_shelf.section == "upgrades":
 		return
 	var quote := displayed_quote
 	if quote.is_empty():
@@ -1861,8 +2042,8 @@ func _buy_offer(section: String, offer_id: String, target_index: int = -1, displ
 		_refresh_contents()
 
 
-func _sell_item(kind: String, slot: Variant) -> void:
-	if not _shop_mode or _session == null:
+func _sell_item(kind: String, slot: Variant, displayed_quote: Dictionary = {}) -> void:
+	if not _shop_mode or _session == null or _shop_shelf.section == "upgrades":
 		return
 	if kind == "owned_equipment" or kind == "equipment":
 		_request_equipped_sale(str(slot) if kind == "owned_equipment" else _session.equipment_instance_id(str(slot)))
@@ -1893,7 +2074,7 @@ func _shop_touch(event: InputEvent) -> void:
 			_touch_started_at = Time.get_ticks_msec()
 			_touch_dragging = false
 			_shop_touch_scrolled = false
-			_shop_touch_scroll = _shop_shelf._scroll if _touch_source.kind in ["stock", "buyback"] else _shop_scroll
+			_shop_touch_scroll = _shop_shelf._scroll if _touch_source.kind in ["stock", "buyback", "upgrade_offer"] else _shop_scroll
 			_shop_drag_last_y = event.position.y
 		elif event.index == _touch_index:
 			if not event.canceled and not _shop_touch_scrolled:
@@ -1909,6 +2090,9 @@ func _shop_touch(event: InputEvent) -> void:
 						_on_bag_slot_activated(source.slot)
 					elif source.kind == "owned_equipment":
 						_inspect_owned_equipment(source.slot)
+					elif source.kind in ["upgrade_offer", "upgrade_owned"]:
+						if is_instance_valid(source.slot):
+							_inspect_upgrade(source.slot)
 					else:
 						_select_equipped(source.slot)
 			_cancel_touch_drag()
@@ -1919,7 +2103,7 @@ func _shop_touch(event: InputEvent) -> void:
 		var elapsed := Time.get_ticks_msec() - _touch_started_at
 		if not _touch_dragging and event.position.distance_to(_touch_origin) > 16.0:
 			var unavailable: bool = _touch_source.kind in ["stock", "buyback"] and not ShopTradeService.buy_quote(_session, _touch_source.kind, _touch_source.slot).get("available", false)
-			if _shop_touch_scrolled or elapsed < 180 or unavailable:
+			if _shop_touch_scrolled or elapsed < 180 or unavailable or _touch_source.kind in ["upgrade_offer", "upgrade_owned"]:
 				_shop_touch_scrolled = true
 				var scroll_delta := roundi(_shop_drag_last_y - event.position.y)
 				if _shop_touch_scroll != null:

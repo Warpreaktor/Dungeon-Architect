@@ -35,31 +35,53 @@ func _run() -> void:
 	assert(session.execute(GameAction.choose(session.pending_interaction.id, "visit_shop")).accepted)
 	assert(session.merchant_shop_open)
 	view.open_shop(session)
-	view._mannequin.armament_control.pressed.emit()
-	assert(view._shop_mode and view._item_tooltip.visible and view._selected_armament)
-	session.gold += 1
-	view._process(0.0)
-	assert(view._item_tooltip.visible and view._selected_armament)
-	var row: VBoxContainer = view._armament_upgrades.get_child(0) as VBoxContainer
-	var purchase_button: Button
-	for child in row.get_children():
-		if child is Button:
-			purchase_button = child
+	view._shop_shelf._select_section("upgrades")
+	assert(view._shop_mode and not view._bag_grid.visible and view._shop_owned_upgrades.visible)
+	assert(view._shop_owned_upgrades.get_child_count() == 0)
+	var tile := view._shop_shelf._upgrade_list.get_child(0) as ShopUpgradeTile
+	assert(tile.member == member)
+	tile.pressed.emit()
+	assert(view._item_tooltip.visible and view._trade_action.disabled)
+	var untouched := session.progress_snapshot()
+	view._execute_trade_action()
+	assert(session.progress_snapshot() == untouched)
+	for index in range(view._shop_owned_filter.item_count):
+		if str(view._shop_owned_filter.get_item_metadata(index)) == member.instance_id:
+			view._shop_owned_filter.select(index)
+			view._select_shop_filter(index)
 			break
-	assert(purchase_button != null and not purchase_button.disabled)
+	assert(view._shop_filter_member == member)
+	tile = view._shop_shelf._upgrade_list.get_child(0) as ShopUpgradeTile
+	tile.pressed.emit()
+	assert(view._item_tooltip.visible and view._trade_action.visible and not view._trade_action.disabled)
 	var quote := PersonalArmamentUpgradeService.quote(session, member.instance_id, upgrade.upgrade_id)
+	assert(view._trade_action_quote == quote)
+	session.gold = 0
+	var before_rejected := session.progress_snapshot()
+	view._execute_trade_action()
+	assert(session.progress_snapshot() == before_rejected)
+	session.gold = int(quote.price) * 2
+	view._process(0.0)
+	tile = view._shop_shelf._upgrade_list.get_child(0) as ShopUpgradeTile
+	tile.pressed.emit()
+	quote = PersonalArmamentUpgradeService.quote(session, member.instance_id, upgrade.upgrade_id)
 	var gold_before := session.gold
-	purchase_button.pressed.emit()
+	var inventory_before := session.inventory_slot_ids()
+	view._trade_action.pressed.emit()
 	assert(session.gold == gold_before - int(quote.price))
-	assert(member.personal_armament.upgrade_levels.get(upgrade.upgrade_id) == 1)
-	assert(view._item_tooltip.visible and view._selected_armament)
-	assert(view._item_name.text == armament.display_name)
-	assert(not view._item_properties.text.is_empty())
+	assert(member.personal_armament.upgrade_levels.get(upgrade.upgrade_id) == quote.next_level)
+	assert(session.inventory_slot_ids() == inventory_before)
+	assert(view._shop_owned_upgrades.get_child_count() == 1)
+	var owned := view._shop_owned_upgrades.get_child(0) as ShopUpgradeTile
+	assert(owned.owned and owned.member == member and owned.upgrade == upgrade)
+	owned.pressed.emit()
+	assert(view._item_tooltip.visible and not view._trade_action.visible)
 	assert(not view._equip_button.visible and not view._unequip_button.visible and not view._repair_button.visible)
-	view._inspect_shop_hero(0)
+	view._shop_shelf._select_section("stock")
+	assert(view._bag_grid.visible and not view._shop_owned_upgrades.visible)
+	view._open_shop_services()
 	assert(view._shop_hero_context == member and view._item_tooltip.visible)
-	view._mannequin.armament_control.pressed.emit()
-	assert(view._shop_hero_context == null and view._selected_armament)
+	assert(view._armament_upgrades.get_child_count() == 0)
 	view.dismiss()
 	session.close_merchant_shop()
 	view.open_for(session)

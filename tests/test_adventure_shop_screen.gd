@@ -312,8 +312,61 @@ func _run() -> void:
 	view._shop_sale_confirmation.hide()
 	assert(session.equipment_instance_id("head", member).is_empty() and session.item_instance(helmet_id) == null)
 	assert(session.item_instance(other_helmet_id) != null)
+	var initial_inventory := session.inventory_slot_ids()
+	var initial_shop := session.expedition.shop_snapshot()
+	var first_member := session.party[0]
+	var upgrade := first_member.personal_armament.definition.allowed_upgrades[0]
+	var second_state := member.personal_armament.to_snapshot()
+	session.gold = PersonalArmamentUpgradeService.quote(session, first_member.instance_id, upgrade.upgrade_id).price * 2
+	await _settle()
+	var upgrade_tab := view._shop_shelf._tabs.get_child(2) as Button
+	await _touch_tap(upgrade_tab.get_global_rect().get_center())
+	await _settle()
+	assert(view._shop_shelf.section == "upgrades" and upgrade_tab.button_pressed)
+	assert(not view._bag_grid.visible and view._shop_owned_upgrades.visible)
+	assert(view._shop_owned_upgrades.get_child_count() == 0)
+	var offer_tile := view._shop_shelf._upgrade_list.get_child(0) as ShopUpgradeTile
+	await _touch_tap(offer_tile.get_global_rect().get_center())
+	await _settle()
+	assert(view._trade_action.visible and view._trade_action.disabled)
+	assert(view._shop_filter_member == null)
+	assert(not view._can_transfer("bag", other_helmet_index, "shop", ""))
+	for filter_index in range(view._shop_owned_filter.item_count):
+		if str(view._shop_owned_filter.get_item_metadata(filter_index)) == first_member.instance_id:
+			view._shop_owned_filter.select(filter_index)
+			view._select_shop_filter(filter_index)
+			break
+	await _settle()
+	assert(view._shop_shelf._upgrade_list.get_child_count() == first_member.personal_armament.definition.allowed_upgrades.size())
+	offer_tile = view._shop_shelf._upgrade_list.get_child(0) as ShopUpgradeTile
+	assert(offer_tile.member == first_member)
+	await _mouse_click(offer_tile.get_global_rect().get_center())
+	await _settle()
+	var upgrade_quote := PersonalArmamentUpgradeService.quote(session, first_member.instance_id, upgrade.upgrade_id)
+	var upgrade_gold := session.gold
+	assert(view._trade_action_quote == upgrade_quote and not view._trade_action.disabled)
+	await _touch_tap(view._trade_action.get_global_rect().get_center())
+	await _settle()
+	assert(session.gold == upgrade_gold - upgrade_quote.price)
+	assert(first_member.personal_armament.upgrade_levels.get(upgrade.upgrade_id) == upgrade_quote.next_level)
+	assert(member.personal_armament.to_snapshot() == second_state)
+	assert(session.inventory_slot_ids() == initial_inventory)
+	assert(session.expedition.shop_snapshot().stock == initial_shop.stock and session.expedition.shop_snapshot().buyback == initial_shop.buyback)
+	assert(view._shop_owned_upgrades.get_child_count() == 1)
+	var owned_upgrade := view._shop_owned_upgrades.get_child(0) as ShopUpgradeTile
+	await _touch_tap(owned_upgrade.get_global_rect().get_center())
+	await _settle()
+	assert(view._item_tooltip.visible and not view._trade_action.visible)
+	view._shop_shelf._select_section("buyback")
+	await _settle()
+	assert(view._bag_grid.visible and not view._shop_owned_upgrades.visible)
+	view._shop_shelf._select_section("upgrades")
+	await _settle()
+	assert(view._shop_owned_upgrades.get_child_count() == 1)
+	view._shop_shelf._select_section("stock")
 	var recovered := GameSession.from_progress_snapshot(session.progress_snapshot(), {})
 	assert(recovered != null and recovered.expedition.shop_snapshot() == session.expedition.shop_snapshot())
+	assert(recovered.party[0].personal_armament.to_snapshot() == first_member.personal_armament.to_snapshot())
 	view.dismiss()
 	assert(not view.visible and not view._shop_shelf.visible and session.inventory_member == null)
 	view.open_for(session)

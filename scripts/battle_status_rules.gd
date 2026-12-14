@@ -20,6 +20,30 @@ static func modifier(statuses: Dictionary, stat: int) -> int:
 	return total
 
 
+static func incoming_damage_multiplier(statuses: Dictionary, delivery: int) -> float:
+	var key: String
+	match delivery:
+		AbilityDefinition.DamageDelivery.MELEE, AbilityDefinition.DamageDelivery.RANGED:
+			key = "incoming_physical_damage_multiplier"
+		AbilityDefinition.DamageDelivery.MAGIC:
+			key = "incoming_magic_damage_multiplier"
+		_:
+			return 1.0
+	var result: float = 1.0
+	for status in statuses.values():
+		result *= pow(float(status.get(key, 1.0)), maxi(int(status.get("stacks", 1)), 1))
+	return result
+
+
+static func incoming_damage_description(physical: float, magic: float) -> PackedStringArray:
+	var parts := PackedStringArray()
+	if not is_equal_approx(physical, 1.0):
+		parts.append("Получаемый физический урон: ×%s" % DescriptionTemplate.number(physical))
+	if not is_equal_approx(magic, 1.0):
+		parts.append("Получаемый магический урон: ×%s" % DescriptionTemplate.number(magic))
+	return parts
+
+
 static func can_apply(statuses: Dictionary, effect: AbilityEffectDefinition, allow_refresh: bool = true) -> bool:
 	var previous: Dictionary = statuses.get(effect.status_id, {})
 	if previous.is_empty():
@@ -59,6 +83,8 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 		"next_block_penalty": effect.next_block_penalty,
 		"counter_damage_multiplier": effect.counter_damage_multiplier,
 		"incoming_damage_reduction_percent": effect.incoming_damage_reduction_percent,
+		"incoming_physical_damage_multiplier": effect.incoming_physical_damage_multiplier,
+		"incoming_magic_damage_multiplier": effect.incoming_magic_damage_multiplier,
 		"counter_melee_only": effect.counter_melee_only,
 		"counter_requires_hit": effect.counter_requires_hit,
 		"counter_ability_id": effect.status_id,
@@ -176,6 +202,8 @@ static func describe(status: Dictionary) -> String:
 	var reduction: int = int(status.get("incoming_damage_reduction_percent", 0))
 	if reduction > 0:
 		parts.append("Урон следующей входящей атаки: −%d%%" % reduction)
+	for line in incoming_damage_description(pow(float(status.get("incoming_physical_damage_multiplier", 1.0)), stacks), pow(float(status.get("incoming_magic_damage_multiplier", 1.0)), stacks)):
+		parts.append(line)
 	var counter: float = float(status.get("counter_damage_multiplier", 0.0))
 	if counter > 0.0:
 		parts.append("Контратака: ×%s" % DescriptionTemplate.number(counter))

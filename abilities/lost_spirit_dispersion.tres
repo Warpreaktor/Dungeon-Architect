@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ability_definition.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ability_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Incorporeality"]
+script = ExtResource("2_effect")
+kind = 3
+recipient = 0
+status_id = "lost_spirit_incorporeality"
+status_label = "Бесплотность"
+status_clock = 7
+duration_ticks = 3
+incoming_physical_damage_multiplier = 0.5
+incoming_magic_damage_multiplier = 1.25
+battle_only = true
+
+[resource]
+script = ExtResource("1_script")
+ability_id = "lost_spirit_dispersion"
+ai_pattern_id = "random_unaffected_target"
+display_name = "Рассеивание"
+description = "Бесплотность {effect_0_status_duration}: физический урон ×{effect_0_incoming_physical_damage_multiplier}, магический ×{effect_0_incoming_magic_damage_multiplier}. {effect_0_stack_description}"
+category = 1
+target = 0
+effects = Array[Resource]([SubResource("Incorporeality")])
+resource_costs = {"energy": 0}

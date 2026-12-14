@@ -36,6 +36,9 @@ var _status_player: AnimationPlayer
 var _status_rig_scene: PackedScene
 var _status_bounds: Rect2
 var _status_canvas_size: Vector2
+var _shader_pose: CombatVisualPose
+var _pose_effect_material: ShaderMaterial
+var _pose_effect_tween: Tween
 var held_ability_id: String = ""
 var active_status_poses: Dictionary = {}
 var grip_return_home: Vector2
@@ -163,6 +166,48 @@ func update_status_pose(status_id: String, active: bool) -> void:
 		set_pose(IDLE)
 
 
+func _apply_pose_shader(pose: CombatVisualPose) -> void:
+	if _shader_pose == pose:
+		return
+	if _pose_effect_tween != null and _pose_effect_tween.is_valid():
+		_pose_effect_tween.kill()
+	_pose_effect_tween = null
+	_shader_pose = pose
+	_pose_effect_material = null
+	_pose_sprite.material = figure.material
+	if pose == null or pose.pose_shader == null:
+		return
+	_pose_effect_material = ShaderMaterial.new()
+	_pose_effect_material.shader = pose.pose_shader
+	for key in pose.pose_shader_parameters:
+		_pose_effect_material.set_shader_parameter(key, pose.pose_shader_parameters[key])
+	_pose_sprite.material = _pose_effect_material
+
+
+func react_to_status_hit(event: Dictionary) -> void:
+	if profile == null or _rig_defeated or BattleImpactProfile.is_miss(event) or not event.has("damage_delivery"):
+		return
+	var pose := profile.resolve_status_pose(active_status_poses)
+	if pose == null or not pose.preserve_on_hurt or pose.pose_shader == null:
+		return
+	if state != IDLE and state != HURT:
+		return
+	if not _show_status_pose() or _pose_effect_material == null:
+		return
+	if _pose_effect_tween != null and _pose_effect_tween.is_valid():
+		_pose_effect_tween.kill()
+	var magical := int(event.get("damage_delivery", -1)) == AbilityDefinition.DamageDelivery.MAGIC
+	_pose_effect_material.set_shader_parameter("hit_pulse", 1.0)
+	_pose_effect_material.set_shader_parameter("magic_flash", 1.0 if magical else 0.0)
+	_pose_effect_tween = figure.create_tween()
+	_pose_effect_tween.tween_method(_fade_pose_hit, 1.0, 0.0, 0.42)
+
+
+func _fade_pose_hit(value: float) -> void:
+	if _pose_effect_material != null:
+		_pose_effect_material.set_shader_parameter("hit_pulse", value)
+
+
 func _show_status_pose() -> bool:
 	if _rig_defeated:
 		return false
@@ -171,9 +216,11 @@ func _show_status_pose() -> bool:
 		return false
 	if pose.rig_scene != null and not pose.has_scene_layout() and _show_status_rig(pose):
 		current_pose = pose
+		_apply_pose_shader(pose)
 		return true
 	if _can_sample_rig(pose) and _show_live_canvas(pose.rig_animation):
 		current_pose = pose
+		_apply_pose_shader(pose)
 		return true
 	var texture := _texture_for_pose(pose)
 	if texture == null:
@@ -182,6 +229,7 @@ func _show_status_pose() -> bool:
 	if is_instance_valid(_rig_player):
 		_rig_player.pause()
 	current_pose = pose
+	_apply_pose_shader(pose)
 	_pose_sprite.texture = texture
 	_pose_sprite.size = pose.rendered_size(reference_height)
 	_pose_sprite.position = ground - CombatVisualPose.point_offset(pose.ground_anchor, _pose_sprite.size, figure.flip_h)
@@ -268,17 +316,23 @@ func set_pose(next_state: StringName, ability_id: String = "", animation_overrid
 	if profile == null:
 		return
 	current_pose = _resolve_pose(next_state, ability_id)
+	if state == HURT:
+		var status_pose := profile.resolve_status_pose(active_status_poses)
+		if status_pose != null and status_pose.preserve_on_hurt and _show_status_pose():
+			return
 	if state != IDLE and is_instance_valid(_status_player):
 		_status_player.pause()
 	if current_pose == profile.resolve_pose(IDLE):
 		if _show_status_pose():
 			return
+		_apply_pose_shader(null)
 		_restore_rig_idle()
 		if is_instance_valid(_status_player):
 			_status_player.pause()
 		_pose_sprite.hide()
 		figure.self_modulate = _idle_self_modulate
 		return
+	_apply_pose_shader(current_pose)
 	if _can_sample_rig(current_pose):
 		if state == HURT and _rig_player.has_animation(IDLE):
 			_sample_rig(0.0, IDLE)
@@ -339,6 +393,8 @@ func clear_grip() -> void:
 
 
 func dispose() -> void:
+	if is_instance_valid(_pose_sprite):
+		_apply_pose_shader(null)
 	_clear_status_rig()
 	active_status_poses.clear()
 	clear_grip()
@@ -421,6 +477,11 @@ func pose_point_at_home(pose: CombatVisualPose, point: Vector2, scale_multiplier
 		var rect := BattleFigureLayout.visual_rect(figure)
 		var status_offset := rect.position + CombatVisualPose.point_offset(point, rect.size, figure.flip_h) - ground
 		return home + ground + status_offset * _idle_scale * scale_multiplier
+	if pose.rig_scene == _status_rig_scene and is_instance_valid(_status_viewport) and _status_bounds.has_area():
+		var size := BattleRigCanvas.display_size(reference_height, profile, pose, _status_bounds)
+		var anchor := BattleRigCanvas.display_anchor(pose, pose.rig_canvas_size, _status_bounds, figure.flip_h)
+		var local_point := (point * pose.rig_canvas_size - _status_bounds.position) / _status_bounds.size
+		return home + ground + (CombatVisualPose.point_offset(local_point, size, figure.flip_h) - anchor * size) * _idle_scale * scale_multiplier
 	var pose_size: Vector2 = _pose_size(pose)
 	var offset: Vector2 = CombatVisualPose.point_offset(point, pose_size, figure.flip_h) - CombatVisualPose.point_offset(pose.ground_anchor, pose_size, figure.flip_h)
 	return home + ground + offset * _idle_scale * scale_multiplier
@@ -445,7 +506,9 @@ func target_contact_point(target_pose: CombatVisualPose, attack_pose: CombatVisu
 func melee_contact(target: BattleFigureAnimator, event: Dictionary, choreography: BattleMeleeChoreography) -> Vector2:
 	var attack_pose: CombatVisualPose = _resolve_pose(STRIKE, str(event.get("ability_id", "")))
 	var hurt_state: StringName = HURT if receives_hurt(event) else IDLE
-	var target_pose: CombatVisualPose = target.current_pose if not target.held_ability_id.is_empty() or (hurt_state == IDLE and not target.active_status_poses.is_empty()) else (target._resolve_pose(hurt_state) if target.profile != null else null)
+	var target_status_pose: CombatVisualPose = target.profile.resolve_status_pose(target.active_status_poses) if target.profile != null else null
+	var keep_status_pose := target_status_pose != null and target_status_pose.preserve_on_hurt
+	var target_pose: CombatVisualPose = target_status_pose if keep_status_pose else (target.current_pose if not target.held_ability_id.is_empty() or (hurt_state == IDLE and not target.active_status_poses.is_empty()) else (target._resolve_pose(hurt_state) if target.profile != null else null))
 	var target_anchor: Vector2 = target_contact_point(target_pose, attack_pose)
 	var target_point: Vector2 = target.pose_point_at_home(target_pose, target_anchor)
 	var weapon_point: Vector2 = pose_point_at_home(attack_pose, attack_pose.contact_anchor, choreography.strike_scale)
@@ -807,6 +870,10 @@ func visible_point(point: Vector2) -> Vector2:
 	if profile == null or current_pose == null:
 		local = figure.size * point
 	else:
-		var pose_size: Vector2 = _pose_size(current_pose)
-		local = ground + CombatVisualPose.point_offset(point, pose_size, figure.flip_h) - CombatVisualPose.point_offset(current_pose.ground_anchor, pose_size, figure.flip_h)
+		if current_pose.rig_scene == _status_rig_scene and is_instance_valid(_status_viewport) and _status_bounds.has_area():
+			var local_point := (point * current_pose.rig_canvas_size - _status_bounds.position) / _status_bounds.size
+			local = _pose_sprite.position + CombatVisualPose.point_offset(local_point, _pose_sprite.size, figure.flip_h)
+		else:
+			var pose_size: Vector2 = _pose_size(current_pose)
+			local = ground + CombatVisualPose.point_offset(point, pose_size, figure.flip_h) - CombatVisualPose.point_offset(current_pose.ground_anchor, pose_size, figure.flip_h)
 	return figure.get_transform() * local

@@ -52,6 +52,9 @@ var _scene_geometry_cached := false
 @export_range(-1.0, 1.0, 0.01) var rig_hold_progress: float = -1.0
 @export_range(-1.0, 1.0, 0.01) var target_contact_height_fraction: float = -1.0
 @export var suppress_impact_visual: bool = false
+@export var pose_shader: Shader
+@export var pose_shader_parameters: Dictionary = {}
+@export var preserve_on_hurt: bool = false
 @export_range(0.0, 1.0, 0.01) var rig_progress: float = 0.0
 
 

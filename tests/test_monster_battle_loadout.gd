@@ -62,8 +62,12 @@ func _verify() -> void:
 		assert(cards[0] == monster.basic_ability_id)
 		for card in cards:
 			assert(monster.personal_ability_ids.has(card) and cards.count(card) == 1)
-	var spirit := BattleState.begin(MonsterCatalog.definition("lost_spirit"), hero, 42).get_enemy()
-	assert(spirit.action_slot_capacity == 4 and spirit.personal_ability_ids.size() == 4 and spirit.personal_ability_ids.has("otherworldly_wail") and spirit.personal_ability_ids.has("lost_spirit_memory_absorption"))
+	var spirit_definition := MonsterCatalog.definition("lost_spirit")
+	assert(spirit_definition.personal_ability_ids.has("otherworldly_wail"))
+	assert(spirit_definition.personal_ability_ids.has("lost_spirit_memory_absorption"))
+	assert(spirit_definition.personal_ability_ids.has("lost_spirit_dispersion"))
+	var spirit := BattleState.begin(spirit_definition, hero, 42).get_enemy()
+	assert(spirit.action_slot_capacity == 4 and spirit.personal_ability_ids.size() == 4)
 	assert(spirit.personal_ability_ids[0] == "lost_spirit_energy_beam")
 	_test_spirit_expanded_pool()
 	_test_spirit_checkpoint()
@@ -74,8 +78,7 @@ func _verify() -> void:
 
 
 func _test_spirit_expanded_pool() -> void:
-	var definition := MonsterCatalog.definition("lost_spirit").duplicate() as MonsterDefinition
-	definition.personal_ability_ids = [definition.basic_ability_id, "skeleton_bone_kick", "skeleton_grave_stare", "fallen_hero_rotten_bite", "fallen_hero_battle_memory"]
+	var definition := MonsterCatalog.definition("lost_spirit")
 	var participant := BattleParticipant.from_monster(definition)
 	var rng := RandomNumberGenerator.new()
 	var observed: Dictionary = {}
@@ -107,7 +110,8 @@ func _test_spirit_checkpoint() -> void:
 	assert(restored != null)
 	var actor := restored.battle_state.get_enemy()
 	assert(actor.personal_ability_ids.size() == 4 and actor.personal_ability_ids[0] == "lost_spirit_energy_beam")
-	for id in ["guard", "otherworldly_wail", "lost_spirit_memory_absorption"]:
-		assert(actor.personal_ability_ids.has(id))
+	assert(actor.personal_ability_ids.has("guard"))
+	for id in actor.personal_ability_ids:
+		assert(MonsterCatalog.definition("lost_spirit").personal_ability_ids.has(id) and actor.personal_ability_ids.count(id) == 1)
 	assert(actor.action_chain == actor.personal_ability_ids)
 	assert(restored.battle_state._runtime_for("enemy").initial_chain == actor.action_chain)

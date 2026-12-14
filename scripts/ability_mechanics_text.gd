@@ -108,6 +108,7 @@ static func _effect_mechanics(effect: AbilityEffectDefinition) -> PackedStringAr
 				lines.append("Ослабление брони: %s" % DescriptionTemplate.number(effect.armor_penalty))
 			if effect.incoming_damage_reduction_percent > 0:
 				lines.append("Снижение входящего урона: %s%%" % DescriptionTemplate.number(effect.incoming_damage_reduction_percent))
+			lines.append_array(BattleStatusRules.incoming_damage_description(effect.incoming_physical_damage_multiplier, effect.incoming_magic_damage_multiplier))
 			if effect.requires_hit:
 				lines.append("Требует попадания")
 			lines.append(effect.stack_description())

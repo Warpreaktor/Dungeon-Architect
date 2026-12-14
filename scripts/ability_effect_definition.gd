@@ -70,6 +70,8 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export var requires_any_health_damage: bool = false
 @export_range(0.0, 10.0, 0.01) var counter_damage_multiplier: float = 0.0
 @export_range(0, 100, 1) var incoming_damage_reduction_percent: int = 0
+@export_range(0.0, 10.0, 0.01) var incoming_physical_damage_multiplier: float = 1.0
+@export_range(0.0, 10.0, 0.01) var incoming_magic_damage_multiplier: float = 1.0
 @export var counter_melee_only: bool = false
 @export var counter_requires_hit: bool = false
 @export_range(0, 1000, 1) var bonus_after_armor_damage_percent: int = 0
@@ -190,6 +192,10 @@ func validation_error() -> String:
 		return "Перенаправление цели требует боевого эффекта с полными ходами носителя"
 	if blocks_random_active_slot and (kind != Kind.APPLY_STATUS or recipient != Recipient.TARGET or not battle_only or not full_owner_turns or effective_status_clock() != Clock.OWNER_PHASE or effective_stack_policy() != Stack.REFRESH):
 		return "Блокировка слота требует обновляемого боевого эффекта полных ходов цели"
+	if not is_finite(incoming_physical_damage_multiplier) or not is_finite(incoming_magic_damage_multiplier) or incoming_physical_damage_multiplier < 0.0 or incoming_magic_damage_multiplier < 0.0:
+		return "Некорректный множитель входящего урона"
+	if kind != Kind.APPLY_STATUS and (incoming_physical_damage_multiplier != 1.0 or incoming_magic_damage_multiplier != 1.0):
+		return "Множители входящего урона требуют состояния"
 	if kind == Kind.APPLY_STATUS and duration_ticks == 0:
 		return "Эффект состояния должен иметь длительность"
 	return ""

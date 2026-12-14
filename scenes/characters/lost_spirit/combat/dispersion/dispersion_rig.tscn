@@ -1,0 +1,119 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/combat_poses/lost_spirit/spririt_dispersion/spirit_dispersion_rig/head.png" id="1_part"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/lost_spirit/spririt_dispersion/spirit_dispersion_rig/ghost_tape.png" id="2_part"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/lost_spirit/spririt_dispersion/spirit_dispersion_rig/ghost_tape_2.png" id="3_part"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/lost_spirit/spririt_dispersion/spirit_dispersion_rig/ghost_tape_3.png" id="4_part"]
+
+[sub_resource type="Animation" id="FloatLoop"]
+resource_name = "dispersion_loop"
+length = 4.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Skeleton2D/Float:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {"times": PackedFloat32Array(0, 1, 2, 3, 4), "transitions": PackedFloat32Array(1, 1, 1, 1, 1), "update": 0, "values": [Vector2(350, 425), Vector2(350, 412), Vector2(350, 425), Vector2(350, 438), Vector2(350, 425)]}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Skeleton2D/Float/Head:rotation")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {"times": PackedFloat32Array(0, 1, 2, 3, 4), "transitions": PackedFloat32Array(1, 1, 1, 1, 1), "update": 0, "values": [0.0, 0.035, 0.0, -0.035, 0.0]}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Skeleton2D/Float/TapeA:rotation")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {"times": PackedFloat32Array(0, 1, 2, 3, 4), "transitions": PackedFloat32Array(1, 1, 1, 1, 1), "update": 0, "values": [-0.045, 0.055, 0.075, -0.055, -0.045]}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Skeleton2D/Float/TapeB:rotation")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {"times": PackedFloat32Array(0, 1, 2, 3, 4), "transitions": PackedFloat32Array(1, 1, 1, 1, 1), "update": 0, "values": [0.05, -0.08, -0.04, 0.08, 0.05]}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Skeleton2D/Float/TapeC:rotation")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {"times": PackedFloat32Array(0, 1, 2, 3, 4), "transitions": PackedFloat32Array(1, 1, 1, 1, 1), "update": 0, "values": [-0.06, -0.02, 0.08, 0.025, -0.06]}
+
+[sub_resource type="AnimationLibrary" id="Animations"]
+_data = {&"dispersion_loop": SubResource("FloatLoop")}
+
+[node name="DispersionRig" type="Node2D"]
+
+[node name="Skeleton2D" type="Skeleton2D" parent="."]
+
+[node name="Float" type="Bone2D" parent="Skeleton2D"]
+position = Vector2(350, 425)
+rest = Transform2D(1, 0, 0, 1, 350, 425)
+auto_calculate_length_and_angle = false
+length = 45.0
+
+[node name="TapeC" type="Bone2D" parent="Skeleton2D/Float"]
+position = Vector2(26, 160)
+rest = Transform2D(1, 0, 0, 1, 26, 160)
+auto_calculate_length_and_angle = false
+length = 45.0
+
+[node name="Artwork" type="Sprite2D" parent="Skeleton2D/Float/TapeC"]
+z_index = -3
+position = Vector2(-70, 32)
+scale = Vector2(0.21178637, 0.21178637)
+modulate = Color(1, 1, 1, 0.68)
+texture = ExtResource("4_part")
+flip_h = true
+
+[node name="TapeB" type="Bone2D" parent="Skeleton2D/Float"]
+position = Vector2(38, 90)
+rest = Transform2D(1, 0, 0, 1, 38, 90)
+auto_calculate_length_and_angle = false
+length = 45.0
+
+[node name="Artwork" type="Sprite2D" parent="Skeleton2D/Float/TapeB"]
+z_index = -2
+position = Vector2(-65, 27)
+scale = Vector2(0.27621195, 0.27621195)
+modulate = Color(1, 1, 1, 0.78)
+texture = ExtResource("3_part")
+flip_h = true
+
+[node name="TapeA" type="Bone2D" parent="Skeleton2D/Float"]
+position = Vector2(57, 8)
+rest = Transform2D(1, 0, 0, 1, 57, 8)
+auto_calculate_length_and_angle = false
+length = 45.0
+
+[node name="Artwork" type="Sprite2D" parent="Skeleton2D/Float/TapeA"]
+z_index = -1
+position = Vector2(-79, 45)
+scale = Vector2(0.27661795, 0.27661795)
+modulate = Color(1, 1, 1, 0.88)
+texture = ExtResource("2_part")
+flip_h = true
+
+[node name="Head" type="Bone2D" parent="Skeleton2D/Float"]
+position = Vector2(32, -130)
+rest = Transform2D(1, 0, 0, 1, 32, -130)
+auto_calculate_length_and_angle = false
+length = 45.0
+
+[node name="Artwork" type="Sprite2D" parent="Skeleton2D/Float/Head"]
+z_index = 1
+position = Vector2(-10, 0)
+scale = Vector2(0.44243986, 0.44243986)
+modulate = Color(1, 1, 1, 1.0)
+texture = ExtResource("1_part")
+flip_h = true
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("Animations")}
+autoplay = "dispersion_loop"

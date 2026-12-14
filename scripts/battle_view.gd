@@ -2329,6 +2329,9 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 	_emit_combat_event_log(event)
 	var target_id: String = str(event.get("target_id", ""))
 	var target: TextureRect = _impact_portraits.get(target_id) as TextureRect
+	var status_animator: BattleFigureAnimator = _impact_animators.get(target_id)
+	if status_animator != null:
+		status_animator.react_to_status_hit(event)
 	var hp_damage: int = BattleImpactProfile.hp_damage(event)
 	var equipment_only := bool(event.get("equipment_damage_only", false))
 	var shield_damage: int = int(event.get("shield_wear", 0)) if equipment_only else BattleImpactProfile.block_damage(event)

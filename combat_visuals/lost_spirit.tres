@@ -18,6 +18,10 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/otherworldly_wail/strike.tscn" id="scene_Wail_strike"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/otherworldly_wail/wind_up.tscn" id="scene_Wail_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/battle_soul_absorption.tscn" id="soul_absorption"]
+[ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/dispersion/wind_up.tscn" id="scene_Dispersion_wind_up"]
+[ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/dispersion/strike.tscn" id="scene_Dispersion_strike"]
+[ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/dispersion/dispersion_rig.tscn" id="scene_Dispersion_rig"]
+[ext_resource type="Shader" path="res://shaders/combat_dispersion.gdshader" id="dispersion_shader"]
 
 [sub_resource type="Resource" id="Impact_beam"]
 script = ExtResource("4_impact")
@@ -91,6 +95,32 @@ wind_up = SubResource("Wail_wind_up")
 strike = SubResource("Wail_strike")
 recovery = SubResource("Pose_final")
 
+[sub_resource type="Resource" id="Dispersion_wind_up"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Dispersion_wind_up")
+
+[sub_resource type="Resource" id="Dispersion_strike"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Dispersion_strike")
+pose_shader = ExtResource("dispersion_shader")
+pose_shader_parameters = {"base_amount": 0.35, "periodic_amount": 0.65, "wave_period": 0.27}
+
+[sub_resource type="Resource" id="Dispersion_idle"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Dispersion_rig")
+rig_canvas_size = Vector2(680, 797)
+rig_animation = &"dispersion_loop"
+ground_anchor = Vector2(0.55, 1)
+hit_anchor = Vector2(0.67, 0.37)
+effect_anchor = Vector2(0.67, 0.37)
+pose_shader = ExtResource("dispersion_shader")
+preserve_on_hurt = true
+
+[sub_resource type="Resource" id="Dispersion_poses"]
+script = ExtResource("1_4id7i")
+wind_up = SubResource("Dispersion_wind_up")
+strike = SubResource("Dispersion_strike")
+
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("idle_rig")
@@ -100,7 +130,9 @@ shadow_opacity = 0.65
 ability_poses = Dictionary[String, ExtResource("1_4id7i")]({
 "lost_spirit_energy_beam": SubResource("Energy_beam_poses"),
 "lost_spirit_memory_absorption": SubResource("Memory_poses"),
+"lost_spirit_dispersion": SubResource("Dispersion_poses"),
 "otherworldly_wail": SubResource("Wail_poses")
 })
+status_poses = Dictionary[String, ExtResource("2_pose")]({"lost_spirit_incorporeality": SubResource("Dispersion_idle")})
 idle = SubResource("Pose_idle")
 hurt = SubResource("Pose_final")

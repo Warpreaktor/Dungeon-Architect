@@ -60,8 +60,6 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 				int(event.get("hp_after", 0)), int(event.get("hp_max", 0))])
 			if BattleImpactProfile.is_critical(event):
 				parts.append("критический удар")
-			if int(event.get("shield_wear", 0)) > 0:
-				parts.append("прочность щита −%d" % int(event.shield_wear))
 			var absorbed: int = BattleImpactProfile.block_damage(event)
 			if absorbed > 0:
 				parts.append("блок −%d" % absorbed)
@@ -72,20 +70,8 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 			if int(wear.get("amount", 0)) > 0:
 				var item := ItemCatalog.get_item(str(wear.get("item_id", "")))
 				parts.append("%s, прочность −%d (%s)" % [item.display_name if item != null else str(wear.get("item_id", "")), int(wear.amount), DescriptionTemplate.durability_amount(int(wear.durability_after), int(wear.durability_max))])
-			var durability: int = int(event.get("shield_durability_after", -1))
-			if event.has("shield_durability_max"):
-				parts.append("прочность щита %s" % DescriptionTemplate.resource_amount(durability, int(event.shield_durability_max)))
-			elif durability >= 0 and (not event.has("shield_blocked") or int(event.shield_blocked) > 0):
-				parts.append("прочность щита %d" % durability)
-			if not str(event.get("shield_broken", "")).is_empty():
-				parts.append("щит разбит")
 			return "    %s → %s: %s, %s" % [actor, target,
 				ability_name(str(event.get("ability_id", ""))), ", ".join(parts)]
-		"weapon_wear":
-			if int(event.get("amount", 0)) <= 0:
-				return ""
-			var item := ItemCatalog.get_item(str(event.get("item_id", "")))
-			return "    %s: %s, прочность −%d (%s)" % [actor, item.display_name if item != null else str(event.get("item_id", "")), int(event.get("amount", 0)), DescriptionTemplate.durability_amount(int(event.get("durability_after", 0)), int(event.get("durability_max", 0)))]
 		"block":
 			return "    %s: %s (защита %d, следующий удар +%d%%)" % [actor,
 				ability_name(str(event.get("ability_id", ""))),

@@ -43,6 +43,13 @@ func _run() -> void:
 	var developer_was_enabled := DeveloperMode.is_enabled()
 	assert(DeveloperMode.set_enabled(true))
 	for item_id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+		assert(session.developer_add_item(item_id).is_empty())
+		assert(session.developer_create_equipment(item_id, {}).is_empty())
+		assert(session.developer_create_equipment(item_id, {}, true).is_empty())
+		var empty_slot := session.inventory_slot_ids().find("")
+		assert(empty_slot >= 0)
+		assert(not session.developer_can_create_at(item_id, {}, 1, "bag", empty_slot))
+		assert(session.developer_create_at(item_id, {}, 1, "bag", empty_slot).is_empty())
 		assert(session.developer_equipment_destination(ItemCatalog.get_item(item_id)).is_empty())
 		for target in EquipmentSlotRules.SLOT_IDS + ["main_hand", "off_hand"]:
 			assert(not session.developer_can_create_at(item_id, {}, 1, "equipment", target))
@@ -123,3 +130,80 @@ func _run() -> void:
 	_test_legacy_battle()
 	print("DA-4.27.5: personal armament slot, blocked equipment paths, armor and legacy migration OK")
 	quit()
+
+
+func _test_legacy_floor() -> void:
+	var first := _map()
+	var second := _map()
+	var session := GameSession.start_for_party(first, ["varg", "luma"])
+	var fallen := session.party[1]
+	assert(fallen.personal_armament.set_upgrade_level("reinforcement", 1))
+	var armament := fallen.personal_armament.to_snapshot()
+	fallen.health = 0
+	assert(session.record_casualties() == [fallen])
+	assert(session.add_party_member("luma"))
+	assert(session.party[1].personal_armament.upgrade_levels.is_empty())
+	assert(session.party[1].instance_id != fallen.instance_id)
+	assert(session.enter_map(second))
+	var snapshot := session.progress_snapshot()
+	snapshot.version = ProgressSnapshotCodec.MERCHANT_FORMAT_VERSION
+	var floor: Dictionary = snapshot.floors[first.map_id]
+	floor.ground_loot = [
+		{"id": "ground_1", "x": 3, "y": 3, "loot": [{"item_id": "sword", "quantity": 1}, {"item_id": "gold", "quantity": 7}]},
+		{"id": "ground_2", "x": 4, "y": 3, "loot": [{"item_id": "shield", "quantity": 1}], "hero_id": "luma", "fallen_instance_id": fallen.instance_id}
+	]
+	floor.ground_loot[1].x = 2
+	floor.ground_loot[1].y = 2
+	snapshot.ground_loot_counter = 2
+	snapshot.party.fallen_locations[0].equipment_at_death["off_hand"] = "shield"
+	snapshot.party.fallen_locations[0]["shield_durabilities_at_death"] = {"shield": 1}
+	var original := snapshot.duplicate(true)
+	var maps := {first.map_id: first, second.map_id: second}
+	var restored := GameSession.from_progress_snapshot(snapshot, maps)
+	assert(restored != null and snapshot == original)
+	assert(restored.fallen_heroes[0].personal_armament.to_snapshot() == armament)
+	assert(restored.party[1].personal_armament.upgrade_levels.is_empty())
+	assert(restored.enter_map(first))
+	assert(restored.ground_container_by_id("ground_1").loot == [{"item_id": "gold", "quantity": 7}])
+	assert(restored.ground_container_by_id("ground_2").is_empty())
+	var migrated := restored.progress_snapshot()
+	assert(not migrated.party.fallen_locations[0].has("shield_durabilities_at_death"))
+	assert(migrated.party.fallen_locations[0].equipment_at_death.is_empty())
+	assert(GameSession.from_progress_snapshot(migrated, maps) != null)
+
+
+func _test_legacy_battle() -> void:
+	var dungeon := _map()
+	assert(dungeon.place_entity("monster", 3, 2, {"monster_id": "skeleton"}))
+	var session := GameSession.start_for(dungeon, "varg")
+	assert(session._receive_item("helmet_leather", 1) == 1)
+	session.defer_cell_arrival = false
+	assert(session.execute(GameAction.move(Vector2i.RIGHT)).accepted and session.has_pending_encounter())
+	var encoded := BattleCheckpoint.encode(session.active_combat)
+	var checkpoint: Dictionary = JSON.to_native(encoded, false)
+	var entry: Dictionary = checkpoint.actors.hero
+	var legacy: Dictionary = entry.hero_items[0].duplicate(true)
+	legacy.item_id = "sword"
+	legacy.instance_id = "item_999"
+	entry.hero_items.append(legacy)
+	entry.wear[legacy.instance_id] = 1
+	var restored := BattleCheckpoint.restore(JSON.from_native(checkpoint), session)
+	assert(restored != null)
+	assert(BattleCheckpoint.encode(restored) == encoded)
+
+	entry["monster_items"] = []
+	var state: Dictionary = checkpoint.state
+	var event := {"type": "attack", "shield_blocked": 3, "shield_wear": 2, "shield_durability_after": 0, "shield_durability_max": 2, "shield_broken": "shield", "hp_damage": 1}
+	state.events.append(event.duplicate())
+	state.last_phase_events.append(event.duplicate())
+	checkpoint.raid_event_cursor = state.events.size()
+	var old_events := BattleCheckpoint.restore(JSON.from_native(checkpoint), session)
+	assert(old_events != null and old_events.raid_event_cursor == checkpoint.raid_event_cursor)
+	for events in [old_events.battle_state.events, old_events.battle_state.last_phase_events]:
+		var migrated: Dictionary = events.back()
+		assert(BattleImpactProfile.block_damage(migrated) == event.shield_blocked)
+		assert(migrated.hp_damage == event.hp_damage)
+		for key in event:
+			if key.begins_with("shield_"):
+				assert(not migrated.has(key))
+	assert(not JSON.to_native(BattleCheckpoint.encode(old_events), false).actors.hero.has("monster_items"))

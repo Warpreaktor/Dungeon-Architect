@@ -32,7 +32,7 @@ static func hp_damage(event: Dictionary) -> int:
 
 
 static func block_damage(event: Dictionary) -> int:
-	return 0 if is_miss(event) else maxi(0, int(event.get("block_absorbed", event.get("shield_blocked", 0))))
+	return 0 if is_miss(event) else maxi(0, int(event.get("block_absorbed", 0)))
 
 
 static func is_critical(event: Dictionary) -> bool:

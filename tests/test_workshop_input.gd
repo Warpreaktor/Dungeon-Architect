@@ -50,14 +50,14 @@ func _run() -> void:
 	root.add_child(dialog)
 	dialog.open_for(session)
 	dialog.size = Vector2i(1200, 740)
-	dialog._catalog_search.text = "Меч"
+	dialog._catalog_search.text = ItemCatalog.get_item("helmet_leather").display_name
 	dialog._refresh_catalog()
 	await process_frame
 	await process_frame
 	await process_frame
 	var index := -1
 	for i in dialog._catalog.item_count:
-		if dialog._catalog.get_item_metadata(i) == "sword":
+		if dialog._catalog.get_item_metadata(i) == "helmet_leather":
 			index = i
 	assert(index >= 0)
 	var origin := dialog._catalog.global_position + dialog._catalog.get_item_rect(index).get_center()
@@ -75,7 +75,7 @@ func _run() -> void:
 	_mouse_button(dialog, dest, false)
 	assert(dialog.gui_is_drag_successful())
 	await process_frame
-	assert(session.inventory_slot_ids()[slot.slot_index] == "sword")
+	assert(session.inventory_slot_ids()[slot.slot_index] == "helmet_leather")
 	var next_slot: InventoryGridSlot = dialog._bag_slots[session.inventory_slot_ids().find("")]
 	var next_dest := next_slot.get_global_rect().get_center()
 	_touch(dialog, origin, true)
@@ -85,23 +85,23 @@ func _run() -> void:
 	assert(dialog._touch_dragging)
 	_touch(dialog, next_dest, false)
 	await process_frame
-	assert(session.inventory_slot_ids()[next_slot.slot_index] == "sword")
-	var initial_id := session.equipment_instance_id("main_hand")
-	var before := int(session.carried_items["sword"])
+	assert(session.inventory_slot_ids()[next_slot.slot_index] == "helmet_leather")
+	var initial_id := session.equipment_instance_id("head")
+	var before := int(session.carried_items["helmet_leather"])
 	_mouse_button(dialog, origin, true)
 	_mouse_button(dialog, origin, false)
 	_mouse_button(dialog, origin, true, true)
 	_mouse_button(dialog, origin, false)
 	await process_frame
-	assert(session.equipment_instance_id("main_hand") != initial_id)
-	assert(session.carried_items["sword"] == before + 1)
-	before = int(session.carried_items["sword"])
+	assert(session.equipment_instance_id("head") != initial_id)
+	assert(session.carried_items["helmet_leather"] == before + 1)
+	before = int(session.carried_items["helmet_leather"])
 	_touch(dialog, origin, true)
 	_touch(dialog, origin, false)
 	_touch(dialog, origin, true)
 	_touch(dialog, origin, false)
 	await process_frame
-	assert(session.carried_items["sword"] == before + 1)
+	assert(session.carried_items["helmet_leather"] == before + 1)
 	var snapshot := session.party_state_snapshot()
 	_touch(dialog, origin, true)
 	dialog._touch_started_at -= 200

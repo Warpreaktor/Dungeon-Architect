@@ -293,8 +293,6 @@ func _shop(session: GameSession) -> void:
 		for member in session.party:
 			for slot in EquipmentSlotRules.matching_slots(item):
 				var gain := utility - DungeonHeroForecast._slot_utility(member, slot)
-				if slot == "main_hand" and item.two_handed:
-					gain -= DungeonHeroForecast._slot_utility(member, "off_hand")
 				var score := gain / float(quote.price)
 				if score > best_score:
 					best_score = score

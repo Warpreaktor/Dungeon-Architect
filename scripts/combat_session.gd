@@ -98,8 +98,6 @@ func set_enemy_formation_slots(slots: Array[String]) -> void:
 
 func hero_attack(_legacy_attack_damage: int = 0) -> int:
 	var damage: int = battle_state.perform_basic_attack()
-	# Подтверждаем результат на реальном герое после расчёта, чтобы остальная
-	# игровая сессия (инвентарь, HUD, сломанный щит) работала как раньше.
 	sync_hero_results()
 	return damage
 

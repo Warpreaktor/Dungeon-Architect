@@ -21,7 +21,7 @@ const COMPARISON_LABELS: Dictionary = {
 	"perception": "Чутьё", "defense": "Броня", "dodge_percent": "Уклонение",
 	"accuracy_percent": "Меткость", "poison_resistance_percent": "Сопротивление яду",
 	"melee_attack": "Ближний урон", "ranged_attack": "Дальний урон",
-	"block_rating": "Блок щита"
+	"block_rating": "Активный блок"
 }
 const PERCENT_FIELDS: Array[String] = ["dodge_percent", "accuracy_percent", "poison_resistance_percent"]
 

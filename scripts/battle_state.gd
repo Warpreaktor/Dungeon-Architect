@@ -778,8 +778,7 @@ func configure_hero_chain(actions: Array[String]) -> Dictionary:
 	if flow.phase_number > 0 and not same_arsenal(actions, locked_hero_arsenal):
 		return {"success": false, "reason": "Арсенал зафиксирован на весь бой. Можно менять только порядок приёмов."}
 	var hero: BattleParticipant = get_hero()
-	# Сохранённую цепочку не выкидываем при временной потере маны,
-	# щита или изученного приёма. Такой слот не сработает при исполнении.
+	# Сохраняем цепочку между фазами даже при временной недоступности приёма.
 	if flow.stage == BattleFlow.Stage.BETWEEN_PHASES and hero.action_chain == actions:
 		return {"success": true, "reason": ""}
 	if flow.phase_number == 0:

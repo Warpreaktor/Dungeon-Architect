@@ -55,7 +55,7 @@ static func encode(combat: CombatSession) -> Dictionary:
 	for id in state.participants:
 		var actor: BattleParticipant = state.participants[id]
 		var entry := {"definition_id": actor.definition_id, "fields": _capture(actor, ACTOR_FIELDS),
-			"monster_items": [], "wear": actor._equipment._pending_durability_wear.duplicate(true)}
+			"wear": actor._equipment._pending_durability_wear.duplicate(true)}
 		if actor._hero_snapshot != null:
 			entry["hero"] = actor._hero_snapshot.to_snapshot()
 			entry["hero_items"] = _items(actor._hero_snapshot.item_instances)
@@ -86,6 +86,8 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 		return null
 	if state.is_victory or state.is_defeat or state.round_cursor < 0 or state.round_cursor > state.round_order.size() or state.round_number < 0 or state.round_turn_count < 0 or state._prepared_turn_event_start < 0 or state._prepared_turn_event_start > state.events.size() or state.flow.stage < 0 or state.flow.stage > BattleFlow.Stage.FINISHED:
 		return null
+	_migrate_retired_armament_events(state.events)
+	_migrate_retired_armament_events(state.last_phase_events)
 	for id in state.round_order:
 		if not state.participants.has(id):
 			return null
@@ -112,7 +114,7 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			actor.energy_meditation_pending = 0
 		if actor.health < 0 or actor.health > actor.max_health or actor.max_health < 1 or actor.action_cursor < 0 or actor.action_cursor > actor.action_chain.size():
 			return null
-		if not entry.get("monster_items") is Array or not entry.get("wear") is Dictionary:
+		if not entry.get("wear") is Dictionary or (entry.has("monster_items") and not entry.monster_items is Array):
 			return null
 		actor._equipment._pending_durability_wear = entry.wear.duplicate(true) if actor._hero_snapshot != null else {}
 		if actor._hero_snapshot != null:
@@ -199,6 +201,14 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 	state.rng.seed = data.rng_seed
 	state.rng.state = data.rng_state
 	return combat
+
+
+static func _migrate_retired_armament_events(events: Array[Dictionary]) -> void:
+	for event in events:
+		if event.has("shield_blocked") and not event.has("block_absorbed"):
+			event["block_absorbed"] = event.shield_blocked
+		for key in ["shield_blocked", "shield_wear", "shield_durability_after", "shield_durability_max", "shield_broken"]:
+			event.erase(key)
 
 
 static func _current_monster_cards(cards: Array[String], basic: String, actor: BattleParticipant) -> Array[String]:

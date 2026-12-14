@@ -2342,7 +2342,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 		status_animator.react_to_status_hit(event)
 	var hp_damage: int = BattleImpactProfile.hp_damage(event)
 	var equipment_only := bool(event.get("equipment_damage_only", false))
-	var shield_damage: int = int(event.get("shield_wear", 0)) if equipment_only else BattleImpactProfile.block_damage(event)
+	var block_damage: int = 0 if equipment_only else BattleImpactProfile.block_damage(event)
 	var numbers: Array[Dictionary] = []
 	if event.has("energy_loss"):
 		_set_display_energy(target_id, int(event.get("energy_after", 0)))
@@ -2350,8 +2350,8 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 			var energy_loss: int = int(event.energy_loss)
 			var blocked: bool = bool(event.get("energy_strike_blocked", false))
 			numbers.append({"text": "БЛОК" if blocked else "−%d Эн." % energy_loss, "ink": Color("#67c8ff")})
-	if shield_damage > 0:
-		numbers.append({"text": "−%d" % shield_damage, "ink": Color("#67c8ff")})
+	if block_damage > 0:
+		numbers.append({"text": "−%d" % block_damage, "ink": Color("#67c8ff")})
 	if equipment_only and int(event.get("armor_wear", {}).get("amount", 0)) > 0:
 		numbers.append({"text": "−%d" % int(event.armor_wear.amount), "ink": Color("#d9b17a")})
 	if hp_damage > 0:
@@ -2405,7 +2405,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 	if not BattleImpactProfile.is_miss(event):
 		if hp_damage > 0:
 			target.modulate = Color("#ff6464")
-		elif shield_damage > 0:
+		elif block_damage > 0:
 			target.modulate = Color("#81c9ff")
 		else:
 			target.modulate = Color("#d0d5de")

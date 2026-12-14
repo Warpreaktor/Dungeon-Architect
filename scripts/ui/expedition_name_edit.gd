@@ -5,6 +5,7 @@ const FRAME_PATH := "res://assets/ui/expedition_nameplate.png"
 const FRAME_SIDE_RATIO := 0.75
 const FRAME_VERTICAL_RATIO := 0.25
 const TEXT_PADDING := 8.0
+const NAMEPLATE_WIDTH_PADDING := 64.0
 const EDIT_ICON_SIZE := 20.0
 
 var _frame: NinePatchRect
@@ -83,12 +84,12 @@ func _fit_name() -> void:
 	var frame_side := height * FRAME_SIDE_RATIO
 	if _frame_region.has_area():
 		frame_side = height * _frame.patch_margin_left / _frame_region.size.y
-	_side_padding = ceilf(frame_side + EDIT_ICON_SIZE + TEXT_PADDING)
-	var max_width := minf(_available.x * 0.88, maxf(0.0, _available.x - 64.0))
-	var min_width := minf(max_width, clampf(_available.x * 0.42, 280.0, 440.0))
+	_side_padding = ceilf(frame_side + EDIT_ICON_SIZE + TEXT_PADDING * 2.0)
+	var max_width := minf(_available.x * 0.94, maxf(0.0, _available.x - 32.0))
+	var min_width := minf(max_width, clampf(_available.x * 0.56, 360.0, 620.0))
 	var value := text if not text.is_empty() else placeholder_text
 	var text_width := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var width := clampf(ceilf(text_width + 2.0 * _side_padding), min_width, max_width)
+	var width := clampf(ceilf(text_width + 2.0 * _side_padding + NAMEPLATE_WIDTH_PADDING), min_width, max_width)
 	while font_size > 12 and text_width + 2.0 * _side_padding > width:
 		font_size -= 1
 		text_width = font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x

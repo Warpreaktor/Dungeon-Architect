@@ -20,6 +20,8 @@ signal shop_start_requested
 @onready var _item_comparison: RichTextLabel = %ItemComparison
 @onready var _comparison_separator: HSeparator = %ComparisonSeparator
 @onready var _bag_grid: GridContainer = %BagGrid
+@onready var _gold_bar: HBoxContainer = %GoldBar
+@onready var _gold_icon: TextureRect = %GoldIcon
 @onready var _gold_label: Label = %GoldLabel
 @onready var _item_icon: TextureRect = %ItemIcon
 @onready var _item_name: Label = %ItemName
@@ -53,6 +55,8 @@ var _shop_owned_filter: OptionButton
 var _shop_services: Button
 var _shop_owned_title: Label
 var _shop_vendor_title: Label
+var _shop_owned_gold: HBoxContainer
+var _shop_owned_gold_label: Label
 var _shop_owned_upgrades: VBoxContainer
 var _shop_title: Label
 var _shop_filter_member: HeroState
@@ -382,7 +386,7 @@ func _select_member(member: HeroState) -> void:
 	_session.inventory_member = member
 	_reset_selection()
 	_rebuild_hero_selector()
-	_gold_label.text = "%d" % _session.gold
+	_update_gold_displays()
 	_mannequin.show_hero(_session)
 	_selected_index = _first_occupied_slot()
 	_update_selection()
@@ -452,7 +456,7 @@ func _refresh_contents() -> void:
 	_entries = _session.inventory_slot_ids()
 	_ensure_bag_slots(_entries.size())
 	_layout_body()
-	_gold_label.text = "%d" % _session.gold
+	_update_gold_displays()
 	if not _shop_mode:
 		_mannequin.show_hero(_session)
 	_restore_selection()
@@ -473,6 +477,18 @@ func _refresh_contents() -> void:
 		_shop_start.disabled = _session.is_party_defeated()
 		_rebuild_hero_selector()
 		_layout_body()
+
+
+func _update_gold_displays() -> void:
+	if _session == null:
+		_gold_label.text = "0"
+		if _shop_owned_gold_label != null:
+			_shop_owned_gold_label.text = "0"
+		return
+	var gold_text := "%d" % _session.gold
+	_gold_label.text = gold_text
+	if _shop_owned_gold_label != null:
+		_shop_owned_gold_label.text = gold_text
 
 
 func _restore_selection() -> void:
@@ -857,7 +873,9 @@ func _resize_card() -> void:
 		var separation := _shop_footer.get_theme_constant("h_separation")
 		var action_width := minf(clampf(viewport_size.y * 0.31, 112.0, 180.0), maxf(1.0, floorf((inner_width - separation - 4.0) * 0.5)))
 		var header := _shop_title.get_parent() as HBoxContainer
-		var title_width := inner_width - (_gold_label.get_parent() as Control).get_combined_minimum_size().x - header.get_theme_constant("separation") * 2.0
+		var title_width := inner_width - header.get_theme_constant("separation") * 2.0
+		if _gold_bar.visible:
+			title_width -= _gold_bar.get_combined_minimum_size().x
 		if _close_button.visible:
 			title_width -= _close_button.get_combined_minimum_size().x
 		title_width -= _shop_title.get_theme_stylebox("normal").get_minimum_size().x
@@ -1333,6 +1351,7 @@ func _build_shop_controls() -> void:
 	_shop_owned_panel = owned.get_parent() as PanelContainer
 	_shop_owned_title = owned.get_child(0) as Label
 	var controls := HBoxContainer.new()
+	controls.alignment = BoxContainer.ALIGNMENT_END
 	owned.add_child(controls)
 	_shop_owned_filter = OptionButton.new()
 	_shop_owned_filter.name = "OwnedFilter"
@@ -1345,6 +1364,24 @@ func _build_shop_controls() -> void:
 	_shop_services.disabled = true
 	_shop_services.pressed.connect(_open_shop_services)
 	controls.add_child(_shop_services)
+	_shop_owned_gold = HBoxContainer.new()
+	_shop_owned_gold.name = "OwnedGoldBar"
+	_shop_owned_gold.alignment = BoxContainer.ALIGNMENT_CENTER
+	_shop_owned_gold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shop_owned_gold.add_theme_constant_override("separation", 4)
+	_shop_owned_gold.custom_minimum_size = Vector2(72.0, 0.0)
+	var owned_gold_icon := TextureRect.new()
+	owned_gold_icon.custom_minimum_size = Vector2(20.0, 20.0)
+	owned_gold_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	owned_gold_icon.texture = _gold_icon.texture
+	owned_gold_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	owned_gold_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_shop_owned_gold.add_child(owned_gold_icon)
+	_shop_owned_gold_label = Label.new()
+	_shop_owned_gold_label.text = "0"
+	_shop_owned_gold_label.add_theme_color_override("font_color", Color(0.97, 0.81, 0.44))
+	_shop_owned_gold.add_child(_shop_owned_gold_label)
+	controls.add_child(_shop_owned_gold)
 	_shop_scroll = ScrollContainer.new()
 	_shop_scroll.name = "ShopContentScroll"
 	_shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1660,7 +1697,10 @@ func _set_shop_layout(enabled: bool) -> void:
 	if not enabled:
 		_stop_shop_feedback()
 	_shop_title.visible = enabled
+	_gold_bar.visible = not enabled
 	(_gold_label.get_parent() as Control).size_flags_horizontal = Control.SIZE_FILL if enabled else Control.SIZE_EXPAND_FILL
+	if _shop_owned_gold != null:
+		_shop_owned_gold.visible = enabled
 	_columns.visible = not enabled
 	_hero_selector.visible = not enabled
 	if enabled:
@@ -1756,6 +1796,8 @@ func _drop_on_page(position: Vector2, data: Variant, index: int) -> void:
 func _stop_shop_feedback() -> void:
 	if _shop_feedback != null and _shop_feedback.is_valid():
 		_shop_feedback.kill()
+	if _shop_owned_gold != null:
+		_shop_owned_gold.modulate = Color.WHITE
 	_gold_label.modulate = Color.WHITE
 	_shop_owned_title.modulate = Color.WHITE
 	_shop_vendor_title.modulate = Color.WHITE
@@ -1768,9 +1810,13 @@ func _play_shop_feedback(owned: bool) -> void:
 	var title: Control = _shop_owned_title if owned else _shop_vendor_title
 	if _shop_narrow:
 		title = _shop_owned_page if owned else _shop_vendor_page
+	if _shop_owned_gold != null:
+		_shop_owned_gold.modulate = Color(1.5, 1.22, 0.73)
 	_gold_label.modulate = Color(1.5, 1.22, 0.73)
 	title.modulate = Color(1.5, 1.22, 0.73)
 	_shop_feedback = create_tween().set_parallel(true)
+	if _shop_owned_gold != null:
+		_shop_feedback.tween_property(_shop_owned_gold, "modulate", Color.WHITE, 0.35)
 	_shop_feedback.tween_property(_gold_label, "modulate", Color.WHITE, 0.35)
 	_shop_feedback.tween_property(title, "modulate", Color.WHITE, 0.35)
 

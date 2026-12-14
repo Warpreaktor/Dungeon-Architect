@@ -35,8 +35,8 @@ func _context(buy: int, sell: int) -> TradePriceContext:
 func _contexts() -> Array[TradePriceContext]:
 	var rules := ItemPriceService.RULES
 	var categories := _context(100, 100)
-	categories.category_buy_percent = {ItemDefinition.TradeCategory.WEAPON: rules.minimum_buy_percent, ItemDefinition.TradeCategory.POTION: rules.maximum_buy_percent}
-	categories.category_sell_percent = {ItemDefinition.TradeCategory.WEAPON: rules.maximum_sell_percent, ItemDefinition.TradeCategory.POTION: 0}
+	categories.category_buy_percent = {ItemDefinition.TradeCategory.ARMOR: rules.minimum_buy_percent, ItemDefinition.TradeCategory.POTION: rules.maximum_buy_percent}
+	categories.category_sell_percent = {ItemDefinition.TradeCategory.ARMOR: rules.maximum_sell_percent, ItemDefinition.TradeCategory.POTION: 0}
 	return [_context(100, 100), _context(rules.minimum_buy_percent, rules.maximum_sell_percent), _context(rules.maximum_buy_percent, 0), categories]
 
 

@@ -1,7 +1,12 @@
 class_name ItemPriceService
 extends RefCounted
 
-const RULES: TradePriceRules = preload("res://data/trade_price_rules.tres")
+static var _rules: TradePriceRules
+static var RULES: TradePriceRules:
+	get:
+		if _rules == null:
+			_rules = load("res://data/trade_price_rules.tres") as TradePriceRules
+		return _rules
 const MAX_AMOUNT := 9007199254740991
 
 

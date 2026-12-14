@@ -450,6 +450,34 @@ func _run() -> void:
 	var recovered := GameSession.from_progress_snapshot(session.progress_snapshot(), {})
 	assert(recovered != null and recovered.expedition.shop_snapshot() == session.expedition.shop_snapshot())
 	assert(recovered.party[0].personal_armament.to_snapshot() == first_member.personal_armament.to_snapshot())
+	var large_stock := session.expedition.shop_snapshot()
+	for item_id in ItemCatalog.all_ids():
+		var item := ItemCatalog.get_item(item_id)
+		if not ItemPriceService.is_tradeable(item):
+			continue
+		var offer_name := "acceptance_" + item_id
+		var instances: Array = []
+		if item.category == ItemDefinition.Category.EQUIPMENT:
+			instances.append(ItemInstance.create(offer_name, item).to_dict())
+		large_stock.stock.append({"id": offer_name, "item_id": item_id, "price": ItemPriceService.quote(item).unit_buy_price, "remaining": 1, "instances": instances})
+	session.expedition._shop = ExpeditionShopState.restore(large_stock, session.expedition.shop_seed())
+	assert(not session.expedition._shop.is_empty())
+	root.size = Vector2i(640, 360)
+	await _settle()
+	view._shop_shelf._filter.select(0)
+	view._shop_shelf._select_category(0)
+	view._refresh_contents()
+	await _settle()
+	assert(view._shop_shelf._tiles.size() == large_stock.stock.size())
+	var before_scroll := session.progress_snapshot()
+	var owned_scroll := view._shop_scroll.scroll_vertical
+	var vendor_bar := view._shop_shelf._scroll.get_v_scroll_bar()
+	assert(vendor_bar.max_value > vendor_bar.page)
+	vendor_bar.value = vendor_bar.max_value
+	await _settle()
+	var last_tile := view._shop_shelf._grid.get_child(view._shop_shelf._grid.get_child_count() - 1) as Control
+	assert(view._shop_shelf._scroll.get_global_rect().intersects(last_tile.get_global_rect()))
+	assert(view._shop_scroll.scroll_vertical == owned_scroll and session.progress_snapshot() == before_scroll)
 	view.dismiss()
 	assert(not view.visible and not view._shop_shelf.visible and session.inventory_member == null)
 	view.open_for(session)

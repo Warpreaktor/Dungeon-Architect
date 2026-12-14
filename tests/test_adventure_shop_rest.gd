@@ -201,7 +201,11 @@ func _test_ui() -> void:
 	for dimensions in [Vector2i(640, 360), Vector2i(360, 640), Vector2i(600, 900)]:
 		root.size = dimensions
 		await _settle()
-		assert(root.get_visible_rect().grow(1).encloses(view._rest_button.get_global_rect()))
+		if not view._item_tooltip.visible:
+			view._open_shop_services()
+			await _settle()
+		assert(view._item_tooltip.visible and view._rest_button.visible)
+		assert(root.get_visible_rect().grow(1).encloses(view._rest_button.get_global_rect()), str([dimensions, view._rest_button.get_global_rect(), view._item_tooltip.get_global_rect(), view._detail_scroll.size]))
 	view.dismiss()
 	view.open_for(session)
 	assert(not view._rest_button.visible)

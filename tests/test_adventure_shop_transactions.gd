@@ -109,13 +109,13 @@ func _test_capacity_and_protection() -> void:
 	assert(not key_quote.available)
 	_rejected_sale(session, key_quote)
 	_rejected_buy(session, quote, key_index)
-	assert(session._receive_item("sword", GameSession.INVENTORY_SLOT_COUNT + 1) > 0)
+	assert(session._receive_item("helmet_leather", GameSession.INVENTORY_SLOT_COUNT + 1) > 0)
 	assert(session.inventory_slot_ids().find("") == -1)
 	var blocked := ShopTradeService.buy_quote(session, "stock", equip.id)
 	assert(not blocked.available and blocked.reason == "Нет места в сумке")
 	_rejected_buy(session, blocked)
 	_rejected_buy(session, quote)
-	var index := session.inventory_slot_ids().find("sword")
+	var index := session.inventory_slot_ids().find("helmet_leather")
 	var sale := ShopTradeService.sell_quote(session, "bag", index)
 	assert(sale.available and sale.price > 0)
 	session.gold = ItemPriceService.MAX_AMOUNT
@@ -135,9 +135,9 @@ func _test_capacity_and_protection() -> void:
 
 func _test_equipped_and_autosave() -> void:
 	var session := _session()
-	var item := ItemCatalog.get_item("sword")
+	var item := ItemCatalog.get_item("helmet_leather")
 	var basic := ItemInstance.create("item_1000", item)
-	var instance := basic.configured_copy({"quality_id": "masterwork", "rarity": ItemInstance.Rarity.MAGIC, "affix_ids": ["edge"], "modifiers": {"weapon_damage": ItemMagicCatalog.affix("edge").minimum_value}}, true)
+	var instance := basic.configured_copy({"quality_id": "masterwork", "rarity": ItemInstance.Rarity.MAGIC, "affix_ids": ["vigor"], "modifiers": {"health_bonus": ItemMagicCatalog.affix("vigor").minimum_value}}, true)
 	assert(instance != null)
 	ItemDurabilityService.set_current(instance, item, 3)
 	session._next_item_instance_number = 1000
@@ -145,18 +145,16 @@ func _test_equipped_and_autosave() -> void:
 	var index := session.inventory_slot_ids().find(item.item_id)
 	var member := session.party[1]
 	session.inventory_member = member
-	if index >= 0:
-		assert(session.transfer_inventory_item("bag", index, "equipment", "main_hand"))
-	else:
+	if index < 0:
 		session.inventory_member = session.hero
-		assert(session.transfer_inventory_item("equipment", "main_hand", "bag", session.inventory_slot_ids().find("")))
+		assert(session.transfer_inventory_item("equipment", "head", "bag", session.inventory_slot_ids().find("")))
 		index = session.inventory_slot_ids().find(item.item_id)
 		session.inventory_member = member
-		assert(session.transfer_inventory_item("bag", index, "equipment", "main_hand"))
-	var equipped_id := session.equipment_instance_id("main_hand", member)
+	assert(index >= 0 and session.transfer_inventory_item("bag", index, "equipment", "head"))
+	var equipped_id := session.equipment_instance_id("head", member)
 	assert(equipped_id == instance.instance_id)
 	var data := session.item_instance(equipped_id).to_dict()
-	var quote := ShopTradeService.sell_quote(session, "equipment", "main_hand")
+	var quote := ShopTradeService.sell_quote(session, "equipment", "head")
 	assert(quote.available)
 	session.inventory_member = session.hero
 	_rejected_sale(session, quote)
@@ -171,7 +169,7 @@ func _test_equipped_and_autosave() -> void:
 	session.enable_autosave(store, {})
 	var before_gold := session.gold
 	assert(ShopTradeService.sell(session, quote))
-	assert(session.equipment_instance_id("main_hand", member).is_empty() and member.equipped_weapon_id.is_empty())
+	assert(session.equipment_instance_id("head", member).is_empty())
 	assert(session.item_instance(equipped_id) == null and session.gold == before_gold + quote.price)
 	var saved := store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
 	assert(saved != null and saved.gold == session.gold and _canonical(saved.expedition.shop_snapshot()) == _canonical(session.expedition.shop_snapshot()))
@@ -195,29 +193,37 @@ func _test_equipped_and_autosave() -> void:
 	assert(GameSession.from_progress_snapshot(legacy, {}) == null)
 
 
-func _test_shield_purchase() -> void:
+func _test_equipment_purchase() -> void:
 	var session := _session()
-	assert(session._receive_item("shield", 3, [2, 7, 11]) == 3)
+	var item := ItemCatalog.get_item("helmet_leather")
+	assert(session._receive_item(item.item_id, 3) == 3)
 	var indices := session.inventory_slot_ids()
-	var first := indices.find("shield")
-	var second := indices.find("shield", first + 1)
+	var first := indices.find(item.item_id)
+	var second := indices.find(item.item_id, first + 1)
 	assert(first >= 0 and second >= 0)
-	assert(session.transfer_inventory_item("bag", first, "bag", 38))
+	var first_id := session.inventory_instance_id(first)
+	var second_id := session.inventory_instance_id(second)
+	var second_data := session.item_instance(second_id).to_dict()
+	var free := indices.find("")
+	assert(session.transfer_inventory_item("bag", first, "bag", free))
 	var shop := session.expedition.shop_snapshot()
-	var instance := ItemInstance.create("trade_shield", ItemCatalog.get_item("shield"), 4)
-	var price := ItemPriceService.quote(ItemCatalog.get_item("shield"), instance)
-	shop.stock.append({"id": "shield_offer", "item_id": "shield", "price": price.buy_price, "remaining": 1, "instances": [instance.to_dict()]})
+	var instance := ItemInstance.create("trade_helmet", item)
+	var price := ItemPriceService.quote(item, instance)
+	shop.stock.append({"id": "helmet_offer", "item_id": item.item_id, "price": price.buy_price, "remaining": 1, "instances": [instance.to_dict()]})
 	session.expedition._shop = ExpeditionShopState.restore(shop, session.expedition.shop_seed())
-	assert(ShopTradeService.buy(session, ShopTradeService.buy_quote(session, "stock", "shield_offer"), first))
-	assert(session.inventory_shield_durability(first) == 4 and session.inventory_shield_durability(second) == 11 and session.inventory_shield_durability(38) == 7)
+	assert(ShopTradeService.buy(session, ShopTradeService.buy_quote(session, "stock", "helmet_offer"), first))
+	var purchased_id := session.inventory_instance_id(first)
+	assert(purchased_id != first_id and purchased_id != second_id)
+	assert(session.inventory_instance_id(second) == second_id and session.inventory_instance_id(free) == first_id)
 	assert(ShopTradeService.sell(session, ShopTradeService.sell_quote(session, "bag", first)))
-	assert(session.inventory_shield_durability(second) == 11 and session.inventory_shield_durability(38) == 7)
+	assert(session.item_instance(purchased_id) == null and session.item_instance(second_id).to_dict() == second_data)
+	assert(session.inventory_instance_id(free) == first_id)
 
 
 func _run() -> void:
 	_test_purchase_and_replay()
 	_test_capacity_and_protection()
 	_test_equipped_and_autosave()
-	_test_shield_purchase()
+	_test_equipment_purchase()
 	print("Adventure shop transactions: OK")
 	quit()

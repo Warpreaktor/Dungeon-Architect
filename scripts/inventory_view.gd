@@ -2213,7 +2213,7 @@ func _repair_selected() -> void:
 	_hide_item_tooltip()
 	_refresh_contents()
 	var index := _selector_members.find(inspected)
-	if index >= 0:
+	if inspected != null and index >= 0:
 		_inspect_shop_hero(index)
 	elif not instance_id.is_empty() and _selected_instance_id == instance_id:
 		_show_item_tooltip()

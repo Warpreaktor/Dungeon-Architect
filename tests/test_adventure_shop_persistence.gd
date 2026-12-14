@@ -27,8 +27,8 @@ func _run() -> void:
 	var profile := session.adventure_profile.duplicate() as AdventureProfile
 	profile.shop_profile = profile.shop_profile.duplicate() as AdventureShopProfile
 	var context := TradePriceContext.new()
-	context.category_buy_percent = {ItemDefinition.TradeCategory.WEAPON: 80}
-	context.category_sell_percent = {ItemDefinition.TradeCategory.WEAPON: 110}
+	context.category_buy_percent = {ItemDefinition.TradeCategory.ARMOR: 80}
+	context.category_sell_percent = {ItemDefinition.TradeCategory.ARMOR: 110}
 	profile.shop_profile.price_context = context
 	session.adventure_profile = profile
 	_offers(session, "first_")
@@ -63,8 +63,8 @@ func _run() -> void:
 	var first: Dictionary = shop.stock[0]
 	shop = ExpeditionShopState.after_purchase(shop, first.id, 1)
 	assert(not shop.is_empty() and shop.stock[0].remaining == first.remaining - 1)
-	var item := ItemCatalog.get_item("sword")
-	var instance := ItemInstance.create("sold_sword", item, 3)
+	var item := ItemCatalog.get_item("helmet_leather")
+	var instance := ItemInstance.create("sold_helmet", item, 3)
 	var quote := ItemPriceService.quote(item, instance, 1, TradePriceContext.from_snapshot(shop.price_context))
 	assert(quote.valid)
 	var sold := {"id": "sold_offer", "item_id": item.item_id, "price": quote.unit_buy_price,

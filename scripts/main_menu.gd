@@ -630,6 +630,7 @@ func _build_slot_screens() -> void:
 	add_child(_slots)
 	move_child(_slots, _curtain.get_index())
 	_slots.slot_chosen.connect(_slot_chosen)
+	_slots.create_requested.connect(_create_playthrough)
 	_slots.slot_deleted.connect(_slot_deleted)
 	_slots.back_requested.connect(_slot_back)
 	_slots.records_requested.connect(_open_records)
@@ -722,22 +723,30 @@ func _slot_deleted(slot_id: int, token: String) -> void:
 
 
 func _slot_chosen(slot_id: int, token: String) -> void:
-	if _transitioning or not _slots.visible:
+	if _transitioning or not _slots.visible or token.is_empty():
 		return
-	if not _slot_creating:
-		_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory) if _selected_category == PlaythroughCategory.CAMPAIGN else {}
-		var session := _save_store.load_game(_maps_by_id, _selected_category, slot_id)
-		if session == null:
-			_refresh_slots()
-			_slots.show_error(_save_store.last_error)
-			return
-		_resume_session(session)
+	if token != _save_store.slot_token(_selected_category, slot_id):
+		_refresh_slots()
+		_slots.show_error("Содержимое сохранения изменилось.")
+		return
+	_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory) if _selected_category == PlaythroughCategory.CAMPAIGN else {}
+	var session := _save_store.load_game(_maps_by_id, _selected_category, slot_id)
+	if session == null:
+		var error := _save_store.last_error
+		_refresh_slots()
+		_slots.show_error(error)
+		return
+	_resume_session(session)
+
+
+func _create_playthrough(category: String) -> void:
+	if _transitioning or not _slots.visible or category != _selected_category or _creating_playthrough:
 		return
 	if _save_store.first_free_slot(category) == 0:
 		_refresh_slots()
 		_slots.show_error("Нет свободного места для сохранения.")
 		return
-	if _selected_category == PlaythroughCategory.ADVENTURE:
+	if category == PlaythroughCategory.ADVENTURE:
 		var session := GameSession.create_adventure()
 		if session == null:
 			_slots.show_error("Не удалось создать экспедицию.")
@@ -749,6 +758,14 @@ func _slot_chosen(slot_id: int, token: String) -> void:
 		_slots.hide()
 		_safe_area.show()
 		await _fade_page(_open_library.bind(LIBRARY_CAMPAIGNS))
+
+
+func _save_new_playthrough(session: GameSession, maps: Dictionary) -> bool:
+	var slot_id := _save_store.first_free_slot(session.playthrough_category())
+	if slot_id == 0:
+		_save_store.last_error = "Нет свободного места для сохранения."
+		return false
+	return _save_store.save_game(session, maps, slot_id)
 
 
 func resume_credited_adventure(session: GameSession) -> void:
@@ -810,7 +827,7 @@ func _show_adventure_stage() -> void:
 	_adventure_difficulty_picker.visible = choosing_difficulty
 	_adventure_stage_panel.add_theme_stylebox_override("panel", _adventure_difficulty_panel_style if choosing_difficulty else _panel_style)
 	_adventure_continue.visible = choosing or choosing_difficulty
-	_adventure_stage_back.text = "Назад" if _pending_slot > 0 else "Сохранить\nи выйти"
+	_adventure_stage_back.text = "Назад" if _creating_playthrough else "Сохранить\nи выйти"
 	if choosing_difficulty:
 		_configure_adventure_difficulty(session)
 	_adventure_offer_selection.visible = choosing
@@ -890,7 +907,7 @@ func _continue_adventure_results() -> void:
 
 
 func _choosing_adventure_difficulty() -> bool:
-	return _adventure_stage_session != null and (_pending_slot > 0 or _adventure_difficulty_save_pending or _adventure_stage_session.expedition.needs_difficulty())
+	return _adventure_stage_session != null and (_creating_playthrough or _adventure_difficulty_save_pending or _adventure_stage_session.expedition.needs_difficulty())
 
 
 func _configure_adventure_difficulty(session: GameSession) -> void:
@@ -1182,7 +1199,7 @@ func _notification(what: int) -> void:
 
 
 func save_before_exit() -> bool:
-	if _adventure_stage_session == null or _pending_slot > 0:
+	if _adventure_stage_session == null or _creating_playthrough:
 		return true
 	if _adventure_stage_session.flush_autosave():
 		_hero_selection.show_save_error("")
@@ -1234,7 +1251,7 @@ func _on_stage_save_failed(message: String) -> void:
 
 
 func _leave_adventure_stage() -> void:
-	if _pending_slot > 0:
+	if _creating_playthrough:
 		_open_mode_menu(PlaythroughCategory.ADVENTURE)
 		return
 	if save_before_exit():
@@ -1506,6 +1523,8 @@ func _launch_selected_party(hero_ids: Array[String]) -> void:
 				_resume_session(session)
 				return
 		_show_changed_selection("Карта больше не доступна в разделе «Свои карты». Выбери её заново.")
+		return
+	if not _creating_playthrough:
 		return
 	var campaign: CampaignDefinition = campaigns.get(_selected_campaign_id) as CampaignDefinition
 	if campaign == null or campaign.start_map_id != _selected_game_map.map_id:

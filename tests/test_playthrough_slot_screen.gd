@@ -48,6 +48,7 @@ func _run() -> void:
 	var menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate()
 	menu._maps_directory = maps_dir
 	menu._save_store = store
+	menu._campaign_library = store.campaign_library
 	root.add_child(menu)
 	await menu.transition_finished
 	menu._open_mode_menu(adventure)
@@ -277,14 +278,50 @@ func _run() -> void:
 		if not store.slot_occupied(adventure, slot_id):
 			assert(store.save_game(GameSession.create_adventure(null, null, "quiet_descent"), {}, slot_id))
 	assert(store.first_free_slot(adventure) == 0)
+	var tokens := {}
+	for slot_id in range(1, store.slot_limit(adventure) + 1):
+		tokens[slot_id] = store.slot_token(adventure, slot_id)
+	_choose_difficulty(menu)
+	assert(draft.save_slot_id() == 0 and draft._autosave == null)
+	assert(menu._adventure_stage.visible and menu._adventure_stage_title.visible)
+	assert(menu._creating_playthrough and menu.save_before_exit())
+	var stale_new_card := gallery._new_card
+	for slot_id in tokens:
+		assert(store.slot_token(adventure, slot_id) == tokens[slot_id])
+	var retry_slot := 1
+	assert(store.delete_slot(adventure, retry_slot, tokens[retry_slot]))
+	var original_directory := store.directory
+	var blocked_directory := folder.path_join("blocked_save_directory")
+	var blocker := FileAccess.open(blocked_directory, FileAccess.WRITE)
+	assert(blocker != null)
+	blocker.store_string("blocked")
+	blocker = null
+	store.directory = blocked_directory
+	menu._adventure_continue.pressed.emit()
+	assert(draft.save_slot_id() == 0 and draft._autosave == null and menu._adventure_stage.visible)
+	store.directory = original_directory
+	assert(not store.slot_occupied(adventure, retry_slot))
+	menu._adventure_continue.pressed.emit()
+	assert(draft.save_slot_id() == retry_slot and draft._autosave != null)
+	assert(store.load_game({}, adventure, retry_slot).expedition.expedition_id == draft.expedition.expedition_id)
+	for slot_id in tokens:
+		if slot_id != retry_slot:
+			assert(store.slot_token(adventure, slot_id) == tokens[slot_id])
 	menu._open_mode_menu(adventure)
-	menu._open_slots(true)
-	assert(menu._slots._primary.text == "Перезаписать")
-	var before := store.slot_token(adventure, 1)
-	menu._slots._primary.pressed.emit()
-	assert(menu._slots._confirm.visible and store.slot_token(adventure, 1) == before)
-	menu._slots._confirm.hide()
-	menu._slots._confirm.canceled.emit()
+	assert(gallery._new_card == null and gallery._entries.size() == store.slot_limit(adventure))
+	var before := store.slot_token(adventure, retry_slot)
+	stale_new_card.pressed.emit()
+	assert(gallery.visible and menu._adventure_stage_session == null)
+	menu._create_playthrough(adventure)
+	assert(store.slot_token(adventure, retry_slot) == before and gallery.visible and gallery._error.visible)
+	var incomplete: Array[Dictionary] = [{"slot_id": 1, "token": "old", "available": true, "hero_ids": ["unknown_hero"], "expedition_name": null, "map_name": null}, {"slot_id": 2, "token": "old2", "available": false}]
+	gallery.configure(adventure, incomplete, false)
+	var old_portraits := gallery._cards[0].get_node("Content/Portraits")
+	assert(old_portraits.get_child_count() == 1 and old_portraits.get_child(0).texture == null)
+	assert(not gallery._cards[0].get_node("Content/SavedAt").visible)
+	assert(not gallery._cards[0].get_node("Content/Location").visible)
+	assert(not gallery._cards[1].get_node("Content/Portraits").visible)
+	assert(gallery._continue_buttons[2].disabled)
 	var audio := GameAudioManager.instance(self)
 	if audio != null:
 		audio.stop_music(0.0)

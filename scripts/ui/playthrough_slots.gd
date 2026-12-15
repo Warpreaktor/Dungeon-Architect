@@ -2,7 +2,8 @@ class_name PlaythroughSlots
 extends MarginContainer
 
 signal slot_chosen(slot_id: int, token: String)
-signal slot_deleted(slot_id: int, token: String)
+signal create_requested(category: String)
+signal slot_deleted(category: String, slot_id: int, token: String)
 signal back_requested
 signal records_requested
 

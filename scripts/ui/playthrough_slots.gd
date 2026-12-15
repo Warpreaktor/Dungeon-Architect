@@ -9,11 +9,12 @@ signal records_requested
 
 const DISPLAY_FONT := preload("res://themes/battle_display_font.tres")
 const CARD_WIDTH := 280.0
+const CARD_MAX_WIDTH := 360.0
 const CARD_HEIGHT := 306.0
 const CARD_PADDING := Vector2(18, 16)
 const CARD_FRAME_PATH := "res://assets/ui/saves/save_card_frame.png"
 const NEW_EXPEDITION_PATH := "res://assets/ui/saves/new_expedition.png"
-const HEADER_ORNAMENT_PATH := "res://assets/ui/saves/save_header_ornament.png"
+const HEADER_ORNAMENT_PATH := "res://assets/ui/saves/save_header_ornament.png.png"
 const FRAME_SLICE_RATIO := 0.125
 const FRAME_TEXTURE_LIMIT := 160.0
 const PORTRAIT_SIDE := 42.0
@@ -35,8 +36,13 @@ var _menus: Dictionary = {}
 var _new_card: Button
 var _selected_slot := 0
 var _selection_by_category: Dictionary = {}
+var _creation_focus_by_category: Dictionary = {}
+var _unavailable_cards: Dictionary = {}
 var _category := ""
 var _pending: Dictionary = {}
+var _gallery_window: Window
+var _previous_scale_mode: Window.ContentScaleMode
+var _focus_reveal_pending := false
 
 
 func _ready() -> void:
@@ -65,9 +71,14 @@ func _ready() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	_scroll.focus_mode = Control.FOCUS_NONE
+	_scroll.get_v_scroll_bar().focus_mode = Control.FOCUS_NONE
+	_scroll.scroll_deadzone = 12
 	_scroll.follow_focus = true
 	column.add_child(_scroll)
 	_list = GridContainer.new()
+	_list.mouse_filter = Control.MOUSE_FILTER_PASS
 	_list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_list.add_theme_constant_override("h_separation", CARD_GAP)
 	_list.add_theme_constant_override("v_separation", CARD_GAP)
@@ -76,8 +87,8 @@ func _ready() -> void:
 	_error = _label("", 16, Color("f1a08a"))
 	_error.hide()
 	column.add_child(_error)
-	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	var actions := HFlowContainer.new()
+	actions.alignment = FlowContainer.ALIGNMENT_CENTER
 	column.add_child(actions)
 	_back = StoneMenuButton.adventure_action("Назад")
 	_back.pressed.connect(func() -> void:
@@ -96,6 +107,8 @@ func _ready() -> void:
 	_confirm.canceled.connect(_cancel_delete)
 	add_child(_confirm)
 	visibility_changed.connect(_close_hidden_dialogs)
+	visibility_changed.connect(_sync_window_scale)
+	_sync_window_scale()
 
 
 func configure(category: String, entries: Array[Dictionary], can_create: bool) -> void:
@@ -118,6 +131,7 @@ func configure(category: String, entries: Array[Dictionary], can_create: bool) -
 	_cards.clear()
 	_continue_buttons.clear()
 	_menus.clear()
+	_unavailable_cards.clear()
 	_new_card = null
 	for entry in entries:
 		if not str(entry.get("token", "")).is_empty():
@@ -132,11 +146,20 @@ func configure(category: String, entries: Array[Dictionary], can_create: bool) -
 		_new_card = _build_new_card(category)
 		_new_card.pressed.connect(_create.bind(_new_card))
 	_layout_gallery()
+	var restore_creation := bool(_creation_focus_by_category.get(category, false))
 	for index in range(_entries.size()):
 		if int(_entries[index].slot_id) == previous_slot:
 			_select_slot(previous_slot)
-			_cards[index].grab_focus()
+			if restore_creation and _new_card != null:
+				_creation_focus_by_category[category] = true
+				_new_card.grab_focus()
+			else:
+				_cards[index].grab_focus()
 			return
+	if restore_creation and _new_card != null:
+		_new_card.grab_focus()
+		return
+	_creation_focus_by_category.erase(category)
 	if not _cards.is_empty():
 		_cards[mini(previous_index, _cards.size() - 1)].grab_focus()
 	elif _new_card != null:
@@ -147,13 +170,22 @@ func configure(category: String, entries: Array[Dictionary], can_create: bool) -
 
 func _card_button() -> Button:
 	var card := Button.new()
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.custom_minimum_size.y = CARD_HEIGHT
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.clip_contents = true
 	_style_button(card, true)
 	if _card_frame != null:
-		card.draw.connect(_draw_card_art.bind(card))
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			card.add_theme_stylebox_override(state, _card_frame)
+	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	card.draw.connect(_draw_card_state.bind(card))
+	card.focus_entered.connect(card.queue_redraw)
+	card.focus_exited.connect(card.queue_redraw)
+	card.mouse_entered.connect(card.queue_redraw)
+	card.mouse_exited.connect(card.queue_redraw)
+	card.toggled.connect(card.queue_redraw.unbind(1))
 	_list.add_child(card)
 	return card
 
@@ -190,6 +222,8 @@ func _build_new_card(category: String) -> Button:
 	heading.add_theme_font_override("font", DISPLAY_FONT)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(heading)
+	content.minimum_size_changed.connect(_fit_card_height.bind(card, content))
+	_fit_card_height(card, content)
 	return card
 
 
@@ -225,14 +259,16 @@ static func _artwork_texture(path: String, limit: float = 0.0) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-func _draw_card_art(card: Button) -> void:
-	card.draw_style_box(_card_frame, Rect2(Vector2.ZERO, card.size))
-	if card.button_pressed or card.is_hovered() or card.has_focus():
-		var inset := 4.0 if card.button_pressed else 7.0
-		var color := Color("e8bf76") if card.button_pressed else Color("aa9060")
-		if card.has_focus() and not card.button_pressed:
-			color = Color("d9c6a0")
-		card.draw_rect(Rect2(Vector2.ZERO, card.size).grow(-inset), color, false, 2.0 if card.button_pressed else 1.0, true)
+func _draw_card_state(card: Button) -> void:
+	var bounds := Rect2(Vector2.ZERO, card.size)
+	if _unavailable_cards.has(card):
+		card.draw_rect(bounds.grow(-3.0), Color("14191c80"))
+	if card.is_hovered():
+		card.draw_rect(bounds.grow(-4.0), Color("aa9060"), false, 1.0, true)
+	if card.button_pressed:
+		card.draw_rect(bounds.grow(-7.0), Color("e8bf76"), false, 3.0, true)
+	if card.has_focus():
+		card.draw_rect(bounds.grow(-11.0), Color("e5e9f0"), false, 2.0, true)
 
 
 func _build_card(entry: Dictionary) -> Button:
@@ -258,6 +294,7 @@ func _build_card(entry: Dictionary) -> Button:
 	raid_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(raid_label)
 	var menu := MenuButton.new()
+	menu.mouse_filter = Control.MOUSE_FILTER_PASS
 	menu.name = "Manage"
 	menu.text = "…"
 	menu.focus_mode = Control.FOCUS_ALL
@@ -326,6 +363,7 @@ func _build_card(entry: Dictionary) -> Button:
 	date.visible = not date.text.is_empty()
 	content.add_child(date)
 	var proceed := Button.new()
+	proceed.mouse_filter = Control.MOUSE_FILTER_PASS
 	proceed.text = "Продолжить"
 	proceed.disabled = not bool(entry.get("available", false))
 	proceed.custom_minimum_size.y = 44
@@ -393,11 +431,13 @@ static func _style_button(button: Button, card: bool = false) -> void:
 			style.set_border_width_all(2)
 		if state == "focus":
 			style.draw_center = false
+			style.border_color = Color("e5e9f0")
 		elif state == "disabled":
 			style.bg_color = Color("242627")
 			style.border_color = Color("655e50")
 		button.add_theme_stylebox_override(state, style)
 	button.add_theme_color_override("font_color", Color("f0d7a4"))
+	button.add_theme_color_override("font_disabled_color", Color("a09b91"))
 
 
 static func _newest_first(a: Dictionary, b: Dictionary) -> bool:
@@ -410,11 +450,137 @@ func _layout_gallery() -> void:
 	if _list == null:
 		return
 	var width := maxf(1.0, _scroll.size.x - _scroll.get_v_scroll_bar().get_combined_minimum_size().x)
-	var columns := clampi(floori((width + CARD_GAP) / (CARD_WIDTH + CARD_GAP)), 1, 4)
+	var columns := maxi(1, floori((width + CARD_GAP) / (CARD_WIDTH + CARD_GAP)))
 	_list.columns = mini(columns, maxi(1, _list.get_child_count()))
 	var cell_width := floorf((width - CARD_GAP * (_list.columns - 1)) / _list.columns)
 	for child: Control in _list.get_children():
-		child.custom_minimum_size.x = minf(360.0, maxf(1.0, cell_width))
+		child.custom_minimum_size.x = minf(CARD_MAX_WIDTH, maxf(1.0, cell_width))
+	_update_focus_navigation()
+	if not _focus_reveal_pending:
+		_focus_reveal_pending = true
+		get_tree().process_frame.connect(_reveal_focus_after_layout, CONNECT_ONE_SHOT)
+
+
+func _reveal_focus_after_layout() -> void:
+	_focus_reveal_pending = false
+	if not is_visible_in_tree():
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if is_instance_valid(focused) and _list.is_ancestor_of(focused):
+		_scroll.ensure_control_visible(focused)
+
+
+func _sync_window_scale() -> void:
+	if is_visible_in_tree():
+		if _gallery_window == null:
+			_gallery_window = get_window()
+			_previous_scale_mode = _gallery_window.content_scale_mode
+			_gallery_window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	else:
+		_restore_window_scale()
+
+
+func _restore_window_scale() -> void:
+	if is_instance_valid(_gallery_window):
+		_gallery_window.content_scale_mode = _previous_scale_mode
+	_gallery_window = null
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_gallery_window):
+		_gallery_window.set_deferred("content_scale_mode", _previous_scale_mode)
+	_gallery_window = null
+
+
+func _focus_group(card: Button) -> Array[Control]:
+	var index := _cards.find(card)
+	if index < 0:
+		return [card]
+	var slot_id := int(_entries[index].slot_id)
+	var group: Array[Control] = [_menus[slot_id], card]
+	var proceed := _continue_buttons[slot_id] as Button
+	if not proceed.disabled:
+		group.append(proceed)
+	return group
+
+
+static func _focus_link(control: Control, target: Control, side: Side) -> void:
+	control.set_focus_neighbor(side, control.get_path_to(target))
+
+
+func _update_focus_navigation() -> void:
+	var cards := _cards.duplicate()
+	if _new_card != null:
+		cards.append(_new_card)
+	var footer: Array[Control] = [_back]
+	if _records.visible:
+		footer.append(_records)
+	var tab_order: Array[Control] = []
+	var columns := _list.columns
+	for index in range(cards.size()):
+		var card: Button = cards[index]
+		var group := _focus_group(card)
+		tab_order.append(card)
+		for control in group:
+			if control != card:
+				tab_order.append(control)
+		var previous_row := index - columns
+		var next_row := index + columns
+		if next_row >= cards.size() and floori(float(index) / columns) < floori(float(cards.size() - 1) / columns):
+			next_row = cards.size() - 1
+		for row in range(group.size()):
+			var control := group[row]
+			var up := group[row - 1] if row > 0 else control
+			if row == 0 and previous_row >= 0:
+				up = _focus_group(cards[previous_row]).back()
+			var down := group[row + 1] if row + 1 < group.size() else footer[0 if index % columns < columns / 2.0 else footer.size() - 1]
+			if row + 1 == group.size() and next_row < cards.size():
+				down = _focus_group(cards[next_row]).front()
+			_focus_link(control, up, SIDE_TOP)
+			_focus_link(control, down, SIDE_BOTTOM)
+			var left: Control = control
+			var right: Control = control
+			if index % columns > 0:
+				left = _horizontal_target(cards[index - 1], card, control, group)
+			if index % columns < columns - 1 and index + 1 < cards.size():
+				right = _horizontal_target(cards[index + 1], card, control, group)
+			_focus_link(control, left, SIDE_LEFT)
+			_focus_link(control, right, SIDE_RIGHT)
+	for index in range(footer.size()):
+		var control := footer[index]
+		_focus_link(control, footer[maxi(0, index - 1)], SIDE_LEFT)
+		_focus_link(control, footer[mini(footer.size() - 1, index + 1)], SIDE_RIGHT)
+		_focus_link(control, control, SIDE_BOTTOM)
+		var up: Control = control
+		if not cards.is_empty():
+			var bottom_start := floori(float(cards.size() - 1) / columns) * columns
+			var target_index := bottom_start if index == 0 else cards.size() - 1
+			up = _focus_group(cards[target_index]).back()
+		_focus_link(control, up, SIDE_TOP)
+	tab_order.append_array(footer)
+	for index in range(tab_order.size()):
+		var control := tab_order[index]
+		control.focus_next = control.get_path_to(tab_order[(index + 1) % tab_order.size()])
+		control.focus_previous = control.get_path_to(tab_order[posmod(index - 1, tab_order.size())])
+
+
+func _horizontal_target(neighbor: Button, card: Button, control: Control, group: Array[Control]) -> Control:
+	var targets := _focus_group(neighbor)
+	if control == card or targets.size() == 1:
+		return neighbor
+	if control == group.front():
+		return targets.front()
+	return targets.back()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not _pending.is_empty() or not event.is_action_pressed("ui_cancel"):
+		return
+	for menu: MenuButton in _menus.values():
+		if menu.get_popup().visible:
+			return
+	get_viewport().set_input_as_handled()
+	back_requested.emit()
 
 
 static func stage_name(stage: String) -> String:
@@ -457,8 +623,10 @@ func _select_entry(entry: Dictionary) -> void:
 func _select_slot(slot_id: int) -> void:
 	_selected_slot = slot_id
 	_selection_by_category[_category] = slot_id
+	_creation_focus_by_category.erase(_category)
 	for index in range(_entries.size()):
 		_cards[index].set_pressed_no_signal(int(_entries[index].slot_id) == slot_id)
+		_cards[index].queue_redraw()
 
 
 func _choose(entry: Dictionary) -> void:
@@ -470,6 +638,7 @@ func _choose(entry: Dictionary) -> void:
 
 func _create(card: Button) -> void:
 	if is_visible_in_tree() and card == _new_card and _pending.is_empty():
+		_creation_focus_by_category[_category] = true
 		create_requested.emit(_category)
 
 

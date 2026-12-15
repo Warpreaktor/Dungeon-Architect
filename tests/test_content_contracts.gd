@@ -5,7 +5,7 @@ func _initialize() -> void:
 	_check_resource_cache()
 	_check_catalog(HeroCatalog.list_ids(), "res://heroes")
 	_check_catalog(MonsterCatalog.list_ids(), "res://monsters")
-	_check_catalog(ItemCatalog.list_ids(), "res://items")
+	_check_catalog(ItemCatalog.list_ids(), ItemCatalog.ITEM_DIRECTORY, true)
 	_check_catalog(AbilityCatalog.list_ids(), AbilityCatalog.ABILITY_DIRECTORY)
 	_check_personal_abilities()
 	assert(not HeroCatalog.list_ids().is_empty())
@@ -22,12 +22,12 @@ func _initialize() -> void:
 	quit()
 
 
-func _check_catalog(ids: Array[String], directory: String) -> void:
+func _check_catalog(ids: Array[String], directory: String, recursive: bool = false) -> void:
 	var sorted_ids: Array[String] = ids.duplicate()
 	sorted_ids.sort()
 	assert(ids == sorted_ids)
 	for id in ids:
-		var resource: Resource = ResourceCatalog.load_by_id(directory, id)
+		var resource: Resource = ResourceCatalog.load_by_id(directory, id, recursive)
 		assert(resource != null)
 		assert(ResourceCatalog.is_valid_id(id))
 
@@ -100,10 +100,10 @@ func _check_equipment() -> void:
 
 
 func _check_resource_cache() -> void:
-	var ids: Array[String] = ResourceCatalog.list_ids(ItemCatalog.ITEM_DIRECTORY)
+	var ids: Array[String] = ResourceCatalog.list_ids(ItemCatalog.ITEM_DIRECTORY, true)
 	var original: Array[String] = ids.duplicate()
 	ids.clear()
-	assert(ResourceCatalog.list_ids(ItemCatalog.ITEM_DIRECTORY) == original)
+	assert(ResourceCatalog.list_ids(ItemCatalog.ITEM_DIRECTORY, true) == original)
 	var resource: ItemDefinition = ItemCatalog.get_item("ring_wooden")
 	assert(resource != null)
 	var reference: WeakRef = weakref(resource)
@@ -111,11 +111,11 @@ func _check_resource_cache() -> void:
 	assert(reference.get_ref() != null)
 	assert(ItemCatalog.get_item("ring_wooden") == reference.get_ref())
 	assert(ResourceCatalog.load_by_id(HeroCatalog.HERO_DIRECTORY, "ring_wooden") == null)
-	assert(ResourceCatalog.load_by_id(ItemCatalog.ITEM_DIRECTORY, "../items/ring_wooden") == null)
+	assert(ResourceCatalog.load_by_id(ItemCatalog.ITEM_DIRECTORY, "../items/ring_wooden", true) == null)
 	assert(ItemCatalog.get_item("key_yellow") == ItemCatalog.get_item("key"))
 	ItemCatalog.prepare()
 	for item_id in original:
-		assert(ResourceLoader.has_cached(ItemCatalog.ITEM_DIRECTORY.path_join(item_id + ".tres")))
+		assert(ResourceLoader.has_cached(ItemCatalog.get_item(item_id).resource_path))
 
 
 func _check_prepared_loot() -> void:

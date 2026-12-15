@@ -17,8 +17,8 @@ static func scan() -> Array[Dictionary]:
 	for category in ID_FIELDS:
 		var directory := ContentCatalog._directory(category)
 		var declared_ids: Dictionary = {}
-		for file_id in ResourceCatalog.list_ids(directory):
-			var resource := ResourceCatalog.load_by_id(directory, file_id)
+		for file_id in ResourceCatalog.list_ids(directory, category == ContentCatalog.ITEM):
+			var resource := ResourceCatalog.load_by_id(directory, file_id, category == ContentCatalog.ITEM)
 			issues.append_array(check_resource(category, file_id, resource))
 			if resource == null or not _is_expected_type(category, resource):
 				continue

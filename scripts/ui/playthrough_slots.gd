@@ -20,13 +20,59 @@ const FRAME_TEXTURE_LIMIT := 160.0
 const PORTRAIT_SIDE := 42.0
 const CARD_GAP := 14
 
+
+class CenteredCardGrid extends Container:
+	var columns := 1:
+		set(value):
+			if columns == value:
+				return
+			columns = maxi(1, value)
+			update_minimum_size()
+			queue_sort()
+
+	func _get_minimum_size() -> Vector2:
+		var minimum := Vector2.ZERO
+		var row_height := 0.0
+		var row_width := 0.0
+		for index in range(get_child_count()):
+			var child := get_child(index) as Control
+			var child_minimum := child.get_combined_minimum_size()
+			row_height = maxf(row_height, child_minimum.y)
+			row_width += child_minimum.x + (CARD_GAP if index % columns != 0 else 0)
+			if index % columns == columns - 1 or index == get_child_count() - 1:
+				minimum.x = maxf(minimum.x, row_width)
+				minimum.y += row_height + (CARD_GAP if index + 1 < get_child_count() else 0)
+				row_height = 0.0
+				row_width = 0.0
+		return minimum
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_SORT_CHILDREN:
+			return
+		var y := maxf(0.0, (size.y - _get_minimum_size().y) * 0.5)
+		for start in range(0, get_child_count(), columns):
+			var end := mini(start + columns, get_child_count())
+			var row_height := 0.0
+			var row_width := float(CARD_GAP * (end - start - 1))
+			for index in range(start, end):
+				var minimum := (get_child(index) as Control).get_combined_minimum_size()
+				row_width += minimum.x
+				row_height = maxf(row_height, minimum.y)
+			var x := maxf(0.0, (size.x - row_width) * 0.5)
+			for index in range(start, end):
+				var child := get_child(index) as Control
+				var width := child.get_combined_minimum_size().x
+				fit_child_in_rect(child, Rect2(x, y, width, row_height))
+				x += width + CARD_GAP
+			y += row_height + CARD_GAP
+
 var _card_frame: StyleBoxTexture
 var _new_emblem: Texture2D
 var _title: Label
 var _scroll: ScrollContainer
-var _list: GridContainer
-var _back: Button
-var _records: Button
+var _list: CenteredCardGrid
+var _back: StoneMenuButton
+var _records: StoneMenuButton
 var _error: Label
 var _confirm: GameConfirmationDialog
 var _entries: Array[Dictionary] = []
@@ -43,6 +89,7 @@ var _pending: Dictionary = {}
 var _gallery_window: Window
 var _previous_scale_mode: Window.ContentScaleMode
 var _focus_reveal_pending := false
+var _actions: HFlowContainer
 
 
 func _ready() -> void:
@@ -77,29 +124,33 @@ func _ready() -> void:
 	_scroll.scroll_deadzone = 12
 	_scroll.follow_focus = true
 	column.add_child(_scroll)
-	_list = GridContainer.new()
+	_list = CenteredCardGrid.new()
 	_list.mouse_filter = Control.MOUSE_FILTER_PASS
-	_list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_list.add_theme_constant_override("h_separation", CARD_GAP)
-	_list.add_theme_constant_override("v_separation", CARD_GAP)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_list)
 	_scroll.resized.connect(_layout_gallery)
 	_error = _label("", 16, Color("f1a08a"))
 	_error.hide()
 	column.add_child(_error)
-	var actions := HFlowContainer.new()
-	actions.alignment = FlowContainer.ALIGNMENT_CENTER
-	column.add_child(actions)
+	_actions = HFlowContainer.new()
+	_actions.alignment = FlowContainer.ALIGNMENT_CENTER
+	_actions.add_theme_constant_override("h_separation", CARD_GAP)
+	column.add_child(_actions)
 	_back = StoneMenuButton.adventure_action("Назад")
 	_back.pressed.connect(func() -> void:
 		if _pending.is_empty():
 			back_requested.emit())
-	actions.add_child(_back)
+	_back.maximum_height = 144.0
+	_back.add_theme_font_size_override("font_size", 32)
+	_actions.add_child(_back)
 	_records = StoneMenuButton.adventure_action("Рекорды")
 	_records.pressed.connect(func() -> void:
 		if _pending.is_empty():
 			records_requested.emit())
-	actions.add_child(_records)
+	_records.maximum_height = 144.0
+	_records.add_theme_font_size_override("font_size", 32)
+	_actions.add_child(_records)
 	_confirm = GameConfirmationDialog.new()
 	_confirm.ok_button_text = "Удалить"
 	_confirm.cancel_button_text = "Отмена"
@@ -109,6 +160,8 @@ func _ready() -> void:
 	visibility_changed.connect(_close_hidden_dialogs)
 	visibility_changed.connect(_sync_window_scale)
 	_sync_window_scale()
+	resized.connect(_layout_footer)
+	_layout_footer()
 
 
 func configure(category: String, entries: Array[Dictionary], can_create: bool) -> void:
@@ -124,6 +177,7 @@ func configure(category: String, entries: Array[Dictionary], can_create: bool) -
 	_error.hide()
 	_title.text = "Кампании" if category == PlaythroughCategory.CAMPAIGN else "Случайные приключения"
 	_records.visible = category == PlaythroughCategory.ADVENTURE
+	_layout_footer()
 	for child in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
@@ -433,6 +487,19 @@ static func _style_button(button: Button, card: bool = false) -> void:
 	button.add_theme_color_override("font_disabled_color", Color("a09b91"))
 
 
+func _layout_footer() -> void:
+	if _actions == null:
+		return
+	var available_width := maxf(1.0, size.x - get_theme_constant("margin_left") - get_theme_constant("margin_right"))
+	var button_count := 2 if _records.visible else 1
+	var width_per_button := (available_width - CARD_GAP * (button_count - 1)) / button_count
+	var desired_width := clampf(minf(available_width, size.y) * 0.24, 112.0, 224.0)
+	var button_width := maxf(1.0, minf(width_per_button, desired_width))
+	for button in [_back, _records]:
+		button.custom_minimum_size = Vector2(button_width, button.height_for_width(button_width))
+	_title.add_theme_font_size_override("font_size", roundi(clampf(size.y * 0.035, 26.0, 42.0)))
+
+
 func _layout_gallery() -> void:
 	if _list == null:
 		return
@@ -442,6 +509,8 @@ func _layout_gallery() -> void:
 	var cell_width := floorf((width - CARD_GAP * (_list.columns - 1)) / _list.columns)
 	for child: Control in _list.get_children():
 		child.custom_minimum_size.x = minf(CARD_MAX_WIDTH, maxf(1.0, cell_width))
+	_list.update_minimum_size()
+	_list.queue_sort()
 	_update_focus_navigation()
 	if not _focus_reveal_pending:
 		_focus_reveal_pending = true
@@ -511,17 +580,16 @@ func _update_focus_navigation() -> void:
 		for control in group:
 			if control != card:
 				tab_order.append(control)
-		var previous_row := index - columns
-		var next_row := index + columns
-		if next_row >= cards.size() and floori(float(index) / columns) < floori(float(cards.size() - 1) / columns):
-			next_row = cards.size() - 1
+		var previous_row := _neighbor_row_index(index, -1, columns, cards.size())
+		var next_row := _neighbor_row_index(index, 1, columns, cards.size())
+		var row_count := mini(columns, cards.size() - (index - index % columns))
 		for row in range(group.size()):
 			var control := group[row]
 			var up := group[row - 1] if row > 0 else control
 			if row == 0 and previous_row >= 0:
 				up = _focus_group(cards[previous_row]).back()
-			var down := group[row + 1] if row + 1 < group.size() else footer[0 if index % columns < columns / 2.0 else footer.size() - 1]
-			if row + 1 == group.size() and next_row < cards.size():
+			var down := group[row + 1] if row + 1 < group.size() else footer[0 if index % columns < row_count / 2.0 else footer.size() - 1]
+			if row + 1 == group.size() and next_row >= 0:
 				down = _focus_group(cards[next_row]).front()
 			_focus_link(control, up, SIDE_TOP)
 			_focus_link(control, down, SIDE_BOTTOM)
@@ -549,6 +617,18 @@ func _update_focus_navigation() -> void:
 		var control := tab_order[index]
 		control.focus_next = control.get_path_to(tab_order[(index + 1) % tab_order.size()])
 		control.focus_previous = control.get_path_to(tab_order[posmod(index - 1, tab_order.size())])
+
+
+static func _neighbor_row_index(index: int, direction: int, columns: int, card_count: int) -> int:
+	var row_start := index - index % columns
+	var target_start := row_start + direction * columns
+	if target_start < 0 or target_start >= card_count:
+		return -1
+	var row_count := mini(columns, card_count - row_start)
+	var target_count := mini(columns, card_count - target_start)
+	var centered_column := float(index - row_start) - float(row_count - 1) * 0.5
+	var target_column := clampi(roundi(centered_column + float(target_count - 1) * 0.5), 0, target_count - 1)
+	return target_start + target_column
 
 
 func _horizontal_target(neighbor: Button, card: Button, control: Control, group: Array[Control]) -> Control:

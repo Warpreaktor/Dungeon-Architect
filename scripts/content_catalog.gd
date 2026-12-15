@@ -37,7 +37,7 @@ static func get_resource(category: String, resource_id: String) -> Resource:
 	var directory := _directory(category)
 	if directory.is_empty():
 		return null
-	var resource: Resource = ResourceCatalog.load_by_id(directory, resource_id)
+	var resource: Resource = ResourceCatalog.load_by_id(directory, resource_id, category == ITEM)
 	match category:
 		HERO:
 			var hero := resource as HeroDefinition

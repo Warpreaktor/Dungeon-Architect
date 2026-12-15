@@ -212,7 +212,7 @@ static func prepare_worker() -> void:
 	for directory in [TerrainStyleCatalog.DIRECTORY, EnergySourceCatalog.DIRECTORY, AdventureThemeCatalog.DIRECTORY, DungeonGenerationCatalog.DIRECTORY]:
 		ResourceCatalog.warm(directory)
 	ItemMagicCatalog.prepare()
-	ResourceCatalog.warm(ItemCatalog.ITEM_DIRECTORY)
+	ResourceCatalog.warm(ItemCatalog.ITEM_DIRECTORY, true)
 
 
 static func compute(request_data: Dictionary, cancellation: GenerationCancellation = null) -> Dictionary:

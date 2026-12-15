@@ -18,6 +18,7 @@ const FRAME_POINTS := [
 
 @export var artwork: Texture2D = STONE
 @export var fit_caption := false
+@export var maximum_height := MAX_HEIGHT
 @export var frame_points := PackedVector2Array()
 
 var _caption_font_size: int
@@ -132,7 +133,7 @@ func _sync_visibility() -> void:
 
 
 func height_for_width(width: float) -> float:
-	return clampf(ceilf(width / artwork.get_size().aspect()), MIN_TOUCH_HEIGHT, MAX_HEIGHT)
+	return clampf(ceilf(width / artwork.get_size().aspect()), MIN_TOUCH_HEIGHT, maxf(MIN_TOUCH_HEIGHT, maximum_height))
 
 
 func _layout_artwork() -> void:

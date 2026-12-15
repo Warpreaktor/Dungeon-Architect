@@ -5,6 +5,7 @@ const RESOURCE_EXTENSION: String = ".tres"
 
 static var _ids_by_directory: Dictionary = {}
 static var _resources_by_directory: Dictionary = {}
+static var _nested_paths_by_directory: Dictionary = {}
 static var _mutex := Mutex.new()
 static var _content_revision: int = 0
 
@@ -22,8 +23,15 @@ static func invalidate_content() -> void:
 	_mutex.unlock()
 
 
-static func list_ids(directory: String) -> Array[String]:
+static func list_ids(directory: String, recursive: bool = false) -> Array[String]:
 	_mutex.lock()
+	if recursive:
+		var paths := _nested_paths(directory)
+		var nested_ids: Array[String] = []
+		nested_ids.assign(paths.keys())
+		nested_ids.sort()
+		_mutex.unlock()
+		return nested_ids
 	if not _ids_by_directory.has(directory):
 		var ids: Array[String] = []
 		for filename in ResourceLoader.list_directory(directory):
@@ -37,8 +45,45 @@ static func list_ids(directory: String) -> Array[String]:
 	return result
 
 
-static func load_by_id(directory: String, resource_id: String) -> Resource:
-	if resource_id.is_empty():
+static func _nested_paths(directory: String) -> Dictionary:
+	if not _nested_paths_by_directory.has(directory):
+		var paths: Dictionary = {}
+		var duplicates: Dictionary = {}
+		_collect_paths(directory, paths, duplicates)
+		_nested_paths_by_directory[directory] = paths
+	return _nested_paths_by_directory[directory]
+
+
+static func _collect_paths(directory: String, paths: Dictionary, duplicates: Dictionary) -> void:
+	for filename in ResourceLoader.list_directory(directory):
+		if filename.begins_with("."):
+			continue
+		var path := directory.path_join(filename)
+		if filename.ends_with("/"):
+			_collect_paths(path.trim_suffix("/"), paths, duplicates)
+		elif filename.ends_with(RESOURCE_EXTENSION):
+			var id := filename.trim_suffix(RESOURCE_EXTENSION)
+			if not is_valid_id(id) or duplicates.has(id):
+				continue
+			if paths.has(id):
+				push_error("Duplicate resource ID '%s': %s, %s" % [id, paths[id], path])
+				paths.erase(id)
+				duplicates[id] = true
+			else:
+				paths[id] = path
+
+
+static func invalidate_directory(directory: String) -> void:
+	_mutex.lock()
+	_ids_by_directory.erase(directory)
+	_nested_paths_by_directory.erase(directory)
+	_resources_by_directory.erase(directory)
+	_content_revision += 1
+	_mutex.unlock()
+
+
+static func load_by_id(directory: String, resource_id: String, recursive: bool = false) -> Resource:
+	if not is_valid_id(resource_id):
 		return null
 	_mutex.lock()
 	if not _resources_by_directory.has(directory):
@@ -48,11 +93,9 @@ static func load_by_id(directory: String, resource_id: String) -> Resource:
 		var cached := resources[resource_id] as Resource
 		_mutex.unlock()
 		return cached
+	var path: String = str(_nested_paths(directory).get(resource_id, "")) if recursive else directory.path_join(resource_id + RESOURCE_EXTENSION)
 	_mutex.unlock()
-	if not is_valid_id(resource_id):
-		return null
-	var path: String = directory.path_join(resource_id + RESOURCE_EXTENSION)
-	if not ResourceLoader.exists(path):
+	if path.is_empty() or not ResourceLoader.exists(path):
 		return null
 	var resource: Resource = ResourceLoader.load(path)
 	if resource != null:
@@ -66,9 +109,9 @@ static func load_by_id(directory: String, resource_id: String) -> Resource:
 	return resource
 
 
-static func warm(directory: String) -> void:
-	for resource_id in list_ids(directory):
-		load_by_id(directory, resource_id)
+static func warm(directory: String, recursive: bool = false) -> void:
+	for resource_id in list_ids(directory, recursive):
+		load_by_id(directory, resource_id, recursive)
 
 
 static func is_valid_id(resource_id: String) -> bool:

@@ -16,7 +16,7 @@ static var _default_loot_weights: Dictionary = {}
 static func prepare() -> void:
 	if _prepared:
 		return
-	ResourceCatalog.warm(ITEM_DIRECTORY)
+	ResourceCatalog.warm(ITEM_DIRECTORY, true)
 	_prepare_default_loot()
 	_prepared = true
 
@@ -56,7 +56,7 @@ static func _prepared_loot_weights(stage: int) -> Dictionary:
 
 
 static func all_ids() -> Array[String]:
-	return ResourceCatalog.list_ids(ITEM_DIRECTORY).filter(func(id: String) -> bool: return not RETIRED_ITEM_IDS.has(id))
+	return ResourceCatalog.list_ids(ITEM_DIRECTORY, true).filter(func(id: String) -> bool: return not RETIRED_ITEM_IDS.has(id))
 
 
 static func is_listed(item_id: String) -> bool:
@@ -77,7 +77,7 @@ static func has(item_id: String) -> bool:
 static func get_item(item_id: String) -> ItemDefinition:
 	if RETIRED_ITEM_IDS.has(item_id):
 		return null
-	var item := ResourceCatalog.load_by_id(ITEM_DIRECTORY, str(LEGACY_IDS.get(item_id, item_id))) as ItemDefinition
+	var item := ResourceCatalog.load_by_id(ITEM_DIRECTORY, str(LEGACY_IDS.get(item_id, item_id)), true) as ItemDefinition
 	if item != null and item.category == ItemDefinition.Category.EQUIPMENT and (item.equipment_slot == ItemDefinition.EquipmentSlot.NONE or not ItemDefinition.EquipmentSlot.values().has(item.equipment_slot)):
 		return null
 	return item

@@ -109,19 +109,17 @@ func _check_dialog(armor: String) -> void:
 func _test_new_resource() -> void:
 	var id := "workshop_catalog_probe_%d" % Time.get_ticks_usec()
 	var directory := ItemCatalog.ITEM_DIRECTORY
-	var path := directory.path_join(id + ".tres")
+	var path := directory.path_join("armor").path_join(id + ".tres")
 	var definition := ItemCatalog.get_item("armor_canvas_jacket").duplicate() as ItemDefinition
 	definition.item_id = id
 	definition.display_name = "Каталожный доспех"
 	assert(ResourceSaver.save(definition, path) == OK)
-	ResourceCatalog._ids_by_directory.erase(directory)
+	ResourceCatalog.invalidate_directory(directory)
 	var model := WorkshopItemCatalog.new()
 	model.load_items()
 	var matches := model.matching(WorkshopItemCatalog.slot_category(definition.equipment_slot), definition.display_name)
 	var removed := DirAccess.remove_absolute(path)
-	ResourceCatalog._ids_by_directory.erase(directory)
-	if ResourceCatalog._resources_by_directory.has(directory):
-		ResourceCatalog._resources_by_directory[directory].erase(id)
+	ResourceCatalog.invalidate_directory(directory)
 	assert(removed == OK)
 	assert(matches.size() == 1 and matches[0].item_id == id)
 	assert(matches[0].icon == definition.icon and not model.tooltip(matches[0]).is_empty())

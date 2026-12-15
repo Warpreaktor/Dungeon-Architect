@@ -62,7 +62,7 @@ func _run() -> void:
 	assert(not FileAccess.file_exists(fixture))
 	for record in [
 		{"source": "res://heroes/petushan.tres", "fixture": "res://heroes/.content_workshop_hero_test.tres", "changes": {"strength": 9, "base_action_slots": 4}, "expected": {"strength": 9, "base_action_slots": 4}},
-		{"source": "res://items/amulet_bone_fang.tres", "fixture": "res://items/.content_workshop_item_test.tres", "changes": {"base_price": 12, "description": "Обновлённое описание"}, "expected": {"base_price": 12, "description": "Обновлённое описание"}},
+		{"source": "res://items/amulets/amulet_bone_fang.tres", "fixture": "res://items/amulets/.content_workshop_item_test.tres", "changes": {"base_price": 12, "description": "Обновлённое описание"}, "expected": {"base_price": 12, "description": "Обновлённое описание"}},
 		{"source": "res://monsters/skeleton.tres", "fixture": "res://monsters/.content_workshop_monster_test.tres", "changes": {"max_health": 8, "tier": 2}, "expected": {"max_health": 8, "tier": 2}}
 	]:
 		var copy := FileAccess.open(str(record["fixture"]), FileAccess.WRITE)

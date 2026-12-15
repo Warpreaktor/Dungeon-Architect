@@ -126,7 +126,7 @@ static func remove_retired_armament(settings: Dictionary) -> void:
 		settings.equipment_slot_weights.erase("weapon")
 		settings.equipment_slot_weights.erase("shield")
 	if settings.get("item_limits") is Dictionary:
-		for id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+		for id in ItemCatalog.RETIRED_ITEM_IDS:
 			settings.item_limits.erase(id)
 
 

@@ -487,11 +487,16 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 			if accessories[slot] != "" and not ItemCatalog.RETIRED_ARMAMENT_IDS.has(accessories[slot]):
 				return null
 			accessories.erase(slot)
-	for raw_slot in accessories:
+	var retired_slots: Array[String] = []
+	for raw_slot in accessories.keys():
 		var slot_id: String = str(raw_slot)
 		var accessory_item_id: String = str(accessories[raw_slot])
 		if slot_id not in EquipmentSlotRules.SLOT_IDS:
 			return null
+		if ItemCatalog.RETIRED_ITEM_IDS.has(accessory_item_id):
+			retired_slots.append(slot_id)
+			accessories.erase(raw_slot)
+			continue
 		if not accessory_item_id.is_empty() and not EquipmentSlotRules.accepts(slot_id, ItemCatalog.get_item(accessory_item_id)):
 			return null
 	result.equipped_accessories = accessories.duplicate(true)
@@ -503,7 +508,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 				return null
 			if str(data["equipped_instance_ids"][slot]).is_empty():
 				return null
-			if slot in ["main_hand", "off_hand"]:
+			if slot in ["main_hand", "off_hand"] or slot in retired_slots:
 				continue
 			if not EquipmentSlotRules.SLOT_IDS.has(slot):
 				return null
@@ -525,5 +530,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 	result._potion_phase_progress = int(data["potion_phase_progress"])
 	result._recalculate_equipment_stats()
 	if result.health > result.effective_max_health() and result.equipped_instance_ids.is_empty():
-		return null
+		if str(data.equipped_accessories.get("head", "")).is_empty():
+			return null
+		result.health = result.effective_max_health()
 	return result

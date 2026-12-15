@@ -90,7 +90,7 @@ roll_weight = 20
 minimum_value = 2
 maximum_value = 5
 allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(3, 4, 5, 6, 7, 8, 9)
+allowed_slots = PackedInt32Array(4, 5, 6, 7, 8, 9)
 
 
 [sub_resource type="Resource" id="affix_might"]

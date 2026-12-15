@@ -30,7 +30,7 @@ func _run() -> void:
 	assert(session.equipment_item_id("off_hand").is_empty())
 	var armament_before := session.hero.personal_armament.to_snapshot()
 	var before_rejected := session.party_state_snapshot()
-	for item_id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+	for item_id in ItemCatalog.RETIRED_ITEM_IDS:
 		assert(not ItemCatalog.has(item_id) and not ItemCatalog.all_ids().has(item_id))
 		assert(session._receive_item(item_id, 1) == 0)
 		assert(not session.inventory_slot_ids().has(item_id))
@@ -42,7 +42,7 @@ func _run() -> void:
 	assert(not session._can_equip_layout({"main_hand": "", "off_hand": "shield"}))
 	var developer_was_enabled := DeveloperMode.is_enabled()
 	assert(DeveloperMode.set_enabled(true))
-	for item_id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+	for item_id in ItemCatalog.RETIRED_ITEM_IDS:
 		assert(session.developer_add_item(item_id).is_empty())
 		assert(session.developer_create_equipment(item_id, {}).is_empty())
 		assert(session.developer_create_equipment(item_id, {}, true).is_empty())

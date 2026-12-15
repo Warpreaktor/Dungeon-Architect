@@ -127,7 +127,7 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			var retained_items: Array = []
 			var retired_instances := {}
 			for record in entry.hero_items:
-				if record is Dictionary and ItemCatalog.RETIRED_ARMAMENT_IDS.has(record.get("item_id")):
+				if record is Dictionary and ItemCatalog.RETIRED_ITEM_IDS.has(record.get("item_id")):
 					if not record.get("instance_id") is String or record.instance_id.is_empty() or retired_instances.has(record.instance_id):
 						return null
 					retired_instances[record.instance_id] = true
@@ -147,6 +147,13 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			copy._recalculate_equipment_stats()
 			actor._hero_snapshot = copy
 			actor._equipment.set_snapshot(copy)
+			if not str(entry.hero.equipped_accessories.get("head", "")).is_empty():
+				var stats := CharacterStats.hero_values(copy, false)
+				actor._base_max_health = int(stats.max_health)
+				actor.max_health = BattleStatusRules.health_limit(actor._base_max_health, actor.statuses)
+				actor.health = mini(actor.health, actor.max_health)
+				copy.health = actor.health
+				actor.defense = int(stats.defense)
 		elif not _apply(actor.ai_memory, MEMORY_FIELDS, entry.get("memory")) or not _apply(state._runtime_for(id), RUNTIME_FIELDS, entry.get("runtime")):
 			return null
 		var definition := state.enemy_definition_for(id) if actor.monster_loadout_selected else null

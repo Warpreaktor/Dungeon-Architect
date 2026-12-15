@@ -26,6 +26,7 @@ func _test_helmets_and_drops() -> void:
 		assert(item.equipment_slot == ItemDefinition.EquipmentSlot.HEAD)
 		assert(not item.stackable)
 		assert(item.icon != null)
+		assert(item.armor_bonus >= 1 and item.health_bonus == 0)
 		assert(item.icon.get_width() == 64)
 		assert(item.icon.get_height() == 64)
 		assert(not item.display_name.is_empty())
@@ -84,15 +85,15 @@ func _test_equipment_and_persistence() -> void:
 	assert(restored.party[0].effective_strength() == first.effective_strength())
 	assert(restored.party[1].effective_max_health() == second.effective_max_health())
 
-	var boosted_health: int = restored.party[0].effective_max_health()
-	restored.party[0].health = boosted_health
+	var maximum_health: int = restored.party[0].effective_max_health()
+	restored.party[0].health = maximum_health
 	assert(HeroState.from_snapshot(restored.party[0].to_snapshot()) != null)
 	restored.inventory_member = restored.party[0]
 	var free_index: int = restored.inventory_slot_ids().find("")
 	assert(free_index >= 0)
 	assert(restored.transfer_inventory_item("equipment", "head", "bag", free_index))
 	assert(restored.party[0].health == restored.party[0].effective_max_health())
-	assert(restored.party[0].health < boosted_health)
+	assert(restored.party[0].health == maximum_health)
 	assert(restored.inventory_instance_id(free_index) == instance_id)
 
 
@@ -131,5 +132,5 @@ func _test_precision_and_substitution() -> void:
 	assert(hero.effective_max_health() == hero.max_health + heavy_helmet.health_bonus)
 	assert(ItemCatalog.get_item("helmet_plague_alchemist").poison_resistance_percent > 0)
 	var changed: ItemDefinition = heavy_helmet.duplicate() as ItemDefinition
-	changed.health_bonus += 7
-	assert(changed.get_description().contains(str(changed.health_bonus)))
+	changed.armor_bonus += 7
+	assert(changed.get_description().contains(str(changed.armor_bonus)))

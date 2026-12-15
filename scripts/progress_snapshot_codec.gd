@@ -168,7 +168,7 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 				return {}
 			if not _is_integer(item.get("quantity")) or int(item["quantity"]) <= 0:
 				return {}
-			if ItemCatalog.RETIRED_ARMAMENT_IDS.has(item["item_id"]):
+			if ItemCatalog.RETIRED_ITEM_IDS.has(item["item_id"]):
 				continue
 			if ItemCatalog.get_item(str(item["item_id"])) == null:
 				return {}
@@ -336,7 +336,7 @@ static func _decode_generated_rewards(raw: Variant, map_ref: DungeonMap, populat
 		var cell := Vector2i(int(entity.x), int(entity.y))
 		entity = entity.duplicate(true)
 		var previous_contents: Variant = entity.properties.get("contents")
-		var had_retired: bool = previous_contents is Array and previous_contents.any(func(item_id: Variant) -> bool: return ItemCatalog.RETIRED_ARMAMENT_IDS.has(item_id))
+		var had_retired: bool = previous_contents is Array and previous_contents.any(func(item_id: Variant) -> bool: return ItemCatalog.RETIRED_ITEM_IDS.has(item_id))
 		DungeonRewardPayload.remove_retired_armament(entity.properties)
 		if had_retired and entity.properties.get("contents") == []:
 			entity.properties.erase("variant")

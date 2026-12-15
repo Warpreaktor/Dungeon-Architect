@@ -37,7 +37,7 @@ func _run() -> void:
 		assert(session.equipment_instance_id(slots[0]) == id)
 	var full := _session()
 	var fill_count := full.inventory_slot_ids().size() + 1
-	assert(full._receive_item("leather_cap", fill_count) == fill_count)
+	assert(full._receive_item("helmet_leather", fill_count) == fill_count)
 	assert(full._receive_item("armor_chain_shirt", 1) == 1)
 	assert(full.equipment_item_id("body") == "armor_chain_shirt")
 	assert(full._receive_item("armor_iron_cuirass", 1) == 0)

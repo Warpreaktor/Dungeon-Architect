@@ -47,15 +47,15 @@ static func remove_retired_armament(properties: Dictionary) -> void:
 	for field in ["contents", "loot_contents"]:
 		if properties.get(field) is Array:
 			var before: Array = properties[field]
-			var retained := before.filter(func(id: Variant) -> bool: return not ItemCatalog.RETIRED_ARMAMENT_IDS.has(id))
+			var retained := before.filter(func(id: Variant) -> bool: return not ItemCatalog.RETIRED_ITEM_IDS.has(id))
 			removed_fixed = removed_fixed or retained.size() != before.size()
 			remaining_fixed = remaining_fixed or not retained.is_empty()
 			properties[field] = retained
 	for field in ["item_quantities", "loot_item_quantities", INSTANCES_KEY]:
 		if properties.get(field) is Dictionary:
-			for id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+			for id in ItemCatalog.RETIRED_ITEM_IDS:
 				properties[field].erase(id)
-	if ItemCatalog.RETIRED_ARMAMENT_IDS.has(properties.get("reward")):
+	if ItemCatalog.RETIRED_ITEM_IDS.has(properties.get("reward")):
 		properties.erase("reward")
 		removed_fixed = true
 	elif properties.get("reward") is String and not properties.reward.is_empty():

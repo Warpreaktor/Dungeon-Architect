@@ -5,6 +5,7 @@ const ITEM_DIRECTORY: String = "res://items"
 const LOOT_TABLE: WeightedLootTable = preload("res://data/default_loot.tres")
 const LEGACY_IDS := {"key_yellow": "key"}
 const RETIRED_ARMAMENT_IDS := ["battle_axe", "burolom_drill", "dagger", "flail", "greatsword", "halberd", "hatchet", "heraldic_shield", "mace", "pickaxe", "shield", "spear", "spiked_shield", "sword", "tower_shield", "warhammer", "wooden_shield"]
+const RETIRED_ITEM_IDS := RETIRED_ARMAMENT_IDS + ["leather_cap"]
 const LEGACY_UNLISTED_EQUIPMENT_IDS := ["leather_armor", "leather_boots", "leather_gloves", "plain_amulet", "cloth_belt", "copper_ring"]
 
 static var _prepared: bool = false
@@ -55,7 +56,7 @@ static func _prepared_loot_weights(stage: int) -> Dictionary:
 
 
 static func all_ids() -> Array[String]:
-	return ResourceCatalog.list_ids(ITEM_DIRECTORY).filter(func(id: String) -> bool: return not RETIRED_ARMAMENT_IDS.has(id))
+	return ResourceCatalog.list_ids(ITEM_DIRECTORY).filter(func(id: String) -> bool: return not RETIRED_ITEM_IDS.has(id))
 
 
 static func is_listed(item_id: String) -> bool:
@@ -74,7 +75,7 @@ static func has(item_id: String) -> bool:
 
 
 static func get_item(item_id: String) -> ItemDefinition:
-	if RETIRED_ARMAMENT_IDS.has(item_id):
+	if RETIRED_ITEM_IDS.has(item_id):
 		return null
 	var item := ResourceCatalog.load_by_id(ITEM_DIRECTORY, str(LEGACY_IDS.get(item_id, item_id))) as ItemDefinition
 	if item != null and item.category == ItemDefinition.Category.EQUIPMENT and (item.equipment_slot == ItemDefinition.EquipmentSlot.NONE or not ItemDefinition.EquipmentSlot.values().has(item.equipment_slot)):

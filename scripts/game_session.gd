@@ -1425,7 +1425,10 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 				if not ItemCatalog.RETIRED_ARMAMENT_IDS.has(equipment[slot]) and equipment[slot] != "":
 					return false
 				equipment.erase(slot)
-		for slot in equipment:
+		for slot in equipment.keys():
+			if ItemCatalog.RETIRED_ITEM_IDS.has(equipment[slot]):
+				equipment.erase(slot)
+				continue
 			if not EquipmentSlotRules.accepts(slot, ItemCatalog.get_item(str(equipment[slot]))):
 				return false
 		seen_fallen[index] = true
@@ -1450,10 +1453,10 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 		saved_bag_instance_ids = snapshot["bag_instance_ids"].duplicate()
 	if new_slots.size() != INVENTORY_SLOT_COUNT:
 		return false
-	for item_id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+	for item_id in ItemCatalog.RETIRED_ITEM_IDS:
 		new_carried.erase(item_id)
 	for index in range(new_slots.size()):
-		if not ItemCatalog.RETIRED_ARMAMENT_IDS.has(new_slots[index]):
+		if not ItemCatalog.RETIRED_ITEM_IDS.has(new_slots[index]):
 			continue
 		new_slots[index] = ""
 		if saved_quantities.size() == INVENTORY_SLOT_COUNT:
@@ -1495,7 +1498,7 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 			if seen_instances.has(id) or not id.begins_with("item_") or not number_text.is_valid_int() or int(number_text) < 1 or int(number_text) > restored_serial:
 				return false
 			seen_instances[id] = true
-			if ItemCatalog.RETIRED_ARMAMENT_IDS.has(raw_instance.get("item_id")):
+			if ItemCatalog.RETIRED_ITEM_IDS.has(raw_instance.get("item_id")):
 				continue
 			var instance: ItemInstance = ItemInstance.from_dict(raw_instance)
 			if instance == null:
@@ -1530,10 +1533,13 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 					assigned[instance_id] = true
 		if assigned.size() != restored_instances.size():
 			return false
-	for member in restored_party:
+	for member_index in range(restored_party.size()):
+		var member: HeroState = restored_party[member_index]
 		member.item_instances = restored_instances
 		if member.health > member.effective_max_health():
-			return false
+			if str(active_data[member_index].equipped_accessories.get("head", "")).is_empty():
+				return false
+			member.health = member.effective_max_health()
 		if member.max_health != member.definition.max_health:
 			var previous_limit: int = member.effective_max_health()
 			member.max_health = member.definition.max_health

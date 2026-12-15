@@ -2,7 +2,7 @@ extends SceneTree
 
 
 const SLOT_ITEMS: Dictionary = {
-	"head": "leather_cap",
+	"head": "helmet_leather",
 	"neck": "plain_amulet",
 	"body": "armor_canvas_jacket",
 	"ring_left": "copper_ring",
@@ -104,17 +104,17 @@ func _test_party_ownership_and_restore() -> void:
 	var session: GameSession = _session()
 	var first: HeroState = session.party[0]
 	var second: HeroState = session.party[1]
-	assert(session._receive_item("leather_cap", 2) == 2)
+	assert(session._receive_item("helmet_leather", 2) == 2)
 	var first_id: String = session.equipment_instance_id("head", first)
 	assert(not first_id.is_empty())
 	session.inventory_member = second
-	var second_slot: int = session.inventory_slot_ids().find("leather_cap")
+	var second_slot: int = session.inventory_slot_ids().find("helmet_leather")
 	var second_id: String = session.inventory_instance_id(second_slot)
 	assert(first_id != second_id)
 	assert(session.transfer_inventory_item("bag", second_slot, "equipment", "head"))
 	assert(session.equipment_instance_id("head", first) == first_id)
 	assert(session.equipment_instance_id("head", second) == second_id)
-	assert(session.inventory_slot_ids().count("leather_cap") == 0)
+	assert(session.inventory_slot_ids().count("helmet_leather") == 0)
 	assert(session._receive_item("cloth_belt", 1) == 1)
 	assert(session.equipment_item_id("belt").is_empty())
 	assert(session._member_equipment_id(first, "belt") == "cloth_belt")
@@ -138,11 +138,11 @@ func _test_party_ownership_and_restore() -> void:
 func _test_full_bag() -> void:
 	var session: GameSession = _session()
 	var before_armament := session.hero.personal_armament.to_snapshot()
-	assert(session._receive_item("leather_cap", 1) == 1)
+	assert(session._receive_item("helmet_leather", 1) == 1)
 	var original := session.equipment_instance_id("head")
 	assert(not original.is_empty())
 	var capacity := session.inventory_slot_ids().size()
-	assert(session._receive_item("leather_cap", capacity) == capacity)
+	assert(session._receive_item("helmet_leather", capacity) == capacity)
 	assert(not session.inventory_slot_ids().has(""))
 	var before := session.party_state_snapshot()
 	assert(not session.unequip_equipment_slot("head"))

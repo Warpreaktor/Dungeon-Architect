@@ -71,7 +71,8 @@ static func from_dict(data: Variant) -> ItemInstance:
 		if typeof(saved_id) != TYPE_STRING or ItemMagicCatalog.affix(saved_id) == null or result.affix_ids.has(saved_id):
 			return null
 		var definition: ItemAffixDefinition = ItemMagicCatalog.affix(saved_id)
-		if not definition.accepts(item) or not ItemMagicCatalog.modifier_is_valid(item, definition.stat_id):
+		var retired_health_affix: bool = item.equipment_slot == ItemDefinition.EquipmentSlot.HEAD and definition.stat_id == "health_bonus"
+		if (not definition.accepts(item) and not retired_health_affix) or not ItemMagicCatalog.modifier_is_valid(item, definition.stat_id):
 			return null
 		result.affix_ids.append(saved_id)
 	result.rarity = kind
@@ -102,6 +103,13 @@ static func from_dict(data: Variant) -> ItemInstance:
 			if value < bounds.x or value > bounds.y:
 				return null
 			result.modifiers[key] = value
+	if item.equipment_slot == ItemDefinition.EquipmentSlot.HEAD:
+		var retained: Array[String] = result.affix_ids.filter(func(id: String) -> bool: return ItemMagicCatalog.affix(id).stat_id != "health_bonus")
+		if retained.size() != result.affix_ids.size():
+			result.affix_ids = retained
+			result.modifiers.erase("health_bonus")
+			while result.rarity > Rarity.COMMON and retained.size() < ItemMagicCatalog.rarity(result.rarity).minimum_affixes:
+				result.rarity -= 1
 	if data.has("durability_limit"):
 		if not _is_integer(data["durability_limit"]) or int(data["durability_limit"]) < -1 or int(data["durability_limit"]) > 100000000:
 			return null
@@ -122,6 +130,10 @@ func configured_copy(options: Dictionary, fresh: bool = false) -> ItemInstance:
 	var rarity_definition := ItemMagicCatalog.rarity(int(options["rarity"]))
 	if quality_definition == null or not quality_definition.accepts(item) or rarity_definition == null or not rarity_definition.accepts(item):
 		return null
+	for affix_id in options["affix_ids"]:
+		var definition := ItemMagicCatalog.affix(str(affix_id))
+		if definition == null or not definition.accepts(item):
+			return null
 	var count: int = options["affix_ids"].size()
 	if count < rarity_definition.minimum_affixes or count > rarity_definition.maximum_affixes or (count == 0 and not options["modifiers"].is_empty()):
 		return null

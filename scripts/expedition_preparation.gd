@@ -176,7 +176,7 @@ static func restore(raw: Variant, map_ref: DungeonMap, difficulty_id: String, ra
 
 static func _has_retired_party_data(party: Dictionary) -> bool:
 	for id in party.get("carried_items", {}):
-		if ItemCatalog.RETIRED_ARMAMENT_IDS.has(id):
+		if ItemCatalog.RETIRED_ITEM_IDS.has(id):
 			return true
 	for member in party.get("active_heroes", []) + party.get("fallen_heroes", []):
 		for key in ["equipped_weapon_id", "equipped_shield_id", "shield_durabilities", "last_shield_broken"]:
@@ -185,6 +185,9 @@ static func _has_retired_party_data(party: Dictionary) -> bool:
 	for location in party.get("fallen_locations", []):
 		if location.has("shield_durabilities_at_death"):
 			return true
+		for item_id in location.get("equipment_at_death", {}).values():
+			if ItemCatalog.RETIRED_ITEM_IDS.has(item_id):
+				return true
 	return false
 
 
@@ -354,7 +357,7 @@ static func migrate_progression(value: Dictionary) -> Dictionary:
 	var result := value.duplicate(true)
 	var supply: Variant = result.get("reward_supply")
 	if supply is Dictionary and supply.get("item_ids") is Array:
-		supply.item_ids = supply.item_ids.filter(func(id: Variant) -> bool: return not ItemCatalog.RETIRED_ARMAMENT_IDS.has(id))
+		supply.item_ids = supply.item_ids.filter(func(id: Variant) -> bool: return not ItemCatalog.RETIRED_ITEM_IDS.has(id))
 	return result
 
 

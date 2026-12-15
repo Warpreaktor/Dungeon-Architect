@@ -55,7 +55,7 @@ func _test_progression(profile: AdventureProfile) -> void:
 				assert(not assortment.equipment_variants.has(id))
 		for forbidden in ["gold", "key", "burolom_drill", "helmet_buried_king", "leather_armor"]:
 			assert(not assortment.item_weights.has(forbidden))
-		for retired_id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+		for retired_id in ItemCatalog.RETIRED_ITEM_IDS:
 			assert(not assortment.item_weights.has(retired_id))
 			assert(not assortment.equipment_variants.has(retired_id))
 		assert(assortment.item_weights.has("potion_health_small"))

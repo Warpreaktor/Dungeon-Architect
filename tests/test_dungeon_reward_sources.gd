@@ -62,7 +62,7 @@ func _test_catalog() -> void:
 
 func _test_selection() -> void:
 	assert(_ids(DungeonRewardSourceCatalog.compatible_sources([_reward("gold")])) == ["chest", "chest_gold"])
-	for id in ItemCatalog.RETIRED_ARMAMENT_IDS:
+	for id in ItemCatalog.RETIRED_ITEM_IDS:
 		assert(DungeonRewardSourceCatalog.compatible_sources([_reward(id)]).is_empty())
 	assert(_ids(DungeonRewardSourceCatalog.compatible_sources([_reward("armor_canvas_jacket")])) == ["chest", "armor_rack"])
 	assert(_ids(DungeonRewardSourceCatalog.compatible_sources([_reward("ring_copper_wire")])) == ["chest", "jewelry_table"])

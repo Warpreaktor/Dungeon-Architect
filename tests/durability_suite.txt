@@ -16,3 +16,6 @@ test_workshop_persistence.gd
 test_game_actions.gd
 test_critical_equipment_hud.gd
 test_armor_wear_simulation.gd
+
+test_helmet_balance.gd
+test_stage6_helmet_content.gd

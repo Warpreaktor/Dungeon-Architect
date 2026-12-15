@@ -19,8 +19,6 @@ func _run() -> void:
 	var play: StoneMenuButton = menu.get_node("%PlayButton")
 	var campaign: StoneMenuButton = menu.get_node("%CampaignButton")
 	var adventure: StoneMenuButton = menu.get_node("%AdventureButton")
-	var new_game: StoneMenuButton = menu.get_node("%NewGameButton")
-	var mode_back: StoneMenuButton = menu.get_node("%ModeBackButton")
 	var exit: StoneMenuButton = menu.get_node("%ExitButton")
 	var personal: StoneMenuButton = menu.get_node("%PersonalMapsButton")
 	var back: StoneMenuButton = menu.get_node("%BackButton")
@@ -65,17 +63,9 @@ func _run() -> void:
 	assert(menu._transitioning and menu._play_actions.visible)
 	adventure.pressed.emit()
 	await menu.transition_finished
-	assert(menu._mode_actions.visible and menu._selected_category == PlaythroughCategory.CAMPAIGN)
-	assert(menu._continue_game_button.disabled and menu._load_game_button.disabled and not new_game.disabled)
-	new_game.pressed.emit()
-	assert(menu._transitioning and menu._mode_actions.visible)
-	await create_timer(MainMenu.SCREEN_FADE_SECONDS * 0.45).timeout
-	assert(menu._mode_actions.visible and menu._curtain.color.a > 0.0 and menu._curtain.color.a < 1.0)
-	while not menu._slots.visible:
-		await process_frame
-	assert(menu._transitioning and menu._curtain.color.a > 0.95)
-	await menu.transition_finished
-	menu._slots._primary.pressed.emit()
+	assert(menu._slots.visible and menu._selected_category == PlaythroughCategory.CAMPAIGN)
+	assert(menu._slots._entries.is_empty() and menu._slots._new_card != null)
+	menu._slots._new_card.pressed.emit()
 	while not menu._library.visible:
 		await process_frame
 	assert(menu._library_mode == MainMenu.LIBRARY_CAMPAIGNS)
@@ -86,22 +76,14 @@ func _run() -> void:
 	assert(menu._slots.visible)
 	menu._slots._back.pressed.emit()
 	await menu.transition_finished
-	assert(menu._mode_actions.visible and menu._logo.visible)
-	mode_back.pressed.emit()
-	await menu.transition_finished
-	assert(menu._play_actions.visible)
+	assert(menu._play_actions.visible and menu._logo.visible)
 	adventure.pressed.emit()
-	await menu.transition_finished
-	assert(menu._mode_actions.visible and menu._selected_category == PlaythroughCategory.ADVENTURE)
-	assert(menu._continue_game_button.disabled and menu._load_game_button.disabled and not new_game.disabled)
-	new_game.pressed.emit()
 	exit.pressed.emit()
 	assert(exits.is_empty() and not menu._library.visible and menu._transitioning)
 	await menu.transition_finished
-	assert(menu._slots.visible)
+	assert(menu._slots.visible and menu._selected_category == PlaythroughCategory.ADVENTURE)
+	assert(menu._slots._entries.is_empty() and menu._slots._new_card != null)
 	menu._slots._back.pressed.emit()
-	await menu.transition_finished
-	mode_back.pressed.emit()
 	await menu.transition_finished
 	assert(menu._play_actions.visible)
 	personal.pressed.emit()

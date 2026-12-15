@@ -24,11 +24,10 @@ func _run() -> void:
 		for category in [PlaythroughCategory.CAMPAIGN, PlaythroughCategory.ADVENTURE]:
 			menu._open_mode_menu(category)
 			await _layout_frames()
-			_check_page(menu, menu._mode_actions)
-			assert(menu._continue_game_button.disabled and menu._load_game_button.disabled)
-			assert(not menu._new_game_button.disabled)
-			assert(menu._mode_title.text == ("Кампания" if category == PlaythroughCategory.CAMPAIGN else "Случайное приключение"))
-			assert(menu.get_viewport().gui_get_focus_owner() == menu._new_game_button)
+			assert(menu._slots.visible and menu._slots._entries.is_empty())
+			assert(menu._slots._new_card != null and not menu._slots._new_card.disabled)
+			assert(menu.get_viewport().gui_get_focus_owner() == menu._slots._new_card)
+			assert(menu._slots._records.visible == (category == PlaythroughCategory.ADVENTURE))
 	root.size = Vector2i(1280, 800)
 	menu._back_to_home()
 	await _layout_frames()
@@ -39,11 +38,11 @@ func _run() -> void:
 	assert(menu._play_actions.visible)
 	Input.emulate_mouse_from_touch = true
 	await _touch_tap(menu.get_node("%AdventureButton"))
-	assert(menu._transitioning or menu._mode_actions.visible)
+	assert(menu._transitioning or menu._slots.visible)
 	if menu._transitioning:
 		await menu.transition_finished
-	assert(menu._mode_actions.visible and menu._selected_category == PlaythroughCategory.ADVENTURE)
-	await _touch_tap(menu.get_node("%ModeBackButton"))
+	assert(menu._slots.visible and menu._selected_category == PlaythroughCategory.ADVENTURE)
+	await _touch_tap(menu._slots._back)
 	if menu._transitioning:
 		await menu.transition_finished
 	assert(menu._play_actions.visible)

@@ -167,7 +167,7 @@ func _run() -> void:
 	await menu.transition_finished
 	menu._save_store = store
 	menu._open_mode_menu(category)
-	menu._continue_saved_game()
+	menu._slots._choose(menu._slots._entries[0])
 	var restored := menu._adventure_stage_session
 	assert(restored != session)
 	assert(menu._adventure_results.visible and not menu._hero_selection.visible)
@@ -176,7 +176,7 @@ func _run() -> void:
 	menu._adventure_results._leave.pressed.emit()
 	assert(menu._home.visible and not menu._adventure_results.visible)
 	menu._open_mode_menu(category)
-	menu._continue_saved_game()
+	menu._slots._choose(menu._slots._entries[0])
 	restored = menu._adventure_stage_session
 	assert(menu._adventure_results.visible and restored.expedition.stage == ExpeditionState.CREDIT)
 	menu._adventure_results._continue.pressed.emit()

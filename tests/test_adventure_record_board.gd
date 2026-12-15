@@ -67,10 +67,10 @@ func _run() -> void:
 	root.add_child(menu)
 	await menu.transition_finished
 	menu._open_mode_menu(PlaythroughCategory.CAMPAIGN)
-	assert(not menu.get_node("%RecordsButton").visible)
+	assert(not menu._slots._records.visible)
 	menu._open_mode_menu(PlaythroughCategory.ADVENTURE)
-	assert(menu.get_node("%RecordsButton").visible)
-	menu.get_node("%RecordsButton").pressed.emit()
+	assert(menu._slots._records.visible)
+	menu._slots._records.pressed.emit()
 	var board := menu._record_board
 	assert(board.visible and not menu._safe_area.visible and board._filter.item_count == difficulties.size() + 1)
 	assert(board._rows.get_child_count() == board.PAGE_SIZE and board._ranked.size() == 37)
@@ -107,7 +107,7 @@ func _run() -> void:
 	board._filter.item_selected.emit(difficulties.size())
 	assert(board._ranked.size() == 1 and board._ranked[0].place == 0)
 	board._back.pressed.emit()
-	assert(not board.visible and menu._safe_area.visible)
+	assert(not board.visible and menu._slots.visible)
 	var audio := GameAudioManager.instance(self)
 	if audio != null:
 		audio.stop_music(0.0)

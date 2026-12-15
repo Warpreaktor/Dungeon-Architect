@@ -24,10 +24,6 @@ signal continue_game_requested(session: GameSession)
 @onready var _card: PanelContainer = %Card
 @onready var _home: VBoxContainer = %HomeActions
 @onready var _play_actions: VBoxContainer = %PlayActions
-@onready var _mode_actions: VBoxContainer = %ModeActions
-@onready var _mode_title: Label = %ModeTitle
-@onready var _new_game_button: Button = %NewGameButton
-@onready var _load_game_button: Button = %LoadGameButton
 @onready var _library: VBoxContainer = %Library
 @onready var _library_title: Label = %LibraryTitle
 @onready var _library_layout: BoxContainer = %LibraryBody
@@ -43,8 +39,6 @@ signal continue_game_requested(session: GameSession)
 @onready var _error_message: Label = %ErrorMessage
 @onready var _start_button: Button = %StartButton
 @onready var _hero_selection: HeroSelection = %HeroSelection
-@onready var _continue_game_button: Button = %ContinueGameButton
-@onready var _home_error: Label = %HomeError
 const INTRO_FADE_SECONDS := 1.1
 const INTRO_MUSIC_FADE_SECONDS := INTRO_FADE_SECONDS * 2.0
 const SCREEN_FADE_SECONDS := 0.45
@@ -103,9 +97,7 @@ var _entry_focus_style := StyleBoxFlat.new()
 var _audio_dialog: AcceptDialog
 var _transitioning := false
 var _slots: PlaythroughSlots
-var _slot_creating := false
-var _pending_slot: int = 0
-var _pending_slot_token: String = ""
+var _creating_playthrough := false
 var _adventure_stage: MarginContainer
 var _shop_view: InventoryView
 var _adventure_loading: AdventureLoadingScreen
@@ -138,14 +130,9 @@ func _ready() -> void:
 	_build_audio_settings()
 	%CampaignButton.pressed.connect(_animate_mode_menu.bind(PlaythroughCategory.CAMPAIGN))
 	%AdventureButton.pressed.connect(_animate_mode_menu.bind(PlaythroughCategory.ADVENTURE))
-	%ModeBackButton.pressed.connect(_animate_mode_back)
-	_new_game_button.pressed.connect(_new_game)
-	_load_game_button.pressed.connect(_load_saved_game)
-	%RecordsButton.pressed.connect(_open_records)
 	%ExitButton.pressed.connect(_request_exit)
 	%PlayBackButton.pressed.connect(_animate_home_menu)
 	%PersonalMapsButton.pressed.connect(func() -> void: _animate_library(LIBRARY_PERSONAL))
-	_continue_game_button.pressed.connect(_continue_saved_game)
 	%EditorButton.pressed.connect(_request_editor)
 	%ContentWorkshopButton.visible = DeveloperMode.is_enabled()
 	%ContentWorkshopButton.pressed.connect(_request_content_workshop)
@@ -285,19 +272,13 @@ func _fade_page(change_page: Callable) -> void:
 func _animate_mode_menu(category: String) -> void:
 	if _transitioning or not _play_actions.visible or not PlaythroughCategory.is_persistent(category):
 		return
-	await _swap_action_menu(_play_actions, _mode_actions, _open_mode_menu.bind(category))
-
-
-func _animate_mode_back() -> void:
-	if _transitioning or not _mode_actions.visible:
-		return
-	await _swap_action_menu(_mode_actions, _play_actions, _open_play_menu)
+	await _fade_page(_open_mode_menu.bind(category))
 
 
 func _animate_library(mode: int) -> void:
 	if _transitioning:
 		return
-	if mode == LIBRARY_CAMPAIGNS and (not _mode_actions.visible or _selected_category != PlaythroughCategory.CAMPAIGN):
+	if mode != LIBRARY_PERSONAL:
 		return
 	if mode == LIBRARY_PERSONAL and not _play_actions.visible:
 		return
@@ -308,10 +289,7 @@ func _animate_library_back() -> void:
 	if _transitioning or not _library.visible:
 		return
 	if _library_mode == LIBRARY_CAMPAIGNS:
-		if _pending_slot > 0:
-			await _fade_page(_open_slots.bind(true))
-		else:
-			await _fade_page(_open_mode_menu.bind(PlaythroughCategory.CAMPAIGN))
+		await _fade_page(_open_mode_menu.bind(PlaythroughCategory.CAMPAIGN))
 	else:
 		await _fade_page(_open_play_menu)
 
@@ -423,8 +401,6 @@ func _active_action_menu() -> VBoxContainer:
 		return _home
 	if _play_actions.visible:
 		return _play_actions
-	if _mode_actions.visible:
-		return _mode_actions
 	return null
 
 
@@ -455,12 +431,6 @@ func _resize_layout() -> void:
 		var action_width := clampf(minf((available.x - 80.0) / 2.0, available.y * 0.31), 112.0, 180.0)
 		for button in [_adventure_stage_back, _adventure_continue]:
 			button.custom_minimum_size = Vector2(action_width, button.height_for_width(action_width))
-	var compact_records_menu := _mode_actions.visible and _selected_category == PlaythroughCategory.ADVENTURE and available.y < 480.0
-	_mode_actions.add_theme_constant_override("separation", 4 if compact_records_menu else 12)
-	_mode_title.add_theme_font_size_override("font_size", 17 if compact_records_menu else 22)
-	var padding: MarginContainer = _card.get_node("Padding")
-	padding.add_theme_constant_override("margin_top", 6 if compact_records_menu else 20)
-	padding.add_theme_constant_override("margin_bottom", 6 if compact_records_menu else 20)
 	var menu_mode: bool = _active_action_menu() != null
 	var library_mode: bool = _library.visible and not _hero_selection.visible
 	var side_menu: bool = menu_mode and available.x >= 640.0 and available.aspect() >= 1.3
@@ -502,9 +472,6 @@ func _resize_layout() -> void:
 			right_margin = maxi(margin, roundi(available.x + margin - 2.0 * safe_center))
 		var actions_height: float = action_count * clampf(ceilf((card_width - 44.0) / StoneMenuButton.STONE.get_size().aspect()), StoneMenuButton.MIN_TOUCH_HEIGHT, StoneMenuButton.MAX_HEIGHT) + maxi(0, action_count - 1) * actions.get_theme_constant("separation")
 		bottom_margin = mini(bottom_margin, maxi(12, floori(available.y - actions_height - 125.0)))
-	if compact_records_menu:
-		top_margin = 4
-		bottom_margin = 4
 	_safe_area.add_theme_constant_override("margin_top", top_margin)
 	_safe_area.add_theme_constant_override("margin_bottom", bottom_margin)
 	_safe_area.add_theme_constant_override("margin_right", right_margin)
@@ -578,10 +545,8 @@ func _open_library(mode: int = LIBRARY_CAMPAIGNS) -> void:
 	_preview_title.text = "Карта приключения" if mode == LIBRARY_CAMPAIGNS else "Карта подземелья"
 	_no_maps.text = "Кампаний пока нет" if mode == LIBRARY_CAMPAIGNS else "Свободных карт пока нет"
 	_start_button.text = "Начать приключение" if mode == LIBRARY_CAMPAIGNS else "Открыть карту"
-	_home_error.hide()
 	_home.visible = false
 	_play_actions.hide()
-	_mode_actions.hide()
 	_library.visible = true
 	_hero_selection.visible = false
 	_error_message.visible = false
@@ -598,13 +563,13 @@ func _open_library(mode: int = LIBRARY_CAMPAIGNS) -> void:
 
 
 func _open_play_menu() -> void:
+	_slots.hide()
+	_update_selection_screen()
 	_home.hide()
-	_mode_actions.hide()
 	_library.hide()
 	_hero_selection.hide()
 	_selected_game_map = null
 	_selected_campaign_id = ""
-	_home_error.hide()
 	_play_actions.show()
 	_apply_menu_chrome()
 	_refresh_background_state()
@@ -618,70 +583,43 @@ func _open_mode_menu(category: String) -> void:
 		return
 	_selected_category = category
 	_detach_adventure_stage_session()
-	_slots.hide()
 	_adventure_stage.hide()
 	_adventure_difficulty_save_pending = false
 	_hero_selection.clear_adventure()
-	_pending_slot = 0
-	_pending_slot_token = ""
+	_creating_playthrough = false
 	_home.hide()
 	_play_actions.hide()
 	_library.hide()
 	_hero_selection.hide()
-	_home_error.hide()
-	%RecordsButton.visible = category == PlaythroughCategory.ADVENTURE
-	_mode_title.text = "Кампания" if category == PlaythroughCategory.CAMPAIGN else "Случайное приключение"
-	_mode_actions.show()
+	_slots.show()
 	_update_selection_screen()
-	_refresh_continue_action()
-	_apply_menu_chrome()
-	_refresh_background_state()
+	_refresh_slots()
 	_resize_layout()
-	_focus_mode_action()
 
 
 func _open_records() -> void:
-	if _transitioning or not _mode_actions.visible or _selected_category != PlaythroughCategory.ADVENTURE:
+	if _transitioning or not _slots.visible or _selected_category != PlaythroughCategory.ADVENTURE:
 		return
+	_slots.hide()
 	_record_board.present(_save_store)
 	_update_selection_screen()
 
 
 func _close_records() -> void:
+	_slots.show()
 	_update_selection_screen()
-	%RecordsButton.grab_focus()
-
-
-func _focus_mode_action() -> void:
-	for button in [_continue_game_button, _new_game_button, _load_game_button, %RecordsButton, %ModeBackButton]:
-		if button.visible and not button.disabled:
-			button.grab_focus()
-			return
+	_slots._records.grab_focus()
 
 
 func _back_to_home() -> void:
+	_slots.hide()
+	_update_selection_screen()
 	_play_actions.hide()
-	_mode_actions.hide()
 	_home.show()
 	_apply_menu_chrome()
 	_refresh_background_state()
 	_resize_layout()
 	%PlayButton.grab_focus()
-
-
-func _refresh_continue_action() -> void:
-	_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory) if _selected_category == PlaythroughCategory.CAMPAIGN else {}
-	var available: bool = _save_store.has_valid_save(_maps_by_id, _selected_category)
-	_continue_game_button.disabled = not available
-	_load_game_button.disabled = not available and not _has_occupied_slots()
-	_new_game_button.disabled = not _save_store.supports_category(_selected_category)
-
-
-func _has_occupied_slots() -> bool:
-	for slot_id in range(1, _save_store.slot_limit(_selected_category) + 1):
-		if _save_store.slot_occupied(_selected_category, slot_id):
-			return true
-	return false
 
 
 func _build_slot_screens() -> void:
@@ -694,6 +632,7 @@ func _build_slot_screens() -> void:
 	_slots.slot_chosen.connect(_slot_chosen)
 	_slots.slot_deleted.connect(_slot_deleted)
 	_slots.back_requested.connect(_slot_back)
+	_slots.records_requested.connect(_open_records)
 	_adventure_stage = MarginContainer.new()
 	_adventure_stage.name = "AdventureStage"
 	_adventure_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -762,39 +701,15 @@ func _build_slot_screens() -> void:
 	actions.add_child(_adventure_continue)
 
 
-func _new_game() -> void:
-	if _transitioning or not _mode_actions.visible or _new_game_button.disabled:
-		return
-	await _fade_page(_open_slots.bind(true))
-
-
-func _load_saved_game() -> void:
-	if _transitioning or not _mode_actions.visible or _load_game_button.disabled:
-		return
-	await _fade_page(_open_slots.bind(false))
-
-
-func _open_slots(creating: bool) -> void:
-	_slot_creating = creating
-	_pending_slot = 0
-	_pending_slot_token = ""
-	_mode_actions.hide()
-	_library.hide()
-	_hero_selection.hide()
-	_adventure_stage.hide()
-	_slots.show()
-	_update_selection_screen()
-	_refresh_slots()
-
-
 func _refresh_slots() -> void:
 	_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory) if _selected_category == PlaythroughCategory.CAMPAIGN else {}
-	_slots.configure(_selected_category, _slot_creating, _save_store.list_slots(_maps_by_id, _selected_category))
+	var entries := _save_store.list_slots(_maps_by_id, _selected_category)
+	_slots.configure(_selected_category, entries, _save_store.first_free_slot(_selected_category) > 0)
 
 
 func _slot_back() -> void:
-	if not _transitioning:
-		await _fade_page(_open_mode_menu.bind(_selected_category))
+	if not _transitioning and _slots.visible:
+		await _fade_page(_open_play_menu)
 
 
 func _slot_deleted(slot_id: int, token: String) -> void:
@@ -818,21 +733,19 @@ func _slot_chosen(slot_id: int, token: String) -> void:
 			return
 		_resume_session(session)
 		return
-	if token != _save_store.slot_token(_selected_category, slot_id):
+	if _save_store.first_free_slot(category) == 0:
 		_refresh_slots()
-		_slots.show_error("Содержимое слота изменилось.")
+		_slots.show_error("Нет свободного места для сохранения.")
 		return
 	if _selected_category == PlaythroughCategory.ADVENTURE:
 		var session := GameSession.create_adventure()
 		if session == null:
 			_slots.show_error("Не удалось создать экспедицию.")
 			return
-		_pending_slot = slot_id
-		_pending_slot_token = token
+		_creating_playthrough = true
 		_resume_session(session)
 	else:
-		_pending_slot = slot_id
-		_pending_slot_token = token
+		_creating_playthrough = true
 		_slots.hide()
 		_safe_area.show()
 		await _fade_page(_open_library.bind(LIBRARY_CAMPAIGNS))
@@ -884,7 +797,6 @@ func _show_adventure_stage() -> void:
 		session.adventure_ensure_shop(session.expedition.revision)
 	_home.hide()
 	_play_actions.hide()
-	_mode_actions.hide()
 	_library.hide()
 	_slots.hide()
 	if session.expedition.stage == ExpeditionState.CREDIT:
@@ -1005,12 +917,11 @@ func _confirm_adventure_choice() -> void:
 		_adventure_name.editable = false
 		_adventure_difficulty_picker.disabled = true
 		_adventure_difficulty_save_pending = true
-		if _pending_slot > 0:
-			if not _save_store.save_game(session, {}, _pending_slot, _pending_slot_token):
+		if _creating_playthrough:
+			if not _save_new_playthrough(session, {}):
 				_on_stage_save_failed(_save_store.last_error)
 				return
-			_pending_slot = 0
-			_pending_slot_token = ""
+			_creating_playthrough = false
 			session.enable_autosave(_save_store, {}, true)
 		elif not session.flush_autosave():
 			return
@@ -1325,7 +1236,6 @@ func _on_stage_save_failed(message: String) -> void:
 func _leave_adventure_stage() -> void:
 	if _pending_slot > 0:
 		_open_mode_menu(PlaythroughCategory.ADVENTURE)
-		_open_slots(true)
 		return
 	if save_before_exit():
 		_open_mode_menu(PlaythroughCategory.ADVENTURE)
@@ -1334,22 +1244,6 @@ func _leave_adventure_stage() -> void:
 		_shop_view.open_shop(_adventure_stage_session)
 		if _adventure_stage_session._autosave != null:
 			_shop_view.show_shop_error(_adventure_stage_session._autosave.last_error)
-
-
-func _continue_saved_game() -> void:
-	if _transitioning or not _mode_actions.visible or _continue_game_button.disabled:
-		return
-	_home_error.hide()
-	_maps_by_id = SavedMapLibrary.load_for_game(_maps_directory) if _selected_category == PlaythroughCategory.CAMPAIGN else {}
-	var session: GameSession = _save_store.load_game(_maps_by_id, _selected_category)
-	if session == null or session.playthrough_category() != _selected_category:
-		_home_error.text = _save_store.last_error if not _save_store.last_error.is_empty() else "Сохранение не соответствует режиму."
-		_home_error.show()
-		_refresh_continue_action()
-		_resize_layout()
-		_focus_mode_action()
-		return
-	_resume_session(session)
 
 
 func _load_saved_maps() -> void:
@@ -1632,11 +1526,10 @@ func _launch_selected_party(hero_ids: Array[String]) -> void:
 	if session == null or not session.set_campaign(campaign):
 		_show_changed_selection("Не удалось создать прохождение.")
 		return
-	if not _save_store.save_game(session, _maps_by_id, _pending_slot, _pending_slot_token):
+	if not _save_new_playthrough(session, _maps_by_id):
 		_show_changed_selection(_save_store.last_error)
 		return
-	_pending_slot = 0
-	_pending_slot_token = ""
+	_creating_playthrough = false
 	_resume_session(session)
 
 func _show_changed_selection(message: String) -> void:

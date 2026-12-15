@@ -97,8 +97,7 @@ func _run() -> void:
 	root.add_child(menu)
 	await menu.transition_finished
 	menu._open_mode_menu(PlaythroughCategory.ADVENTURE)
-	menu._open_slots(true)
-	menu._slot_chosen(1, "")
+	menu._slots._new_card.pressed.emit()
 	await _settle()
 	assert(menu._adventure_difficulty_picker.visible and not menu._hero_selection.visible)
 	assert(not store.slot_occupied(PlaythroughCategory.ADVENTURE, 1))
@@ -219,7 +218,7 @@ func _run() -> void:
 	await _click(picker._hire_exit_button)
 	assert(menu._home.visible and menu._adventure_stage_session == null and not picker.visible)
 	menu._open_mode_menu(PlaythroughCategory.ADVENTURE)
-	menu._continue_saved_game()
+	menu._slots._choose(menu._slots._entries[0])
 	await _settle()
 	assert(picker.visible and picker.selected_party() == [ids[0], ids[1]])
 	assert(menu._adventure_stage_session.hero.instance_id == instance_id)
@@ -234,7 +233,7 @@ func _run() -> void:
 	assert(resumed.hero.instance_id == instance_id and resumed.gold == saved.gold)
 	menu._leave_adventure_stage()
 	menu._open_mode_menu(PlaythroughCategory.ADVENTURE)
-	menu._continue_saved_game()
+	menu._slots._choose(menu._slots._entries[0])
 	await _settle()
 	resumed = menu._adventure_stage_session
 	assert(not picker.visible and resumed.expedition.stage in [ExpeditionState.OFFERS, ExpeditionState.SELECTION])

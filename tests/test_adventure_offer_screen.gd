@@ -59,7 +59,7 @@ func _run() -> void:
 	root.add_child(menu)
 	await menu.transition_finished
 	menu._open_mode_menu(PlaythroughCategory.ADVENTURE)
-	menu._continue_saved_game()
+	menu._slots._choose(menu._slots._entries[0])
 	await _settle()
 	session = menu._adventure_stage_session
 	var picker := menu._adventure_offer_selection
@@ -117,7 +117,7 @@ func _run() -> void:
 	assert(session.flush_autosave())
 	menu._leave_adventure_stage()
 	menu._open_mode_menu(PlaythroughCategory.ADVENTURE)
-	menu._continue_saved_game()
+	menu._slots._choose(menu._slots._entries[0])
 	await _settle()
 	assert(menu._shop_view.visible and not picker.visible and not menu._hero_selection.visible)
 	var hiring_session := menu._adventure_stage_session

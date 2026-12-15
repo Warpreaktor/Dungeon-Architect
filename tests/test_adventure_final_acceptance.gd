@@ -40,14 +40,14 @@ func _open_mode(menu: MainMenu) -> void:
 	menu.get_node("%AdventureButton").pressed.emit()
 	if menu._transitioning:
 		await menu.transition_finished
-	assert(menu._mode_actions.visible and menu._selected_category == CATEGORY)
+	assert(menu._slots.visible and menu._selected_category == CATEGORY)
 
 
 func _load_game(menu: MainMenu) -> Control:
 	await _open_mode(menu)
-	assert(not menu._continue_game_button.disabled)
+	assert(not menu._slots._entries.is_empty() and menu._slots._entries[0].available)
 	var menu_id := menu.get_instance_id()
-	menu._continue_game_button.pressed.emit()
+	menu._slots._choose(menu._slots._entries[0])
 	assert(await _until(func() -> bool: return _app._active_screen.get_instance_id() != menu_id))
 	var game: Control = _app._active_screen
 	game.set_physics_process(false)
@@ -153,11 +153,8 @@ func _run() -> void:
 	root.add_child(_app)
 	var menu := await _menu()
 	await _open_mode(menu)
-	menu._new_game_button.pressed.emit()
-	if menu._transitioning:
-		await menu.transition_finished
 	assert(menu._slots.visible)
-	menu._slots._primary.pressed.emit()
+	menu._slots._new_card.pressed.emit()
 	var session := menu._adventure_stage_session
 	assert(session != null and session.expedition.needs_difficulty())
 	session.expedition.random.seed = 42
@@ -206,8 +203,8 @@ func _run() -> void:
 			view._expedition_details._leave.pressed.emit()
 			menu = await _menu()
 			await _open_mode(menu)
-			assert(menu._continue_game_button.disabled and not _store.slot_occupied(CATEGORY, slot))
-			menu.get_node("%RecordsButton").pressed.emit()
+			assert(menu._slots._entries.is_empty() and not _store.slot_occupied(CATEGORY, slot))
+			menu._slots._records.pressed.emit()
 			var board := menu._record_board
 			assert(board.visible and board._ranked.size() == 1 and board._ranked[0].expedition_id == expedition_id)
 			board._rows.get_child(0).pressed.emit()

@@ -190,8 +190,7 @@ func _run() -> void:
 		await menu.transition_finished
 		menu._save_store = store
 		menu._open_mode_menu(CATEGORY)
-		menu._open_slots(true)
-		menu._slot_chosen(1, store.slot_token(CATEGORY, 1))
+		menu._slots._new_card.pressed.emit()
 		var session := menu._adventure_stage_session
 		assert(session != null and session.expedition.needs_difficulty())
 		var seed_value := 4100 + index

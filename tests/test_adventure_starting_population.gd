@@ -27,7 +27,7 @@ func _run() -> void:
 		var geometry := AdventureGeometryAdapter.generate(session.adventure_offer_geometry_job())
 		assert(geometry.ok)
 		for map_ref: DungeonMap in geometry.maps:
-			assert(Vector2i(map_ref.width, map_ref.height) == Vector2i(10, 10))
+			assert(Vector2i(map_ref.width, map_ref.height) == profile.size_profile.minimum_size)
 			assert(DungeonGenerationValidator.validate_skeleton(map_ref).ok)
 			var population_seed := GameSession._floor_generation_seed(session._population_run_seed, map_ref.map_id)
 			for id in parameters:

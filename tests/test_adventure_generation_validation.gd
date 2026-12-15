@@ -51,7 +51,8 @@ func _session() -> GameSession:
 	for raid in range(1, 3):
 		session.expedition._history.append({"raid_number": raid, "map_id": "previous_%d" % raid, "difficulty_id": session.expedition.difficulty_id, "statistics": {}})
 	assert(session.adventure_finish_hiring(session.expedition.revision))
-	var map_ref := DungeonMap.create_blank(11, 11)
+	var size := AdventureProfile.default_profile().size_profile.minimum_size
+	var map_ref := DungeonMap.create_blank(size.x, size.y)
 	map_ref.map_id = "validation_selected"
 	assert(map_ref.place_entity("player_spawn", 1, 1, {}, "entry"))
 	assert(map_ref.place_entity("stairs_down", 9, 9, {}, "exit"))

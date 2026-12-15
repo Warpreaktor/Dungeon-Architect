@@ -106,7 +106,8 @@ func _test_stage_progression(store: ProgressSaveStore, session: GameSession) -> 
 	_check_stage(store, session, ExpeditionState.OFFERS, "", 1)
 	var offers: Array[DungeonMap] = []
 	for index in range(session.adventure_profile.offer_count):
-		var dungeon := DungeonMap.create_blank(10, 10)
+		var size := AdventureProfile.default_profile().size_profile.minimum_size
+		var dungeon := DungeonMap.create_blank(size.x, size.y)
 		dungeon.map_id = "gallery_raid_%d" % index
 		dungeon.display_name = "Катакомбы %d" % index
 		assert(dungeon.place_entity("player_spawn", 2, 2))

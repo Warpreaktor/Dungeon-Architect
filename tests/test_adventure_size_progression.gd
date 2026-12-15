@@ -16,8 +16,9 @@ func _step(count: int, lower: Vector2i, upper: Vector2i) -> AdventureSizeStep:
 func _test_ranges(profile: AdventureSizeProfile) -> void:
 	assert(profile.is_valid())
 	assert(profile.range_for_completed(-1).is_empty())
-	assert(profile.range_for_completed(0) == {"min_size": Vector2i(10, 10), "max_size": Vector2i(10, 10)})
-	assert(profile.range_for_completed(1) == {"min_size": Vector2i(10, 10), "max_size": Vector2i(11, 11)})
+	assert(profile.range_for_completed(0) == {"min_size": Vector2i(12, 12), "max_size": Vector2i(12, 12)})
+	assert(profile.range_for_completed(1) == {"min_size": Vector2i(12, 12), "max_size": Vector2i(12, 12)})
+	assert(profile.range_for_completed(2) == {"min_size": Vector2i(12, 12), "max_size": Vector2i(13, 13)})
 	var previous := profile.range_for_completed(0)
 	for completed in range(1, 1000):
 		var bounds := profile.range_for_completed(completed)
@@ -156,6 +157,33 @@ func _test_frozen_request() -> void:
 	assert(_roundtrip(session).expedition.offer_request() == original)
 
 
+func _test_legacy_small_offers() -> void:
+	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
+	profile.size_profile = AdventureSizeProfile.new()
+	profile.size_profile.minimum_size = Vector2i(10, 10)
+	profile.size_profile.maximum_size = profile.size_profile.minimum_size
+	var session := GameSession.create_adventure(profile, 841, "quiet_descent")
+	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
+	assert(session.adventure_finish_hiring(session.expedition.revision))
+	var original := session.expedition.offer_request()
+	var restored := _roundtrip(session)
+	assert(restored.expedition.offer_request() == original)
+	assert(restored.adventure_profile.size_profile.minimum_size == Vector2i(12, 12))
+	var generated := AdventureGeometryAdapter.generate(restored.adventure_offer_geometry_job())
+	assert(generated.ok)
+	for map_ref: DungeonMap in generated.maps:
+		assert(Vector2i(map_ref.width, map_ref.height) == profile.size_profile.minimum_size)
+	assert(restored.adventure_publish_offers(restored.expedition.revision, generated.maps))
+	restored = _roundtrip(restored)
+	assert(ExpeditionPreparation._signature(restored.expedition.offer_request()) == ExpeditionPreparation._signature(original))
+	assert(restored.adventure_confirm_selection(restored.expedition.revision, generated.maps[0].map_id))
+	assert(ExpeditionPreparation._signature(_roundtrip(restored).expedition.offer_request()) == ExpeditionPreparation._signature(original))
+	var next := _roundtrip(session)
+	_finish_raid(next, false)
+	assert(next.adventure_finish_hiring(next.expedition.revision))
+	assert(next.expedition.offer_request().min_size == [12, 12])
+
+
 func _test_invalid_profile() -> void:
 	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
 	profile.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
@@ -172,6 +200,7 @@ func _run() -> void:
 	_test_custom_resource()
 	_test_expedition()
 	_test_frozen_request()
+	_test_legacy_small_offers()
 	_test_invalid_profile()
 	print("Adventure size progression OK")
 	quit()

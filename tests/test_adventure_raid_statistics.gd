@@ -21,7 +21,8 @@ func _start_raid(session: GameSession, with_contents: bool) -> void:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(session.adventure_profile.offer_count):
-		var dungeon := DungeonMap.create_blank(10, 10)
+		var size := AdventureProfile.default_profile().size_profile.minimum_size
+		var dungeon := DungeonMap.create_blank(size.x, size.y)
 		dungeon.map_id = "statistics_%d_%d" % [session.expedition.next_raid_number, index]
 		assert(dungeon.place_entity("player_spawn", 2, 2))
 		assert(dungeon.place_entity("stairs_down", 3, 2))
@@ -180,7 +181,8 @@ func _run() -> void:
 	assert(summary.heroes_lost == 1 and summary.heroes[other_id].fallen and not summary.heroes[hero_id].fallen)
 	assert(summary.tier_id == tier_id and summary.explored_cells > 0)
 	var aggregate := session.adventure_statistics()
-	assert(aggregate.completed_count == 1 and aggregate.completed_area == 100)
+	var expected_size := AdventureProfile.default_profile().size_profile.minimum_size
+	assert(aggregate.completed_count == 1 and aggregate.completed_area == expected_size.x * expected_size.y)
 	assert(aggregate.gold_found == summary.gold_found and aggregate.monsters_defeated == summary.monsters_defeated)
 	assert(aggregate.heroes[other_id].fallen and aggregate.heroes[other_id].raids_completed == 0)
 	assert(aggregate.heroes[hero_id].raids_completed == 1 and aggregate.achievement_ids.has("first_raid"))

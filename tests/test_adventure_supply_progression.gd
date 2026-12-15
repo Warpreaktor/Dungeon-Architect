@@ -81,7 +81,8 @@ func _test_runtime(profile: AdventureProfile) -> void:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(profile.offer_count):
-		var map := DungeonMap.create_blank(10, 10)
+		var size := AdventureProfile.default_profile().size_profile.minimum_size
+		var map := DungeonMap.create_blank(size.x, size.y)
 		map.map_id = "supply_%d" % index
 		assert(map.place_entity("player_spawn", 1, 1))
 		assert(map.place_entity("stairs_down", 8, 8))

@@ -55,7 +55,8 @@ func _begin_raid(session: GameSession, reward: int) -> void:
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var offers: Array[DungeonMap] = []
 	for index in range(session.adventure_profile.offer_count):
-		var dungeon := DungeonMap.create_blank(10, 10)
+		var size := AdventureProfile.default_profile().size_profile.minimum_size
+		var dungeon := DungeonMap.create_blank(size.x, size.y)
 		dungeon.map_id = "hire_acceptance_%d_%d" % [session.expedition.next_raid_number, index]
 		assert(dungeon.place_entity("player_spawn", 2, 2))
 		assert(dungeon.place_entity("stairs_down", 3, 2))

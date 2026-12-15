@@ -69,7 +69,7 @@ func _test_custom_profile(profile: AdventureProfile) -> void:
 	custom.architecture_ids = [profile.offer_profile.architecture_ids[0]]
 	custom.theme_ids = [AdventureThemeCatalog.DEFAULT_ID]
 	assert(custom.is_valid())
-	var request := _request(profile, 1, 777)
+	var request := _request(profile, 2, 777)
 	request.count = 5
 	var variants := AdventureOfferParameters.choose(request, custom)
 	var unrestricted := AdventureOfferParameters.choose(request, profile.offer_profile)
@@ -103,7 +103,10 @@ func _test_architecture_filter(profile: AdventureProfile) -> void:
 	var definition := DungeonGenerationCatalog.definition(id)
 	var original := definition.compact_minimum_size
 	definition.compact_minimum_size = 0
-	var request := _request(profile, 0, 23)
+	restricted.size_profile = AdventureSizeProfile.new()
+	restricted.size_profile.minimum_size = Vector2i(10, 10)
+	restricted.size_profile.maximum_size = restricted.size_profile.minimum_size
+	var request := _request(restricted, 0, 23)
 	var variants := AdventureOfferParameters.choose(request, profile.offer_profile)
 	assert(variants.size() == request.count)
 	for variant in variants:
@@ -165,7 +168,7 @@ func _test_compact_geometry(profile: AdventureProfile) -> void:
 	var checked := 0
 	for id in profile.offer_profile.architecture_ids:
 		var definition := DungeonGenerationCatalog.definition(id)
-		assert(definition.minimum_size > profile.size_profile.minimum_size.x)
+		assert(definition.minimum_size > definition.compact_minimum_size)
 		for width in range(definition.compact_minimum_size, definition.minimum_size):
 			for height in range(definition.compact_minimum_size, definition.minimum_size):
 				for seed_value in range(6):

@@ -52,7 +52,8 @@ func _initialize() -> void:
 
 
 func _map() -> DungeonMap:
-	var dungeon := DungeonMap.create_blank(10, 10)
+	var size := AdventureProfile.default_profile().size_profile.minimum_size
+	var dungeon := DungeonMap.create_blank(size.x, size.y)
 	dungeon.map_id = "atomic_floor"
 	assert(dungeon.place_entity("player_spawn", 2, 2))
 	return dungeon

@@ -12,7 +12,8 @@ func _rng(value: int) -> RandomNumberGenerator:
 
 
 func _map(id: String) -> DungeonMap:
-	var map_ref := DungeonMap.create_blank(10, 10)
+	var size := AdventureProfile.default_profile().size_profile.minimum_size
+	var map_ref := DungeonMap.create_blank(size.x, size.y)
 	map_ref.map_id = id
 	assert(map_ref.place_entity("player_spawn", 2, 2))
 	assert(map_ref.place_entity("stairs_down", 3, 2))

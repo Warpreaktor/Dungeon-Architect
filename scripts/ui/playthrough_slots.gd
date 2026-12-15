@@ -90,8 +90,9 @@ func _ready() -> void:
 	_confirm.ok_button_text = "Удалить"
 	_confirm.cancel_button_text = "Отмена"
 	_confirm.confirmed.connect(_confirmed)
-	_confirm.canceled.connect(func() -> void: _pending.clear())
+	_confirm.canceled.connect(_cancel_delete)
 	add_child(_confirm)
+	visibility_changed.connect(_close_hidden_dialogs)
 
 
 func configure(category: String, entries: Array[Dictionary], can_create: bool) -> void:
@@ -484,6 +485,27 @@ func _request_delete(entry: Dictionary, menu: MenuButton) -> void:
 	_pending = {"category": _category, "slot_id": slot_id, "token": entry.token}
 	_confirm.dialog_text = "Удалить сохранение «%s»?" % _entry_name(entry)
 	_confirm.present(Vector2i(340, 140), 0.9)
+
+
+func _clear_management() -> void:
+	_pending.clear()
+	_confirm.hide()
+	for menu: MenuButton in _menus.values():
+		menu.get_popup().hide()
+
+
+func _close_hidden_dialogs() -> void:
+	if not is_visible_in_tree():
+		_clear_management()
+
+
+func _cancel_delete() -> void:
+	var request := _pending.duplicate()
+	_pending.clear()
+	if is_visible_in_tree() and request.get("category") == _category:
+		var menu := _menus.get(int(request.slot_id)) as MenuButton
+		if is_instance_valid(menu):
+			menu.grab_focus()
 
 
 func _confirmed() -> void:

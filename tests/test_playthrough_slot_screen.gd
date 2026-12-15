@@ -211,6 +211,9 @@ func _run() -> void:
 	assert(gallery._confirm.visible)
 	gallery._confirm.get_ok_button().pressed.emit()
 	assert(not store.slot_occupied(adventure, 1))
+	assert(gallery._entries.size() == 2 and gallery._new_card != null and not gallery._menus.has(1))
+	assert(root.gui_get_focus_owner() in gallery._cards)
+	gallery._confirm.confirmed.emit()
 	assert(store.slot_token(adventure, 9) == other_token and store.slot_token(campaign, 2) == campaign_token)
 	menu._open_mode_menu(campaign)
 	assert(gallery._entries.size() == 1 and gallery._entries[0].slot_id == 2)
@@ -376,3 +379,8 @@ func _touch_tap(button: Button) -> void:
 		event.pressed = pressed
 		Input.parse_input_event(event)
 		await process_frame
+
+
+func _activate_manage_item(popup: PopupMenu) -> void:
+	popup.hide()
+	popup.id_pressed.emit(popup.get_item_id(0))

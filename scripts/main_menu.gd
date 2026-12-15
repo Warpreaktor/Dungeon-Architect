@@ -713,13 +713,14 @@ func _slot_back() -> void:
 		await _fade_page(_open_play_menu)
 
 
-func _slot_deleted(slot_id: int, token: String) -> void:
-	if _transitioning or not _slots.visible:
+func _slot_deleted(category: String, slot_id: int, token: String) -> void:
+	if _transitioning or not _slots.visible or category != _selected_category:
 		return
-	var deleted := _save_store.delete_slot(_selected_category, slot_id, token)
+	var deleted := _save_store.delete_slot(category, slot_id, token)
+	var error := _save_store.last_error
 	_refresh_slots()
 	if not deleted:
-		_slots.show_error(_save_store.last_error)
+		_slots.show_error(error)
 
 
 func _slot_chosen(slot_id: int, token: String) -> void:

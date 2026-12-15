@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var was_enabled := DeveloperMode.is_enabled()
 	assert(DeveloperMode.set_enabled(true))
-	var source := "res://abilities/petushan_peck_while_hot.tres"
+	var source := "res://abilities/heroes/greb/greb_peck_while_hot.tres"
 	var fixture := "res://abilities/.content_workshop_ui_test.tres"
 	assert(not FileAccess.file_exists(fixture))
 	var file := FileAccess.open(fixture, FileAccess.WRITE)

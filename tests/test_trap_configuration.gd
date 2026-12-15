@@ -58,7 +58,7 @@ func _test_author_settings() -> void:
 		properties.merge({"detection_difficulty": 0, "avoidance_difficulty": 0, "disarm_difficulty": 0, "avoidance_stat": "strength", "initial_state": "disarmed"}, true)
 	var restored: DungeonMap = DungeonMap.from_dict(legacy)
 	assert(restored != null and _json(restored.to_dict()) == clean)
-	var session: GameSession = GameSession.start_for(restored, "petushan")
+	var session: GameSession = GameSession.start_for(restored, "greb")
 	assert(session.is_door_trap_visible(_at(restored, 3, 3)))
 	assert(session.trap_state(_at(restored, 3, 3)) == "armed")
 	assert(session.trap_state(_at(restored, 3, 2)) == "armed")
@@ -93,7 +93,7 @@ func _test_progress() -> void:
 	var other_trap: Dictionary = _at(second, 3, 2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 121
-	var session: GameSession = GameSession.start_for_party(first, ["petushan", "varg"], false, rng)
+	var session: GameSession = GameSession.start_for_party(first, ["greb", "varg"], false, rng)
 	session.party[0].perception = 0
 	session.party[1].perception = TrapCatalog.get_trap("spikes").detection_difficulty
 	for member in session.party:
@@ -146,7 +146,7 @@ func _test_door_overrides() -> void:
 	assert(dungeon.attach_door_trap(door["id"], "door_crossbow"))
 	assert(dungeon.set_trap_configuration(door["id"], {"hidden": false, "avoidance_difficulty": 0, "avoidance_stat": "perception"}))
 	var source: Dictionary = _json(dungeon.to_dict())
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["greb", "varg"])
 	var before_rng: int = session.trap_random.state
 	assert(not session.move_by(1, 0))
 	assert(not session.has_pending_trap_choice() and not session.has_pending_door_trap())
@@ -179,7 +179,7 @@ func _test_repeatable_mechanism() -> void:
 	var definition: TrapDefinition = TrapCatalog.from_entity(entity).duplicate() as TrapDefinition
 	definition.disarm_on_trigger = false
 	definition.avoidance_difficulty = 999
-	var session: GameSession = GameSession.start_for(dungeon, "petushan")
+	var session: GameSession = GameSession.start_for(dungeon, "greb")
 	var hp: int = session.hero.health
 	for i in range(2):
 		session._activate_trap(definition, entity["id"])

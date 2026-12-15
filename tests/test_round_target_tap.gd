@@ -94,7 +94,7 @@ func _run() -> void:
 	assert(rest_view._combat.battle_state.round_turn_count == 0)
 	rest_view.queue_free()
 
-	var rooster := HeroState.new(UnlockedHeroFixture.definition("petushan"))
+	var rooster := HeroState.new(UnlockedHeroFixture.definition("greb"))
 	var wolf := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	rooster.agility = 10
 	wolf.agility = 100

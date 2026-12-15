@@ -5,7 +5,7 @@ const FixedMonsterFixture = preload("res://tests/support/fixed_monster_fixture.g
 
 func _heroes() -> Array[HeroState]:
 	var heroes: Array[HeroState] = []
-	for id in ["varg", "petushan", "burolom", "luma"]:
+	for id in ["varg", "greb", "burolom", "luma"]:
 		heroes.append(HeroState.new(HeroCatalog.get_hero(id)))
 	return heroes
 

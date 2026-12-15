@@ -4,7 +4,7 @@ const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.g
 
 
 func _initialize() -> void:
-	var definition: HeroDefinition = UnlockedHeroFixture.definition("petushan")
+	var definition: HeroDefinition = UnlockedHeroFixture.definition("greb")
 	var hero := HeroState.new(definition)
 	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	var duration: int = 3
@@ -19,7 +19,7 @@ func _initialize() -> void:
 	combat.battle_state.get_enemy().health = 1
 	var before: int = int(combat.battle_state.get_hero().statuses["bleeding"]["ticks"])
 	assert(before == duration)
-	var chain: Array[String] = ["petushan_peck_while_hot", "petushan_not_in_brow_but_eye", "petushan_spur_under_rib"]
+	var chain: Array[String] = ["greb_peck_while_hot", "greb_not_in_brow_but_eye", "greb_spur_under_rib"]
 	var result: Dictionary = BattlePhaseTestDriver.play_phase(combat, chain, combat.battle_state.get_enemy().action_chain)
 	assert(bool(result.get("success", false)))
 	assert(combat.is_victory and not combat.is_defeat)

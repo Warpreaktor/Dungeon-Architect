@@ -18,7 +18,7 @@ func _test_item_resource_drives_stats_and_text() -> void:
 	var body: ItemDefinition = ItemCatalog.get_item("armor_iron_cuirass")
 	assert(body != null)
 	var original: int = body.armor_bonus
-	var hero: HeroState = HeroState.new(HeroCatalog.get_hero("petushan"))
+	var hero: HeroState = HeroState.new(HeroCatalog.get_hero("greb"))
 	hero.equipped_accessories["body"] = body.item_id
 	hero._recalculate_equipment_stats()
 	body.armor_bonus = original + 2
@@ -68,7 +68,7 @@ func _test_temporary_stats_once() -> void:
 func _test_comparison_and_inventory() -> void:
 	var dungeon: DungeonMap = DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["greb", "varg"])
 	var hero: HeroState = session.party[0]
 	var item: ItemDefinition = ItemCatalog.get_item("armor_chain_shirt")
 	assert(session._receive_item(item.item_id, 1) == 1)
@@ -94,7 +94,7 @@ func _test_comparison_and_inventory() -> void:
 
 
 func _test_shield_is_not_passive_armor() -> void:
-	var hero: HeroState = HeroState.new(HeroCatalog.get_hero("petushan"))
+	var hero: HeroState = HeroState.new(HeroCatalog.get_hero("greb"))
 	var shield: ItemDefinition = ItemCatalog.get_item("shield")
 	var before: Dictionary = CharacterStats.hero_values(hero)
 	var after: Dictionary = CharacterStats.preview_equipment(hero, "off_hand", shield)

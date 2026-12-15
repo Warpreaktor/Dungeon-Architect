@@ -9,7 +9,7 @@ func _run() -> void:
 	for enemy_id in ["skeleton", "fallen_hero"]:
 		for viewport_size in [Vector2(1280, 800), Vector2(720, 480)]:
 			var hero := HeroState.new(HeroCatalog.get_hero("varg"))
-			var companion := HeroState.new(HeroCatalog.get_hero("petushan"))
+			var companion := HeroState.new(HeroCatalog.get_hero("greb"))
 			var mole := HeroState.new(HeroCatalog.get_hero("burolom"))
 			var monsters: Array[MonsterDefinition] = [MonsterCatalog.get_monster(enemy_id), MonsterCatalog.get_monster(enemy_id)]
 			var view: BattleView = load("res://scenes/battle_view.tscn").instantiate()

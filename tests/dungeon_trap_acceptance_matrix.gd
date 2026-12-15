@@ -57,7 +57,7 @@ func _matrix(index: int, totals: Dictionary) -> int:
 	var map := _fixture(index)
 	var heroes: Array[String] = ["varg"]
 	if index != 0:
-		heroes.append("petushan")
+		heroes.append("greb")
 	var treasure_ids := DungeonTreasureCatalog.list_ids()
 	var treasure_id: String = treasure_ids[0] if index == 0 else treasure_ids[-1]
 	var treasure: DungeonTreasureParameters = DungeonTreasureParameters.prepare(treasure_id).parameters

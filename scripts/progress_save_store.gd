@@ -370,6 +370,7 @@ func has_adventure_result(expedition_id: String) -> bool:
 func _valid_result(record: Dictionary, expedition_id: String) -> bool:
 	if not PlaythroughIdentity.is_valid(expedition_id, "expedition_") or record.get("expedition_id") != expedition_id or record.get("stage") != ExpeditionState.RESULT or not record.get("history") is Array or record.get("completed_count") != record.history.size():
 		return false
+	record = ProgressSnapshotCodec.migrate_character_ids(record)
 	var history: Variant = ExpeditionState.restore_history(record.history)
 	if history == null:
 		return false
@@ -429,6 +430,7 @@ func load_adventure_result(expedition_id: String) -> Dictionary:
 		record = _read_snapshot(path)
 		if not _valid_result(record, expedition_id):
 			return {}
+	record = ProgressSnapshotCodec.migrate_character_ids(record)
 	var history: Variant = ExpeditionState.restore_history(record.history)
 	if history == null:
 		return {}

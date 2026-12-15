@@ -10,7 +10,7 @@ static func prepare() -> void:
 	for directory in [HeroCatalog.HERO_DIRECTORY, MonsterCatalog.DIRECTORY, AbilityCatalog.ABILITY_DIRECTORY,
 		DungeonTreasureCatalog.DIRECTORY, DungeonPopulationCatalog.DIRECTORY, DungeonDistributionCatalog.DIRECTORY,
 		DungeonRewardSourceCatalog.DIRECTORY]:
-		ResourceCatalog.warm(directory)
+		ResourceCatalog.warm(directory, directory == AbilityCatalog.ABILITY_DIRECTORY)
 
 
 static func generate(map_snapshot: DungeonMap, parameters: DungeonTreasureParameters, seed_value: int, replace_editor: bool = false, population_profile_id: String = DungeonPopulationCatalog.DEFAULT_PROFILE_ID, distribution_id: String = "progressive", source: GameSession = null, profile: DungeonHeroForecastProfile = null, entry_cells: Array[Vector2i] = [], reserved_cells: Array[Vector2i] = [], cancellation: GenerationCancellation = null, progress: Dictionary = {}, source_ids: Array[String] = []) -> Dictionary:

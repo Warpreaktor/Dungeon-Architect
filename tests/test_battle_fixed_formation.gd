@@ -1,6 +1,6 @@
 extends SceneTree
 
-const HERO_IDS: Array[String] = ["varg", "petushan", "burolom", "luma"]
+const HERO_IDS: Array[String] = ["varg", "greb", "burolom", "luma"]
 const ENEMY_IDS: Array[String] = ["skeleton", "skeleton", "skeleton", "fallen_hero"]
 
 

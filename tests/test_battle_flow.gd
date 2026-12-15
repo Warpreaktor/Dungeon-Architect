@@ -27,7 +27,7 @@ func _initialize() -> void:
 
 	# Подготовленные приёмы реально исполняются внутри фаз, бонус блока
 	# сохраняется до следующей атаки даже после границы фазы.
-	var hero := HeroState.new(UnlockedHeroFixture.definition("petushan"))
+	var hero := HeroState.new(UnlockedHeroFixture.definition("greb"))
 	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
 	hero.learned_ability_ids.append_array(["guard", "basic_strike"])
 	var enemy: MonsterDefinition = FixedMonsterFixture.definition("lobar")
@@ -53,7 +53,7 @@ func _initialize() -> void:
 	assert(battle.flow.phase_number == 2)
 
 	# Нельзя запустить пустую цепочку, и состояние не меняется.
-	var bad := BattleState.begin(enemy, HeroState.new(UnlockedHeroFixture.definition("petushan")))
+	var bad := BattleState.begin(enemy, HeroState.new(UnlockedHeroFixture.definition("greb")))
 	var empty: Array[String] = []
 	assert(not BattlePhaseTestDriver.run_phase(bad, empty, enemy_chain).success)
 	assert(bad.flow.stage == BattleFlow.Stage.PREPARATION)
@@ -61,7 +61,7 @@ func _initialize() -> void:
 	# Смертельный удар пропускает оставшиеся карты, и сразу завершает бой.
 	var finisher := BattleState.begin(MonsterCatalog.get_monster("rabbit_symbiont"), hero)
 	finisher.get_enemy().health = 1
-	var killing_chain: Array[String] = ["petushan_peck_while_hot", "petushan_not_in_brow_but_eye", "petushan_spur_under_rib"]
+	var killing_chain: Array[String] = ["greb_peck_while_hot", "greb_not_in_brow_but_eye", "greb_spur_under_rib"]
 	var killing: Dictionary = BattlePhaseTestDriver.run_phase(finisher, killing_chain, enemy_chain)
 	assert(killing.success and finisher.is_victory)
 	assert(finisher.flow.stage == BattleFlow.Stage.FINISHED)
@@ -73,7 +73,7 @@ func _initialize() -> void:
 		if event.type == "attack":
 			attacks += 1
 	assert(attacks == 1)
-	var wounded := HeroState.new(UnlockedHeroFixture.definition("petushan"))
+	var wounded := HeroState.new(UnlockedHeroFixture.definition("greb"))
 	assert(wounded.equip_item(ItemCatalog.get_item("dagger")))
 	assert(wounded.apply_overworld_status("bleeding", "Кровотечение", 1, 3, wounded.exploration_phase_length()))
 	for step in range(wounded.exploration_phase_length() - 1):

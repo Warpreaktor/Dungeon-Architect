@@ -3,7 +3,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var wolf := HeroState.new(HeroCatalog.get_hero("varg"))
-	var rooster := HeroState.new(HeroCatalog.get_hero("petushan"))
+	var rooster := HeroState.new(HeroCatalog.get_hero("greb"))
 	var shield: ItemDefinition = ItemCatalog.get_item("shield")
 	rooster.register_shield(shield)
 	assert(rooster.equip_item(shield))
@@ -23,7 +23,7 @@ func _initialize() -> void:
 	assert(fighter_wolf._hero_snapshot != wolf)
 	assert(fighter_rooster._hero_snapshot != rooster)
 	assert(fighter_wolf.definition_id == "varg")
-	assert(fighter_rooster.definition_id == "petushan")
+	assert(fighter_rooster.definition_id == "greb")
 	assert(fighter_rooster.equipped_shield_id == "shield")
 	assert(fighter_rooster.learned_ability_ids.has("basic_strike"))
 	assert(not fighter_wolf.learned_ability_ids.has("basic_strike"))

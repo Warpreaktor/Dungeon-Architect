@@ -142,7 +142,7 @@ func _test_persistence() -> void:
 	for entity in first.entities_at(3, 2):
 		if entity.type == "stairs_down":
 			assert(first.set_exit_target(entity.id, second.map_id))
-	var session := GameSession.start_for_party(first, ["varg", "petushan", "luma", "burolom"])
+	var session := GameSession.start_for_party(first, ["varg", "greb", "luma", "burolom"])
 	var expected: Array[int] = [1, 1, 3, 4]
 	for index in session.party.size():
 		session.party[index].energy = expected[index]

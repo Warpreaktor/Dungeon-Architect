@@ -125,7 +125,7 @@ func _test_party_independence(profile: AdventureProfile) -> void:
 	var map_ref := _generated_map()
 	var before := map_ref.to_dict()
 	var solo := _session(profile, ["varg"], 8)
-	var full := _session(profile, ["varg", "petushan", "burolom", "luma"], 8)
+	var full := _session(profile, ["varg", "greb", "burolom", "luma"], 8)
 	full.gold = 9999
 	full.hero.health = 1
 	full.hero.energy = 0

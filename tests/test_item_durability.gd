@@ -176,7 +176,7 @@ func _test_critical_equipment() -> void:
 	var map := DungeonMap.create_blank(8, 8)
 	map.map_id = "critical_equipment_roundtrip"
 	assert(map.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(map, ["petushan", "varg", "burolom", "luma"])
+	var session := GameSession.start_for_party(map, ["greb", "varg", "burolom", "luma"])
 	var hero := session.party[0]
 	var companion := session.party[1]
 	assert(ItemDurabilityService.critical_equipment(null).is_empty())

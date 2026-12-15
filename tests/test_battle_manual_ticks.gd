@@ -116,7 +116,7 @@ func _initialize() -> void:
 	assert(not victory.run_manual_tick(-1).success)
 	assert(victory.flow.completed_ticks == 1)
 
-	var wounded := HeroState.new(UnlockedHeroFixture.definition("petushan"))
+	var wounded := HeroState.new(UnlockedHeroFixture.definition("greb"))
 	assert(wounded.equip_item(ItemCatalog.get_item("dagger")))
 	wounded.health = 1
 	assert(wounded.apply_overworld_status("bleeding", "Кровотечение", 1, 3, wounded.exploration_phase_length()))
@@ -124,7 +124,7 @@ func _initialize() -> void:
 	fatal.get_enemy().health = 1
 	fatal.get_hero().agility = 1000
 	fatal.get_hero().accuracy_bonus = 100
-	var lethal_cards: Array[String] = ["petushan_peck_while_hot", "petushan_not_in_brow_but_eye", "petushan_spur_under_rib"]
+	var lethal_cards: Array[String] = ["greb_peck_while_hot", "greb_not_in_brow_but_eye", "greb_spur_under_rib"]
 	assert(fatal.prepare_manual_combat(lethal_cards).success)
 	var pending: Dictionary = fatal.run_manual_tick(0, "enemy")
 	assert(pending.success and pending.finished)

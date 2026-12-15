@@ -88,11 +88,11 @@ static func knows_ability(participant: BattleParticipant, ability_id: String) ->
 
 
 static func get_ability(ability_id: String) -> AbilityDefinition:
-	return ResourceCatalog.load_by_id(ABILITY_DIRECTORY, ability_id) as AbilityDefinition
+	return ResourceCatalog.load_by_id(ABILITY_DIRECTORY, ability_id, true) as AbilityDefinition
 
 
 static func list_ids() -> Array[String]:
-	return ResourceCatalog.list_ids(ABILITY_DIRECTORY)
+	return ResourceCatalog.list_ids(ABILITY_DIRECTORY, true)
 
 
 static func validate_definitions(definitions: Array[AbilityDefinition]) -> Array[String]:

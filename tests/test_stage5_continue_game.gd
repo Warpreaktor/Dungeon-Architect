@@ -98,7 +98,7 @@ func _run() -> void:
 	menu._start_button.pressed.emit()
 	assert(menu._hero_selection.visible and not menu._library.visible)
 	assert(menu._hero_selection.selected_party().is_empty())
-	assert(not (menu._hero_selection._catalog.tiles["petushan"] as Button).disabled)
+	assert(not (menu._hero_selection._catalog.tiles["greb"] as Button).disabled)
 	assert(not menu.get_node("SafeArea").visible)
 	menu._hero_selection.back_requested.emit()
 	assert(menu._library.visible and not menu._hero_selection.visible)
@@ -109,7 +109,7 @@ func _run() -> void:
 	(menu.get_node("%PlayBackButton") as Button).pressed.emit()
 	await _wait_transition(menu)
 	assert(menu._home.visible and not menu._play_actions.visible)
-	var session: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["greb", "varg"])
 	assert(session != null)
 	session.steps = 19
 	session.party[1].health -= 5

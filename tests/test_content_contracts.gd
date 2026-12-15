@@ -6,7 +6,7 @@ func _initialize() -> void:
 	_check_catalog(HeroCatalog.list_ids(), "res://heroes")
 	_check_catalog(MonsterCatalog.list_ids(), "res://monsters")
 	_check_catalog(ItemCatalog.list_ids(), ItemCatalog.ITEM_DIRECTORY, true)
-	_check_catalog(AbilityCatalog.list_ids(), AbilityCatalog.ABILITY_DIRECTORY)
+	_check_catalog(AbilityCatalog.list_ids(), AbilityCatalog.ABILITY_DIRECTORY, true)
 	_check_personal_abilities()
 	assert(not HeroCatalog.list_ids().is_empty())
 	assert(not MonsterCatalog.list_ids().is_empty())

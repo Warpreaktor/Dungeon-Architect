@@ -27,10 +27,10 @@ func _check_ability_pairs() -> void:
 				var pose: CombatVisualPose = profile.resolve_pose(phase, ability_id)
 				assert(pose != null and (pose.texture != null or not pose.rig_animation.is_empty()))
 
-	var greb: CombatVisualProfile = HeroCatalog.get_hero("petushan").combat_visual_profile
+	var greb: CombatVisualProfile = HeroCatalog.get_hero("greb").combat_visual_profile
 	var reference: Dictionary = {
-		"petushan_peck_while_hot": "peck_while_hot",
-		"petushan_not_in_brow_but_eye": "not_in_brow_but_eye"
+		"greb_peck_while_hot": "peck_while_hot",
+		"greb_not_in_brow_but_eye": "not_in_brow_but_eye"
 	}
 	for ability_id in reference:
 		var phases: CombatVisualPoseSet = greb.ability_poses.get(ability_id)
@@ -41,16 +41,16 @@ func _check_ability_pairs() -> void:
 			assert(pose == phases.pose_for(phase))
 			assert(pose.texture != null and pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
 			assert(pose.texture.get_width() <= 1024 and pose.texture.get_height() <= 1024)
-			assert(pose.texture.resource_path == "res://assets/combat_poses/petushan/%s/%s.png" % [reference[ability_id], phase])
+			assert(pose.texture.resource_path == "res://assets/combat_poses/greb/%s/%s.png" % [reference[ability_id], phase])
 			assert(CombatVisualProfile.texture_for(greb, null, phase, ability_id) == pose.texture)
 		assert(phases.wind_up.texture != phases.strike.texture)
-	assert(greb.resolve_pose(&"wind_up", "petushan_spur_under_rib") == greb.wind_up)
-	assert(greb.resolve_pose(&"strike", "petushan_spur_under_rib") == greb.strike)
+	assert(greb.resolve_pose(&"wind_up", "greb_spur_under_rib") == greb.wind_up)
+	assert(greb.resolve_pose(&"strike", "greb_spur_under_rib") == greb.strike)
 
 
 func _run() -> void:
 	_check_ability_pairs()
-	var hero := HeroState.new(HeroCatalog.get_hero("petushan"))
+	var hero := HeroState.new(HeroCatalog.get_hero("greb"))
 	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), hero, null, 908)
 	var view := preload("res://scenes/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)
@@ -61,7 +61,7 @@ func _run() -> void:
 	await process_frame
 	view._create_impact_layer()
 	var actor: BattleFigureAnimator = view._impact_animators["hero"]
-	for ability_id in ["petushan_peck_while_hot", "petushan_not_in_brow_but_eye"]:
+	for ability_id in ["greb_peck_while_hot", "greb_not_in_brow_but_eye"]:
 		actor.set_pose(BattleFigureAnimator.WIND_UP, ability_id)
 		assert(actor.current_pose == actor.profile.ability_poses[ability_id].wind_up)
 		assert(actor.is_rendering_pose(actor.current_pose))
@@ -70,7 +70,7 @@ func _run() -> void:
 		assert(actor.is_rendering_pose(actor.current_pose))
 		actor.reset()
 
-	for ability_id in ["petushan_peck_while_hot", "petushan_not_in_brow_but_eye"]:
+	for ability_id in ["greb_peck_while_hot", "greb_not_in_brow_but_eye"]:
 		view._playback = view.create_tween()
 		view._playback.pause()
 		view._queue_single_attack({"type": "attack", "actor_id": "hero", "target_id": "enemy", "ability_id": ability_id,
@@ -89,7 +89,7 @@ func _run() -> void:
 
 	view._playback = view.create_tween()
 	view._playback.pause()
-	view._queue_clash_animation([{"type": "action_start", "actor_id": "hero", "ability_id": "petushan_feathers_up"}])
+	view._queue_clash_animation([{"type": "action_start", "actor_id": "hero", "ability_id": "greb_feathers_up"}])
 	view._playback.custom_step(view.clash_windup_seconds * 0.5)
 	assert(actor.state == BattleFigureAnimator.WIND_UP)
 	view._playback.custom_step(view.clash_windup_seconds * 0.6)
@@ -100,8 +100,8 @@ func _run() -> void:
 	view._playback = view.create_tween()
 	view._playback.pause()
 	view._queue_clash_animation([
-		{"type": "action_start", "actor_id": "hero", "ability_id": "petushan_feathers_up"},
-		{"type": "failed", "actor_id": "hero", "ability_id": "petushan_feathers_up"}
+		{"type": "action_start", "actor_id": "hero", "ability_id": "greb_feathers_up"},
+		{"type": "failed", "actor_id": "hero", "ability_id": "greb_feathers_up"}
 	])
 	view._playback.custom_step(5.0)
 	assert(actor.state == BattleFigureAnimator.IDLE)

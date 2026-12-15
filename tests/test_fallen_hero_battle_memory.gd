@@ -72,7 +72,7 @@ func _run() -> void:
 
 func _check_session_slots(ability: AbilityDefinition) -> void:
 	var heroes: Array[HeroState] = []
-	for id in ["varg", "petushan", "burolom"]:
+	for id in ["varg", "greb", "burolom"]:
 		heroes.append(HeroState.new(HeroCatalog.get_hero(id)))
 	for index in range(heroes.size()):
 		heroes[index].formation_slot = [0, 2, 3][index]

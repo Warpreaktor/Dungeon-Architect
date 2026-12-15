@@ -81,7 +81,7 @@ func _test_independence(profile: AdventureProfile) -> void:
 	assert(solo != null and full != null)
 	assert(solo.add_party_member("varg"))
 	full.gold = 99999
-	for id in ["varg", "petushan", "burolom", "luma"]:
+	for id in ["varg", "greb", "burolom", "luma"]:
 		assert(full.add_party_member(id))
 	full.hero.health = 1
 	full.hero.energy = 0

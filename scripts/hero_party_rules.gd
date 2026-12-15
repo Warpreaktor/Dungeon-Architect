@@ -16,8 +16,8 @@ static func from_metadata(metadata: Dictionary) -> HeroPartyRules:
 	var raw: Variant = metadata[METADATA_KEY]
 	if not (raw is Dictionary):
 		return null
-	var allowed: Variant = raw.get("allowed_ids")
-	var required: Variant = raw.get("required_ids", [])
+	var allowed: Variant = ProgressSnapshotCodec.migrate_character_ids(raw.get("allowed_ids"), "hero_ids")
+	var required: Variant = ProgressSnapshotCodec.migrate_character_ids(raw.get("required_ids", []), "hero_ids")
 	if not (allowed is Array) or allowed.is_empty() or not (required is Array) or required.size() > MAX_PARTY_SIZE:
 		return null
 	for id in allowed:

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const PARTY_IDS: Array[String] = ["varg", "petushan", "burolom", "luma"]
+const PARTY_IDS: Array[String] = ["varg", "greb", "burolom", "luma"]
 
 
 func _initialize() -> void:
@@ -27,7 +27,7 @@ func _verify() -> void:
 
 	var wolf_button: Button = picker._catalog.tiles["varg"] as Button
 	picker._remove_hero("varg")
-	assert(picker.selected_party() == ["", "petushan", "burolom", "luma"])
+	assert(picker.selected_party() == ["", "greb", "burolom", "luma"])
 	wolf_button.pressed.emit()
 	picker._catalog.hero_add_requested.emit("varg")
 	assert(picker.selected_party() == PARTY_IDS)
@@ -75,7 +75,7 @@ func _verify() -> void:
 	for index in range(PARTY_IDS.size()):
 		assert(session.party[index].definition.hero_id == PARTY_IDS[index])
 	assert(GameSession.start_for_party(dungeon, []) == null)
-	assert(GameSession.start_for_party(dungeon, ["varg", "petushan", "burolom", "luma", "varg"]) == null)
+	assert(GameSession.start_for_party(dungeon, ["varg", "greb", "burolom", "luma", "varg"]) == null)
 	assert(GameSession.start_for_party(dungeon, ["varg", "varg"]) == null)
 
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))

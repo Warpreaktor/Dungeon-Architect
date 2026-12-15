@@ -54,7 +54,7 @@ func _initialize() -> void:
 
 
 func _test_source(map: DungeonMap, route: Array[Vector2i], profile: DungeonHeroForecastProfile, rules: DungeonCombatLoadRules) -> void:
-	var hero_ids: Array[String] = ["varg", "petushan"]
+	var hero_ids: Array[String] = ["varg", "greb"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
 	var session := GameSession.start_for_party(map, hero_ids, false, rng)
@@ -68,8 +68,8 @@ func _test_source(map: DungeonMap, route: Array[Vector2i], profile: DungeonHeroF
 	var floor_before := session.floor_state_snapshot()
 	var result := DungeonHeroForecast.forecast(map, DungeonHeroForecast.stages_for_route(map, route), session, profile, 22, rules)
 	assert(not result.is_empty() and result.initial.living_heroes == 2)
-	assert(result.initial.heroes.varg.health == session.party[0].health and result.initial.heroes.petushan.energy == 1)
-	assert(result.stages[1].prepared.heroes.petushan.equipment.main_hand.sword == 1.0)
+	assert(result.initial.heroes.varg.health == session.party[0].health and result.initial.heroes.greb.energy == 1)
+	assert(result.stages[1].prepared.heroes.greb.equipment.main_hand.sword == 1.0)
 	assert(result.stages[1].consumed.get("potion_health_small", 0.0) > 0.0)
 	assert(session.party_state_snapshot() == before and session.floor_state_snapshot() == floor_before)
 	assert(result.initial.healing_reserve == 4 * ItemCatalog.get_item("potion_health_small").healing_amount)
@@ -134,7 +134,7 @@ func _test_equipment_and_uncertainty(map: DungeonMap, profile: DungeonHeroForeca
 
 
 func _test_shared_durability() -> void:
-	var ids: Array[String] = ["varg", "petushan"]
+	var ids: Array[String] = ["varg", "greb"]
 	var session := GameSession.create_forecast_party(ids)
 	assert(session._receive_item("sword", 3) == 3)
 	var first := session.party[0]

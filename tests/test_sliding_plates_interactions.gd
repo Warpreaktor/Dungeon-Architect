@@ -176,7 +176,7 @@ func _test_hidden_entry() -> void:
 
 func _test_failed_disarm_and_crossing() -> void:
 	var data := _map()
-	var session := GameSession.start_for_party(data, ["petushan", "varg"])
+	var session := GameSession.start_for_party(data, ["greb", "varg"])
 	assert(session != null)
 	var entity := _entity(data)
 	var trap := _definition()
@@ -372,7 +372,7 @@ func _test_floor_roundtrips() -> void:
 		assert(first != null)
 		original = JSON.stringify(first.to_dict())
 		var maps: Dictionary = {first.map_id: first, second.map_id: second}
-		var session := GameSession.start_for_party(first, ["petushan", "varg"])
+		var session := GameSession.start_for_party(first, ["greb", "varg"])
 		var entity := _entity(first)
 		var trigger_id: String = entity["id"]
 		var trap := _definition()

@@ -6,15 +6,15 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var original: Array[String] = ["varg", "petushan", "burolom", "luma"]
+	var original: Array[String] = ["varg", "greb", "burolom", "luma"]
 	var slots := PartyFormation.slots(original)
 	PartyFormation.swap(slots, 0, 3)
-	assert(slots == ["luma", "petushan", "burolom", "varg"])
+	assert(slots == ["luma", "greb", "burolom", "varg"])
 	PartyFormation.swap(slots, 0, 2)
-	assert(slots == ["burolom", "petushan", "luma", "varg"])
+	assert(slots == ["burolom", "greb", "luma", "varg"])
 	PartyFormation.swap(slots, 0, 2)
 	PartyFormation.swap(slots, 0, 1)
-	assert(slots == ["petushan", "luma", "burolom", "varg"])
+	assert(slots == ["greb", "luma", "burolom", "varg"])
 	var sparse: Array[String] = ["", "", "", "varg"]
 	assert(PartyFormation.first_free(sparse) == 0)
 	assert(PartyFormation.members(sparse) == ["varg"])
@@ -22,13 +22,13 @@ func _run() -> void:
 	var picker := load("res://scenes/hero_selection.tscn").instantiate() as HeroSelection
 	root.add_child(picker)
 	picker._catalog.hero_add_requested.emit("varg")
-	picker._catalog.hero_add_requested.emit("petushan")
-	assert(picker.selected_party() == ["varg", "petushan"])
+	picker._catalog.hero_add_requested.emit("greb")
+	assert(picker.selected_party() == ["varg", "greb"])
 	picker._move_to_party("varg", 3)
-	assert(picker.selected_party() == ["", "petushan", "", "varg"])
+	assert(picker.selected_party() == ["", "greb", "", "varg"])
 	assert(picker._party_bar.portraits[3].texture == HeroCatalog.get_hero("varg").portrait)
 	picker._move_to_party("varg", 1)
-	assert(picker.selected_party() == ["", "varg", "", "petushan"])
+	assert(picker.selected_party() == ["", "varg", "", "greb"])
 	picker.queue_free()
 	var editor := EditorTestHeroPanel.new()
 	root.add_child(editor)
@@ -50,7 +50,7 @@ func _run() -> void:
 	var shell := GameSession._forecast_shell()
 	assert(shell.restore_party_state(session.party_state_snapshot()))
 	assert(shell.party[0].formation_slot == 3)
-	var chosen: Array[String] = ["", "petushan", "", "varg"]
+	var chosen: Array[String] = ["", "greb", "", "varg"]
 	var group := GameSession.start_for_party(dungeon, chosen)
 	assert(group != null and group.party.size() == 2)
 	assert(group.party[0].formation_slot == 1 and group.party[1].formation_slot == 3)

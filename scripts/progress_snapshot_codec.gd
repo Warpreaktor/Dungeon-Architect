@@ -24,6 +24,52 @@ const FLOOR_FLAGS := [
 ]
 
 
+const LEGACY_CHARACTER_ID := "petushan"
+const CURRENT_CHARACTER_ID := "greb"
+const CHARACTER_ID_FIELDS := ["hero_id", "definition_id", "ability_id", "action_id", "status_id", "counter_ability_id", "source_ability_id", "target_status_id", "actor_status_id", "hero_ids", "ability_ids", "personal_ability_ids", "learned_ability_ids", "saved_action_slots", "action_chain", "initial_chain", "locked_hero_arsenal", "status_ids"]
+const CHARACTER_ID_MAPS := ["statuses", "overworld_statuses", "energy_cooldowns", "intermission_usage"]
+
+
+static func migrate_character_ids(value: Variant, field: String = "") -> Variant:
+	if value is String and field in CHARACTER_ID_FIELDS:
+		return _current_character_id(value)
+	if value is Array:
+		var array: Array = value
+		var updated: Array = array
+		for index in array.size():
+			var item: Variant = migrate_character_ids(array[index], field)
+			if not is_same(item, array[index]):
+				if is_same(updated, array):
+					updated = array.duplicate()
+				updated[index] = item
+		return updated
+	if value is Dictionary:
+		var dictionary: Dictionary = value
+		var updated: Dictionary = dictionary
+		for key in dictionary:
+			var new_key: Variant = _current_character_id(key) if key is String and field in CHARACTER_ID_MAPS else key
+			var item: Variant = migrate_character_ids(dictionary[key], str(key))
+			if new_key != key and item is Dictionary and item.get("label") == key:
+				item = item.duplicate()
+				item["label"] = new_key
+			if new_key != key or not is_same(item, dictionary[key]):
+				if is_same(updated, dictionary):
+					updated = dictionary.duplicate()
+				if new_key != key:
+					updated.erase(key)
+					if dictionary.has(new_key):
+						continue
+				updated[new_key] = item
+		return updated
+	return value
+
+
+static func _current_character_id(value: String) -> String:
+	if value == LEGACY_CHARACTER_ID or value.begins_with(LEGACY_CHARACTER_ID + "_"):
+		return CURRENT_CHARACTER_ID + value.substr(LEGACY_CHARACTER_ID.length())
+	return value
+
+
 static func map_signature(map_ref: DungeonMap, include_wander: bool = true) -> String:
 	return JSON.stringify(_normalize_signature_numbers(_signature_data(map_ref, include_wander))).sha256_text()
 

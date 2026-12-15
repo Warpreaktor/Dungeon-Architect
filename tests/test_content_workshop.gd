@@ -17,7 +17,7 @@ func _run() -> void:
 	assert(workshop._category == ContentCatalog.HERO)
 	assert(workshop._list.item_count == ContentCatalog.list_ids(ContentCatalog.HERO).size())
 	assert(not workshop._split.vertical)
-	var greb := ContentCatalog.get_resource(ContentCatalog.HERO, "petushan") as HeroDefinition
+	var greb := ContentCatalog.get_resource(ContentCatalog.HERO, "greb") as HeroDefinition
 	assert(greb != null)
 	var greb_index := -1
 	for index in workshop._entries.size():
@@ -51,7 +51,7 @@ func _run() -> void:
 	workshop._set_category(ContentCatalog.EFFECT)
 	assert(workshop._list.item_count == ContentCatalog.list_ids(ContentCatalog.EFFECT).size())
 	workshop._set_category(ContentCatalog.HERO)
-	workshop._search.text = "petushan"
+	workshop._search.text = "greb"
 	workshop._refresh_entries()
 	assert(workshop._entries.size() == 1 and workshop._entries[0]["id"] == greb.hero_id)
 	workshop.size = Vector2(610, 780)

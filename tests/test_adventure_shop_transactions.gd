@@ -9,7 +9,7 @@ func _session() -> GameSession:
 	var session := GameSession.create_adventure(null, 73945612124398173, "quiet_descent")
 	session.gold = 1000
 	assert(session.add_party_member("varg"))
-	assert(session.add_party_member("petushan"))
+	assert(session.add_party_member("greb"))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(3):

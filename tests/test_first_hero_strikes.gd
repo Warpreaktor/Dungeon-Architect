@@ -69,7 +69,7 @@ func _test_wolf_lunge() -> void:
 	var hit := _strike(actor, target)
 	assert(hit.raw_damage == predicted and hit.hp_damage > 0)
 	assert(hit.armor_absorbed == 2 and hit.block_absorbed > 0)
-	var guarded := BattleParticipant.from_hero(HeroState.new(HeroCatalog.get_hero("petushan")), "enemy")
+	var guarded := BattleParticipant.from_hero(HeroState.new(HeroCatalog.get_hero("greb")), "enemy")
 	guarded.team_id = "enemies"
 	guarded.defense = 2
 	guarded.prepare_block(2)
@@ -77,7 +77,7 @@ func _test_wolf_lunge() -> void:
 	assert(hit.hp_damage > 0)
 
 func _test_peck() -> void:
-	var actor := _hero("petushan")
+	var actor := _hero("greb")
 	actor.strength = 14
 	var ability := AbilityCatalog.get_ability(actor.personal_ability_ids[0])
 	assert(ability.get_description().contains("50%") and ability.get_description().contains("25%"))
@@ -97,9 +97,9 @@ func _test_peck() -> void:
 	assert(_preview(actor, odd) >= baseline)
 
 func _test_peck_weapon_requirement() -> void:
-	var ability := AbilityCatalog.get_ability("petushan_peck_while_hot")
+	var ability := AbilityCatalog.get_ability("greb_peck_while_hot")
 	assert(ability.damage_source == AbilityDefinition.DamageSource.WEAPON)
-	var source := HeroState.new(HeroCatalog.get_hero("petushan"))
+	var source := HeroState.new(HeroCatalog.get_hero("greb"))
 	for item_id in ["dagger", "warhammer", "shield"]:
 		assert(not source.equip_item(ItemCatalog.get_item(item_id)))
 		var actor := BattleParticipant.from_hero(source)
@@ -181,7 +181,7 @@ func _test_intercepted_strike() -> void:
 
 func _test_damage_sources() -> void:
 	var basic := AbilityCatalog.get_ability(AbilityCatalog.UNARMED_ABILITY_ID)
-	for id in ["varg", "petushan", "burolom", "luma"]:
+	for id in ["varg", "greb", "burolom", "luma"]:
 		var definition := HeroCatalog.get_hero(id).duplicate() as HeroDefinition
 		definition.personal_armament = null
 		var source := HeroState.new(definition)
@@ -268,7 +268,7 @@ func _test_spark_blindness() -> void:
 		if index < 2:
 			target.advance_status_clock(clock, 10 + index)
 	assert(target.statuses[status_id].instance_ticks.map(func(x: Dictionary) -> int: return x.ticks) == [1, 2, 3])
-	var rooster_blind := AbilityCatalog.get_ability("petushan_not_in_brow_but_eye").effects[1]
+	var rooster_blind := AbilityCatalog.get_ability("greb_not_in_brow_but_eye").effects[1]
 	target.apply_status(rooster_blind, 20)
 	assert(target.status_modifier(stat) == -15 + rooster_blind.effective_status_modifier())
 	target.remove_status(rooster_blind.status_id)
@@ -325,7 +325,7 @@ func _test_round_arsenal_matrix() -> void:
 		["varg", "dagger", "sword"],
 		["burolom", "warhammer", "mace"],
 		["luma", "sword", "warhammer"],
-		["petushan", "dagger", "greatsword"],
+		["greb", "dagger", "greatsword"],
 	]
 	for entry in cases:
 		for prepared in [false, true]:

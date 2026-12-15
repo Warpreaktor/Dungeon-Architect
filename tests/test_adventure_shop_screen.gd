@@ -96,7 +96,7 @@ func _run() -> void:
 	var session := GameSession.create_adventure(null, 73945612124398173, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, "varg"))
 	session.gold = 1000
-	assert(session.adventure_hire(session.expedition.revision, "petushan"))
+	assert(session.adventure_hire(session.expedition.revision, "greb"))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
 	for index in range(3):

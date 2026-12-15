@@ -12,18 +12,18 @@ func _run() -> void:
 		assert(issue.has("field") and issue.has("message"))
 		assert(issue["severity"] in [ContentWorkshopAudit.ERROR, ContentWorkshopAudit.WARNING])
 		assert(issue["severity"] != ContentWorkshopAudit.ERROR)
-	var greb := ContentCatalog.get_resource(ContentCatalog.HERO, "petushan") as HeroDefinition
+	var greb := ContentCatalog.get_resource(ContentCatalog.HERO, "greb") as HeroDefinition
 	assert(greb != null)
 	var modified := greb.duplicate(true) as HeroDefinition
 	modified.personal_ability_ids.append("unknown_battle_ability")
 	modified.starting_weapon_id = "unknown_weapon"
-	var broken := ContentWorkshopAudit.check_resource(ContentCatalog.HERO, "petushan", modified)
+	var broken := ContentWorkshopAudit.check_resource(ContentCatalog.HERO, "greb", modified)
 	assert(_has_problem(broken, "personal_ability_ids", "unknown_battle_ability"))
 	assert(_has_problem(broken, "starting_weapon_id", "unknown_weapon"))
 	modified.hero_id = "wrong_id"
-	broken = ContentWorkshopAudit.check_resource(ContentCatalog.HERO, "petushan", modified)
+	broken = ContentWorkshopAudit.check_resource(ContentCatalog.HERO, "greb", modified)
 	assert(_has_problem(broken, "hero_id", "не соответствует"))
-	var ability := ContentCatalog.get_resource(ContentCatalog.ABILITY, "petushan_peck_while_hot") as AbilityDefinition
+	var ability := ContentCatalog.get_resource(ContentCatalog.ABILITY, "greb_peck_while_hot") as AbilityDefinition
 	assert(ability != null)
 	var modified_ability := ability.duplicate(true) as AbilityDefinition
 	modified_ability.description = "Описание {unknown_variable}"

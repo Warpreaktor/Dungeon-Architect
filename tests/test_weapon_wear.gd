@@ -118,7 +118,7 @@ func _attack(seed: int, hits: int = 1, mode: String = "plain", second_effect: bo
 	actor.accuracy_bonus = 100 if mode != "dodge" else -100
 	var target := BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"), "enemy")
 	if mode == "shield":
-		var shield_hero := HeroState.new(HeroCatalog.get_hero("petushan"))
+		var shield_hero := HeroState.new(HeroCatalog.get_hero("greb"))
 		var shield := ItemCatalog.get_item("shield")
 		shield_hero.register_shield(shield)
 		assert(shield_hero.equip_item(shield))

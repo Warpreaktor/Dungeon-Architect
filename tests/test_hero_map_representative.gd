@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var map := DungeonMap.create_blank(8, 8)
 	assert(map.place_entity("player_spawn", 2, 2))
-	var ids: Array[String] = ["varg", "petushan", "burolom", "luma"]
+	var ids: Array[String] = ["varg", "greb", "burolom", "luma"]
 	var session := GameSession.start_for_party(map, ids)
 	assert(session != null)
 	assert(session.hero == session.party[0])

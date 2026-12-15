@@ -9,9 +9,9 @@ func _initialize() -> void:
 	var play := GameSession.start_for(dungeon)
 	assert(play != null)
 	assert(play.party_members().size() == 1)
-	assert(play.add_party_member("petushan"))
+	assert(play.add_party_member("greb"))
 	assert(play.add_party_member("varg"))
-	assert(play.add_party_member("petushan"))
+	assert(play.add_party_member("greb"))
 	assert(play.party_members().size() == GameSession.MAX_PARTY_SIZE)
 	assert(not play.add_party_member("varg"))
 	assert(not play.add_party_member("missing_hero"))
@@ -57,7 +57,7 @@ func _initialize() -> void:
 		assert(not member.overworld_statuses.has("bleeding"))
 
 	var follow_up := GameSession.start_for(dungeon)
-	assert(follow_up.add_party_member("petushan"))
+	assert(follow_up.add_party_member("greb"))
 	follow_up.hero.health = 0
 	follow_up.move_by(1, 0)
 	assert(follow_up.hero.health > 0)

@@ -26,7 +26,7 @@ func _run() -> void:
 		textures.append(pose.texture)
 	for viewport_size in [Vector2(1280, 800), Vector2(720, 480)]:
 		var hero := HeroState.new(definition)
-		var companion := HeroState.new(HeroCatalog.get_hero("petushan"))
+		var companion := HeroState.new(HeroCatalog.get_hero("greb"))
 		var monsters: Array[MonsterDefinition] = [MonsterCatalog.get_monster("skeleton"), MonsterCatalog.get_monster("hunter")]
 		var view: BattleView = load("res://scenes/battle_view.tscn").instantiate()
 		root.add_child(view)

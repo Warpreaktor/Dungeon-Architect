@@ -3,14 +3,14 @@ extends SceneTree
 const STARTER_ATTACKS := {
 	"varg": "varg_wolf_lunge",
 	"burolom": "burolom_control_pass",
-	"petushan": "petushan_peck_while_hot",
+	"greb": "greb_peck_while_hot",
 	"luma": "luma_wandering_spark"
 }
 
 const PERSONAL_IDS := {
 	"varg": "varg_dual_daggers",
 	"burolom": "burolom_personal_drill",
-	"petushan": "greb_crimson_spur",
+	"greb": "greb_crimson_spur",
 	"luma": "luma_midnight_heart"
 }
 
@@ -80,7 +80,7 @@ func _verify() -> void:
 			assert(definition.combat_visual_profile.resolve_pose(&"strike", ability_id) != null)
 		if hero_id == "varg":
 			assert(ability.effects[0].armor_pierce_fraction > 0.0)
-		if hero_id == "petushan":
+		if hero_id == "greb":
 			assert(ability.effects[0].target_health_below_percent > 0)
 			assert(ability.effects[0].vs_low_health_multiplier > 1.0)
 		if hero_id == "burolom":

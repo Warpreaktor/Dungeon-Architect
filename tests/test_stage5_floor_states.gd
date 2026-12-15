@@ -60,7 +60,7 @@ func _test_multiple_floors_and_revisits() -> void:
 	var original_first: String = JSON.stringify(first.to_dict())
 	var original_second: String = JSON.stringify(second.to_dict())
 	var original_third: String = JSON.stringify(third.to_dict())
-	var hero_ids: Array[String] = ["petushan", "varg"]
+	var hero_ids: Array[String] = ["greb", "varg"]
 	var session: GameSession = GameSession.start_for_party(first, hero_ids)
 	assert(session != null)
 	var members: Array[HeroState] = session.party_members()
@@ -209,7 +209,7 @@ func _test_snapshot_isolation_and_current_floor() -> void:
 func _test_debug_map_keeps_exploration() -> void:
 	var first: DungeonMap = _new_floor("stage5_debug_first")
 	var second: DungeonMap = _new_floor("stage5_debug_second")
-	var session: GameSession = GameSession.start_for(first, "petushan", true)
+	var session: GameSession = GameSession.start_for(first, "greb", true)
 	assert(session.is_revealed(7, 5))
 	assert(not session.floor_state_snapshot()["revealed"][5][7])
 	assert(session.move_by(1, 0))

@@ -20,7 +20,7 @@ func _session() -> GameSession:
 	var map := DungeonMap.create_blank(8, 8)
 	map.map_id = "equipment_breakage"
 	assert(map.place_entity("player_spawn", 2, 2))
-	return GameSession.start_for_party(map, ["petushan", "varg"])
+	return GameSession.start_for_party(map, ["greb", "varg"])
 
 
 func _seed(chance: int) -> int:

@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var was_enabled := DeveloperMode.is_enabled()
 	assert(DeveloperMode.set_enabled(true))
-	var source := "res://abilities/petushan_peck_while_hot.tres"
+	var source := "res://abilities/heroes/greb/greb_peck_while_hot.tres"
 	var fixture := "res://abilities/.content_workshop_edit_test.tres"
 	assert(not FileAccess.file_exists(fixture))
 	var output := FileAccess.open(fixture, FileAccess.WRITE)
@@ -61,7 +61,7 @@ func _run() -> void:
 	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(fixture)) == OK)
 	assert(not FileAccess.file_exists(fixture))
 	for record in [
-		{"source": "res://heroes/petushan.tres", "fixture": "res://heroes/.content_workshop_hero_test.tres", "changes": {"strength": 9, "base_action_slots": 4}, "expected": {"strength": 9, "base_action_slots": 4}},
+		{"source": "res://heroes/greb.tres", "fixture": "res://heroes/.content_workshop_hero_test.tres", "changes": {"strength": 9, "base_action_slots": 4}, "expected": {"strength": 9, "base_action_slots": 4}},
 		{"source": "res://items/amulets/amulet_bone_fang.tres", "fixture": "res://items/amulets/.content_workshop_item_test.tres", "changes": {"base_price": 12, "description": "Обновлённое описание"}, "expected": {"base_price": 12, "description": "Обновлённое описание"}},
 		{"source": "res://monsters/skeleton.tres", "fixture": "res://monsters/.content_workshop_monster_test.tres", "changes": {"max_health": 8, "tier": 2}, "expected": {"max_health": 8, "tier": 2}}
 	]:

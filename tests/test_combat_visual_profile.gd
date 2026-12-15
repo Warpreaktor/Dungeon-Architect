@@ -9,16 +9,16 @@ func _initialize() -> void:
 	var monster: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
 	assert(hero.portrait != null and monster.portrait != null)
 	_check_profile(hero.combat_visual_profile, true)
-	for hero_id in ["petushan", "burolom"]:
+	for hero_id in ["greb", "burolom"]:
 		var definition: HeroDefinition = HeroCatalog.get_hero(hero_id)
-		_check_profile(definition.combat_visual_profile, true, hero_id != "petushan")
+		_check_profile(definition.combat_visual_profile, true, hero_id != "greb")
 		assert(definition.combat_visual_profile.strike.has_contact_anchor())
 		assert(definition.combat_visual_profile.straight_melee_advance)
 		var textures: Array[Texture2D] = []
 		for state in [&"idle", &"wind_up", &"strike", &"hurt"]:
 			var texture: Texture2D = CombatVisualProfile.texture_for(definition.combat_visual_profile, definition.portrait, state)
 			assert(texture != definition.portrait)
-			if hero_id == "petushan" and state == &"strike":
+			if hero_id == "greb" and state == &"strike":
 				assert(texture == definition.combat_visual_profile.wind_up.texture)
 			else:
 				assert(not textures.has(texture))

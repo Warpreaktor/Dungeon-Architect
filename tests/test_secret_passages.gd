@@ -47,7 +47,7 @@ func _test_map_and_session() -> void:
 	var reach := DungeonReachability.analyze(dungeon)
 	assert(not reach["reachable"].has(ROOM) and reach["possible"].has(ROOM))
 	assert(DungeonDiagnostics.analyze(dungeon, reach).is_empty())
-	var session := GameSession.start_for(dungeon, "petushan")
+	var session := GameSession.start_for(dungeon, "greb")
 	session.hero.perception = 0
 	session.hero.vision_bonus = 3
 	session.hero.vision_phases = 10
@@ -99,7 +99,7 @@ func _test_map_and_session() -> void:
 
 func _test_party_detection() -> void:
 	var dungeon := _map()
-	var session := GameSession.start_for_party(dungeon, ["petushan", "varg", "burolom", "luma"], false, null, true)
+	var session := GameSession.start_for_party(dungeon, ["greb", "varg", "burolom", "luma"], false, null, true)
 	for member in session.party:
 		member.perception = 0
 	session.party[2].perception = DungeonMap.DEFAULT_SECRET_DIFFICULTY

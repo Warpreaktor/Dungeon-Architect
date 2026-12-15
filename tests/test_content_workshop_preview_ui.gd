@@ -12,7 +12,7 @@ func _run() -> void:
 	workshop.size = Vector2(1080, 760)
 	root.add_child(workshop)
 	await process_frame
-	var greb := AbilityCatalog.get_ability("petushan_peck_while_hot")
+	var greb := AbilityCatalog.get_ability("greb_peck_while_hot")
 	workshop._show_detail(ContentCatalog.ABILITY, greb.ability_id, greb)
 	assert(workshop._ability_preview == greb)
 	assert(workshop._preview_owner.item_count >= 1)

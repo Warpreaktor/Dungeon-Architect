@@ -1,0 +1,67 @@
+extends SceneTree
+
+const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.gd")
+
+## Стартовые способности, динамический урон и фазы кровотечения.
+func _initialize() -> void:
+	assert(AbilityCatalog.validate_catalog().is_empty())
+	var hero := HeroState.new(UnlockedHeroFixture.definition("greb"))
+	assert(hero.equip_item(ItemCatalog.get_item("dagger")))
+	var state := BattleState.begin(MonsterCatalog.get_monster("hunter"), hero, 42610)
+	var actor: BattleParticipant = state.get_hero()
+	actor.accuracy_bonus = 100
+	var target: BattleParticipant = state.get_enemy()
+	assert(actor.personal_ability_ids.size() == 10)
+	var peck: AbilityDefinition = AbilityCatalog.get_ability("greb_peck_while_hot")
+	var eye: AbilityDefinition = AbilityCatalog.get_ability("greb_not_in_brow_but_eye")
+	var spur: AbilityDefinition = AbilityCatalog.get_ability("greb_spur_under_rib")
+	assert(peck.icon != null and eye.icon != null and spur.icon != null)
+	assert(AbilityExecutor.preview_damage(actor, peck, peck.effects[0]) == floori(actor.melee_attack_value()))
+	assert(AbilityExecutor.preview_damage(actor, eye, eye.effects[0]) == floori(actor.melee_attack_value() * 0.4))
+	assert(state.execute_ability("hero", "enemy", eye.ability_id).success)
+	assert(target.status_modifier(AbilityEffectDefinition.Stat.ACCURACY) == -20)
+	# Повтор того же приёма не увеличивает штраф, но обновляет срок.
+	var blind: AbilityEffectDefinition = eye.effects[1]
+	assert(blind.effective_stack_policy() == AbilityEffectDefinition.Stack.REFRESH)
+	target.advance_status_clock(AbilityEffectDefinition.Clock.OWNER_PHASE)
+	assert(int(target.statuses["greb_accuracy_down"].ticks) == 1)
+	target.apply_status(blind, state.flow.completed_ticks + 2)
+	assert(target.status_modifier(AbilityEffectDefinition.Stat.ACCURACY) == -20)
+	assert(int(target.statuses["greb_accuracy_down"].stacks) == 1)
+	assert(int(target.statuses["greb_accuracy_down"].ticks) == 2)
+	target.advance_status_clock(AbilityEffectDefinition.Clock.OWNER_PHASE)
+	target.advance_status_clock(AbilityEffectDefinition.Clock.OWNER_PHASE)
+	assert(not target.statuses.has("greb_accuracy_down"))
+	assert(target.status_modifier(AbilityEffectDefinition.Stat.ACCURACY) == 0)
+	assert(spur.effects.size() == 2)
+	assert(spur.effects[0].kind == AbilityEffectDefinition.Kind.DAMAGE)
+	assert(spur.effects[0].effective_damage_multiplier() == 0.4)
+	assert(spur.effects[1].kind == AbilityEffectDefinition.Kind.APPLY_STATUS)
+	var expected_spur_damage: int = AbilityExecutor.preview_damage(actor, spur, spur.effects[0], target)
+	var health_before_spur: int = target.health
+	var spur_result: Dictionary = state.execute_ability("hero", "enemy", spur.ability_id)
+	assert(bool(spur_result.get("success", false)))
+	var spur_events: Array = spur_result.get("events", []).filter(func(event: Dictionary) -> bool: return event.get("type", "") != "resource_spent")
+	assert(spur_events.size() >= 2)
+	assert(str(spur_events[0].get("type", "")) == "attack")
+	assert(str(spur_events[0].get("ability_id", "")) == spur.ability_id)
+	assert(int(spur_events[0].get("raw_damage", -1)) == expected_spur_damage)
+	assert(not bool(spur_events[0].get("dodged", true)))
+	assert(target.health == health_before_spur - int(spur_events[0].get("damage", 0)))
+	assert(str(spur_events[1].get("type", "")) == "status_applied")
+	assert(target.statuses.has("bleeding"))
+	# Эффект может быть наложен посреди уже начатой собственной фазы.
+	target.action_cursor = 1
+	assert(not bool(target.statuses["bleeding"].get("skip_partial_phase", false)))
+	var hp_before: int = target.health
+	var first_tick: Array[Dictionary] = target.owner_phase_status_damage_events("enemy", AbilityEffectDefinition.Clock.OWNER_PHASE)
+	assert(first_tick.size() == 1 and int(first_tick[0].damage) == 2)
+	assert(target.health == hp_before - 2)
+	target.advance_status_clock(AbilityEffectDefinition.Clock.OWNER_PHASE, state.flow.completed_ticks + 1)
+	assert(int(target.statuses["bleeding"].ticks) == 1)
+	var second_tick: Array[Dictionary] = target.owner_phase_status_damage_events("enemy", AbilityEffectDefinition.Clock.OWNER_PHASE)
+	assert(second_tick.size() == 1 and int(second_tick[0].damage) == 2)
+	target.advance_status_clock(AbilityEffectDefinition.Clock.OWNER_PHASE)
+	assert(not target.statuses.has("bleeding"))
+	assert(target.health == hp_before - 4)
+	quit()

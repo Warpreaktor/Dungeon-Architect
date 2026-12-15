@@ -3,7 +3,7 @@ extends SceneTree
 const PERSONAL_ATTACKS := {
 	"varg": "varg_wolf_lunge",
 	"burolom": "burolom_control_pass",
-	"petushan": "petushan_peck_while_hot",
+	"greb": "greb_peck_while_hot",
 	"luma": "luma_wandering_spark"
 }
 

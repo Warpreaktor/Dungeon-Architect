@@ -1606,8 +1606,15 @@ static func from_dict(value: Variant) -> DungeonMap:
 			var restored := DungeonGenerationParameters.restore(generation)
 			if restored["ok"]:
 				generation.merge(restored["parameters"].to_dict(), true)
-	if HeroPartyRules.from_metadata(result.metadata) == null:
+	var party_rules := HeroPartyRules.from_metadata(result.metadata)
+	if party_rules == null:
 		return null
+	if party_rules.restricted and not preserve_style_ids:
+		var raw_rules: Dictionary = result.metadata[HeroPartyRules.METADATA_KEY]
+		if raw_rules.get("allowed_ids") != party_rules.allowed_ids:
+			raw_rules["allowed_ids"] = party_rules.allowed_ids
+		if raw_rules.has("required_ids") and raw_rules["required_ids"] != party_rules.required_ids:
+			raw_rules["required_ids"] = party_rules.required_ids
 	if not previous_reward_properties.is_empty():
 		var previous := result.entities.duplicate(true)
 		for entity: Dictionary in previous:

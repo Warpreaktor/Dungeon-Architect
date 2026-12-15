@@ -4174,6 +4174,7 @@ func progress_snapshot() -> Dictionary:
 static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, campaigns: Dictionary = {}) -> GameSession:
 	if not (snapshot is Dictionary) or not ProgressSnapshotCodec._is_integer(snapshot.get("version")):
 		return null
+	snapshot = ProgressSnapshotCodec.migrate_character_ids(snapshot)
 	var category: Variant = snapshot.get("playthrough_category", PlaythroughCategory.CAMPAIGN)
 	if not category is String or not PlaythroughCategory.is_persistent(category):
 		return null

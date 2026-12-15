@@ -1124,7 +1124,9 @@ func _on_status_info_requested(actor_id: String, status_id: String) -> void:
 	if actor == null or not actor.statuses.has(status_id):
 		return
 	var status: Dictionary = actor.statuses[status_id]
-	var title: String = "Кровотечение" if status_id == "bleeding" else ("Снижение меткости" if status_id == "petushan_accuracy_down" else str(status.get("label", status_id)))
+	var title: String = "Кровотечение" if status_id == "bleeding" else str(status.get("label", status_id))
+	if int(status.get("stat", -1)) == AbilityEffectDefinition.Stat.ACCURACY and int(status.get("modifier", 0)) < 0 and (title == status_id or title.ends_with("_accuracy_down")):
+		title = "Снижение меткости"
 	_touch_info.show_info(title, BattleStatusRules.describe(status))
 
 

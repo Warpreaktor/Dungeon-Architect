@@ -85,10 +85,10 @@ func _test_custom_profile(profile: HitZoneProfile) -> void:
 func _test_attack_events(profile: HitZoneProfile) -> void:
 	var dungeon := DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for(dungeon, "petushan")
+	var session := GameSession.start_for(dungeon, "greb")
 	assert(session._receive_item("armor_iron_cuirass", 1) == 1)
 	assert(session._receive_item("helmet_iron_shishak", 1) == 1)
-	var naked_hero := HeroState.new(HeroCatalog.get_hero("petushan"))
+	var naked_hero := HeroState.new(HeroCatalog.get_hero("greb"))
 	var attacker := BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"))
 	attacker.accuracy_bonus = 100
 	var rng := RandomNumberGenerator.new()
@@ -136,7 +136,7 @@ func _test_attack_events(profile: HitZoneProfile) -> void:
 
 func _test_multihit(profile: HitZoneProfile) -> void:
 	var actor := BattleParticipant.from_monster(MonsterCatalog.get_monster("skeleton"), "enemy")
-	var target := BattleParticipant.from_hero(HeroState.new(HeroCatalog.get_hero("petushan")), "hero")
+	var target := BattleParticipant.from_hero(HeroState.new(HeroCatalog.get_hero("greb")), "hero")
 	actor.accuracy_bonus = 100
 	target.base_dodge_percent = 0
 	var ability := AbilityDefinition.new()

@@ -93,7 +93,7 @@ func _test_several_deaths_across_floors() -> void:
 	second.map_id = "permadeath_regression_second"
 	var session := GameSession.start_for(first)
 	assert(session.add_party_member("varg"))
-	assert(session.add_party_member("petushan"))
+	assert(session.add_party_member("greb"))
 	var first_fallen: HeroState = session.hero
 	session.gold = 31
 	first_fallen.bonus_action_slots = 1
@@ -126,7 +126,7 @@ func _test_several_deaths_across_floors() -> void:
 	assert(session.fallen_hero_locations[0]["hero"].bonus_action_slots == 1)
 	assert(session.ground_container_at(session.player_pos)["loot"].size() >= 1)
 	assert(session.record_casualties().is_empty())
-	assert(not session.add_party_member("petushan"))
+	assert(not session.add_party_member("greb"))
 	assert(not session.enter_map(first))
 	assert(not session.move_by(1, 0))
 	assert(first_fallen.health == 0 and second_fallen.health == 0 and last.health == 0)
@@ -185,7 +185,7 @@ func _test_simultaneous_deaths_and_full_bag() -> void:
 func _test_defeat_screen() -> void:
 	var view: VictoryView = (load("res://scenes/victory_view.tscn") as PackedScene).instantiate() as VictoryView
 	root.add_child(view)
-	var fallen := HeroState.new(HeroCatalog.get_hero("petushan"))
+	var fallen := HeroState.new(HeroCatalog.get_hero("greb"))
 	var survivor := HeroState.new(HeroCatalog.get_hero("varg"))
 	var fallen_party: Array[HeroState] = [fallen]
 	view.show_party_defeat(5, fallen_party, survivor)

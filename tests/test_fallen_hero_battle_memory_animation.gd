@@ -9,7 +9,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var heroes: Array[HeroState] = []
-	for id in ["varg", "petushan", "burolom"]:
+	for id in ["varg", "greb", "burolom"]:
 		heroes.append(HeroState.new(HeroCatalog.get_hero(id)))
 	var monsters: Array[MonsterDefinition] = [MonsterCatalog.get_monster("skeleton"), MonsterCatalog.get_monster("fallen_hero"), MonsterCatalog.get_monster("skeleton")]
 	var combat := CombatSession.for_encounter(monsters, heroes[0], 7331, heroes)

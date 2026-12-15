@@ -1,6 +1,6 @@
 extends SceneTree
 
-const HERO_IDS: Array[String] = ["varg", "petushan", "burolom", "luma"]
+const HERO_IDS: Array[String] = ["varg", "greb", "burolom", "luma"]
 const ENEMY_IDS: Array[String] = ["skeleton", "hunter", "skeleton", "lobar"]
 
 
@@ -71,7 +71,7 @@ func _run() -> void:
 					var front := view._portrait_for_id(view.current_battle_state().enemy_ids()[-1])
 					assert(front.get_parent()._depth >= view._enemy_portrait.get_parent()._depth or not front.has_meta(&"combat_figure"))
 				if hero_count == 4 and enemy_count == 4:
-					_check_idle_texture(view._portrait_for_id("hero_2"), HeroCatalog.get_hero("petushan").combat_visual_profile)
+					_check_idle_texture(view._portrait_for_id("hero_2"), HeroCatalog.get_hero("greb").combat_visual_profile)
 					assert(view._portrait_for_id(BattleState.SUPPORT_ENEMY_ID).texture == view._enemy_texture(MonsterCatalog.get_monster("hunter")))
 					assert(view._portrait_for_id("enemy_3").has_meta(&"combat_figure"))
 					assert(view._turn_frame_overlays["hero"].get_node_or_null("ActiveTurnIndicator") != null)
@@ -85,7 +85,7 @@ func _run() -> void:
 					_check_playback(view, "enemy_3", "hero")
 				view.queue_free()
 				await process_frame
-	for hero_id in ["petushan", "burolom", "luma"]:
+	for hero_id in ["greb", "burolom", "luma"]:
 		for dimensions in [Vector2(1280, 800), Vector2(720, 480)]:
 			var hero_view := _make_view([hero_id], ["skeleton"], dimensions)
 			await process_frame

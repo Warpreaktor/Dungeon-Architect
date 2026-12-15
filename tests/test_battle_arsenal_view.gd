@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("petushan"))
+	var hero := HeroState.new(HeroCatalog.get_hero("greb"))
 	var view := BattleArsenalView.new()
 	root.add_child(view)
 	var initial: Array[String] = hero.get_saved_action_slots()
@@ -16,7 +16,7 @@ func _run() -> void:
 	assert(view._profile_content.visible)
 	assert(view._arsenal_content.visible)
 	assert(view._skills_grid.get_child_count() == hero.definition.personal_ability_ids.size())
-	assert(initial == ["petushan_peck_while_hot", "petushan_not_in_brow_but_eye"])
+	assert(initial == ["greb_peck_while_hot", "greb_not_in_brow_but_eye"])
 	for index in range(view._skills_grid.get_child_count()):
 		var slot: BattleAbilitySlot = view._skills_grid.get_child(index) as BattleAbilitySlot
 		assert(slot.disabled == (index >= hero.definition.unlocked_personal_ability_count))
@@ -24,17 +24,17 @@ func _run() -> void:
 			assert(slot.tooltip_text.contains("Приём заблокирован"))
 		elif index == 0:
 			assert(not slot.disabled)
-	view._toggle_ability("petushan_red_comb")
-	view._toggle_ability("petushan_feathers_up")
+	view._toggle_ability("greb_red_comb")
+	view._toggle_ability("greb_feathers_up")
 	assert(hero.get_saved_action_slots() == initial)
 	view._toggle_ability(initial[0])
-	assert(hero.get_saved_action_slots() == ["petushan_not_in_brow_but_eye", ""])
+	assert(hero.get_saved_action_slots() == ["greb_not_in_brow_but_eye", ""])
 	view.dismiss()
 	view.open_for(hero)
 	assert(view._skills_grid.get_child_count() == hero.definition.personal_ability_ids.size())
-	assert(hero.get_saved_action_slots() == ["petushan_not_in_brow_but_eye", "", ""])
+	assert(hero.get_saved_action_slots() == ["greb_not_in_brow_but_eye", "", ""])
 	view.dismiss()
-	var second := HeroState.new(HeroCatalog.get_hero("petushan"))
+	var second := HeroState.new(HeroCatalog.get_hero("greb"))
 	view.open_for(second)
 	assert(second.get_saved_action_slots() == initial)
 	view.dismiss()

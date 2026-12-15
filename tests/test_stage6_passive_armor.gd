@@ -22,7 +22,7 @@ func _initialize() -> void:
 func _session() -> GameSession:
 	var dungeon: DungeonMap = DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	return GameSession.start_for_party(dungeon, ["petushan", "varg"])
+	return GameSession.start_for_party(dungeon, ["greb", "varg"])
 
 
 func _test_data_driven_stats_and_slots() -> void:
@@ -90,7 +90,7 @@ func _test_data_driven_stats_and_slots() -> void:
 
 
 func _test_passive_armor_and_block() -> void:
-	var hero: HeroState = HeroState.new(HeroCatalog.get_hero("petushan"))
+	var hero: HeroState = HeroState.new(HeroCatalog.get_hero("greb"))
 	var shirt: ItemDefinition = ItemCatalog.get_item("armor_chain_shirt")
 	hero.equipped_accessories["body"] = shirt.item_id
 	hero._recalculate_equipment_stats()

@@ -1,0 +1,87 @@
+[gd_resource type="Resource" script_class="CombatVisualProfile" format=3 uid="uid://cv23oqivsv2es"]
+
+[ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
+[ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
+[ext_resource type="PackedScene" path="res://scenes/characters/greb/greb_combat_rig.tscn" id="7_rig"]
+[ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
+[ext_resource type="PackedScene" path="res://scenes/characters/greb/combat/not_in_brow_but_eye/strike.tscn" id="scene_not_in_brow_but_eye_strike_pose"]
+[ext_resource type="PackedScene" path="res://scenes/characters/greb/combat/not_in_brow_but_eye/wind_up.tscn" id="scene_not_in_brow_but_eye_wind_up_pose"]
+[ext_resource type="PackedScene" path="res://scenes/characters/greb/combat/peck_while_hot/strike.tscn" id="scene_peck_while_hot_strike_pose"]
+[ext_resource type="PackedScene" path="res://scenes/characters/greb/combat/peck_while_hot/wind_up.tscn" id="scene_peck_while_hot_wind_up_pose"]
+[ext_resource type="PackedScene" path="res://scenes/characters/greb/combat/hurt.tscn" id="scene_Pose_hurt"]
+[ext_resource type="PackedScene" path="res://scenes/characters/greb/combat/idle_fallback.tscn" id="scene_Pose_idle"]
+[ext_resource type="PackedScene" path="res://scenes/characters/greb/combat/strike.tscn" id="scene_Pose_strike"]
+[ext_resource type="PackedScene" path="res://scenes/characters/greb/combat/wind_up.tscn" id="scene_Pose_wind_up"]
+
+[sub_resource type="Resource" id="not_in_brow_but_eye_strike_pose"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_not_in_brow_but_eye_strike_pose")
+mouth_anchor = Vector2(0.84, 0.44)
+embedded_slash = true
+
+[sub_resource type="Resource" id="not_in_brow_but_eye_wind_up_pose"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_not_in_brow_but_eye_wind_up_pose")
+mouth_anchor = Vector2(0.7, 0.48)
+
+[sub_resource type="Resource" id="not_in_brow_but_eye_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("not_in_brow_but_eye_wind_up_pose")
+strike = SubResource("not_in_brow_but_eye_strike_pose")
+
+[sub_resource type="Resource" id="peck_while_hot_strike_pose"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_peck_while_hot_strike_pose")
+mouth_anchor = Vector2(0.84, 0.44)
+
+[sub_resource type="Resource" id="peck_while_hot_wind_up_pose"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_peck_while_hot_wind_up_pose")
+mouth_anchor = Vector2(0.7, 0.48)
+
+[sub_resource type="Resource" id="peck_while_hot_poses"]
+script = ExtResource("8_pose_set")
+wind_up = SubResource("peck_while_hot_wind_up_pose")
+strike = SubResource("peck_while_hot_strike_pose")
+
+[sub_resource type="Resource" id="Pose_hurt"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Pose_hurt")
+mouth_anchor = Vector2(0.6, 0.79)
+
+[sub_resource type="Resource" id="Pose_idle_fallback"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Pose_idle")
+mouth_anchor = Vector2(0.65, 0.82)
+
+[sub_resource type="Resource" id="Pose_idle"]
+script = ExtResource("2_pose")
+ground_anchor = Vector2(0.56, 0.989)
+hit_anchor = Vector2(0.61, 0.39)
+effect_anchor = Vector2(0.65, 0.82)
+mouth_anchor = Vector2(0.65, 0.82)
+fallback_pose = SubResource("Pose_idle_fallback")
+
+[sub_resource type="Resource" id="Pose_strike"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Pose_strike")
+mouth_anchor = Vector2(0.96, 0.56)
+
+[sub_resource type="Resource" id="Pose_wind_up"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Pose_wind_up")
+mouth_anchor = Vector2(0.81, 0.045)
+
+[resource]
+script = ExtResource("1_profile")
+idle_rig = ExtResource("7_rig")
+idle_rig_canvas_size = Vector2(683, 1024)
+straight_melee_advance = true
+ability_poses = Dictionary[String, ExtResource("8_pose_set")]({
+"greb_not_in_brow_but_eye": SubResource("not_in_brow_but_eye_poses"),
+"greb_peck_while_hot": SubResource("peck_while_hot_poses")
+})
+idle = SubResource("Pose_idle")
+wind_up = SubResource("Pose_wind_up")
+strike = SubResource("Pose_strike")
+hurt = SubResource("Pose_hurt")

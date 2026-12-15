@@ -26,7 +26,7 @@ func _round_trip(data: Dictionary) -> Dictionary:
 
 func _test_two_heroes_and_shared_inventory() -> void:
 	var dungeon: DungeonMap = _map()
-	var source: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
+	var source: GameSession = GameSession.start_for_party(dungeon, ["greb", "varg"])
 	assert(source != null)
 	assert(source._receive_item("sword", 3) == 3)
 	assert(source._receive_item("shield", 3, [3, 7, 11]) == 3)
@@ -96,7 +96,7 @@ func _test_two_heroes_and_shared_inventory() -> void:
 
 func _test_fallen_hero_and_defeat() -> void:
 	var dungeon: DungeonMap = _map()
-	var source: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
+	var source: GameSession = GameSession.start_for_party(dungeon, ["greb", "varg"])
 	assert(source._receive_item("shield", 1, [5]) == 1)
 	var fallen: HeroState = source.party[0]
 	source.gold = 23
@@ -170,7 +170,7 @@ func _test_map_objects_use_palette_art() -> void:
 
 func _test_rebalanced_health() -> void:
 	var dungeon: DungeonMap = _map()
-	var source: GameSession = GameSession.start_for_party(dungeon, ["petushan", "varg"])
+	var source: GameSession = GameSession.start_for_party(dungeon, ["greb", "varg"])
 	var first: HeroState = source.party[0]
 	var second: HeroState = source.party[1]
 	first.max_health *= 2

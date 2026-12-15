@@ -25,10 +25,10 @@ func _initialize() -> void:
 	assert(ContentCatalog.get_resource(ContentCatalog.MONSTER, "unknown") == null)
 	assert(ContentCatalog.get_resource(ContentCatalog.ITEM, "key_yellow") == null)
 	assert(ContentCatalog.get_resource(ContentCatalog.ABILITY, "weapon_strike:dagger") == null)
-	assert(ContentCatalog.get_resource(ContentCatalog.HERO, "petushan") == HeroCatalog.get_hero("petushan"))
+	assert(ContentCatalog.get_resource(ContentCatalog.HERO, "greb") == HeroCatalog.get_hero("greb"))
 	assert(ContentCatalog.get_resource(ContentCatalog.MONSTER, "skeleton") == MonsterCatalog.definition("skeleton"))
 	assert(ContentCatalog.get_resource(ContentCatalog.ITEM, "sword") == ItemCatalog.get_item("sword"))
-	assert(ContentCatalog.get_resource(ContentCatalog.ABILITY, "petushan_peck_while_hot") == AbilityCatalog.get_ability("petushan_peck_while_hot"))
+	assert(ContentCatalog.get_resource(ContentCatalog.ABILITY, "greb_peck_while_hot") == AbilityCatalog.get_ability("greb_peck_while_hot"))
 	_test_character_abilities()
 	_test_embedded_effects()
 	print("Content catalog: %d heroes, %d monsters, %d items, %d abilities, %d effects OK" % [
@@ -55,9 +55,9 @@ func _test_character_abilities() -> void:
 			assert(owner.personal_ability_ids == original_ids)
 	assert(ContentCatalog.ability_ids_for(ContentCatalog.ITEM, "dagger").is_empty())
 	assert(ContentCatalog.abilities_for(ContentCatalog.HERO, "unknown").is_empty())
-	var greb := ContentCatalog.get_resource(ContentCatalog.HERO, "petushan") as HeroDefinition
+	var greb := ContentCatalog.get_resource(ContentCatalog.HERO, "greb") as HeroDefinition
 	assert(greb != null)
-	assert(ContentCatalog.ability_ids_for(ContentCatalog.HERO, "petushan").size() == greb.personal_ability_ids.size())
+	assert(ContentCatalog.ability_ids_for(ContentCatalog.HERO, "greb").size() == greb.personal_ability_ids.size())
 	assert(greb.is_personal_ability_locked(greb.personal_ability_ids[2]))
 
 
@@ -78,8 +78,8 @@ func _test_embedded_effects() -> void:
 	assert(not expected_ids.is_empty())
 	assert(all_ids == expected_ids)
 	assert(ContentCatalog.list_resources(ContentCatalog.EFFECT).size() == all_ids.size())
-	assert(ContentCatalog.get_resource(ContentCatalog.EFFECT, "petushan_peck_while_hot:999") == null)
-	assert(ContentCatalog.get_resource(ContentCatalog.EFFECT, "petushan_peck_while_hot:00") == null)
-	assert(ContentCatalog.get_resource(ContentCatalog.EFFECT, "petushan_peck_while_hot:-1") == null)
+	assert(ContentCatalog.get_resource(ContentCatalog.EFFECT, "greb_peck_while_hot:999") == null)
+	assert(ContentCatalog.get_resource(ContentCatalog.EFFECT, "greb_peck_while_hot:00") == null)
+	assert(ContentCatalog.get_resource(ContentCatalog.EFFECT, "greb_peck_while_hot:-1") == null)
 	assert(ContentCatalog.get_resource(ContentCatalog.EFFECT, "unknown:0") == null)
 	assert(ContentCatalog.effects_for("unknown").is_empty())

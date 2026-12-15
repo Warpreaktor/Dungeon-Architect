@@ -45,7 +45,7 @@ func _test_threshold_and_equipment() -> void:
 	var entity: Dictionary = map_ref.entities_at(3, 2)[0]
 	var trap: TrapDefinition = TrapCatalog.from_entity(entity)
 	var before: String = JSON.stringify(map_ref.to_dict())
-	var below: GameSession = GameSession.start_for(map_ref, "petushan")
+	var below: GameSession = GameSession.start_for(map_ref, "greb")
 	below.hero.perception = trap.detection_difficulty - 1
 	assert(below.is_entity_hidden_from_hero(entity))
 	assert(below.move_by(1, 0))
@@ -65,7 +65,7 @@ func _test_threshold_and_equipment() -> void:
 	assert(equal.resolve_pending_trap_choice("avoid"))
 	assert(not equal.last_move_detected_trap and equal.is_trap_disarmed(entity))
 
-	var equipped: GameSession = GameSession.start_for(map_ref, "petushan")
+	var equipped: GameSession = GameSession.start_for(map_ref, "greb")
 	var helmet: ItemDefinition = ItemCatalog.get_item("helmet_miner")
 	equipped.hero.perception = trap.detection_difficulty - helmet.perception_bonus
 	assert(equipped.hero.effective_perception() < trap.detection_difficulty)
@@ -83,8 +83,8 @@ func _test_personal_knowledge() -> void:
 	var map_ref: DungeonMap = _map("detection_party")
 	var entity: Dictionary = map_ref.entities_at(3, 2)[0]
 	var difficulty: int = TrapCatalog.from_entity(entity).detection_difficulty
-	var session: GameSession = GameSession.start_for(map_ref, "petushan")
-	assert(session.add_party_member("petushan"))
+	var session: GameSession = GameSession.start_for(map_ref, "greb")
+	assert(session.add_party_member("greb"))
 	assert(session.add_party_member("varg"))
 	assert(session.add_party_member("burolom"))
 	var members: Array[HeroState] = session.party_members()
@@ -113,7 +113,7 @@ func _test_personal_knowledge() -> void:
 func _test_vision_and_visible_traps() -> void:
 	var map_ref: DungeonMap = _map("detection_vision")
 	var entity: Dictionary = map_ref.entities_at(3, 2)[0]
-	var session: GameSession = GameSession.start_for(map_ref, "petushan")
+	var session: GameSession = GameSession.start_for(map_ref, "greb")
 	session.hero.perception = TrapCatalog.from_entity(entity).detection_difficulty - 1
 	session.hero.vision_bonus = 1
 	session.hero.vision_phases = 1
@@ -141,7 +141,7 @@ func _test_door() -> void:
 	var door: Dictionary = map_ref.entities_at(3, 2)[0]
 	assert(map_ref.attach_door_trap(str(door["id"]), "door_crossbow"))
 	var trap: TrapDefinition = TrapCatalog.from_door(door)
-	var session: GameSession = GameSession.start_for_party(map_ref, ["petushan", "burolom"])
+	var session: GameSession = GameSession.start_for_party(map_ref, ["greb", "burolom"])
 	session.party[0].perception = trap.detection_difficulty - 1
 	session.party[1].perception = trap.detection_difficulty
 	assert(not session.is_door_trap_visible(door))
@@ -191,7 +191,7 @@ func _test_save_and_return() -> void:
 	var entity: Dictionary = first.entities_at(3, 2)[0]
 	var other_entity: Dictionary = second.entities_at(3, 2)[0]
 	other_entity["id"] = entity["id"]
-	var session: GameSession = GameSession.start_for_party(first, ["petushan", "varg"])
+	var session: GameSession = GameSession.start_for_party(first, ["greb", "varg"])
 	var difficulty: int = TrapCatalog.from_entity(entity).detection_difficulty
 	session.party[0].perception = difficulty - 1
 	session.party[1].perception = difficulty

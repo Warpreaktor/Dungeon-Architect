@@ -1706,7 +1706,7 @@ func _load_test_party_selection() -> void:
 	var config := ConfigFile.new()
 	if config.load(EDITOR_SETTINGS_PATH) != OK:
 		return
-	var saved_ids: Variant = config.get_value("editor", "test_party_ids", [])
+	var saved_ids: Variant = ProgressSnapshotCodec.migrate_character_ids(config.get_value("editor", "test_party_ids", []), "hero_ids")
 	var valid_ids: Array[String] = []
 	if saved_ids is Array:
 		for index in mini(saved_ids.size(), GameSession.MAX_PARTY_SIZE):
@@ -1714,7 +1714,7 @@ func _load_test_party_selection() -> void:
 			valid_ids.append(hero_id if HeroCatalog.has(hero_id) and not valid_ids.has(hero_id) else "")
 	if PartyFormation.members(valid_ids).is_empty():
 		valid_ids.clear()
-		var legacy_id: String = str(config.get_value("editor", "test_hero_id", HeroCatalog.DEFAULT_HERO_ID))
+		var legacy_id: String = str(ProgressSnapshotCodec.migrate_character_ids(config.get_value("editor", "test_hero_id", HeroCatalog.DEFAULT_HERO_ID), "hero_id"))
 		if HeroCatalog.has(legacy_id):
 			valid_ids.append(legacy_id)
 	if not valid_ids.is_empty():

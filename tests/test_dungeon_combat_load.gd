@@ -144,7 +144,7 @@ func _test_key_guards(party: Array[HeroState], rules: DungeonCombatLoadRules) ->
 
 func _test_party(monsters: Array[MonsterDefinition], party: Array[HeroState], rules: DungeonCombatLoadRules) -> void:
 	var duo := party.duplicate()
-	duo.append(HeroState.new(HeroCatalog.get_hero("petushan")))
+	duo.append(HeroState.new(HeroCatalog.get_hero("greb")))
 	var solo := DungeonCombatLoad.simulate_encounter(monsters, party, 123, rules)
 	var pair := DungeonCombatLoad.simulate_encounter(monsters, duo, 123, rules)
 	assert(pair.minimum_damage == solo.minimum_damage)

@@ -26,7 +26,7 @@ func _initialize() -> void:
 	assert(screen.get_node_or_null("OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard") != null)
 	assert(screen.get_node_or_null("OuterMargin/Main/Battlefield/EnemySide/EnemyParty/SupportEnemy") != null)
 	var wolf := HeroState.new(HeroCatalog.get_hero("varg"))
-	var rooster := HeroState.new(HeroCatalog.get_hero("petushan"))
+	var rooster := HeroState.new(HeroCatalog.get_hero("greb"))
 	var monster: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
 	var party: Array[HeroState] = [wolf, rooster]
 	var combat := CombatSession.new(monster, wolf, monster, 4277, party)

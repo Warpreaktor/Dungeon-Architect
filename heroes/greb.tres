@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="HeroDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/hero_definition.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/heroes/greb_portrait.png" id="2_portrait"]
+
+[ext_resource type="Texture2D" path="res://assets/heroes/greb_map.png" id="3_map"]
+
+[ext_resource type="Resource" path="res://personal_armaments/greb_crimson_spur.tres" id="6_armament"]
+
+[resource]
+script = ExtResource("1_script")
+personal_armament = ExtResource("6_armament")
+hero_id = "greb"
+display_name = "Греб"
+portrait = ExtResource("2_portrait")
+map_icon = ExtResource("3_map")
+map_rig_scene_path = "res://scenes/characters/greb/greb_map_rig.tscn"
+combat_visual_profile_path = "res://combat_visuals/greb.tres"
+max_health = 20
+strength = 8
+agility = 4
+perception = 5
+base_defense = 0
+unlocked_personal_ability_count = 2
+personal_ability_ids = Array[String](["greb_peck_while_hot", "greb_not_in_brow_but_eye", "greb_spur_under_rib", "greb_feathers_up", "greb_rooster_whirlwind", "greb_battle_cry", "greb_chest_charge", "greb_red_comb", "greb_wrong_opponent", "greb_last_crow"])
+max_energy = 18

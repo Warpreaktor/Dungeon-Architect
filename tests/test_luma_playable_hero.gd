@@ -134,7 +134,7 @@ func _test_abilities() -> void:
 func _test_party_and_saves() -> void:
 	var dungeon: DungeonMap = DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session: GameSession = GameSession.start_for_party(dungeon, ["luma", "varg", "petushan", "burolom"])
+	var session: GameSession = GameSession.start_for_party(dungeon, ["luma", "varg", "greb", "burolom"])
 	assert(session != null and session.party.size() == 4)
 	var luma: HeroState = session.party[0]
 	luma.energy = 13

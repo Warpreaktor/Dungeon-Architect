@@ -83,3 +83,4 @@ test_progress_crash_events.gd
 test_adventure_background_restart.gd
 test_progress_async_failure.gd
 test_progress_backup_compatibility.gd
+test_greb_catalog_migration.gd

@@ -46,7 +46,7 @@ func _test_events() -> void:
 		var dungeon: DungeonMap = _door_map(axis)
 		var door: Dictionary = dungeon.entities_at(CELL.x, CELL.y)[0]
 		for avoided in [false, true]:
-			var session := GameSession.start_for_party(dungeon, ["petushan", "varg"])
+			var session := GameSession.start_for_party(dungeon, ["greb", "varg"])
 			_prepare(session, avoided)
 			var before: Array[int] = [session.party[0].health, session.party[1].health]
 			var rng_before: int = session.trap_random.state
@@ -66,7 +66,7 @@ func _test_events() -> void:
 			assert(restored.move_by(-axis.x, -axis.y))
 			assert(restored.move_by(axis.x, axis.y) and not restored.has_trap_visual_events())
 
-	var lethal := GameSession.start_for(_door_map(Vector2i.RIGHT), "petushan")
+	var lethal := GameSession.start_for(_door_map(Vector2i.RIGHT), "greb")
 	_prepare(lethal, false)
 	lethal.hero.health = 1
 	assert(not lethal.move_by(1, 0) and lethal.has_pending_door_trap())

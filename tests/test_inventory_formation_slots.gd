@@ -30,7 +30,7 @@ func _run() -> void:
 	assert(solo.hero.formation_slot == 3)
 	assert(solo.hero.to_snapshot().formation_slot == 3)
 	view.dismiss()
-	var party := GameSession.start_for_party(dungeon, ["varg", "petushan"])
+	var party := GameSession.start_for_party(dungeon, ["varg", "greb"])
 	party.party[0].formation_slot = 0
 	party.party[1].formation_slot = 3
 	view.open_for(party)

@@ -6,45 +6,20 @@ const ATTACK_ART: Texture2D = preload("res://assets/icons/stats/24x24/attack.png
 const DEFENSE_ART: Texture2D = preload("res://assets/icons/stats/24x24/defense.png")
 const SUPPORT_ART: Texture2D = preload("res://assets/icons/stats/24x24/health.png")
 
-const ICON_PATHS := {
-	"varg_wolf_lunge": "res://assets/abilities/varg/wolf_lunge.png",
-	"varg_strike_and_rebound": "res://assets/abilities/varg/strike_and_rebound.png",
-	"varg_wolf_instinct": "res://assets/abilities/varg/wolf_instinct.png",
-	"varg_broken_rhythm": "res://assets/abilities/varg/broken_rhythm.png",
-	"varg_cut_tendons": "res://assets/abilities/varg/cut_tendons.png",
-
-	"petushan_peck_while_hot": "res://assets/abilities/petushan/peck_while_hot.png",
-	"petushan_not_in_brow_but_eye": "res://assets/abilities/petushan/not_in_brow_but_eye.png",
-	"petushan_spur_under_rib": "res://assets/abilities/petushan/spur_under_rib.png",
-	"petushan_feathers_up": "res://assets/abilities/petushan/feathers_up.png",
-	"petushan_rooster_whirlwind": "res://assets/abilities/petushan/rooster_whirlwind.png",
-	"petushan_battle_cry": "res://assets/abilities/petushan/battle_cry.png",
-	"petushan_chest_charge": "res://assets/abilities/petushan/chest_charge.png",
-	"petushan_red_comb": "res://assets/abilities/petushan/red_comb.png",
-	"petushan_wrong_opponent": "res://assets/abilities/petushan/wrong_opponent.png",
-	"petushan_last_crow": "res://assets/abilities/petushan/last_crow.png",
-
-	"varg_predator_response": "res://assets/abilities/varg/predator_response.png",
-	"varg_find_weakness": "res://assets/abilities/varg/find_weakness.png",
-	"varg_blade_dance": "res://assets/abilities/varg/blade_dance.png",
-	"varg_hunting_instinct": "res://assets/abilities/varg/hunting_instinct.png",
-	"varg_last_fang": "res://assets/abilities/varg/last_fang.png"
-}
-
-
 static func has_icon(ability_id: String) -> bool:
-	return ICON_PATHS.has(ability_id)
+	return get_icon(ability_id) != null
 
 
 static func get_icon_path(ability_id: String) -> String:
-	return str(ICON_PATHS.get(ability_id, ""))
+	var icon := get_icon(ability_id)
+	return icon.resource_path if icon != null else ""
 
 
 static func get_icon(ability_id: String) -> Texture2D:
-	var icon_path: String = get_icon_path(ability_id)
-	if icon_path.is_empty():
+	var ability := AbilityCatalog.get_ability(ability_id)
+	if ability == null:
 		return null
-	return load(icon_path) as Texture2D
+	return ability.icon_art if ability.icon_art != null else ability.icon
 
 
 static func art_for(ability: AbilityDefinition) -> Texture2D:

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## DA-4.07: фаза по полному кругу действий героя.
 func _initialize() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("petushan"))
+	var hero := HeroState.new(HeroCatalog.get_hero("greb"))
 	var monster: MonsterDefinition = MonsterCatalog.get_monster("lobar")
 	hero.learned_ability_ids.append("guard")
 	hero.max_health = 500

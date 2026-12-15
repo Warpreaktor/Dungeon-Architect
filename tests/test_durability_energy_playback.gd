@@ -16,7 +16,7 @@ func _run() -> void:
 func _play(step: float) -> Dictionary:
 	var dungeon := DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for(dungeon, "petushan")
+	var session := GameSession.start_for(dungeon, "greb")
 	assert(session._receive_item("sword", 1) == 1)
 	var weapon_id := session.equipment_instance_id("main_hand")
 	var weapon := session.item_instance(weapon_id)

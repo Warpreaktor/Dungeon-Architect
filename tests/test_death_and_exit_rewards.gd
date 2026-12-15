@@ -60,7 +60,7 @@ func _test_heroes_do_not_resurrect() -> void:
 	assert(session.is_party_defeated() and session.hero == null)
 	assert(session.party_members().is_empty())
 	assert(session.fallen_heroes.size() == 2)
-	assert(not session.add_party_member("petushan"))
+	assert(not session.add_party_member("greb"))
 	assert(not session.move_by(1, 0))
 	assert(JSON.stringify(dungeon.to_dict()) == original)
 

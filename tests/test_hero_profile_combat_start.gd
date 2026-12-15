@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _verify() -> void:
-	for hero_id in ["petushan", "varg"]:
+	for hero_id in ["greb", "varg"]:
 		var hero := HeroState.new(HeroCatalog.get_hero(hero_id))
 		assert(hero.get_saved_action_slots() == [hero.definition.personal_ability_ids[0], hero.definition.personal_ability_ids[1]])
 		var member := PartyPortraitSlot.new()
@@ -29,7 +29,7 @@ func _verify() -> void:
 		assert(not view.has_node("%PunchButton"))
 		assert(view._hero_chain == [hero.definition.personal_ability_ids[0], hero.definition.personal_ability_ids[1]])
 		view.queue_free()
-		if hero_id == "petushan":
+		if hero_id == "greb":
 			assert(hero.save_action_slots(["", ""]))
 			var empty_battle := CombatSession.new(MonsterCatalog.get_monster("skeleton"), hero)
 			var empty_view := (load("res://scenes/battle_view.tscn") as PackedScene).instantiate() as BattleView

@@ -11,7 +11,7 @@ func _run() -> void:
 	assert(map.place_entity("player_spawn", 2, 2))
 	assert(map.place_entity("merchant", 3, 2))
 	assert(map.place_entity("stairs_down", 5, 2))
-	var session := GameSession.start_for(map, "petushan")
+	var session := GameSession.start_for(map, "greb")
 	var member: HeroState = session.hero
 	var armament: PersonalArmamentDefinition = member.personal_armament.definition
 	var upgrade: PersonalArmamentUpgradeDefinition = armament.allowed_upgrades[0]

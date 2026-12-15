@@ -11,7 +11,7 @@ func _run() -> void:
 	var path := "user://content_exports/content_catalog_test.csv"
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	var source_path := "res://abilities/petushan_peck_while_hot.tres"
+	var source_path := "res://abilities/heroes/greb/greb_peck_while_hot.tres"
 	var source_hash := FileAccess.get_sha256(source_path)
 	assert(not ContentWorkshopExport.export_csv("res://abilities/test.csv").get("ok", false))
 	var result := ContentWorkshopExport.export_csv(path)
@@ -34,7 +34,7 @@ func _run() -> void:
 	for category in ContentCatalog.categories():
 		for resource_id in ContentCatalog.list_ids(category):
 			assert(seen.has(category + "/" + resource_id))
-	assert(seen.has(ContentCatalog.EFFECT + "/" + ContentCatalog.effect_id("petushan_peck_while_hot", 0)))
+	assert(seen.has(ContentCatalog.EFFECT + "/" + ContentCatalog.effect_id("greb_peck_while_hot", 0)))
 	assert(not ContentWorkshopExport.export_csv(path).get("ok", false))
 	assert(ContentWorkshopExport._safe_text("=2+2") == "'=2+2")
 	assert(ContentWorkshopExport._safe_text("  =2+2") == "'  =2+2")

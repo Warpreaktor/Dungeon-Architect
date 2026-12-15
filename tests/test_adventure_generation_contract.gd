@@ -72,7 +72,7 @@ func _run() -> void:
 	copy.job.difficulty_configuration.random_population.parameters.settings.density = 0.0
 	assert(_canonical(state.generation_request()) == untouched)
 	assert(ExpeditionPreparation.compute(copy).is_empty())
-	var other := _session(map_ref, ["varg", "petushan", "burolom", "luma"])
+	var other := _session(map_ref, ["varg", "greb", "burolom", "luma"])
 	var other_request := other.expedition.generation_request()
 	assert(other_request.job.party == job.party and other_request.job.progression == job.progression)
 	assert(other_request.job.input_hash != job.input_hash and other_request.expedition_id != request.expedition_id)

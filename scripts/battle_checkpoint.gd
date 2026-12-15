@@ -71,7 +71,7 @@ static func encode(combat: CombatSession) -> Dictionary:
 static func restore(raw: Variant, session: GameSession) -> CombatSession:
 	if not raw is Dictionary:
 		return null
-	var data: Variant = JSON.to_native(raw, false)
+	var data: Variant = ProgressSnapshotCodec.migrate_character_ids(JSON.to_native(raw, false))
 	if not data is Dictionary or not data.get("actors") is Dictionary or not data.get("rng_seed") is int or not data.get("rng_state") is int:
 		return null
 	var monsters := MonsterCatalog.normalize_legacy_encounter(session.pending_monster_definitions())

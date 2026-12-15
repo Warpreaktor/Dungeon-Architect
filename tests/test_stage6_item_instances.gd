@@ -17,7 +17,7 @@ func _initialize() -> void:
 func _session() -> GameSession:
 	var dungeon: DungeonMap = DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
-	return GameSession.start_for_party(dungeon, ["petushan", "varg"])
+	return GameSession.start_for_party(dungeon, ["greb", "varg"])
 
 
 func _test_identity_and_quality() -> void:
@@ -270,7 +270,7 @@ func _test_unclassified_weapon() -> void:
 func _test_random_weapon_arsenal() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42610
-	var cases := {"varg": "dagger", "burolom": "warhammer", "luma": "sword", "petushan": "mace"}
+	var cases := {"varg": "dagger", "burolom": "warhammer", "luma": "sword", "greb": "mace"}
 	var rewards: Dictionary = {}
 	for attempt in range(1000):
 		var reward := ItemCatalog.roll_loot(rng, ItemCatalog.LOOT_TABLE, ItemCatalog.LOOT_TABLE.maximum_stage())

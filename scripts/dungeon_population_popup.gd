@@ -371,7 +371,7 @@ func _start_pending() -> void:
 	_parameters = request["parameters"]
 	_replace_editor = request["replace"]
 	_cancellation = GenerationCancellation.new()
-	ResourceCatalog.warm(AbilityCatalog.ABILITY_DIRECTORY)
+	ResourceCatalog.warm(AbilityCatalog.ABILITY_DIRECTORY, true)
 	ItemCatalog.prepare()
 	_thread = Thread.new()
 	var entrances: Array[Vector2i] = []

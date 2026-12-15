@@ -399,6 +399,7 @@ func to_snapshot() -> Dictionary:
 
 
 static func from_snapshot(data: Dictionary) -> HeroState:
+	data = ProgressSnapshotCodec.migrate_character_ids(data)
 	for key in ["equipped_weapon_id", "equipped_shield_id"]:
 		var old_item: Variant = data.get(key, "")
 		if not old_item is String or (not old_item.is_empty() and not ItemCatalog.RETIRED_ARMAMENT_IDS.has(old_item)):

@@ -5,7 +5,7 @@ const UnlockedHeroFixture = preload("res://tests/support/unlocked_hero_fixture.g
 
 func _initialize() -> void:
 	var wolf := HeroState.new(UnlockedHeroFixture.definition("varg"))
-	var rooster := HeroState.new(UnlockedHeroFixture.definition("petushan"))
+	var rooster := HeroState.new(UnlockedHeroFixture.definition("greb"))
 	var monster := MonsterCatalog.get_monster("hunter")
 	assert(wolf.action_slot_capacity() == 2)
 	assert(rooster.action_slot_capacity() == 2)
@@ -40,8 +40,8 @@ func _initialize() -> void:
 	assert(wolf.save_action_slots(["guard", "varg_wolf_lunge", "", ""]))
 	assert(not wolf.save_action_slots(["basic_strike", "", "", ""]))
 	assert(not wolf.save_action_slots(["rest", "", "", ""]))
-	assert(not wolf.save_action_slots(["petushan_peck_while_hot", "", "", ""]))
-	assert(not rooster.save_action_slots(["petushan_red_comb", ""]))
+	assert(not wolf.save_action_slots(["greb_peck_while_hot", "", "", ""]))
+	assert(not rooster.save_action_slots(["greb_red_comb", ""]))
 	var legacy: Dictionary = wolf.to_snapshot()
 	legacy["saved_action_slots"] = ["varg_wolf_lunge", "guard", "wolf_feint", "varg_wolf_lunge"]
 	var migrated: HeroState = HeroState.from_snapshot(legacy)

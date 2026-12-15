@@ -109,7 +109,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.88, 0.72, 1)
 theme_override_fonts/font = SubResource("TitleFont")
 theme_override_font_sizes/font_size = 24
-text = "Герои похода"
+text = "Номинация похода"
 horizontal_alignment = 1
 
 [node name="Awards" type="GridContainer" parent="Padding/Layout/Scroll/Content"]

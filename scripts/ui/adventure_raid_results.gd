@@ -36,29 +36,25 @@ func present(raid_number: int, summary: Dictionary, map_ref: DungeonMap) -> void
 	_clear(_awards_grid)
 	_history_heading.hide()
 	_history_text.hide()
-	_awards_heading.text = "Герои похода"
+	_awards_heading.text = "Номинация похода"
 	_continue.show()
 	_leave.text = "Сохранить и выйти"
 	_heading.text = "Лабиринт пройден · Поход %d" % raid_number
 	var valid := AdventureRaidStatistics.valid_summary(summary)
 	_map_name.text = str(summary.get("map_name", map_ref.display_name if map_ref != null else ""))
 	if valid:
-		_metric("Размер лабиринта", "%d × %d" % [summary.width, summary.height])
 		_metric("Исследовано клеток", str(int(summary.explored_cells)))
 		_metric("Побеждено противников", str(int(summary.monsters_defeated)))
-		_metric("Получено золота", str(int(summary.gold_found)))
 		_metric("Обезврежено ловушек", str(int(summary.traps_disarmed)))
 		_metric("Погибло героев", str(int(summary.heroes_lost)))
 		if awards != null:
-			for award in awards.evaluate(summary):
+			var award := awards.select_for_raid(summary, raid_number)
+			if not award.is_empty():
 				_add_award(award)
-	elif ProgressSnapshotCodec._is_integer(summary.get("width")) and ProgressSnapshotCodec._is_integer(summary.get("height")) and int(summary.width) > 0 and int(summary.height) > 0:
-		_metric("Размер лабиринта", "%d × %d" % [summary.width, summary.height])
-	elif map_ref != null:
-		_metric("Размер лабиринта", "%d × %d" % [map_ref.width, map_ref.height])
 	_partial.visible = not valid or bool(summary.get("partial", false))
 	_partial.text = "Статистика похода неполная." if valid else "Статистика этого похода не сохранилась."
 	_awards_heading.visible = _awards_grid.get_child_count() > 0
+	_awards_grid.visible = _awards_heading.visible
 	show_error("")
 	_continue.disabled = false
 	show()
@@ -106,6 +102,7 @@ func present_expedition(record: Dictionary, exit_text: String = "В меню") -
 	_partial.text = "Статистика экспедиции неполная."
 	_awards_heading.text = "Достижения экспедиции"
 	_awards_heading.show()
+	_awards_grid.show()
 	var earned: Variant = statistics.get("achievement_ids", [])
 	var shown := {}
 	if earned is Array:
@@ -169,8 +166,9 @@ func show_error(message: String) -> void:
 func _update_layout() -> void:
 	if not is_node_ready():
 		return
-	_metrics.columns = 3 if size.x >= 850 else (2 if size.x >= 480 else 1)
-	_awards_grid.columns = 2 if size.x >= 850 else 1
+	var expedition_details := _history_heading.visible
+	_metrics.columns = 3 if expedition_details and size.x >= 850 else (2 if size.x >= 480 else 1)
+	_awards_grid.columns = 2 if expedition_details and size.x >= 850 else 1
 	_footer.vertical = size.x < 560
 
 

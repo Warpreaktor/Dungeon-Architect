@@ -41,6 +41,28 @@ func _run() -> void:
 	for id in keys:
 		reversed.heroes[id] = summary.heroes[id]
 	assert(catalog.evaluate(reversed) == results)
+	var seen_heroes := {}
+	var seen_counters := {}
+	for raid in range(1, 101):
+		var selected := catalog.select_for_raid(summary, raid)
+		assert(selected.winners.size() == 1)
+		assert(catalog.select_for_raid(reversed, raid) == selected)
+		assert(catalog.select_for_raid(JSON.parse_string(JSON.stringify(summary)), raid) == selected)
+		var eligible := false
+		for nomination in results:
+			if nomination.counter == selected.counter and nomination.winners.has(selected.winners[0]):
+				eligible = true
+		assert(eligible)
+		seen_heroes[selected.winners[0].instance_id] = true
+		seen_counters[selected.counter] = true
+	assert(seen_heroes.size() == 2 and seen_counters.size() == results.size())
+	var solo := summary.duplicate(true)
+	for id in solo.heroes.keys():
+		if solo.heroes[id].fallen:
+			solo.heroes.erase(id)
+	solo.heroes_lost = 0
+	assert(AdventureRaidStatistics.valid_summary(solo))
+	assert(catalog.evaluate(solo).is_empty() and catalog.select_for_raid(solo, 7).is_empty())
 	var empty := summary.duplicate(true)
 	for entry in empty.heroes.values():
 		for counter in AdventureRaidStatistics.HERO_COUNTERS:
@@ -50,7 +72,15 @@ func _run() -> void:
 	root.add_child(view)
 	view.present(7, summary, null)
 	assert(view.visible and view._heading.text.contains("7"))
-	assert(view._metrics.get_child_count() == 6 and view._awards_grid.get_child_count() == 4)
+	assert(view._metrics.get_child_count() == 4 and view._awards_grid.get_child_count() == 1)
+	assert(view._awards_heading.visible and view._awards_grid.visible)
+	var captions: Array[String] = []
+	for panel in view._metrics.get_children():
+		captions.append(panel.get_child(0).get_child(1).text)
+	assert(captions == ["Исследовано клеток", "Побеждено противников", "Обезврежено ловушек", "Погибло героев"])
+	var selected := catalog.select_for_raid(summary, 7)
+	assert(view._awards_grid.get_child(0).get_child(0).get_child(0).text == selected.title)
+	assert(view._awards_grid.get_child(0).get_child(0).get_child_count() == 3)
 	assert(not view._partial.visible and not view._error.visible)
 	for dimensions in [Vector2i(1280, 800), Vector2i(640, 360), Vector2i(360, 640), Vector2i(600, 900)]:
 		root.size = dimensions
@@ -60,15 +90,26 @@ func _run() -> void:
 		assert(view._footer.get_global_rect().end.y <= view.size.y + 1)
 		assert(view._footer.get_global_rect().end.x <= view.size.x + 1)
 		assert(view._scroll.size.y > 0)
+		assert(view._metrics.columns == (2 if view.size.x >= 480 else 1))
+		assert(view._awards_grid.columns == 1)
 		assert(view._continue.size.x > 0 and view._leave.size.x > 0)
+	view.present(8, solo, null)
+	assert(view._metrics.get_child_count() == 4 and not view._awards_heading.visible and not view._awards_grid.visible)
+	assert(view._awards_grid.get_child_count() == 0)
 	view.present(8, empty, null)
 	assert(not view._awards_heading.visible and view._awards_grid.get_child_count() == 0)
 	empty.partial = true
 	view.present(8, empty, null)
 	assert(view._partial.visible)
 	view.present(8, {}, DungeonMap.create_blank(8, 8))
-	assert(view._metrics.get_child_count() == 1 and view._partial.visible and not view._awards_heading.visible)
+	assert(view._metrics.get_child_count() == 0 and view._partial.visible and not view._awards_heading.visible)
+	view.present_expedition({"statistics": {"achievement_ids": ["first_raid"], "gold_found": 25}})
+	assert(view._awards_heading.visible and view._awards_grid.visible and view._awards_grid.get_child_count() == 1)
+	assert(view._history_heading.visible and not view._continue.visible)
+	view.present(7, summary, null)
+	assert(not view._history_heading.visible and view._continue.visible)
+	assert(view._awards_grid.get_child(0).get_child(0).get_child(0).text == selected.title)
 	view.queue_free()
 	await process_frame
-	print("Adventure raid results: ties, fallen heroes, zero results, partial and legacy statistics, responsive layout OK")
+	print("Adventure raid results: single random award, solo and tied heroes, stable selection, metrics and responsive layout OK")
 	quit()

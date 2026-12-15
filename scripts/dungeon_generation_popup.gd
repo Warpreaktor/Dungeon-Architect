@@ -53,7 +53,7 @@ var _fields: VBoxContainer
 var _actions: GridContainer
 var _title: Label
 var _margin: MarginContainer
-var _discard_confirmation: ConfirmationDialog
+var _discard_confirmation: GameConfirmationDialog
 var _discard_confirmation_draft: DungeonGenerationDraft
 
 
@@ -243,7 +243,7 @@ func _ready() -> void:
 	for button: Button in _actions.get_children():
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_discard_confirmation = ConfirmationDialog.new()
+	_discard_confirmation = GameConfirmationDialog.new()
 	_discard_confirmation.confirmed.connect(_confirm_discard)
 	_discard_confirmation.canceled.connect(_cancel_discard)
 	add_child(_discard_confirmation)
@@ -732,12 +732,12 @@ func show_creation_error(message: String) -> void:
 	_set_generation_error(message)
 
 
-func confirm_discard(template: ConfirmationDialog) -> void:
+func confirm_discard(template: GameConfirmationDialog) -> void:
 	_discard_confirmation_draft = _draft
 	_discard_confirmation.title = template.title
 	_discard_confirmation.dialog_text = template.dialog_text
 	_discard_confirmation.ok_button_text = template.ok_button_text
-	_discard_confirmation.popup_centered()
+	_discard_confirmation.present()
 	_update_actions()
 
 

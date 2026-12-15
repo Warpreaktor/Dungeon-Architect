@@ -85,7 +85,7 @@ func _run() -> void:
 	root.add_child(editor)
 	await process_frame
 	await process_frame
-	var dialog: ConfirmationDialog = editor.get("_legacy_campaign_dialog") as ConfirmationDialog
+	var dialog: GameConfirmationDialog = editor.get("_legacy_campaign_dialog") as GameConfirmationDialog
 	assert(not dialog.visible)
 	var settings_path := "user://editor_state.cfg"
 	var had_settings: bool = FileAccess.file_exists(settings_path)
@@ -109,7 +109,7 @@ func _run() -> void:
 	assert(dialog.visible)
 	assert(not dialog.wrap_controls)
 	var form_scroll: ScrollContainer = null
-	for child in dialog.get_children():
+	for child in dialog._content.get_children():
 		if child is ScrollContainer:
 			form_scroll = child
 			break
@@ -122,7 +122,7 @@ func _run() -> void:
 	assert(dialog.get_ok_button().visible)
 	assert(dialog.get_cancel_button().visible)
 	assert((editor.get("_legacy_campaign_start") as OptionButton).item_count == 1)
-	(editor.get("_legacy_campaign_dialog") as ConfirmationDialog).hide()
+	(editor.get("_legacy_campaign_dialog") as GameConfirmationDialog).hide()
 	assert(library.campaign_for_map("ui_free", maps) == null)
 	(editor.get("_campaign_assemble") as Button).pressed.emit()
 	(editor.get("_legacy_campaign_name") as LineEdit).text = "Новая карта"

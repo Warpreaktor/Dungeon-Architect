@@ -194,7 +194,7 @@ func _run() -> void:
 		assert(view != null)
 		if raid < 3:
 			assert(view.is_exit_confirmation)
-			view._retry_button.pressed.emit()
+			view._exit_confirmation.get_ok_button().pressed.emit()
 			menu = await _menu()
 			assert(menu._adventure_results.visible and session.expedition.completed_count == raid)
 			assert(session.adventure_statistics().completed_area == completed_area)

@@ -187,7 +187,7 @@ var _campaign_link_label: Label
 var _stairs_reward_button: Button
 var _unlink_stairs_button: Button
 var _linking_exit_id: String = ""
-var _campaign_creation_dialog: ConfirmationDialog
+var _campaign_creation_dialog: GameConfirmationDialog
 var _campaign_name_input: LineEdit
 var _campaign_tab: ScrollContainer
 var _campaign_manager: VBoxContainer
@@ -203,10 +203,10 @@ var _campaign_available_choice: OptionButton
 var _campaign_current_id: String = ""
 var _campaign_member_paths: Array[String] = []
 var _campaign_available_ids: Array[String] = []
-var _campaign_remove_confirm: ConfirmationDialog
-var _campaign_delete_confirm: ConfirmationDialog
+var _campaign_remove_confirm: GameConfirmationDialog
+var _campaign_delete_confirm: GameConfirmationDialog
 var _campaign_pending_remove: String = ""
-var _legacy_campaign_dialog: ConfirmationDialog
+var _legacy_campaign_dialog: GameConfirmationDialog
 var _legacy_campaign_name: LineEdit
 var _legacy_campaign_destination: OptionButton
 var _legacy_campaign_members: ItemList
@@ -217,18 +217,18 @@ var _pending_campaign_destination_path: String = ""
 var _pending_next_map: DungeonMap
 
 var _preview_textures: Array[Texture2D] = []
-var _rename_dialog: ConfirmationDialog
+var _rename_dialog: GameConfirmationDialog
 var _rename_input: LineEdit
-var _delete_dialog: ConfirmationDialog
+var _delete_dialog: GameConfirmationDialog
 var _delete_path: String = ""
-var _unsaved_dialog: ConfirmationDialog
+var _unsaved_dialog: GameConfirmationDialog
 var _pending_action: Callable
 var _log_console: RichTextLabel
 var _log_open: bool = false
 var _logged_generation_floors: Dictionary = {}
 const PREVIEW_WIDTH := 176
 const PREVIEW_HEIGHT := 116
-var _new_dialog: ConfirmationDialog
+var _new_dialog: GameConfirmationDialog
 var _generation_popup: DungeonGenerationPopup
 var _trap_generation_popup: DungeonTrapPopup
 var _trap_source_map: DungeonMap
@@ -249,7 +249,7 @@ var _hero_hud: HeroHUD
 var _inventory_view: InventoryView
 var _ground_loot_view: GroundLootView
 var _game_notice: GameNotice
-var _load_dialog: ConfirmationDialog
+var _load_dialog: GameConfirmationDialog
 var _export_dialog: FileDialog
 var _import_dialog: FileDialog
 
@@ -1030,7 +1030,7 @@ func _create_dialogs() -> void:
 	issues_scroll.add_child(_issues_list)
 
 	phase = _editor_perf_checkpoint("dialogs/reachability issues", phase)
-	_new_dialog = ConfirmationDialog.new()
+	_new_dialog = GameConfirmationDialog.new()
 	_new_dialog.title = "Новая карта"
 	_new_dialog.dialog_text = "Размер новой карты."
 	_new_dialog.ok_button_text = "Создать"
@@ -1039,7 +1039,7 @@ func _create_dialogs() -> void:
 
 	var options := VBoxContainer.new()
 	options.custom_minimum_size.x = 330
-	_new_dialog.add_child(options)
+	_new_dialog.add_content(options)
 	_size_preset = OptionButton.new()
 	_size_preset.add_item("16 × 16 (по умолчанию)")
 	_size_preset.add_item("32 × 32")
@@ -1061,7 +1061,7 @@ func _create_dialogs() -> void:
 	_height_input.value_changed.connect(_on_custom_size_changed)
 
 	phase = _editor_perf_checkpoint("dialogs/new map", phase)
-	_load_dialog = ConfirmationDialog.new()
+	_load_dialog = GameConfirmationDialog.new()
 	_load_dialog.title = "Библиотека карт"
 	_load_dialog.ok_button_text = "Загрузить"
 	_load_dialog.confirmed.connect(_load_selected)
@@ -1069,7 +1069,7 @@ func _create_dialogs() -> void:
 	add_child(_load_dialog)
 	var library_layout := VBoxContainer.new()
 	library_layout.custom_minimum_size = Vector2(620, 370)
-	_load_dialog.add_child(library_layout)
+	_load_dialog.add_content(library_layout)
 	_load_list = ItemList.new()
 	_load_list.custom_minimum_size = Vector2(620, 300)
 	_load_list.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1108,7 +1108,7 @@ func _create_dialogs() -> void:
 	library_layout.add_child(_stairs_reward_button)
 
 	phase = _editor_perf_checkpoint("dialogs/map library", phase)
-	_campaign_creation_dialog = ConfirmationDialog.new()
+	_campaign_creation_dialog = GameConfirmationDialog.new()
 	_campaign_creation_dialog.title = "Создание кампании"
 	_campaign_creation_dialog.ok_button_text = "Создать"
 	_campaign_creation_dialog.dialog_hide_on_ok = false
@@ -1117,7 +1117,7 @@ func _create_dialogs() -> void:
 	add_child(_campaign_creation_dialog)
 	var campaign_form := VBoxContainer.new()
 	campaign_form.custom_minimum_size.x = 380
-	_campaign_creation_dialog.add_child(campaign_form)
+	_campaign_creation_dialog.add_content(campaign_form)
 	campaign_form.add_child(_label("Название кампании", 15, Color("#d5e0e7")))
 	_campaign_name_input = LineEdit.new()
 	_campaign_name_input.placeholder_text = "Название"
@@ -1223,7 +1223,7 @@ func _create_dialogs() -> void:
 	_campaign_diagnostics_text.custom_minimum_size = Vector2(590, 340)
 	_campaign_diagnostics_dialog.add_child(_campaign_diagnostics_text)
 	phase = _editor_perf_checkpoint("dialogs/campaign diagnostics", phase)
-	_legacy_campaign_dialog = ConfirmationDialog.new()
+	_legacy_campaign_dialog = GameConfirmationDialog.new()
 	_legacy_campaign_dialog.title = "Собрать карты в кампанию"
 	_legacy_campaign_dialog.ok_button_text = "Подтвердить состав"
 	_legacy_campaign_dialog.dialog_hide_on_ok = false
@@ -1235,7 +1235,7 @@ func _create_dialogs() -> void:
 	legacy_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	legacy_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	legacy_scroll.follow_focus = true
-	_legacy_campaign_dialog.add_child(legacy_scroll)
+	_legacy_campaign_dialog.add_content(legacy_scroll)
 	var legacy_form := VBoxContainer.new()
 	legacy_form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	legacy_scroll.add_child(legacy_form)
@@ -1258,32 +1258,32 @@ func _create_dialogs() -> void:
 	_legacy_campaign_start.fit_to_longest_item = false
 	legacy_form.add_child(_legacy_campaign_start)
 	_legacy_campaign_destination.item_selected.connect(_on_legacy_destination_changed)
-	_campaign_remove_confirm = ConfirmationDialog.new()
+	_campaign_remove_confirm = GameConfirmationDialog.new()
 	_campaign_remove_confirm.title = "Исключить карту"
 	_campaign_remove_confirm.confirmed.connect(_confirm_campaign_detach)
 	_settings_dialog.add_child(_campaign_remove_confirm)
-	_campaign_delete_confirm = ConfirmationDialog.new()
+	_campaign_delete_confirm = GameConfirmationDialog.new()
 	_campaign_delete_confirm.title = "Удалить кампанию"
 	_campaign_delete_confirm.confirmed.connect(_confirm_campaign_delete)
 	_settings_dialog.add_child(_campaign_delete_confirm)
 
 	phase = _editor_perf_checkpoint("dialogs/legacy campaign and confirmations", phase)
-	_rename_dialog = ConfirmationDialog.new()
+	_rename_dialog = GameConfirmationDialog.new()
 	_rename_dialog.title = "Переименование карты"
 	_rename_dialog.ok_button_text = "Переименовать"
 	_rename_dialog.confirmed.connect(_rename_selected)
 	add_child(_rename_dialog)
 	_rename_input = LineEdit.new()
 	_rename_input.custom_minimum_size.x = 350
-	_rename_dialog.add_child(_rename_input)
+	_rename_dialog.add_content(_rename_input)
 
-	_delete_dialog = ConfirmationDialog.new()
+	_delete_dialog = GameConfirmationDialog.new()
 	_delete_dialog.title = "Удаление карты"
 	_delete_dialog.ok_button_text = "Удалить"
 	_delete_dialog.confirmed.connect(_delete_selected)
 	add_child(_delete_dialog)
 
-	_unsaved_dialog = ConfirmationDialog.new()
+	_unsaved_dialog = GameConfirmationDialog.new()
 	_unsaved_dialog.title = "Несохранённая карта"
 	_unsaved_dialog.dialog_text = "Изменения карты не сохранены. Продолжить без сохранения?"
 	_unsaved_dialog.ok_button_text = "Продолжить"
@@ -2017,7 +2017,7 @@ func _on_exit_tapped(entity_id: String) -> void:
 			_set_status("Ошибка связи: карта %s отсутствует или не читается." % linked_id)
 		elif not DungeonMap.valid_arrival_cell(linked_map, linked_map.find_entity_position("player_spawn")):
 			_set_status("Ошибка связи: на карте «%s» недоступна точка появления героя." % linked_map.display_name)
-	_load_dialog.popup_centered_clamped(Vector2i(720, 590), 0.9)
+	_load_dialog.present(Vector2i(720, 590), 0.9)
 
 
 func _edit_stairs_reward() -> void:
@@ -2055,7 +2055,7 @@ func _link_selected_exit() -> void:
 		_pending_campaign_destination_path = path
 		_campaign_name_input.text = map_data.display_name
 		_load_dialog.hide()
-		_campaign_creation_dialog.popup_centered_clamped(Vector2i(490, 220), 0.9)
+		_campaign_creation_dialog.present(Vector2i(490, 220), 0.9)
 		_campaign_name_input.grab_focus()
 		_campaign_name_input.select_all()
 		return
@@ -2914,7 +2914,7 @@ func _request_new() -> void:
 	_size_preset.select(0)
 	_width_input.set_value_no_signal(16)
 	_height_input.set_value_no_signal(16)
-	_new_dialog.popup_centered()
+	_new_dialog.present()
 
 
 func _new_map() -> void:
@@ -3127,7 +3127,7 @@ func _show_load() -> void:
 	if _load_paths.is_empty():
 		_set_status("Библиотека пуста. Сначала сохрани карту.")
 		return
-	_load_dialog.popup_centered(Vector2i(720, 530))
+	_load_dialog.present(Vector2i(720, 530))
 
 
 func _refresh_library() -> void:
@@ -3337,7 +3337,7 @@ func _confirm_if_dirty(action: Callable) -> void:
 		action.call()
 		return
 	_pending_action = action
-	_unsaved_dialog.popup_centered()
+	_unsaved_dialog.present()
 
 
 func _run_pending_action() -> void:
@@ -3441,7 +3441,7 @@ func _open_legacy_campaign_dialog(maps: Dictionary) -> void:
 	_on_legacy_destination_changed(0)
 	var available: Vector2i = _settings_dialog.size
 	var dialog_size := Vector2i(mini(520, int(available.x * 0.82)), mini(460, int(available.y * 0.85)))
-	_legacy_campaign_dialog.popup_centered(dialog_size)
+	_legacy_campaign_dialog.present(dialog_size)
 
 
 func _on_legacy_destination_changed(_index: int) -> void:
@@ -3654,7 +3654,7 @@ func _request_campaign_detach() -> void:
 		return
 	_campaign_pending_remove = candidate.map_id
 	_campaign_remove_confirm.dialog_text = "Исключить «%s» из кампании? Сама карта останется в библиотеке." % candidate.display_name
-	_campaign_remove_confirm.popup_centered()
+	_campaign_remove_confirm.present()
 
 
 func _confirm_campaign_detach() -> void:
@@ -3676,7 +3676,7 @@ func _request_campaign_delete() -> void:
 	for map_id in campaign.map_ids:
 		count += _campaign_library.incoming_links(map_id, maps, map_id).size()
 	_campaign_delete_confirm.dialog_text = "Удалить кампанию «%s»? Карты останутся в библиотеке, переходы между ними сохранятся. Входящих связей: %d." % [campaign.display_name, count]
-	_campaign_delete_confirm.popup_centered()
+	_campaign_delete_confirm.present()
 
 
 func _confirm_campaign_delete() -> void:
@@ -3697,7 +3697,7 @@ func _request_rename() -> void:
 		_set_status("Не удалось прочитать выбранную карту")
 		return
 	_rename_input.text = saved.display_name
-	_rename_dialog.popup_centered()
+	_rename_dialog.present()
 
 
 func _rename_selected() -> void:
@@ -3756,7 +3756,7 @@ func _request_delete() -> void:
 		_set_status("На карту ведут переходы. Сначала уберите входящие связи.")
 		return
 	_delete_dialog.dialog_text = "Удалить карту %s? Это действие нельзя отменить." % _load_list.get_item_text(_load_list.get_selected_items()[0]).replace("\n", " ")
-	_delete_dialog.popup_centered()
+	_delete_dialog.present()
 
 
 func _delete_selected() -> void:
@@ -4780,6 +4780,7 @@ func _restart_test_after_victory() -> void:
 
 func _remove_victory_view() -> void:
 	if _victory_view != null:
+		_victory_view.dismiss_exit_confirmation()
 		_victory_view.queue_free()
 		_victory_view = null
 

@@ -38,7 +38,7 @@ func _run() -> void:
 		campaign_tab.ensure_control_visible(party_panel._apply_button)
 		await process_frame
 		assert(campaign_tab.get_global_rect().grow(1).encloses(party_panel._apply_button.get_global_rect()))
-		assert(not (editor.get("_legacy_campaign_dialog") as ConfirmationDialog).visible)
+		assert(not (editor.get("_legacy_campaign_dialog") as GameConfirmationDialog).visible)
 		var console: CheckBox = editor.get("_console_check")
 		var old: bool = editor.get("_log_open")
 		console.button_pressed = not old

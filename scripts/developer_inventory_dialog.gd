@@ -46,7 +46,7 @@ var _trash: PanelContainer
 var _unequip_all_button: Button
 var _clear_bag_button: Button
 var _reset_equipment_button: Button
-var _confirmation: ConfirmationDialog
+var _confirmation: GameConfirmationDialog
 var _pending_operation: Callable
 var _pending_session: GameSession
 var _pending_member: HeroState
@@ -134,7 +134,7 @@ func _ready() -> void:
 	_reset_equipment_button = _action("Сбросить экипировку", _confirm_reset_equipment)
 	for button in [_unequip_all_button, _clear_bag_button, _reset_equipment_button]:
 		quick_actions.add_child(button)
-	_confirmation = ConfirmationDialog.new()
+	_confirmation = GameConfirmationDialog.new()
 	_confirmation.ok_button_text = "Подтвердить"
 	_confirmation.cancel_button_text = "Отмена"
 	_confirmation.confirmed.connect(_confirm_operation)
@@ -1161,7 +1161,7 @@ func _request_confirmation(caption: String, message: String, operation: Callable
 	_pending_member = _session._inventory_equipment_member()
 	_confirmation.title = caption
 	_confirmation.dialog_text = message
-	_confirmation.popup_centered()
+	_confirmation.present()
 
 
 func _cancel_operation() -> void:

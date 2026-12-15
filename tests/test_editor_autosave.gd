@@ -136,7 +136,7 @@ func _run() -> void:
 	_assert_saved(editor, path, dungeon)
 	_assert_silent_save(editor, normal_icon, normal_text)
 	editor.call("_load_from_path", path)
-	assert(not (editor.get("_unsaved_dialog") as ConfirmationDialog).visible)
+	assert(not (editor.get("_unsaved_dialog") as GameConfirmationDialog).visible)
 	assert(editor.get("_undo_stack").is_empty() and editor.get("_redo_stack").is_empty())
 	editor.call("_create_new_map", 8, 8)
 	var created: DungeonMap = editor.get("map_data")

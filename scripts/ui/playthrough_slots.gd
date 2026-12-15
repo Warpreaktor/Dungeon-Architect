@@ -11,7 +11,7 @@ var _primary: Button
 var _delete: Button
 var _back: Button
 var _error: Label
-var _confirm: ConfirmationDialog
+var _confirm: GameConfirmationDialog
 var _entries: Array[Dictionary] = []
 var _buttons: Array[Button] = []
 var _selected: int = -1
@@ -61,7 +61,7 @@ func _ready() -> void:
 	_primary = _action(actions, "", _choose)
 	_delete = _action(actions, "Удалить", _request_delete)
 	_back = _action(actions, "Назад", func() -> void: back_requested.emit())
-	_confirm = ConfirmationDialog.new()
+	_confirm = GameConfirmationDialog.new()
 	_confirm.title = "Подтверждение"
 	_confirm.ok_button_text = "Подтвердить"
 	_confirm.cancel_button_text = "Отмена"
@@ -193,7 +193,7 @@ func _request_delete() -> void:
 func _ask(entry: Dictionary, deleting: bool) -> void:
 	_pending = {"slot_id": entry.slot_id, "token": entry.token, "delete": deleting}
 	_confirm.dialog_text = ("Удалить сохранение в слоте %d?" if deleting else "Перезаписать сохранение в слоте %d?") % int(entry.slot_id)
-	_confirm.popup_centered_clamped(Vector2i(340, 140), 0.9)
+	_confirm.present(Vector2i(340, 140), 0.9)
 
 
 func _confirmed() -> void:

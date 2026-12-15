@@ -43,7 +43,7 @@ var _edit_preview: Label
 var _save_button: Button
 var _edit_actions: BoxContainer
 var _property_rows: Array[BoxContainer] = []
-var _discard_dialog: ConfirmationDialog
+var _discard_dialog: GameConfirmationDialog
 var _pending_navigation: Callable
 var _current_detail_category: String
 var _current_detail_id: String
@@ -67,7 +67,7 @@ func _ready() -> void:
 		back_requested.emit()
 		return
 	_build_ui()
-	_discard_dialog = ConfirmationDialog.new()
+	_discard_dialog = GameConfirmationDialog.new()
 	_discard_dialog.title = "Несохранённые изменения"
 	_discard_dialog.dialog_text = "Отменить несохранённые изменения?"
 	_discard_dialog.confirmed.connect(_confirm_navigation)
@@ -291,7 +291,7 @@ func _request_navigation(action: Callable) -> bool:
 	if _pending_edits.is_empty():
 		return true
 	_pending_navigation = action
-	_discard_dialog.popup_centered()
+	_discard_dialog.present()
 	return false
 
 

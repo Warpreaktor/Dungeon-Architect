@@ -52,7 +52,7 @@ func _run() -> void:
 	editor.game_session.gold = 5000
 	editor._try_move_player(1, 0)
 	assert(await _until(func() -> bool: return editor._game_dialogue.visible))
-	editor._game_dialogue._enter_portal_button.pressed.emit()
+	editor._game_dialogue._confirmation.get_ok_button().pressed.emit()
 	assert(await _until(func() -> bool: return (is_instance_valid(editor._inventory_view) and editor._inventory_view.visible)))
 	assert(editor.game_session._autosave == null)
 	var test_offer: Dictionary = editor.game_session._merchant_shop.stock[0]
@@ -77,14 +77,14 @@ func _run() -> void:
 	var dialogue: GameDialogueView = game._game_dialogue
 	assert(dialogue._text.text == "Хотите посетить магазин?")
 	assert(dialogue._enter_portal_button.text == "Да" and dialogue._cancel_button.text == "Нет")
-	dialogue._cancel_button.pressed.emit()
+	dialogue._confirmation.get_close_button().pressed.emit()
 	assert(not dialogue.visible and not (is_instance_valid(game._inventory_view) and game._inventory_view.visible) and not session.merchant_shop_open)
 	assert(session.player_pos == Vector2i(3, 2))
 	game._try_move_player(-1, 0)
 	assert(await _until(func() -> bool: return session.player_pos == Vector2i(2, 2) and not game._canvas.is_player_moving()))
 	game._try_move_player(1, 0)
 	assert(await _until(func() -> bool: return dialogue.visible))
-	dialogue._enter_portal_button.pressed.emit()
+	dialogue._confirmation.get_ok_button().pressed.emit()
 	assert(await _until(func() -> bool: return (is_instance_valid(game._inventory_view) and game._inventory_view.visible)))
 	var view: InventoryView = game._inventory_view
 	assert(view._shop_mode and not view._shop_footer.visible and view._close_button.text == "Выйти")

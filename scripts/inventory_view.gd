@@ -62,7 +62,7 @@ var _shop_title: Label
 var _shop_filter_member: HeroState
 var _shop_category := -1
 var _shop_equipped_tiles: Dictionary = {}
-var _shop_sale_confirmation: ConfirmationDialog
+var _shop_sale_confirmation: GameConfirmationDialog
 var _pending_equipped_sale: Dictionary = {}
 var _shop_touch_scroll: ScrollContainer
 var _shop_touch_scrolled := false
@@ -72,7 +72,7 @@ var _columns_index := 0
 var _inventory_grid_spacing := Vector2i.ZERO
 var _shop_start: StoneMenuButton
 var _shop_exit: StoneMenuButton
-var _shop_confirmation: ConfirmationDialog
+var _shop_confirmation: GameConfirmationDialog
 var _shop_error: Label
 var _shop_offer_source: Control
 var _trade_action: Button
@@ -1414,7 +1414,7 @@ func _build_shop_controls() -> void:
 		content.resized.connect(_shop_vendor_panel.queue_redraw)
 		content.minimum_size_changed.connect(_shop_vendor_panel.queue_redraw)
 		content.visibility_changed.connect(_shop_vendor_panel.queue_redraw)
-	_shop_sale_confirmation = ConfirmationDialog.new()
+	_shop_sale_confirmation = GameConfirmationDialog.new()
 	_shop_sale_confirmation.title = "Продажа"
 	_shop_sale_confirmation.exclusive = true
 	_shop_sale_confirmation.ok_button_text = "Продать"
@@ -1422,10 +1422,7 @@ func _build_shop_controls() -> void:
 	_shop_sale_confirmation.confirmed.connect(_confirm_equipped_sale)
 	_shop_sale_confirmation.canceled.connect(_cancel_equipped_sale)
 	_shop_sale_confirmation.close_requested.connect(_cancel_equipped_sale)
-	_shop_sale_confirmation.dialog_autowrap = true
-	var sale_theme := Theme.new()
-	sale_theme.set_constant("buttons_min_height", "AcceptDialog", int(StoneMenuButton.MIN_TOUCH_HEIGHT))
-	_shop_sale_confirmation.theme = sale_theme
+
 	add_child(_shop_sale_confirmation)
 	_shop_error = Label.new()
 	_shop_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1444,16 +1441,12 @@ func _build_shop_controls() -> void:
 	_shop_start.name = "ShopContinue"
 	_shop_start.pressed.connect(_confirm_shop_departure)
 	_shop_footer.add_child(_shop_start)
-	_shop_confirmation = ConfirmationDialog.new()
+	_shop_confirmation = GameConfirmationDialog.new()
 	_shop_confirmation.title = "Подтверждение"
 	_shop_confirmation.dialog_text = "Вы ничего не забыли?"
 	_shop_confirmation.ok_button_text = "Да"
 	_shop_confirmation.cancel_button_text = "Нет"
 	_shop_confirmation.exclusive = true
-	var dialog_theme := Theme.new()
-	dialog_theme.set_constant("buttons_min_width", "AcceptDialog", 76)
-	dialog_theme.set_constant("buttons_min_height", "AcceptDialog", int(StoneMenuButton.MIN_TOUCH_HEIGHT))
-	_shop_confirmation.theme = dialog_theme
 	_shop_confirmation.confirmed.connect(func() -> void:
 		if visible and _shop_mode and _session != null and _session.expedition != null and not _shop_start.disabled:
 			shop_start_requested.emit())
@@ -1470,7 +1463,7 @@ func _build_shop_controls() -> void:
 func _confirm_shop_departure() -> void:
 	if visible and _shop_mode and _session != null and _session.expedition != null and not _shop_start.disabled and not _shop_confirmation.visible:
 		_hide_item_tooltip()
-		_shop_confirmation.popup_centered()
+		_shop_confirmation.present()
 
 
 func _build_trade_tooltip() -> void:
@@ -2030,7 +2023,7 @@ func _request_equipped_sale(instance_id: String, displayed_quote: Dictionary = {
 	var context := _owned_equipment_context(instance_id)
 	_shop_sale_confirmation.dialog_text = "%s\n%s · Цена: %d\nИспользуется героем. Продать?" % [item_name, context.member.definition.display_name, int(quote.price)]
 	var width := mini(420, maxi(1, int(get_viewport().get_visible_rect().size.x) - 24))
-	_shop_sale_confirmation.popup_centered(Vector2i(width, 0))
+	_shop_sale_confirmation.present(Vector2i(width, 0))
 	_shop_sale_confirmation.get_cancel_button().grab_focus()
 
 

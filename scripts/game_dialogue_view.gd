@@ -39,6 +39,8 @@ var _selected_actor_index: int = 0
 var _actor_entries: Array[Dictionary] = []
 var _actor_buttons: Array[Button] = []
 var _actor_selection_enabled: bool = true
+var _confirmation: GameConfirmationDialog
+var _confirmation_choice := ""
 
 
 func _ready() -> void:
@@ -49,6 +51,10 @@ func _ready() -> void:
 	_avoid_button.pressed.connect(_choose.bind("avoid"))
 	_back_button.pressed.connect(_choose.bind("back"))
 	_forward_button.pressed.connect(_choose.bind("forward"))
+	_confirmation = GameConfirmationDialog.new()
+	add_child(_confirmation)
+	_confirmation.confirmed.connect(func() -> void: _choose(_confirmation_choice))
+	_confirmation.canceled.connect(_choose.bind("cancel"))
 	get_viewport().size_changed.connect(_resize_card)
 	_resize_card()
 	hide()
@@ -59,6 +65,8 @@ func show_dialog(message: String) -> void:
 
 
 func show_event(event: Dictionary) -> void:
+	_confirmation.hide()
+	_card.show()
 	var story := str(event.get("text", "")).strip_edges()
 	var result_text: String = str(event.get("result_text", "")).strip_edges()
 	if not result_text.is_empty():
@@ -131,6 +139,17 @@ func show_event(event: Dictionary) -> void:
 		return
 	_resize_card()
 	show()
+	if choices.size() == 2 and choices.has("cancel") and _available_choices.has("cancel") and not bool(event.get("select_actor", true)) and not bool(event.get("show_actors", false)) and not _loot_section.visible and (choices.has("visit_shop") or choices.has("enter_portal")):
+		_confirmation_choice = "visit_shop" if choices.has("visit_shop") else "enter_portal"
+		_confirmation.title = str(event.get("title", ""))
+		_confirmation.dialog_text = story
+		_confirmation.ok_button_text = str(choices[_confirmation_choice])
+		_confirmation.cancel_button_text = str(choices["cancel"])
+		_confirmation.get_ok_button().disabled = not _available_choices.has(_confirmation_choice)
+		_confirmation.set_event_icon(event_icon)
+		_card.hide()
+		_confirmation.present()
+		return
 	if _text.visible:
 		_text.scroll_to_line(0)
 	if _reaction_actions.visible:
@@ -203,6 +222,7 @@ func _choose_primary() -> void:
 func _choose(choice: String) -> void:
 	if not has_choices() or not _available_choices.has(choice):
 		return
+	_confirmation.hide()
 	hide()
 	choice_selected.emit(choice, _selected_actor_index)
 
@@ -371,4 +391,5 @@ func dismiss_by_player() -> void:
 
 
 func dismiss() -> void:
+	_confirmation.hide()
 	hide()

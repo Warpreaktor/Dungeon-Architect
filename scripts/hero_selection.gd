@@ -20,7 +20,7 @@ signal hiring_finished
 @onready var _hire_exit_button: StoneMenuButton = %HireExitButton
 
 var _adventure: GameSession
-var _hire_confirmation: ConfirmationDialog
+var _hire_confirmation: GameConfirmationDialog
 var _hire_confirmation_revision := -1
 var _party_rules := HeroPartyRules.new()
 var _selected_ids: Array[String] = []
@@ -67,7 +67,7 @@ func _ready() -> void:
 	_start_button.pressed.connect(_confirm_party)
 	_back_button.pressed.connect(func() -> void: back_requested.emit())
 	_hire_exit_button.pressed.connect(func() -> void: back_requested.emit())
-	_hire_confirmation = ConfirmationDialog.new()
+	_hire_confirmation = GameConfirmationDialog.new()
 	_hire_confirmation.title = "Подтверждение"
 	_hire_confirmation.dialog_text = "Подтверждаете состав отряда?"
 	_hire_confirmation.ok_button_text = "Да"
@@ -75,10 +75,6 @@ func _ready() -> void:
 	_hire_confirmation.exclusive = true
 	_hire_confirmation.confirmed.connect(_confirm_hiring)
 	_hire_confirmation.canceled.connect(_cancel_hiring_confirmation)
-	var dialog_theme := Theme.new()
-	dialog_theme.set_constant("buttons_min_width", "AcceptDialog", 76)
-	dialog_theme.set_constant("buttons_min_height", "AcceptDialog", int(StoneMenuButton.MIN_TOUCH_HEIGHT))
-	_hire_confirmation.theme = dialog_theme
 	add_child(_hire_confirmation)
 	resized.connect(_adapt_layout)
 	_left_column.resized.connect(_adapt_party_row)
@@ -649,7 +645,7 @@ func _confirm_party() -> void:
 		_clear_flights()
 		_pending_focus.stop()
 		_hire_confirmation_revision = _adventure.expedition.revision
-		_hire_confirmation.popup_centered()
+		_hire_confirmation.present()
 		return
 	if _gesture == Gesture.DRAG or not _party_rules.accepts_party(PartyFormation.members(_selected_ids)):
 		return

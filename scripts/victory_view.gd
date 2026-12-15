@@ -9,6 +9,7 @@ signal editor_requested
 var is_party_defeat: bool = false
 var is_exit_confirmation: bool = false
 var _expedition_details: AdventureRaidResults
+var _exit_confirmation: GameConfirmationDialog
 
 @onready var _veil: ColorRect = %Veil
 @onready var _card: PanelContainer = %Card
@@ -52,11 +53,25 @@ func show_adventure_exit_confirmation() -> void:
 	_resize_card()
 	_retry_button.text = "Покинуть"
 	_editor_button.text = "Остаться"
-	_editor_button.grab_focus()
+	if _exit_confirmation == null:
+		_exit_confirmation = GameConfirmationDialog.new()
+		add_child(_exit_confirmation)
+		_exit_confirmation.dialog_hide_on_ok = false
+		_exit_confirmation.confirmed.connect(_on_retry_pressed)
+		_exit_confirmation.canceled.connect(_on_editor_pressed)
+	_exit_confirmation.title = _title.text
+	_exit_confirmation.dialog_text = _description.text
+	_exit_confirmation.ok_button_text = _retry_button.text
+	_exit_confirmation.cancel_button_text = _editor_button.text
+	$Center.hide()
+	_exit_confirmation.present()
 
 
 func show_adventure_credited(step_count: int) -> void:
 	is_exit_confirmation = false
+	if is_instance_valid(_exit_confirmation):
+		_exit_confirmation.hide()
+	$Center.show()
 	_title.text = "ЛАБИРИНТ ПРОЙДЕН"
 	_description.text = "Путь через лабиринт остался позади."
 	_steps_label.show()
@@ -157,6 +172,11 @@ func set_retry_text(value: String) -> void:
 
 func set_exit_text(value: String) -> void:
 	_editor_button.text = value
+
+
+func dismiss_exit_confirmation() -> void:
+	if is_instance_valid(_exit_confirmation):
+		_exit_confirmation.hide()
 
 
 func _on_retry_pressed() -> void:

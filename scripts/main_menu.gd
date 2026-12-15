@@ -608,6 +608,7 @@ func _open_records() -> void:
 func _close_records() -> void:
 	_slots.show()
 	_update_selection_screen()
+	_refresh_slots()
 	_slots._records.grab_focus()
 
 
@@ -1218,7 +1219,7 @@ func _refresh_adventure_stage_title() -> void:
 			_adventure_stage_title.hide()
 			return
 		_adventure_stage_title.show()
-		_adventure_stage_title.text = "%s\nПоход %d · Золото: %d" % [PlaythroughSlots.stage_name(session.expedition.stage), session.expedition.next_raid_number, session.gold]
+		_adventure_stage_title.text = "%s\nПоход %d · Золото: %d" % [PlaythroughGalleryModel.stage_name(session.expedition.stage), session.expedition.next_raid_number, session.gold]
 		if session.expedition.stage == ExpeditionState.PREPARATION:
 			var difficulty := session.adventure_profile.difficulty_settings.profile(session.expedition.difficulty_id)
 			var selected := session.expedition.selected_map()

@@ -133,10 +133,7 @@ func configure(category: String, entries: Array[Dictionary], can_create: bool) -
 	_menus.clear()
 	_unavailable_cards.clear()
 	_new_card = null
-	for entry in entries:
-		if not str(entry.get("token", "")).is_empty():
-			_entries.append(entry.duplicate(true))
-	_entries.sort_custom(_newest_first)
+	_entries = PlaythroughGalleryModel.cards_for(category, entries)
 	_selected_slot = 0
 	_selection_by_category.erase(category)
 	for entry in _entries:
@@ -300,7 +297,7 @@ func _build_card(entry: Dictionary) -> Button:
 	menu.focus_mode = Control.FOCUS_ALL
 	menu.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	menu.tooltip_text = "Управление сохранением"
-	menu.accessibility_name = "%s: %s" % [menu.tooltip_text, _entry_name(entry)]
+	menu.accessibility_name = "%s: %s" % [menu.tooltip_text, str(entry.heading)]
 	menu.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	menu.custom_minimum_size = Vector2(44, 40)
 	_style_button(menu)
@@ -310,7 +307,7 @@ func _build_card(entry: Dictionary) -> Button:
 	popup.id_pressed.connect(_on_manage_action.bind(entry, menu))
 	top.add_child(menu)
 	_menus[int(entry.slot_id)] = menu
-	var heading := _label(_entry_name(entry), 20, Color("efd2a0"))
+	var heading := _label(str(entry.heading), 20, Color("efd2a0"))
 	heading.name = "Heading"
 	heading.add_theme_font_override("font", DISPLAY_FONT)
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -324,11 +321,8 @@ func _build_card(entry: Dictionary) -> Button:
 	portraits.add_theme_constant_override("h_separation", 4)
 	portraits.add_theme_constant_override("v_separation", 4)
 	content.add_child(portraits)
-	var hero_ids: Variant = entry.get("hero_ids", [])
-	if hero_ids is Array or hero_ids is PackedStringArray:
-		for hero_id in hero_ids:
-			if hero_id is String and not hero_id.is_empty():
-				portraits.add_child(_hero_portrait(hero_id))
+	for hero_id: String in entry.hero_ids:
+		portraits.add_child(_hero_portrait(hero_id))
 	portraits.visible = portraits.get_child_count() > 0
 	var separator := HSeparator.new()
 	separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -337,17 +331,16 @@ func _build_card(entry: Dictionary) -> Button:
 	separator.add_theme_stylebox_override("separator", line)
 	content.add_child(separator)
 	var available := bool(entry.get("available", false))
-	var stage_id := _entry_text(entry, "stage")
-	var stage_text := stage_name(stage_id) if not stage_id.is_empty() else ""
+	var stage_text: String = entry.stage_text
 	if not available:
-		stage_text = "Продолжение недоступно"
-	var stage := _label(stage_text, 13, Color("c4a878"))
+		_unavailable_cards[card] = true
+	var stage := _label(stage_text, 13, Color("c4a878") if available else Color("e2a095"))
 	stage.name = "Stage"
 	stage.visible = not stage_text.is_empty()
 	stage.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	stage.max_lines_visible = 2
 	content.add_child(stage)
-	var location := _entry_text(entry, "map_name")
+	var location: String = entry.location
 	var place := _label(location, 15, Color("d1c8b7"))
 	place.name = "Location"
 	place.visible = available and not location.is_empty() and location != heading.text
@@ -358,7 +351,7 @@ func _build_card(entry: Dictionary) -> Button:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(spacer)
-	var date := _label(_entry_date(entry), 12, Color("aaa79c"))
+	var date := _label(str(entry.saved_at), 12, Color("aaa79c"))
 	date.name = "SavedAt"
 	date.visible = not date.text.is_empty()
 	content.add_child(date)
@@ -438,12 +431,6 @@ static func _style_button(button: Button, card: bool = false) -> void:
 		button.add_theme_stylebox_override(state, style)
 	button.add_theme_color_override("font_color", Color("f0d7a4"))
 	button.add_theme_color_override("font_disabled_color", Color("a09b91"))
-
-
-static func _newest_first(a: Dictionary, b: Dictionary) -> bool:
-	var a_order := int(a.get("order", 0))
-	var b_order := int(b.get("order", 0))
-	return int(a.slot_id) < int(b.slot_id) if a_order == b_order else a_order > b_order
 
 
 func _layout_gallery() -> void:
@@ -583,38 +570,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	back_requested.emit()
 
 
-static func stage_name(stage: String) -> String:
-	match stage:
-		ExpeditionState.HIRE: return "Наём героев"
-		ExpeditionState.OFFERS: return "Формирование предложений"
-		ExpeditionState.SELECTION: return "Выбор лабиринта"
-		ExpeditionState.PREPARATION: return "Магазин и подготовка"
-		ExpeditionState.EXPLORATION: return "Исследование"
-		ExpeditionState.CREDIT: return "Зачёт прохождения"
-		_: return "В процессе"
-
-
-static func _entry_text(entry: Dictionary, key: String) -> String:
-	var value: Variant = entry.get(key, "")
-	return value.strip_edges() if value is String else ""
-
-
-static func _entry_name(entry: Dictionary) -> String:
-	for key in ["expedition_name", "campaign_name", "map_name"]:
-		var title := _entry_text(entry, key)
-		if not title.is_empty():
-			return title
-	return "Сохранение" if bool(entry.get("available", false)) else "Недоступное сохранение"
-
-
-static func _entry_date(entry: Dictionary) -> String:
-	var order: Variant = entry.get("order", 0)
-	if not (order is int or order is float) or not is_finite(float(order)) or order <= 0 or order >= ProgressSaveStore.MAX_SAVE_ORDER:
-		return ""
-	var stamp := Time.get_datetime_dict_from_unix_time(int(float(order) / 1000.0))
-	return "%02d.%02d.%04d · %02d:%02d UTC" % [stamp.day, stamp.month, stamp.year, stamp.hour, stamp.minute]
-
-
 func _select_entry(entry: Dictionary) -> void:
 	if is_visible_in_tree() and _pending.is_empty() and _entries.has(entry):
 		_select_slot(int(entry.slot_id))
@@ -655,7 +610,7 @@ func _request_delete(entry: Dictionary, menu: MenuButton) -> void:
 		return
 	_select_slot(slot_id)
 	_pending = {"category": _category, "slot_id": slot_id, "token": entry.token}
-	_confirm.dialog_text = "Удалить сохранение «%s»?" % _entry_name(entry)
+	_confirm.dialog_text = "Удалить сохранение «%s»?" % str(entry.heading)
 	_confirm.present(Vector2i(340, 140), 0.9)
 
 

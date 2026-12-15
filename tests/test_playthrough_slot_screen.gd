@@ -58,14 +58,14 @@ func _run() -> void:
 	assert(gallery._list.get_child_count() == 3 and gallery._list.get_child(2) == gallery._new_card)
 	var full_card := gallery._cards.front() as Button
 	assert(full_card.get_node("Content/Heading").text == last.expedition.expedition_name)
-	assert(full_card.get_node("Content/Stage").text == PlaythroughSlots.stage_name(last.expedition.stage))
+	assert(full_card.get_node("Content/Stage").text == PlaythroughGalleryModel.stage_name(last.expedition.stage))
 	assert(not full_card.get_node("Content/Location").visible)
 	var portraits := full_card.get_node("Content/Portraits")
 	assert(portraits.get_child_count() == last.party_members().size())
 	for index in range(hero_ids.size()):
 		assert(portraits.get_child(index).texture == HeroCatalog.get_hero(hero_ids[index]).portrait)
 	assert(not gallery._cards.back().get_node("Content/Portraits").visible)
-	assert(full_card.get_node("Content/SavedAt").text == PlaythroughSlots._entry_date(gallery._entries.front()))
+	assert(full_card.get_node("Content/SavedAt").text == PlaythroughGalleryModel.saved_at(gallery._entries.front()))
 	root.size = Vector2i(1280, 800)
 	for frame in range(5):
 		await process_frame
@@ -317,6 +317,17 @@ func _run() -> void:
 	assert(gallery.visible and menu._adventure_stage_session == null)
 	menu._create_playthrough(adventure)
 	assert(store.slot_token(adventure, retry_slot) == before and gallery.visible and gallery._error.visible)
+	menu._open_records()
+	assert(menu._record_board.visible and not gallery.visible)
+	var record_return_session := store.load_game({}, adventure, retry_slot)
+	assert(record_return_session != null)
+	record_return_session.gold += 1
+	assert(store.save_game(record_return_session, {}), store.last_error)
+	var record_return_token := store.slot_token(adventure, retry_slot)
+	menu._record_board._close()
+	assert(gallery.visible and not menu._record_board.visible)
+	assert(gallery._entries.front().slot_id == retry_slot and gallery._entries.front().token == record_return_token)
+	assert(gallery._records.has_focus())
 	var incomplete: Array[Dictionary] = [{"slot_id": 1, "token": "old", "available": true, "hero_ids": ["unknown_hero"], "expedition_name": null, "map_name": null}, {"slot_id": 2, "token": "old2", "available": false}]
 	gallery.configure(adventure, incomplete, false)
 	var old_portraits := gallery._cards[0].get_node("Content/Portraits")

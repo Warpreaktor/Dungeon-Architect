@@ -680,7 +680,7 @@ func list_slots(maps_by_id: Dictionary, category: String) -> Array[Dictionary]:
 	for slot_id in range(FIRST_SLOT, slot_limit(category) + 1):
 		var entry := _slot_entry(maps_by_id, category, slot_id)
 		var token := slot_token(category, slot_id)
-		var info := {"slot_id": slot_id, "token": token, "available": false}
+		var info := {"category": category, "slot_id": slot_id, "token": token, "available": false}
 		if not entry.is_empty():
 			var session: GameSession = entry.session
 			var names: PackedStringArray = []

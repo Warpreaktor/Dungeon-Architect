@@ -19,6 +19,8 @@ const FRAME_TEXTURE_LIMIT := 160.0
 const PORTRAIT_SIDE := 42.0
 const CARD_GAP := 14
 
+var _card_frame: StyleBoxTexture
+var _new_emblem: Texture2D
 var _title: Label
 var _scroll: ScrollContainer
 var _list: GridContainer
@@ -38,6 +40,7 @@ var _pending: Dictionary = {}
 
 
 func _ready() -> void:
+	_load_gallery_artwork()
 	for edge in ["left", "right", "top", "bottom"]:
 		add_theme_constant_override("margin_" + edge, 16)
 	var column := VBoxContainer.new()

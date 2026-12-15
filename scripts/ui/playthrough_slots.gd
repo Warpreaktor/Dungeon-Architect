@@ -310,10 +310,9 @@ func _build_card(entry: Dictionary) -> Button:
 	var heading := _label(str(entry.heading), 20, Color("efd2a0"))
 	heading.name = "Heading"
 	heading.add_theme_font_override("font", DISPLAY_FONT)
-	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	heading.max_lines_visible = 3
 	heading.custom_minimum_size.y = 48
 	card.tooltip_text = heading.text
+	card.accessibility_name = heading.text
 	content.add_child(heading)
 	var portraits := HFlowContainer.new()
 	portraits.name = "Portraits"
@@ -358,6 +357,7 @@ func _build_card(entry: Dictionary) -> Button:
 	var proceed := Button.new()
 	proceed.mouse_filter = Control.MOUSE_FILTER_PASS
 	proceed.text = "Продолжить"
+	proceed.accessibility_name = "%s: %s" % [proceed.text, heading.text]
 	proceed.disabled = not bool(entry.get("available", false))
 	proceed.custom_minimum_size.y = 44
 	proceed.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

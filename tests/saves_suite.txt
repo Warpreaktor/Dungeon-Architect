@@ -19,6 +19,9 @@ test_playthrough_mode_menu.gd
 test_playthrough_multislot_store.gd
 test_playthrough_result_slots.gd
 test_playthrough_slot_screen.gd
+test_playthrough_gallery_navigation.gd
+test_playthrough_gallery_model.gd
+test_playthrough_gallery_acceptance.gd
 test_progress_atomic_recovery.gd
 test_progress_event_autosave.gd
 test_progress_lifecycle.gd

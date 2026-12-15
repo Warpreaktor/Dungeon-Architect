@@ -675,6 +675,8 @@ func delete_slot(category: String, slot_id: int, expected_token: String) -> bool
 
 func list_slots(maps_by_id: Dictionary, category: String) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = []
+	var campaigns: Dictionary = {}
+	var campaigns_loaded := false
 	for slot_id in range(FIRST_SLOT, slot_limit(category) + 1):
 		var entry := _slot_entry(maps_by_id, category, slot_id)
 		var token := slot_token(category, slot_id)
@@ -692,7 +694,16 @@ func list_slots(maps_by_id: Dictionary, category: String) -> Array[Dictionary]:
 				location = session.expedition.selected_map()
 			var credited := session.expedition != null and session.expedition.stage == ExpeditionState.CREDIT
 			var map_name := str(session.adventure_raid_summary().get("map_name", "")) if credited else (location.display_name if location != null else "")
+			var campaign_name := ""
+			if category == PlaythroughCategory.CAMPAIGN and not session.campaign_id.is_empty():
+				if not campaigns_loaded:
+					campaigns = _load_campaigns(maps_by_id)
+					campaigns_loaded = true
+				var campaign := campaigns.get(session.campaign_id) as CampaignDefinition
+				if campaign != null:
+					campaign_name = campaign.display_name
 			info.merge({"available": true, "order": entry.order, "heroes": names, "hero_ids": hero_ids,
+				"campaign_name": campaign_name,
 				"map_name": map_name,
 				"expedition_name": session.expedition.expedition_name if session.expedition != null else "",
 				"stage": session.expedition.stage if session.expedition != null else "",

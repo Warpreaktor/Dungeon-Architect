@@ -21,12 +21,20 @@ func _run() -> void:
 	writer = null
 	var maps := SavedMapLibrary.load_for_game(maps_dir)
 	var campaign_session := GameSession.start_for(map)
+	var campaign_definition := store.campaign_library.create_campaign("Кампания проверки галереи", map.map_id, maps)
+	assert(campaign_definition != null and campaign_session.set_campaign(campaign_definition))
 	assert(store.save_game(campaign_session, maps, 2), store.last_error)
 	var first := GameSession.create_adventure(null, 123, "quiet_descent")
 	assert(store.save_game(first, {}, 1), store.last_error)
 	first.gold += 17
 	assert(store.save_game(first, {}), store.last_error)
-	var last := GameSession.create_adventure(null, 456, "quiet_descent")
+	var long_name := "Братство " + "невероятноотважных".repeat(3)
+	long_name = long_name.substr(0, ExpeditionState.MAX_NAME_LENGTH)
+	var last := GameSession.create_adventure(null, 456, "quiet_descent", long_name)
+	var hero_ids := last.adventure_profile.available_hero_ids().slice(0, last.adventure_profile.max_party_size)
+	for hero_id in hero_ids:
+		last.gold += last.adventure_profile.hire_price(hero_id)
+		assert(last.adventure_hire(last.expedition.revision, hero_id))
 	assert(store.save_game(last, {}, 9), store.last_error)
 	var other_token := store.slot_token(adventure, 9)
 	var campaign_token := store.slot_token(campaign, 2)
@@ -43,8 +51,35 @@ func _run() -> void:
 	root.add_child(menu)
 	await menu.transition_finished
 	menu._open_mode_menu(adventure)
-	assert(not menu._continue_game_button.disabled and not menu._new_game_button.disabled)
-	menu._continue_saved_game()
+	var gallery := menu._slots
+	assert(gallery._entries.size() == 2 and gallery._new_card != null)
+	assert(gallery._entries[0].slot_id == 9 and gallery._entries[1].slot_id == 1)
+	assert(gallery._list.get_child_count() == 3 and gallery._list.get_child(2) == gallery._new_card)
+	var full_card := gallery._cards.front() as Button
+	assert(full_card.get_node("Content/Heading").text == last.expedition.expedition_name)
+	assert(full_card.get_node("Content/Stage").text == PlaythroughSlots.stage_name(last.expedition.stage))
+	assert(not full_card.get_node("Content/Location").visible)
+	var portraits := full_card.get_node("Content/Portraits")
+	assert(portraits.get_child_count() == last.party_members().size())
+	for index in range(hero_ids.size()):
+		assert(portraits.get_child(index).texture == HeroCatalog.get_hero(hero_ids[index]).portrait)
+	assert(not gallery._cards.back().get_node("Content/Portraits").visible)
+	assert(full_card.get_node("Content/SavedAt").text == PlaythroughSlots._entry_date(gallery._entries.front()))
+	root.size = Vector2i(1280, 800)
+	for frame in range(5):
+		await process_frame
+	assert(gallery._selected_slot == 0)
+	full_card.grab_focus()
+	await process_frame
+	assert(gallery._selected_slot == 0 and menu._adventure_stage_session == null)
+	await _mouse_click(full_card)
+	assert(gallery._selected_slot == 9 and full_card.button_pressed)
+	assert(gallery.visible and menu._adventure_stage_session == null)
+	Input.emulate_mouse_from_touch = true
+	await _touch_tap(gallery._cards.back())
+	assert(gallery._selected_slot == 1 and not full_card.button_pressed)
+	assert(gallery.visible and menu._adventure_stage_session == null)
+	await _mouse_click(gallery._continue_buttons[9])
 	assert(menu._adventure_stage_session.expedition.expedition_id == last.expedition.expedition_id)
 	menu._open_mode_menu(adventure)
 	assert(gallery._selected_slot == 9 and gallery._cards.front().button_pressed)
@@ -68,21 +103,20 @@ func _run() -> void:
 		for frame in range(5):
 			await process_frame
 		var area := Rect2(Vector2.ZERO, menu.size).grow(1.0)
-		assert(area.encloses(menu._slots.get_global_rect()))
-		for button in [menu._slots._primary, menu._slots._delete, menu._slots._back]:
-			assert(area.encloses(button.get_global_rect()), str(button.get_global_rect()))
-			assert(button.size.y >= 48)
-	menu._slots._select(0)
-	await process_frame
-	await _mouse_click(menu._slots._primary)
-	assert(menu._slots._confirm.visible)
-	menu._slots._confirm.canceled.emit()
-	menu._slots._confirm.hide()
-	assert(store.slot_token(adventure, 1) == old_token)
-	menu._slots._primary.pressed.emit()
-	menu._slots._confirm.hide()
-	menu._slots._confirm.confirmed.emit()
-	assert(store.slot_token(adventure, 1) == old_token)
+		assert(area.encloses(gallery.get_global_rect()), str(dimensions) + " " + str(gallery.get_global_rect()))
+		assert(area.encloses(gallery._back.get_global_rect()))
+		assert(gallery._scroll.size.y > 0)
+		for card in gallery._list.get_children():
+			assert(card.get_global_rect().end.x <= gallery._scroll.get_global_rect().end.x + 1)
+			var content := card.get_node_or_null("Content") as VBoxContainer
+			if content != null:
+				for child: Control in content.get_children():
+					if child.visible:
+						assert(card.get_global_rect().grow(1.0).encloses(child.get_global_rect()), str(dimensions) + " " + str(child.name))
+	root.size = Vector2i(1280, 800)
+	for frame in range(5):
+		await process_frame
+	await _mouse_click(gallery._new_card)
 	assert(menu._adventure_stage_session.expedition.needs_difficulty())
 	assert(menu._adventure_continue.disabled)
 	assert(not store.slot_occupied(adventure, 2))
@@ -178,10 +212,67 @@ func _run() -> void:
 	assert(not store.slot_occupied(adventure, 1))
 	assert(store.slot_token(adventure, 9) == other_token and store.slot_token(campaign, 2) == campaign_token)
 	menu._open_mode_menu(campaign)
-	menu._open_slots(false)
-	assert(menu._slots._buttons.size() == 8 and menu._slots._selected == 1)
-	assert(menu._slots._entries[1].hero_ids.size() == 1)
-	assert(menu._slots._entries[1].map_name == map.display_name)
+	assert(gallery._entries.size() == 1 and gallery._entries[0].slot_id == 2)
+	assert(gallery._selected_slot == 0)
+	gallery._choose(stale_entry)
+	assert(gallery.visible and menu._adventure_stage_session == null and gallery._selected_slot == 0)
+	assert(gallery._entries[0].hero_ids.size() == 1)
+	assert(gallery._entries[0].map_name == map.display_name)
+	assert(gallery._cards[0].get_node("Content/Heading").text == campaign_definition.display_name)
+	assert(gallery._cards[0].get_node("Content/Location").text == map.display_name)
+	var resumed_campaigns: Array[GameSession] = []
+	menu.continue_game_requested.connect(func(session: GameSession) -> void: resumed_campaigns.append(session))
+	gallery._continue_buttons[2].pressed.emit()
+	assert(resumed_campaigns.size() == 1 and resumed_campaigns[0].save_slot_id() == 2)
+	assert(resumed_campaigns[0].map_data.map_id == map.map_id)
+	menu._open_mode_menu(adventure)
+	gallery._select_entry(gallery._entries.front())
+	var selected_adventure := gallery._selected_slot
+	menu._open_mode_menu(campaign)
+	assert(gallery._selected_slot == 2 and gallery._cards.front().button_pressed)
+	var map_path := maps_dir.path_join(map.map_id + ".json")
+	var hidden_map_path := map_path + ".hidden"
+	assert(DirAccess.rename_absolute(map_path, hidden_map_path) == OK)
+	gallery._continue_buttons[2].pressed.emit()
+	assert(resumed_campaigns.size() == 1 and gallery.visible and gallery._error.visible)
+	assert(store.slot_token(campaign, 2) == campaign_token)
+	assert(DirAccess.rename_absolute(hidden_map_path, map_path) == OK)
+	menu._open_mode_menu(campaign)
+	assert(not gallery._error.visible and not gallery._continue_buttons[2].disabled)
+	gallery._continue_buttons[2].pressed.emit()
+	assert(resumed_campaigns.size() == 2 and resumed_campaigns.back().save_slot_id() == 2)
+	menu._open_mode_menu(campaign)
+	var campaign_free := store.first_free_slot(campaign)
+	gallery._new_card.pressed.emit()
+	await menu.transition_finished
+	assert(menu._library.visible and not store.slot_occupied(campaign, campaign_free))
+	menu._animate_library_back()
+	await menu.transition_finished
+	assert(gallery.visible and not store.slot_occupied(campaign, campaign_free))
+	gallery._new_card.pressed.emit()
+	await menu.transition_finished
+	for index in range(menu._campaigns.size()):
+		if menu._campaigns[index].campaign_id == campaign_definition.campaign_id:
+			menu._select_library_index(index)
+			break
+	menu._start_selected()
+	assert(menu._hero_selection.visible)
+	var competing_campaign := GameSession.start_for(map)
+	assert(competing_campaign.set_campaign(campaign_definition))
+	assert(store.save_game(competing_campaign, maps, campaign_free), store.last_error)
+	var competing_campaign_token := store.slot_token(campaign, campaign_free)
+	var campaign_created_slot := store.first_free_slot(campaign)
+	menu._launch_selected_party(["varg"])
+	assert(resumed_campaigns.size() == 3 and resumed_campaigns.back().save_slot_id() == campaign_created_slot)
+	assert(store.slot_token(campaign, campaign_free) == competing_campaign_token)
+	assert(store.slot_token(campaign, 2) == campaign_token)
+	menu._launch_selected_party(["varg"])
+	assert(resumed_campaigns.size() == 3)
+	menu._open_mode_menu(adventure)
+	assert(gallery._selected_slot == selected_adventure)
+	gallery._new_card.pressed.emit()
+	var draft := menu._adventure_stage_session
+	assert(draft != null and draft.save_slot_id() == 0)
 	for slot_id in range(1, store.slot_limit(adventure) + 1):
 		if not store.slot_occupied(adventure, slot_id):
 			assert(store.save_game(GameSession.create_adventure(null, null, "quiet_descent"), {}, slot_id))

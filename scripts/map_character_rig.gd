@@ -2,8 +2,18 @@ class_name MapCharacterRig
 extends Node2D
 
 @export var render_size: Vector2i = Vector2i(256, 256)
+@export var map_padding: Vector2i = Vector2i.ZERO
+@export var map_badge_offset: Vector2 = Vector2.ZERO
 @onready var skeleton: Skeleton2D = $Skeleton2D
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
+
+
+func map_draw_rect(cell_rect: Rect2) -> Rect2:
+	var frame_size := Vector2(render_size - map_padding * 2)
+	if frame_size.x <= 0.0 or frame_size.y <= 0.0:
+		return cell_rect
+	var padding := cell_rect.size * Vector2(map_padding) / frame_size
+	return Rect2(cell_rect.position - padding, cell_rect.size + padding * 2.0)
 
 
 func start_walk(direction: Vector2, duration: float) -> void:

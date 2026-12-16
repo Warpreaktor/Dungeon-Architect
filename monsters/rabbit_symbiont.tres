@@ -28,6 +28,7 @@ ai_policy = SubResource("AiPolicy")
 monster_id = "rabbit_symbiont"
 rank = 2
 display_name = "Зайка-симбионт"
+map_rig_scene_path = "res://scenes/characters/rabbit_symbiont/rabbit_symbiont_map_rig.tscn"
 portrait_path = "res://assets/monsters/rabbit_symbiont_portrait.png"
 icon = ExtResource("3_icon")
 battle_bond = ExtResource("4_bond")
@@ -44,3 +45,5 @@ accuracy_bonus = 0
 defense = 0
 
 max_energy = 14
+movement_radius = 1
+movement_step_seconds = 1.2

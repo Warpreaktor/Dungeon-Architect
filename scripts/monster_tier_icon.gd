@@ -2,6 +2,7 @@ class_name MonsterTierIcon
 extends RefCounted
 
 const SKULL: Texture2D = preload("res://assets/icons/shared/monster_tier.png")
+const BOSS_BADGE_PATH := "res://assets/icons/shared/boss_tier.png"
 const ICON_SIZE := Vector2i(256, 256)
 const SKULL_HEIGHT := 58.0
 const ROW_WIDTH := 218.0
@@ -10,13 +11,26 @@ const GAP_RATIO := 0.06
 
 static var _overlays: Dictionary = {}
 static var _icons: Dictionary = {}
+static var _boss_badge: Texture2D
+static var _boss_badge_checked := false
 
 
-static func badge_rects(tier: int) -> Array[Rect2i]:
+static func _badge_texture(boss: bool) -> Texture2D:
+	if not boss:
+		return SKULL
+	if not _boss_badge_checked:
+		_boss_badge_checked = true
+		if ResourceLoader.exists(BOSS_BADGE_PATH, "Texture2D"):
+			_boss_badge = ResourceLoader.load(BOSS_BADGE_PATH, "Texture2D") as Texture2D
+	return _boss_badge if _boss_badge != null else SKULL
+
+
+static func badge_rects(tier: int, boss: bool = false) -> Array[Rect2i]:
 	var rects: Array[Rect2i] = []
 	if tier <= 0:
 		return rects
-	var aspect := float(SKULL.get_width()) / SKULL.get_height()
+	var texture := _badge_texture(boss)
+	var aspect := float(texture.get_width()) / texture.get_height()
 	var width := minf(SKULL_HEIGHT * aspect, ROW_WIDTH / (tier + (tier - 1) * GAP_RATIO))
 	var height := width / aspect
 	var stride := width * (1.0 + GAP_RATIO)
@@ -27,20 +41,27 @@ static func badge_rects(tier: int) -> Array[Rect2i]:
 	return rects
 
 
-static func overlay(tier: int) -> Texture2D:
+static func overlay(tier: int, boss: bool = false) -> Texture2D:
 	if tier <= 0:
 		return null
-	if _overlays.has(tier):
-		return _overlays[tier] as Texture2D
-	var rects := badge_rects(tier)
+	var texture := _badge_texture(boss)
+	var by_tier: Dictionary = _overlays.get(texture, {})
+	if by_tier.has(tier):
+		return by_tier[tier] as Texture2D
+	var rects := badge_rects(tier, boss)
 	var image := Image.create_empty(ICON_SIZE.x, ICON_SIZE.y, false, Image.FORMAT_RGBA8)
-	var skull := SKULL.get_image()
-	skull.convert(Image.FORMAT_RGBA8)
-	skull.resize(rects[0].size.x, rects[0].size.y, Image.INTERPOLATE_LANCZOS)
+	var badge_image := texture.get_image()
+	if badge_image == null or badge_image.is_empty():
+		return overlay(tier) if boss and texture != SKULL else null
+	if badge_image.is_compressed() and badge_image.decompress() != OK:
+		return overlay(tier) if boss and texture != SKULL else null
+	badge_image.convert(Image.FORMAT_RGBA8)
+	badge_image.resize(rects[0].size.x, rects[0].size.y, Image.INTERPOLATE_LANCZOS)
 	for rect in rects:
-		image.blend_rect(skull, Rect2i(Vector2i.ZERO, skull.get_size()), rect.position)
+		image.blend_rect(badge_image, Rect2i(Vector2i.ZERO, badge_image.get_size()), rect.position)
 	var result := ImageTexture.create_from_image(image)
-	_overlays[tier] = result
+	by_tier[tier] = result
+	_overlays[texture] = by_tier
 	return result
 
 
@@ -50,9 +71,12 @@ static func compose(monster: MonsterDefinition) -> Texture2D:
 	if monster.tier <= 0:
 		return monster.icon
 	var art := monster.icon
-	var by_tier: Dictionary = _icons.get(art, {})
-	if by_tier.has(monster.tier):
-		return by_tier[monster.tier] as Texture2D
+	var badges := overlay(monster.tier, monster.rank == MonsterDefinition.Rank.BOSS)
+	if badges == null:
+		return art
+	var by_overlay: Dictionary = _icons.get(art, {})
+	if by_overlay.has(badges):
+		return by_overlay[badges] as Texture2D
 	var image := art.get_image()
 	if image == null or image.is_empty():
 		return art
@@ -60,15 +84,14 @@ static func compose(monster: MonsterDefinition) -> Texture2D:
 		return art
 	image.convert(Image.FORMAT_RGBA8)
 	image.resize(ICON_SIZE.x, ICON_SIZE.y, Image.INTERPOLATE_LANCZOS)
-	var badges := overlay(monster.tier).get_image()
-	image.blend_rect(badges, Rect2i(Vector2i.ZERO, ICON_SIZE), Vector2i.ZERO)
+	image.blend_rect(badges.get_image(), Rect2i(Vector2i.ZERO, ICON_SIZE), Vector2i.ZERO)
 	var result := ImageTexture.create_from_image(image)
-	by_tier[monster.tier] = result
-	_icons[art] = by_tier
+	by_overlay[badges] = result
+	_icons[art] = by_overlay
 	return result
 
 
-static func draw_badges(canvas: CanvasItem, rect: Rect2, tier: int) -> void:
-	var badges := overlay(tier)
+static func draw_badges(canvas: CanvasItem, rect: Rect2, tier: int, boss: bool = false) -> void:
+	var badges := overlay(tier, boss)
 	if badges != null:
 		canvas.draw_texture_rect(badges, rect, false)

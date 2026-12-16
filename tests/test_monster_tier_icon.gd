@@ -39,6 +39,22 @@ func _run() -> void:
 	assert(first != third and first.get_image().get_data() != third.get_image().get_data())
 	definition.tier = 1
 	assert(first == MonsterTierIcon.compose(definition))
+	var boss_asset_exists := ResourceLoader.exists(MonsterTierIcon.BOSS_BADGE_PATH, "Texture2D")
+	for tier in [1, 2, 5]:
+		var regular := MonsterTierIcon.overlay(tier)
+		var boss := MonsterTierIcon.overlay(tier, true)
+		assert(boss != null and boss == MonsterTierIcon.overlay(tier, true))
+		assert((boss != regular) == boss_asset_exists)
+		var rects := MonsterTierIcon.badge_rects(tier, true)
+		assert(rects.size() == tier)
+		for rect in rects:
+			assert(boss.get_image().get_region(rect).get_used_rect().has_area())
+	definition.rank = MonsterDefinition.Rank.BOSS
+	var boss_icon := MonsterTierIcon.compose(definition)
+	assert((boss_icon != first) == boss_asset_exists)
+	assert(boss_icon == MonsterTierIcon.compose(definition))
+	definition.rank = MonsterDefinition.Rank.COMMON
+	assert(first == MonsterTierIcon.compose(definition))
 	var form := DungeonPopulationSettingsForm.new()
 	root.add_child(form)
 	for id in MonsterCatalog.list_placeable_ids():

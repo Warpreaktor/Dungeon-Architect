@@ -527,8 +527,16 @@ func _draw_monster_icon(entity: Dictionary, rect: Rect2) -> void:
 	var icon := _monster_map_texture(entity, definition)
 	if icon == null:
 		return
-	draw_texture_rect(icon, rect, false)
-	MonsterTierIcon.draw_badges(self, rect, definition.tier)
+	var draw_rect_for_icon := rect
+	var badge_rect := rect
+	if mode == "play":
+		var viewport: SubViewport = _monster_rig_viewports.get(str(entity.get("id", "")))
+		if is_instance_valid(viewport) and icon == viewport.get_texture():
+			var rig := viewport.get_child(0) as MapCharacterRig
+			draw_rect_for_icon = rig.map_draw_rect(rect)
+			badge_rect.position += rect.size * rig.map_badge_offset
+	draw_texture_rect(icon, draw_rect_for_icon, false)
+	MonsterTierIcon.draw_badges(self, badge_rect, definition.tier, definition.rank == MonsterDefinition.Rank.BOSS)
 
 
 func _draw_live_monsters() -> void:

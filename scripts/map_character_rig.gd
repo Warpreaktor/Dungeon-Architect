@@ -3,7 +3,6 @@ extends Node2D
 
 @export var render_size: Vector2i = Vector2i(256, 256)
 @export var map_padding: Vector2i = Vector2i.ZERO
-@export var map_badge_offset: Vector2 = Vector2.ZERO
 @onready var skeleton: Skeleton2D = $Skeleton2D
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 

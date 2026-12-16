@@ -40,13 +40,15 @@ func _run() -> void:
 	definition.tier = 1
 	assert(first == MonsterTierIcon.compose(definition))
 	var boss_asset_exists := ResourceLoader.exists(MonsterTierIcon.BOSS_BADGE_PATH, "Texture2D")
-	for tier in [1, 2, 5]:
+	for tier in [1, 2, 3, 5, 10]:
 		var regular := MonsterTierIcon.overlay(tier)
 		var boss := MonsterTierIcon.overlay(tier, true)
 		assert(boss != null and boss == MonsterTierIcon.overlay(tier, true))
 		assert((boss != regular) == boss_asset_exists)
 		var rects := MonsterTierIcon.badge_rects(tier, true)
 		assert(rects.size() == tier)
+		var used := boss.get_image().get_used_rect()
+		assert(absf(used.get_center().x - MonsterTierIcon.ICON_SIZE.x * 0.5) <= 2.0)
 		for rect in rects:
 			assert(boss.get_image().get_region(rect).get_used_rect().has_area())
 	definition.rank = MonsterDefinition.Rank.BOSS

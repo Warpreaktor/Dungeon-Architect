@@ -502,7 +502,6 @@ _data = {&"RESET": SubResource("Animation_RESET"), &"idle": SubResource("Animati
 script = ExtResource("rig")
 render_size = Vector2i(336, 336)
 map_padding = Vector2i(40, 40)
-map_badge_offset = Vector2(-0.31, 0)
 
 [node name="Frame" type="Sprite2D" parent="."]
 position = Vector2(168, 168)

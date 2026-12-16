@@ -22,6 +22,27 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/otherworldly_wail/wind_up.tscn" id="scene_Wail_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/battle_soul_absorption.tscn" id="soul_absorption"]
 
+[sub_resource type="Resource" id="Dispersion_strike"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Dispersion_strike")
+mouth_anchor = Vector2(0.52000004, 0.48000002)
+pose_shader = ExtResource("dispersion_shader")
+pose_shader_parameters = {
+"base_amount": 0.35,
+"periodic_amount": 0.65,
+"wave_period": 0.27
+}
+
+[sub_resource type="Resource" id="Dispersion_wind_up"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Dispersion_wind_up")
+mouth_anchor = Vector2(0.52, 0.48000002)
+
+[sub_resource type="Resource" id="Dispersion_poses"]
+script = ExtResource("1_4id7i")
+wind_up = SubResource("Dispersion_wind_up")
+strike = SubResource("Dispersion_strike")
+
 [sub_resource type="Resource" id="Impact_beam"]
 script = ExtResource("4_impact")
 slash_enabled = false
@@ -38,23 +59,17 @@ impact_profile = SubResource("Impact_beam")
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_final")
 mouth_anchor = Vector2(0, 0)
-pose_shader_parameters = null
-preserve_on_hurt = null
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_strike")
 mouth_anchor = Vector2(0, 0)
 embedded_slash = true
-pose_shader_parameters = null
-preserve_on_hurt = null
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_wind_up")
 mouth_anchor = Vector2(0, 0)
-pose_shader_parameters = null
-preserve_on_hurt = null
 
 [sub_resource type="Resource" id="Energy_beam_poses"]
 script = ExtResource("1_4id7i")
@@ -80,27 +95,6 @@ strike = SubResource("Memory_strike")
 recovery = SubResource("Pose_final")
 soul_absorption = ExtResource("soul_absorption")
 
-[sub_resource type="Resource" id="Dispersion_strike"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Dispersion_strike")
-mouth_anchor = Vector2(0.52000004, 0.48000002)
-pose_shader = ExtResource("dispersion_shader")
-pose_shader_parameters = {
-"base_amount": 0.35,
-"periodic_amount": 0.65,
-"wave_period": 0.27
-}
-
-[sub_resource type="Resource" id="Dispersion_wind_up"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Dispersion_wind_up")
-mouth_anchor = Vector2(0.52, 0.48000002)
-
-[sub_resource type="Resource" id="Dispersion_poses"]
-script = ExtResource("1_4id7i")
-wind_up = SubResource("Dispersion_wind_up")
-strike = SubResource("Dispersion_strike")
-
 [sub_resource type="Resource" id="Wail_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Wail_strike")
@@ -121,8 +115,6 @@ recovery = SubResource("Pose_final")
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_idle")
 mouth_anchor = Vector2(0, 0)
-pose_shader_parameters = null
-preserve_on_hurt = null
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
@@ -131,8 +123,6 @@ hit_anchor = Vector2(0.58, 0.4)
 effect_anchor = Vector2(0.78, 0.15)
 mouth_anchor = Vector2(0, 0)
 fallback_pose = SubResource("Pose_idle_fallback")
-pose_shader_parameters = null
-preserve_on_hurt = null
 
 [sub_resource type="Resource" id="Dispersion_idle"]
 script = ExtResource("2_pose")

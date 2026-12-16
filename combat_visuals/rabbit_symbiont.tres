@@ -1,15 +1,17 @@
-[gd_resource type="Resource" script_class="CombatVisualProfile" format=3]
+[gd_resource type="Resource" script_class="CombatVisualProfile" format=3 uid="uid://c4rvnjibhh8tv"]
 
-[ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="profile"]
-[ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="pose"]
+[ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="1_euuw7"]
+[ext_resource type="Texture2D" uid="uid://bcd8b86whu8vw" path="res://assets/monsters/rabbit_symbiont_portrait.png" id="portrait"]
+[ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="pose"]
+[ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="profile"]
 [ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/rabbit_symbiont_combat_rig.tscn" id="rig"]
-[ext_resource type="Texture2D" path="res://assets/monsters/rabbit_symbiont_portrait.png" id="portrait"]
 
 [sub_resource type="Resource" id="Idle"]
 script = ExtResource("pose")
 texture = ExtResource("portrait")
 ground_anchor = Vector2(0.5, 0.98)
 hit_anchor = Vector2(0.5, 0.45)
+mouth_anchor = Vector2(0.5, 0.4)
 
 [resource]
 script = ExtResource("profile")

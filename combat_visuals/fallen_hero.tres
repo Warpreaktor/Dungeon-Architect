@@ -17,47 +17,6 @@
 [ext_resource type="PackedScene" uid="uid://cnv2f56v0tltn" path="res://scenes/characters/fallen_hero/combat/meat_shield/strike.tscn" id="scene_Shield_strike"]
 [ext_resource type="PackedScene" uid="uid://b68jaocqnw0ha" path="res://scenes/characters/fallen_hero/combat/meat_shield/wind_up.tscn" id="scene_Shield_wind_up"]
 
-[sub_resource type="Resource" id="Pose_strike"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Pose_strike")
-embedded_slash = true
-
-[sub_resource type="Resource" id="Pose_wind_up"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Pose_wind_up")
-
-[sub_resource type="Resource" id="Dead_strike_poses"]
-script = ExtResource("1_kcqle")
-wind_up = SubResource("Pose_wind_up")
-strike = SubResource("Pose_strike")
-
-[sub_resource type="Resource" id="Shield_strike"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Shield_strike")
-
-[sub_resource type="Resource" id="Shield_wind_up"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Shield_wind_up")
-
-[sub_resource type="Resource" id="Meat_shield_poses"]
-script = ExtResource("1_kcqle")
-wind_up = SubResource("Shield_wind_up")
-strike = SubResource("Shield_strike")
-
-[sub_resource type="Resource" id="Bite_strike"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Bite_strike")
-target_contact_height_fraction = 0.16
-
-[sub_resource type="Resource" id="Bite_wind_up"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Bite_wind_up")
-
-[sub_resource type="Resource" id="Rotten_bite_poses"]
-script = ExtResource("1_kcqle")
-wind_up = SubResource("Bite_wind_up")
-strike = SubResource("Bite_strike")
-
 [sub_resource type="Resource" id="Memory_timing"]
 script = ExtResource("memory_timing")
 windup_seconds = 0.23
@@ -72,11 +31,13 @@ strike_scale = 1.0
 [sub_resource type="Resource" id="Memory_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Memory_strike")
+mouth_anchor = Vector2(0.07575759, 0.51036686)
 embedded_slash = true
 
 [sub_resource type="Resource" id="Memory_wind_up"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Memory_wind_up")
+mouth_anchor = Vector2(0.7974482, 0.11164276)
 
 [sub_resource type="Resource" id="Battle_memory_poses"]
 script = ExtResource("1_kcqle")
@@ -84,19 +45,69 @@ wind_up = SubResource("Memory_wind_up")
 strike = SubResource("Memory_strike")
 melee_choreography = SubResource("Memory_timing")
 
+[sub_resource type="Resource" id="Pose_strike"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Pose_strike")
+mouth_anchor = Vector2(0.16830002, 0.47441)
+embedded_slash = true
+
+[sub_resource type="Resource" id="Pose_wind_up"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Pose_wind_up")
+mouth_anchor = Vector2(0.90737, 0.95122)
+
+[sub_resource type="Resource" id="Dead_strike_poses"]
+script = ExtResource("1_kcqle")
+wind_up = SubResource("Pose_wind_up")
+strike = SubResource("Pose_strike")
+
+[sub_resource type="Resource" id="Shield_strike"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Shield_strike")
+mouth_anchor = Vector2(0.57971627, 0.47420892)
+
+[sub_resource type="Resource" id="Shield_wind_up"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Shield_wind_up")
+mouth_anchor = Vector2(0.6084067, 0.38593203)
+
+[sub_resource type="Resource" id="Meat_shield_poses"]
+script = ExtResource("1_kcqle")
+wind_up = SubResource("Shield_wind_up")
+strike = SubResource("Shield_strike")
+
+[sub_resource type="Resource" id="Bite_strike"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Bite_strike")
+mouth_anchor = Vector2(0.08788107, 0.10314641)
+target_contact_height_fraction = 0.16
+
+[sub_resource type="Resource" id="Bite_wind_up"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Bite_wind_up")
+mouth_anchor = Vector2(0.10141141, 0.29611117)
+
+[sub_resource type="Resource" id="Rotten_bite_poses"]
+script = ExtResource("1_kcqle")
+wind_up = SubResource("Bite_wind_up")
+strike = SubResource("Bite_strike")
+
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_hurt")
+mouth_anchor = Vector2(0.9673047, 0.96252)
 
 [sub_resource type="Resource" id="Pose_idle_fallback"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_idle")
+mouth_anchor = Vector2(0.9697447, 0.92127174)
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
 ground_anchor = Vector2(0.3757, 0.98028)
 hit_anchor = Vector2(0.34612, 0.36035)
 effect_anchor = Vector2(0.92166, 0.93647)
+mouth_anchor = Vector2(0.92166, 0.93647)
 fallback_pose = SubResource("Pose_idle_fallback")
 
 [sub_resource type="Resource" id="Block_stance"]
@@ -104,6 +115,7 @@ script = ExtResource("2_pose")
 rig_scene = ExtResource("block_rig")
 rig_canvas_size = Vector2(800, 1000)
 ground_anchor = Vector2(0.46, 0.965)
+mouth_anchor = Vector2(0.5, 0.4)
 rig_animation = &"guard"
 
 [resource]

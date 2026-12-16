@@ -14,6 +14,7 @@
 [sub_resource type="Resource" id="Pose_strike_fallback"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_strike")
+mouth_anchor = Vector2(0.96379197, 0.568263)
 embedded_slash = true
 
 [sub_resource type="Resource" id="Pose_strike"]
@@ -21,6 +22,7 @@ script = ExtResource("2_pose")
 ground_anchor = Vector2(0.496012, 0.94268)
 hit_anchor = Vector2(0.5, 0.36)
 effect_anchor = Vector2(0.963792, 0.568263)
+mouth_anchor = Vector2(0.963792, 0.568263)
 contact_anchor = Vector2(0.963792, 0.568263)
 fallback_pose = SubResource("Pose_strike_fallback")
 embedded_slash = true
@@ -32,12 +34,14 @@ rig_progress = 0.636364
 [sub_resource type="Resource" id="Pose_wind_up_fallback"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_wind_up")
+mouth_anchor = Vector2(0.698152, 0.54388696)
 
 [sub_resource type="Resource" id="Pose_wind_up"]
 script = ExtResource("2_pose")
 ground_anchor = Vector2(0.496012, 0.94268)
 hit_anchor = Vector2(0.5, 0.36)
 effect_anchor = Vector2(0.698152, 0.543887)
+mouth_anchor = Vector2(0.698152, 0.543887)
 fallback_pose = SubResource("Pose_wind_up_fallback")
 rig_animation = &"action/drill_attack"
 rig_progress = 0.454545
@@ -50,11 +54,13 @@ strike = SubResource("Pose_strike")
 [sub_resource type="Resource" id="deep_drill_strike_pose"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_deep_drill_strike_pose")
+mouth_anchor = Vector2(0.51, 0.94)
 embedded_slash = true
 
 [sub_resource type="Resource" id="deep_drill_wind_up_pose"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_deep_drill_wind_up_pose")
+mouth_anchor = Vector2(0.8999999, 0.27)
 embedded_slash = true
 
 [sub_resource type="Resource" id="deep_drill_poses"]
@@ -65,16 +71,19 @@ strike = SubResource("deep_drill_strike_pose")
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_hurt")
+mouth_anchor = Vector2(0.6, 0.38)
 
 [sub_resource type="Resource" id="Pose_idle_fallback"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_idle")
+mouth_anchor = Vector2(0.970153, 0.53897095)
 
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
 ground_anchor = Vector2(0.492634, 0.94268)
 hit_anchor = Vector2(0.5, 0.36)
 effect_anchor = Vector2(0.970153, 0.538971)
+mouth_anchor = Vector2(0.970153, 0.538971)
 fallback_pose = SubResource("Pose_idle_fallback")
 
 [resource]

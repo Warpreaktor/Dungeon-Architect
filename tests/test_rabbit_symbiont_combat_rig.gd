@@ -1,0 +1,37 @@
+extends SceneTree
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var definition := MonsterCatalog.get_monster("rabbit_symbiont")
+	var profile := definition.combat_visual_profile
+	assert(profile.uses_idle_rig())
+	var hero := HeroState.new(HeroCatalog.get_hero("luma"))
+	var combat := CombatSession.new(definition, hero, null, 4277)
+	var view := preload("res://scenes/battle_view.tscn").instantiate() as BattleView
+	root.add_child(view)
+	view.size = Vector2(1280, 800)
+	view.begin(combat, hero)
+	await process_frame
+	await process_frame
+	var player := BattleFigureLayout.idle_rig_player(view._enemy_portrait)
+	assert(player != null and player.is_playing())
+	var skeleton := player.get_parent().get_node("Skeleton2D") as Skeleton2D
+	assert(skeleton.get_bone_count() == 10)
+	var clip := player.get_animation(&"idle")
+	assert(clip.loop_mode == Animation.LOOP_LINEAR)
+	player.seek(0.0, true)
+	var foot := skeleton.get_node("LeftLeg") as Bone2D
+	var start := foot.global_transform
+	var torso := skeleton.get_node("Torso") as Bone2D
+	var chest := torso.position
+	player.seek(1.2, true)
+	assert(foot.global_transform.is_equal_approx(start))
+	assert(not torso.position.is_equal_approx(chest))
+	for index in clip.get_track_count():
+		assert(clip.track_get_key_value(index, 0) == clip.track_get_key_value(index, clip.track_get_key_count(index) - 1))
+	print("Rabbit symbiont mounted combat idle OK")
+	view.queue_free()
+	await process_frame
+	quit()

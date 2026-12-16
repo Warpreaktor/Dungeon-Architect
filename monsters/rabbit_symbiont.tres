@@ -29,6 +29,7 @@ monster_id = "rabbit_symbiont"
 rank = 2
 display_name = "Зайка-симбионт"
 map_rig_scene_path = "res://scenes/characters/rabbit_symbiont/rabbit_symbiont_map_rig.tscn"
+combat_visual_profile_path = "res://combat_visuals/rabbit_symbiont.tres"
 portrait_path = "res://assets/monsters/rabbit_symbiont_portrait.png"
 icon = ExtResource("3_icon")
 battle_bond = ExtResource("4_bond")

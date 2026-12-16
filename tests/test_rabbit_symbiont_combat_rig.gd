@@ -7,7 +7,8 @@ func _run() -> void:
 	var definition := MonsterCatalog.get_monster("rabbit_symbiont")
 	var profile := definition.combat_visual_profile
 	assert(profile.uses_idle_rig())
-	var hero := HeroState.new(HeroCatalog.get_hero("luma"))
+	assert(profile.display_scale > 1.0)
+	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var combat := CombatSession.new(definition, hero, null, 4277)
 	var view := preload("res://scenes/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)
@@ -17,6 +18,7 @@ func _run() -> void:
 	await process_frame
 	var player := BattleFigureLayout.idle_rig_player(view._enemy_portrait)
 	assert(player != null and player.is_playing())
+	assert(BattleFigureLayout.visual_rect(view._enemy_portrait).size.y > BattleFigureLayout.visual_rect(view._hero_portrait).size.y)
 	var skeleton := player.get_parent().get_node("Skeleton2D") as Skeleton2D
 	assert(skeleton.get_bone_count() == 10)
 	var clip := player.get_animation(&"idle")

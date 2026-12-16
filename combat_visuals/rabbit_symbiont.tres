@@ -16,8 +16,10 @@ mouth_anchor = Vector2(0.5, 0.4)
 [resource]
 script = ExtResource("profile")
 idle_rig = ExtResource("rig")
-idle_rig_canvas_size = Vector2(800, 900)
-idle_rig_ground_anchor = Vector2(0.5, 0.9822)
+idle_rig_canvas_size = Vector2(1122, 1402)
+idle_rig_ground_anchor = Vector2(0.5, 0.918)
 faces_right = false
+idle_body_height_fraction = 0.90
+display_scale = 1.20
 fit_idle_height = true
 idle = SubResource("Idle")

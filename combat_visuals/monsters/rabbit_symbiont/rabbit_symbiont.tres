@@ -13,6 +13,40 @@ ground_anchor = Vector2(0.5, 0.98)
 hit_anchor = Vector2(0.5, 0.45)
 mouth_anchor = Vector2(0.5, 0.4)
 
+[sub_resource type="Resource" id="CommandWindUp"]
+script = ExtResource("pose")
+texture = ExtResource("CommandWindUpTexture")
+ground_anchor = Vector2(0.5, 0.918)
+height_scale = 1.111111
+
+[sub_resource type="Resource" id="CommandStrike"]
+script = ExtResource("pose")
+texture = ExtResource("CommandStrikeTexture")
+ground_anchor = Vector2(0.5, 0.918)
+height_scale = 1.111111
+
+[sub_resource type="Resource" id="CommandPoses"]
+script = ExtResource("1_euuw7")
+wind_up = SubResource("CommandWindUp")
+strike = SubResource("CommandStrike")
+
+[sub_resource type="Resource" id="HealWindUp"]
+script = ExtResource("pose")
+texture = ExtResource("HealWindUpTexture")
+ground_anchor = Vector2(0.5, 0.918)
+height_scale = 1.111111
+
+[sub_resource type="Resource" id="HealStrike"]
+script = ExtResource("pose")
+texture = ExtResource("HealStrikeTexture")
+ground_anchor = Vector2(0.5, 0.918)
+height_scale = 1.111111
+
+[sub_resource type="Resource" id="HealPoses"]
+script = ExtResource("1_euuw7")
+wind_up = SubResource("HealWindUp")
+strike = SubResource("HealStrike")
+
 [resource]
 script = ExtResource("profile")
 idle_rig = ExtResource("rig")

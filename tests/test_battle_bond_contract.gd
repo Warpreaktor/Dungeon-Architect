@@ -36,6 +36,22 @@ func _initialize() -> void:
 	assert(commander.action_chain.has(bond.rejoin_ability_id))
 	assert(not commander.action_chain.has(bond.heal_ability_id))
 	assert(commander.health == initial_health and commander.action_cursor == initial_cursor)
+	assert(commander.action_chain.has(bond.command_ability_id))
+	var solo_visual := bond.commander_separated_visual
+	var mounted_visual := boss.combat_visual_profile
+	for phase in [&"wind_up", &"strike"]:
+		var solo_pose := solo_visual.resolve_pose(phase, bond.command_ability_id)
+		assert(solo_pose != null and solo_pose.texture != null)
+		assert(solo_pose != solo_visual.idle)
+		assert(solo_pose.texture != mounted_visual.resolve_pose(phase, bond.command_ability_id).texture)
+	state._bond_clear_mark()
+	var solo_command := state.execute_ability(commander.participant_id, state.hero_id, bond.command_ability_id)
+	assert(bool(solo_command.get("success")))
+	assert(not state.bond_mounted)
+	assert(state.bond_marked_target_id == state.hero_id)
+	assert(state.get_hero().statuses.has(bond.marked_status_id))
+	assert(solo_command.get("events", []).any(func(e: Dictionary) -> bool: return e.get("type") == "status_applied" and e.get("status_id") == bond.marked_status_id))
+
 	assert(bool(state.execute_ability(commander.participant_id, commander.participant_id, bond.rejoin_ability_id).get("success")))
 	assert(state.bond_mounted)
 	assert(state.visible_enemy_ids() == [guardian.participant_id])

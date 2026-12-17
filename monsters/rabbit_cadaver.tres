@@ -25,6 +25,7 @@ modifiers = Array[ExtResource("ai_modifier")]([SubResource("Mod_bond")])
 script = ExtResource("1_script")
 ai_policy = SubResource("AiPolicy")
 monster_id = "rabbit_cadaver"
+combat_visual_profile_path = "res://combat_visuals/rabbit_cadaver.tres"
 creature_type = 1
 rank = 2
 display_name = "Кадавр Зайки"

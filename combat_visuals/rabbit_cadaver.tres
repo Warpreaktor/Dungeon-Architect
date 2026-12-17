@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CombatVisualProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="pose"]
+[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_cadaver/rabbit_cadaver_combat_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/solo_kadavr_idle.png" id="art"]
+
+[sub_resource type="Resource" id="Idle"]
+script = ExtResource("pose")
+texture = ExtResource("art")
+ground_anchor = Vector2(0.5, 0.85)
+hit_anchor = Vector2(0.5, 0.45)
+
+[resource]
+script = ExtResource("profile")
+idle_rig = ExtResource("rig")
+idle_rig_canvas_size = Vector2(1182, 1050)
+idle_rig_ground_anchor = Vector2(0.5, 0.95)
+faces_right = false
+idle_body_height_fraction = 0.92
+display_scale = 1.20
+fit_idle_height = true
+idle = SubResource("Idle")

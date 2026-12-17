@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/rabbit_cadaver/rabbit_cadaver_idle.tres" id="idle"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/kadavr_right_leg.png" id="part_0"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/kadavr_left_leg.png" id="part_1"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/kadavr_torso.png" id="part_2"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/kadavr_right_hand.png" id="part_3"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/kadavr_left_hand.png" id="part_4"]
+
+[node name="RabbitCadaverCombatRig" type="Node2D"]
+
+[node name="Skeleton2D" type="Skeleton2D" parent="."]
+
+[node name="RightLeg" type="Bone2D" parent="Skeleton2D"]
+position = Vector2(500.0000, 470.0000)
+rest = Transform2D(1, 0, 0, 1, 500, 470)
+auto_calculate_length_and_angle = false
+length = 30.0
+bone_angle = 0.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/RightLeg"]
+z_index = 1
+position = Vector2(-40.0000, 175.0000)
+scale = Vector2(0.4494, 0.5931)
+texture = ExtResource("part_0")
+
+[node name="LeftLeg" type="Bone2D" parent="Skeleton2D"]
+position = Vector2(790.0000, 420.0000)
+rest = Transform2D(1, 0, 0, 1, 790, 420)
+auto_calculate_length_and_angle = false
+length = 30.0
+bone_angle = 0.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/LeftLeg"]
+z_index = 2
+position = Vector2(150.4300, 210.0000)
+scale = Vector2(0.8658, 0.6150)
+texture = ExtResource("part_1")
+
+[node name="Torso" type="Bone2D" parent="Skeleton2D"]
+position = Vector2(570.0000, 450.0000)
+rest = Transform2D(1, 0, 0, 1, 570, 450)
+auto_calculate_length_and_angle = false
+length = 30.0
+bone_angle = 0.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso"]
+z_index = 4
+position = Vector2(-42.8800, -162.0900)
+scale = Vector2(0.5762, 0.4160)
+texture = ExtResource("part_2")
+
+[node name="RightArm" type="Bone2D" parent="Skeleton2D/Torso"]
+position = Vector2(-295.0000, -190.0000)
+rest = Transform2D(1, 0, 0, 1, -295, -190)
+auto_calculate_length_and_angle = false
+length = 30.0
+bone_angle = 0.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso/RightArm"]
+z_index = 3
+position = Vector2(-70.0000, 285.8000)
+scale = Vector2(0.7586, 0.8038)
+texture = ExtResource("part_3")
+
+[node name="LeftArm" type="Bone2D" parent="Skeleton2D/Torso"]
+position = Vector2(60.0000, -290.0000)
+rest = Transform2D(1, 0, 0, 1, 60, -290)
+auto_calculate_length_and_angle = false
+length = 30.0
+bone_angle = 0.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso/LeftArm"]
+z_index = 5
+position = Vector2(-49.1500, 368.1000)
+scale = Vector2(0.8537, 0.9524)
+texture = ExtResource("part_4")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries/ = ExtResource("idle")
+autoplay = &"idle"

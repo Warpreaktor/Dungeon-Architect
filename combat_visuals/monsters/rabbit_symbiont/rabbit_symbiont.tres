@@ -8,8 +8,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/command_strike/rabbit_symbiont_command_strike_wind_up.png" id="CommandWindUpTexture"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/command_strike/rabbit_symbiont_command_strike_strike.png" id="CommandStrikeTexture"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/heal/rabbit_symbiont_heal_wind_up.png" id="HealWindUpTexture"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/heal/rabbit_symbiont_heal_strike.png" id="HealStrikeTexture"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/heal/heal_wind_up.png" id="HealWindUpTexture"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/heal/heal_strike.png" id="HealStrikeTexture"]
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/split/rabbit_symbiont_split_wind_up.png" id="SplitWindUpTexture"]
 

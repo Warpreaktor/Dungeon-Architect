@@ -16,6 +16,8 @@ var commander_separated_portrait: Texture2D:
 
 @export var command_ability_id: String = ""
 @export var marked_status_id: String = ""
+@export_file("*.png") var mark_icon_path: String = ""
+@export_file("*.png") var mark_flash_path: String = ""
 @export var heal_ability_id: String = ""
 @export var split_ability_id: String = ""
 @export var ranged_ability_id: String = ""

@@ -35,6 +35,10 @@ const BLEED_MARKER_SCALE: float = 0.28
 const BLEED_MARKER_OFFSET: Vector2 = Vector2(0.02, 0.70)
 
 
+var _mark_icon: Texture2D
+var _mark_flash: Texture2D
+var _mark_status_id: String = ""
+
 var _owner: Node
 var _impact_portraits: Dictionary = {}
 var _status_markers: Dictionary = {}
@@ -46,6 +50,19 @@ var _visible_statuses: Dictionary = {"hero": {}, "enemy": {}}
 
 func _init(owner: Node) -> void:
 	_owner = owner
+
+
+func configure_bond(bond: BattleBondDefinition) -> void:
+	_mark_status_id = bond.marked_status_id if bond != null else ""
+	_mark_icon = _optional_texture(bond.mark_icon_path) if bond != null else null
+	_mark_flash = _optional_texture(bond.mark_flash_path) if bond != null else null
+	for markers in _status_markers.values():
+		for status_id in markers:
+			markers[status_id].texture = _mark_icon if status_id == _mark_status_id and _mark_icon != null else STATUS_ICONS[status_id]
+
+
+func _optional_texture(path: String) -> Texture2D:
+	return load(path) as Texture2D if not path.is_empty() and ResourceLoader.exists(path) else null
 
 
 func setup(portraits: Dictionary) -> void:
@@ -95,7 +112,7 @@ func _make_status_markers(parent: TextureRect, actor_id: String) -> Dictionary:
 	var result: Dictionary = {}
 	for status_id in STATUS_ICONS:
 		var icon := TextureRect.new()
-		icon.texture = STATUS_ICONS[status_id]
+		icon.texture = _mark_icon if status_id == _mark_status_id and _mark_icon != null else STATUS_ICONS[status_id]
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -162,6 +179,28 @@ func set_visible(actor_id: String, status_id: String, visible: bool, skip_animat
 
 
 func flash(actor_id: String, status_id: String) -> void:
+	if status_id == _mark_status_id and _mark_flash != null:
+		set_visible(actor_id, status_id, true)
+		var target := _impact_portraits.get(actor_id) as TextureRect
+		if target != null:
+			var reticle := TextureRect.new()
+			reticle.texture = _mark_flash
+			reticle.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			reticle.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			reticle.size = target.size
+			reticle.pivot_offset = reticle.size * 0.5
+			reticle.scale = Vector2.ONE * 1.65
+			reticle.modulate = Color(1.6, 1.2, 1.0, 0.95)
+			reticle.z_index = 5
+			target.add_child(reticle)
+			var focus := reticle.create_tween()
+			focus.tween_property(reticle, "scale", Vector2.ONE * 0.62, 0.24).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			focus.parallel().tween_property(reticle, "modulate", Color.WHITE, 0.24)
+			focus.tween_interval(0.12)
+			focus.tween_property(reticle, "modulate:a", 0.0, 0.20)
+			focus.tween_callback(reticle.queue_free)
+		return
 	if not STATUS_ICONS.has(status_id):
 		return
 	var portrait: TextureRect = _impact_portraits.get(actor_id) as TextureRect

@@ -1145,6 +1145,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_disconnect_hero_refresh()
 	_clear_grip_visuals()
 	_combat = combat
+	_status_presenter.configure_bond(combat.battle_state.battle_bond)
 	for actor_id in combat.battle_state.hero_ids():
 		var actor := combat.battle_state.get_participant(actor_id)
 		actor.hero_state_refreshed.connect(_on_hero_state_refreshed.bind(actor_id))

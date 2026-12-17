@@ -1830,7 +1830,8 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 	var casters: Array[BattleFigureAnimator] = []
 	var area_actions: Dictionary = {}
 	var bond := _combat.battle_state.battle_bond
-	var split_actor := ""
+	var transition_actor := ""
+	var transition_ability := ""
 	for event in group_events:
 		var kind: String = str(event.get("type", ""))
 		var actor_id: String = str(event.get("actor_id", ""))
@@ -1838,12 +1839,12 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 		var announces: bool = _is_enemy_action(event)
 		if kind == "bond_form_changed":
 			var mounted := bool(event.get("mounted", false))
-			var landing_ability := bond.split_ability_id if not mounted and actor_id == split_actor else ""
+			var landing_ability := transition_ability if actor_id == transition_actor else ""
 			_playback.tween_callback(_display_phase_event.bind(event))
 			_playback.tween_callback(_change_bond_visual.bind(mounted, actor_id, landing_ability))
 			_playback.tween_interval(0.05)
 			_playback.tween_callback(_show_bond_landing.bind(actor_id, landing_ability))
-			if not mounted and actor_id == split_actor:
+			if not landing_ability.is_empty():
 				_playback.tween_interval(clash_hold_seconds)
 				_playback.tween_callback(_reset_bond_landing.bind(actor_id))
 			has_attack = true
@@ -1901,11 +1902,12 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 				if not failed:
 					_queue_action_preparation(event, group_events)
 					announced[actor_id] = ability_id
-					if bond != null and ability_id == bond.split_ability_id and group_events.any(func(result: Dictionary) -> bool: return result.get("type") == "bond_form_changed" and not bool(result.get("mounted", true))):
-						split_actor = actor_id
-						var mounted_caster: BattleFigureAnimator = _impact_animators.get(actor_id)
-						if mounted_caster != null:
-							_playback.tween_callback(mounted_caster.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
+					if bond != null and ability_id in [bond.split_ability_id, bond.rejoin_ability_id] and group_events.any(func(result: Dictionary) -> bool: return result.get("type") == "bond_form_changed" and result.get("actor_id") == actor_id and bool(result.get("mounted", false)) == (ability_id == bond.rejoin_ability_id)):
+						transition_actor = actor_id
+						transition_ability = ability_id
+						var transition_caster: BattleFigureAnimator = _impact_animators.get(actor_id)
+						if transition_caster != null:
+							_playback.tween_callback(transition_caster.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
 							_playback.tween_interval(clash_windup_seconds)
 						continue
 					var caster: BattleFigureAnimator = _queue_ability_without_attack(event, group_events)

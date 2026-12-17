@@ -13,6 +13,18 @@
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/split/rabbit_symbiont_split_wind_up.png" id="SplitWindUpTexture"]
 
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/rejoin/rabbit_symbiont_rejoin.png" id="RejoinTexture"]
+
+[sub_resource type="Resource" id="RejoinPose"]
+script = ExtResource("pose")
+texture = ExtResource("RejoinTexture")
+ground_anchor = Vector2(0.5, 0.989)
+height_scale = 1.111111
+
+[sub_resource type="Resource" id="RejoinPoses"]
+script = ExtResource("1_euuw7")
+strike = SubResource("RejoinPose")
+
 [sub_resource type="Resource" id="SplitWindUp"]
 script = ExtResource("pose")
 texture = ExtResource("SplitWindUpTexture")
@@ -77,5 +89,6 @@ idle = SubResource("Idle")
 ability_poses = Dictionary[String, ExtResource("1_euuw7")]({
 "rabbit_command_strike": SubResource("CommandPoses"),
 "rabbit_heal": SubResource("HealPoses"),
+"rabbit_rejoin": SubResource("RejoinPoses"),
 "rabbit_split": SubResource("SplitPoses")
 })

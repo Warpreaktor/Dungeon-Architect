@@ -15,12 +15,27 @@ func _run() -> void:
 	view.begin(combat, hero)
 	await process_frame
 	assert(BattleFigureLayout.combat_profile(view._enemy_portrait) == boss.combat_visual_profile)
+	var commander_id := combat.battle_state.bond_commander_id
+	var split_id := combat.battle_state.battle_bond.split_ability_id
+	var mounted_profile := boss.combat_visual_profile
+	assert(mounted_profile.resolve_pose(&"wind_up", split_id) != mounted_profile.idle)
 	combat.battle_state._bond_change_form(false)
-	view._sync_enemy_formation()
+	view._create_impact_layer()
+	view._change_bond_visual(false, commander_id, split_id)
 	await process_frame
 	assert(BattleFigureLayout.combat_profile(view._enemy_portrait) == solo)
 	var player := BattleFigureLayout.idle_rig_player(view._enemy_portrait)
 	assert(player != null and player.is_playing())
+	view._show_bond_landing(commander_id, split_id)
+	var landing: BattleFigureAnimator = view._impact_animators[commander_id]
+	assert(landing != view._impact_animators[combat.battle_state.bond_guardian_id])
+	assert(landing.is_rendering_pose(landing.profile.resolve_pose(&"strike", split_id)))
+	player.seek(1.0, true)
+	view._reset_bond_landing(commander_id)
+	view._clear_impact_layer()
+	view._sync_enemy_formation()
+	assert(BattleFigureLayout.idle_rig_player(view._enemy_portrait) == player)
+	assert(is_equal_approx(player.current_animation_position, 1.0))
 	var skeleton := player.get_parent().get_node("Skeleton2D") as Skeleton2D
 	assert(skeleton.get_bone_count() == 5)
 	player.seek(0.0, true)
@@ -41,6 +56,20 @@ func _run() -> void:
 	combat.battle_state._bond_change_form(true)
 	view._sync_enemy_formation()
 	assert(BattleFigureLayout.combat_profile(view._enemy_portrait) == boss.combat_visual_profile)
+	combat.battle_state._bond_change_form(false)
+	view._create_impact_layer()
+	view._playback = view.create_tween()
+	var split_events: Array[Dictionary] = [
+		{"type": "action_start", "actor_id": commander_id, "ability_id": split_id},
+		{"type": "bond_form_changed", "actor_id": commander_id, "mounted": false},
+	]
+	view._queue_clash_animation(split_events)
+	await view._playback.finished
+	assert(not view._mounted_display)
+	assert(view._impact_animators[commander_id] != view._impact_animators[combat.battle_state.bond_guardian_id])
+	assert(view._impact_animators[commander_id].state == &"idle")
+	assert(BattleFigureLayout.idle_rig_player(view._enemy_portrait).is_playing())
+	view._clear_impact_layer()
 	print("Rabbit cadaver solo combat idle OK")
 	view.queue_free()
 	await process_frame

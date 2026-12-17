@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="CombatVisualProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="pose"]
+[ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="set"]
+[ext_resource type="Texture2D" path="res://assets/monsters/rabbit_separated_portrait.tres" id="idle"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/split/rabbit_symbiont_split_strike.png" id="strike"]
+
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/command_strike/solo_rabbit_command_strike_wind_up.png" id="command_wind_up"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/command_strike/solo_rabbit_command_strike_strike.png" id="command_strike"]
+
+[sub_resource type="Resource" id="CommandWindUp"]
+script = ExtResource("pose")
+texture = ExtResource("command_wind_up")
+ground_anchor = Vector2(0.5, 0.98)
+
+[sub_resource type="Resource" id="CommandStrike"]
+script = ExtResource("pose")
+texture = ExtResource("command_strike")
+ground_anchor = Vector2(0.5, 0.98)
+
+[sub_resource type="Resource" id="CommandPoses"]
+script = ExtResource("set")
+wind_up = SubResource("CommandWindUp")
+strike = SubResource("CommandStrike")
+
+[sub_resource type="Resource" id="Idle"]
+script = ExtResource("pose")
+texture = ExtResource("idle")
+ground_anchor = Vector2(0.5, 0.98)
+
+[sub_resource type="Resource" id="Landing"]
+script = ExtResource("pose")
+texture = ExtResource("strike")
+ground_anchor = Vector2(0.5, 0.98)
+
+[sub_resource type="Resource" id="Split"]
+script = ExtResource("set")
+strike = SubResource("Landing")
+
+[resource]
+script = ExtResource("profile")
+faces_right = false
+display_scale = 0.55
+idle = SubResource("Idle")
+ability_poses = Dictionary[String, ExtResource("set")]({
+"rabbit_command_strike": SubResource("CommandPoses"),
+"rabbit_split": SubResource("Split")
+})

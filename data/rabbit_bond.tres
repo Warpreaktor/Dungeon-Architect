@@ -1,12 +1,15 @@
-[gd_resource type="Resource" script_class="BattleBondDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="BattleBondDefinition" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_bond_definition.gd" id="1_script"]
+
+[ext_resource type="Resource" path="res://combat_visuals/monsters/rabbit_symbiont/solo_rabbit.tres" id="2_visual"]
 
 [resource]
 script = ExtResource("1_script")
 companion_monster_id = "rabbit_cadaver"
 commander_separated_name = "Зайка"
 commander_separated_portrait_path = "res://assets/monsters/rabbit_separated_portrait.tres"
+commander_separated_visual = ExtResource("2_visual")
 command_ability_id = "rabbit_command_strike"
 marked_status_id = "rabbit_master_mark"
 mark_icon_path = "res://assets/abilities/statuses/target.png"

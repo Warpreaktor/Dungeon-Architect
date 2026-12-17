@@ -14,6 +14,8 @@ var commander_separated_portrait: Texture2D:
 	get:
 		return ResourceLoader.load(commander_separated_portrait_path) as Texture2D if not commander_separated_portrait_path.is_empty() else null
 
+@export var commander_separated_visual: CombatVisualProfile
+
 @export var command_ability_id: String = ""
 @export var marked_status_id: String = ""
 @export_file("*.png") var mark_icon_path: String = ""

@@ -85,6 +85,7 @@ var _support_enemy_view: BattleSupportEnemyView
 var _extra_enemy_views: Dictionary = {}
 var _extra_enemy_hp: Dictionary = {}
 var _extra_enemy_max: Dictionary = {}
+var _bond_landing_preview: BattleFigureAnimator
 var _mounted_display: bool = false
 var _mounted_details: Label
 var _mounted_commander_energy: String = ""
@@ -1028,9 +1029,9 @@ func _configure_enemy_cards() -> void:
 	_sync_enemy_formation()
 
 
-func _sync_enemy_formation() -> void:
+func _sync_enemy_formation(mounted_override: int = -1) -> void:
 	var state: BattleState = _combat.battle_state
-	_mounted_display = state.battle_bond != null and state.bond_mounted
+	_mounted_display = state.battle_bond != null and (state.bond_mounted if mounted_override < 0 else mounted_override == 1)
 	var primary: MonsterDefinition = state.enemy_definition_for(state.enemy_id)
 	var visual: MonsterDefinition = primary
 	if _mounted_display:
@@ -1053,7 +1054,7 @@ func _sync_enemy_formation() -> void:
 		if commander != null:
 			if state.battle_bond.commander_separated_portrait != null:
 				card.portrait_node().texture = state.battle_bond.commander_separated_portrait
-				_set_combat_figure(card.portrait_node(), null, false)
+				_set_combat_figure(card.portrait_node(), state.battle_bond.commander_separated_visual, false)
 			_status_presenter.move_markers(state.bond_commander_id, _enemy_portrait if _mounted_display else card.portrait_node(), _mounted_display)
 			_mounted_commander_energy = commander.energy_display_text()
 	_main_enemy_card.visible = true
@@ -1745,6 +1746,7 @@ func _restore_impact_originals() -> void:
 
 
 func _cancel_playback() -> void:
+	_clear_bond_landing_preview()
 	if is_instance_valid(_environment):
 		_environment.reset_reactions()
 	if _playback != null and _playback.is_valid():
@@ -1766,10 +1768,60 @@ func _play_phase_events(phase_events: Array) -> void:
 	_create_impact_layer()
 	_playback = create_tween()
 	_playback.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	for group in BattleClashTimeline.group_events(phase_events, true):
-		_queue_clash_animation(group["events"])
-	_playback.tween_callback(_clear_impact_layer)
-	_playback.tween_callback(_after_phase_playback)
+	var groups := BattleClashTimeline.group_events(phase_events, true)
+	if phase_events.any(func(event: Dictionary) -> bool: return event.get("type") == "bond_form_changed"):
+		_queue_playback_group(groups, 0)
+	else:
+		for group in groups:
+			_queue_clash_animation(group["events"])
+		_playback.tween_callback(_clear_impact_layer)
+		_playback.tween_callback(_after_phase_playback)
+
+
+func _queue_playback_group(groups: Array[Dictionary], index: int) -> void:
+	if index >= groups.size():
+		_playback.tween_callback(_clear_impact_layer)
+		_playback.tween_callback(_after_phase_playback)
+		return
+	var events: Array[Dictionary] = groups[index]["events"]
+	_queue_clash_animation(events)
+	_playback.tween_callback(_continue_playback_groups.bind(groups, index + 1))
+
+
+func _continue_playback_groups(groups: Array[Dictionary], index: int) -> void:
+	_playback = create_tween()
+	_playback.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_queue_playback_group(groups, index)
+
+
+func _change_bond_visual(mounted: bool, actor_id: String, ability_id: String) -> void:
+	_clear_impact_layer()
+	_sync_enemy_formation(int(mounted))
+	var portrait := _portrait_for_id(actor_id)
+	if portrait != null and not ability_id.is_empty():
+		_bond_landing_preview = BattleFigureAnimator.new(portrait, BattleFigureLayout.combat_profile(portrait))
+		_bond_landing_preview.set_pose(BattleFigureAnimator.STRIKE, ability_id)
+
+
+func _clear_bond_landing_preview() -> void:
+	if _bond_landing_preview != null:
+		_bond_landing_preview.home = _bond_landing_preview.figure.position
+		_bond_landing_preview.dispose()
+		_bond_landing_preview = null
+
+
+func _show_bond_landing(actor_id: String, ability_id: String) -> void:
+	_clear_bond_landing_preview()
+	_create_impact_layer()
+	var caster: BattleFigureAnimator = _impact_animators.get(actor_id)
+	if caster != null and not ability_id.is_empty():
+		caster.set_pose(BattleFigureAnimator.STRIKE, ability_id)
+
+
+func _reset_bond_landing(actor_id: String) -> void:
+	var caster: BattleFigureAnimator = _impact_animators.get(actor_id)
+	if caster != null:
+		caster.reset()
 
 
 func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
@@ -1777,12 +1829,25 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 	var announced: Dictionary = {}
 	var casters: Array[BattleFigureAnimator] = []
 	var area_actions: Dictionary = {}
+	var bond := _combat.battle_state.battle_bond
+	var split_actor := ""
 	for event in group_events:
 		var kind: String = str(event.get("type", ""))
 		var actor_id: String = str(event.get("actor_id", ""))
 		var ability_id: String = str(event.get("ability_id", ""))
 		var announces: bool = _is_enemy_action(event)
-		if kind == "status_removed" and bool(event.get("immobilizes", false)):
+		if kind == "bond_form_changed":
+			var mounted := bool(event.get("mounted", false))
+			var landing_ability := bond.split_ability_id if not mounted and actor_id == split_actor else ""
+			_playback.tween_callback(_display_phase_event.bind(event))
+			_playback.tween_callback(_change_bond_visual.bind(mounted, actor_id, landing_ability))
+			_playback.tween_interval(0.05)
+			_playback.tween_callback(_show_bond_landing.bind(actor_id, landing_ability))
+			if not mounted and actor_id == split_actor:
+				_playback.tween_interval(clash_hold_seconds)
+				_playback.tween_callback(_reset_bond_landing.bind(actor_id))
+			has_attack = true
+		elif kind == "status_removed" and bool(event.get("immobilizes", false)):
 			_playback.tween_callback(_display_phase_event.bind(event))
 			var holder: BattleFigureAnimator = _impact_animators.get(actor_id)
 			if holder != null and holder.profile != null:
@@ -1836,13 +1901,20 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 				if not failed:
 					_queue_action_preparation(event, group_events)
 					announced[actor_id] = ability_id
+					if bond != null and ability_id == bond.split_ability_id and group_events.any(func(result: Dictionary) -> bool: return result.get("type") == "bond_form_changed" and not bool(result.get("mounted", true))):
+						split_actor = actor_id
+						var mounted_caster: BattleFigureAnimator = _impact_animators.get(actor_id)
+						if mounted_caster != null:
+							_playback.tween_callback(mounted_caster.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
+							_playback.tween_interval(clash_windup_seconds)
+						continue
 					var caster: BattleFigureAnimator = _queue_ability_without_attack(event, group_events)
 					if caster != null:
 						casters.append(caster)
 						has_attack = true
 				elif announces:
 					_playback.tween_interval(clash_action_start_seconds)
-	if not casters.is_empty():
+	if not casters.is_empty() and not group_events.any(func(result: Dictionary) -> bool: return result.get("type") == "bond_form_changed"):
 		_playback.tween_interval(clash_hold_seconds)
 		for caster in casters:
 			_playback.tween_callback(caster.reset)

@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/rabbit_symbiont/rabbit_symbiont_idle.tres" id="idle"]
+[ext_resource type="AnimationLibrary" path="res://combat_visuals/monsters/rabbit_symbiont/animations/rabbit_symbiont_idle.tres" id="idle"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/idle_rig/kadavr_left_leg.png" id="part_0"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/idle_rig/kadavr_right_leg.png" id="part_1"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/idle_rig/kadavr_torso.png" id="part_2"]

@@ -6,8 +6,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var a := load("res://combat_visuals/fallen_hero.tres") as CombatVisualProfile
-	var b := load("res://combat_visuals/varg.tres") as CombatVisualProfile
+	var a := load("res://combat_visuals/monsters/fallen_hero/fallen_hero.tres") as CombatVisualProfile
+	var b := load("res://combat_visuals/heroes/varg/varg.tres") as CombatVisualProfile
 	assert(a != null and b != null)
 	var guard_frame := BattleRigCanvas.slot_frame(Vector2(280, 320), 140.0)
 	var idle_frame := BattleRigCanvas.slot_frame(Vector2(280, 320), 140.0)

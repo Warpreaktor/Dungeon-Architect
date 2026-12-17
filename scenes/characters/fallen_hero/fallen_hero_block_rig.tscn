@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://betkl2v6lyup"]
 
-[ext_resource type="AnimationLibrary" uid="uid://c730hwxkn2441" path="res://combat_visuals/animations/fallen_hero/fallen_hero_block.tres" id="block_library"]
+[ext_resource type="AnimationLibrary" uid="uid://c730hwxkn2441" path="res://combat_visuals/monsters/fallen_hero/animations/fallen_hero_block.tres" id="block_library"]
 [ext_resource type="Texture2D" uid="uid://bc1ohw2xnf140" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/back_leg.png" id="part_0"]
 [ext_resource type="Texture2D" uid="uid://ua7ppj2mnbfm" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/front_leg.png" id="part_1"]
 [ext_resource type="Texture2D" uid="uid://dyt34vqxxuars" path="res://assets/combat_poses/fallen_hero/meat_shield/meat_shield_rig/cape.png" id="part_2"]

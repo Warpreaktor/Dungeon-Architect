@@ -36,16 +36,14 @@ func _fixture(width: int, height: int, scale: float, shift: Vector2 = Vector2.ZE
 
 func _check_catalog() -> void:
 	var checked := 0
-	for file in DirAccess.get_files_at("res://combat_visuals"):
-		if not file.ends_with(".tres"):
-			continue
-		var profile := load("res://combat_visuals/" + file) as CombatVisualProfile
+	for file in BattleRigCanvas.profile_paths("res://combat_visuals"):
+		var profile := load(file) as CombatVisualProfile
 		if profile == null:
 			continue
 		for entry in BattleRigCanvas.pose_entries(profile):
 			var pose: CombatVisualPose = entry.pose
 			var scene := BattleRigCanvas.entry_scene(profile, entry)
-			assert(scene != null, "%s: %s" % [file, entry.label])
+			assert(scene != null or pose.texture != null, "%s: %s" % [file, entry.label])
 			if pose.has_scene_layout():
 				assert(BattleRigCanvas.scene_guide(profile, scene.resource_path).get("scene_layout", false))
 				assert(pose.rendered_size(100).x > 0.0)

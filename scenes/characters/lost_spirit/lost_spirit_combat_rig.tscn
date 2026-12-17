@@ -27,7 +27,7 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/lost_spirit/idle_rig/bottom_mist_column_mid_left.png" id="part_25"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/lost_spirit/idle_rig/bottom_mist_column_mid.png" id="part_26"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/lost_spirit/idle_rig/glow_orb_small.png" id="part_27"]
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/lost_spirit/lost_spirit_idle.tres" id="idle_library"]
+[ext_resource type="AnimationLibrary" path="res://combat_visuals/monsters/lost_spirit/animations/lost_spirit_idle.tres" id="idle_library"]
 
 [node name="LostSpiritCombatRig" type="Node2D"]
 

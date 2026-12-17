@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://k37fv2omc41w"]
 
-[ext_resource type="AnimationLibrary" uid="uid://b45qskwc3dvck" path="res://combat_visuals/animations/fallen_hero/fallen_hero_idle.tres" id="idle_library"]
+[ext_resource type="AnimationLibrary" uid="uid://b45qskwc3dvck" path="res://combat_visuals/monsters/fallen_hero/animations/fallen_hero_idle.tres" id="idle_library"]
 [ext_resource type="Texture2D" uid="uid://db01qifouxjsb" path="res://assets/combat_poses/fallen_hero/idle_rig/head.png" id="part_1"]
 [ext_resource type="Texture2D" uid="uid://brvybu0pxsq8q" path="res://assets/combat_poses/fallen_hero/idle_rig/torso_upper.png" id="part_3"]
 [ext_resource type="Texture2D" uid="uid://bj78b5iwkhg6y" path="res://assets/combat_poses/fallen_hero/idle_rig/upper_arm_screen_left.png" id="part_5"]

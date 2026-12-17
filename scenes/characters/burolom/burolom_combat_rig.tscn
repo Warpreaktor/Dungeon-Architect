@@ -27,8 +27,8 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/rig_v2/rope.png" id="rope"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/rig_v2/lantern_back.png" id="lantern_back"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/rig_v2/lantern_belt.png" id="lantern_belt"]
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/burolom/burolom_idle.tres" id="idle_library"]
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/burolom/burolom_attack.tres" id="attack_library"]
+[ext_resource type="AnimationLibrary" path="res://combat_visuals/heroes/burolom/animations/burolom_idle.tres" id="idle_library"]
+[ext_resource type="AnimationLibrary" path="res://combat_visuals/heroes/burolom/animations/burolom_attack.tres" id="attack_library"]
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/attack_rig/ram_handle.png" id="ram_handle"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/burolom/attack_rig/ram_body.png" id="ram_body"]

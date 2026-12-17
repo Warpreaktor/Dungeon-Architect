@@ -1,11 +1,11 @@
 [gd_scene format=3]
 
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/rabbit_cadaver/rabbit_cadaver_idle.tres" id="idle"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/kadavr_right_leg.png" id="part_0"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/kadavr_left_leg.png" id="part_1"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/kadavr_torso.png" id="part_2"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/kadavr_right_hand.png" id="part_3"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/kadavr_left_hand.png" id="part_4"]
+[ext_resource type="AnimationLibrary" path="res://combat_visuals/monsters/rabbit_symbiont/animations/solo_kadaver_idle.tres" id="idle"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/idle_rig/kadavr_right_leg.png" id="part_0"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/idle_rig/kadavr_left_leg.png" id="part_1"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/idle_rig/kadavr_torso.png" id="part_2"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/idle_rig/kadavr_right_hand.png" id="part_3"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/idle_rig/kadavr_left_hand.png" id="part_4"]
 
 [node name="RabbitCadaverCombatRig" type="Node2D"]
 

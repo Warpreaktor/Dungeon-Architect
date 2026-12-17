@@ -76,7 +76,7 @@ func _run() -> void:
 		var idle_rect := BattleFigureLayout.visual_rect(view._hero_portrait)
 		var point := idle_rect.position + CombatVisualPose.point_offset(profile.idle.ground_anchor, idle_rect.size, view._hero_portrait.flip_h)
 		assert(_ground(shadows, view._hero_portrait).is_equal_approx(view._hero_portrait.get_global_transform() * point))
-	var ghost := load("res://combat_visuals/lost_spirit.tres") as CombatVisualProfile
+	var ghost := load("res://combat_visuals/monsters/lost_spirit/lost_spirit.tres") as CombatVisualProfile
 	var figure := TextureRect.new()
 	figure.texture = BattleFigureLayout.idle_texture(ghost)
 	figure.set_meta(&"combat_figure", true)

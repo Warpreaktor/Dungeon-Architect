@@ -20,7 +20,7 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/greb/idle_rig/right_shin_wrapped.png" id="part_18"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/greb/idle_rig/right_foot_talon.png" id="part_19"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/greb/idle_rig/belt_pouch.png" id="part_20"]
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/greb/greb_idle.tres" id="idle_library"]
+[ext_resource type="AnimationLibrary" path="res://combat_visuals/heroes/greb/animations/greb_idle.tres" id="idle_library"]
 
 [node name="GrebCombatRig" type="Node2D"]
 

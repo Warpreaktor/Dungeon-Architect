@@ -120,7 +120,7 @@ func _initialize() -> void:
 	assert(ability.effects[1].effective_status_modifier() == 15)
 	assert(ability.effects[1].duration_ticks == 1)
 	assert(ability.effects[1].status_duration_description().contains("снимается в начале хода носителя"))
-	var profile: CombatVisualProfile = load("res://combat_visuals/varg.tres")
+	var profile: CombatVisualProfile = load("res://combat_visuals/heroes/varg/varg.tres")
 	assert(profile != null and profile.idle_rig != null)
 	var rig := profile.idle_rig.instantiate() as CombatRigController
 	assert(rig.rig_scenes.size() == 1)

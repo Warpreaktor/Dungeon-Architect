@@ -98,15 +98,11 @@ func _refresh_catalog() -> void:
 	if _selected_character < _catalog.size():
 		previous_path = (_catalog[_selected_character]["profile"] as Resource).resource_path
 	_catalog.clear()
-	var files := DirAccess.get_files_at(PROFILE_DIR)
-	files.sort()
-	for file in files:
-		if not file.ends_with(".tres"):
-			continue
-		var profile := load(PROFILE_DIR.path_join(file)) as CombatVisualProfile
+	for file in BattleRigCanvas.profile_paths(PROFILE_DIR):
+		var profile := load(file) as CombatVisualProfile
 		if profile == null or profile.idle == null:
 			continue
-		_catalog.append({"profile": profile, "name": file.get_basename(), "entries": BattleRigCanvas.pose_entries(profile)})
+		_catalog.append({"profile": profile, "name": file.get_file().get_basename(), "entries": BattleRigCanvas.pose_entries(profile)})
 	_characters.clear()
 	_compare.clear()
 	_compare.add_item("100% (эталон)")

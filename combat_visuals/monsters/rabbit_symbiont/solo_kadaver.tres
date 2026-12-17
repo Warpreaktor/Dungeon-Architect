@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="pose"]
-[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_cadaver/rabbit_cadaver_combat_rig.tscn" id="rig"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_cadaver/idle_rig/solo_kadavr_idle.png" id="art"]
+[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_combat_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/idle_rig/solo_kadavr_idle.png" id="art"]
 
 [sub_resource type="Resource" id="Idle"]
 script = ExtResource("pose")

@@ -199,3 +199,14 @@ static func preview_size(profile: CombatVisualProfile, pose: CombatVisualPose, s
 	if bounds.has_area():
 		return display_size(reference, profile, pose, bounds)
 	return pose.rendered_size(reference)
+
+
+static func profile_paths(directory: String) -> Array[String]:
+	var paths: Array[String] = []
+	for file in DirAccess.get_files_at(directory):
+		if file.ends_with(".tres"):
+			paths.append(directory.path_join(file))
+	for folder in DirAccess.get_directories_at(directory):
+		paths.append_array(profile_paths(directory.path_join(folder)))
+	paths.sort()
+	return paths

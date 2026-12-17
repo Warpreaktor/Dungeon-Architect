@@ -29,7 +29,7 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/luma/idle_rig/head_with.png" id="part_27"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/luma/idle_rig/antenna_right.png" id="part_28"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/luma/idle_rig/antenna_left.png" id="part_29"]
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/animations/luma/luma_idle.tres" id="idle_library"]
+[ext_resource type="AnimationLibrary" path="res://combat_visuals/heroes/luma/animations/luma_idle.tres" id="idle_library"]
 
 [node name="LumaCombatRig" type="Node2D"]
 

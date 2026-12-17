@@ -9,6 +9,37 @@
 [ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/command_strike/solo_rabbit_command_strike_wind_up.png" id="command_wind_up"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/command_strike/solo_rabbit_command_strike_strike.png" id="command_strike"]
 
+[ext_resource type="Script" path="res://scripts/battle_beam_visual.gd" id="beam"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/axe_throw/rabbit_solo_axe_throw_wind_up.png" id="axe_wind"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/axe_throw/rabbit_solo_axe_throw_strike.png" id="axe_strike"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/axe_throw/rabbit_solo_axe_throw_axe_strike.png" id="axe_projectile"]
+
+[sub_resource type="Resource" id="AxeWindUp"]
+script = ExtResource("pose")
+texture = ExtResource("axe_wind")
+ground_anchor = Vector2(0.5, 0.98)
+
+[sub_resource type="Resource" id="AxeStrike"]
+script = ExtResource("pose")
+texture = ExtResource("axe_strike")
+ground_anchor = Vector2(0.5, 1.0)
+effect_anchor = Vector2(0.15, 0.52)
+
+[sub_resource type="Resource" id="AxeProjectile"]
+script = ExtResource("beam")
+motion = 1
+projectile_anchor = Vector2(0.5, 0.5)
+projectile_turns = 2.0
+texture = ExtResource("axe_projectile")
+travel_seconds = 0.4
+height_fraction = 0.075
+
+[sub_resource type="Resource" id="AxePoses"]
+script = ExtResource("set")
+wind_up = SubResource("AxeWindUp")
+strike = SubResource("AxeStrike")
+beam_visual = SubResource("AxeProjectile")
+
 [sub_resource type="Resource" id="CommandWindUp"]
 script = ExtResource("pose")
 texture = ExtResource("command_wind_up")
@@ -44,6 +75,7 @@ faces_right = false
 display_scale = 0.55
 idle = SubResource("Idle")
 ability_poses = Dictionary[String, ExtResource("set")]({
+"rabbit_axe_throw": SubResource("AxePoses"),
 "rabbit_command_strike": SubResource("CommandPoses"),
 "rabbit_split": SubResource("Split")
 })

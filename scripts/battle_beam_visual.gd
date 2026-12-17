@@ -6,6 +6,7 @@ enum Motion { EXTEND, PROJECTILE }
 @export var motion: Motion = Motion.EXTEND
 @export var magic_only: bool = false
 @export var projectile_anchor: Vector2 = Vector2(1.0, 0.5)
+@export var projectile_turns: float = 0.0
 @export var texture: Texture2D
 @export_range(0.01, 2.0, 0.01) var travel_seconds: float = 0.18
 @export_range(0.01, 1.0, 0.01) var height_fraction: float = 0.32

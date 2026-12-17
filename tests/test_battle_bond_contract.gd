@@ -16,6 +16,7 @@ func _initialize() -> void:
 	assert(not commander.is_targetable)
 	assert(guardian.is_alive() and commander.is_alive())
 
+	assert(not bool(state.execute_ability(commander.participant_id, state.hero_id, bond.ranged_ability_id).get("success")))
 	var accuracy_before: int = guardian.accuracy_bonus
 	assert(bool(state.execute_ability(commander.participant_id, state.hero_id, bond.command_ability_id).get("success")))
 	assert(state.bond_marked_target_id == state.hero_id)
@@ -51,6 +52,17 @@ func _initialize() -> void:
 	assert(state.bond_marked_target_id == state.hero_id)
 	assert(state.get_hero().statuses.has(bond.marked_status_id))
 	assert(solo_command.get("events", []).any(func(e: Dictionary) -> bool: return e.get("type") == "status_applied" and e.get("status_id") == bond.marked_status_id))
+
+	var axe_ability := AbilityCatalog.get_ability(bond.ranged_ability_id)
+	assert(axe_ability.damage_delivery == AbilityDefinition.DamageDelivery.RANGED)
+	var axe_poses: CombatVisualPoseSet = solo_visual.ability_poses[bond.ranged_ability_id]
+	assert(axe_poses.wind_up.texture != null and axe_poses.strike.texture != null)
+	assert(axe_poses.beam_visual.applies_to(axe_ability))
+	assert(axe_poses.beam_visual.motion == BattleBeamVisual.Motion.PROJECTILE)
+	assert(axe_poses.beam_visual.projectile_turns != 0.0)
+	var axe_attack := state.execute_ability(commander.participant_id, state.hero_id, bond.ranged_ability_id)
+	assert(bool(axe_attack.get("success")))
+	assert(not state.bond_mounted)
 
 	assert(bool(state.execute_ability(commander.participant_id, commander.participant_id, bond.rejoin_ability_id).get("success")))
 	assert(state.bond_mounted)

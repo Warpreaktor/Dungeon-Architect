@@ -2475,7 +2475,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 			ground = _impact_layer.get_global_transform() * target_animator.visible_point(pose.ground_anchor if pose != null else Vector2(0.5, 0.75))
 		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
 		var beam_visual: BattleBeamVisual = actor.profile.resolve_beam_visual(str(event.get("ability_id", ""))) if actor != null and actor.profile != null else null
-		var magical := (ability != null and ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC) or (beam_visual != null and beam_visual.applies_to(ability))
+		var magical := (ability != null and ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC) or (beam_visual != null and beam_visual.applies_to(ability) and (beam_visual.magic_only or beam_visual.motion == BattleBeamVisual.Motion.EXTEND))
 		_environment.contact_reaction(event, visual_profile, contact, ground, magical)
 	if not BattleImpactProfile.is_miss(event):
 		if hp_damage > 0:

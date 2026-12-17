@@ -726,6 +726,8 @@ func create_context() -> BattleContext:
 
 
 func execute_ability(actor_id: String, target_id: String, ability_id: String) -> Dictionary:
+	if battle_bond != null and bond_mounted and actor_id == bond_commander_id and ability_id == battle_bond.ranged_ability_id:
+		return {"success": false, "reason": "Приём недоступен в объединённой форме", "events": []}
 	if is_victory or is_defeat:
 		return {"success": false, "reason": "Бой уже завершён", "events": []}
 	if round_combat_active and actor_id in hero_ids():

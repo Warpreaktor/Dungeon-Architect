@@ -612,6 +612,8 @@ func _start_beam(target: BattleFigureAnimator, event: Dictionary, config: Battle
 		_beam.offset = Vector2(0.0, -config.texture.get_height() * 0.5)
 		_beam.scale = Vector2(maxf(delta.length(), 1.0) / config.texture.get_width(), scale_y)
 	_beam.set_meta(&"full_scale", _beam.scale)
+	_beam.set_meta(&"flight_angle", _beam.rotation)
+	_beam.set_meta(&"projectile_turns", config.projectile_turns)
 	_beam.z_index = 3
 	figure.get_parent().add_child(_beam)
 	_advance_beam(0.0)
@@ -622,6 +624,7 @@ func _advance_beam(progress: float) -> void:
 		return
 	if _beam_motion == BattleBeamVisual.Motion.PROJECTILE:
 		_beam.position = _beam_origin.lerp(_beam_destination, progress)
+		_beam.rotation = float(_beam.get_meta(&"flight_angle")) + TAU * float(_beam.get_meta(&"projectile_turns")) * progress
 	else:
 		var full_scale: Vector2 = _beam.get_meta(&"full_scale")
 		_beam.scale.x = full_scale.x * maxf(progress, 0.001)

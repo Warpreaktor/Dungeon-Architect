@@ -1,24 +1,60 @@
 [gd_resource type="Resource" script_class="CombatVisualProfile" format=3 uid="uid://c4rvnjibhh8tv"]
 
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="1_euuw7"]
+[ext_resource type="Texture2D" uid="uid://bl0o3y606x7gw" path="res://assets/combat_poses/rabbit_symbiont/command_strike/rabbit_symbiont_command_strike_strike.png" id="CommandStrikeTexture"]
+[ext_resource type="Texture2D" uid="uid://bwrmox3hipn8k" path="res://assets/combat_poses/rabbit_symbiont/command_strike/rabbit_symbiont_command_strike_wind_up.png" id="CommandWindUpTexture"]
+[ext_resource type="Texture2D" uid="uid://c0eamncf3if82" path="res://assets/combat_poses/rabbit_symbiont/heal/heal_strike.png" id="HealStrikeTexture"]
+[ext_resource type="Texture2D" uid="uid://xgj2tsi725uu" path="res://assets/combat_poses/rabbit_symbiont/heal/heal_wind_up.png" id="HealWindUpTexture"]
 [ext_resource type="Texture2D" uid="uid://bcd8b86whu8vw" path="res://assets/monsters/rabbit_symbiont_portrait.png" id="portrait"]
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="pose"]
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="profile"]
-[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/rabbit_symbiont_combat_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" uid="uid://5rfsf77rrwne" path="res://assets/combat_poses/rabbit_symbiont/rejoin/rabbit_symbiont_rejoin.png" id="RejoinTexture"]
+[ext_resource type="PackedScene" uid="uid://cfh8dxoximsdl" path="res://scenes/characters/rabbit_symbiont/rabbit_symbiont_combat_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" uid="uid://ni0vycqa188l" path="res://assets/combat_poses/rabbit_symbiont/split/rabbit_symbiont_split_wind_up.png" id="SplitWindUpTexture"]
 
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/command_strike/rabbit_symbiont_command_strike_wind_up.png" id="CommandWindUpTexture"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/command_strike/rabbit_symbiont_command_strike_strike.png" id="CommandStrikeTexture"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/heal/heal_wind_up.png" id="HealWindUpTexture"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/heal/heal_strike.png" id="HealStrikeTexture"]
+[sub_resource type="Resource" id="CommandStrike"]
+script = ExtResource("pose")
+texture = ExtResource("CommandStrikeTexture")
+ground_anchor = Vector2(0.5, 0.918)
+mouth_anchor = Vector2(0.5, 0.4)
+height_scale = 1.111111
 
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/split/rabbit_symbiont_split_wind_up.png" id="SplitWindUpTexture"]
+[sub_resource type="Resource" id="CommandWindUp"]
+script = ExtResource("pose")
+texture = ExtResource("CommandWindUpTexture")
+ground_anchor = Vector2(0.5, 0.918)
+mouth_anchor = Vector2(0.5, 0.4)
+height_scale = 1.111111
 
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/rejoin/rabbit_symbiont_rejoin.png" id="RejoinTexture"]
+[sub_resource type="Resource" id="CommandPoses"]
+script = ExtResource("1_euuw7")
+wind_up = SubResource("CommandWindUp")
+strike = SubResource("CommandStrike")
+
+[sub_resource type="Resource" id="HealStrike"]
+script = ExtResource("pose")
+texture = ExtResource("HealStrikeTexture")
+ground_anchor = Vector2(0.5, 0.918)
+mouth_anchor = Vector2(0.5, 0.4)
+height_scale = 1.111111
+
+[sub_resource type="Resource" id="HealWindUp"]
+script = ExtResource("pose")
+texture = ExtResource("HealWindUpTexture")
+ground_anchor = Vector2(0.5, 0.918)
+mouth_anchor = Vector2(0.5, 0.4)
+height_scale = 1.111111
+
+[sub_resource type="Resource" id="HealPoses"]
+script = ExtResource("1_euuw7")
+wind_up = SubResource("HealWindUp")
+strike = SubResource("HealStrike")
 
 [sub_resource type="Resource" id="RejoinPose"]
 script = ExtResource("pose")
 texture = ExtResource("RejoinTexture")
 ground_anchor = Vector2(0.5, 0.989)
+mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 1.111111
 
 [sub_resource type="Resource" id="RejoinPoses"]
@@ -29,6 +65,7 @@ strike = SubResource("RejoinPose")
 script = ExtResource("pose")
 texture = ExtResource("SplitWindUpTexture")
 ground_anchor = Vector2(0.5, 0.918)
+mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 1.111111
 
 [sub_resource type="Resource" id="SplitPoses"]
@@ -42,53 +79,19 @@ ground_anchor = Vector2(0.5, 0.98)
 hit_anchor = Vector2(0.5, 0.45)
 mouth_anchor = Vector2(0.5, 0.4)
 
-[sub_resource type="Resource" id="CommandWindUp"]
-script = ExtResource("pose")
-texture = ExtResource("CommandWindUpTexture")
-ground_anchor = Vector2(0.5, 0.918)
-height_scale = 1.111111
-
-[sub_resource type="Resource" id="CommandStrike"]
-script = ExtResource("pose")
-texture = ExtResource("CommandStrikeTexture")
-ground_anchor = Vector2(0.5, 0.918)
-height_scale = 1.111111
-
-[sub_resource type="Resource" id="CommandPoses"]
-script = ExtResource("1_euuw7")
-wind_up = SubResource("CommandWindUp")
-strike = SubResource("CommandStrike")
-
-[sub_resource type="Resource" id="HealWindUp"]
-script = ExtResource("pose")
-texture = ExtResource("HealWindUpTexture")
-ground_anchor = Vector2(0.5, 0.918)
-height_scale = 1.111111
-
-[sub_resource type="Resource" id="HealStrike"]
-script = ExtResource("pose")
-texture = ExtResource("HealStrikeTexture")
-ground_anchor = Vector2(0.5, 0.918)
-height_scale = 1.111111
-
-[sub_resource type="Resource" id="HealPoses"]
-script = ExtResource("1_euuw7")
-wind_up = SubResource("HealWindUp")
-strike = SubResource("HealStrike")
-
 [resource]
 script = ExtResource("profile")
 idle_rig = ExtResource("rig")
 idle_rig_canvas_size = Vector2(1122, 1402)
 idle_rig_ground_anchor = Vector2(0.5, 0.918)
+idle_body_height_fraction = 0.9
 faces_right = false
-idle_body_height_fraction = 0.90
-display_scale = 1.20
+display_scale = 1.2
 fit_idle_height = true
-idle = SubResource("Idle")
 ability_poses = Dictionary[String, ExtResource("1_euuw7")]({
 "rabbit_command_strike": SubResource("CommandPoses"),
 "rabbit_heal": SubResource("HealPoses"),
 "rabbit_rejoin": SubResource("RejoinPoses"),
 "rabbit_split": SubResource("SplitPoses")
 })
+idle = SubResource("Idle")

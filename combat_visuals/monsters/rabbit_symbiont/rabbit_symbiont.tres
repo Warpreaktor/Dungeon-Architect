@@ -50,6 +50,26 @@ script = ExtResource("1_euuw7")
 wind_up = SubResource("HealWindUp")
 strike = SubResource("HealStrike")
 
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/bone_crusher/rabbit_symbiont_bone_crusher_wind_up.png" id="BoneCrusherWindUpTexture"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/bone_crusher/rabbit_symbiont_bone_crusher_strike.png" id="BoneCrusherStrikeTexture"]
+
+[sub_resource type="Resource" id="BoneCrusherWindUp"]
+script = ExtResource("pose")
+texture = ExtResource("BoneCrusherWindUpTexture")
+ground_anchor = Vector2(0.5, 0.918)
+height_scale = 1.111111
+
+[sub_resource type="Resource" id="BoneCrusherStrike"]
+script = ExtResource("pose")
+texture = ExtResource("BoneCrusherStrikeTexture")
+ground_anchor = Vector2(0.5, 0.985)
+height_scale = 0.87
+
+[sub_resource type="Resource" id="BoneCrusherPoses"]
+script = ExtResource("1_euuw7")
+wind_up = SubResource("BoneCrusherWindUp")
+strike = SubResource("BoneCrusherStrike")
+
 [sub_resource type="Resource" id="RejoinPose"]
 script = ExtResource("pose")
 texture = ExtResource("RejoinTexture")
@@ -89,6 +109,7 @@ faces_right = false
 display_scale = 1.2
 fit_idle_height = true
 ability_poses = Dictionary[String, ExtResource("1_euuw7")]({
+"rabbit_cadaver_bone_crusher": SubResource("BoneCrusherPoses"),
 "rabbit_command_strike": SubResource("CommandPoses"),
 "rabbit_heal": SubResource("HealPoses"),
 "rabbit_rejoin": SubResource("RejoinPoses"),

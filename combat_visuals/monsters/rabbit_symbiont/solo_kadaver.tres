@@ -5,6 +5,27 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_combat_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://assets/monsters/rabbit_cadaver_portrait.png" id="art"]
 
+[ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="poses"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/bone_crusher/kadaver_solo_bone_wind_up.png" id="BoneWindUpTexture"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/bone_crusher/kadaver_solo_bone_crusher_strike.png" id="BoneStrikeTexture"]
+
+[sub_resource type="Resource" id="BoneWindUp"]
+script = ExtResource("pose")
+texture = ExtResource("BoneWindUpTexture")
+ground_anchor = Vector2(0.5, 1.0)
+height_scale = 1.086957
+
+[sub_resource type="Resource" id="BoneStrike"]
+script = ExtResource("pose")
+texture = ExtResource("BoneStrikeTexture")
+ground_anchor = Vector2(0.5, 0.982456)
+height_scale = 0.85
+
+[sub_resource type="Resource" id="BonePoses"]
+script = ExtResource("poses")
+wind_up = SubResource("BoneWindUp")
+strike = SubResource("BoneStrike")
+
 [sub_resource type="Resource" id="Idle"]
 script = ExtResource("pose")
 texture = ExtResource("art")
@@ -21,3 +42,6 @@ idle_body_height_fraction = 0.92
 display_scale = 1.20
 fit_idle_height = true
 idle = SubResource("Idle")
+ability_poses = Dictionary[String, ExtResource("poses")]({
+"rabbit_cadaver_bone_crusher": SubResource("BonePoses")
+})

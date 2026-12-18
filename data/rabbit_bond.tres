@@ -19,5 +19,7 @@ split_ability_id = "rabbit_split"
 ranged_ability_id = "rabbit_axe_throw"
 rejoin_ability_id = "rabbit_rejoin"
 protect_ability_id = "rabbit_cadaver_protect"
+mounted_attack_ability_id = "rabbit_cadaver_bone_crusher"
+mounted_attack_target_count = 3
 marked_accuracy_bonus = 20
 counter_multiplier = 0.5

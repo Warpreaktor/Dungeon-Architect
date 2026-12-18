@@ -142,6 +142,8 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					if effect.include_source_neighbors:
 						resolved_targets[recipient.participant_id] = true
 						last_hit["sweep_source_side"] = recipient.team_id == actor.team_id
+					if context.battle_bond != null and context.bond_mounted and actor_id == context.bond_guardian_id and ability_id == context.battle_bond.mounted_attack_ability_id and attack_targets.size() > 1:
+						last_hit["simultaneous_area"] = true
 					last_hit["hit_index"] = hit_index
 					last_hit["hit_count"] = attack_targets.size()
 					event_list.append(last_hit)
@@ -476,14 +478,17 @@ static func _attack_targets(context: BattleContext, actor: BattleParticipant, ta
 		return context.sweep_target_ids(actor.participant_id, target.participant_id, ability, effect.adjacent_targets_each_side)
 	if effect.adjacent_targets_each_side > 0:
 		return context.adjacent_target_ids(actor.participant_id, target.participant_id, ability, effect.adjacent_targets_each_side)
-	if effect.distinct_targets <= 0:
+	var distinct_targets := effect.distinct_targets
+	if context.battle_bond != null and context.bond_mounted and actor.participant_id == context.bond_guardian_id and ability.ability_id == context.battle_bond.mounted_attack_ability_id:
+		distinct_targets = context.battle_bond.mounted_attack_target_count
+	if distinct_targets <= 0:
 		for _index in range(hit_count):
 			result.append(target.participant_id)
 		return result
 	var remaining: Array[String] = context.target_ids(actor.participant_id, ability)
 	remaining.erase(target.participant_id)
 	result.append(target.participant_id)
-	var unique_count: int = mini(effect.distinct_targets, hit_count) if effect.repeat_targets else effect.distinct_targets
+	var unique_count: int = mini(distinct_targets, hit_count) if effect.repeat_targets else distinct_targets
 	while result.size() < unique_count and not remaining.is_empty():
 		var index: int = context.rng.randi_range(0, remaining.size() - 1) if context.rng != null and remaining.size() > 1 else 0
 		result.append(remaining.pop_at(index))

@@ -125,4 +125,46 @@ func _initialize() -> void:
 	assert(bool(bonded.execute_ability(bonded.support_enemy_id, marked_target, command.ability_id).get("success")))
 	assert(bonded.bond_marked_target_id == marked_target)
 	assert(bonded.get_participant(marked_target).statuses.has(boss.battle_bond.marked_status_id))
+	_test_bone_crusher(boss)
 	quit()
+
+
+func _test_bone_crusher(boss: MonsterDefinition) -> void:
+	var heroes: Array[HeroState] = []
+	for index in range(3):
+		heroes.append(HeroState.new(HeroCatalog.get_hero(HeroCatalog.list_ids()[index])))
+	var encounter := CombatSession.new(boss, heroes[0], null, 4276, heroes)
+	var state := encounter.battle_state
+	var bond := boss.battle_bond
+	var guardian := state.get_enemy()
+	var commander := state.get_participant(state.support_enemy_id)
+	var ability := AbilityCatalog.get_ability(bond.mounted_attack_ability_id)
+	var effect: AbilityEffectDefinition = ability.effects[0]
+	var marked := state.hero_id
+	assert(bool(state.execute_ability(commander.participant_id, marked, bond.command_ability_id).get("success")))
+	for mounted in [true, false, true]:
+		if state.bond_mounted != mounted:
+			var transition := bond.rejoin_ability_id if mounted else bond.split_ability_id
+			assert(bool(state.execute_ability(commander.participant_id, commander.participant_id, transition).get("success")))
+		var expected := {}
+		for id in state.hero_ids():
+			var hero := state.get_participant(id)
+			hero.health = hero.max_health
+			var offset := effect.accuracy_offset_percent + (bond.marked_accuracy_bonus if id == marked else 0)
+			expected[id] = AbilityExecutor.attack_dodge_chance(guardian, hero, offset, ability.damage_delivery)
+		assert(state.create_context().choose_target_id(guardian.participant_id, ability) == marked)
+		var result := state.execute_ability(guardian.participant_id, marked, ability.ability_id)
+		assert(bool(result.get("success")))
+		var hits: Array = result.get("events", []).filter(func(e: Dictionary) -> bool: return e.get("type") == "attack" and e.get("ability_id") == ability.ability_id)
+		assert(hits.size() == (bond.mounted_attack_target_count if mounted else 1))
+		var seen := {}
+		for hit in hits:
+			var id: String = hit["target_id"]
+			assert(not seen.has(id))
+			seen[id] = true
+			assert(hit["dodge_chance"] == expected[id])
+		assert(seen.has(marked))
+	var profile := MonsterCatalog.get_monster(bond.companion_monster_id).combat_visual_profile
+	for phase in [&"wind_up", &"strike"]:
+		var pose := profile.resolve_pose(phase, ability.ability_id)
+		assert(pose != null and pose != profile.idle and pose.texture != null)

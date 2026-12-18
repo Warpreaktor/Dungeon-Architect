@@ -1874,7 +1874,7 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 		elif kind in ["attack", "counter"]:
 			var area_hits: Array[Dictionary] = []
 			var area_ability := AbilityCatalog.get_ability(ability_id) if kind == "attack" else null
-			if area_ability != null and _is_adjacent_area_attack(area_ability):
+			if area_ability != null and (_is_adjacent_area_attack(area_ability) or bool(event.get("simultaneous_area", false))):
 				var area_key := "%s:%s" % [actor_id, ability_id]
 				if area_actions.has(area_key):
 					continue
@@ -2066,7 +2066,7 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 	var source_hits: Array[Dictionary] = []
 	var target_hits: Array[Dictionary] = []
 	var extra_targets: Array[BattleFigureAnimator] = []
-	var sweep: bool = event.has("sweep_source_side")
+	var sweep: bool = event.has("sweep_source_side") or bool(event.get("simultaneous_area", false))
 	for extra in area_hits:
 		if sweep and bool(extra.get("sweep_source_side", false)):
 			source_hits.append(extra)
@@ -2119,7 +2119,7 @@ func _impact_area_without_figure(event: Dictionary, others: Array[Dictionary]) -
 
 func _begin_area_attack_impact(event: Dictionary, config: BattleImpactProfile, allow_slash: bool, others: Array[Dictionary]) -> void:
 	_begin_attack_impact(event, config, allow_slash)
-	if event.has("sweep_source_side"):
+	if event.has("sweep_source_side") or bool(event.get("simultaneous_area", false)):
 		var source: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
 		var primary: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
 		_sweep_group_impact(others, config, source, primary)

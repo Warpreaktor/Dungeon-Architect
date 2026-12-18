@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="AnimationLibrary" path="res://combat_visuals/monsters/rabbit_symbiont/animations/solo_kadaver_protect.tres" id="guard"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/rig/kadavr_torso.png" id="torso"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/rig/kadavr_right_hand.png" id="right_hand"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/rig/kadavr_left_hand.png" id="left_hand"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/rig/kadavr_right_leg.png" id="right_leg"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/rig/kadavr_left_leg.png" id="left_leg"]
+
+[node name="SoloKadaverProtectRig" type="Node2D"]
+
+[node name="Skeleton2D" type="Skeleton2D" parent="."]
+
+[node name="RightLeg" type="Bone2D" parent="Skeleton2D"]
+position = Vector2(345, 870)
+rest = Transform2D(1, 0, 0, 1, 345, 870)
+auto_calculate_length_and_angle = false
+length = 30.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/RightLeg"]
+z_index = 1
+position = Vector2(23.72, 145.4)
+rotation = 0.03243
+scale = Vector2(0.7395, 0.7395)
+texture = ExtResource("right_leg")
+
+[node name="LeftLeg" type="Bone2D" parent="Skeleton2D"]
+position = Vector2(820, 872)
+rest = Transform2D(1, 0, 0, 1, 820, 872)
+auto_calculate_length_and_angle = false
+length = 30.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/LeftLeg"]
+z_index = 2
+position = Vector2(62.58, 141.61)
+rotation = 0.06063
+scale = Vector2(0.7029, 0.7029)
+texture = ExtResource("left_leg")
+
+[node name="Torso" type="Bone2D" parent="Skeleton2D"]
+position = Vector2(470, 760)
+rest = Transform2D(1, 0, 0, 1, 470, 760)
+auto_calculate_length_and_angle = false
+length = 30.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso"]
+z_index = 4
+position = Vector2(-32.41, -132.43)
+rotation = 0.25143
+scale = Vector2(0.6949, 0.6949)
+texture = ExtResource("torso")
+
+[node name="RightArm" type="Bone2D" parent="Skeleton2D/Torso"]
+position = Vector2(30, -200)
+rest = Transform2D(1, 0, 0, 1, 30, -200)
+auto_calculate_length_and_angle = false
+length = 30.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso/RightArm"]
+z_index = 5
+position = Vector2(-175.92, 0.83)
+rotation = 0.05505
+scale = Vector2(0.5286, 0.5286)
+texture = ExtResource("right_hand")
+
+[node name="LeftArm" type="Bone2D" parent="Skeleton2D/Torso"]
+position = Vector2(326, -170)
+rest = Transform2D(1, 0, 0, 1, 326, -170)
+auto_calculate_length_and_angle = false
+length = 30.0
+
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso/LeftArm"]
+z_index = 6
+position = Vector2(101.11, 11.65)
+rotation = -0.0780
+scale = Vector2(0.5676, 0.5676)
+texture = ExtResource("left_hand")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries/ = ExtResource("guard")
+autoplay = &"guard"

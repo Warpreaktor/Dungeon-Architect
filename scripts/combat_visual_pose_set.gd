@@ -5,6 +5,7 @@ extends Resource
 @export var idle: CombatVisualPose
 @export var wind_up: CombatVisualPose
 @export var strike: CombatVisualPose
+@export var counter_strike: CombatVisualPose
 @export var hurt: CombatVisualPose
 @export var recovery: CombatVisualPose
 @export var melee_choreography: BattleMeleeChoreography

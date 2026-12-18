@@ -632,7 +632,7 @@ func _bond_sync_protect_status() -> void:
 			"stat": AbilityEffectDefinition.Stat.NONE,
 			"modifier": 0,
 			"stacks": 1,
-			"clock": AbilityEffectDefinition.Clock.INCOMING_ATTACK,
+			"clock": -1,
 			"ticks": -1,
 			"tick_damage": 0,
 			"ability_id": protect_id

@@ -86,6 +86,15 @@ func _resolve_pose(next_state: StringName, ability_id: String = "") -> CombatVis
 	return pose
 
 
+func _attack_pose(event: Dictionary) -> CombatVisualPose:
+	var ability_id: String = str(event.get("ability_id", ""))
+	if str(event.get("type", "")) == "counter" and profile != null:
+		var poses: CombatVisualPoseSet = profile.ability_poses.get(ability_id)
+		if poses != null and poses.counter_strike != null and poses.counter_strike.texture != null:
+			return poses.counter_strike
+	return _resolve_pose(STRIKE, ability_id)
+
+
 func _texture_for_pose(pose: CombatVisualPose) -> Texture2D:
 	if pose == null:
 		return null
@@ -311,11 +320,11 @@ func _show_live_canvas(animation: StringName) -> bool:
 	return true
 
 
-func set_pose(next_state: StringName, ability_id: String = "", animation_override: StringName = &"") -> void:
+func set_pose(next_state: StringName, ability_id: String = "", animation_override: StringName = &"", pose_override: CombatVisualPose = null) -> void:
 	state = next_state
 	if profile == null:
 		return
-	current_pose = _resolve_pose(next_state, ability_id)
+	current_pose = pose_override if pose_override != null else _resolve_pose(next_state, ability_id)
 	if state == HURT:
 		var status_pose := profile.resolve_status_pose(active_status_poses)
 		if status_pose != null and status_pose.preserve_on_hurt and _show_status_pose():
@@ -437,8 +446,8 @@ func _advance_rig_windup(progress: float, destination: float, animation: StringN
 
 func strike(target: BattleFigureAnimator, event: Dictionary, strike_scale: float) -> void:
 	var ability_id := str(event.get("ability_id", ""))
-	var pose := _resolve_pose(STRIKE, ability_id) if profile != null else null
-	set_pose(STRIKE, ability_id, _attack_rig_animation(pose, event))
+	var pose := _attack_pose(event) if profile != null else null
+	set_pose(STRIKE, ability_id, _attack_rig_animation(pose, event), pose)
 	if profile != null:
 		figure.scale = _idle_scale * strike_scale
 	if receives_hurt(event) and target.held_ability_id.is_empty():
@@ -527,11 +536,11 @@ func queue_melee(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		windup_impact: Callable = Callable(), extra_targets: Array[BattleFigureAnimator] = []) -> bool:
 	if profile == null or choreography == null:
 		return false
-	var pose: CombatVisualPose = _resolve_pose(STRIKE, str(event.get("ability_id", "")))
+	var pose: CombatVisualPose = _attack_pose(event)
 	if pose == null or not pose.has_contact_anchor():
 		return false
 	var pose_set: CombatVisualPoseSet = profile.ability_poses.get(str(event.get("ability_id", "")))
-	if pose_set != null and pose == pose_set.strike and pose_set.melee_choreography != null:
+	if pose_set != null and (pose == pose_set.strike or pose == pose_set.counter_strike) and pose_set.melee_choreography != null:
 		choreography = pose_set.melee_choreography
 	var contact: Vector2 = melee_contact(target, event, choreography)
 	var direction: float = signf(target.home.x - home.x)
@@ -771,7 +780,7 @@ func queue_attack(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		windup_impact: Callable = Callable(), extra_targets: Array[BattleFigureAnimator] = []) -> void:
 	var ability_id: String = str(event.get("ability_id", ""))
 	var windup_pose: CombatVisualPose = _resolve_pose(WIND_UP, ability_id) if profile != null else null
-	var strike_pose: CombatVisualPose = _resolve_pose(STRIKE, ability_id) if profile != null else null
+	var strike_pose: CombatVisualPose = _attack_pose(event) if profile != null else null
 	var rig_motion: bool = _can_sample_rig(windup_pose) and _can_sample_rig(strike_pose) and windup_pose.rig_animation == strike_pose.rig_animation
 	var attack_animation := _attack_rig_animation(strike_pose, event)
 	var pose_set: CombatVisualPoseSet = profile.ability_poses.get(ability_id) if profile != null else null

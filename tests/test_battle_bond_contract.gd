@@ -5,7 +5,7 @@ func _initialize() -> void:
 	var boss: MonsterDefinition = MonsterCatalog.get_monster("rabbit_symbiont")
 	assert(boss.battle_bond != null)
 	var bond: BattleBondDefinition = boss.battle_bond
-	var session := CombatSession.new(boss, HeroState.new())
+	var session := CombatSession.new(boss, HeroState.new(HeroCatalog.get_hero("varg")))
 	var state: BattleState = session.battle_state
 	var guardian: BattleParticipant = state.get_enemy()
 	var commander: BattleParticipant = state.get_participant(state.support_enemy_id)
@@ -94,8 +94,7 @@ func _initialize() -> void:
 	assert(protect.get("events", []).any(func(e: Dictionary) -> bool:
 		return e.get("type") == "status_applied" and e.get("status_id") == bond.protect_ability_id))
 	var hero: BattleParticipant = state.get_hero()
-	hero.personal_ability_ids.append("basic_strike")
-	var attack: Dictionary = state.execute_ability(hero.participant_id, commander.participant_id, "basic_strike")
+	var attack: Dictionary = state.execute_ability(hero.participant_id, commander.participant_id, "varg_wolf_lunge")
 	assert(bool(attack.get("success")))
 	var attack_events: Array = attack.get("events", [])
 	assert(attack_events.any(func(e: Dictionary) -> bool: return str(e.get("type", "")) == "attack_intercepted"))

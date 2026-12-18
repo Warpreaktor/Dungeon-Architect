@@ -2,11 +2,14 @@
 
 [ext_resource type="Texture2D" uid="uid://dyyomha2voc00" path="res://assets/monsters/rabbit_cadaver_portrait.png" id="art"]
 [ext_resource type="Texture2D" uid="uid://bcpd4mihmkdu3" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/bone_crusher/kadaver_solo_bone_crusher_strike.png" id="BoneStrikeTexture"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/bone_crusher/kadaver_solo_bone_crusher_wind_up.png" id="BoneWindUpTexture"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/kadaver_solo_protect_counter_strike.png" id="ProtectCounterTexture"]
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="pose"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="poses"]
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="profile"]
 [ext_resource type="Texture2D" uid="uid://crkbgbwx3oua1" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/kadaver_solo_protect_stance.png" id="protect_stance"]
 [ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_combat_rig.tscn" id="rig"]
+[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_protect_rig.tscn" id="protect_rig"]
 
 [sub_resource type="Resource" id="BoneStrike"]
 script = ExtResource("pose")
@@ -17,6 +20,7 @@ height_scale = 0.85
 
 [sub_resource type="Resource" id="BoneWindUp"]
 script = ExtResource("pose")
+texture = ExtResource("BoneWindUpTexture")
 mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 1.086957
 
@@ -24,6 +28,13 @@ height_scale = 1.086957
 script = ExtResource("poses")
 wind_up = SubResource("BoneWindUp")
 strike = SubResource("BoneStrike")
+
+[sub_resource type="Resource" id="ProtectCounter"]
+script = ExtResource("pose")
+texture = ExtResource("ProtectCounterTexture")
+ground_anchor = Vector2(0.5, 0.96)
+contact_anchor = Vector2(0.14, 0.45)
+height_scale = 1.0
 
 [sub_resource type="Resource" id="Idle"]
 script = ExtResource("pose")
@@ -34,6 +45,9 @@ mouth_anchor = Vector2(0.5, 0.4)
 
 [sub_resource type="Resource" id="ProtectStance"]
 script = ExtResource("pose")
+rig_scene = ExtResource("protect_rig")
+rig_canvas_size = Vector2(1122, 1402)
+rig_animation = &"guard"
 texture = ExtResource("protect_stance")
 ground_anchor = Vector2(0.5, 0.918)
 hit_anchor = Vector2(0.48, 0.4)
@@ -41,6 +55,12 @@ effect_anchor = Vector2(0.52, 0.33)
 mouth_anchor = Vector2(0.52, 0.33)
 height_scale = 1.111111
 preserve_on_hurt = true
+
+[sub_resource type="Resource" id="ProtectPoses"]
+script = ExtResource("poses")
+wind_up = SubResource("BoneWindUp")
+strike = SubResource("ProtectStance")
+counter_strike = SubResource("ProtectCounter")
 
 [resource]
 script = ExtResource("profile")
@@ -52,7 +72,9 @@ faces_right = false
 display_scale = 1.2
 fit_idle_height = true
 ability_poses = Dictionary[String, ExtResource("poses")]({
-"rabbit_cadaver_bone_crusher": SubResource("BonePoses")
+"rabbit_cadaver_bone_crusher": SubResource("BonePoses"),
+"rabbit_cadaver_protect": SubResource("ProtectPoses"),
+"basic_strike": SubResource("BonePoses")
 })
 status_poses = Dictionary[String, ExtResource("pose")]({
 "rabbit_cadaver_protect": SubResource("ProtectStance")

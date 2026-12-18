@@ -171,6 +171,7 @@ static func pose_entries(profile: CombatVisualProfile) -> Array[Dictionary]:
 			continue
 		for state in [&"idle", &"wind_up", &"strike", &"hurt", &"recovery"]:
 			_append_pose_entry(entries, set.pose_for(state), state, "%s / %s" % [ability_id, state])
+		_append_pose_entry(entries, set.counter_strike, &"counter", "%s / counter" % ability_id)
 	var status_ids := profile.status_poses.keys()
 	status_ids.sort()
 	for status_id in status_ids:

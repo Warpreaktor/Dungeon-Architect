@@ -18,6 +18,7 @@ const STATUS_ICONS: Dictionary = {
 	"greb_wrong_opponent": preload("res://assets/abilities/greb/wrong_opponent.png"),
 	"fallen_hero_infection": preload("res://assets/abilities/fallen_hero/rotten_bite.png"),
 	"rabbit_master_mark": preload("res://assets/abilities/statuses/rabbit_master_mark.png"),
+	"rabbit_cadaver_protect": preload("res://assets/abilities/rabbit_symbiont/protect.png"),
 	"burolom_crack": preload("res://assets/abilities/burolom/notch.png"),
 	"kadavr_grip": preload("res://assets/abilities/kadavr/kadavr_curse.png"),
 	"varg_predator_response": preload("res://assets/abilities/varg/predator_response.png"),

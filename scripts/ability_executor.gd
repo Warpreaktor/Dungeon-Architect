@@ -163,6 +163,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					if protector != null and recipient == protector and protector.is_alive() and actor.is_alive() and context.counter_multiplier > 0.0 and not context.action_blocked(protector.participant_id):
 						var counter_damage: int = floori(protector.melee_attack_value(false) * context.counter_multiplier)
 						var counter_hit := apply_damage(protector, actor, counter_damage, context.counter_ability_id, context.rng)
+						counter_hit["type"] = "counter"
 						event_list.append(counter_hit)
 					if not recipient.is_alive() and effect.distinct_targets == 0 and effect.adjacent_targets_each_side == 0:
 						break

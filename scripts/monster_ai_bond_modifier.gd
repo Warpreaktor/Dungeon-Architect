@@ -12,6 +12,8 @@ func modify_targets(context: MonsterAiContext, ability: AbilityDefinition, targe
 		if guardian == null or not guardian.is_alive():
 			return []
 	if context.actor_id == battle.bond_guardian_id and ability.ability_id == bond.protect_ability_id:
+		if battle.bond_mounted:
+			return []
 		if battle.redirects.get(battle.bond_commander_id, "") == battle.bond_guardian_id:
 			return []
 	return targets

@@ -614,6 +614,41 @@ func _bond_after_action(actor_id: String, target_id: String, ability_id: String)
 		events.append({"type": "bond_protected", "actor_id": actor_id, "target_id": bond_commander_id})
 
 
+func _bond_sync_protect_status() -> void:
+	if battle_bond == null or battle_bond.protect_ability_id.is_empty():
+		return
+	var guardian: BattleParticipant = get_participant(bond_guardian_id)
+	var commander: BattleParticipant = get_participant(bond_commander_id)
+	if guardian == null:
+		return
+	var protect_id: String = battle_bond.protect_ability_id
+	var active := commander != null and commander.is_alive() and intercept_targets.get(bond_commander_id, "") == bond_guardian_id
+	if active:
+		if guardian.statuses.has(protect_id):
+			return
+		var ability: AbilityDefinition = AbilityCatalog.get_ability(protect_id)
+		guardian.statuses[protect_id] = {
+			"label": ability.display_name if ability != null else protect_id,
+			"stat": AbilityEffectDefinition.Stat.NONE,
+			"modifier": 0,
+			"stacks": 1,
+			"clock": AbilityEffectDefinition.Clock.INCOMING_ATTACK,
+			"ticks": -1,
+			"tick_damage": 0,
+			"ability_id": protect_id
+		}
+		events.append({"type": "status_applied", "actor_id": guardian.participant_id,
+			"target_id": guardian.participant_id, "ability_id": protect_id,
+			"status_id": protect_id, "duration_ticks": -1,
+			"accuracy_after": guardian.accuracy_percent(), "dodge_after": guardian.dodge_percent()})
+		return
+	if not guardian.statuses.erase(protect_id):
+		return
+	events.append({"type": "status_removed", "actor_id": guardian.participant_id,
+		"target_id": guardian.participant_id, "ability_id": protect_id,
+		"status_id": protect_id, "removed": true})
+
+
 func _bond_update_life() -> void:
 	if battle_bond == null:
 		return
@@ -738,6 +773,7 @@ func execute_ability(actor_id: String, target_id: String, ability_id: String) ->
 	var outcome: Dictionary = _commit_action(AbilityExecutor.execute(create_context(), actor_id, target_id, ability_id))
 	if bool(outcome.get("success", false)):
 		_bond_after_action(actor_id, str(outcome.get("target_id", target_id)), ability_id)
+		_bond_sync_protect_status()
 		outcome["events"] = events.slice(event_start)
 	return outcome
 
@@ -1008,6 +1044,7 @@ func _release_invalid_grips() -> void:
 
 func update_outcome() -> void:
 	_bond_update_life()
+	_bond_sync_protect_status()
 	var ids: Array[String] = enemy_ids()
 	var any_living_enemy: bool = false
 	for actor_id in ids:

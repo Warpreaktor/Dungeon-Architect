@@ -85,16 +85,24 @@ func _initialize() -> void:
 	assert(guardian.health > injured)
 	assert(guardian.health <= guardian.max_health)
 
-	assert(bool(state.execute_ability(guardian.participant_id, guardian.participant_id, bond.protect_ability_id).get("success")))
-	assert(state.intercept_targets.has(commander.participant_id))
+	assert(not bool(state.execute_ability(guardian.participant_id, guardian.participant_id, bond.protect_ability_id).get("success")))
 	assert(bool(state.execute_ability(commander.participant_id, commander.participant_id, bond.split_ability_id).get("success")))
+	var protect: Dictionary = state.execute_ability(guardian.participant_id, guardian.participant_id, bond.protect_ability_id)
+	assert(bool(protect.get("success")))
+	assert(state.intercept_targets.get(commander.participant_id, "") == guardian.participant_id)
+	assert(guardian.statuses.has(bond.protect_ability_id))
+	assert(protect.get("events", []).any(func(e: Dictionary) -> bool:
+		return e.get("type") == "status_applied" and e.get("status_id") == bond.protect_ability_id))
 	var hero: BattleParticipant = state.get_hero()
 	hero.personal_ability_ids.append("basic_strike")
 	var attack: Dictionary = state.execute_ability(hero.participant_id, commander.participant_id, "basic_strike")
 	assert(bool(attack.get("success")))
 	var attack_events: Array = attack.get("events", [])
 	assert(attack_events.any(func(e: Dictionary) -> bool: return str(e.get("type", "")) == "attack_intercepted"))
+	assert(attack_events.any(func(e: Dictionary) -> bool: return str(e.get("type", "")) == "counter" and str(e.get("ability_id", "")) == bond.protect_ability_id))
+	assert(attack_events.any(func(e: Dictionary) -> bool: return str(e.get("type", "")) == "status_removed" and str(e.get("status_id", "")) == bond.protect_ability_id))
 	assert(not state.intercept_targets.has(commander.participant_id))
+	assert(not guardian.statuses.has(bond.protect_ability_id))
 
 	guardian.health = 0
 	state.update_outcome()

@@ -7,6 +7,12 @@ func _run() -> void:
 	var boss := MonsterCatalog.get_monster("rabbit_symbiont")
 	var solo := MonsterCatalog.get_monster("rabbit_cadaver").combat_visual_profile
 	assert(solo.uses_idle_rig())
+	var bone_poses: CombatVisualPoseSet = solo.ability_poses["rabbit_cadaver_bone_crusher"]
+	assert(bone_poses.wind_up.texture != null and bone_poses.strike.texture != null)
+	var protect_poses: CombatVisualPoseSet = solo.ability_poses["rabbit_cadaver_protect"]
+	assert(protect_poses.wind_up.texture != null and protect_poses.strike.texture != null)
+	var protect_status: CombatVisualPose = solo.status_poses["rabbit_cadaver_protect"]
+	assert(protect_status != null and protect_status.texture != null and protect_status.preserve_on_hurt)
 	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var combat := CombatSession.new(boss, hero, null, 4277)
 	var view := preload("res://scenes/battle_view.tscn").instantiate() as BattleView

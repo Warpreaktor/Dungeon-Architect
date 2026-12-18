@@ -261,6 +261,9 @@ func _bond_target_error(source_id: String, target_id: String, ability_id: String
 			return "Уже отделён"
 		if ability_id == battle_bond.rejoin_ability_id and (bond_mounted or guardian == null or not guardian.is_alive()):
 			return "Нельзя соединиться"
-	if source_id == bond_guardian_id and ability_id == battle_bond.protect_ability_id and (commander == null or not commander.is_alive()):
-		return "Некого прикрывать"
+	if source_id == bond_guardian_id and ability_id == battle_bond.protect_ability_id:
+		if commander == null or not commander.is_alive():
+			return "Некого прикрывать"
+		if bond_mounted:
+			return "Прикрытие доступно только после разделения"
 	return ""

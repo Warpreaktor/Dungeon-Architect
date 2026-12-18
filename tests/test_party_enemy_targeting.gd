@@ -138,14 +138,19 @@ func _test_bone_crusher(boss: MonsterDefinition) -> void:
 	var bond := boss.battle_bond
 	var guardian := state.get_enemy()
 	var commander := state.get_participant(state.support_enemy_id)
-	var ability := AbilityCatalog.get_ability(bond.mounted_attack_ability_id)
-	var effect: AbilityEffectDefinition = ability.effects[0]
-	var marked := state.hero_id
+	var marked: String = state.hero_ids()[1]
 	assert(bool(state.execute_ability(commander.participant_id, marked, bond.command_ability_id).get("success")))
 	for mounted in [true, false, true]:
 		if state.bond_mounted != mounted:
 			var transition := bond.rejoin_ability_id if mounted else bond.split_ability_id
 			assert(bool(state.execute_ability(commander.participant_id, commander.participant_id, transition).get("success")))
+		var ability_id: String = bond.mounted_attack_ability_id if mounted else bond.solo_attack_ability_id
+		var other_id: String = bond.solo_attack_ability_id if mounted else bond.mounted_attack_ability_id
+		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
+		var effect: AbilityEffectDefinition = ability.effects[0]
+		assert(guardian.personal_ability_ids.has(ability_id))
+		assert(not guardian.personal_ability_ids.has(other_id))
+		assert(state.create_context().target_error(guardian.participant_id, marked, AbilityCatalog.get_ability(other_id)) != "")
 		var expected := {}
 		for id in state.hero_ids():
 			var hero := state.get_participant(id)
@@ -153,10 +158,10 @@ func _test_bone_crusher(boss: MonsterDefinition) -> void:
 			var offset := effect.accuracy_offset_percent + (bond.marked_accuracy_bonus if id == marked else 0)
 			expected[id] = AbilityExecutor.attack_dodge_chance(guardian, hero, offset, ability.damage_delivery)
 		assert(state.create_context().choose_target_id(guardian.participant_id, ability) == marked)
-		var result := state.execute_ability(guardian.participant_id, marked, ability.ability_id)
+		var result := state.execute_ability(guardian.participant_id, marked, ability_id)
 		assert(bool(result.get("success")))
-		var hits: Array = result.get("events", []).filter(func(e: Dictionary) -> bool: return e.get("type") == "attack" and e.get("ability_id") == ability.ability_id)
-		assert(hits.size() == (bond.mounted_attack_target_count if mounted else 1))
+		var hits: Array = result.get("events", []).filter(func(e: Dictionary) -> bool: return e.get("type") == "attack" and e.get("ability_id") == ability_id)
+		assert(hits.size() == (effect.maximum_adjacent_targets() if mounted else 1))
 		var seen := {}
 		for hit in hits:
 			var id: String = hit["target_id"]
@@ -166,5 +171,5 @@ func _test_bone_crusher(boss: MonsterDefinition) -> void:
 		assert(seen.has(marked))
 	var profile := MonsterCatalog.get_monster(bond.companion_monster_id).combat_visual_profile
 	for phase in [&"wind_up", &"strike"]:
-		var pose := profile.resolve_pose(phase, ability.ability_id)
+		var pose := profile.resolve_pose(phase, bond.solo_attack_ability_id)
 		assert(pose != null and pose != profile.idle and pose.texture != null)

@@ -8,12 +8,13 @@
 script = ExtResource("2_effect")
 kind = 5
 recipient = 0
+base_damage = 6
 
 [resource]
 script = ExtResource("1_script")
 ability_id = "rabbit_cadaver_protect"
 display_name = "Руки прочь от хозяина!"
-description = "Перехватывает следующую атаку по Зайке и отвечает ударом."
+description = "Перехватывает следующую атаку по Зайке и контратакует (базовый урон {effect_0_base_damage})."
 icon = ExtResource("3_icon")
 category = 1
 target = 0

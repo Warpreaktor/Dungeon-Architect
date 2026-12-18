@@ -862,10 +862,14 @@ func _check_bond_ai() -> void:
 		var decision := MonsterAiPlanner.choose_round_action(guardian_definition, battle.create_context(), guardian.participant_id)
 		if decision.ability_id == MonsterAiPlanner._basic_ability_id(guardian_definition):
 			assert(decision.target_id == "hero_2")
+	assert(not battle.execute_ability(guardian.participant_id, guardian.participant_id, bond.protect_ability_id).success)
+	assert(battle.execute_ability(commander.participant_id, commander.participant_id, bond.split_ability_id).success)
 	assert(battle.execute_ability(guardian.participant_id, guardian.participant_id, bond.protect_ability_id).success)
 	for i in range(30):
-		assert(MonsterAiPlanner.choose_round_action(guardian_definition, battle.create_context(), guardian.participant_id).ability_id == MonsterAiPlanner._basic_ability_id(guardian_definition))
-	assert(battle.execute_ability(commander.participant_id, commander.participant_id, bond.split_ability_id).success)
+		var decision := MonsterAiPlanner.choose_round_action(guardian_definition, battle.create_context(), guardian.participant_id)
+		assert(decision.ability_id in [bond.solo_attack_ability_id, "basic_strike"])
+		if decision.ability_id == bond.solo_attack_ability_id:
+			assert(decision.target_id == "hero_2")
 	assert(not battle.bond_mounted)
 	seen.clear()
 	for i in range(100):
@@ -887,7 +891,8 @@ func _check_bond_ai() -> void:
 	other.update_outcome()
 	assert(other.bond_marked_target_id.is_empty())
 	for i in range(40):
-		assert(MonsterAiPlanner.choose_round_action(guardian_definition, other.create_context(), other_guardian.participant_id).ability_id == MonsterAiPlanner._basic_ability_id(guardian_definition))
+		var decision := MonsterAiPlanner.choose_round_action(guardian_definition, other.create_context(), other_guardian.participant_id)
+		assert(decision.ability_id in [bond.solo_attack_ability_id, "basic_strike"])
 	assert(not other.execute_ability(other_guardian.participant_id, other_guardian.participant_id, bond.protect_ability_id).success)
 
 
@@ -939,8 +944,9 @@ func _check_boss_modifiers() -> void:
 	protection.ability_id = paired.battle_bond.protect_ability_id
 	protection.requires_wounded_ally = true
 	protection.maximum_ally_health_percent = 50
+	assert(paired.execute_ability(commander.participant_id, commander.participant_id, paired.battle_bond.split_ability_id).success)
 	var guard_ai := MonsterAiContext.new(paired.create_context(), guardian.participant_id, 1, 1, paired.enemy_definition_for(guardian.participant_id))
-	var attack := {"ability_id": MonsterAiPlanner._basic_ability_id(guard_ai.definition), "target_id": "hero"}
+	var attack := {"ability_id": paired.battle_bond.solo_attack_ability_id, "target_id": "hero"}
 	assert(protection.before_execute(guard_ai, attack) == attack)
 	commander.health = commander.max_health / 2
 	assert(protection.before_execute(guard_ai, attack) == {"ability_id": protection.ability_id, "target_id": guardian.participant_id})

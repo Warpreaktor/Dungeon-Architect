@@ -8,6 +8,7 @@
 script = ExtResource("2_effect")
 kind = 0
 recipient = 1
+base_damage = 4
 damage_multiplier = 1.0
 
 [resource]

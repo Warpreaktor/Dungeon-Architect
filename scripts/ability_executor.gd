@@ -161,7 +161,10 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					if resolve_stance_reaction(actor, recipient, incoming_stances, last_hit, ability.damage_delivery, context.rng, event_list, not stance_counter_used and not context.action_blocked(recipient.participant_id)):
 						stance_counter_used = true
 					if protector != null and recipient == protector and protector.is_alive() and actor.is_alive() and context.counter_multiplier > 0.0 and not context.action_blocked(protector.participant_id):
-						var counter_damage: int = floori(protector.melee_attack_value(false) * context.counter_multiplier)
+						var counter_ability: AbilityDefinition = AbilityCatalog.get_ability(context.counter_ability_id)
+						var counter_effect: AbilityEffectDefinition = counter_ability.effects[0] if counter_ability != null and not counter_ability.effects.is_empty() else null
+						var counter_base: int = counter_effect.effective_base_damage() if counter_effect != null else 0
+						var counter_damage: int = floori((protector.melee_attack_value(false) + counter_base) * context.counter_multiplier)
 						var counter_hit := apply_damage(protector, actor, counter_damage, context.counter_ability_id, context.rng)
 						counter_hit["type"] = "counter"
 						event_list.append(counter_hit)
@@ -480,8 +483,6 @@ static func _attack_targets(context: BattleContext, actor: BattleParticipant, ta
 	if effect.adjacent_targets_each_side > 0:
 		return context.adjacent_target_ids(actor.participant_id, target.participant_id, ability, effect.adjacent_targets_each_side)
 	var distinct_targets := effect.distinct_targets
-	if context.battle_bond != null and context.bond_mounted and actor.participant_id == context.bond_guardian_id and ability.ability_id == context.battle_bond.mounted_attack_ability_id:
-		distinct_targets = context.battle_bond.mounted_attack_target_count
 	if distinct_targets <= 0:
 		for _index in range(hit_count):
 			result.append(target.participant_id)

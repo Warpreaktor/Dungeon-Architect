@@ -1,95 +1,97 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c1d763iv2hx6p"]
 
-[ext_resource type="AnimationLibrary" path="res://combat_visuals/monsters/rabbit_symbiont/animations/solo_rabbit_idle.tres" id="idle"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/right_leg.png" id="right_leg"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/left_leg.png" id="left_leg"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/torso.png" id="torso"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/left_hand.png" id="left_hand"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/right_hand.png" id="right_hand"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/head.png" id="head"]
+[ext_resource type="Texture2D" uid="uid://cn4qqpjy4lijk" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/head.png" id="head"]
+[ext_resource type="AnimationLibrary" uid="uid://cd5474ldeemmc" path="res://combat_visuals/monsters/rabbit_symbiont/animations/solo_rabbit_idle.tres" id="idle"]
+[ext_resource type="Texture2D" uid="uid://c8d2e62t860gf" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/left_hand.png" id="left_hand"]
+[ext_resource type="Texture2D" uid="uid://bqfddgvrrffdi" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/left_leg.png" id="left_leg"]
+[ext_resource type="Texture2D" uid="uid://bg5cxmihoojyn" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/right_hand.png" id="right_hand"]
+[ext_resource type="Texture2D" uid="uid://cywqf4ga021d1" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/right_leg.png" id="right_leg"]
+[ext_resource type="Texture2D" uid="uid://clo2eugn0dy07" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/idle_rig/torso.png" id="torso"]
 
-[node name="SoloRabbitCombatRig" type="Node2D"]
+[node name="SoloRabbitCombatRig" type="Node2D" unique_id=493700584]
 
-[node name="Skeleton2D" type="Skeleton2D" parent="."]
+[node name="Skeleton2D" type="Skeleton2D" parent="." unique_id=263674917]
+position = Vector2(-118, -263)
+scale = Vector2(1.3, 1.3)
 
-[node name="RightLeg" type="Bone2D" parent="Skeleton2D"]
+[node name="RightLeg" type="Bone2D" parent="Skeleton2D" unique_id=1156110414]
 position = Vector2(355, 700)
 rest = Transform2D(1, 0, 0, 1, 355, 700)
 auto_calculate_length_and_angle = false
 length = 30.0
 bone_angle = 0.0
 
-[node name="Art" type="Sprite2D" parent="Skeleton2D/RightLeg"]
+[node name="Art" type="Sprite2D" parent="Skeleton2D/RightLeg" unique_id=1986578184]
 z_index = 1
-position = Vector2(-45, 110)
+position = Vector2(-84, 99)
 scale = Vector2(0.341098, 0.338462)
 texture = ExtResource("right_leg")
 
-[node name="LeftLeg" type="Bone2D" parent="Skeleton2D"]
+[node name="LeftLeg" type="Bone2D" parent="Skeleton2D" unique_id=13341138]
 position = Vector2(440, 700)
 rest = Transform2D(1, 0, 0, 1, 440, 700)
 auto_calculate_length_and_angle = false
 length = 30.0
 bone_angle = 0.0
 
-[node name="Art" type="Sprite2D" parent="Skeleton2D/LeftLeg"]
+[node name="Art" type="Sprite2D" parent="Skeleton2D/LeftLeg" unique_id=2049723336]
 z_index = 2
-position = Vector2(35, 110)
+position = Vector2(54, 98)
 scale = Vector2(0.296671, 0.323054)
 texture = ExtResource("left_leg")
 
-[node name="Torso" type="Bone2D" parent="Skeleton2D"]
+[node name="Torso" type="Bone2D" parent="Skeleton2D" unique_id=967843280]
 position = Vector2(400, 690)
 rest = Transform2D(1, 0, 0, 1, 400, 690)
 auto_calculate_length_and_angle = false
 length = 30.0
 bone_angle = 0.0
 
-[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso"]
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso" unique_id=2085358770]
 z_index = 4
 position = Vector2(0, -125)
-scale = Vector2(0.291910, 0.291921)
+scale = Vector2(0.29191, 0.291921)
 texture = ExtResource("torso")
 
-[node name="LeftArm" type="Bone2D" parent="Skeleton2D/Torso"]
+[node name="LeftArm" type="Bone2D" parent="Skeleton2D/Torso" unique_id=807733188]
 position = Vector2(65, -210)
 rest = Transform2D(1, 0, 0, 1, 65, -210)
 auto_calculate_length_and_angle = false
 length = 30.0
 bone_angle = 0.0
 
-[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso/LeftArm"]
-z_index = 3
-position = Vector2(85, 145)
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso/LeftArm" unique_id=1706611209]
+z_index = 6
+position = Vector2(21, 187)
 scale = Vector2(0.331263, 0.329013)
 texture = ExtResource("left_hand")
 
-[node name="RightArm" type="Bone2D" parent="Skeleton2D/Torso"]
+[node name="RightArm" type="Bone2D" parent="Skeleton2D/Torso" unique_id=145469800]
 position = Vector2(-75, -200)
 rest = Transform2D(1, 0, 0, 1, -75, -200)
 auto_calculate_length_and_angle = false
 length = 30.0
 bone_angle = 0.0
 
-[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso/RightArm"]
-z_index = 5
-position = Vector2(-70, 105)
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso/RightArm" unique_id=2133453502]
+z_index = 3
+position = Vector2(-30, 128)
 scale = Vector2(0.326797, 0.326466)
 texture = ExtResource("right_hand")
 
-[node name="Head" type="Bone2D" parent="Skeleton2D/Torso"]
+[node name="Head" type="Bone2D" parent="Skeleton2D/Torso" unique_id=1843048865]
 position = Vector2(-25, -260)
 rest = Transform2D(1, 0, 0, 1, -25, -260)
 auto_calculate_length_and_angle = false
 length = 30.0
 bone_angle = 0.0
 
-[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso/Head"]
+[node name="Art" type="Sprite2D" parent="Skeleton2D/Torso/Head" unique_id=1493438925]
 z_index = 6
-position = Vector2(-10, -165)
-scale = Vector2(0.358852, 0.358852)
+position = Vector2(43.999992, -56)
+scale = Vector2(0.25, 0.25)
 texture = ExtResource("head")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=505836212]
 libraries/ = ExtResource("idle")
 autoplay = &"idle"

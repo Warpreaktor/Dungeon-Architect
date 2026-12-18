@@ -8,14 +8,16 @@
 script = ExtResource("2_effect")
 kind = 0
 recipient = 1
-damage_multiplier = 1.50
-accuracy_offset_percent = -20
+base_damage = 10
+damage_multiplier = 1.0
+accuracy_offset_percent = -10
+adjacent_targets_each_side = 1
 
 [resource]
 script = ExtResource("1_script")
 ability_id = "rabbit_cadaver_bone_crusher"
 display_name = "Костедробилка"
-description = "Удар обеими руками: изменение меткости атаки {effect_0_accuracy_offset_percent} п.п. Метка хозяина повышает точность по выбранной цели."
+description = "Удар обеими руками по выбранной цели и соседям по обе стороны. Меткость: {effect_0_accuracy_offset_percent} п.п. Метка хозяина повышает точность по выбранной цели."
 icon = ExtResource("3_icon")
 category = 0
 target = 1

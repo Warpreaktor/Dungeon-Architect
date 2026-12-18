@@ -543,6 +543,10 @@ func _bond_swap_cards(actor: BattleParticipant, from_ids: Array, to_ids: Array) 
 		var slot_index: int = actor.action_chain.find(old_id)
 		if slot_index >= 0:
 			actor.action_chain[slot_index] = new_id
+		var original_chain: Array[String] = _runtime_for(actor.participant_id).initial_chain
+		var original_slot: int = original_chain.find(old_id)
+		if original_slot >= 0:
+			original_chain[original_slot] = new_id
 		actor.personal_ability_ids.erase(old_id)
 		if not actor.personal_ability_ids.has(new_id):
 			actor.personal_ability_ids.append(new_id)
@@ -556,14 +560,19 @@ func _bond_change_form(mounted: bool) -> void:
 	var commander: BattleParticipant = get_participant(bond_commander_id)
 	if commander == null or not commander.is_alive():
 		return
+	var guardian: BattleParticipant = get_participant(bond_guardian_id)
 	if mounted:
 		_bond_swap_cards(commander,
 			[battle_bond.ranged_ability_id, battle_bond.rejoin_ability_id],
 			[battle_bond.heal_ability_id, battle_bond.split_ability_id])
+		if guardian != null:
+			_bond_swap_cards(guardian, [battle_bond.solo_attack_ability_id], [battle_bond.mounted_attack_ability_id])
 	else:
 		_bond_swap_cards(commander,
 			[battle_bond.heal_ability_id, battle_bond.split_ability_id],
 			[battle_bond.ranged_ability_id, battle_bond.rejoin_ability_id])
+		if guardian != null:
+			_bond_swap_cards(guardian, [battle_bond.mounted_attack_ability_id], [battle_bond.solo_attack_ability_id])
 	bond_mounted = mounted
 	commander.is_targetable = not mounted
 	events.append({"type": "bond_form_changed", "actor_id": commander.participant_id,
@@ -657,6 +666,8 @@ func _bond_update_life() -> void:
 	if commander == null or guardian == null:
 		return
 	if not commander.is_alive():
+		if bond_mounted:
+			_bond_swap_cards(guardian, [battle_bond.mounted_attack_ability_id], [battle_bond.solo_attack_ability_id])
 		bond_mounted = false
 		_bond_clear_mark()
 		intercept_targets.clear()

@@ -52,7 +52,7 @@ func _run() -> void:
 	var cadaver: BattleFigureAnimator = view._impact_animators[state.bond_guardian_id]
 	var rabbit: BattleFigureAnimator = view._impact_animators[state.bond_commander_id]
 	assert(cadaver != rabbit)
-	_expect_phases(cadaver, bond.mounted_attack_ability_id, [&"wind_up", &"strike"])
+	_expect_phases(cadaver, bond.solo_attack_ability_id, [&"wind_up", &"strike"])
 	_expect_phases(cadaver, "basic_strike", [&"wind_up", &"strike"])
 	_expect_phases(cadaver, bond.protect_ability_id, [&"wind_up", &"strike"])
 	_expect_phases(rabbit, bond.command_ability_id, [&"wind_up", &"strike"])

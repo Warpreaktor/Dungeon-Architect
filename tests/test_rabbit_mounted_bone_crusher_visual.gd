@@ -10,7 +10,7 @@ func _initialize() -> void:
 	var solo: CombatVisualProfile = MonsterCatalog.get_monster(boss.battle_bond.companion_monster_id).combat_visual_profile
 	for phase in [&"wind_up", &"strike"]:
 		var mounted_pose: CombatVisualPose = mounted.resolve_pose(phase, ability_id)
-		var solo_pose: CombatVisualPose = solo.resolve_pose(phase, ability_id)
+		var solo_pose: CombatVisualPose = solo.resolve_pose(phase, boss.battle_bond.solo_attack_ability_id)
 		assert(mounted_pose != null and mounted_pose.texture != null and mounted_pose != mounted.idle)
 		assert(solo_pose != null and solo_pose.texture != null and solo_pose != solo.idle)
 		assert(mounted_pose.texture != solo_pose.texture)

@@ -42,7 +42,7 @@ static func _candidates(source: MonsterDefinition) -> Array[String]:
 	for id in MonsterCatalog.list_ids():
 		var bond := MonsterCatalog.definition(id).battle_bond
 		if bond != null:
-			for ability_id in [bond.command_ability_id, bond.heal_ability_id, bond.split_ability_id, bond.rejoin_ability_id, bond.protect_ability_id]:
+			for ability_id in [bond.command_ability_id, bond.heal_ability_id, bond.split_ability_id, bond.rejoin_ability_id, bond.protect_ability_id, bond.mounted_attack_ability_id, bond.solo_attack_ability_id]:
 				excluded[ability_id] = true
 	var result: Array[String] = []
 	for id in AbilityCatalog.list_ids():

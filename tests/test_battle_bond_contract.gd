@@ -15,6 +15,10 @@ func _initialize() -> void:
 	assert(state.visible_enemy_ids() == [guardian.participant_id])
 	assert(not commander.is_targetable)
 	assert(guardian.is_alive() and commander.is_alive())
+	assert(commander.max_health == boss.max_health)
+	assert(guardian.max_health == MonsterCatalog.get_monster(bond.companion_monster_id).max_health)
+	assert(guardian.personal_ability_ids.has(bond.mounted_attack_ability_id))
+	assert(not guardian.personal_ability_ids.has(bond.solo_attack_ability_id))
 
 	assert(not bool(state.execute_ability(commander.participant_id, state.hero_id, bond.ranged_ability_id).get("success")))
 	var accuracy_before: int = guardian.accuracy_bonus
@@ -38,6 +42,9 @@ func _initialize() -> void:
 	assert(not commander.action_chain.has(bond.heal_ability_id))
 	assert(commander.health == initial_health and commander.action_cursor == initial_cursor)
 	assert(commander.action_chain.has(bond.command_ability_id))
+	assert(guardian.action_chain.has(bond.solo_attack_ability_id))
+	assert(state.initial_enemy_chain.has(bond.solo_attack_ability_id))
+	assert(not guardian.action_chain.has(bond.mounted_attack_ability_id))
 	var solo_visual := bond.commander_separated_visual
 	var mounted_visual := boss.combat_visual_profile
 	for phase in [&"wind_up", &"strike"]:
@@ -77,13 +84,16 @@ func _initialize() -> void:
 	assert(not commander.is_targetable)
 	assert(commander.action_chain.has(bond.heal_ability_id))
 	assert(commander.action_chain.has(bond.split_ability_id))
+	assert(guardian.action_chain.has(bond.mounted_attack_ability_id))
+	assert(state.initial_enemy_chain.has(bond.mounted_attack_ability_id))
+	assert(not guardian.action_chain.has(bond.solo_attack_ability_id))
 	assert(commander.health == initial_health and commander.action_cursor == initial_cursor)
 
 	guardian.receive_damage(guardian.max_health / 4)
 	var injured: int = guardian.health
 	assert(bool(state.execute_ability(commander.participant_id, guardian.participant_id, bond.heal_ability_id).get("success")))
-	assert(guardian.health > injured)
-	assert(guardian.health <= guardian.max_health)
+	var heal_effect: AbilityEffectDefinition = AbilityCatalog.get_ability(bond.heal_ability_id).effects[0]
+	assert(guardian.health == mini(injured + heal_effect.healing_amount(guardian), guardian.max_health))
 
 	assert(not bool(state.execute_ability(guardian.participant_id, guardian.participant_id, bond.protect_ability_id).get("success")))
 	assert(bool(state.execute_ability(commander.participant_id, commander.participant_id, bond.split_ability_id).get("success")))

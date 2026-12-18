@@ -26,6 +26,6 @@ var commander_separated_portrait: Texture2D:
 @export var rejoin_ability_id: String = ""
 @export var protect_ability_id: String = ""
 @export var mounted_attack_ability_id: String = ""
-@export_range(1, 20, 1) var mounted_attack_target_count: int = 1
+@export var solo_attack_ability_id: String = ""
 @export var marked_accuracy_bonus: int = 0
 @export_range(0.0, 10.0, 0.01) var counter_multiplier: float = 0.0

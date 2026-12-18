@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="profile"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="pose"]
 [ext_resource type="Script" path="res://scripts/combat_visual_pose_set.gd" id="set"]
-[ext_resource type="Texture2D" path="res://assets/monsters/rabbit_separated_portrait.tres" id="idle"]
+[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/solo_rabbit_combat_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/split/rabbit_symbiont_split_strike.png" id="strike"]
 
 [ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/command_strike/solo_rabbit_command_strike_wind_up.png" id="command_wind_up"]
@@ -69,7 +69,7 @@ strike = SubResource("CommandStrike")
 
 [sub_resource type="Resource" id="Idle"]
 script = ExtResource("pose")
-texture = ExtResource("idle")
+texture = ExtResource("strike")
 ground_anchor = Vector2(0.5, 0.98)
 
 [sub_resource type="Resource" id="Landing"]
@@ -83,6 +83,10 @@ strike = SubResource("Landing")
 
 [resource]
 script = ExtResource("profile")
+idle_rig = ExtResource("rig")
+idle_rig_canvas_size = Vector2(800, 1000)
+idle_rig_ground_anchor = Vector2(0.5, 0.92)
+idle_body_height_fraction = 0.92
 faces_right = false
 display_scale = 0.55
 idle = SubResource("Idle")

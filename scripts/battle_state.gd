@@ -622,7 +622,7 @@ func _bond_sync_protect_status() -> void:
 	if guardian == null:
 		return
 	var protect_id: String = battle_bond.protect_ability_id
-	var active := commander != null and commander.is_alive() and intercept_targets.get(bond_commander_id, "") == bond_guardian_id
+	var active: bool = commander != null and commander.is_alive() and str(intercept_targets.get(bond_commander_id, "")) == bond_guardian_id
 	if active:
 		if guardian.statuses.has(protect_id):
 			return

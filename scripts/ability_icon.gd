@@ -7,6 +7,7 @@ const LOCK_OVERLAY: Texture2D = preload("res://assets/ui/lock_overlay.png")
 
 @onready var _background: TextureRect = $Background
 @onready var _frame: TextureRect = $Frame
+@onready var _rank_frame: Panel = $RankFrame
 @onready var _lock_shade: ColorRect = $LockShade
 @onready var _lock_overlay: TextureRect = $LockOverlay
 
@@ -23,6 +24,7 @@ func configure(art: Texture2D, frame: Texture2D = null, background: Texture2D = 
 	_frame.texture = frame
 	_background.texture = background
 	_frame.visible = frame != null
+	_rank_frame.hide()
 	_background.visible = background != null
 	visible = art != null or frame != null or background != null
 	set_state(state)
@@ -34,13 +36,18 @@ func configure_ability(ability: AbilityDefinition, actor: BattleParticipant = nu
 		configure(null, null, null, state)
 		return
 	var style: AbilityIconStyle = AbilityIconCatalog.style_for_actor(actor)
-	var frame: Texture2D = null
-	var background: Texture2D = null
-	if style != null:
-		var monster: MonsterDefinition = MonsterCatalog.get_monster(actor.definition_id)
-		frame = style.frame_for_rank(monster.rank)
-		background = style.background
+	var monster: MonsterDefinition = MonsterCatalog.definition(actor.definition_id) if actor != null and actor.team_id == "enemies" else null
+	var frame: Texture2D = style.frame_for_rank(monster.rank) if style != null and monster != null else null
+	var background: Texture2D = style.background if style != null else null
 	configure(AbilityIconCatalog.art_for(ability), frame, background, state)
+	if monster != null and frame == null:
+		var border := StyleBoxFlat.new()
+		border.bg_color = Color.TRANSPARENT
+		border.border_color = Color("#d5a957") if monster.rank == MonsterDefinition.Rank.BOSS else Color("#8195aa")
+		border.set_border_width_all(3)
+		border.set_corner_radius_all(7)
+		_rank_frame.add_theme_stylebox_override("panel", border)
+		_rank_frame.show()
 
 
 func set_state(state: State) -> void:
@@ -65,4 +72,5 @@ func set_locked(value: bool) -> void:
 	var shade: Color = Color(0.40, 0.40, 0.40) if value else Color.WHITE
 	self_modulate = shade
 	_frame.self_modulate = shade
+	_rank_frame.self_modulate = shade
 	_background.self_modulate = shade

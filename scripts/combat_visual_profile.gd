@@ -39,6 +39,14 @@ func idle_reference_scale() -> float:
 
 
 @export_range(0.0, 2048.0, 1.0) var rig_horizontal_padding: float = 0.0
+@export_range(0.0, 2048.0, 1.0) var rig_vertical_padding: float = 0.0
+
+
+func idle_render_frame() -> Rect2:
+	var padding := Vector2(roundf(rig_horizontal_padding), roundf(rig_vertical_padding))
+	return Rect2(-padding, idle_rig_canvas_size + padding * 2.0)
+
+
 @export var straight_melee_advance: bool = false
 @export var faces_right: bool = true
 @export_range(0.1, 4.0, 0.01) var display_scale: float = 1.0

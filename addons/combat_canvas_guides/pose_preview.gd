@@ -62,7 +62,7 @@ func set_character(index: int, profile: CombatVisualProfile, entry: Dictionary) 
 				player = controller.player_for(animation)
 			if player != null and player.has_animation(animation):
 				player.play(animation)
-			var bounds := BattleRigCanvas.animated_render_bounds(instance, data.canvas, player, animation)
+			var bounds := profile.idle_render_frame() if rig_scene == profile.idle_rig else Rect2(Vector2.ZERO, data.canvas)
 			data.bounds = bounds
 			viewport.size = Vector2i(bounds.size)
 			instance.position = -bounds.position
@@ -99,6 +99,9 @@ func _draw() -> void:
 			artwork = _draw_figure(index, data, slot)
 		SlotOverlay.draw_slot(self, Transform2D.IDENTITY, slot)
 		SlotOverlay.draw_artwork(self, Transform2D.IDENTITY, artwork, slot)
+		var canvas_display: Rect2 = data.get("canvas_display", Rect2())
+		if canvas_display.has_area():
+			SlotOverlay.draw_canvas(self, Transform2D.IDENTITY, canvas_display, artwork, (data.bounds as Rect2).size)
 		if not data.is_empty():
 			var label_point := Vector2(slot.position.x, slot.end.y + 16.0)
 			SlotOverlay.label(self, label_point, data.label, SlotOverlay.FRAME)
@@ -129,4 +132,7 @@ func _draw_figure(index: int, data: Dictionary, slot: Rect2) -> Rect2:
 	var ground := slot.position + slot.size * BattleFigureLayout.GROUND_POINT
 	var display := Rect2(ground - anchor * actual, actual)
 	draw_texture_rect(texture, display, false, Color.WHITE if index == 0 else Color(0.53, 0.82, 1.0, 0.66))
-	return SlotOverlay.map_artwork(artwork, source, display)
+	var mapped := SlotOverlay.map_artwork(artwork, source, display)
+	if bounds.has_area() and not pose.has_scene_layout():
+		data.canvas_display = display
+	return mapped

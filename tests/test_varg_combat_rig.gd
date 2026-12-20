@@ -50,8 +50,8 @@ func _run() -> void:
 	assert(foot.global_position.is_equal_approx(foot_position))
 	var texture := portrait.texture as AtlasTexture
 	assert(texture.atlas == viewport.get_texture())
-	assert(texture.region.position.x > 0.0)
-	assert(texture.region.end.x < viewport.size.x)
+	assert(texture.region.position == Vector2.ZERO)
+	assert(texture.region.size == Vector2(viewport.size))
 	assert(texture.get_size().is_equal_approx(BattleFigureLayout.idle_texture(profile).get_size()))
 	assert((view._enemy_portrait.texture as AtlasTexture).atlas == (view._enemy_portrait.get_node("CombatIdleViewport") as SubViewport).get_texture())
 	view._create_impact_layer()

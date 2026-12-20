@@ -13,6 +13,7 @@ var _panel: VBoxContainer
 var _characters: OptionButton
 var _poses: OptionButton
 var _open_scene: Button
+var _edit_canvas: Button
 var _compare: OptionButton
 var _preview: Control
 var _catalog: Array[Dictionary] = []
@@ -22,7 +23,7 @@ var _selected_character := 0
 
 func _enter_tree() -> void:
 	_toggle = CheckButton.new()
-	_toggle.text = "Боевой слот"
+	_toggle.text = "Боевой слот / холст"
 	_toggle.tooltip_text = "Границы боевого слота, линия земли и габариты иллюстрации"
 	_toggle.button_pressed = _enabled
 	_toggle.hide()
@@ -78,6 +79,10 @@ func _create_preview_panel() -> void:
 	_open_scene.disabled = true
 	_open_scene.pressed.connect(_open_selected_scene)
 	toolbar.add_child(_open_scene)
+	_edit_canvas = Button.new()
+	_edit_canvas.text = "Размеры холста"
+	_edit_canvas.pressed.connect(_edit_selected_canvas)
+	toolbar.add_child(_edit_canvas)
 	var compare_title := Label.new()
 	compare_title.text = "Сравнить"
 	toolbar.add_child(compare_title)
@@ -140,6 +145,14 @@ func _on_pose_selected(index: int) -> void:
 	var profile: CombatVisualProfile = _catalog[_selected_character]["profile"]
 	_open_scene.disabled = BattleRigCanvas.entry_scene(profile, _entries[index]) == null
 	_preview.call("set_character", 0, profile, _entries[index])
+
+
+func _edit_selected_canvas() -> void:
+	if _selected_character >= _catalog.size() or _poses.selected < 0 or _poses.selected >= _entries.size():
+		return
+	var profile: CombatVisualProfile = _catalog[_selected_character]["profile"]
+	var pose: CombatVisualPose = _entries[_poses.selected]["pose"]
+	get_editor_interface().inspect_object(profile if BattleRigCanvas.entry_scene(profile, _entries[_poses.selected]) == profile.idle_rig else pose)
 
 
 func _open_selected_scene() -> void:
@@ -290,6 +303,8 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 	SlotOverlay.draw_slot(overlay, transform, slot)
 	var artwork := BattleRigCanvas.artwork_bounds(scene)
 	SlotOverlay.draw_artwork(overlay, transform, artwork, slot)
+	var frame: Rect2 = _guide.get("render_frame", Rect2())
+	SlotOverlay.draw_canvas(overlay, transform, frame, artwork, frame.size)
 	if artwork.has_area():
 		SlotOverlay.label(overlay, transform * artwork.position + Vector2(5, -9), "Габариты: " + SlotOverlay.artwork_label(artwork, slot), SlotOverlay.artwork_color(artwork, slot))
 	var marker := BattleFigureLayout.marker_size_for_body_height(side * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * _profile.display_scale, _profile.stance_width_fraction)
@@ -302,3 +317,8 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 	overlay.draw_line(foot - Vector2(8, 0), foot + Vector2(8, 0), SlotOverlay.FLOOR, 2.0, true)
 	overlay.draw_line(foot - Vector2(0, 8), foot + Vector2(0, 8), SlotOverlay.FLOOR, 2.0, true)
 	SlotOverlay.label(overlay, foot + Vector2(10, 17), "Линия земли", SlotOverlay.FLOOR)
+
+
+func _process(_delta: float) -> void:
+	if _enabled and _profile != null:
+		update_overlays()

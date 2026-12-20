@@ -14,7 +14,7 @@ static func scene_guide(profile: CombatVisualProfile, scene_path: String) -> Dic
 			"canvas": canvas,
 			"ground": profile.activity_center_anchor() * canvas,
 			"body_height": canvas.y * profile.idle_body_height_fraction / maxf(profile.display_scale, 0.01),
-			"padding": profile.rig_horizontal_padding,
+			"render_frame": profile.idle_render_frame(),
 			"pose": &"idle"
 		}
 	for entry in pose_entries(profile):
@@ -40,7 +40,7 @@ static func _pose_guide(profile: CombatVisualProfile, pose: CombatVisualPose) ->
 		"canvas": canvas,
 		"ground": pose.ground_anchor * canvas,
 		"body_height": _idle_canvas_height(profile) * profile.idle_body_height_fraction / maxf(profile.display_scale * pose.height_scale, 0.01),
-		"padding": 0.0,
+		"render_frame": Rect2(Vector2.ZERO, canvas),
 		"pose": pose.rig_animation
 	}
 

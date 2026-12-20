@@ -5,6 +5,7 @@ const FRAME := Color(0.95, 0.95, 0.95, 0.95)
 const RULER := Color(1.0, 0.76, 0.28, 0.75)
 const FLOOR := Color(0.3, 0.95, 0.48, 0.95)
 const ARTWORK := Color(0.68, 0.78, 0.95, 0.85)
+const CANVAS := Color(0.28, 0.75, 1.0, 1.0)
 const OUTSIDE := Color(1.0, 0.35, 0.35, 0.95)
 
 
@@ -25,7 +26,7 @@ static func artwork_label(artwork: Rect2, slot: Rect2) -> String:
 
 
 static func artwork_color(artwork: Rect2, slot: Rect2) -> Color:
-	return ARTWORK if slot.encloses(artwork) else OUTSIDE
+	return ARTWORK if slot.encloses(artwork) else RULER
 
 
 static func texture_artwork(texture: Texture2D) -> Rect2:
@@ -83,3 +84,15 @@ static func label(target: Control, point: Vector2, value: String, color: Color) 
 	var font := ThemeDB.fallback_font
 	target.draw_string_outline(font, point, value, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0.06, 0.06, 0.06, 0.9))
 	target.draw_string(font, point, value, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
+
+
+static func draw_canvas(target: Control, transform: Transform2D, frame: Rect2, artwork: Rect2, pixels: Vector2) -> void:
+	if not frame.has_area():
+		return
+	outline(target, transform, frame, CANVAS, false)
+	var outside := artwork.has_area() and not frame.encloses(artwork)
+	var caption := "Холст: %d × %d px" % [pixels.x, pixels.y]
+	if outside:
+		caption += " · Обрезание"
+		outline(target, transform, artwork, OUTSIDE, true)
+	label(target, transform * frame.position + Vector2(5, 15), caption, OUTSIDE if outside else CANVAS)

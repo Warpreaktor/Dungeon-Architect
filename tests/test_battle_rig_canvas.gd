@@ -17,6 +17,30 @@ func _run() -> void:
 	assert(is_equal_approx(guard.body_height, 584.0))
 	assert(is_equal_approx(BattleRigCanvas.reference_canvas_height(profile), 584.0))
 	assert(guard.ground == Vector2(460.0 * 0.8, 965.0))
+	var original_padding := profile.rig_horizontal_padding
+	var original_vertical := profile.rig_vertical_padding
+	var original_texture := BattleFigureLayout.idle_texture(profile)
+	var portrait := TextureRect.new()
+	portrait.set_meta(&"combat_figure", true)
+	portrait.set_meta(&"combat_profile", profile)
+	portrait.texture = original_texture
+	var original_size := BattleFigureLayout.portrait_size(portrait, 400.0)
+	var original_ground := BattleFigureLayout.ground_point(portrait, original_size)
+	profile.rig_horizontal_padding = 256.0
+	profile.rig_vertical_padding = 128.0
+	var padded := BattleFigureLayout.idle_texture(profile)
+	portrait.texture = padded
+	var padded_size := BattleFigureLayout.portrait_size(portrait, 400.0)
+	var padded_ground := BattleFigureLayout.ground_point(portrait, padded_size)
+	assert(profile.idle_render_frame() == Rect2(Vector2(-256, -128), idle.canvas + Vector2(512, 256)))
+	assert(padded.region.size == profile.idle_render_frame().size)
+	assert(padded.margin.position.x >= 0.0 and padded.margin.position.y >= 0.0)
+	assert(is_equal_approx(BattleFigureLayout.visual_rect(portrait, padded_size).size.y / padded.region.size.y, BattleFigureLayout.FIGURE_HEIGHT_FRACTION * profile.display_scale * 400.0 / (idle.canvas.y * profile.idle_body_height_fraction)))
+	assert(original_ground.is_equal_approx(original_size * BattleFigureLayout.GROUND_POINT))
+	assert(padded_ground.is_equal_approx(padded_size * BattleFigureLayout.GROUND_POINT))
+	portrait.free()
+	profile.rig_horizontal_padding = original_padding
+	profile.rig_vertical_padding = original_vertical
 	var idle_side := BattleRigCanvas.slot_side(idle.body_height)
 	var guard_side := BattleRigCanvas.slot_side(guard.body_height)
 	var idle_frame := BattleRigCanvas.slot_frame(idle.ground, idle_side)

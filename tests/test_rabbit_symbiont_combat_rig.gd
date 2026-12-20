@@ -24,6 +24,14 @@ func _run() -> void:
 	var clip := player.get_animation(&"idle")
 	assert(clip.loop_mode == Animation.LOOP_LINEAR)
 	player.seek(0.0, true)
+	var frame := profile.idle_render_frame()
+	var viewport := view._enemy_portrait.get_node("CombatIdleViewport") as SubViewport
+	assert(Vector2(viewport.size) == frame.size)
+	assert((view._enemy_portrait.texture as AtlasTexture).region.size == frame.size)
+	for step in range(61):
+		player.seek(clip.length * float(step) / 60.0, true)
+		assert(frame.encloses(BattleRigCanvas.artwork_bounds(player.get_parent() as Node2D)))
+	player.seek(0.0, true)
 	var foot := skeleton.get_node("LeftLeg") as Bone2D
 	var start := foot.global_transform
 	var torso := skeleton.get_node("Torso") as Bone2D

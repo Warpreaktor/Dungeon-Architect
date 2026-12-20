@@ -266,7 +266,7 @@ func _show_status_rig(pose: CombatVisualPose) -> bool:
 		viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 		figure.add_child(viewport)
 		viewport.add_child(instance)
-		_status_bounds = BattleRigCanvas.animated_render_bounds(instance, pose.rig_canvas_size, instance.get_node_or_null("AnimationPlayer") as AnimationPlayer, pose.rig_animation)
+		_status_bounds = Rect2(Vector2.ZERO, pose.rig_canvas_size)
 		viewport.size = Vector2i(_status_bounds.size)
 		instance.position = -_status_bounds.position
 		_status_canvas_size = pose.rig_canvas_size

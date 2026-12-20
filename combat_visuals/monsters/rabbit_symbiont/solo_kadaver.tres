@@ -7,9 +7,9 @@
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="poses"]
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="profile"]
 [ext_resource type="Texture2D" uid="uid://du2fv45tvyjej" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/kadaver_solo_protect_counter_strike.png" id="ProtectCounterTexture"]
-[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_protect_rig.tscn" id="protect_rig"]
+[ext_resource type="PackedScene" uid="uid://clh3qoky5h1tm" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_protect_rig.tscn" id="protect_rig"]
 [ext_resource type="Texture2D" uid="uid://crkbgbwx3oua1" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/kadaver_solo_protect_stance.png" id="protect_stance"]
-[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_combat_rig.tscn" id="rig"]
+[ext_resource type="PackedScene" uid="uid://dvvkjc6ydpeo7" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_combat_rig.tscn" id="rig"]
 
 [sub_resource type="Resource" id="BoneStrike"]
 script = ExtResource("pose")

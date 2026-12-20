@@ -15,6 +15,8 @@
 [node name="RabbitSymbiontCombatRig" type="Node2D" unique_id=2048773065]
 
 [node name="Skeleton2D" type="Skeleton2D" parent="." unique_id=259683280]
+position = Vector2(-143, -137)
+scale = Vector2(1.3, 1.3)
 
 [node name="LeftLeg" type="Bone2D" parent="Skeleton2D" unique_id=774284175]
 position = Vector2(605, 820)

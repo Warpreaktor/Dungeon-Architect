@@ -9,7 +9,7 @@
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="pose"]
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="profile"]
 [ext_resource type="Texture2D" uid="uid://ddn5ekfdedqrc" path="res://assets/combat_poses/rabbit_symbiont/rejoin/rabbit_solo_rejoin.png" id="RejoinTexture"]
-[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/solo_rabbit_combat_rig.tscn" id="rig"]
+[ext_resource type="PackedScene" uid="uid://c1d763iv2hx6p" path="res://scenes/characters/rabbit_symbiont/solo_rabbit_combat_rig.tscn" id="rig"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="set"]
 [ext_resource type="Texture2D" uid="uid://x126wbds5a2a" path="res://assets/combat_poses/rabbit_symbiont/split/rabbit_symbiont_split_strike.png" id="strike"]
 

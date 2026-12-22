@@ -10,6 +10,8 @@
 [node name="SoloKadaverProtectRig" type="Node2D" unique_id=284990520]
 
 [node name="Skeleton2D" type="Skeleton2D" parent="." unique_id=460297244]
+position = Vector2(185, 411)
+scale = Vector2(0.67, 0.67)
 
 [node name="RightLeg" type="Bone2D" parent="Skeleton2D" unique_id=170268169]
 position = Vector2(345, 870)

@@ -3,10 +3,25 @@ class_name BattleRigCanvas
 extends RefCounted
 
 
+const REFERENCE_CANVAS := Vector2(2560, 1920)
+const REFERENCE_GROUND := Vector2(REFERENCE_CANVAS.x * 0.5, 1536)
+const REFERENCE_SLOT := CombatPoseScene.REFERENCE_HEIGHT / BattleFigureLayout.FIGURE_HEIGHT_FRACTION
+
+
+static func reference_transform(ground: Vector2, height: float) -> Transform2D:
+	var factor := CombatPoseScene.REFERENCE_HEIGHT / height
+	return Transform2D(0.0, Vector2.ONE * factor, 0.0, REFERENCE_GROUND - ground * factor)
+
+
+static func reference_frame(ground: Vector2, side: float) -> Rect2:
+	var factor := side / REFERENCE_SLOT
+	return Rect2(ground - REFERENCE_GROUND * factor, REFERENCE_CANVAS * factor)
+
+
 static func scene_guide(profile: CombatVisualProfile, scene_path: String) -> Dictionary:
 	if profile == null or scene_path.is_empty():
 		return {}
-	if profile.idle_rig != null and profile.idle_rig.resource_path == scene_path:
+	if profile.idle_rig != null and _matches_rig(profile.idle_rig, scene_path):
 		var canvas := profile.idle_rig_canvas_size
 		if canvas.y <= 0.0 or profile.idle == null:
 			return {}
@@ -23,6 +38,23 @@ static func scene_guide(profile: CombatVisualProfile, scene_path: String) -> Dic
 		if scene != null and scene.resource_path == scene_path:
 			return _pose_guide(profile, pose)
 	return {}
+
+
+static func _matches_rig(scene: PackedScene, path: String) -> bool:
+	if scene.resource_path == path:
+		return true
+	var state := scene.get_state()
+	for index in state.get_node_count():
+		var nested := state.get_node_instance(index)
+		if nested != null and nested.resource_path == path:
+			return true
+		if index == 0:
+			for prop in state.get_node_property_count(index):
+				if state.get_node_property_name(index, prop) == &"rig_scenes":
+					for clip in state.get_node_property_value(index, prop):
+						if clip.resource_path == path:
+							return true
+	return false
 
 
 static func _pose_guide(profile: CombatVisualProfile, pose: CombatVisualPose) -> Dictionary:
@@ -65,7 +97,9 @@ static func artwork_bounds(rig: Node2D) -> Rect2:
 		var sprite := node as Sprite2D
 		if sprite == null or sprite.texture == null or not sprite.is_visible_in_tree():
 			continue
-		var rect := sprite.get_rect()
+		var rect := CombatPoseScene.visible_rect(sprite)
+		if not rect.has_area():
+			continue
 		var transform := inverse * sprite.global_transform
 		for corner in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
 			var point: Vector2 = transform * corner
@@ -141,6 +175,8 @@ static func entry_scene(profile: CombatVisualProfile, entry: Dictionary) -> Pack
 	var pose: CombatVisualPose = entry.get("pose")
 	if pose == null:
 		return null
+	if entry.get("rig_idle", false):
+		return profile.idle_rig
 	if pose.rig_scene != null:
 		return pose.rig_scene
 	if pose == profile.idle or not pose.rig_animation.is_empty():
@@ -161,6 +197,8 @@ static func pose_entries(profile: CombatVisualProfile) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	if profile == null:
 		return entries
+	if profile.uses_idle_rig() and profile.idle != null and profile.idle.rig_scene != null:
+		entries.append({"label": "idle / риг", "state": &"idle", "pose": profile.idle, "rig_idle": true})
 	for state in [&"idle", &"wind_up", &"strike", &"hurt", &"recovery"]:
 		_append_pose_entry(entries, profile.pose_for(state), state, String(state))
 	var ability_ids := profile.ability_poses.keys()
@@ -189,7 +227,7 @@ static func preview_size(profile: CombatVisualProfile, pose: CombatVisualPose, s
 	if profile == null or pose == null:
 		return Vector2.ZERO
 	var reference := preview_reference_height(profile, side)
-	if pose.has_scene_layout():
+	if pose.has_scene_layout() and not idle_pose:
 		var scene_bounds: Rect2 = bounds if bounds.has_area() else pose.scene_geometry()["bounds"]
 		return scene_bounds.size * (reference / CombatPoseScene.REFERENCE_HEIGHT)
 	if idle_pose:

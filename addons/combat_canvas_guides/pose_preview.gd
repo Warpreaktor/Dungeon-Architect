@@ -27,7 +27,7 @@ func set_character(index: int, profile: CombatVisualProfile, entry: Dictionary) 
 	var data := {"profile": profile, "pose": pose, "label": entry.get("label", ""), "texture": pose.texture,
 		"canvas": Vector2.ZERO, "bounds": Rect2(), "idle_rig": false, "artwork": Rect2()}
 	var rig_scene := BattleRigCanvas.entry_scene(profile, entry)
-	if pose.has_scene_layout():
+	if pose.has_scene_layout() and rig_scene != profile.idle_rig:
 		var scene_bounds: Rect2 = pose.scene_geometry()["bounds"]
 		var scene_viewport := CombatPoseScene.viewport_for(self, rig_scene, scene_bounds)
 		if scene_viewport != null:
@@ -38,11 +38,10 @@ func set_character(index: int, profile: CombatVisualProfile, entry: Dictionary) 
 		queue_redraw()
 		return
 	var animation: StringName = pose.rig_animation
-	var idle: bool = pose == profile.idle and rig_scene == profile.idle_rig and rig_scene != null
-	if idle:
-		data.idle_rig = true
-		animation = &"idle"
 	if rig_scene != null and rig_scene == profile.idle_rig:
+		data.idle_rig = true
+		if pose == profile.idle:
+			animation = &"idle"
 		data.canvas = profile.idle_rig_canvas_size
 	else:
 		data.canvas = pose.rig_canvas_size
@@ -59,10 +58,11 @@ func set_character(index: int, profile: CombatVisualProfile, entry: Dictionary) 
 			var player := instance.get_node_or_null("AnimationPlayer") as AnimationPlayer
 			var controller := instance as CombatRigController
 			if controller != null:
-				player = controller.player_for(animation)
-			if player != null and player.has_animation(animation):
+				controller.initialize_playback()
+				controller.play(animation)
+			elif player != null and player.has_animation(animation):
 				player.play(animation)
-			var bounds := profile.idle_render_frame() if rig_scene == profile.idle_rig else Rect2(Vector2.ZERO, data.canvas)
+			var bounds := profile.idle_render_frame() if rig_scene == profile.idle_rig else BattleRigCanvas.animated_render_bounds(instance, data.canvas, player, animation)
 			data.bounds = bounds
 			viewport.size = Vector2i(bounds.size)
 			instance.position = -bounds.position
@@ -99,9 +99,9 @@ func _draw() -> void:
 			artwork = _draw_figure(index, data, slot)
 		SlotOverlay.draw_slot(self, Transform2D.IDENTITY, slot)
 		SlotOverlay.draw_artwork(self, Transform2D.IDENTITY, artwork, slot)
-		var canvas_display: Rect2 = data.get("canvas_display", Rect2())
-		if canvas_display.has_area():
-			SlotOverlay.draw_canvas(self, Transform2D.IDENTITY, canvas_display, artwork, (data.bounds as Rect2).size)
+		var ground := slot.position + slot.size * BattleFigureLayout.GROUND_POINT
+		var frame := BattleRigCanvas.reference_frame(ground, slot.size.y)
+		SlotOverlay.draw_canvas(self, Transform2D.IDENTITY, frame, artwork, BattleRigCanvas.REFERENCE_CANVAS)
 		if not data.is_empty():
 			var label_point := Vector2(slot.position.x, slot.end.y + 16.0)
 			SlotOverlay.label(self, label_point, data.label, SlotOverlay.FRAME)
@@ -116,15 +116,15 @@ func _draw_figure(index: int, data: Dictionary, slot: Rect2) -> Rect2:
 	if texture == null:
 		return Rect2()
 	var bounds: Rect2 = data.bounds
-	var idle_pose: bool = data.idle_rig or pose == profile.idle
+	var idle_pose: bool = data.idle_rig or (pose == profile.idle and not pose.has_scene_layout())
 	var actual := BattleRigCanvas.preview_size(profile, pose, slot.size.y, bounds, idle_pose)
 	if actual.x <= 0.0 or actual.y <= 0.0:
 		return Rect2()
-	var anchor := profile.activity_center_anchor() if idle_pose and not pose.has_scene_layout() else pose.ground_anchor
+	var anchor := profile.activity_center_anchor() if idle_pose else pose.ground_anchor
 	var source := Rect2(Vector2.ZERO, texture.get_size())
 	var artwork: Rect2 = data.artwork
 	if bounds.has_area():
-		if not pose.has_scene_layout():
+		if data.idle_rig or not pose.has_scene_layout():
 			anchor = (anchor * data.canvas - bounds.position) / bounds.size
 		source = bounds
 		if is_instance_valid(_viewports[index]) and _viewports[index].get_child_count() > 0:
@@ -132,7 +132,4 @@ func _draw_figure(index: int, data: Dictionary, slot: Rect2) -> Rect2:
 	var ground := slot.position + slot.size * BattleFigureLayout.GROUND_POINT
 	var display := Rect2(ground - anchor * actual, actual)
 	draw_texture_rect(texture, display, false, Color.WHITE if index == 0 else Color(0.53, 0.82, 1.0, 0.66))
-	var mapped := SlotOverlay.map_artwork(artwork, source, display)
-	if bounds.has_area() and not pose.has_scene_layout():
-		data.canvas_display = display
-	return mapped
+	return SlotOverlay.map_artwork(artwork, source, display)

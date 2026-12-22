@@ -24,7 +24,7 @@ height_scale = 0.87
 [sub_resource type="Resource" id="BoneCrusherWindUp"]
 script = ExtResource("pose")
 texture = ExtResource("BoneCrusherWindUpTexture")
-ground_anchor = Vector2(0.5, 0.918)
+ground_anchor = Vector2(0.5, 0.988)
 mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 1.111111
 
@@ -36,14 +36,14 @@ strike = SubResource("BoneCrusherStrike")
 [sub_resource type="Resource" id="CommandStrike"]
 script = ExtResource("pose")
 texture = ExtResource("CommandStrikeTexture")
-ground_anchor = Vector2(0.5, 0.918)
+ground_anchor = Vector2(0.5, 0.988)
 mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 1.111111
 
 [sub_resource type="Resource" id="CommandWindUp"]
 script = ExtResource("pose")
 texture = ExtResource("CommandWindUpTexture")
-ground_anchor = Vector2(0.5, 0.918)
+ground_anchor = Vector2(0.5, 0.988)
 mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 1.111111
 
@@ -55,14 +55,14 @@ strike = SubResource("CommandStrike")
 [sub_resource type="Resource" id="HealStrike"]
 script = ExtResource("pose")
 texture = ExtResource("HealStrikeTexture")
-ground_anchor = Vector2(0.5, 0.918)
+ground_anchor = Vector2(0.5, 0.988)
 mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 1.111111
 
 [sub_resource type="Resource" id="HealWindUp"]
 script = ExtResource("pose")
 texture = ExtResource("HealWindUpTexture")
-ground_anchor = Vector2(0.5, 0.918)
+ground_anchor = Vector2(0.5, 0.988)
 mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 1.111111
 
@@ -85,7 +85,7 @@ strike = SubResource("RejoinPose")
 [sub_resource type="Resource" id="SplitWindUp"]
 script = ExtResource("pose")
 texture = ExtResource("SplitWindUpTexture")
-ground_anchor = Vector2(0.5, 0.918)
+ground_anchor = Vector2(0.5, 0.988)
 mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 1.111111
 

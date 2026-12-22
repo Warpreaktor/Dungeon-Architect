@@ -415,6 +415,7 @@ _data = {
 [node name="VargIdleRig" type="Node2D" unique_id=1836635406]
 
 [node name="Skeleton2D" type="Skeleton2D" parent="." unique_id=713720492]
+position = Vector2(0, -30)
 
 [node name="Pelvis" type="Bone2D" parent="Skeleton2D" unique_id=1195953385]
 position = Vector2(235, 300)

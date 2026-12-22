@@ -16,13 +16,13 @@ script = ExtResource("pose")
 texture = ExtResource("BoneStrikeTexture")
 ground_anchor = Vector2(0.5, 0.982456)
 mouth_anchor = Vector2(0.5, 0.4)
-height_scale = 0.85
+height_scale = 0.7
 
 [sub_resource type="Resource" id="BoneWindUp"]
 script = ExtResource("pose")
 texture = ExtResource("BoneWindUpTexture")
 mouth_anchor = Vector2(0.5, 0.4)
-height_scale = 1.086957
+height_scale = 0.865
 
 [sub_resource type="Resource" id="BonePoses"]
 script = ExtResource("poses")
@@ -32,9 +32,10 @@ strike = SubResource("BoneStrike")
 [sub_resource type="Resource" id="ProtectCounter"]
 script = ExtResource("pose")
 texture = ExtResource("ProtectCounterTexture")
-ground_anchor = Vector2(0.5, 0.96)
+ground_anchor = Vector2(0.5, 0.985)
 mouth_anchor = Vector2(0.5, 0.4)
 contact_anchor = Vector2(0.14, 0.45)
+height_scale = 0.82
 
 [sub_resource type="Resource" id="ProtectStance"]
 script = ExtResource("pose")

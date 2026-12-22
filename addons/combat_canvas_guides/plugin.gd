@@ -4,6 +4,12 @@ extends EditorPlugin
 const SlotOverlay := preload("res://addons/combat_canvas_guides/slot_overlay.gd")
 const PROFILE_DIR := "res://combat_visuals/"
 
+const RigSpace := preload("res://addons/combat_canvas_guides/rig_space.gd")
+const REFERENCE_HERO := "res://combat_visuals/heroes/greb/greb.tres"
+
+var _space: Node
+var _ghost: CheckButton
+var _portrait: TextureRect
 var _toggle: CheckButton
 var _profile: CombatVisualProfile
 var _guide: Dictionary = {}
@@ -29,6 +35,11 @@ func _enter_tree() -> void:
 	_toggle.hide()
 	_toggle.toggled.connect(_on_toggle)
 	add_control_to_container(CONTAINER_CANVAS_EDITOR_MENU, _toggle)
+	_ghost = CheckButton.new()
+	_ghost.text = "Силуэт Греба"
+	_ghost.hide()
+	add_control_to_container(CONTAINER_CANVAS_EDITOR_MENU, _ghost)
+	_ghost.toggled.connect(_toggle_ghost)
 	scene_changed.connect(_on_scene_changed)
 	scene_saved.connect(_on_scene_saved)
 	get_editor_interface().get_resource_filesystem().resources_reload.connect(_on_resources_reload)
@@ -42,6 +53,9 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	_release_space()
+	remove_control_from_container(CONTAINER_CANVAS_EDITOR_MENU, _ghost)
+	_ghost.queue_free()
 	scene_changed.disconnect(_on_scene_changed)
 	scene_saved.disconnect(_on_scene_saved)
 	get_editor_interface().get_resource_filesystem().resources_reload.disconnect(_on_resources_reload)
@@ -234,7 +248,31 @@ func _on_toggle(value: bool) -> void:
 	update_overlays()
 
 
+func _toggle_ghost(enabled: bool) -> void:
+	if not enabled:
+		if is_instance_valid(_portrait):
+			_portrait.queue_free()
+			_portrait = null
+		return
+	var hero := load(REFERENCE_HERO) as CombatVisualProfile
+	_portrait = TextureRect.new()
+	_portrait.hide()
+	_portrait.set_meta(&"combat_figure", true)
+	_portrait.set_meta(&"combat_profile", hero)
+	add_child(_portrait)
+	_portrait.texture = BattleFigureLayout.idle_texture(hero)
+	BattleFigureLayout.set_idle_rig(_portrait, hero, _portrait.texture as AtlasTexture)
+	BattleFigureLayout.set_idle_rig_playing(_portrait, true)
+
+
+func _release_space() -> void:
+	if is_instance_valid(_space):
+		_space.free()
+	_space = null
+
+
 func _on_scene_changed(root: Node) -> void:
+	_release_space()
 	_scene_path = root.scene_file_path if root != null else ""
 	_refresh_profile()
 	_select_for_path(_scene_path)
@@ -275,6 +313,15 @@ func _refresh_profile() -> void:
 	_set_profile(profile)
 	_guide = guide
 	_toggle.visible = _profile != null
+	_ghost.visible = _toggle.visible
+	var root := get_editor_interface().get_edited_scene_root() as Node2D
+	if _profile == null or root == null or _guide.body_height <= 0.0:
+		_release_space()
+	else:
+		if not is_instance_valid(_space):
+			_space = RigSpace.new()
+			_space.attach(root)
+		_space.configure(_guide.ground, _guide.body_height)
 	update_overlays()
 
 
@@ -300,11 +347,17 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 		return
 	var transform := get_editor_interface().get_editor_viewport_2d().global_canvas_transform * scene.global_transform
 	var slot := BattleRigCanvas.slot_frame(ground, side)
+	if is_instance_valid(_portrait):
+		var atlas := _portrait.texture as AtlasTexture
+		var size := BattleFigureLayout.portrait_size(_portrait, side)
+		var rect := BattleFigureLayout.visual_rect(_portrait, size)
+		rect.position += ground - BattleFigureLayout.ground_point(_portrait, size)
+		overlay.draw_texture_rect(atlas.atlas, transform * rect, false, Color(0.08, 0.12, 0.18, 0.38))
 	SlotOverlay.draw_slot(overlay, transform, slot)
 	var artwork := BattleRigCanvas.artwork_bounds(scene)
 	SlotOverlay.draw_artwork(overlay, transform, artwork, slot)
-	var frame: Rect2 = _guide.get("render_frame", Rect2())
-	SlotOverlay.draw_canvas(overlay, transform, frame, artwork, frame.size)
+	var frame := BattleRigCanvas.reference_frame(ground, side)
+	SlotOverlay.draw_canvas(overlay, transform, frame, artwork, BattleRigCanvas.REFERENCE_CANVAS)
 	if artwork.has_area():
 		SlotOverlay.label(overlay, transform * artwork.position + Vector2(5, -9), "Габариты: " + SlotOverlay.artwork_label(artwork, slot), SlotOverlay.artwork_color(artwork, slot))
 	var marker := BattleFigureLayout.marker_size_for_body_height(side * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * _profile.display_scale, _profile.stance_width_fraction)

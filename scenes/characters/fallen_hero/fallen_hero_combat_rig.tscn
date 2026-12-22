@@ -22,7 +22,7 @@
 [node name="FallenHeroCombatRig" type="Node2D" unique_id=2036821365]
 
 [node name="Skeleton2D" type="Skeleton2D" parent="." unique_id=1287267829]
-position = Vector2(97, 54)
+position = Vector2(97, -28)
 
 [node name="Pelvis" type="Bone2D" parent="Skeleton2D" unique_id=1634359848]
 position = Vector2(277, 278)

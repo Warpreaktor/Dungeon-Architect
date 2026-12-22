@@ -10,9 +10,10 @@ const OUTSIDE := Color(1.0, 0.35, 0.35, 0.95)
 
 
 static func preview_frame(panel_size: Vector2, index: int) -> Rect2:
-	var side := maxf(1.0, minf(panel_size.x * 0.43, panel_size.y * 0.70))
+	var scale := maxf(0.001, minf(panel_size.x * 0.48 / BattleRigCanvas.REFERENCE_CANVAS.x, (panel_size.y - 44.0) / BattleRigCanvas.REFERENCE_CANVAS.y))
+	var side := scale * BattleRigCanvas.REFERENCE_SLOT
 	var center_x := panel_size.x * (0.25 + 0.5 * float(index))
-	var ground := Vector2(center_x, panel_size.y * 0.10 + side * BattleFigureLayout.GROUND_POINT.y)
+	var ground := Vector2(center_x, scale * BattleRigCanvas.REFERENCE_GROUND.y + 4.0)
 	return BattleRigCanvas.slot_frame(ground, side)
 
 
@@ -93,6 +94,6 @@ static func draw_canvas(target: Control, transform: Transform2D, frame: Rect2, a
 	var outside := artwork.has_area() and not frame.encloses(artwork)
 	var caption := "Холст: %d × %d px" % [pixels.x, pixels.y]
 	if outside:
-		caption += " · Обрезание"
+		caption += " · За холстом"
 		outline(target, transform, artwork, OUTSIDE, true)
 	label(target, transform * frame.position + Vector2(5, 15), caption, OUTSIDE if outside else CANVAS)

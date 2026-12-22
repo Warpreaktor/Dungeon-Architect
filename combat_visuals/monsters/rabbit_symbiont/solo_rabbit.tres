@@ -89,7 +89,7 @@ idle_rig_canvas_size = Vector2(800, 1000)
 idle_rig_ground_anchor = Vector2(0.5, 0.92)
 idle_body_height_fraction = 0.92
 faces_right = false
-display_scale = 0.55
+display_scale = 0.5
 ability_poses = Dictionary[String, ExtResource("set")]({
 "rabbit_axe_throw": SubResource("AxePoses"),
 "rabbit_command_strike": SubResource("CommandPoses"),

@@ -15,8 +15,8 @@
 [node name="RabbitSymbiontCombatRig" type="Node2D" unique_id=2048773065]
 
 [node name="Skeleton2D" type="Skeleton2D" parent="." unique_id=259683280]
-position = Vector2(-411, -822)
-scale = Vector2(1.8, 1.8)
+position = Vector2(-87, -251)
+scale = Vector2(1.2, 1.2)
 
 [node name="LeftLeg" type="Bone2D" parent="Skeleton2D" unique_id=774284175]
 position = Vector2(605, 820)
@@ -85,7 +85,7 @@ texture = ExtResource("part_4")
 
 [node name="RabbitBody" type="Bone2D" parent="Skeleton2D/Torso" unique_id=1281147974]
 position = Vector2(-16.25, -377.50003)
-scale = Vector2(0.7, 0.7)
+scale = Vector2(0.82, 0.82)
 rest = Transform2D(1, 0, 0, 1, -25, -345)
 auto_calculate_length_and_angle = false
 length = 30.0
@@ -98,7 +98,7 @@ texture = ExtResource("part_5")
 
 [node name="RabbitHead" type="Bone2D" parent="Skeleton2D/Torso/RabbitBody" unique_id=1587869035]
 position = Vector2(10.15624, -108.5937)
-scale = Vector2(0.8, 0.8)
+scale = Vector2(0.86, 0.86)
 rest = Transform2D(1, 0, 0, 1, 15, -115)
 auto_calculate_length_and_angle = false
 length = 30.0
@@ -135,6 +135,7 @@ position = Vector2(104, -112)
 texture = ExtResource("part_8")
 
 [node name="RabbitHands" type="Bone2D" parent="Skeleton2D/Torso/RabbitBody" unique_id=1529669582]
+rest = Transform2D(1, 0, 0, 1, 0, 0)
 
 [node name="AxeArm" type="Bone2D" parent="Skeleton2D/Torso/RabbitBody/RabbitHands" unique_id=1386815543]
 position = Vector2(-65, -75)

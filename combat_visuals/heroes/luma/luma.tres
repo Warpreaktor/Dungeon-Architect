@@ -98,6 +98,8 @@ mouth_anchor = Vector2(0.6491, 0.17719997)
 script = ExtResource("1_profile")
 idle_rig = ExtResource("rig")
 idle_rig_canvas_size = Vector2(1024, 880)
+rig_horizontal_padding = 64.0
+rig_vertical_padding = 48.0
 ability_poses = Dictionary[String, ExtResource("pose_set")]({
 "luma_star_spear": SubResource("Star_spear_poses")
 })

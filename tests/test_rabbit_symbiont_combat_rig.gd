@@ -20,7 +20,9 @@ func _run() -> void:
 	assert(player != null and player.is_playing())
 	assert(BattleFigureLayout.visual_rect(view._enemy_portrait).size.y > BattleFigureLayout.visual_rect(view._hero_portrait).size.y)
 	var skeleton := player.get_parent().get_node("Skeleton2D") as Skeleton2D
-	assert(skeleton.get_bone_count() == 10)
+	assert(skeleton.get_bone_count() == skeleton.find_children("*", "Bone2D", true, false).size())
+	for index in skeleton.get_bone_count():
+		assert(not is_zero_approx(skeleton.get_bone(index).rest.determinant()))
 	var clip := player.get_animation(&"idle")
 	assert(clip.loop_mode == Animation.LOOP_LINEAR)
 	player.seek(0.0, true)

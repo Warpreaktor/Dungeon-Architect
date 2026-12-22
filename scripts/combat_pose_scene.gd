@@ -4,8 +4,6 @@ extends Node2D
 
 const REFERENCE_HEIGHT: float = 1000.0
 
-var _alpha_rects: Dictionary = {}
-
 
 func _relative_transform(node: Node2D) -> Transform2D:
 	var result := Transform2D.IDENTITY
@@ -26,20 +24,21 @@ func _visible_sprite(sprite: Sprite2D) -> bool:
 	return true
 
 
-func _sprite_rect(sprite: Sprite2D, visible_only: bool) -> Rect2:
+static func visible_rect(sprite: Sprite2D) -> Rect2:
 	var rect := sprite.get_rect()
-	if not visible_only or sprite.region_enabled or sprite.hframes != 1 or sprite.vframes != 1:
+	if sprite.region_enabled or sprite.hframes != 1 or sprite.vframes != 1:
 		return rect
 	var texture := sprite.texture
-	if not _alpha_rects.has(texture):
+	if not texture.has_meta(&"_combat_visible_rect"):
 		var image := texture.get_image()
 		var used := Rect2(Vector2.ZERO, texture.get_size())
 		if image != null and not image.is_empty() and (not image.is_compressed() or image.decompress() == OK):
 			var factor := texture.get_size() / Vector2(image.get_size())
 			var image_rect := Rect2(image.get_used_rect())
 			used = Rect2(image_rect.position * factor, image_rect.size * factor)
-		_alpha_rects[texture] = used
-	var used: Rect2 = _alpha_rects[texture]
+		texture.set_meta(&"_combat_visible_rect", used)
+		texture.changed.connect(texture.remove_meta.bind(&"_combat_visible_rect"), CONNECT_ONE_SHOT)
+	var used: Rect2 = texture.get_meta(&"_combat_visible_rect")
 	if sprite.flip_h:
 		used.position.x = rect.size.x - used.end.x
 	if sprite.flip_v:
@@ -53,7 +52,7 @@ func artwork_bounds(visible_only: bool = false) -> Rect2:
 		var sprite := node as Sprite2D
 		if sprite.texture == null or not _visible_sprite(sprite):
 			continue
-		var rect := _sprite_rect(sprite, visible_only)
+		var rect := visible_rect(sprite) if visible_only else sprite.get_rect()
 		if not rect.has_area():
 			continue
 		var transformed := _relative_transform(sprite) * rect

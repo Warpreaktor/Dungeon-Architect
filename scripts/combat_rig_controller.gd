@@ -1,3 +1,4 @@
+@tool
 class_name CombatRigController
 extends Node2D
 
@@ -23,6 +24,13 @@ var current_animation_position: float:
 
 
 func _ready() -> void:
+	if not Engine.is_editor_hint():
+		initialize_playback()
+
+
+func initialize_playback() -> void:
+	if not _players.is_empty() or not _scenes.is_empty():
+		return
 	for child in get_children():
 		if child is Node2D:
 			_register_player(child)

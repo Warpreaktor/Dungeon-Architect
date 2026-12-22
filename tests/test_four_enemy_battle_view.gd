@@ -1,5 +1,7 @@
 extends SceneTree
 
+const BattleFigureFixture = preload("res://tests/support/battle_figure_fixture.gd")
+
 const HERO_IDS: Array[String] = ["varg", "greb", "burolom", "luma"]
 const MONSTER_IDS: Array[String] = ["skeleton", "hunter", "skeleton", "lobar"]
 
@@ -12,8 +14,7 @@ func _make_view(hero_count: int, enemy_count: int, viewport_size: Vector2, boss:
 	var heroes: Array[HeroState] = []
 	for index in range(hero_count):
 		var hero := HeroState.new(HeroCatalog.get_hero(HERO_IDS[index]))
-		if HERO_IDS[index] == "varg":
-			assert(hero.equip_item(ItemCatalog.get_item("dagger")))
+		assert(hero.personal_armament != null)
 		hero.agility = 100 - index
 		heroes.append(hero)
 	var monsters: Array[MonsterDefinition] = []
@@ -43,8 +44,7 @@ func _check_team(view: BattleView, actor_ids: Array[String], side: Control) -> v
 		assert(portrait.size.is_equal_approx(BattleFigureLayout.portrait_size(portrait, (portrait.get_parent() as BattleFigureSlot)._side)))
 		var slot := portrait.get_parent() as BattleFigureSlot
 		var rect: Rect2 = slot.get_global_rect()
-		var visual := BattleFigureLayout.visual_rect(portrait)
-		visual.position += portrait.global_position
+		var visual := BattleFigureFixture.visible_rect(portrait)
 		assert(view.get_global_rect().grow(1.0).encloses(visual))
 		assert(side.get_global_rect().grow(1.0).encloses(rect))
 		assert(view.get_global_rect().grow(1.0).encloses(rect))
@@ -54,7 +54,8 @@ func _check_team(view: BattleView, actor_ids: Array[String], side: Control) -> v
 			assert(not previous.intersects(rect))
 			assert(rect.position.x - previous.end.x >= 0.0)
 		portraits.append(rect)
-		assert(view._target_outlines.has(actor_id))
+		assert(view._target_portraits[actor_id] == portrait)
+		assert(view._target_outlines.has(actor_id) == actor_id.begins_with("hero"))
 		assert(view._turn_frame_overlays.has(actor_id))
 		assert(view._status_presenter._status_markers.has(actor_id))
 
@@ -147,7 +148,8 @@ func _check_attack_animation(view: BattleView) -> void:
 	var strike_index: int = view._hero_chain.find("varg_wolf_lunge")
 	assert(strike_index >= 0)
 	view._on_slot_selected(strike_index)
-	assert((view._target_outlines["enemy_4"] as Control).visible)
+	assert(not view._target_outlines.has("enemy_4"))
+	assert(view._portrait_for_id("enemy_4").mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND)
 	var event: InputEvent
 	if view.size.x < 1000.0:
 		var touch := InputEventScreenTouch.new()
@@ -240,9 +242,7 @@ func _check_editor_encounter() -> void:
 	last.agility = 0
 	var hero: BattleParticipant = state.get_hero()
 	hero.accuracy_bonus = 1000
-	var ability_id: String = AbilityCatalog.equipped_weapon_ability_id(hero)
-	if ability_id.is_empty():
-		ability_id = AbilityCatalog.UNARMED_ABILITY_ID
+	var ability_id: String = AbilityCatalog.round_hero_ability_ids(hero).front()
 	assert(view._run_session_action(GameAction.new(GameAction.Kind.BATTLE_NEXT)).battle_next_actor == hero.participant_id)
 	assert(AbilityCatalog.round_hero_unavailable_reason(hero, ability_id).is_empty())
 	var result: GameActionResult = view._run_session_action(GameAction.battle_turn(last_id, ability_id))

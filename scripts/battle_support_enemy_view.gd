@@ -138,7 +138,7 @@ func _add_icon(parent: Container, texture: Texture2D) -> TextureRect:
 	return icon
 
 
-func fit_card(font_size: int, width: float = 150.0, height_limit: float = 52.0) -> void:
+func fit_card(font_size: int, width: float = 150.0, height_limit: float = BattleResourceBar.MAX_HEIGHT) -> void:
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		_margin.add_theme_constant_override(side, 4)
 	for label in [_energy, _durability]:

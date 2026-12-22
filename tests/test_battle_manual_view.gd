@@ -10,7 +10,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var hero := HeroState.new(UnlockedHeroFixture.definition("varg"))
 	hero.bonus_action_slots = 1
-	assert(not hero.equip_item(ItemCatalog.get_item("dagger")))
+	assert(hero.personal_armament != null)
 	hero.agility = 100
 	var prepared: Array[String] = ["varg_wolf_lunge", "varg_strike_and_rebound", "varg_cut_tendons"]
 	assert(hero.save_action_slots(prepared))
@@ -27,7 +27,9 @@ func _run() -> void:
 	view._on_slot_selected(0)
 	assert(view._selected_round_ability_id == prepared[0])
 	assert(not view.has_node("%PunchButton"))
-	assert(view._target_outlines["enemy"].visible)
+	assert(not view._target_outlines.has("enemy"))
+	assert(view._enemy_portrait.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND)
+	assert((view._figure_slots[view._enemy_portrait] as BattleFigureSlot).mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND)
 	view._on_target_portrait_input(_tap_event(), "hero")
 	assert(combat.battle_state.round_turn_count == 0)
 	view._on_target_portrait_input(_tap_event(), "enemy")

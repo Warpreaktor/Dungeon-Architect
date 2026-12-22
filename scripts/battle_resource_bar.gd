@@ -10,6 +10,8 @@ const MONSTER_ART: Texture2D = preload("res://assets/hud/battle/monster_hp.webp"
 const MONSTER_BOUNDS := Vector4(0.09, 0.12, 0.91, 0.38)
 const HEALTH_BOUNDS := Vector4(0.096, 0.225, 0.905, 0.438)
 const ENERGY_BOUNDS := Vector4(0.212, 0.51, 0.788, 0.67)
+const DISPLAY_SCALE := 1.3
+const MAX_HEIGHT := 52.0 * DISPLAY_SCALE
 
 var kind: Kind = Kind.HERO_HEALTH
 var fraction: float = 1.0
@@ -20,7 +22,7 @@ var energy_fraction: float = 0.0
 var _material: ShaderMaterial
 var _fit_width: float = 150.0
 var _fit_font: int = 13
-var _fit_limit: float = 52.0
+var _fit_limit: float = MAX_HEIGHT
 
 
 static func health_kind(actor: BattleParticipant, definition: MonsterDefinition = null) -> Kind:
@@ -78,38 +80,36 @@ func configure(value: Kind) -> void:
 		_energy_caption.hide()
 	_material.set_shader_parameter("fraction", fraction)
 	_material.set_shader_parameter("energy_fraction", energy_fraction)
-	_caption.anchor_top = (bounds.y + bounds.w) * 0.5
-	_caption.anchor_bottom = _caption.anchor_top
-	_energy_caption.anchor_top = (ENERGY_BOUNDS.y + ENERGY_BOUNDS.w) * 0.5
-	_energy_caption.anchor_bottom = _energy_caption.anchor_top
 	fit(_fit_width, _fit_font, _fit_limit)
 
 
-func fit(width: float, font_size: int, height_limit: float = 52.0) -> void:
+func fit(width: float, font_size: int, height_limit: float = MAX_HEIGHT) -> void:
 	_fit_width = width
 	_fit_font = font_size
 	_fit_limit = height_limit
 	var texture := ART if kind == Kind.HERO_HEALTH else MONSTER_ART
-	var bar_width := minf(width * 0.76, 182.0)
+	var bar_width := minf(width * 0.76 * DISPLAY_SCALE, 182.0 * DISPLAY_SCALE)
 	var height := minf(bar_width * texture.get_height() / texture.get_width(), height_limit)
 	custom_minimum_size = Vector2(0, height)
 	if _caption == null:
 		return
 	var actual_width := minf(bar_width, height * texture.get_width() / texture.get_height())
-	_art.anchor_left = 0.5
-	_art.anchor_right = 0.5
+	_art.set_anchors_preset(Control.PRESET_CENTER)
 	_art.offset_left = -actual_width * 0.5
 	_art.offset_right = actual_width * 0.5
+	_art.offset_top = -height * 0.5
+	_art.offset_bottom = height * 0.5
 	for label in [_caption, _energy_caption]:
 		var bounds := (HEALTH_BOUNDS if kind == Kind.HERO_HEALTH else MONSTER_BOUNDS) if label == _caption else ENERGY_BOUNDS
-		label.anchor_left = 0.5
-		label.anchor_right = 0.5
+		label.set_anchors_preset(Control.PRESET_CENTER)
 		label.offset_left = (bounds.x - 0.5) * actual_width
 		label.offset_right = (bounds.z - 0.5) * actual_width
-		var text_size := clampi(mini(font_size, roundi(height * 0.20)), 8, 13)
+		var text_size := clampi(mini(roundi(font_size * DISPLAY_SCALE), roundi(height * 0.20)), 8, roundi(13 * DISPLAY_SCALE))
 		label.add_theme_font_size_override("font_size", text_size)
-		label.offset_top = -float(text_size + 4) * 0.5
-		label.offset_bottom = float(text_size + 4) * 0.5
+		var center_y := ((bounds.y + bounds.w) * 0.5 - 0.5) * height
+		var text_height := maxf(float(text_size + 4), label.get_combined_minimum_size().y)
+		label.offset_top = center_y - text_height * 0.5
+		label.offset_bottom = center_y + text_height * 0.5
 
 
 func set_amount(current: int, maximum: int, prefix: String = "") -> void:

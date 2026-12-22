@@ -1,5 +1,7 @@
 extends SceneTree
 
+const BattleFigureFixture = preload("res://tests/support/battle_figure_fixture.gd")
+
 const HERO_IDS: Array[String] = ["varg", "greb", "burolom", "luma"]
 const ENEMY_IDS: Array[String] = ["skeleton", "hunter", "skeleton", "lobar"]
 
@@ -131,7 +133,7 @@ func _check_fallen_height() -> void:
 		var rect := BattleFigureLayout.visual_rect(fallen)
 		assert(is_equal_approx(rect.size.y, expected_height))
 		assert(absf(BattleFigureLayout.reference_height(fallen, fallen.get_meta(&"combat_profile")) - BattleFigureLayout.reference_height(skeleton, skeleton.get_meta(&"combat_profile"))) < 1.0)
-		rect = _visible_figure(fallen)
+		rect = BattleFigureFixture.visible_rect(fallen)
 		assert(group.get_global_rect().grow(1.0).encloses(rect))
 		group._create_impact_layer()
 		var animator: BattleFigureAnimator = group._impact_animators[group.current_battle_state().enemy_ids()[1]]
@@ -141,19 +143,6 @@ func _check_fallen_height() -> void:
 		await process_frame
 
 
-func _visible_figure(portrait: TextureRect) -> Rect2:
-	var profile := BattleFigureLayout.combat_profile(portrait)
-	var rect := BattleFigureLayout.visual_rect(portrait)
-	if profile == null or not profile.uses_idle_rig():
-		return Rect2(portrait.global_position + rect.position, rect.size)
-	var rig := portrait.get_node("CombatIdleViewport").get_child(0) as Node2D
-	var frame := profile.idle_render_frame()
-	var art := BattleRigCanvas.artwork_bounds(rig)
-	assert(art.has_area() and frame.encloses(art))
-	var factor := rect.size / frame.size
-	return Rect2(portrait.global_position + rect.position + (art.position - frame.position) * factor, art.size * factor)
-
-
 func _check_teams(view: BattleView) -> void:
 	for ids in [view.current_battle_state().hero_ids(), view.current_battle_state().enemy_ids()]:
 		var previous := Rect2()
@@ -161,7 +150,7 @@ func _check_teams(view: BattleView) -> void:
 			var portrait: TextureRect = view._portrait_for_id(id)
 			var slot_side := (portrait.get_parent() as BattleFigureSlot)._side
 			assert(portrait.size.is_equal_approx(BattleFigureLayout.portrait_size(portrait, slot_side)))
-			var visual := _visible_figure(portrait)
+			var visual := BattleFigureFixture.visible_rect(portrait)
 			assert(view.get_global_rect().grow(1.0).encloses(visual))
 			var slot: Control = portrait.get_parent()
 			assert(not previous.intersects(slot.get_global_rect()))
@@ -206,7 +195,7 @@ func _check_figures(view: BattleView, hero_id: String = "varg") -> void:
 		assert(meter.get_parent() == slot)
 		assert(meter.global_position.y >= ground[-1].y)
 		assert(absf(ground[-1].x - meter.get_global_rect().get_center().x) < 2.0)
-		rect = _visible_figure(portrait)
+		rect = BattleFigureFixture.visible_rect(portrait)
 		assert(view.get_global_rect().grow(1.0).encloses(rect))
 	assert(absf(ground[0].y - ground[1].y) <= maxf(view._figure_slots[view._hero_portrait]._side, view._figure_slots[view._enemy_portrait]._side) * BattleFigureLayout.DEPTH_FRACTION + 2.0)
 	assert(ground[0].x < ground[1].x)

@@ -15,6 +15,24 @@ func map_draw_rect(cell_rect: Rect2) -> Rect2:
 	return Rect2(cell_rect.position - padding, cell_rect.size + padding * 2.0)
 
 
+func set_tier_badge(texture: Texture2D) -> void:
+	var badge := get_node_or_null("TierBadge") as Sprite2D
+	if texture == null:
+		if badge != null:
+			badge.hide()
+		return
+	if badge == null:
+		badge = Sprite2D.new()
+		badge.name = "TierBadge"
+		var frame := get_node_or_null("Frame") as Sprite2D
+		badge.z_index = frame.z_index + 1 if frame != null else -1
+		add_child(badge)
+	badge.texture = texture
+	badge.position = Vector2(render_size) * 0.5
+	badge.scale = Vector2(render_size - map_padding * 2) / texture.get_size()
+	badge.show()
+
+
 func start_walk(direction: Vector2, duration: float) -> void:
 	if not is_node_ready():
 		return

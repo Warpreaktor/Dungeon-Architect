@@ -30,6 +30,8 @@ signal item_use_requested(item_id: String)
 @onready var _result_text: Label = %ResultText
 @onready var _active_hero_card: BattleActiveHeroCard = %ActiveHeroCard
 @onready var _bottom_layout: BoxContainer = %BottomLayout
+@onready var _compact_hud_row: HBoxContainer = %CompactHudRow
+@onready var _enemy_hud: VBoxContainer = %EnemyHud
 @onready var _actions_column: VBoxContainer = %ActionsColumn
 @onready var _sequence_slots: BattleAbilityBar = %SequenceSlots
 @onready var _sequence_scroll: ScrollContainer = %SequenceScroll
@@ -104,6 +106,7 @@ var _visible_enemy_max: int = 0
 var _visible_support_max: int = 0
 var _manual_started: bool = false
 var _selected_manual_slot: int = -2
+var _target_portraits: Dictionary = {}
 var _target_outlines: Dictionary = {}
 var _support_hero_view: BattleSupportEnemyView
 var _extra_hero_views: Dictionary = {}
@@ -255,6 +258,7 @@ func _ready() -> void:
 	_battlefield.resized.connect(_layout_party_cards)
 	($OuterMargin/Main/BottomPanel as Control).resized.connect(_layout_party_cards)
 	resized.connect(_resize_battle_margins)
+	resized.connect(_refresh_bottom_layout)
 	resized.connect(_resize_chain_slots)
 	resized.connect(_layout_party_cards)
 	visibility_changed.connect(_layout_party_cards)
@@ -617,7 +621,7 @@ func _fit_party_cards(party: HBoxContainer, portrait: TextureRect, health: Healt
 
 
 func _party_bar_height_limit(field_budget: float) -> float:
-	return clampf(field_budget * 0.11, 26.0, 52.0)
+	return clampf(field_budget * 0.11 * BattleResourceBar.DISPLAY_SCALE, 26.0 * BattleResourceBar.DISPLAY_SCALE, BattleResourceBar.MAX_HEIGHT)
 
 
 func _party_gap(available: float) -> int:
@@ -760,10 +764,31 @@ func _refresh_bottom_layout() -> void:
 	fixed_width += _actions_column.get_combined_minimum_size().x + _bottom_layout.get_theme_constant("separation") * 2
 	var portrait_width := floorf((width - fixed_width) * 0.5)
 	_bottom_layout.vertical = portrait_width < BattleActiveHeroCard.MIN_PORTRAIT_WIDTH
-	_active_hero_card.fit_portrait_width(INF if _bottom_layout.vertical else portrait_width)
-	_active_enemy_card.fit_portrait_width(INF if _bottom_layout.vertical else portrait_width)
-	_active_hero_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var cards_width := _active_hero_card.minimum_width_without_portrait() + _active_enemy_card.minimum_width_without_portrait()
+	var row_portrait_width := floorf((width - cards_width - _compact_hud_row.get_theme_constant("separation")) * 0.5)
+	var compact := _bottom_layout.vertical and row_portrait_width >= BattleActiveHeroCard.MIN_PORTRAIT_WIDTH
+	_set_compact_hud_row(compact)
+	if _bottom_layout.vertical:
+		portrait_width = row_portrait_width if compact else INF
+	_active_hero_card.fit_portrait_width(portrait_width)
+	_active_enemy_card.fit_portrait_width(portrait_width)
+	_active_hero_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_SHRINK_BEGIN
 	_actions_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+func _set_compact_hud_row(compact: bool) -> void:
+	if compact == (_active_hero_card.get_parent() == _compact_hud_row):
+		return
+	if compact:
+		_active_hero_card.reparent(_compact_hud_row, false)
+		_enemy_hud.reparent(_compact_hud_row, false)
+		_bottom_layout.move_child(_compact_hud_row, 0)
+	else:
+		_active_hero_card.reparent(_bottom_layout, false)
+		_enemy_hud.reparent(_bottom_layout, false)
+		_bottom_layout.move_child(_active_hero_card, 0)
+		_bottom_layout.move_child(_enemy_hud, _bottom_layout.get_child_count() - 1)
+	_compact_hud_row.visible = compact
 
 
 func _capture_active_hero_baselines() -> void:
@@ -2782,10 +2807,12 @@ func _bind_target_portrait(portrait: TextureRect, actor_id: String) -> void:
 	if existing_marker != null:
 		slot.set_turn_marker(existing_marker)
 	portrait.gui_input.connect(_on_target_portrait_input.bind(actor_id))
+	_target_portraits[actor_id] = portrait
 	if actor_id == "enemy" or _extra_enemy_views.has(actor_id):
 		for control in [portrait, slot]:
 			control.mouse_entered.connect(_on_enemy_hover_entered.bind(actor_id))
 			control.mouse_exited.connect(_on_enemy_hover_exited.bind(actor_id))
+		return
 	var outline := Panel.new()
 	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.add_child(outline)
@@ -2903,22 +2930,18 @@ func _refresh_target_outlines() -> void:
 			var ability: AbilityDefinition = _selected_round_ability()
 			if ability != null and actor_id == _selected_hero_id and AbilityCatalog.round_hero_unavailable_reason(_combat.battle_state.get_participant(actor_id), ability.ability_id).is_empty():
 				valid_targets = _combat.battle_state.create_context().target_ids(actor_id, ability)
-		for target_id in _target_outlines:
-			var panel: Panel = _target_outlines[target_id]
-			panel.visible = valid_targets.has(str(target_id))
-			var portrait := panel.get_parent() as TextureRect
-			var cursor := Control.CURSOR_POINTING_HAND if panel.visible else Control.CURSOR_ARROW
-			portrait.mouse_default_cursor_shape = cursor
-			(_figure_slots[portrait] as BattleFigureSlot).mouse_default_cursor_shape = cursor
-		return
-	if _manual_started and not _is_playing_back and _selected_manual_slot >= 0 and _combat.battle_state.flow.stage != BattleFlow.Stage.FINISHED:
+	elif _manual_started and not _is_playing_back and _selected_manual_slot >= 0 and _combat.battle_state.flow.stage != BattleFlow.Stage.FINISHED:
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(_hero_chain[_selected_manual_slot])
 		valid_targets = _combat.battle_state.create_context().target_ids("hero", ability)
-	for actor_id in _target_outlines:
-		var outline: Panel = _target_outlines[actor_id]
-		outline.visible = valid_targets.has(str(actor_id))
-		var portrait: TextureRect = outline.get_parent() as TextureRect
-		portrait.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if outline.visible else Control.CURSOR_ARROW
+	for actor_id in _target_portraits:
+		var valid := valid_targets.has(str(actor_id))
+		var outline := _target_outlines.get(actor_id) as Panel
+		if outline != null:
+			outline.visible = valid
+		var portrait: TextureRect = _target_portraits[actor_id]
+		var cursor := Control.CURSOR_POINTING_HAND if valid else Control.CURSOR_ARROW
+		portrait.mouse_default_cursor_shape = cursor
+		(_figure_slots[portrait] as BattleFigureSlot).mouse_default_cursor_shape = cursor
 
 
 func _show_victory() -> void:

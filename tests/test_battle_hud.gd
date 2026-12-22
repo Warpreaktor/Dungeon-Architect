@@ -1,5 +1,7 @@
 extends SceneTree
 
+const BattleFigureFixture = preload("res://tests/support/battle_figure_fixture.gd")
+
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -34,7 +36,7 @@ func _run() -> void:
 	assert(hud.find_child("StatsTitle", true, false) == null)
 	assert(stats_grid.columns == 2)
 	var active_actor: BattleParticipant = combat.battle_state.get_hero()
-	var expected_stats: int = 6 + int(active_actor.block_armor > 0 or active_actor.has_serviceable_shield())
+	var expected_stats: int = 6 + int(active_actor.block_armor > 0)
 	assert(stats_grid.get_child_count() == expected_stats)
 	for stat_button in stats_grid.get_children():
 		var button := stat_button as Button
@@ -103,8 +105,7 @@ func _run() -> void:
 				assert(view._active_hero_card.size.x < view._actions_column.size.x)
 		for actor_id in state.hero_ids() + state.enemy_ids():
 			var figure := view._portrait_for_id(actor_id)
-			var visual := BattleFigureLayout.visual_rect(figure)
-			visual.position += figure.global_position
+			var visual := BattleFigureFixture.visible_rect(figure)
 			assert(view.get_global_rect().grow(2.0).encloses(visual))
 	view.queue_free()
 	await process_frame

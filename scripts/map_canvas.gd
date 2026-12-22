@@ -475,6 +475,7 @@ func _sync_monster_rigs() -> void:
 		if scene == null:
 			continue
 		if is_instance_valid(previous) and previous.get_meta(&"rig_scene", null) == scene:
+			_configure_monster_rig_badge(previous.get_child(0) as MapCharacterRig, definition)
 			retained[instance_id] = true
 			continue
 		_remove_monster_rig(instance_id)
@@ -487,12 +488,17 @@ func _sync_monster_rigs() -> void:
 		viewport.set_meta(&"rig_scene", scene)
 		add_child(viewport)
 		viewport.add_child(rig)
+		_configure_monster_rig_badge(rig, definition)
 		_monster_rig_viewports[instance_id] = viewport
 		retained[instance_id] = true
 	for instance_id in _monster_rig_viewports.keys():
 		if not retained.has(instance_id):
 			_remove_monster_rig(instance_id)
 	queue_redraw()
+
+
+func _configure_monster_rig_badge(rig: MapCharacterRig, definition: MonsterDefinition) -> void:
+	rig.set_tier_badge(MonsterTierIcon.overlay(definition.tier, true) if definition.rank == MonsterDefinition.Rank.BOSS else null)
 
 
 func _remove_monster_rig(instance_id: String) -> void:
@@ -533,6 +539,9 @@ func _draw_monster_icon(entity: Dictionary, rect: Rect2) -> void:
 		if is_instance_valid(viewport) and icon == viewport.get_texture():
 			var rig := viewport.get_child(0) as MapCharacterRig
 			draw_rect_for_icon = rig.map_draw_rect(rect)
+			if definition.rank == MonsterDefinition.Rank.BOSS:
+				draw_texture_rect(icon, draw_rect_for_icon, false)
+				return
 	draw_texture_rect(icon, draw_rect_for_icon, false)
 	MonsterTierIcon.draw_badges(self, rect, definition.tier, definition.rank == MonsterDefinition.Rank.BOSS)
 

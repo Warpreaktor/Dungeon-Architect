@@ -85,6 +85,16 @@ func _run() -> void:
 	assert(viewport.size == Vector2i(336, 336))
 	assert(canvas._monster_map_texture(entity) == viewport.get_texture())
 	var live_rig := viewport.get_child(0) as MapCharacterRig
+	var badge := live_rig.get_node("TierBadge") as Sprite2D
+	assert(badge.texture == MonsterTierIcon.overlay(definition.tier, true))
+	assert(badge.position == Vector2(live_rig.render_size) * 0.5)
+	assert(badge.texture.get_size() * badge.scale == Vector2(live_rig.render_size - live_rig.map_padding * 2))
+	assert(badge.z_index > (live_rig.get_node("Frame") as Sprite2D).z_index)
+	for node in live_rig.skeleton.find_children("*", "Sprite2D", true, false):
+		assert(badge.z_index < (node as Sprite2D).z_index)
+	var badge_transform := badge.transform
+	canvas._sync_monster_rigs()
+	assert(live_rig.get_node("TierBadge") == badge and badge.transform == badge_transform)
 	state.pause_remaining = 0.0
 	assert(session.advance_monsters(GameSession.MONSTER_TICK_SECONDS))
 	assert(state.is_moving() and state.target_cell == Vector2i(5, 6))
@@ -100,6 +110,7 @@ func _run() -> void:
 	canvas._process(0.0)
 	assert(not state.is_moving() and state.current_cell == Vector2i(5, 6))
 	assert(live_rig.animation_player.assigned_animation == &"idle")
+	assert(badge.transform == badge_transform)
 	canvas.set_map(dungeon)
 	assert(canvas._monster_rig_viewports.is_empty())
 	assert(canvas._monster_map_texture(entity) == definition.icon)

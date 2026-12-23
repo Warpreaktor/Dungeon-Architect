@@ -1,0 +1,86 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle_actor_view.gd" id="script"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/idle.png" id="preview"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_health_meter.tscn" id="meter"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/active_turn_indicator.tscn" id="marker"]
+
+[ext_resource type="Script" path="res://scripts/battle_figure_image.gd" id="figure_script"]
+
+[sub_resource type="StyleBoxFlat" id="turn_style"]
+bg_color = Color(1, 1, 1, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.98, 0.82, 0.47, 0.98)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_radius_bottom_right = 12
+shadow_color = Color(0.72, 0.52, 0.16, 0.45)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="target_style"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.96, 0.77, 0.41, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[node name="ActorSlot" type="Control"]
+custom_minimum_size = Vector2(0, 300)
+layout_mode = 2
+mouse_filter = 0
+script = ExtResource("script")
+
+[node name="Figure" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.82
+mouse_filter = 0
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("preview")
+script = ExtResource("figure_script")
+z_index = -7
+
+[node name="TurnFrame" type="Panel" parent="Figure"]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("turn_style")
+self_modulate = Color(1, 1, 1, 0)
+
+[node name="ActiveTurnIndicator" parent="Figure/TurnFrame" instance=ExtResource("marker")]
+layout_mode = 1
+anchor_left = 0.22
+anchor_right = 0.78
+anchor_top = 0.91
+anchor_bottom = 1.04
+offset_left = 0.0
+offset_right = 0.0
+offset_top = 0.0
+offset_bottom = 0.0
+
+[node name="TargetOutline" type="Panel" parent="Figure"]
+visible = false
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("target_style")
+
+[node name="ResourceMeter" parent="." instance=ExtResource("meter")]
+layout_mode = 1
+anchor_top = 0.83
+anchor_right = 1.0
+anchor_bottom = 1.0
+z_index = 1

@@ -29,8 +29,8 @@ var _participant: BattleParticipant
 
 func _ready() -> void:
 	_margin = $Margin
-	_portrait = %Portrait
-	_health = %Health
+	_portrait = %ActorSlot/Figure
+	_health = %ActorSlot/ResourceMeter
 	_energy = %Energy
 	_durability = %Durability if show_equipment_durability else null
 	_attack = %AttackValue
@@ -41,9 +41,7 @@ func _ready() -> void:
 	_dodge = %EvasionValue
 	_accuracy = %AccuracyValue
 	_slots = %Slots
-	_health.set_heart_visible(false)
 	_health.set_battle_style(BattleResourceBar.Kind.MONSTER_HEALTH)
-	_health.get_node("HealthColumn/HealthBar").custom_minimum_size.x = 0.0
 	_strength.tooltip_text = BattleAttributeTooltip.strength_description()
 	_agility.tooltip_text = BattleAttributeTooltip.agility_description()
 	_accuracy.tooltip_text = BattleAttributeTooltip.accuracy_description()

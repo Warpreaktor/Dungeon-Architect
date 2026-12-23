@@ -4,16 +4,13 @@ extends Control
 enum Kind { HERO_HEALTH, MONSTER_HEALTH, BOSS_HEALTH, HERO_ENERGY, MONSTER_ENERGY }
 
 const DISPLAY_FONT: Font = preload("res://themes/battle_display_font.tres")
-const BAR_SHADER: Shader = preload("res://shaders/battle_resource_dual.gdshader")
-const ART: Texture2D = preload("res://assets/hud/battle/health_energy.webp")
-const MONSTER_ART: Texture2D = preload("res://assets/hud/battle/monster_hp.webp")
-const MONSTER_BOUNDS := Vector4(0.09, 0.12, 0.91, 0.38)
-const HEALTH_BOUNDS := Vector4(0.096, 0.225, 0.905, 0.438)
-const ENERGY_BOUNDS := Vector4(0.212, 0.51, 0.788, 0.67)
 const DISPLAY_SCALE := 1.3
 const MAX_HEIGHT := 52.0 * DISPLAY_SCALE
 
-var kind: Kind = Kind.HERO_HEALTH
+@export var kind: Kind = Kind.HERO_HEALTH
+@export_range(0.1, 2.0) var width_fraction: float = 0.988
+@export var maximum_width: float = 236.6
+@export_range(0.05, 0.5) var font_height_fraction: float = 0.20
 var fraction: float = 1.0
 var _art: TextureRect
 var _caption: Label
@@ -49,19 +46,20 @@ func _ready() -> void:
 	_art.material = _material
 	_energy_caption.hide()
 	configure(kind)
-	fit(150.0, 13)
 
 
 func configure(value: Kind) -> void:
+	var previous_text := _caption.text if _caption != null else ""
 	kind = value
-	if _art == null:
+	if _energy_caption == null:
 		return
-	_art.texture = ART if kind == Kind.HERO_HEALTH else MONSTER_ART
-	var bounds := HEALTH_BOUNDS if kind == Kind.HERO_HEALTH else MONSTER_BOUNDS
-	_material.set_shader_parameter("health_bounds", bounds)
-	_material.set_shader_parameter("energy_bounds", ENERGY_BOUNDS if kind == Kind.HERO_HEALTH else Vector4.ZERO)
-	if kind != Kind.HERO_HEALTH:
-		_energy_caption.hide()
+	%HeroArt.visible = kind == Kind.HERO_HEALTH
+	%MonsterArt.visible = kind != Kind.HERO_HEALTH
+	_art = %HeroArt if kind == Kind.HERO_HEALTH else %MonsterArt
+	_caption = _art.get_node("HealthCaption")
+	_material = _art.material as ShaderMaterial
+	if not previous_text.is_empty():
+		_caption.text = previous_text
 	_material.set_shader_parameter("fraction", fraction)
 	_material.set_shader_parameter("energy_fraction", energy_fraction)
 	fit(_fit_width, _fit_font, _fit_limit)
@@ -71,14 +69,13 @@ func fit(width: float, font_size: int, height_limit: float = MAX_HEIGHT) -> void
 	_fit_width = width
 	_fit_font = font_size
 	_fit_limit = height_limit
-	var texture := ART if kind == Kind.HERO_HEALTH else MONSTER_ART
-	var bar_width := minf(width * 0.76 * DISPLAY_SCALE, 182.0 * DISPLAY_SCALE)
+	if _art == null:
+		return
+	var texture := _art.texture
+	var bar_width := minf(width * width_fraction, maximum_width)
 	var height := minf(bar_width * texture.get_height() / texture.get_width(), height_limit)
 	custom_minimum_size = Vector2(0, height)
-	if _caption == null:
-		return
 	var actual_width := minf(bar_width, height * texture.get_width() / texture.get_height())
-	_art.set_anchors_preset(Control.PRESET_CENTER)
 	_art.offset_left = -actual_width * 0.5
 	_art.offset_right = actual_width * 0.5
 	_art.offset_top = -height * 0.5
@@ -90,10 +87,6 @@ func fit(width: float, font_size: int, height_limit: float = MAX_HEIGHT) -> void
 		label.offset_right = (bounds.z - 0.5) * actual_width
 		var text_size := clampi(mini(roundi(font_size * DISPLAY_SCALE), roundi(height * 0.20)), 8, roundi(13 * DISPLAY_SCALE))
 		label.add_theme_font_size_override("font_size", text_size)
-		var center_y := ((bounds.y + bounds.w) * 0.5 - 0.5) * height
-		var text_height := maxf(float(text_size + 4), label.get_combined_minimum_size().y)
-		label.offset_top = center_y - text_height * 0.5
-		label.offset_bottom = center_y + text_height * 0.5
 
 
 func set_amount(current: int, maximum: int, prefix: String = "") -> void:

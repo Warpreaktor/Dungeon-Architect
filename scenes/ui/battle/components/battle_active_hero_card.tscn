@@ -1,9 +1,19 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_active_hero_card.gd" id="1_script"]
 
-[ext_resource type="Texture2D" path="res://assets/icons/map_objects/player_spawn.png" id="preview"]
+[ext_resource type="Texture2D" path="res://assets/heroes/varg_portrait.png" id="preview"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_stat_button.tscn" id="stat"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/strength.png" id="strength"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/agility.png" id="agility"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/defense.png" id="defense"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/evasion.png" id="evasion"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/accuracy.png" id="accuracy"]
 
 [node name="BattleActiveHeroCard" type="HBoxContainer"]
 layout_mode = 2
@@ -31,18 +41,29 @@ theme_override_constants/v_separation = 4
 
 [node name="PreviewStat1" parent="StatsGrid" instance=ExtResource("stat")]
 layout_mode = 2
+text = "3"
 
 [node name="PreviewStat2" parent="StatsGrid" instance=ExtResource("stat")]
 layout_mode = 2
+text = "6"
+icon = ExtResource("strength")
 
 [node name="PreviewStat3" parent="StatsGrid" instance=ExtResource("stat")]
 layout_mode = 2
+text = "6"
+icon = ExtResource("agility")
 
 [node name="PreviewStat4" parent="StatsGrid" instance=ExtResource("stat")]
 layout_mode = 2
+text = "0"
+icon = ExtResource("defense")
 
 [node name="PreviewStat5" parent="StatsGrid" instance=ExtResource("stat")]
 layout_mode = 2
+text = "6%"
+icon = ExtResource("evasion")
 
 [node name="PreviewStat6" parent="StatsGrid" instance=ExtResource("stat")]
 layout_mode = 2
+text = "96%"
+icon = ExtResource("accuracy")

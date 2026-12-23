@@ -1,58 +1,49 @@
 class_name BattleAbilityBar
-extends Container
+extends HBoxContainer
 
-const FRAME: Texture2D = preload("res://assets/hud/battle/abilities_slots_six.webp")
-const CELLS: Array[Rect2] = [
-	Rect2(49, 94, 68, 70), Rect2(131, 94, 68, 70),
-	Rect2(213, 94, 68, 70), Rect2(295, 94, 68, 70),
-	Rect2(377, 94, 68, 70), Rect2(459, 94, 68, 70),
-]
+@export_range(0.01, 1.0) var height_fraction: float = 0.21
+@export var minimum_panel_height: float = 100.0
+@export var maximum_panel_height: float = 203.0
 
-var _panel_scale: float = 0.65
-var align_left: bool = false
+var _slots: Array[BattleAbilitySlot] = []
+var _panel_size := Vector2.ZERO
 
 
-func panel_count() -> int:
-	return maxi(1, ceili(float(get_child_count()) / float(CELLS.size())))
+func prepare_slots(count: int) -> void:
+	var capacity: int = $AbilityPanel/Slots.get_child_count()
+	var panels := maxi(1, ceili(float(count) / capacity))
+	var panel_scene := load($AbilityPanel.scene_file_path) as PackedScene
+	while get_child_count() < panels:
+		add_child(panel_scene.instantiate())
+	while get_child_count() > panels:
+		var panel := get_child(get_child_count() - 1)
+		remove_child(panel)
+		panel.queue_free()
+	_slots.clear()
+	for panel in get_children():
+		for slot in panel.get_node("Slots").get_children():
+			slot.visible = _slots.size() < count
+			if slot.visible:
+				_slots.append(slot)
+	fit_available(_panel_size.x, _panel_size.y)
+
+
+func slot_count() -> int:
+	return _slots.size()
+
+
+func slot_at(index: int) -> BattleAbilitySlot:
+	return _slots[index]
 
 
 func panel_size() -> Vector2:
-	return FRAME.get_size() * _panel_scale
+	return _panel_size
 
 
 func fit_available(available_width: float, preferred_height: float) -> void:
 	if available_width <= 0.0 or preferred_height <= 0.0:
 		return
-	_panel_scale = minf(available_width / FRAME.get_width(), preferred_height / FRAME.get_height())
-	update_minimum_size()
-	queue_sort()
-	queue_redraw()
-
-
-func _get_minimum_size() -> Vector2:
-	return panel_size() * Vector2(panel_count(), 1)
-
-
-func _panel_origin(index: int) -> Vector2:
-	var panel := panel_size()
-	return Vector2((0.0 if align_left else maxf(0.0, (size.x - panel.x * panel_count()) * 0.5)) + panel.x * index, 0.0)
-
-
-func cell_rect(index: int) -> Rect2:
-	var panel := floori(float(index) / float(CELLS.size()))
-	var cell := CELLS[index % CELLS.size()]
-	return Rect2(_panel_origin(panel) + cell.position * _panel_scale, cell.size * _panel_scale)
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_SORT_CHILDREN:
-		for index in range(get_child_count()):
-			var slot := get_child(index) as Control
-			if slot != null:
-				fit_child_in_rect(slot, cell_rect(index))
-		queue_redraw()
-
-
-func _draw() -> void:
-	for index in range(panel_count()):
-		draw_texture_rect(FRAME, Rect2(_panel_origin(index), panel_size()), false)
+	var reference: Vector2 = $AbilityPanel/Frame.texture.get_size()
+	_panel_size = reference * minf(available_width / reference.x, preferred_height / reference.y)
+	for panel in get_children():
+		panel.custom_minimum_size = _panel_size

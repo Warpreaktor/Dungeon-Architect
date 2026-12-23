@@ -1,31 +1,58 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_resource_bar.gd" id="script"]
-[ext_resource type="Texture2D" path="res://assets/hud/battle/health_energy.webp" id="art"]
+[ext_resource type="Texture2D" path="res://assets/hud/battle/health_energy.webp" id="hero_art"]
+[ext_resource type="Texture2D" path="res://assets/hud/battle/monster_hp.webp" id="monster_art"]
+[ext_resource type="Shader" path="res://shaders/battle_resource_dual.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="hero_material"]
+resource_local_to_scene = true
+shader = ExtResource("shader")
+shader_parameter/health_bounds = Vector4(0.096, 0.225, 0.905, 0.438)
+shader_parameter/energy_bounds = Vector4(0.212, 0.51, 0.788, 0.67)
+shader_parameter/fraction = 1.0
+shader_parameter/energy_fraction = 1.0
+
+[sub_resource type="ShaderMaterial" id="monster_material"]
+resource_local_to_scene = true
+shader = ExtResource("shader")
+shader_parameter/health_bounds = Vector4(0.09, 0.12, 0.91, 0.38)
+shader_parameter/energy_bounds = Vector4(0, 0, 0, 0)
+shader_parameter/fraction = 1.0
 
 [node name="BattleResourceBar" type="Control"]
 custom_minimum_size = Vector2(0, 52)
 offset_right = 150.0
 offset_bottom = 52.0
-size_flags_horizontal = 3
 mouse_filter = 2
 script = ExtResource("script")
 
-[node name="Art" type="TextureRect" parent="."]
+[node name="HeroArt" type="TextureRect" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -75.0
+offset_top = -26.0
+offset_right = 75.0
+offset_bottom = 26.0
 mouse_filter = 2
-texture = ExtResource("art")
 expand_mode = 1
+texture = ExtResource("hero_art")
+material = SubResource("hero_material")
 
-[node name="HealthCaption" type="Label" parent="."]
-unique_name_in_owner = true
+[node name="HealthCaption" type="Label" parent="HeroArt"]
 layout_mode = 1
-anchor_right = 1.0
-anchor_bottom = 0.65
+anchor_left = 0.096
+anchor_top = 0.3315
+anchor_right = 0.905
+anchor_bottom = 0.3315
+offset_top = -8.0
+offset_bottom = 8.0
+grow_vertical = 2
 mouse_filter = 2
 clip_text = true
 horizontal_alignment = 1
@@ -33,14 +60,18 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(1, 0.945, 0.835, 1)
 theme_override_colors/font_outline_color = Color(0.09, 0.05, 0.035, 1)
 theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
 text = "20 / 20"
 
-[node name="EnergyCaption" type="Label" parent="."]
-unique_name_in_owner = true
+[node name="EnergyCaption" type="Label" parent="HeroArt"]
 layout_mode = 1
-anchor_top = 0.45
-anchor_right = 1.0
-anchor_bottom = 0.75
+anchor_left = 0.212
+anchor_top = 0.5900000000000001
+anchor_right = 0.788
+anchor_bottom = 0.5900000000000001
+offset_top = -8.0
+offset_bottom = 8.0
+grow_vertical = 2
 mouse_filter = 2
 clip_text = true
 horizontal_alignment = 1
@@ -48,4 +79,42 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(1, 0.945, 0.835, 1)
 theme_override_colors/font_outline_color = Color(0.09, 0.05, 0.035, 1)
 theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
 text = "10 / 10"
+
+[node name="MonsterArt" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -75.0
+offset_top = -26.0
+offset_right = 75.0
+offset_bottom = 26.0
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("monster_art")
+material = SubResource("monster_material")
+visible = false
+
+[node name="HealthCaption" type="Label" parent="MonsterArt"]
+layout_mode = 1
+anchor_left = 0.09
+anchor_top = 0.25
+anchor_right = 0.91
+anchor_bottom = 0.25
+offset_top = -8.0
+offset_bottom = 8.0
+grow_vertical = 2
+mouse_filter = 2
+clip_text = true
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.945, 0.835, 1)
+theme_override_colors/font_outline_color = Color(0.09, 0.05, 0.035, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
+text = "20 / 20"

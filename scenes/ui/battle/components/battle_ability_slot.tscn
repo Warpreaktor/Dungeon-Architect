@@ -118,3 +118,15 @@ layout_mode = 2
 mouse_filter = 2
 clip_text = true
 text = "Выбрать приём"
+
+[node name="InfoButton" type="Button" parent="."]
+visible = false
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -30.0
+offset_bottom = 30.0
+grow_horizontal = 0
+focus_mode = 0
+text = "ⓘ"

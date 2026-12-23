@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/battle_support_enemy_view.gd" id="script"]
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="theme"]
-[ext_resource type="PackedScene" path="res://scenes/ui/common/health_meter.tscn" id="health"]
-[ext_resource type="Texture2D" path="res://assets/icons/monsters/rabbit_symbiont.png" id="portrait"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_actor_slot.tscn" id="actor_slot"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/idle.png" id="portrait"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="attack"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/defense.png" id="defense"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/strength.png" id="strength"]
@@ -33,16 +33,12 @@ size_flags_horizontal = 3
 alignment = 1
 theme_override_constants/separation = 3
 
-[node name="Portrait" type="TextureRect" parent="Margin/Row"]
+[node name="ActorSlot" parent="Margin/Row" instance=ExtResource("actor_slot")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(112, 120)
 layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
-mouse_filter = 2
+
+[node name="Figure" parent="Margin/Row/ActorSlot" index="0"]
 texture = ExtResource("portrait")
-expand_mode = 1
-stretch_mode = 5
 
 [node name="Column" type="VBoxContainer" parent="Margin/Row"]
 layout_mode = 2
@@ -50,9 +46,9 @@ size_flags_horizontal = 3
 alignment = 1
 theme_override_constants/separation = 2
 
-[node name="Health" parent="Margin/Row/Column" instance=ExtResource("health")]
-unique_name_in_owner = true
+[node name="ResourceSpace" type="Control" parent="Margin/Row/Column"]
 layout_mode = 2
+mouse_filter = 2
 
 [node name="Energy" type="Label" parent="Margin/Row/Column"]
 unique_name_in_owner = true
@@ -177,3 +173,5 @@ unique_name_in_owner = true
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 3
+
+[editable path="Margin/Row/ActorSlot"]

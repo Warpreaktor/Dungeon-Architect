@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_view.gd" id="1_battle_script"]
-[ext_resource type="Script" path="res://scripts/battle_environment.gd" id="3_environment"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_environment.tscn" id="3_environment"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_formations.tscn" id="battle_formations"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_hud.tscn" id="battle_hud"]
 
@@ -13,15 +13,10 @@ anchor_bottom = 1.0
 mouse_filter = 0
 script = ExtResource("1_battle_script")
 
-[node name="BattleEnvironment" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("3_environment")
+[node name="BattleEnvironment" parent="." instance=ExtResource("3_environment")]
 
 [node name="OuterMargin" type="MarginContainer" parent="."]
+z_index = 9
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

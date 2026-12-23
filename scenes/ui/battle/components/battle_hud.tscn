@@ -1,9 +1,15 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="2_theme"]
 [ext_resource type="Script" path="res://scripts/battle_ability_bar.gd" id="ability_bar"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_active_hero_card.tscn" id="10_active_hero_card"]
 [ext_resource type="Font" path="res://themes/battle_display_font.tres" id="round_font"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_ability_panel.tscn" id="ability_panel"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/potion.png" id="potion"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_enemy_hud_card.tscn" id="enemy_card"]
 
 [node name="BottomPanel" type="PanelContainer"]
 layout_mode = 2
@@ -56,18 +62,23 @@ theme_override_constants/separation = 14
 [node name="SequenceScroll" type="ScrollContainer" parent="ActionsMargin/BottomLayout/ActionsColumn/SequenceSides"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 168)
 size_flags_horizontal = 3
 mouse_filter = 1
 horizontal_scroll_mode = 1
 vertical_scroll_mode = 3
 
-[node name="SequenceSlots" type="Container" parent="ActionsMargin/BottomLayout/ActionsColumn/SequenceSides/SequenceScroll"]
+[node name="SequenceSlots" type="HBoxContainer" parent="ActionsMargin/BottomLayout/ActionsColumn/SequenceSides/SequenceScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+theme_override_constants/separation = 0
 script = ExtResource("ability_bar")
+
+[node name="AbilityPanel" parent="ActionsMargin/BottomLayout/ActionsColumn/SequenceSides/SequenceScroll/SequenceSlots" instance=ExtResource("ability_panel")]
+custom_minimum_size = Vector2(480, 168)
+layout_mode = 2
 
 [node name="Actions" type="HBoxContainer" parent="ActionsMargin/BottomLayout/ActionsColumn"]
 layout_mode = 2
@@ -79,7 +90,9 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 42)
 layout_mode = 2
 focus_mode = 2
-text = "Зелья"
+text = "Зелья ×0"
+icon = ExtResource("potion")
+tooltip_text = "Боевые зелья"
 
 [node name="ResultText" type="Label" parent="ActionsMargin/BottomLayout/ActionsColumn/Actions"]
 unique_name_in_owner = true
@@ -100,7 +113,7 @@ size_flags_stretch_ratio = 1.0
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="ActiveEnemyCard" parent="ActionsMargin/BottomLayout/EnemyHud" instance=ExtResource("10_active_hero_card")]
+[node name="ActiveEnemyCard" parent="ActionsMargin/BottomLayout/EnemyHud" instance=ExtResource("enemy_card")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 8
@@ -139,14 +152,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 clip_text = true
 text_overrun_behavior = 3
-text = "Ход героя"
+text = "Раунд 1"
 theme_override_fonts/font = ExtResource("round_font")
 theme_override_colors/font_color = Color(0.918, 0.827, 0.647, 1)
 theme_override_colors/font_outline_color = Color(0.09, 0.059, 0.043, 1)
 theme_override_constants/outline_size = 4
 
 [node name="RoundSkipButton" type="Button" parent="ActionsMargin/BottomLayout/ActionsColumn/Actions"]
-visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(0, 42)
 text = "Пропустить"

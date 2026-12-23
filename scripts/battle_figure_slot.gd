@@ -1,6 +1,10 @@
 class_name BattleFigureSlot
 extends Control
 
+@export_range(0.1, 2.0) var figure_scale: float = 1.0
+@export_range(-0.5, 0.5) var horizontal_offset_fraction: float = 0.0
+@export_range(-0.5, 0.5) var vertical_offset_fraction: float = 0.0
+
 var portrait: TextureRect
 var _side: float
 var _depth: float
@@ -15,7 +19,7 @@ func attach(value: TextureRect) -> void:
 	column.move_child(self, index)
 	value.reparent(self, false)
 	portrait = value
-	portrait.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	portrait.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	resized.connect(_place_portrait)
 	gui_input.connect(func(event: InputEvent) -> void: portrait.gui_input.emit(event))
 
@@ -40,6 +44,6 @@ func _has_point(point: Vector2) -> bool:
 func _place_portrait() -> void:
 	if not is_instance_valid(portrait):
 		return
-	portrait.size = BattleFigureLayout.portrait_size(portrait, _side)
+	portrait.size = BattleFigureLayout.portrait_size(portrait, _side * figure_scale)
 	var ground := BattleFigureLayout.ground_point(portrait)
-	portrait.position = Vector2(size.x * 0.5 - ground.x, _depth + _side * BattleFigureLayout.GROUND_POINT.y - ground.y)
+	portrait.position = Vector2(size.x * (0.5 + horizontal_offset_fraction) - ground.x, _depth + _side * (BattleFigureLayout.GROUND_POINT.y + vertical_offset_fraction) - ground.y)

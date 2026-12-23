@@ -22,7 +22,8 @@ const SPENT_MODULATE: Color = Color(0.48, 0.48, 0.48)
 var slot_index: int = 0
 var _invalid_tween: Tween
 var _info_button: Button
-var _illustrated_cell: bool = false
+var _idle_style: StyleBox
+@export var illustrated_cell: bool = false
 
 
 static func visual_icon(ability: AbilityDefinition) -> Texture2D:
@@ -37,14 +38,9 @@ static func side_for_width(available_width: float, slot_count: int, gap: float, 
 
 func _ready() -> void:
 	pressed.connect(_notify_selection)
-	_info_button = Button.new()
-	_info_button.text = "ⓘ"
-	_info_button.custom_minimum_size = Vector2.ONE * INFO_BUTTON_SIDE
-	_info_button.size = _info_button.custom_minimum_size
-	_info_button.focus_mode = Control.FOCUS_NONE
-	_info_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_idle_style = get_theme_stylebox("normal")
+	_info_button = $InfoButton
 	_info_button.pressed.connect(_show_info)
-	add_child(_info_button)
 	resized.connect(_position_info_button)
 	_position_info_button()
 	_info_button.hide()
@@ -52,7 +48,7 @@ func _ready() -> void:
 
 func _position_info_button() -> void:
 	if _info_button != null:
-		if _illustrated_cell:
+		if illustrated_cell:
 			var side := clampf(size.x * 0.30, 12.0, INFO_BUTTON_SIDE)
 			_info_button.add_theme_font_size_override("font_size", maxi(10, roundi(side * 0.75)))
 			_info_button.custom_minimum_size = Vector2.ONE * side
@@ -79,31 +75,6 @@ func configure(index: int, ability: AbilityDefinition, editable: bool, actor: Ba
 	_info_button.visible = not tooltip_text.is_empty()
 
 
-func use_illustrated_cell() -> void:
-	_illustrated_cell = true
-	custom_minimum_size = Vector2.ZERO
-	for style in ["normal", "disabled", "hover", "pressed", "focus"]:
-		add_theme_stylebox_override(style, _cell_style(style in ["hover", "pressed", "focus"]))
-	for margin in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-		$SlotMargin.add_theme_constant_override(margin, 1)
-	_info_button.flat = true
-	_info_button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	_info_button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
-	_info_button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
-	_position_info_button()
-
-
-func _cell_style(highlighted: bool) -> StyleBox:
-	if not highlighted:
-		return StyleBoxEmpty.new()
-	var outline := StyleBoxFlat.new()
-	outline.bg_color = Color.TRANSPARENT
-	outline.border_color = Color("#f7c96b")
-	outline.set_border_width_all(2)
-	outline.set_corner_radius_all(4)
-	return outline
-
-
 func set_slot_number_visible(value: bool) -> void:
 	_slot_number.visible = value
 
@@ -121,9 +92,9 @@ func set_locked(value: bool) -> void:
 
 
 func set_current(active: bool) -> void:
-	if _illustrated_cell:
-		add_theme_stylebox_override("normal", _cell_style(active))
-		add_theme_stylebox_override("disabled", _cell_style(active))
+	if illustrated_cell:
+		add_theme_stylebox_override("normal", get_theme_stylebox("focus") if active else _idle_style)
+		add_theme_stylebox_override("disabled", get_theme_stylebox("focus") if active else _idle_style)
 		return
 	if active:
 		var focus := StyleBoxFlat.new()

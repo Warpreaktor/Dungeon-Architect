@@ -17,14 +17,9 @@ func set_heart_visible(value: bool) -> void:
 
 func set_battle_style(kind: BattleResourceBar.Kind) -> void:
 	if _battle_bar == null:
-		$HealthColumn/HealthCaption.hide()
-		$HealthColumn.add_theme_constant_override("separation", 0)
-		_bar.texture_under = null
-		_bar.texture_progress = null
-		_bar.texture_over = null
-		_battle_bar = preload("res://scenes/ui/battle/components/battle_resource_bar.tscn").instantiate() as BattleResourceBar
-		_bar.add_child(_battle_bar)
-		_battle_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_battle_bar = _bar.get_node_or_null("BattleResourceBar") as BattleResourceBar
+		if _battle_bar == null:
+			return
 		_bar.value_changed.connect(func(value: float) -> void: _battle_bar.set_fraction(value / maxf(_bar.max_value, 1.0)))
 	_battle_bar.configure(kind)
 	_battle_bar.set_caption(_value.text)

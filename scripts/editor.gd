@@ -4283,8 +4283,9 @@ func _show_combat_view() -> void:
 		return
 	_battle_view = (load("res://scenes/ui/battle/battle_view.tscn") as PackedScene).instantiate() as BattleView
 	_canvas_host.add_child(_battle_view)
-	if not standalone_game:
-		_add_battle_menu_button()
+	var menu_button: Button = _battle_view.get_node("BattleMenuButton")
+	menu_button.visible = not standalone_game
+	menu_button.pressed.connect(_open_game_system_menu)
 	_battle_view.battle_won.connect(_finish_combat)
 	_battle_view.battle_lost.connect(_lose_combat)
 	_battle_view.combat_log_line.connect(_append_combat_log)
@@ -4292,25 +4293,6 @@ func _show_combat_view() -> void:
 	_battle_view.begin(game_session.active_combat, game_session.hero, game_session)
 	_battle_view.bind_combat_items(game_session)
 
-
-
-func _add_battle_menu_button() -> void:
-	var button := Button.new()
-	button.name = "BattleMenuButton"
-	button.icon = preload("res://assets/hud/menu.png")
-	button.expand_icon = true
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.tooltip_text = "Меню"
-	button.custom_minimum_size = Vector2(44, 44)
-	button.anchor_left = 1.0
-	button.anchor_right = 1.0
-	button.offset_left = -60.0
-	button.offset_right = -16.0
-	button.offset_top = 12.0
-	button.offset_bottom = 56.0
-	button.z_index = 10
-	button.pressed.connect(_open_game_system_menu)
-	_battle_view.add_child(button)
 
 
 func _on_battle_item_requested(item_id: String) -> void:

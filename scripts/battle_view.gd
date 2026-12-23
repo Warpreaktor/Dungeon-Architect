@@ -10,9 +10,9 @@ signal battle_lost
 signal combat_log_line(message: String)
 signal item_use_requested(item_id: String)
 
-@onready var _hero_health_meter: HealthMeter = $OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroHealthMeter
-@onready var _enemy_health_meter: HealthMeter = $OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyHealthMeter
-@onready var _hero_portrait: TextureRect = $OuterMargin/Main/Battlefield.get_node("%HeroPortrait")
+@onready var _hero_health_meter: HealthMeter = $OuterMargin/Main/Battlefield.get_node("%HeroSlot/ResourceMeter")
+@onready var _enemy_health_meter: HealthMeter = $OuterMargin/Main/Battlefield.get_node("%EnemySlot/ResourceMeter")
+@onready var _hero_portrait: TextureRect = $OuterMargin/Main/Battlefield.get_node("%HeroSlot/Figure")
 @onready var _hero_attack_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroAttackValue")
 @onready var _hero_strength_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroStrengthValue")
 @onready var _hero_agility_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroAgilityValue")
@@ -27,7 +27,7 @@ signal item_use_requested(item_id: String)
 @onready var _enemy_accuracy_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyAccuracyValue")
 @onready var _enemy_defense_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyDefenseValue")
 @onready var _enemy_defense_icon: TextureRect = $OuterMargin/Main/Battlefield.get_node("%EnemyDefenseIcon")
-@onready var _enemy_portrait: TextureRect = $OuterMargin/Main/Battlefield.get_node("%EnemyPortrait")
+@onready var _enemy_portrait: TextureRect = $OuterMargin/Main/Battlefield.get_node("%EnemySlot/Figure")
 @onready var _combat_items_button: Button = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/Actions/CombatItemsButton
 @onready var _result_text: Label = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/Actions/ResultText
 @onready var _active_hero_card: BattleActiveHeroCard = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActiveHeroCard
@@ -47,6 +47,7 @@ signal item_use_requested(item_id: String)
 @onready var _enemy_party: HBoxContainer = $OuterMargin/Main/Battlefield/EnemySide/EnemyParty
 @onready var _main_enemy_card: PanelContainer = $OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard
 
+const ENEMY_ABILITY_SCENE := preload("res://scenes/ui/battle/components/battle_enemy_ability.tscn")
 const ABILITY_SLOT_SCENE: PackedScene = preload("res://scenes/ui/battle/components/battle_ability_slot.tscn")
 const MAX_CHAIN_SLOT_SIDE: float = 116.0
 const MIN_CHAIN_SLOT_SIDE: float = 64.0
@@ -166,23 +167,15 @@ const SHIELD_FLASH_COLOR: Color = Color(0.40, 0.78, 1.0, 1.0)
 
 
 func _ready() -> void:
-	$OuterMargin.z_index = BattleEnvironment.DrawOrder.HUD
 	_environment.set_profile(BattleEnvironmentCatalog.get_profile(_environment_id))
 	($OuterMargin/Main/BottomPanel as Control).item_rect_changed.connect(_layout_environment)
 	resized.connect(_layout_environment)
 	_layout_environment()
-	_hero_health_meter.set_heart_visible(false)
-	_enemy_health_meter.set_heart_visible(false)
 	_hero_health_meter.set_battle_style(BattleResourceBar.Kind.HERO_HEALTH)
 	_enemy_health_meter.set_battle_style(BattleResourceBar.Kind.MONSTER_HEALTH)
-	for meter in [_hero_health_meter, _enemy_health_meter]:
-		(meter.get_parent() as VBoxContainer).add_theme_constant_override("separation", 2)
-	(_enemy_portrait.get_parent() as VBoxContainer).add_theme_constant_override("separation", 3)
 	_sequence_scroll.resized.connect(_resize_chain_slots)
 	($OuterMargin/Main/BottomPanel as Control).resized.connect(_refresh_bottom_layout)
 	_combat_items_button.pressed.connect(_on_combat_items_pressed)
-	_combat_items_button.icon = StatIconCatalog.icon("potion")
-	_combat_items_button.tooltip_text = "Боевые зелья"
 	_combat_items_button.disabled = true
 	_build_combat_item_picker()
 	_touch_info = TouchInfoOverlay.new()
@@ -190,9 +183,7 @@ func _ready() -> void:
 	_item_picker.info_requested.connect(_touch_info.show_text)
 	_active_hero_card.stat_info_requested.connect(_touch_info.show_text)
 	_active_enemy_card.stat_info_requested.connect(_touch_info.show_text)
-	_active_enemy_card.mirror_portrait()
 	_active_enemy_card.reserve_stat_space()
-	_sequence_slots.align_left = true
 	for label in [_hero_strength_value, _enemy_strength_value]:
 		label.tooltip_text = BattleAttributeTooltip.strength_description()
 	for label in [_hero_agility_value, _enemy_agility_value]:
@@ -231,10 +222,7 @@ func _ready() -> void:
 	_create_formation_placeholders()
 	_create_ground_spacers()
 	_build_round_controls()
-	_hero_profile = preload("res://scenes/ui/battle/components/battle_arsenal_view.tscn").instantiate() as BattleArsenalView
-	_hero_profile.name = "HeroProfile"
-	_hero_profile.z_index = 30
-	add_child(_hero_profile)
+	_hero_profile = $HeroProfile
 	_inspection_timer = Timer.new()
 	_inspection_timer.one_shot = true
 	_inspection_timer.wait_time = LONG_PRESS_SECONDS
@@ -254,16 +242,12 @@ func _ready() -> void:
 		_register_turn_frame(actor_id, extra_view.portrait_node())
 		_bind_target_portrait(extra_view.portrait_node(), actor_id)
 		_status_presenter.setup({actor_id: extra_view.portrait_node()})
-	_enemy_health_meter.get_node("HealthColumn/HealthBar").custom_minimum_size.x = 0.0
-	_hero_health_meter.get_node("HealthColumn/HealthBar").custom_minimum_size.x = 0.0
 	_battlefield.resized.connect(_layout_party_cards)
 	($OuterMargin/Main/BottomPanel as Control).resized.connect(_layout_party_cards)
-	resized.connect(_resize_battle_margins)
 	resized.connect(_refresh_bottom_layout)
 	resized.connect(_resize_chain_slots)
 	resized.connect(_layout_party_cards)
 	visibility_changed.connect(_layout_party_cards)
-	_resize_battle_margins()
 	_refresh_bottom_layout()
 	_layout_party_cards()
 	_result_text.text = ""
@@ -342,11 +326,11 @@ func _build_hero_party() -> void:
 		extra_view.gui_input.connect(_on_target_portrait_input.bind("hero_%d" % index))
 		extra_view.hide()
 		_extra_hero_views["hero_%d" % index] = extra_view
-	_hero_energy_label = _hero_health_meter.get_parent().get_node("HeroEnergy")
-	_hero_durability_label = _hero_health_meter.get_parent().get_node("HeroDurability")
+	_hero_energy_label = _hero_health_meter.get_parent().get_parent().get_node("HeroEnergy")
+	_hero_durability_label = _hero_health_meter.get_parent().get_parent().get_node("HeroDurability")
 	_touch_info.attach_tap(_hero_durability_label, func() -> String: return "Прочность\n" + _hero_durability_label.tooltip_text if _hero_durability_label.visible else "", true)
-	_enemy_energy_label = _enemy_health_meter.get_parent().get_node("EnemyEnergy")
-	_mounted_details = _enemy_health_meter.get_parent().get_node("MountedDetails")
+	_enemy_energy_label = _enemy_health_meter.get_parent().get_parent().get_node("EnemyColumn/EnemyEnergy")
+	_mounted_details = _enemy_health_meter.get_parent().get_parent().get_node("EnemyColumn/MountedDetails")
 
 
 func _equalize_hero_cards() -> void:
@@ -381,19 +365,8 @@ func _sync_figure_shadows() -> void:
 	floor.add_child(_figure_shadows)
 
 
-func _resize_battle_margins() -> void:
-	var margins: MarginContainer = $OuterMargin
-	var vertical := clampi(roundi(size.y * 0.025), 10, 20)
-	for edge in ["margin_top", "margin_bottom"]:
-		margins.add_theme_constant_override(edge, vertical)
-	($OuterMargin/Main as VBoxContainer).add_theme_constant_override("separation", clampi(roundi(size.y * 0.02), 8, 18))
-
-
 func _layout_party_cards() -> void:
 	_clear_grip_visuals()
-	_battlefield.add_theme_constant_override("separation", clampi(roundi(size.x * 0.045), 24, 88))
-	for party in [_hero_party, _enemy_party]:
-		(party.get_parent() as VBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN
 	_equalize_hero_cards()
 	_equalize_enemy_cards()
 	_place_parties_on_ground()
@@ -662,22 +635,9 @@ func _fit_meter(health: HealthMeter, font_size: int) -> void:
 func _register_turn_frame(actor_id: String, portrait: TextureRect) -> void:
 	if portrait == null or actor_id.is_empty():
 		return
-	var frame := Panel.new()
-	frame.name = "TurnFrame"
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.visible = false
-	frame.z_index = 1
-	frame.anchor_right = 1.0
-	frame.anchor_bottom = 1.0
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(1.0, 1.0, 1.0, 0.0)
-	style.border_color = Color(0.98, 0.82, 0.47, 0.98)
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(12)
-	style.shadow_color = Color(0.72, 0.52, 0.16, 0.45)
-	style.shadow_size = 8
-	frame.add_theme_stylebox_override("panel", style)
-	portrait.add_child(frame)
+	var frame: Panel = portrait.get_node("TurnFrame")
+	frame.self_modulate = Color.WHITE
+	frame.hide()
 	_turn_frame_overlays[actor_id] = frame
 	var actor_view := _figure_slots.get(portrait) as BattleActorView
 	if actor_view != null:
@@ -871,10 +831,8 @@ func _refresh_active_enemy_card() -> void:
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 		if ability == null:
 			continue
-		var button := Button.new()
+		var button := ENEMY_ABILITY_SCENE.instantiate() as Button
 		button.icon = BattleAbilitySlot.visual_icon(ability)
-		button.expand_icon = true
-		button.custom_minimum_size = Vector2(44, 44)
 		button.tooltip_text = BattleAbilityTooltip.describe(ability, actor, -1)
 		button.pressed.connect(_touch_info.show_text.bind(button.tooltip_text))
 		_enemy_abilities.add_child(button)
@@ -1267,9 +1225,6 @@ func _refresh_changed_round_slots() -> void:
 
 
 func _refresh_chain_slots() -> void:
-	for child in _sequence_slots.get_children():
-		_sequence_slots.remove_child(child)
-		child.queue_free()
 	var actor: BattleParticipant = _combat.battle_state.get_participant(_selected_hero_id)
 	if _round_mode:
 		_hero_chain = AbilityCatalog.round_hero_ability_ids(actor)
@@ -1278,12 +1233,13 @@ func _refresh_chain_slots() -> void:
 	var available: Array[int] = []
 	if _manual_started:
 		available = _combat.battle_state.manual_available_slots()
+	_sequence_slots.prepare_slots(_hero_chain.size())
 	for index in range(_hero_chain.size()):
 		var ability_id: String = _hero_chain[index]
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
-		var slot: BattleAbilitySlot = ABILITY_SLOT_SCENE.instantiate() as BattleAbilitySlot
-		_sequence_slots.add_child(slot)
-		slot.use_illustrated_cell()
+		var slot: BattleAbilitySlot = _sequence_slots.slot_at(index)
+		slot.modulate = Color.WHITE
+		slot.set_slot_number_visible(true)
 		var can_use: bool = _round_mode and actor != null and actor.is_alive() and AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty()
 		slot.configure(index, ability, can_use if _round_mode else available.has(index), actor)
 		if _round_mode and not AbilityCatalog.uses_hero_action_slot(ability_id):
@@ -1292,9 +1248,10 @@ func _refresh_chain_slots() -> void:
 			slot.modulate = Color(0.48, 0.48, 0.48)
 		elif _manual_started and not available.has(index):
 			slot.modulate = Color(0.48, 0.48, 0.48)
-		slot.slot_selected.connect(_on_slot_pressed.bind(slot))
-		slot.info_requested.connect(_touch_info.show_text)
-		_touch_info.attach_long_press(slot, func() -> String: return slot.tooltip_text)
+		if not slot.slot_selected.is_connected(_on_slot_pressed.bind(slot)):
+			slot.slot_selected.connect(_on_slot_pressed.bind(slot))
+			slot.info_requested.connect(_touch_info.show_text)
+			_touch_info.attach_long_press(slot, func() -> String: return slot.tooltip_text)
 	_resize_chain_slots()
 	if _round_mode:
 		_highlight_round_action()
@@ -1308,9 +1265,9 @@ func _refresh_chain_slots() -> void:
 func _highlight_round_action() -> void:
 	if _sequence_slots == null:
 		return
-	for index in range(_sequence_slots.get_child_count()):
+	for index in range(_sequence_slots.slot_count()):
 		var selected: bool = _hero_chain[index] == _selected_round_ability_id
-		(_sequence_slots.get_child(index) as BattleAbilitySlot).set_current(selected)
+		(_sequence_slots.slot_at(index) as BattleAbilitySlot).set_current(selected)
 
 
 func _resize_chain_slots() -> void:
@@ -1354,9 +1311,9 @@ func _conceal_enemy_actions() -> void:
 
 
 func _highlight_slots(hero_index: int, enemy_index: int) -> void:
-	for index in range(_sequence_slots.get_child_count()):
+	for index in range(_sequence_slots.slot_count()):
 		var active: bool = index == hero_index
-		(_sequence_slots.get_child(index) as BattleAbilitySlot).set_current(active)
+		(_sequence_slots.slot_at(index) as BattleAbilitySlot).set_current(active)
 	for index in range(_enemy_sequence_slots.get_child_count()):
 		var active: bool = index == enemy_index
 		(_enemy_sequence_slots.get_child(index) as BattleAbilitySlot).set_current(active)
@@ -1398,10 +1355,7 @@ func bind_combat_items(session: GameSession) -> void:
 
 
 func _build_combat_item_picker() -> void:
-	_item_picker = preload("res://scenes/ui/battle/components/battle_item_picker.tscn").instantiate() as BattleItemPicker
-	_item_picker.name = "BattleItemPicker"
-	_item_picker.hide()
-	add_child(_item_picker)
+	_item_picker = $BattleItemPicker
 	_item_picker.closed.connect(_hide_combat_item_picker)
 	_item_picker.item_selected.connect(_on_combat_item_chosen)
 
@@ -2261,8 +2215,8 @@ func _display_phase_event(event: Dictionary) -> void:
 				var slot_index: int = int(event.get("slot_index", -1))
 				if actor_id in _combat.battle_state.hero_ids():
 					_select_hero_view(actor_id)
-					for i in range(_sequence_slots.get_child_count()):
-						(_sequence_slots.get_child(i) as BattleAbilitySlot).set_current(i == slot_index)
+					for i in range(_sequence_slots.slot_count()):
+						(_sequence_slots.slot_at(i) as BattleAbilitySlot).set_current(i == slot_index)
 				elif actor_id == "enemy":
 					for i in range(_enemy_sequence_slots.get_child_count()):
 						(_enemy_sequence_slots.get_child(i) as BattleAbilitySlot).set_current(i == slot_index)
@@ -2746,14 +2700,13 @@ func _refresh_phase_controls() -> void:
 func _highlight_manual_selection() -> void:
 	if _sequence_slots == null:
 		return
-	for index in range(_sequence_slots.get_child_count()):
+	for index in range(_sequence_slots.slot_count()):
 		var selected: bool = index == _selected_manual_slot
-		(_sequence_slots.get_child(index) as BattleAbilitySlot).set_current(selected)
+		(_sequence_slots.slot_at(index) as BattleAbilitySlot).set_current(selected)
 
 
 func _bind_target_portrait(portrait: TextureRect, actor_id: String) -> void:
-	portrait.z_index = BattleEnvironment.DrawOrder.FIGURES - BattleEnvironment.DrawOrder.HUD
-	var slot := BattleActorView.new()
+	var slot := portrait.get_parent() as BattleActorView
 	slot.attach(portrait)
 	_figure_slots[portrait] = slot
 	var meter: HealthMeter
@@ -2766,7 +2719,10 @@ func _bind_target_portrait(portrait: TextureRect, actor_id: String) -> void:
 	elif _extra_enemy_views.has(actor_id):
 		meter = (_extra_enemy_views[actor_id] as BattleSupportEnemyView).resource_meter()
 	if meter != null:
-		slot.attach_resources(meter)
+		var space: Control = slot.get_parent().get_node_or_null("ResourceSpace")
+		if space == null:
+			space = slot.get_parent().get_node("EnemyColumn/ResourceSpace" if actor_id == "enemy" else "Column/ResourceSpace")
+		slot.attach_resources(meter, space)
 	var existing_marker := _turn_frame_overlays.get(actor_id) as Panel
 	if existing_marker != null:
 		slot.set_turn_marker(existing_marker)
@@ -2777,16 +2733,7 @@ func _bind_target_portrait(portrait: TextureRect, actor_id: String) -> void:
 			control.mouse_entered.connect(_on_enemy_hover_entered.bind(actor_id))
 			control.mouse_exited.connect(_on_enemy_hover_exited.bind(actor_id))
 		return
-	var outline := Panel.new()
-	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait.add_child(outline)
-	outline.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var border := StyleBoxFlat.new()
-	border.bg_color = Color.TRANSPARENT
-	border.border_color = Color("#f5c568")
-	border.set_border_width_all(4)
-	border.set_corner_radius_all(8)
-	outline.add_theme_stylebox_override("panel", border)
+	var outline: Panel = portrait.get_node("TargetOutline")
 	_target_outlines[actor_id] = outline
 	outline.hide()
 

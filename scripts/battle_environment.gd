@@ -34,7 +34,6 @@ var _reaction_ground := Vector2.ZERO
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(_layout_layers)
 	if profile == null:
 		set_profile(BattleEnvironmentCatalog.get_profile())
@@ -48,9 +47,11 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 		return
 	reset_reactions()
 	_light_sources.clear()
-	for plane in _planes.values():
-		remove_child(plane)
-		plane.queue_free()
+	for content in _contents.values():
+		for child in content.get_children():
+			if child != $Background/Content/Image:
+				content.remove_child(child)
+				child.queue_free()
 	_planes.clear()
 	_contents.clear()
 	_layer_slots.clear()
@@ -67,7 +68,9 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 	_create_plane(BattleEnvironmentLayer.LayerPlane.FLOOR, "FloorEffects", DrawOrder.FLOOR)
 	_create_plane(BattleEnvironmentLayer.LayerPlane.FOREGROUND, "Foreground", DrawOrder.FOREGROUND)
 	var background: Control = _contents[BattleEnvironmentLayer.LayerPlane.BACKGROUND]
-	_add_texture(background, profile.background, Rect2(Vector2.ZERO, profile.background.get_size()), profile.background_tint, profile.background_normal)
+	var image: TextureRect = $Background/Content/Image
+	image.texture = _make_canvas_texture(profile.background, profile.background_normal)
+	image.modulate = profile.background_tint * profile.ambient_tint
 	if profile.environment_scene != null:
 		_add_scene(background, profile.environment_scene)
 	for layer in profile.layers:
@@ -351,18 +354,11 @@ func _add_atmosphere() -> void:
 		_contents[particle_profile.plane].add_child(particles)
 
 
-func _create_plane(plane: BattleEnvironmentLayer.LayerPlane, label: String, order: int) -> void:
-	var clip := Control.new()
-	clip.name = label
-	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip.clip_contents = true
-	clip.z_index = order
-	add_child(clip)
-	var content := Control.new()
-	content.name = "Content"
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip.add_child(content)
+func _register_plane(plane: BattleEnvironmentLayer.LayerPlane, clip: Control) -> void:
+	clip.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_planes[plane] = clip
+	var content: Control = clip.get_node("Content")
+	content.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_contents[plane] = content
 
 
@@ -496,7 +492,6 @@ func _layout_layers() -> void:
 		clip.visible = stage.has_area()
 		content.size = source_size
 	_apply_camera_motion()
-	queue_redraw()
 
 
 func _apply_camera_motion() -> void:
@@ -522,8 +517,3 @@ func _apply_camera_motion() -> void:
 		content.scale = drawn_size / profile.background.get_size()
 	_image_rect = image_rect(BattleEnvironmentLayer.LayerPlane.BACKGROUND)
 	_position_reaction_nodes()
-
-
-func _draw() -> void:
-	if profile != null:
-		draw_rect(Rect2(Vector2.ZERO, size), profile.backdrop_color)

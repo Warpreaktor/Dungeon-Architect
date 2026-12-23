@@ -1,9 +1,9 @@
 [gd_scene load_steps=12 format=3]
 
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/icons/map_objects/player_spawn.png" id="4_hero"]
-[ext_resource type="Texture2D" path="res://assets/icons/monsters/rabbit_symbiont.png" id="5_enemy"]
-[ext_resource type="PackedScene" path="res://scenes/ui/common/health_meter.tscn" id="6_health_meter"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/idle.png" id="4_hero"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/idle.png" id="5_enemy"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_actor_slot.tscn" id="actor_slot"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="7_attack"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/defense.png" id="8_shield"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="9_attack"]
@@ -16,13 +16,13 @@
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 58
 
 [node name="HeroSide" type="VBoxContainer" parent="."]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-alignment = 1
+alignment = 0
 theme_override_constants/separation = 10
 
 [node name="HeroTeamLabel" type="Label" parent="HeroSide"]
@@ -32,6 +32,11 @@ theme_override_colors/font_color = Color(0.47, 0.77, 0.99, 1)
 theme_override_font_sizes/font_size = 19
 text = "ОТРЯД"
 horizontal_alignment = 1
+
+[node name="GroundOffset" type="Control" parent="HeroSide"]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="HeroParty" type="HBoxContainer" parent="HeroSide"]
 layout_mode = 2
@@ -53,29 +58,27 @@ theme = ExtResource("2_theme")
 [node name="HeroMargin" type="MarginContainer" parent="HeroSide/HeroParty/HeroCard"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 9
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 9
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
 
 [node name="HeroColumn" type="VBoxContainer" parent="HeroSide/HeroParty/HeroCard/HeroMargin"]
 layout_mode = 2
 mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 10
+alignment = 0
+theme_override_constants/separation = 2
 
-[node name="HeroPortrait" type="TextureRect" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn"]
+[node name="HeroSlot" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn" instance=ExtResource("actor_slot")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(112, 120)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 texture = ExtResource("4_hero")
-expand_mode = 1
-stretch_mode = 5
 
-[node name="HeroHealthMeter" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn" instance=ExtResource("6_health_meter")]
+[node name="ResourceSpace" type="Control" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn"]
 layout_mode = 2
+mouse_filter = 2
 
 [node name="HeroStats" type="HBoxContainer" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn"]
 layout_mode = 2
@@ -190,7 +193,7 @@ text = "МЕТ"
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-alignment = 1
+alignment = 0
 theme_override_constants/separation = 10
 
 [node name="EnemyTeamLabel" type="Label" parent="EnemySide"]
@@ -200,6 +203,11 @@ theme_override_colors/font_color = Color(0.98, 0.58, 0.49, 1)
 theme_override_font_sizes/font_size = 19
 text = "ПРОТИВНИКИ"
 horizontal_alignment = 1
+
+[node name="GroundOffset" type="Control" parent="EnemySide"]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="EnemyParty" type="HBoxContainer" parent="EnemySide"]
 layout_mode = 2
@@ -221,10 +229,10 @@ theme = ExtResource("2_theme")
 [node name="EnemyMargin" type="MarginContainer" parent="EnemySide/EnemyParty/EnemyCard"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 9
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 9
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
 
 [node name="EnemyStack" type="VBoxContainer" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin"]
 layout_mode = 2
@@ -232,11 +240,10 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 10
+theme_override_constants/separation = 3
 
-[node name="EnemyPortrait" type="TextureRect" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack"]
+[node name="EnemySlot" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack" instance=ExtResource("actor_slot")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(112, 120)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -253,8 +260,9 @@ mouse_filter = 2
 alignment = 1
 theme_override_constants/separation = 2
 
-[node name="EnemyHealthMeter" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn" instance=ExtResource("6_health_meter")]
+[node name="ResourceSpace" type="Control" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn"]
 layout_mode = 2
+mouse_filter = 2
 
 [node name="EnemyStats" type="HBoxContainer" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn"]
 layout_mode = 2
@@ -387,3 +395,6 @@ horizontal_alignment = 1
 theme_override_colors/font_color = Color(0.85098, 0.73725, 0.52549, 1)
 visible = false
 clip_text = true
+
+[editable path="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot"]
+[editable path="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot"]

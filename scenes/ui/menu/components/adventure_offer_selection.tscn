@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/adventure_offer_selection.gd" id="script"]
+
+
+[node name="OfferSelection" type="VBoxContainer"]
+script = ExtResource("script")
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Difficulty" type="Label" parent="."]
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 18
+text = "Сложность"
+
+[node name="OffersScroll" type="ScrollContainer" parent="."]
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 48)
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Column" type="VBoxContainer" parent="OffersScroll"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="TopSpace" type="Control" parent="OffersScroll/Column"]
+mouse_filter = 2
+size_flags_vertical = 3
+
+[node name="OffersGrid" type="GridContainer" parent="OffersScroll/Column"]
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="BottomSpace" type="Control" parent="OffersScroll/Column"]
+mouse_filter = 2
+size_flags_vertical = 3

@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/playthrough_slots.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/ui/centered_card_grid.gd" id="grid"]
+[ext_resource type="Font" path="res://themes/battle_display_font.tres" id="font"]
+[ext_resource type="Texture2D" path="res://assets/ui/saves/save_header_ornament.png.png" id="ornament"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/components/adventure_action_button.tscn" id="action"]
+
+
+[node name="PlaythroughSlots" type="MarginContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("script")
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Column" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Column"]
+mouse_filter = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.945098, 0.835294, 0.631373, 1)
+text = "Случайные приключения"
+theme_override_fonts/font = ExtResource("font")
+horizontal_alignment = 1
+theme_override_colors/font_outline_color = Color(0.082353, 0.098039, 0.121569, 1)
+theme_override_constants/outline_size = 4
+
+[node name="HeaderOrnament" type="TextureRect" parent="Column"]
+mouse_filter = 2
+texture = ExtResource("ornament")
+expand_mode = 1
+stretch_mode = 5
+custom_minimum_size = Vector2(0, 24)
+
+[node name="Scroll" type="ScrollContainer" parent="Column"]
+size_flags_vertical = 3
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 4
+focus_mode = 0
+scroll_deadzone = 12
+follow_focus = true
+
+[node name="Cards" type="Container" parent="Column/Scroll"]
+script = ExtResource("grid")
+mouse_filter = 1
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Error" type="Label" parent="Column"]
+mouse_filter = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.945098, 0.627451, 0.541176, 1)
+text = ""
+visible = false
+
+[node name="Actions" type="HFlowContainer" parent="Column"]
+alignment = 1
+theme_override_constants/h_separation = 14
+
+[node name="Back" instance=ExtResource("action") parent="Column/Actions"]
+text = "Назад"
+maximum_height = 144.0
+theme_override_font_sizes/font_size = 32
+
+[node name="Records" instance=ExtResource("action") parent="Column/Actions"]
+text = "Рекорды"
+maximum_height = 144.0
+theme_override_font_sizes/font_size = 32

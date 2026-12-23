@@ -87,10 +87,9 @@ var _library_covers: Array[Texture2D] = []
 var _library_entries: Array[Button] = []
 var _selected_library_index: int = -1
 var _entry_group: ButtonGroup = ButtonGroup.new()
-var _panel_style := StyleBoxFlat.new()
+var _panel_style: StyleBoxFlat = preload("res://themes/menu/panel.tres")
 var _menu_style := StyleBoxEmpty.new()
-var _preview_style := StyleBoxFlat.new()
-var _entry_style := StyleBoxFlat.new()
+var _entry_style: StyleBoxFlat = preload("res://themes/menu/entry.tres")
 var _entry_hover_style := StyleBoxFlat.new()
 var _entry_selected_style := StyleBoxFlat.new()
 var _entry_focus_style := StyleBoxFlat.new()
@@ -127,7 +126,7 @@ var _offer_error: String = ""
 func _ready() -> void:
 	%PlayButton.pressed.connect(_animate_play_menu)
 	%AudioSettingsButton.pressed.connect(_open_audio_settings)
-	_build_audio_settings()
+	_audio_dialog = $AudioSettingsDialog
 	%CampaignButton.pressed.connect(_animate_mode_menu.bind(PlaythroughCategory.CAMPAIGN))
 	%AdventureButton.pressed.connect(_animate_mode_menu.bind(PlaythroughCategory.ADVENTURE))
 	%ExitButton.pressed.connect(_request_exit)
@@ -309,18 +308,7 @@ func _request_editor() -> void:
 		editor_requested.emit()
 
 
-func _build_audio_settings() -> void:
-	_audio_dialog = AcceptDialog.new()
-	_audio_dialog.name = "AudioSettingsDialog"
-	_audio_dialog.title = "Настройки звука"
-	_audio_dialog.ok_button_text = "Закрыть"
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_audio_dialog.add_child(scroll)
-	var controls := AudioVolumeControls.new()
-	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(controls)
-	add_child(_audio_dialog)
+
 
 
 func _open_audio_settings() -> void:
@@ -336,44 +324,6 @@ func _update_selection_screen() -> void:
 
 
 func _setup_card_styles() -> void:
-	_panel_style.bg_color = Color(0.090, 0.132, 0.18, 0.84)
-	_panel_style.border_width_left = 2
-	_panel_style.border_width_top = 2
-	_panel_style.border_width_right = 2
-	_panel_style.border_width_bottom = 2
-	_panel_style.border_color = Color(0.67, 0.51, 0.29, 1)
-	_panel_style.corner_radius_top_left = 12
-	_panel_style.corner_radius_top_right = 12
-	_panel_style.corner_radius_bottom_right = 12
-	_panel_style.corner_radius_bottom_left = 12
-	_panel_style.shadow_color = Color(0, 0, 0, 0.65)
-	_panel_style.shadow_size = 16
-	_preview_style.bg_color = Color(0.035, 0.05, 0.075, 0.72)
-	_preview_style.border_width_left = 2
-	_preview_style.border_width_top = 2
-	_preview_style.border_width_right = 2
-	_preview_style.border_width_bottom = 2
-	_preview_style.border_color = Color(0.73, 0.62, 0.42, 0.88)
-	_preview_style.corner_radius_top_left = 16
-	_preview_style.corner_radius_top_right = 16
-	_preview_style.corner_radius_bottom_right = 16
-	_preview_style.corner_radius_bottom_left = 16
-	_preview_style.shadow_color = Color(0, 0, 0, 0.42)
-	_preview_style.shadow_size = 12
-	_entry_style.bg_color = Color(0.04, 0.05, 0.07, 0.62)
-	_entry_style.border_width_left = 1
-	_entry_style.border_width_top = 1
-	_entry_style.border_width_right = 1
-	_entry_style.border_width_bottom = 1
-	_entry_style.border_color = Color(0.32, 0.37, 0.42, 0.6)
-	_entry_style.corner_radius_top_left = 18
-	_entry_style.corner_radius_top_right = 18
-	_entry_style.corner_radius_bottom_right = 18
-	_entry_style.corner_radius_bottom_left = 18
-	_entry_style.content_margin_left = 16
-	_entry_style.content_margin_right = 16
-	_entry_style.content_margin_top = 12
-	_entry_style.content_margin_bottom = 12
 	_entry_hover_style = _entry_style.duplicate()
 	_entry_hover_style.bg_color = Color(0.085, 0.10, 0.13, 0.82)
 	_entry_hover_style.border_color = Color(0.66, 0.56, 0.38, 0.75)
@@ -390,7 +340,6 @@ func _setup_card_styles() -> void:
 
 
 func _configure_library_widgets() -> void:
-	_preview_frame.add_theme_stylebox_override("panel", _preview_style)
 	_preview_image.texture = null
 	_preview_name.text = ""
 	_preview_meta.text = ""
@@ -624,83 +573,31 @@ func _back_to_home() -> void:
 
 
 func _build_slot_screens() -> void:
-	_slots = PlaythroughSlots.new()
-	_slots.name = "PlaythroughSlots"
-	_slots.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_slots.hide()
-	add_child(_slots)
-	move_child(_slots, _curtain.get_index())
+	_slots = $PlaythroughSlots
 	_slots.slot_chosen.connect(_slot_chosen)
 	_slots.create_requested.connect(_create_playthrough)
 	_slots.slot_deleted.connect(_slot_deleted)
 	_slots.back_requested.connect(_slot_back)
 	_slots.records_requested.connect(_open_records)
-	_adventure_stage = MarginContainer.new()
-	_adventure_stage.name = "AdventureStage"
-	_adventure_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_adventure_stage.hide()
-	add_child(_adventure_stage)
-	move_child(_adventure_stage, _curtain.get_index())
-	for side in ["left", "right", "top", "bottom"]:
-		_adventure_stage.add_theme_constant_override("margin_" + side, 12)
-	_adventure_stage_panel = PanelContainer.new()
-	_adventure_stage.add_child(_adventure_stage_panel)
-	var padding := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		padding.add_theme_constant_override("margin_" + side, 12)
-	_adventure_stage_panel.add_child(padding)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 8)
-	padding.add_child(content)
-	_adventure_stage_title = Label.new()
-	_adventure_stage_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_adventure_stage_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_adventure_stage_title.add_theme_font_size_override("font_size", 18)
-	content.add_child(_adventure_stage_title)
-	_adventure_name = ExpeditionNameEdit.new()
-	_adventure_name.name = "ExpeditionName"
-	_adventure_name.placeholder_text = "Название экспедиции"
+	_adventure_stage = $AdventureStage
+	_adventure_stage_panel = $AdventureStage/Panel
+	var content := $AdventureStage/Panel/Padding/Content
+	_adventure_stage_title = content.get_node("Title")
+	_adventure_name = content.get_node("ExpeditionName")
 	_adventure_name.max_length = ExpeditionState.MAX_NAME_LENGTH
-	_adventure_name.select_all_on_focus = true
 	_adventure_name.text_changed.connect(_update_adventure_continue.unbind(1))
-	_adventure_name.hide()
-	content.add_child(_adventure_name)
-	_adventure_difficulty_area = Control.new()
-	_adventure_difficulty_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_adventure_difficulty_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_adventure_difficulty_area.hide()
-	content.add_child(_adventure_difficulty_area)
-	_adventure_difficulty_picker = AdventureDifficultyPicker.new()
-	_adventure_difficulty_picker.name = "DifficultyPicker"
-	_adventure_difficulty_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_adventure_difficulty_area = content.get_node("DifficultyArea")
+	_adventure_difficulty_picker = _adventure_difficulty_area.get_node("DifficultyPicker")
 	_adventure_difficulty_picker.selection_changed.connect(_update_adventure_continue.unbind(1))
-	_adventure_difficulty_picker.hide()
-	_adventure_difficulty_area.add_child(_adventure_difficulty_picker)
 	_adventure_difficulty_area.resized.connect(_adventure_difficulty_picker.fit_to_parent)
-	_adventure_offer_selection = AdventureOfferSelection.new()
-	_adventure_offer_selection.name = "OfferSelection"
-	_adventure_offer_selection.hide()
-	content.add_child(_adventure_offer_selection)
+	_adventure_offer_selection = content.get_node("OfferSelection")
 	_adventure_offer_selection.selection_changed.connect(_update_adventure_continue.unbind(1))
-	_offer_retry = Button.new()
-	_offer_retry.text = "Повторить"
-	_offer_retry.custom_minimum_size.y = 48
-	_offer_retry.hide()
+	_offer_retry = content.get_node("Retry")
 	_offer_retry.pressed.connect(_start_offer_geometry)
-	content.add_child(_offer_retry)
-	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation", 8)
-	content.add_child(actions)
-	_adventure_stage_back = StoneMenuButton.adventure_action("Сохранить\nи выйти")
-	_adventure_stage_back.name = "AdventureSaveExit"
+	_adventure_stage_back = content.get_node("Actions/AdventureSaveExit")
 	_adventure_stage_back.pressed.connect(_leave_adventure_stage)
-	actions.add_child(_adventure_stage_back)
-	_adventure_continue = StoneMenuButton.adventure_action("Далее")
-	_adventure_continue.name = "AdventureContinue"
+	_adventure_continue = content.get_node("Actions/AdventureContinue")
 	_adventure_continue.pressed.connect(_confirm_adventure_choice)
-	_adventure_continue.hide()
-	actions.add_child(_adventure_continue)
 
 
 func _refresh_slots() -> void:

@@ -58,7 +58,7 @@ func _build_settings_popup() -> void:
 	_open_map_button.toggled.connect(func(enabled: bool) -> void: test_open_map_changed.emit(enabled))
 	column.add_child(_open_map_button)
 	column.add_child(HSeparator.new())
-	var audio_controls := AudioVolumeControls.new()
+	var audio_controls := preload("res://scenes/ui/menu/components/audio_volume_controls.tscn").instantiate() as AudioVolumeControls
 	column.add_child(audio_controls)
 
 

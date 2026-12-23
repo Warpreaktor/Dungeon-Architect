@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/stone_menu_button.gd" id="script"]
+[ext_resource type="Texture2D" path="res://assets/ui/adventure_button.png" id="art"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Georgia", "Times New Roman", "Noto Serif", "DejaVu Serif", "serif")
+font_weight = 700
+
+[sub_resource type="StyleBoxTexture" id="Preview"]
+texture = ExtResource("art")
+
+[node name="AdventureAction" type="Button"]
+theme_override_styles/normal = SubResource("Preview")
+script = ExtResource("script")
+artwork = ExtResource("art")
+fit_caption = true
+frame_points = PackedVector2Array(0.15, 0.17, 0.24, 0.17, 0.34, 0.17, 0.43, 0.16, 0.5, 0.06, 0.57, 0.16, 0.66, 0.17, 0.76, 0.17, 0.85, 0.17, 0.04, 0.5, 0.96, 0.5, 0.15, 0.83, 0.34, 0.83, 0.5, 0.94, 0.66, 0.83, 0.85, 0.83)
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 22
+custom_minimum_size = Vector2(112, 76)
+size_flags_horizontal = 4
+text = "Далее"

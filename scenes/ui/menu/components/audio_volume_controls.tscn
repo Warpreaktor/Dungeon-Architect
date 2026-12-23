@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/audio_volume_controls.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/components/audio_volume_row.tscn" id="row"]
+
+
+[node name="AudioVolumeControls" type="VBoxContainer"]
+script = ExtResource("script")
+theme_override_constants/separation = 6
+size_flags_horizontal = 3
+
+[node name="Master" instance=ExtResource("row") parent="."]
+
+
+[node name="Channel" parent="Master/Header" index="0"]
+text = "Общая громкость"
+
+[node name="Music" instance=ExtResource("row") parent="."]
+
+
+[node name="Channel" parent="Music/Header" index="0"]
+text = "Музыка"
+
+[node name="Ambience" instance=ExtResource("row") parent="."]
+
+
+[node name="Channel" parent="Ambience/Header" index="0"]
+text = "Окружение"
+
+[node name="SFX" instance=ExtResource("row") parent="."]
+
+
+[node name="Channel" parent="SFX/Header" index="0"]
+text = "Звуковые эффекты"
+
+[node name="UI" instance=ExtResource("row") parent="."]
+
+
+[node name="Channel" parent="UI/Header" index="0"]
+text = "Интерфейс"
+
+[editable path="Master"]
+[editable path="Music"]
+[editable path="Ambience"]
+[editable path="SFX"]
+[editable path="UI"]

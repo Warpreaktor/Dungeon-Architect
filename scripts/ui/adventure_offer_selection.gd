@@ -19,44 +19,11 @@ var _grid: GridContainer
 
 
 func _ready() -> void:
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 12)
-	_difficulty = Label.new()
-	_difficulty.name = "Difficulty"
-	_difficulty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_difficulty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_difficulty.add_theme_font_size_override("font_size", 18)
-	add_child(_difficulty)
-	_scroll = ScrollContainer.new()
-	_scroll.name = "OffersScroll"
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.custom_minimum_size.y = 48
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true
-	add_child(_scroll)
-	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 0)
-	_scroll.add_child(column)
-	_add_spacer(column)
-	_grid = GridContainer.new()
-	_grid.name = "OffersGrid"
-	_grid.columns = 1
-	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grid.add_theme_constant_override("h_separation", 12)
-	_grid.add_theme_constant_override("v_separation", 12)
-	column.add_child(_grid)
-	_add_spacer(column)
+	_difficulty = $Difficulty
+	_scroll = $OffersScroll
+	_grid = $OffersScroll/Column/OffersGrid
 	_scroll.resized.connect(_update_columns)
 	_group.allow_unpress = false
-
-
-func _add_spacer(column: VBoxContainer) -> void:
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(spacer)
 
 
 func configure(passports: Array[Dictionary], difficulty_id: String, settings: AdventureDifficultySettings, confirmed_map_id: String, styles: Dictionary) -> void:

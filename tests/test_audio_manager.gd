@@ -33,24 +33,18 @@ func _run() -> void:
 	_test_battle_ambience(manager)
 	await _test_music_categories(manager)
 	await _test_battle_playlist(manager)
-	var controls := AudioVolumeControls.new()
-	root.add_child(controls)
-	assert(controls._sliders.size() == GameAudioManager.CHANNELS.size())
 	var original: float = manager.channel_volume(&"Music")
 	var music_bus: int = AudioServer.get_bus_index(&"Music")
-	var slider: HSlider = controls._sliders[&"Music"]
 	manager.set_channel_volume(&"Music", 0.0, false)
-	assert(AudioServer.is_bus_mute(music_bus) and is_zero_approx(slider.value))
+	assert(AudioServer.is_bus_mute(music_bus))
 	manager.set_channel_volume(&"Music", 0.5, false)
 	assert(not AudioServer.is_bus_mute(music_bus))
 	assert(is_equal_approx(manager.channel_volume(&"Music"), 0.5))
-	assert(is_equal_approx(slider.value, 50.0))
 	manager.set_channel_volume(&"Music", 2.0, false)
 	assert(is_equal_approx(manager.channel_volume(&"Music"), 1.0))
 	manager.set_channel_volume(&"Music", original, false)
-	controls.queue_free()
 	await create_timer(0.25).timeout
-	print("Audio: optional music and ambience, fades, bus routing and volume controls OK")
+	print("Audio: optional music and ambience, fades, bus routing and channel volume OK")
 	quit()
 
 

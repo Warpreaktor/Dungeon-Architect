@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/components/audio_volume_controls.tscn" id="controls"]
+
+
+[node name="AudioSettingsDialog" type="AcceptDialog"]
+title = "Настройки звука"
+ok_button_text = "Закрыть"
+visible = false
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+horizontal_scroll_mode = 0
+
+[node name="Controls" instance=ExtResource("controls") parent="Scroll"]

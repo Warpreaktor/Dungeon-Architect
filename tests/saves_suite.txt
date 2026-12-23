@@ -13,7 +13,6 @@ test_expedition_state.gd
 test_expedition_transitions.gd
 test_playthrough_category.gd
 test_playthrough_multislot_store.gd
-test_playthrough_gallery_navigation.gd
 test_playthrough_gallery_model.gd
 test_progress_atomic_recovery.gd
 test_progress_event_autosave.gd

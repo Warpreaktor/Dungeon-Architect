@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/main_menu_camp_clean.png" id="2_back"]
@@ -11,19 +11,12 @@
 [ext_resource type="Texture2D" path="res://assets/ui/main_menu_logo.png" id="10_logo"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/main_menu_campaign_tunnel.png" id="11_campaign_back"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
-bg_color = Color(0.090, 0.132, 0.18, 0.84)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.67, 0.51, 0.29, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-shadow_color = Color(0, 0, 0, 0.65)
-shadow_size = 16
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/playthrough_slots.tscn" id="slots"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/adventure_stage.tscn" id="stage"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/components/audio_settings_dialog.tscn" id="audio"]
+
+[ext_resource type="StyleBox" path="res://themes/menu/panel.tres" id="panel"]
+[ext_resource type="StyleBox" path="res://themes/menu/preview.tres" id="preview"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_card"]
 
@@ -453,6 +446,7 @@ theme_override_font_sizes/font_size = 18
 text = "Обложка приключения"
 
 [node name="PreviewFrame" type="PanelContainer" parent="SafeArea/Center/Card/Padding/Content/Library/LibraryBody/PreviewColumn"]
+theme_override_styles/panel = ExtResource("preview")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 360)
 layout_mode = 2
@@ -522,6 +516,15 @@ text = "Начать приключение"
 unique_name_in_owner = true
 layout_mode = 1
 visible = false
+
+[node name="PlaythroughSlots" instance=ExtResource("slots") parent="."]
+visible = false
+
+[node name="AdventureStage" instance=ExtResource("stage") parent="."]
+visible = false
+
+[node name="AudioSettingsDialog" instance=ExtResource("audio") parent="."]
+
 
 [node name="TransitionCurtain" type="ColorRect" parent="."]
 z_index = 100

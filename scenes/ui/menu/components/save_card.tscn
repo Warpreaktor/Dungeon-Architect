@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Font" path="res://themes/battle_display_font.tres" id="font"]
+[ext_resource type="Texture2D" path="res://assets/ui/saves/save_card_frame.png" id="frame"]
+
+[sub_resource type="StyleBoxTexture" id="Frame"]
+texture = ExtResource("frame")
+texture_margin_left = 64.0
+texture_margin_right = 64.0
+texture_margin_top = 80.0
+texture_margin_bottom = 80.0
+
+[sub_resource type="StyleBoxLine" id="Line"]
+color = Color(0.392157, 0.345098, 0.247059, 1)
+
+[node name="SaveCard" type="Button"]
+mouse_filter = 1
+custom_minimum_size = Vector2(280, 306)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+clip_contents = true
+theme_override_styles/normal = SubResource("Frame")
+theme_override_styles/hover = SubResource("Frame")
+theme_override_styles/pressed = SubResource("Frame")
+theme_override_styles/hover_pressed = SubResource("Frame")
+theme_override_styles/disabled = SubResource("Frame")
+toggle_mode = true
+
+[node name="Content" type="VBoxContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+offset_left = 18.0
+offset_right = -18.0
+offset_top = 16.0
+offset_bottom = -16.0
+theme_override_constants/separation = 6
+
+[node name="Top" type="HBoxContainer" parent="Content"]
+mouse_filter = 2
+
+[node name="Raid" type="Label" parent="Content/Top"]
+mouse_filter = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.768627, 0.658824, 0.470588, 1)
+text = "Поход 1"
+size_flags_horizontal = 3
+
+[node name="Manage" type="MenuButton" parent="Content/Top"]
+mouse_filter = 1
+text = "…"
+focus_mode = 2
+action_mode = 0
+tooltip_text = "Управление сохранением"
+mouse_default_cursor_shape = 2
+custom_minimum_size = Vector2(44, 40)
+
+[node name="Heading" type="Label" parent="Content"]
+mouse_filter = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.937255, 0.823529, 0.627451, 1)
+text = "Название экспедиции"
+theme_override_fonts/font = ExtResource("font")
+custom_minimum_size = Vector2(0, 48)
+
+[node name="Portraits" type="HFlowContainer" parent="Content"]
+mouse_filter = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="Separator" type="HSeparator" parent="Content"]
+mouse_filter = 2
+theme_override_styles/separator = SubResource("Line")
+
+[node name="Stage" type="Label" parent="Content"]
+mouse_filter = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.768627, 0.658824, 0.470588, 1)
+text = "Подготовка"
+text_overrun_behavior = 3
+max_lines_visible = 2
+
+[node name="Location" type="Label" parent="Content"]
+mouse_filter = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.819608, 0.784314, 0.717647, 1)
+text = "Подземелье"
+text_overrun_behavior = 3
+max_lines_visible = 3
+
+[node name="Spacer" type="Control" parent="Content"]
+mouse_filter = 2
+size_flags_vertical = 3
+
+[node name="SavedAt" type="Label" parent="Content"]
+mouse_filter = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.666667, 0.654902, 0.611765, 1)
+text = "23.12.2026"
+
+
+[node name="Continue" type="Button" parent="Content"]
+mouse_filter = 1
+text = "Продолжить"
+custom_minimum_size = Vector2(0, 44)
+mouse_default_cursor_shape = 2

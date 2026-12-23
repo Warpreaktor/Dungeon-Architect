@@ -132,6 +132,7 @@ alignment = 2
 theme_override_constants/separation = 4
 
 [node name="EnemySequenceScroll" type="ScrollContainer" parent="ActionsMargin/BottomLayout/EnemyHud"]
+unique_name_in_owner = true
 visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(0, 80)

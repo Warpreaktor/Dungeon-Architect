@@ -1,3 +1,4 @@
+@tool
 class_name BattleResourceBar
 extends Control
 
@@ -20,6 +21,7 @@ var _material: ShaderMaterial
 var _fit_width: float = 150.0
 var _fit_font: int = 13
 var _fit_limit: float = MAX_HEIGHT
+@export var caption_font_size: int = 13
 
 
 static func health_kind(actor: BattleParticipant, definition: MonsterDefinition = null) -> Kind:
@@ -38,13 +40,7 @@ static func style_name(label: Label) -> void:
 
 
 func _ready() -> void:
-	_art = %Art
-	_caption = %HealthCaption
-	_energy_caption = %EnergyCaption
-	_material = ShaderMaterial.new()
-	_material.shader = BAR_SHADER
-	_art.material = _material
-	_energy_caption.hide()
+	_energy_caption = %HeroArt/EnergyCaption
 	configure(kind)
 
 
@@ -61,7 +57,7 @@ func configure(value: Kind) -> void:
 	if not previous_text.is_empty():
 		_caption.text = previous_text
 	_material.set_shader_parameter("fraction", fraction)
-	_material.set_shader_parameter("energy_fraction", energy_fraction)
+	_material.set_shader_parameter("energy_fraction", 1.0 if Engine.is_editor_hint() else energy_fraction)
 	fit(_fit_width, _fit_font, _fit_limit)
 
 
@@ -81,11 +77,9 @@ func fit(width: float, font_size: int, height_limit: float = MAX_HEIGHT) -> void
 	_art.offset_top = -height * 0.5
 	_art.offset_bottom = height * 0.5
 	for label in [_caption, _energy_caption]:
-		var bounds := (HEALTH_BOUNDS if kind == Kind.HERO_HEALTH else MONSTER_BOUNDS) if label == _caption else ENERGY_BOUNDS
-		label.set_anchors_preset(Control.PRESET_CENTER)
-		label.offset_left = (bounds.x - 0.5) * actual_width
-		label.offset_right = (bounds.z - 0.5) * actual_width
-		var text_size := clampi(mini(roundi(font_size * DISPLAY_SCALE), roundi(height * 0.20)), 8, roundi(13 * DISPLAY_SCALE))
+		var base_font: int = caption_font_size
+		var maximum_font := maxi(1, roundi(base_font * DISPLAY_SCALE))
+		var text_size := clampi(mini(roundi(font_size * DISPLAY_SCALE * base_font / 13.0), roundi(height * font_height_fraction * base_font / 13.0)), mini(8, maximum_font), maximum_font)
 		label.add_theme_font_size_override("font_size", text_size)
 
 

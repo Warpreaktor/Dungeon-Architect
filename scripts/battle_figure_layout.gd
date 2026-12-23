@@ -160,11 +160,19 @@ static func slot_side(half_width: float, field_height: float) -> float:
 
 
 static func combat_profile(portrait: TextureRect) -> CombatVisualProfile:
+	if Engine.is_editor_hint() and portrait is BattleFigureImage:
+		return portrait.preview_visual_profile
 	return portrait.get_meta(&"combat_profile") as CombatVisualProfile if portrait.has_meta(&"combat_profile") else null
 
 
+static func is_combat_figure(portrait: TextureRect) -> bool:
+	if Engine.is_editor_hint() and portrait is BattleFigureImage:
+		return portrait.preview_visual_profile != null
+	return portrait.has_meta(&"combat_figure")
+
+
 static func portrait_size(portrait: TextureRect, side: float) -> Vector2:
-	if portrait.has_meta(&"combat_figure") and portrait.texture != null:
+	if is_combat_figure(portrait) and portrait.texture != null:
 		var canvas_size := portrait.texture.get_size()
 		if canvas_size.y > 0.0:
 			var atlas := portrait.texture as AtlasTexture
@@ -185,7 +193,7 @@ static func visual_rect(portrait: TextureRect, layout_size: Vector2 = Vector2.ZE
 	if layout_size == Vector2.ZERO:
 		layout_size = portrait.size
 	var texture: AtlasTexture = portrait.texture as AtlasTexture
-	if texture == null or not portrait.has_meta(&"combat_figure"):
+	if texture == null or not is_combat_figure(portrait):
 		return Rect2(Vector2.ZERO, layout_size)
 	var canvas_size: Vector2 = texture.get_size()
 	var factor: float = minf(layout_size.x / canvas_size.x, layout_size.y / canvas_size.y)
@@ -206,7 +214,7 @@ static func _render_anchor(profile: CombatVisualProfile) -> Vector2:
 static func ground_point(portrait: TextureRect, layout_size: Vector2 = Vector2.ZERO) -> Vector2:
 	if layout_size == Vector2.ZERO:
 		layout_size = portrait.size
-	if not portrait.has_meta(&"combat_figure"):
+	if not is_combat_figure(portrait):
 		return layout_size * GROUND_POINT
 	var rect := visual_rect(portrait, layout_size)
 	var profile := combat_profile(portrait)
@@ -250,23 +258,9 @@ static func configure_marker(panel: Panel, figure: bool, active_turn: bool, prof
 		if indicator == null:
 			indicator = ACTIVE_TURN_INDICATOR.instantiate() as ActiveTurnIndicator
 			panel.add_child(indicator)
-		var portrait := panel.get_parent() as TextureRect
-		var canvas := Vector2.ONE
-		var center := GROUND_POINT
-		var body_height := 1.0
-		var stance_width_fraction := 0.5
-		if profile != null and portrait != null:
-			var atlas := portrait.texture as AtlasTexture
-			if atlas != null:
-				canvas = atlas.get_size()
-				center = atlas.margin.position + _render_anchor(profile) * atlas.region.size
-				if portrait.flip_h:
-					center.x = canvas.x - center.x
-				body_height = _idle_body_height(profile, atlas.region.size)
-				stance_width_fraction = profile.stance_width_fraction
 		panel.show_behind_parent = true
 		panel.z_index = 0
-		indicator.fit_to_canvas(center, canvas, body_height, stance_width_fraction)
+		fit_active_marker(panel, indicator, profile)
 		indicator.show()
 		return
 	var style := StyleBoxFlat.new()
@@ -281,3 +275,21 @@ static func configure_marker(panel: Panel, figure: bool, active_turn: bool, prof
 	panel.offset_right = 0.0
 	panel.offset_top = 0.0
 	panel.offset_bottom = 0.0
+
+
+static func fit_active_marker(panel: Panel, indicator: ActiveTurnIndicator, profile: CombatVisualProfile) -> void:
+	var portrait := panel.get_parent() as TextureRect
+	var canvas := Vector2.ONE
+	var center := GROUND_POINT
+	var body_height := 1.0
+	var stance_width_fraction := 0.5
+	if profile != null and portrait != null:
+		var atlas := portrait.texture as AtlasTexture
+		if atlas != null:
+			canvas = atlas.get_size()
+			center = atlas.margin.position + _render_anchor(profile) * atlas.region.size
+			if portrait.flip_h:
+				center.x = canvas.x - center.x
+			body_height = _idle_body_height(profile, atlas.region.size)
+			stance_width_fraction = profile.stance_width_fraction
+	indicator.fit_to_canvas(center, canvas, body_height, stance_width_fraction)

@@ -1,3 +1,4 @@
+@tool
 class_name BattleEnvironment
 extends Control
 
@@ -7,6 +8,7 @@ const ENVIRONMENT_LIGHT_MASK := 2
 const WAVE_SHADER := preload("res://shaders/battle_environment_wave.gdshader")
 const WAVE_GRID := Vector2i(8, 24)
 
+@export var preview_profile: BattleEnvironmentProfile = preload("res://battle_environments/crypt.tres")
 var profile: BattleEnvironmentProfile
 var _stage_rect := Rect2()
 var _image_rect := Rect2()
@@ -36,7 +38,7 @@ var _reaction_ground := Vector2.ZERO
 func _ready() -> void:
 	resized.connect(_layout_layers)
 	if profile == null:
-		set_profile(BattleEnvironmentCatalog.get_profile())
+		set_profile(preview_profile if Engine.is_editor_hint() else BattleEnvironmentCatalog.get_profile())
 	else:
 		_layout_layers()
 
@@ -45,7 +47,8 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 	var next := value if value != null and value.is_valid() else BattleEnvironmentCatalog.DEFAULT_PROFILE
 	if profile == next and not _planes.is_empty():
 		return
-	reset_reactions()
+	if not Engine.is_editor_hint():
+		reset_reactions()
 	_light_sources.clear()
 	for content in _contents.values():
 		for child in content.get_children():
@@ -63,10 +66,15 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 	_camera_zoom = 1.0
 	_motion_time = 0.0
 	profile = next
-	_update_motion_processing()
-	_create_plane(BattleEnvironmentLayer.LayerPlane.BACKGROUND, "Background", DrawOrder.BACKGROUND)
-	_create_plane(BattleEnvironmentLayer.LayerPlane.FLOOR, "FloorEffects", DrawOrder.FLOOR)
-	_create_plane(BattleEnvironmentLayer.LayerPlane.FOREGROUND, "Foreground", DrawOrder.FOREGROUND)
+	$Backdrop.color = profile.backdrop_color
+	if not Engine.is_editor_hint():
+		_update_motion_processing()
+	else:
+		set_process(false)
+		_ambient_motion_enabled = false
+	_register_plane(BattleEnvironmentLayer.LayerPlane.BACKGROUND, $Background)
+	_register_plane(BattleEnvironmentLayer.LayerPlane.FLOOR, $FloorEffects)
+	_register_plane(BattleEnvironmentLayer.LayerPlane.FOREGROUND, $Foreground)
 	var background: Control = _contents[BattleEnvironmentLayer.LayerPlane.BACKGROUND]
 	var image: TextureRect = $Background/Content/Image
 	image.texture = _make_canvas_texture(profile.background, profile.background_normal)
@@ -76,6 +84,9 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 	for layer in profile.layers:
 		if layer != null and _contents.has(layer.plane):
 			_add_layer(layer)
+	if Engine.is_editor_hint():
+		_layout_layers()
+		return
 	for occluder in profile.occluders:
 		if occluder != null and not occluder.polygon.is_empty():
 			_add_occluder(background, occluder, profile.background.get_size())
@@ -91,7 +102,9 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 
 
 func set_stage_rect(value: Rect2) -> void:
-	if _stage_is_set and _stage_rect.is_equal_approx(value):
+	if Engine.is_editor_hint() and profile != preview_profile:
+		set_profile(preview_profile)
+	if not Engine.is_editor_hint() and _stage_is_set and _stage_rect.is_equal_approx(value):
 		return
 	_stage_rect = value
 	_stage_is_set = true
@@ -375,7 +388,7 @@ func _add_layer(layer: BattleEnvironmentLayer) -> void:
 		slot.name = layer.layer_id
 		_layer_slots[layer.layer_id] = slot
 	if layer.texture != null:
-		if layer.wave_amplitude.is_zero_approx():
+		if Engine.is_editor_hint() or layer.wave_amplitude.is_zero_approx():
 			_add_texture(slot, layer.texture, Rect2(Vector2.ZERO, bounds.size), Color.WHITE, layer.normal_map)
 		else:
 			_add_wave(slot, layer, bounds.size)

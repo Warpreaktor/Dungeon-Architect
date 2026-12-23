@@ -1,3 +1,4 @@
+@tool
 class_name BattleActiveHeroCard
 extends HBoxContainer
 
@@ -21,12 +22,13 @@ const STAT_ICON_KEYS := {
 
 @onready var _portrait: TextureRect = %Portrait
 @onready var _stats_grid: GridContainer = %StatsGrid
-@onready var _portrait_default_size: Vector2 = _portrait.custom_minimum_size
+@export var preferred_portrait_size: Vector2 = Vector2(96, 96)
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clear()
+	if not Engine.is_editor_hint():
+		clear()
 
 
 func clear() -> void:
@@ -58,8 +60,8 @@ func minimum_width_without_portrait() -> float:
 
 
 func fit_portrait_width(width: float) -> void:
-	var scale_factor := clampf(width / _portrait_default_size.x, MIN_PORTRAIT_WIDTH / _portrait_default_size.x, 1.0)
-	_portrait.custom_minimum_size = _portrait_default_size * scale_factor
+	var scale_factor := clampf(width / preferred_portrait_size.x, MIN_PORTRAIT_WIDTH / preferred_portrait_size.x, 1.0)
+	_portrait.custom_minimum_size = preferred_portrait_size * scale_factor
 
 
 func reserve_stat_space() -> void:

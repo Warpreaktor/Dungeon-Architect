@@ -1,9 +1,16 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_view.gd" id="1_battle_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_environment.tscn" id="3_environment"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_formations.tscn" id="battle_formations"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_hud.tscn" id="battle_hud"]
+
+[ext_resource type="Texture2D" path="res://assets/hud/menu.png" id="menu"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_item_picker.tscn" id="items"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_arsenal_view.tscn" id="arsenal"]
+
+[ext_resource type="Script" path="res://scripts/battle_screen_layout.gd" id="layout"]
 
 [node name="BattleView" type="Control"]
 layout_mode = 1
@@ -38,3 +45,32 @@ layout_mode = 2
 [node name="BottomPanel" parent="OuterMargin/Main" instance=ExtResource("battle_hud")]
 layout_mode = 2
 
+
+[node name="BattleMenuButton" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -60.0
+offset_right = -16.0
+offset_top = 12.0
+offset_bottom = 56.0
+z_index = 10
+custom_minimum_size = Vector2(44, 44)
+icon = ExtResource("menu")
+expand_icon = true
+icon_alignment = 1
+tooltip_text = "Меню"
+
+[node name="BattleItemPicker" parent="." instance=ExtResource("items")]
+visible = false
+
+[node name="HeroProfile" parent="." instance=ExtResource("arsenal")]
+visible = false
+z_index = 30
+
+[node name="ScreenLayout" type="Node" parent="."]
+script = ExtResource("layout")
+
+[editable path="BattleEnvironment"]
+[editable path="OuterMargin/Main/Battlefield"]
+[editable path="OuterMargin/Main/BottomPanel"]

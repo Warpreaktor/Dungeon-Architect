@@ -1,3 +1,4 @@
+@tool
 class_name HealthMeter
 extends HBoxContainer
 
@@ -24,6 +25,13 @@ func set_battle_style(kind: BattleResourceBar.Kind) -> void:
 	_battle_bar.configure(kind)
 	_battle_bar.set_caption(_value.text)
 	_battle_bar.set_fraction(_bar.value / maxf(_bar.max_value, 1.0))
+
+
+func set_preview_battle_style(kind: BattleResourceBar.Kind) -> void:
+	_battle_bar = _bar.get_node_or_null("BattleResourceBar") as BattleResourceBar
+	if _battle_bar != null:
+		_battle_bar.configure(kind)
+		_battle_bar.set_fraction(1.0)
 
 
 func fit_battle_style(width: float, font_size: int, height_limit: float = BattleResourceBar.MAX_HEIGHT) -> void:

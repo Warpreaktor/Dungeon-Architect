@@ -1,3 +1,4 @@
+@tool
 class_name BattleFigureSlot
 extends Control
 
@@ -12,16 +13,13 @@ var _horizontal_offset: float
 
 
 func attach(value: TextureRect) -> void:
-	var column := value.get_parent()
-	var index := value.get_index()
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	column.add_child(self)
-	column.move_child(self, index)
-	value.reparent(self, false)
+	if portrait == value:
+		return
 	portrait = value
 	portrait.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	resized.connect(_place_portrait)
-	gui_input.connect(func(event: InputEvent) -> void: portrait.gui_input.emit(event))
+	if not Engine.is_editor_hint():
+		gui_input.connect(func(event: InputEvent) -> void: portrait.gui_input.emit(event))
 
 
 func fit(side: float, lane_span: float, depth: float, grouped: bool, horizontal_offset: float = 0.0) -> void:

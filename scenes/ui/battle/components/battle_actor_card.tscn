@@ -1,0 +1,185 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle_support_enemy_view.gd" id="script"]
+[ext_resource type="Theme" path="res://themes/hero_hud.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/common/health_meter.tscn" id="health"]
+[ext_resource type="Texture2D" path="res://assets/icons/monsters/rabbit_symbiont.png" id="portrait"]
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="attack"]
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/defense.png" id="defense"]
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/strength.png" id="strength"]
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/agility.png" id="agility"]
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/evasion.png" id="evasion"]
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/accuracy.png" id="accuracy"]
+
+[sub_resource type="StyleBoxEmpty" id="card_panel"]
+
+[node name="BattleActorCard" type="PanelContainer"]
+custom_minimum_size = Vector2(202, 0)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+mouse_filter = 2
+theme = ExtResource("theme")
+theme_override_styles/panel = SubResource("card_panel")
+script = ExtResource("script")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="Row" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 3
+
+[node name="Portrait" type="TextureRect" parent="Margin/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 120)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("portrait")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Column" type="VBoxContainer" parent="Margin/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Health" parent="Margin/Row/Column" instance=ExtResource("health")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Energy" type="Label" parent="Margin/Row/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.4, 0.788, 0.91, 1)
+
+[node name="Durability" type="Label" parent="Margin/Row/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
+clip_text = true
+mouse_filter = 0
+
+[node name="Stats" type="HBoxContainer" parent="Margin/Row/Column"]
+visible = false
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 5
+
+[node name="AttackIcon" type="TextureRect" parent="Margin/Row/Column/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(24, 24)
+texture = ExtResource("attack")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="AttackValue" type="Label" parent="Margin/Row/Column/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "0"
+
+[node name="StrengthIcon" type="TextureRect" parent="Margin/Row/Column/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(24, 24)
+texture = ExtResource("strength")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="StrengthValue" type="Label" parent="Margin/Row/Column/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
+text = "0"
+
+[node name="AgilityIcon" type="TextureRect" parent="Margin/Row/Column/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(24, 24)
+texture = ExtResource("agility")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="AgilityValue" type="Label" parent="Margin/Row/Column/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
+text = "0"
+
+[node name="DefenseIcon" type="TextureRect" parent="Margin/Row/Column/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(24, 24)
+texture = ExtResource("defense")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="DefenseValue" type="Label" parent="Margin/Row/Column/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "0"
+
+[node name="Precision" type="HBoxContainer" parent="Margin/Row/Column"]
+visible = false
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 5
+
+[node name="EvasionIcon" type="TextureRect" parent="Margin/Row/Column/Precision"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(24, 24)
+texture = ExtResource("evasion")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="EvasionValue" type="Label" parent="Margin/Row/Column/Precision"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.52, 0.89, 0.76, 1)
+text = "0"
+
+[node name="AccuracyIcon" type="TextureRect" parent="Margin/Row/Column/Precision"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(24, 24)
+texture = ExtResource("accuracy")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="AccuracyValue" type="Label" parent="Margin/Row/Column/Precision"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
+text = "0"
+
+[node name="Slots" type="HBoxContainer" parent="Margin/Row/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 3

@@ -845,7 +845,7 @@ func _ensure_arsenal_view() -> void:
 	if is_instance_valid(_arsenal_view):
 		return
 	var started := Time.get_ticks_usec()
-	_arsenal_view = BattleArsenalView.new()
+	_arsenal_view = preload("res://scenes/ui/battle/components/battle_arsenal_view.tscn").instantiate() as BattleArsenalView
 	_arsenal_view.closed.connect(_on_arsenal_closed)
 	add_child(_arsenal_view)
 	_log_editor_perf("create arsenal_view", started)

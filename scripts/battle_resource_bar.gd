@@ -41,28 +41,12 @@ static func style_name(label: Label) -> void:
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_art = TextureRect.new()
-	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_art.stretch_mode = TextureRect.STRETCH_SCALE
-	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_art)
-	_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_art = %Art
+	_caption = %HealthCaption
+	_energy_caption = %EnergyCaption
 	_material = ShaderMaterial.new()
 	_material.shader = BAR_SHADER
 	_art.material = _material
-	_caption = Label.new()
-	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caption.clip_text = true
-	_caption.add_theme_color_override("font_color", Color("#fff1d5"))
-	_caption.add_theme_color_override("font_outline_color", Color("#170d09"))
-	_caption.add_theme_constant_override("outline_size", 3)
-	add_child(_caption)
-	_energy_caption = _caption.duplicate() as Label
-	add_child(_energy_caption)
 	_energy_caption.hide()
 	configure(kind)
 	fit(150.0, 13)

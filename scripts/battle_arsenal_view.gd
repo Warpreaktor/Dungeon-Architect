@@ -48,75 +48,15 @@ func dismiss() -> void:
 
 
 func _build_interface() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.025, 0.035, 0.05, 0.88)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(backdrop)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-
-	_panel = PanelContainer.new()
-	_panel.theme = preload("res://themes/hero_hud.tres")
-	_panel.custom_minimum_size = Vector2(1080, 620)
-	center.add_child(_panel)
+	_panel = %Panel
+	_content_layout = %Content
+	_profile_content = %Profile
+	_arsenal_content = %Arsenal
+	_slots_label = %SlotsLabel
+	_skills_grid = %SkillsGrid
+	_details = %Details
+	(%Close as Button).pressed.connect(dismiss)
 	resized.connect(_resize_panel)
-
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 18)
-	_panel.add_child(margin)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	margin.add_child(column)
-
-	var heading := HBoxContainer.new()
-	column.add_child(heading)
-	var heading_title := Label.new()
-	heading_title.text = "ПЕРСОНАЖ"
-	heading_title.add_theme_color_override("font_color", Color("#e8c58a"))
-	heading_title.add_theme_font_size_override("font_size", 22)
-	heading_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_child(heading_title)
-	var close_button := Button.new()
-	close_button.text = "✕"
-	close_button.custom_minimum_size = Vector2(48, 44)
-	close_button.pressed.connect(dismiss)
-	heading.add_child(close_button)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
-	_content_layout = BoxContainer.new()
-	_content_layout.add_theme_constant_override("separation", 20)
-	_content_layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_content_layout)
-
-	_profile_content = VBoxContainer.new()
-	_profile_content.custom_minimum_size.x = 320
-	_profile_content.add_theme_constant_override("separation", 12)
-	_content_layout.add_child(_profile_content)
-
-	_arsenal_content = VBoxContainer.new()
-	_arsenal_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_arsenal_content.add_theme_constant_override("separation", 10)
-	_content_layout.add_child(_arsenal_content)
-	_slots_label = Label.new()
-	_slots_label.add_theme_color_override("font_color", Color("#e8c58a"))
-	_arsenal_content.add_child(_slots_label)
-	_skills_grid = GridContainer.new()
-	_skills_grid.columns = 4
-	_skills_grid.add_theme_constant_override("h_separation", 8)
-	_skills_grid.add_theme_constant_override("v_separation", 8)
-	_arsenal_content.add_child(_skills_grid)
-
-	_details = AcceptDialog.new()
-	_details.title = "Приём"
-	add_child(_details)
 
 
 func _refresh_profile() -> void:

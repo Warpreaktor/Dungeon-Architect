@@ -1,6 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_active_hero_card.gd" id="1_script"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/map_objects/player_spawn.png" id="preview"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_stat_button.tscn" id="stat"]
 
 [node name="BattleActiveHeroCard" type="HBoxContainer"]
 layout_mode = 2
@@ -14,6 +17,7 @@ custom_minimum_size = Vector2(96, 96)
 layout_mode = 2
 size_flags_vertical = 0
 mouse_filter = 2
+texture = ExtResource("preview")
 expand_mode = 1
 stretch_mode = 5
 
@@ -24,3 +28,21 @@ mouse_filter = 2
 columns = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 4
+
+[node name="PreviewStat1" parent="StatsGrid" instance=ExtResource("stat")]
+layout_mode = 2
+
+[node name="PreviewStat2" parent="StatsGrid" instance=ExtResource("stat")]
+layout_mode = 2
+
+[node name="PreviewStat3" parent="StatsGrid" instance=ExtResource("stat")]
+layout_mode = 2
+
+[node name="PreviewStat4" parent="StatsGrid" instance=ExtResource("stat")]
+layout_mode = 2
+
+[node name="PreviewStat5" parent="StatsGrid" instance=ExtResource("stat")]
+layout_mode = 2
+
+[node name="PreviewStat6" parent="StatsGrid" instance=ExtResource("stat")]
+layout_mode = 2

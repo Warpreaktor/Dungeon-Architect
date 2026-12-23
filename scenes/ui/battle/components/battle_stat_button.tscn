@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="icon"]
+
+[node name="BattleStatButton" type="Button"]
+custom_minimum_size = Vector2(78, 34)
+flat = true
+alignment = 0
+icon_alignment = 0
+icon = ExtResource("icon")
+text = "0"
+theme_override_constants/h_separation = 6
+theme_override_font_sizes/font_size = 16

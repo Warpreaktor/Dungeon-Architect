@@ -12,39 +12,10 @@ var _close_button: Button
 
 
 func _ready() -> void:
-	theme = preload("res://themes/hero_hud.tres")
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	z_index = 20
-	custom_minimum_size.x = 292.0
-	var margin := MarginContainer.new()
-	for name in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(name, 10)
-	add_child(margin)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	margin.add_child(column)
-	var header := HBoxContainer.new()
-	column.add_child(header)
-	var title := Label.new()
-	title.text = "БОЕВЫЕ ЗЕЛЬЯ"
-	title.add_theme_color_override("font_color", Color("#e8c58a"))
-	title.add_theme_font_size_override("font_size", 15)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	_close_button = Button.new()
-	_close_button.text = "×"
-	_close_button.custom_minimum_size = Vector2(42, 42)
+	_close_button = %Close
+	_scroll = %Scroll
+	_item_list = %Items
 	_close_button.pressed.connect(func() -> void: closed.emit())
-	header.add_child(_close_button)
-	_scroll = ScrollContainer.new()
-	_scroll.custom_minimum_size = Vector2(282, 56)
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	column.add_child(_scroll)
-	_item_list = VBoxContainer.new()
-	_item_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_item_list.add_theme_constant_override("separation", 5)
-	_scroll.add_child(_item_list)
 
 
 func refresh_items(session: GameSession, participant: BattleParticipant, available_height: float = INF) -> void:

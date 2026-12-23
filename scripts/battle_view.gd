@@ -1,6 +1,8 @@
 class_name BattleView
 extends Control
 
+const ACTOR_CARD_SCENE = preload("res://scenes/ui/battle/components/battle_actor_card.tscn")
+
 ## Боевая сцена использует ту же шкалу здоровья, что и экран исследования.
 ## Сведения о здоровье, атаке и блоке берутся из CombatSession/HeroState.
 signal battle_won
@@ -10,35 +12,35 @@ signal item_use_requested(item_id: String)
 
 @onready var _hero_health_meter: HealthMeter = $OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroHealthMeter
 @onready var _enemy_health_meter: HealthMeter = $OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyHealthMeter
-@onready var _hero_portrait: TextureRect = %HeroPortrait
-@onready var _hero_attack_value: Label = %HeroAttackValue
-@onready var _hero_strength_value: Label = %HeroStrengthValue
-@onready var _hero_agility_value: Label = %HeroAgilityValue
-@onready var _hero_dodge_value: Label = %HeroDodgeValue
-@onready var _hero_accuracy_value: Label = %HeroAccuracyValue
-@onready var _hero_defense_icon: TextureRect = %HeroDefenseIcon
-@onready var _hero_defense_value: Label = %HeroDefenseValue
-@onready var _enemy_attack_value: Label = %EnemyAttackValue
-@onready var _enemy_strength_value: Label = %EnemyStrengthValue
-@onready var _enemy_agility_value: Label = %EnemyAgilityValue
-@onready var _enemy_dodge_value: Label = %EnemyDodgeValue
-@onready var _enemy_accuracy_value: Label = %EnemyAccuracyValue
-@onready var _enemy_defense_value: Label = %EnemyDefenseValue
-@onready var _enemy_defense_icon: TextureRect = %EnemyDefenseIcon
-@onready var _enemy_portrait: TextureRect = %EnemyPortrait
-@onready var _combat_items_button: Button = %CombatItemsButton
-@onready var _result_text: Label = %ResultText
-@onready var _active_hero_card: BattleActiveHeroCard = %ActiveHeroCard
-@onready var _bottom_layout: BoxContainer = %BottomLayout
-@onready var _compact_hud_row: HBoxContainer = %CompactHudRow
-@onready var _enemy_hud: VBoxContainer = %EnemyHud
-@onready var _actions_column: VBoxContainer = %ActionsColumn
-@onready var _sequence_slots: BattleAbilityBar = %SequenceSlots
-@onready var _sequence_scroll: ScrollContainer = %SequenceScroll
-@onready var _enemy_sequence_slots: HBoxContainer = %EnemySequenceSlots
+@onready var _hero_portrait: TextureRect = $OuterMargin/Main/Battlefield.get_node("%HeroPortrait")
+@onready var _hero_attack_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroAttackValue")
+@onready var _hero_strength_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroStrengthValue")
+@onready var _hero_agility_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroAgilityValue")
+@onready var _hero_dodge_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroDodgeValue")
+@onready var _hero_accuracy_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroAccuracyValue")
+@onready var _hero_defense_icon: TextureRect = $OuterMargin/Main/Battlefield.get_node("%HeroDefenseIcon")
+@onready var _hero_defense_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroDefenseValue")
+@onready var _enemy_attack_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyAttackValue")
+@onready var _enemy_strength_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyStrengthValue")
+@onready var _enemy_agility_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyAgilityValue")
+@onready var _enemy_dodge_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyDodgeValue")
+@onready var _enemy_accuracy_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyAccuracyValue")
+@onready var _enemy_defense_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyDefenseValue")
+@onready var _enemy_defense_icon: TextureRect = $OuterMargin/Main/Battlefield.get_node("%EnemyDefenseIcon")
+@onready var _enemy_portrait: TextureRect = $OuterMargin/Main/Battlefield.get_node("%EnemyPortrait")
+@onready var _combat_items_button: Button = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/Actions/CombatItemsButton
+@onready var _result_text: Label = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/Actions/ResultText
+@onready var _active_hero_card: BattleActiveHeroCard = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActiveHeroCard
+@onready var _bottom_layout: BoxContainer = $OuterMargin/Main/BottomPanel.get_node("%BottomLayout")
+@onready var _compact_hud_row: HBoxContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/CompactHudRow
+@onready var _enemy_hud: VBoxContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/EnemyHud
+@onready var _actions_column: VBoxContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn
+@onready var _sequence_slots: BattleAbilityBar = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/SequenceSides/SequenceScroll/SequenceSlots
+@onready var _sequence_scroll: ScrollContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/SequenceSides/SequenceScroll
+@onready var _enemy_sequence_slots: HBoxContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/EnemyHud/EnemySequenceScroll/EnemySequenceSlots
 @onready var _enemy_sequence_scroll: ScrollContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/EnemyHud/EnemySequenceScroll
-@onready var _active_enemy_card: BattleActiveHeroCard = %ActiveEnemyCard
-@onready var _enemy_abilities: HBoxContainer = %EnemyAbilities
+@onready var _active_enemy_card: BattleActiveHeroCard = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/EnemyHud/ActiveEnemyCard
+@onready var _enemy_abilities: HBoxContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/EnemyHud/EnemyAbilitiesScroll/EnemyAbilities
 @onready var _environment: BattleEnvironment = $BattleEnvironment
 @onready var _battlefield: HBoxContainer = $OuterMargin/Main/Battlefield
 @onready var _hero_party: HBoxContainer = $OuterMargin/Main/Battlefield/HeroSide/HeroParty
@@ -208,7 +210,7 @@ func _ready() -> void:
 	_status_presenter = BattleStatusPresenter.new(self)
 	_status_presenter.info_requested.connect(_on_status_info_requested)
 	_status_presenter.setup({"hero": _hero_portrait, "enemy": _enemy_portrait})
-	_support_enemy_view = BattleSupportEnemyView.new()
+	_support_enemy_view = ACTOR_CARD_SCENE.instantiate() as BattleSupportEnemyView
 	_support_enemy_view.info_requested.connect(_touch_info.show_text)
 	_support_enemy_view.name = "SupportEnemy"
 	_support_enemy_view.theme = _main_enemy_card.theme
@@ -216,7 +218,7 @@ func _ready() -> void:
 	_support_enemy_view.hide()
 	_extra_enemy_views[BattleState.SUPPORT_ENEMY_ID] = _support_enemy_view
 	for index in range(3, MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS + 1):
-		var view := BattleSupportEnemyView.new()
+		var view := ACTOR_CARD_SCENE.instantiate() as BattleSupportEnemyView
 		view.name = "Enemy%d" % index
 		view.theme = _main_enemy_card.theme
 		view.info_requested.connect(_touch_info.show_text)
@@ -226,11 +228,10 @@ func _ready() -> void:
 	_build_hero_party()
 	for card in _extra_hero_views.values():
 		(card as BattleSupportEnemyView).attach_durability_info(_touch_info)
-	_apply_team_styles()
 	_create_formation_placeholders()
 	_create_ground_spacers()
 	_build_round_controls()
-	_hero_profile = BattleArsenalView.new()
+	_hero_profile = preload("res://scenes/ui/battle/components/battle_arsenal_view.tscn").instantiate() as BattleArsenalView
 	_hero_profile.name = "HeroProfile"
 	_hero_profile.z_index = 30
 	add_child(_hero_profile)
@@ -277,17 +278,6 @@ func _refresh_equipment_status(label: Label, actor: BattleParticipant) -> void:
 	label.add_theme_color_override("font_color", Color("#ef8a81") if actor.has_broken_equipment() else Color("#d9bc86"))
 
 
-func _make_durability_label(parent: Node) -> Label:
-	var label := Label.new()
-	label.name = "Durability"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.clip_text = true
-	parent.add_child(label)
-	label.hide()
-	_touch_info.attach_tap(label, func() -> String: return "Прочность\n" + label.tooltip_text if label.visible else "", true)
-	return label
-
-
 func _refresh_energy_labels() -> void:
 	if _combat == null:
 		return
@@ -331,7 +321,7 @@ func _build_hero_party() -> void:
 	hero_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_card.mouse_filter = Control.MOUSE_FILTER_PASS
 	hero_card.gui_input.connect(_on_target_portrait_input.bind("hero"))
-	_support_hero_view = BattleSupportEnemyView.new()
+	_support_hero_view = ACTOR_CARD_SCENE.instantiate() as BattleSupportEnemyView
 	_support_hero_view.show_equipment_durability = true
 	_support_hero_view.name = "SecondHero"
 	_support_hero_view.theme = hero_card.theme
@@ -342,7 +332,7 @@ func _build_hero_party() -> void:
 	_support_hero_view.hide()
 	_extra_hero_views["hero_2"] = _support_hero_view
 	for index in [3, 4]:
-		var extra_view := BattleSupportEnemyView.new()
+		var extra_view := ACTOR_CARD_SCENE.instantiate() as BattleSupportEnemyView
 		extra_view.show_equipment_durability = true
 		extra_view.name = "Hero%d" % index
 		extra_view.theme = hero_card.theme
@@ -352,28 +342,11 @@ func _build_hero_party() -> void:
 		extra_view.gui_input.connect(_on_target_portrait_input.bind("hero_%d" % index))
 		extra_view.hide()
 		_extra_hero_views["hero_%d" % index] = extra_view
-	_hero_energy_label = Label.new()
-	_hero_energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hero_energy_label.add_theme_color_override("font_color", Color("#66c9e8"))
-	_hero_health_meter.get_parent().add_child(_hero_energy_label)
-	_hero_durability_label = _make_durability_label(_hero_health_meter.get_parent())
-	_enemy_energy_label = Label.new()
-	_enemy_energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_enemy_energy_label.add_theme_color_override("font_color", Color("#66c9e8"))
-	_enemy_health_meter.get_parent().add_child(_enemy_energy_label)
-	_mounted_details = Label.new()
-	_mounted_details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_mounted_details.add_theme_color_override("font_color", Color("#d9bc86"))
-	_mounted_details.hide()
-	_enemy_health_meter.get_parent().add_child(_mounted_details)
-
-
-func _apply_team_styles() -> void:
-	var plain_style := StyleBoxEmpty.new()
-	for card in _hero_party.get_children():
-		(card as PanelContainer).add_theme_stylebox_override("panel", plain_style)
-	for card in _enemy_party.get_children():
-		(card as PanelContainer).add_theme_stylebox_override("panel", plain_style)
+	_hero_energy_label = _hero_health_meter.get_parent().get_node("HeroEnergy")
+	_hero_durability_label = _hero_health_meter.get_parent().get_node("HeroDurability")
+	_touch_info.attach_tap(_hero_durability_label, func() -> String: return "Прочность\n" + _hero_durability_label.tooltip_text if _hero_durability_label.visible else "", true)
+	_enemy_energy_label = _enemy_health_meter.get_parent().get_node("EnemyEnergy")
+	_mounted_details = _enemy_health_meter.get_parent().get_node("MountedDetails")
 
 
 func _equalize_hero_cards() -> void:
@@ -735,18 +708,9 @@ func _show_turn_frame(actor_id: String) -> void:
 
 func _build_round_controls() -> void:
 	var actions: HBoxContainer = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/Actions
-	_round_turn_label = Label.new()
-	BattleResourceBar.style_name(_round_turn_label)
-	_round_turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_round_turn_label.clip_text = true
-	_round_turn_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	actions.add_child(_round_turn_label)
-	_round_skip_button = Button.new()
-	_round_skip_button.text = "Пропустить"
-	_round_skip_button.custom_minimum_size.y = 42.0
-	_round_skip_button.hide()
+	_round_turn_label = actions.get_node("RoundTurnLabel")
+	_round_skip_button = actions.get_node("RoundSkipButton")
 	_round_skip_button.pressed.connect(func() -> void: _execute_round_turn("", "", true))
-	actions.add_child(_round_skip_button)
 
 
 func _hero_name_for_id(actor_id: String) -> String:
@@ -1434,7 +1398,7 @@ func bind_combat_items(session: GameSession) -> void:
 
 
 func _build_combat_item_picker() -> void:
-	_item_picker = BattleItemPicker.new()
+	_item_picker = preload("res://scenes/ui/battle/components/battle_item_picker.tscn").instantiate() as BattleItemPicker
 	_item_picker.name = "BattleItemPicker"
 	_item_picker.hide()
 	add_child(_item_picker)

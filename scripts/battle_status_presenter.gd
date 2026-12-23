@@ -112,11 +112,8 @@ func clear_impact() -> void:
 func _make_status_markers(parent: TextureRect, actor_id: String) -> Dictionary:
 	var result: Dictionary = {}
 	for status_id in STATUS_ICONS:
-		var icon := TextureRect.new()
+		var icon := preload("res://scenes/ui/battle/components/battle_status_marker.tscn").instantiate() as TextureRect
 		icon.texture = _mark_icon if status_id == _mark_status_id and _mark_icon != null else STATUS_ICONS[status_id]
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.mouse_filter = Control.MOUSE_FILTER_STOP
 		icon.gui_input.connect(_on_marker_input.bind(actor_id, str(status_id)))
 		icon.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		icon.size = parent.size * BLEED_MARKER_SCALE

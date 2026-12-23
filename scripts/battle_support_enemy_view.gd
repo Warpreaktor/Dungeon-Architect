@@ -3,31 +3,15 @@ extends PanelContainer
 
 signal info_requested(content: String)
 
-const PORTRAIT_SIZE: Vector2 = Vector2(112.0, 120.0)
 const SLOT_SIZE: Vector2 = Vector2(40.0, 40.0)
 const ABILITY_ICON_SCENE: PackedScene = preload("res://scenes/ui/common/ability_icon.tscn")
-const SLOT_SEPARATION: int = 3
-const CONTENT_MARGIN: int = 10
-const CONTENT_SEPARATION: int = 7
-const ROW_SEPARATION: int = 14
-const STAT_SEPARATION: int = 5
-const STAT_ICON_SIZE: Vector2 = Vector2(24.0, 24.0)
-const PRECISION_SEPARATION: int = 5
-const STAT_FONT_SIZE: int = 13
-const PRECISION_FONT_SIZE: int = 12
-const ATTACK_FONT_SIZE: int = 18
 const MUTED_COLOR: Color = Color("#8d9ba9")
-const STAT_COLOR: Color = Color(0.91, 0.76, 0.53, 1.0)
-const DODGE_COLOR: Color = Color(0.52, 0.89, 0.76, 1.0)
 const DEFENSE_IDLE_COLOR: Color = Color(0.55, 0.60, 0.67, 0.65)
-const HEALTH_METER_SCENE: PackedScene = preload("res://scenes/ui/common/health_meter.tscn")
-const ATTACK_ICON: Texture2D = preload("res://assets/icons/stats/24x24/attack.png")
-const DEFENSE_ICON: Texture2D = preload("res://assets/icons/stats/24x24/defense.png")
 
 var _margin: MarginContainer
 var _portrait: TextureRect
 var _energy: Label
-var show_equipment_durability: bool = false
+@export var show_equipment_durability: bool = false
 var _durability: Label
 var _health: HealthMeter
 var _attack: Label
@@ -44,103 +28,28 @@ var _participant: BattleParticipant
 
 
 func _ready() -> void:
-	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	custom_minimum_size.x = 202.0
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var margin := MarginContainer.new()
-	_margin = margin
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, CONTENT_MARGIN)
-	add_child(margin)
-	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", 3)
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	margin.add_child(row)
-	_portrait = TextureRect.new()
-	_portrait.custom_minimum_size = PORTRAIT_SIZE
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_portrait)
-	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 2)
-	row.add_child(column)
-	_health = HEALTH_METER_SCENE.instantiate() as HealthMeter
-	column.add_child(_health)
+	_margin = $Margin
+	_portrait = %Portrait
+	_health = %Health
+	_energy = %Energy
+	_durability = %Durability if show_equipment_durability else null
+	_attack = %AttackValue
+	_strength = %StrengthValue
+	_agility = %AgilityValue
+	_defense = %DefenseValue
+	_defense_icon = %DefenseIcon
+	_dodge = %EvasionValue
+	_accuracy = %AccuracyValue
+	_slots = %Slots
 	_health.set_heart_visible(false)
 	_health.set_battle_style(BattleResourceBar.Kind.MONSTER_HEALTH)
-	_energy = Label.new()
-	_energy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_energy.add_theme_color_override("font_color", Color("#66c9e8"))
-	column.add_child(_energy)
-	if show_equipment_durability:
-		_durability = Label.new()
-		_durability.name = "Durability"
-		_durability.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_durability.clip_text = true
-		_durability.mouse_filter = Control.MOUSE_FILTER_STOP
-		column.add_child(_durability)
-		_durability.hide()
 	_health.get_node("HealthColumn/HealthBar").custom_minimum_size.x = 0.0
-	var stats := HBoxContainer.new()
-	stats.alignment = BoxContainer.ALIGNMENT_CENTER
-	stats.add_theme_constant_override("separation", STAT_SEPARATION)
-	column.add_child(stats)
-	stats.hide()
-	_add_icon(stats, ATTACK_ICON)
-	_attack = _add_label(stats, ATTACK_FONT_SIZE)
-	_add_icon(stats, StatIconCatalog.icon("strength"))
-	_strength = _add_label(stats, STAT_FONT_SIZE, STAT_COLOR)
-	_add_icon(stats, StatIconCatalog.icon("agility"))
-	_agility = _add_label(stats, STAT_FONT_SIZE, STAT_COLOR)
 	_strength.tooltip_text = BattleAttributeTooltip.strength_description()
 	_agility.tooltip_text = BattleAttributeTooltip.agility_description()
-	_defense_icon = _add_icon(stats, DEFENSE_ICON)
-	_defense = _add_label(stats, ATTACK_FONT_SIZE)
-	var precision := HBoxContainer.new()
-	precision.alignment = BoxContainer.ALIGNMENT_CENTER
-	precision.add_theme_constant_override("separation", PRECISION_SEPARATION)
-	column.add_child(precision)
-	precision.hide()
-	_add_icon(precision, StatIconCatalog.icon("evasion"))
-	_dodge = _add_label(precision, PRECISION_FONT_SIZE, DODGE_COLOR)
-	_add_icon(precision, StatIconCatalog.icon("accuracy"))
-	_accuracy = _add_label(precision, PRECISION_FONT_SIZE, STAT_COLOR)
 	_accuracy.tooltip_text = BattleAttributeTooltip.accuracy_description()
-	_slots = HBoxContainer.new()
-	_slots.alignment = BoxContainer.ALIGNMENT_CENTER
-	_slots.add_theme_constant_override("separation", SLOT_SEPARATION)
-	column.add_child(_slots)
-
-
-func _add_label(parent: Container, font_size: int, tint: Color = Color.WHITE) -> Label:
-	var label := Label.new()
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", tint)
-	parent.add_child(label)
-	return label
-
-
-func _add_icon(parent: Container, texture: Texture2D) -> TextureRect:
-	var icon := TextureRect.new()
-	icon.texture = texture
-	icon.custom_minimum_size = STAT_ICON_SIZE
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(icon)
-	return icon
 
 
 func fit_card(font_size: int, width: float = 150.0, height_limit: float = BattleResourceBar.MAX_HEIGHT) -> void:
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		_margin.add_theme_constant_override(side, 4)
 	for label in [_energy, _durability]:
 		if label == null:
 			continue

@@ -4,7 +4,7 @@ extends HBoxContainer
 signal stat_info_requested(content: String)
 
 const MIN_PORTRAIT_WIDTH: float = 48.0
-const STAT_BUTTON_MIN_SIZE := Vector2(78, 34)
+const STAT_BUTTON_SCENE = preload("res://scenes/ui/battle/components/battle_stat_button.tscn")
 const NORMAL_VALUE_COLOR: Color = Color("#ead3a5")
 const BUFF_VALUE_COLOR: Color = Color("#8fc79a")
 const DEBUFF_VALUE_COLOR: Color = Color("#cf8573")
@@ -63,11 +63,14 @@ func fit_portrait_width(width: float) -> void:
 
 
 func reserve_stat_space() -> void:
+	var sample := STAT_BUTTON_SCENE.instantiate() as Button
+	var stat_button_size := sample.custom_minimum_size
+	sample.free()
 	var columns := _stats_grid.columns
 	var rows := ceili(float(STAT_ICON_KEYS.size() - 2) / columns)
 	_stats_grid.custom_minimum_size = Vector2(
-		STAT_BUTTON_MIN_SIZE.x * columns + _stats_grid.get_theme_constant("h_separation") * (columns - 1),
-		STAT_BUTTON_MIN_SIZE.y * rows + _stats_grid.get_theme_constant("v_separation") * (rows - 1))
+		stat_button_size.x * columns + _stats_grid.get_theme_constant("h_separation") * (columns - 1),
+		stat_button_size.y * rows + _stats_grid.get_theme_constant("v_separation") * (rows - 1))
 
 
 func mirror_portrait() -> void:
@@ -98,16 +101,10 @@ func _stat_entries(actor: BattleParticipant) -> Array[Dictionary]:
 
 
 func _make_stat_button(stat: Dictionary, baseline: Dictionary) -> Button:
-	var button := Button.new()
-	button.custom_minimum_size = STAT_BUTTON_MIN_SIZE
+	var button := STAT_BUTTON_SCENE.instantiate() as Button
 	button.icon = StatIconCatalog.icon(str(STAT_ICON_KEYS.get(stat["id"], "attack")))
 	button.text = "%s%s" % [str(stat.get("value", 0)), str(stat.get("suffix", ""))]
 	button.tooltip_text = _stat_tooltip(stat)
-	button.flat = true
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.add_theme_constant_override("h_separation", 6)
-	button.add_theme_font_size_override("font_size", 16)
 	button.add_theme_color_override("font_color", _comparison_color(str(stat.get("id", "")), int(stat.get("value", 0)), baseline))
 	button.pressed.connect(_on_stat_pressed.bind(button))
 	return button

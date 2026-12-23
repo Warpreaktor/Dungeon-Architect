@@ -22,7 +22,7 @@ func set_battle_style(kind: BattleResourceBar.Kind) -> void:
 		_bar.texture_under = null
 		_bar.texture_progress = null
 		_bar.texture_over = null
-		_battle_bar = BattleResourceBar.new()
+		_battle_bar = preload("res://scenes/ui/battle/components/battle_resource_bar.tscn").instantiate() as BattleResourceBar
 		_bar.add_child(_battle_bar)
 		_battle_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_bar.value_changed.connect(func(value: float) -> void: _battle_bar.set_fraction(value / maxf(_bar.max_value, 1.0)))

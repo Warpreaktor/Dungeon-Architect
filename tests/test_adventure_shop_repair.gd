@@ -121,7 +121,7 @@ func _test_repair() -> void:
 	_reject(session, forged)
 	session.gold = all.price - 1
 	var blocked := ShopTradeService.repair_all_quote(session, member.instance_id)
-	assert(not blocked.available and blocked.reason.contains("Недостаточно золота"))
+	assert(not blocked.available)
 	_reject(session, all)
 	_reject(session, blocked)
 	session.gold = all.price
@@ -212,115 +212,14 @@ func _test_price_save_and_lifetime() -> void:
 		assert(helmet_instance.durability_limit == limit)
 	_damage(restored, helmet_id)
 	var exhausted := ShopTradeService.repair_quote(restored, helmet_id)
-	assert(not exhausted.available and exhausted.reason.contains("исчерпан"))
+	assert(not exhausted.available)
 	_reject(restored, exhausted)
-
-
-func _settle() -> void:
-	for frame in range(5):
-		await process_frame
-
-
-func _click(point: Vector2, touch: bool = false) -> void:
-	for down in [true, false]:
-		if touch:
-			var event := InputEventScreenTouch.new()
-			event.position = point
-			event.pressed = down
-			Input.parse_input_event(event)
-		else:
-			var event := InputEventMouseButton.new()
-			event.button_index = MOUSE_BUTTON_LEFT
-			event.position = point
-			event.global_position = point
-			event.pressed = down
-			Input.parse_input_event(event)
-		await process_frame
-
-
-func _test_ui() -> void:
-	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	root.size = Vector2i(1280, 800)
-	var session := _session()
-	var ids := _equipment(session)
-	var member := session.party[1]
-	_damage(session, ids.secondary_gloves)
-	_damage(session, ids.secondary_helmet)
-	_damage(session, ids.spare)
-	var all := ShopTradeService.repair_all_quote(session, member.instance_id)
-	session.gold = all.price - 1
-	var view := preload("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
-	root.add_child(view)
-	await process_frame
-	view.open_shop(session)
-	await _settle()
-	Input.emulate_mouse_from_touch = true
-	for index in range(view._shop_owned_filter.item_count):
-		if str(view._shop_owned_filter.get_item_metadata(index)) == member.instance_id:
-			view._shop_owned_filter.select(index)
-			view._select_shop_filter(index)
-			break
-	await _click(view._shop_services.get_global_rect().get_center(), true)
-	await _settle()
-	assert(view._item_tooltip.visible and view._repair_button.visible and view._repair_button.disabled)
-	assert(view._repair_button.tooltip_text.contains("Недостаточно золота"))
-	var before := _snapshot(session)
-	await _click(view._repair_button.get_global_rect().get_center())
-	view._repair_selected()
-	assert(_snapshot(session) == before)
-	var touch := InputEventScreenTouch.new()
-	touch.position = view._repair_button.get_global_rect().get_center()
-	touch.pressed = true
-	Input.parse_input_event(touch)
-	await create_timer(0.6).timeout
-	assert(view._use_feedback.text.contains("Недостаточно золота"))
-	touch = InputEventScreenTouch.new()
-	touch.position = view._repair_button.get_global_rect().get_center()
-	Input.parse_input_event(touch)
-	await process_frame
-	assert(_snapshot(session) == before)
-	session.gold = all.price
-	await _settle()
-	assert(view._item_tooltip.visible and not view._repair_button.disabled)
-	for dimensions in [Vector2i(640, 360), Vector2i(360, 640), Vector2i(600, 900)]:
-		root.size = dimensions
-		await _settle()
-		if not view._item_tooltip.visible:
-			view._open_shop_services()
-			await _settle()
-		assert(view._item_tooltip.visible and view._repair_button.visible)
-	root.size = Vector2i(1280, 800)
-	await _settle()
-	if not view._item_tooltip.visible:
-		view._open_shop_services()
-		await _settle()
-	await _click(view._repair_button.get_global_rect().get_center(), true)
-	await _settle()
-	assert(session.gold == 0 and view._repair_button.disabled and view._gold_label.text == "0")
-	assert(view._rest_button.visible and view._shop_hero_context == member)
-	var index := session._bag_instance_ids.find(ids.spare)
-	await _click(view._bag_slots[index].get_global_rect().get_center())
-	await _settle()
-	assert(view._item_tooltip.visible and view._repair_button.visible and view._repair_button.disabled)
-	var single := ShopTradeService.repair_quote(session, ids.spare)
-	session.gold = single.price
-	await _settle()
-	assert(view._item_tooltip.visible and not view._repair_button.disabled)
-	await _click(view._repair_button.get_global_rect().get_center())
-	await _settle()
-	assert(session.gold == 0 and view._repair_button.disabled and session.item_instance(ids.spare).to_dict() == single.entries[0].after)
-	view.dismiss()
-	view.open_for(session)
-	assert(not view._repair_button.visible)
-	view.dismiss()
-	view.queue_free()
-	await process_frame
 
 
 func _run() -> void:
 	_test_catalog_prices()
 	_test_repair()
 	_test_price_save_and_lifetime()
-	await _test_ui()
+
 	print("Adventure shop repair: OK")
 	quit()

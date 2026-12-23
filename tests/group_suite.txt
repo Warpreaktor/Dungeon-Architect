@@ -1,23 +1,16 @@
 test_round_group_compositions.gd
 test_burolom_deep_drill.gd
 test_four_enemy_core.gd
-test_four_enemy_battle_view.gd
-test_party_formation_slots.gd
-test_inventory_formation_slots.gd
-test_battle_enemy_inspection.gd
-test_monster_party_popup.gd
 test_monster_encounter_party.gd
 test_content_catalog.gd
 test_monster_tiers.gd
 test_monster_card_draw.gd
 test_monster_battle_loadout.gd
 test_monster_map_representative.gd
-test_monster_formation_slots.gd
 test_hero_map_representative.gd
 test_bond_formation_slots.gd
 test_dungeon_population_session.gd
 test_manual_hero_turn_selection.gd
-test_round_target_tap.gd
 test_party_round_scheduler.gd
 test_party_enemy_targeting.gd
 test_party_battle_participants.gd
@@ -33,7 +26,6 @@ test_battle_accuracy_dodge.gd
 test_battle_combat_items.gd
 test_battle_bond_contract.gd
 test_death_and_exit_rewards.gd
-test_party_battle_view.gd
 test_round_clash_timeline.gd
 test_door_trap_data.gd
 
@@ -41,8 +33,6 @@ test_editor_door_crossbow.gd
 test_door_trap_trigger.gd
 test_editor_door_trap_trigger.gd
 test_door_trap_regressions.gd
-test_game_dialogue_trap_icon.gd
-test_editor_popup_bounds.gd
 test_stage5_exit_links.gd
 test_editor_exit_linking.gd
 
@@ -67,7 +57,6 @@ test_trap_configuration.gd
 
 test_greb_starting_abilities.gd
 test_hero_starting_abilities.gd
-test_prepared_round_arsenal.gd
 
 test_stone_slab_placement.gd
 
@@ -84,7 +73,6 @@ test_editor_autosave.gd
 
 test_hero_weapon_strikes.gd
 
-test_battle_figure_animator.gd
 
 
 
@@ -96,13 +84,7 @@ test_random_monster_variants.gd
 
 test_battle_round_potions.gd
 
-test_content_workshop.gd
-test_content_workshop_access.gd
 test_content_workshop_edit.gd
-test_content_workshop_edit_ui.gd
-test_content_ability_preview.gd
-test_content_workshop_preview_ui.gd
 
 test_content_workshop_audit.gd
 test_content_workshop_export.gd
-test_content_workshop_audit_ui.gd

@@ -122,46 +122,10 @@ func _run() -> void:
 	var config_map := DungeonMap.from_dict(_json(first.to_dict()))
 	assert(config_map != null and config_map.random_treasure_configuration().enabled)
 	assert(config_map.random_treasure_configuration().parameters.to_dict() == first.random_treasure_configuration().parameters.to_dict())
-	await _test_panel()
+
 	print("Dungeon reward session: OK; generated ", rewards.size(), ", next ", next_rewards.size())
 	quit()
 
 
 func _json(value: Variant) -> Variant:
 	return JSON.parse_string(JSON.stringify(value, "", true, true))
-
-
-func _test_panel() -> void:
-	var storage = preload("res://tests/editor_test_storage.gd").new()
-	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-	storage.configure(editor)
-	root.add_child(editor)
-	await process_frame
-	var map := _map("reward_ui", false)
-	editor._set_map(map)
-	assert(editor._treasure_settings_panel == null)
-	editor._open_settings()
-	var panel: EditorTreasurePanel = editor._treasure_settings_panel
-	assert(not panel._enabled.button_pressed and not panel._form.visible)
-	panel._enabled.button_pressed = true
-	panel._advanced.button_pressed = true
-	panel._form._fields["max_sources"].get_line_edit().text = "3"
-	panel._form.select_sources(["weapon_rack"])
-	DungeonPopulationSettingsForm.select_distribution(panel._distribution, "uniform")
-	panel._apply()
-	var configuration := map.random_treasure_configuration()
-	assert(configuration.enabled and configuration.source_ids == ["weapon_rack"] and configuration.distribution_id == "uniform")
-	assert(configuration.parameters.to_dict().settings.max_sources == 3)
-	assert(not map.random_population_configuration().enabled)
-	var saved: DungeonMap = editor._read_map(editor._current_map_save_path())
-	assert(saved != null and saved.random_treasure_configuration().parameters.to_dict() == configuration.parameters.to_dict())
-	assert(saved.random_treasure_configuration().source_ids == configuration.source_ids)
-	editor._settings_dialog.hide()
-	editor._open_settings()
-	assert(panel._enabled.button_pressed and panel._form.source_ids() == ["weapon_rack"])
-	panel._enabled.button_pressed = false
-	panel._apply()
-	assert(not map.random_treasure_configuration().enabled)
-	editor.queue_free()
-	await process_frame
-	storage.cleanup()

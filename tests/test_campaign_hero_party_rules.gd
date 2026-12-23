@@ -48,7 +48,6 @@ func _verify() -> void:
 	assert(picker.selected_party() == [REQUIRED_HERO])
 	assert(picker._focused_id == REQUIRED_HERO)
 	assert(not picker._start_button.disabled)
-	assert(picker._party_bar.count.text == "Отряд: 1 / 2")
 	assert((picker._catalog.tiles[BLOCKED_HERO] as Button).disabled)
 	assert(not (picker._catalog.tiles[OPTIONAL_HERO] as Button).disabled)
 	picker._add_hero(BLOCKED_HERO, false)
@@ -66,7 +65,6 @@ func _verify() -> void:
 	assert(official_rules.capacity() == 1)
 	picker.configure_party_rules(official_rules)
 	assert(picker.selected_party() == [REQUIRED_HERO])
-	assert(picker._party_bar.count.text == "Отряд: 1 / 1")
 	for id in HeroCatalog.list_ids():
 		if id != REQUIRED_HERO:
 			assert((picker._catalog.tiles[id] as Button).disabled)

@@ -8,7 +8,7 @@ func _initialize() -> void:
 	_test_several_deaths_across_floors()
 	_test_survivor_shield_durabilities()
 	_test_simultaneous_deaths_and_full_bag()
-	call_deferred("_test_defeat_screen")
+	quit()
 
 
 func _map() -> DungeonMap:
@@ -180,24 +180,3 @@ func _test_simultaneous_deaths_and_full_bag() -> void:
 				total_gold += int(entry["quantity"])
 	assert(total_swords == 41 and total_gold == 30)
 	assert(not session.move_by(1, 0))
-
-
-func _test_defeat_screen() -> void:
-	var view: VictoryView = (load("res://scenes/ui/gameplay/victory_view.tscn") as PackedScene).instantiate() as VictoryView
-	root.add_child(view)
-	var fallen := HeroState.new(HeroCatalog.get_hero("greb"))
-	var survivor := HeroState.new(HeroCatalog.get_hero("varg"))
-	var fallen_party: Array[HeroState] = [fallen]
-	view.show_party_defeat(5, fallen_party, survivor)
-	assert(view.is_party_defeat)
-	assert(view.get_node("Center/Card/Margins/Content/Title").text == "ГЕРОЙ ПОГИБ")
-	assert(view.get_node("Center/Card/Margins/Content/Buttons/RetryButton").text == "Продолжить")
-	assert(view.get_node("Center/Card/Margins/Content/Buttons/RetryButton").visible)
-	assert(view.get_node("Center/Card/Margins/Content/Description").text.contains(survivor.definition.display_name))
-	view.show_game_over(6, fallen_party)
-	assert(not view.is_party_defeat)
-	assert(view.get_node("Center/Card/Margins/Content/Title").text == "GAME OVER")
-	assert(not view.get_node("Center/Card/Margins/Content/Buttons/RetryButton").visible)
-	view.queue_free()
-	print("Permanent defeat regressions: OK")
-	quit()

@@ -28,6 +28,8 @@ const VIEW_GRID := 2
 const HERO_HUD_SCENE: PackedScene = preload("res://scenes/ui/gameplay/hero_hud.tscn")
 const GAME_NOTICE_SCENE: PackedScene = preload("res://scenes/ui/common/game_notice.tscn")
 const DOOR_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/door_properties_popup.tscn")
+const TRAP_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/trap_properties_popup.tscn")
+const ENERGY_SOURCE_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/energy_source_properties_popup.tscn")
 const TRIGGER_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/trigger_properties_popup.tscn")
 const MESSAGE_EDITOR_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/message_editor_popup.tscn")
 const GAME_DIALOGUE_SCENE: PackedScene = preload("res://scenes/ui/common/game_dialogue_view.tscn")
@@ -541,7 +543,6 @@ func _build_interface() -> void:
 	phase = _editor_perf_checkpoint("interface/game command bar", phase)
 	_mini_map = MINI_MAP_SCENE.instantiate() as PanelContainer
 	_mini_overview = _mini_map.get_node("Overview") as MapOverview
-	_mini_overview.miniature = true
 	_mini_map.visible = false
 	canvas_host.add_child(_mini_map)
 	phase = _editor_perf_checkpoint("interface/minimap", phase)
@@ -910,8 +911,7 @@ func _create_dialogs() -> void:
 	_door_popup.configuration_changed.connect(_on_door_configuration_changed)
 	add_child(_door_popup)
 	phase = _editor_perf_checkpoint("dialogs/door properties", phase)
-	_trap_popup = TrapPropertiesPopup.new()
-	_trap_popup.name = "TrapPropertiesPopup"
+	_trap_popup = TRAP_PROPERTIES_SCENE.instantiate() as TrapPropertiesPopup
 	_trap_popup.configuration_changed.connect(_on_trap_configuration_changed)
 	add_child(_trap_popup)
 	phase = _editor_perf_checkpoint("dialogs/trap properties", phase)
@@ -919,8 +919,7 @@ func _create_dialogs() -> void:
 	_trigger_popup.event_id_changed.connect(_on_trigger_event_id_changed)
 	add_child(_trigger_popup)
 	phase = _editor_perf_checkpoint("dialogs/trigger properties", phase)
-	_energy_source_popup = EnergySourcePropertiesPopup.new()
-	_energy_source_popup.name = "EnergySourcePropertiesPopup"
+	_energy_source_popup = ENERGY_SOURCE_PROPERTIES_SCENE.instantiate() as EnergySourcePropertiesPopup
 	_energy_source_popup.configuration_changed.connect(_on_energy_source_configuration_changed)
 	add_child(_energy_source_popup)
 	phase = _editor_perf_checkpoint("dialogs/energy source properties", phase)
@@ -1945,7 +1944,7 @@ func _on_energy_source_tapped(entity_id: String) -> void:
 	for entity in map_data.entities:
 		if entity["id"] == entity_id and entity["type"] == EnergySourceCatalog.ENTITY_TYPE:
 			_energy_source_popup.configure(entity)
-			_energy_source_popup.popup_centered_clamped(Vector2i(400, 470), 0.9)
+			_energy_source_popup.popup_centered_clamped(_energy_source_popup.preferred_size, 0.9)
 			return
 
 
@@ -2206,7 +2205,7 @@ func _on_door_tapped(door_id: String) -> void:
 			if not attachment is Dictionary:
 				attachment = {}
 			_door_popup.configure(door_id, LockCatalog.required_key(entity), DungeonMap.door_trap_id(entity), str(attachment.get("message", "")), TrapCatalog.settings(entity), DungeonMap.is_secret_door(entity), DungeonMap.secret_difficulty(entity), map_data.can_place_secret_door(Vector2i(entity["x"], entity["y"]), door_id))
-			_door_popup.popup_centered_clamped(Vector2i(510, 460), 0.9)
+			_door_popup.popup_centered_clamped(_door_popup.preferred_size, 0.9)
 			return
 
 
@@ -2237,7 +2236,7 @@ func _on_trap_tapped(entity_id: String) -> void:
 	for entity in map_data.entities:
 		if str(entity.get("id", "")) == entity_id and str(entity.get("type", "")) == "trap" and TrapCatalog.from_entity(entity) != null:
 			_trap_popup.configure(entity)
-			_trap_popup.popup_centered_clamped(Vector2i(400, 200), 0.9)
+			_trap_popup.popup_centered_clamped(_trap_popup.preferred_size, 0.9)
 			return
 
 

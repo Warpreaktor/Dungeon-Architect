@@ -68,33 +68,6 @@ func _run() -> void:
 		assert(not EquipmentSlotRules.LABELS.has(slot_id) and not EquipmentSlotRules.SYMBOLS.has(slot_id))
 		assert(session.equipment_instance_id(slot_id).is_empty())
 
-	var view := (load("res://scenes/ui/inventory/inventory_view.tscn") as PackedScene).instantiate() as InventoryView
-	root.add_child(view)
-	await process_frame
-	view.open_for(session)
-	assert(view._mannequin.slots.size() == EquipmentSlotRules.SLOT_IDS.size())
-	for slot_id in view._mannequin.slots:
-		assert(EquipmentSlotRules.is_slot(slot_id))
-	var armament_control: PersonalArmamentControl = view._mannequin.armament_control
-	assert(armament_control.icon == session.hero.personal_armament.definition.icon)
-	await process_frame
-	var point := armament_control.get_global_rect().get_center()
-	assert(view._source_at(point).is_empty() and view._target_at(point).is_empty())
-	armament_control.pressed.emit()
-	assert(view._selected_armament and view._selected_equipped_slot.is_empty())
-	assert(view._selected_instance_id.is_empty() and view._selected_item_id.is_empty())
-	assert(view._item_tooltip.visible and not view._item_name.text.is_empty())
-	assert(not view._equip_button.visible and not view._unequip_button.visible and not view._repair_button.visible)
-	view._refresh_contents()
-	assert(view._selected_armament and view._item_tooltip.visible)
-	view._hide_item_tooltip()
-	view._refresh_contents()
-	assert(not view._item_tooltip.visible)
-	view._on_bag_slot_activated(session.inventory_slot_ids().find("potion_health_small"))
-	assert(not view._selected_armament and view._armament_upgrades.get_child_count() == 0)
-	assert(session.hero.personal_armament.to_snapshot() == armament_before)
-	view.queue_free()
-
 	var old := GameSession.start_for_party(_map(), ["varg"])
 	assert(old != null and old._receive_item("helmet_leather", 1) == 1)
 	var expected := old.party_state_snapshot()

@@ -60,7 +60,6 @@ func _test_hero(id: String) -> void:
 	assert(AbilityCatalog.round_hero_unavailable_reason(actor, basic_id).is_empty())
 	assert(CharacterStats.participant_values(actor) == full_stats)
 	assert(AbilityExecutor.preview_damage(actor, basic, basic.effects[0], target) == full_damage)
-	assert(BattleAbilityTooltip.describe(basic, actor).contains("Стоимость: 0 Энергии"))
 	assert(not AbilityExecutor.execute(context, "hero", "enemy", "basic_strike").success)
 	var slots: Array[String] = hero.get_saved_action_slots()
 	slots[0] = ""

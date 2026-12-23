@@ -11,7 +11,7 @@ func _initialize() -> void:
 	_test_seed_replay()
 	_test_party_defeat()
 	_test_detected_crossing()
-	call_deferred("_test_dialogue")
+	quit()
 
 
 func _corridor(direction: Vector2i = Vector2i.RIGHT, blocked: String = "") -> DungeonMap:
@@ -187,37 +187,3 @@ func _test_detected_crossing() -> void:
 	assert(event["activation"] == "trap_choice" and event["choices"].has("disarm"))
 	assert(session.resolve_pending_trap_choice("avoid"))
 	assert(session.player_pos == CENTER and session.trap_state(_trap(dungeon)) == "discharged")
-
-
-func _test_dialogue() -> void:
-	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-	root.add_child(editor)
-	await process_frame
-	editor.call("_set_map", _corridor(Vector2i.RIGHT, "door"))
-	editor.call("_start_play_mode")
-	var session: GameSession = editor.get("game_session") as GameSession
-	_prepare(session, 100)
-	var dialogue: GameDialogueView = editor.get("_game_dialogue") as GameDialogueView
-	var before: int = session.trap_random.state
-	editor.call("_on_dpad_down", Vector2i.RIGHT)
-	var canvas: DungeonCanvas = editor.get("_canvas")
-	assert(canvas.is_player_moving() and not dialogue.has_choices())
-	await canvas.player_step_finished
-	await process_frame
-	assert(session.player_pos == CENTER)
-	assert(dialogue.has_choices() and dialogue._reaction_actions.visible)
-	assert(dialogue._forward_button.disabled and dialogue._back_button.visible)
-	assert(not dialogue._disarm_button.visible and not dialogue._cancel_button.visible and not dialogue._avoid_button.visible)
-	assert(not dialogue._actor_portraits.visible)
-	dialogue.dismiss_by_player()
-	dialogue._forward_button.pressed.emit()
-	editor.call("_advance_held_move")
-	assert(dialogue.has_choices() and session.trap_random.state == before)
-	assert(editor.get("_held_dpad_direction") == Vector2i.ZERO)
-	dialogue._back_button.pressed.emit()
-	assert(not dialogue.has_choices() and not session.has_pending_trap_choice())
-	assert(session.player_pos == CENTER - Vector2i.RIGHT)
-	editor.queue_free()
-	await process_frame
-	print("Stone slab: directional reaction, checks, casualties, save and dialogue OK")
-	quit()

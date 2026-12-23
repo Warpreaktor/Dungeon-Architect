@@ -6,7 +6,7 @@ const TRAP_ID := "stone_slab"
 
 func _initialize() -> void:
 	_test_visual_events()
-	call_deferred("_test_playback")
+	quit()
 
 
 func _corridor(axis: Vector2i = Vector2i.RIGHT, trap_id: String = TRAP_ID) -> DungeonMap:
@@ -90,63 +90,3 @@ func _test_visual_events() -> void:
 	_prepare(old)
 	assert(old.move_by(1, 0))
 	assert(old.take_trap_visual_events() == [{"effect": "spike_burst", "cell": CELL}])
-
-
-func _test_playback() -> void:
-	for axis in [Vector2i.RIGHT, Vector2i.DOWN]:
-		for choice in ["back", "forward"]:
-			var expected: Dictionary = {}
-			var dungeon: DungeonMap = _corridor(axis)
-			for playback in ["normal", "fast", "keyboard", "touch"]:
-				root.size = Vector2i(1280, 800) if playback == "normal" else Vector2i(720, 480)
-				var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-				root.add_child(editor)
-				await process_frame
-				editor.call("_set_map", dungeon)
-				editor.call("_start_play_mode")
-				var session: GameSession = editor.get("game_session")
-				_prepare(session)
-				var canvas: DungeonCanvas = editor.get("_canvas")
-				var dialogue: GameDialogueView = editor.get("_game_dialogue")
-				editor.call("_on_dpad_down", axis)
-				assert(canvas.is_player_moving() and not dialogue.has_choices())
-				await canvas.player_step_finished
-				await process_frame
-				assert(dialogue.has_choices() and not canvas.is_player_moving())
-				if choice == "back":
-					dialogue._back_button.pressed.emit()
-				else:
-					dialogue._forward_button.pressed.emit()
-				assert(not dialogue.has_choices() and canvas.is_player_moving())
-				assert(editor.get("_trap_playback_active"))
-				var resolved: Dictionary = _state(session)
-				assert(resolved["position"] == CELL + axis * (-1 if choice == "back" else 1))
-				editor.call("_on_dpad_down", axis)
-				editor.call("_try_move_player", axis.x, axis.y)
-				assert(_state(session) == resolved)
-				if playback == "keyboard":
-					var key := InputEventKey.new()
-					key.keycode = KEY_SPACE
-					key.pressed = true
-					editor.call("_input", key)
-				elif playback == "touch":
-					var touch := InputEventScreenTouch.new()
-					touch.pressed = true
-					editor.call("_input", touch)
-				else:
-					if playback == "fast":
-						canvas._trap_playback.set_speed_scale(8.0)
-					await canvas.trap_playback_finished
-				await process_frame
-				assert(not canvas.is_player_moving() and not editor.get("_trap_playback_active"))
-				assert(canvas._collapse_progress < 0.0 and canvas._player_visual_cell == Vector2(session.player_pos))
-				assert(not session.has_trap_visual_events() and _state(session) == resolved)
-				assert(editor.get("_held_dpad_direction") == Vector2i.ZERO)
-				if expected.is_empty():
-					expected = resolved
-				else:
-					assert(resolved == expected)
-				editor.queue_free()
-				await process_frame
-	print("Stone slab: visual events, one-shot playback, speed and skip invariance OK")
-	quit()

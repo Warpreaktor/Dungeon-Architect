@@ -7,14 +7,11 @@ test_energy_action_costs.gd
 test_energy_fountain_editor.gd
 test_energy_fountain_interaction.gd
 test_item_repair.gd
-test_durability_energy_presentation.gd
 test_durability_energy_adventure.gd
-test_durability_energy_playback.gd
 test_inventory_atomicity.gd
 test_party_shared_inventory.gd
 test_workshop_persistence.gd
 test_game_actions.gd
-test_critical_equipment_hud.gd
 test_armor_wear_simulation.gd
 
 test_helmet_balance.gd

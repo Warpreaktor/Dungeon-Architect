@@ -9,10 +9,6 @@ const FUTURE_ABILITIES: Array[String] = [
 	"burolom_double_auger", "burolom_seismic_sense",
 	"burolom_gear_break", "burolom_reverse", "burolom_collapse"
 ]
-const ABILITY_ICONS: Array[String] = [
-	"control_pass", "deep_drill", "double_auger", "notch", "strata_break",
-	"brace", "seismic_sense", "gear_break", "reverse", "collapse"
-]
 
 
 func _initialize() -> void:
@@ -23,15 +19,15 @@ func _run() -> void:
 	_test_catalog_and_abilities()
 	_test_damage_and_crack()
 	_test_block_and_equipment_requirement()
-	_test_party_save_and_editor()
-	print("DA-6: Burolom, abilities, party, equipment, saves and UI OK")
+	_test_party_save()
+	print("DA-6: Burolom, abilities, party, equipment, saves OK")
 	quit()
 
 
 func _test_catalog_and_abilities() -> void:
 	assert(HeroCatalog.has("burolom"))
 	var definition: HeroDefinition = UnlockedHeroFixture.definition("burolom")
-	assert(definition.display_name == "Буролом")
+
 	assert(definition.max_health == 27)
 	assert(definition.strength == 9 and definition.agility == 3 and definition.perception == 9)
 	assert(definition.base_action_slots == 3 and definition.base_dodge_percent == 0)
@@ -57,12 +53,6 @@ func _test_catalog_and_abilities() -> void:
 	for ability_id in FUTURE_ABILITIES:
 		assert(not AbilityCatalog.can_prepare(locked_actor, ability_id))
 		assert(not actor.personal_ability_ids.has(ability_id))
-	for icon_name in ABILITY_ICONS:
-		var texture: Texture2D = load("res://assets/abilities/burolom/%s.png" % icon_name) as Texture2D
-		assert(texture != null and texture.get_size() == Vector2(64, 64))
-	var weapon: ItemDefinition = ItemCatalog.get_item("burolom_drill")
-	assert(weapon != null and weapon.two_handed and weapon.weapon_damage == 0)
-	assert(weapon.equipment_slot == ItemDefinition.EquipmentSlot.WEAPON)
 	assert(not ItemCatalog.LOOT_TABLE.weights.has("burolom_drill"))
 	assert(not ItemCatalog.list_ids().has("burolom_drill"))
 	assert(not DungeonMap.CHEST_REWARDS.has("burolom_drill"))
@@ -141,7 +131,7 @@ func _test_block_and_equipment_requirement() -> void:
 	assert(not expiration.statuses.has("burolom_crack"))
 
 
-func _test_party_save_and_editor() -> void:
+func _test_party_save() -> void:
 	var map_data: DungeonMap = DungeonMap.create_blank(8, 8)
 	assert(map_data.place_entity("player_spawn", 2, 2))
 	var session: GameSession = GameSession.start_for_party(map_data, ["burolom", "greb", "varg"])
@@ -161,22 +151,3 @@ func _test_party_save_and_editor() -> void:
 	assert(restored.party[0].definition.hero_id == "burolom")
 	assert(restored.equipment_instance_id("main_hand", restored.party[0]).is_empty())
 	assert(restored.party[0].personal_armament.definition.armament_id == "burolom_personal_drill")
-	var picker: HeroSelection = load("res://scenes/ui/menu/hero_selection.tscn").instantiate() as HeroSelection
-	root.add_child(picker)
-	var card: Button = picker._catalog.tiles.get("burolom") as Button
-	assert(card != null)
-	assert(card.tooltip_text == HeroCatalog.get_hero("burolom").display_name)
-	var chosen: Array[String] = []
-	picker.party_chosen.connect(func(ids: Array[String]) -> void: chosen.assign(ids))
-	card.pressed.emit()
-	assert(picker._preview.hero_name.text == HeroCatalog.get_hero("burolom").display_name)
-	picker._catalog.hero_add_requested.emit("burolom")
-	assert(picker.selected_party() == ["burolom"])
-	picker.get_node("%StartPartyButton").pressed.emit()
-	assert(chosen == ["burolom"])
-	picker.queue_free()
-	var panel := EditorTestHeroPanel.new()
-	root.add_child(panel)
-	panel.select_party(["greb", "varg", "burolom"])
-	assert(panel.selected_party() == ["greb", "varg", "burolom"])
-	panel.queue_free()

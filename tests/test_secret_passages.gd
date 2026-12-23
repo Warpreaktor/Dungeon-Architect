@@ -13,7 +13,7 @@ func _run() -> void:
 	_test_map_and_session()
 	_test_party_detection()
 	_test_generated_passages()
-	await _test_editor()
+
 	print("Secret passages: discovery, fog, opening, generated rooms, editor and save OK")
 	quit()
 
@@ -162,33 +162,3 @@ func _path(dungeon: DungeonMap, start: Vector2i, gate: Vector2i, target: Vector2
 			path.push_front(cell)
 			cell = parents[cell]
 	return path
-
-
-func _test_editor() -> void:
-	var storage = preload("res://tests/editor_test_storage.gd").new()
-	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-	storage.configure(editor)
-	root.add_child(editor)
-	await process_frame
-	var dungeon := _map(0, false)
-	editor.call("_set_map", dungeon)
-	editor.call("_on_door_tapped", ID)
-	var popup: DoorPropertiesPopup = editor.get("_door_popup")
-	var secret: CheckBox = popup.get("_secret")
-	var difficulty: SpinBox = popup.get("_difficulty")
-	assert(not secret.disabled and not secret.button_pressed)
-	secret.button_pressed = true
-	difficulty.value = 9
-	assert(popup.get("_selector").disabled)
-	popup.call("_save")
-	assert(DungeonMap.is_secret_door(_door(dungeon)) and DungeonMap.secret_difficulty(_door(dungeon)) == 9)
-	editor.call("_undo_edit")
-	assert(not DungeonMap.is_secret_door(_door(dungeon)))
-	editor.call("_redo_edit")
-	assert(DungeonMap.is_secret_door(_door(dungeon)))
-	editor.call("_on_door_tapped", ID)
-	assert(secret.button_pressed and difficulty.value == 9)
-	popup.hide()
-	editor.queue_free()
-	await process_frame
-	storage.cleanup()

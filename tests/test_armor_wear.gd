@@ -94,7 +94,6 @@ func _test_contact(seed: int, wear: int) -> void:
 	var restored := GameSession.from_progress_snapshot(snapshot, {session.map_data.map_id: session.map_data})
 	assert(restored != null and restored.item_instance(body_id).to_dict() == body.to_dict())
 	assert(restored.item_instance(spare_id).to_dict() == spare_before)
-	assert(BattleCombatLog.format_event(hit, "Hero", "Enemy").contains("прочность"))
 
 
 func _test_no_contact(seed: int) -> void:

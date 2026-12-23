@@ -50,7 +50,6 @@ func _assert_hiring(menu: MainMenu, session: GameSession, number: int) -> void:
 	assert(session.expedition.stage == ExpeditionState.HIRE and session.expedition.next_raid_number == number)
 	assert(session.map_data == null and session.expedition.offers().is_empty())
 	assert(session.expedition.shop_snapshot().stock.is_empty())
-	assert(menu._hero_selection._hire_budget.text.contains(str(session.gold)))
 	assert(not menu._hero_selection._start_button.disabled)
 
 

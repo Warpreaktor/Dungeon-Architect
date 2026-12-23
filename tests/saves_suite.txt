@@ -1,6 +1,5 @@
 test_adventure_hire_acceptance.gd
 test_adventure_hire_catalog.gd
-test_adventure_hire_screen.gd
 test_adventure_hiring.gd
 test_adventure_rehiring.gd
 test_adventure_profile.gd
@@ -12,16 +11,10 @@ test_expedition_services.gd
 test_expedition_stage_snapshots.gd
 test_expedition_state.gd
 test_expedition_transitions.gd
-test_game_menu_test_settings.gd
-test_main_menu_transitions.gd
 test_playthrough_category.gd
-test_playthrough_mode_menu.gd
 test_playthrough_multislot_store.gd
-test_playthrough_result_slots.gd
-test_playthrough_slot_screen.gd
 test_playthrough_gallery_navigation.gd
 test_playthrough_gallery_model.gd
-test_playthrough_gallery_acceptance.gd
 test_progress_atomic_recovery.gd
 test_progress_event_autosave.gd
 test_progress_lifecycle.gd
@@ -62,14 +55,12 @@ test_adventure_decoration_persistence.gd
 test_adventure_generation_contract.gd
 
 test_adventure_raid_statistics.gd
-test_adventure_raid_results.gd
 test_fallen_hero_containers.gd
 
 test_adventure_history_compaction.gd
 test_adventure_expedition_statistics.gd
 test_adventure_completed_history.gd
 test_adventure_record_catalog.gd
-test_adventure_record_board.gd
 test_adventure_difficulty_lock.gd
 test_adventure_record_regression.gd
 

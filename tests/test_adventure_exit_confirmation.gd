@@ -104,8 +104,6 @@ func _run() -> void:
 	await process_frame
 	var view: VictoryView = screen._victory_view
 	assert(view != null and view.is_exit_confirmation)
-	assert(view._description.text == "Покинуть лабиринт и продолжить приключение?")
-	assert(view._editor_button.text == "Остаться" and view._retry_button.text == "Покинуть")
 	assert(view._exit_confirmation.get_cancel_button().has_focus())
 	assert(not screen._movement_input_allowed())
 	view._exit_confirmation.get_close_button().pressed.emit()

@@ -16,7 +16,6 @@ func _run() -> void:
 		assert(definition.validation_error().is_empty())
 		assert(not identifiers.has(armament.armament_id))
 		identifiers[armament.armament_id] = true
-		assert(not armament.display_name.is_empty())
 		assert(armament.icon != null and armament.combat_icon != null)
 
 		var first := HeroState.new(definition)

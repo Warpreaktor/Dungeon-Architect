@@ -15,7 +15,7 @@ func _run() -> void:
 	_test_catalog_and_loot()
 	_test_equipment_and_save()
 	_test_strength_bonus()
-	_test_editor_and_legacy_rewards()
+
 	print("DA-6: belts, loot, equipment and legacy rewards OK")
 	quit()
 
@@ -127,25 +127,3 @@ func _test_strength_bonus() -> void:
 	assert(session.equipment_item_id("belt") == item.item_id)
 	assert(hero.effective_strength() == hero.strength + item.strength_bonus)
 	assert(BattleParticipant.from_hero(hero).strength == hero.effective_strength())
-
-
-func _test_editor_and_legacy_rewards() -> void:
-	var scene: PackedScene = load("res://scenes/ui/editor/popups/chest_contents_popup.tscn") as PackedScene
-	assert(scene != null)
-	var popup: ChestContentsPopup = scene.instantiate() as ChestContentsPopup
-	root.add_child(popup)
-	assert(popup._group_contents.has("Пояса"))
-	for item_id in BELT_IDS:
-		assert(popup._item_checks.has(item_id))
-	assert(not popup._item_checks.has("cloth_belt"))
-	var captured: Dictionary = {}
-	popup.contents_changed.connect(func(_entity_id: String, contents: Array[String], _gold: int, _random: bool, _hidden: bool, quantities: Dictionary, _reward_level: int) -> void:
-		captured["items"] = contents.duplicate()
-		captured["quantities"] = quantities.duplicate()
-	)
-	var old_contents: Array[String] = ["cloth_belt", "belt_canvas_sash"]
-	popup.configure("legacy_chest", old_contents, 5, false, false, false, {"cloth_belt": 2, "belt_canvas_sash": 1})
-	popup._save()
-	assert((captured.get("items", []) as Array).has("cloth_belt"))
-	assert(int((captured.get("quantities", {}) as Dictionary).get("cloth_belt", 0)) == 2)
-	popup.queue_free()

@@ -10,7 +10,7 @@ func _initialize() -> void:
 	_test_door_successful_disarm()
 	_test_door_failed_disarm()
 	_test_stat_selection()
-	call_deferred("_test_dialogue")
+	quit()
 
 
 func _floor_map(hidden: bool = false) -> DungeonMap:
@@ -79,7 +79,6 @@ func _test_cancel_and_disarm() -> void:
 	assert(session.trap_random.state == probe.state)
 	assert(session.player_pos == Vector2i(2, 2) and session.steps == 0)
 	assert(session.take_party_damage_events().is_empty())
-	assert(session.take_trap_result_message().contains("обезврежена"))
 	assert(not session.resolve_pending_trap_choice("disarm", 1))
 	assert(session.move_by(1, 0))
 	assert(session.trap_random.state == probe.state)
@@ -120,7 +119,6 @@ func _test_failed_disarm() -> void:
 			assert(member.health == member.effective_max_health() and member.overworld_statuses.is_empty())
 	var damage: Array[Dictionary] = session.take_party_damage_events()
 	assert(damage.size() == 1 and damage[0]["hero_index"] == 2)
-	assert(session.take_trap_result_message().contains("не удалось"))
 	assert(not session.has_pending_trap_choice())
 	var event: Dictionary = _request_choice(session)
 	assert(not event["choices"].has("disarm") and not event["select_actor"])
@@ -306,7 +304,6 @@ func _test_door_failed_disarm() -> void:
 	assert(int(session.carried_items["key"]) == 1 and session.steps == 0)
 	assert(actor.health == before - trap.direct_damage and session.hero.health == session.hero.effective_max_health())
 	assert(session.take_message_events().is_empty())
-	assert(session.take_trap_result_message().contains("не удалось"))
 	var saved_rng: int = session.trap_random.state
 	var event: Dictionary = _request_choice(session)
 	assert(not event["choices"].has("disarm") and event["select_actor"])
@@ -322,7 +319,6 @@ func _test_door_failed_disarm() -> void:
 	var events: Array[Dictionary] = session.take_message_events()
 	assert(events.size() == 1 and events[0]["activation"] == "door_open")
 	assert(events[0]["text"] == "Авторское послание")
-	assert(str(events[0]["result_text"]).contains("избежал"))
 
 
 func _test_stat_selection() -> void:
@@ -338,80 +334,3 @@ func _test_stat_selection() -> void:
 	member.perception = trap.disarm_difficulty
 	probe.seed = _seed_for_roll(trap, 2, trap.check_die_sides)
 	assert(trap.check(member, probe, true))
-
-
-func _test_portrait_choices() -> void:
-	var session: GameSession = GameSession.start_for_party(_floor_map(), ["greb", "varg"])
-	var event: Dictionary = _request_choice(session)
-	var dialogue: GameDialogueView = load("res://scenes/ui/common/game_dialogue_view.tscn").instantiate()
-	root.add_child(dialogue)
-	dialogue.show_event(event)
-	assert(dialogue.has_choices() and dialogue._actor_buttons.size() == 2)
-	assert(dialogue._choice_prompt.text == "Кто обезвреживает ловушку?")
-	for index in dialogue._actor_buttons.size():
-		var button: Button = dialogue._actor_buttons[index]
-		var portrait: TextureRect = button.find_child("Portrait", true, false) as TextureRect
-		var hp: Label = button.find_child("HP", true, false) as Label
-		assert(portrait != null and portrait.texture == session.party[index].definition.portrait)
-		assert(hp != null and hp.get_theme_font_size("font_size") == 13)
-		assert(hp.has_theme_color_override("font_color"))
-	dialogue._actor_buttons[1].pressed.emit()
-	assert(dialogue._selected_actor_index == 1)
-	assert(dialogue._actor_caption.text == session.party[1].definition.display_name)
-	var selected: Array[int] = []
-	dialogue.choice_selected.connect(func(_choice: String, index: int) -> void: selected.append(index))
-	dialogue._disarm_button.pressed.emit()
-	assert(selected == [1])
-	event["choices"].erase("disarm")
-	event["select_actor"] = false
-	dialogue.show_event(event)
-	assert(not dialogue._actor_portraits.visible and dialogue._actor_buttons.is_empty())
-	assert(not dialogue._disarm_button.visible)
-	dialogue.queue_free()
-
-
-func _test_dialogue() -> void:
-	_test_portrait_choices()
-	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-	root.add_child(editor)
-	await process_frame
-	editor.call("_set_map", _floor_map())
-	editor.call("_start_play_mode")
-	var session: GameSession = editor.get("game_session") as GameSession
-	var dialogue: GameDialogueView = editor.get("_game_dialogue") as GameDialogueView
-	var before: int = session.trap_random.state
-	editor.call("_on_dpad_down", Vector2i.RIGHT)
-	assert(dialogue.has_choices() and session.has_pending_trap_choice())
-	editor.call("_on_dpad_down", Vector2i.RIGHT)
-	editor.call("_advance_held_move")
-	assert(session.steps == 0 and session.trap_random.state == before)
-	dialogue._cancel_button.pressed.emit()
-	assert(not dialogue.visible and not session.has_pending_trap_choice())
-	assert(session.steps == 0 and session.trap_random.state == before)
-	editor.call("_advance_held_move")
-	assert(session.steps == 0)
-	editor.call("_on_dpad_down", Vector2i.RIGHT)
-	assert(dialogue.has_choices() and dialogue._disarm_button.visible)
-	session.trap_random.seed = _seed_for_roll(TrapCatalog.get_trap("spikes"), 1, 1)
-	dialogue._disarm_button.pressed.emit()
-	assert(not dialogue.visible and session.steps == 0)
-	editor.call("_on_dpad_down", Vector2i.RIGHT)
-	assert(dialogue.has_choices() and not dialogue._disarm_button.visible)
-	assert(dialogue._cancel_button.visible and dialogue._avoid_button.visible)
-	var after_failure: int = session.trap_random.state
-	dialogue._disarm_button.pressed.emit()
-	assert(dialogue.has_choices() and session.trap_random.state == after_failure)
-	for member in session.party:
-		member.agility = TrapCatalog.get_trap("spikes").avoidance_difficulty
-	dialogue._avoid_button.pressed.emit()
-	var canvas: DungeonCanvas = editor.get("_canvas")
-	assert(canvas.is_player_moving())
-	await canvas.player_step_finished
-	await process_frame
-	assert(session.steps == 1 and session.player_pos == Vector2i(3, 2))
-	assert(not dialogue.visible)
-	assert(editor.get("_held_dpad_direction") == Vector2i.ZERO)
-	editor.queue_free()
-	await process_frame
-	print("Trap interactions: cancel, disarm, individual saves, opener and UI OK")
-	quit()

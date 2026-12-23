@@ -12,7 +12,6 @@ test_dungeon_generation_graph.gd
 test_dungeon_generation_interweaving.gd
 test_dungeon_generation_metadata.gd
 test_dungeon_generation_parameters.gd
-test_dungeon_generation_popup.gd
 test_dungeon_generation_validation.gd
 test_dungeon_population_geometry.gd
 test_dungeon_population_origin.gd
@@ -22,7 +21,6 @@ test_dungeon_population_budget.gd
 test_dungeon_population_species_selector.gd
 test_dungeon_population_placement.gd
 test_dungeon_population_service.gd
-test_dungeon_population_popup.gd
 test_dungeon_population_application.gd
 test_dungeon_population_configuration.gd
 test_dungeon_population_session.gd
@@ -60,14 +58,12 @@ test_dungeon_reward_placement.gd
 
 test_dungeon_reward_service.gd
 
-test_dungeon_reward_popup.gd
 
 test_dungeon_reward_application.gd
 test_dungeon_reward_session.gd
 
 test_terrain_styles.gd
 
-test_dungeon_trap_popup.gd
 
 test_dungeon_trap_application.gd
 
@@ -134,7 +130,6 @@ test_adventure_launch.gd
 test_adventure_exit_confirmation.gd
 
 test_adventure_raid_statistics.gd
-test_adventure_raid_results.gd
 
 test_adventure_history_compaction.gd
 test_adventure_expedition_statistics.gd

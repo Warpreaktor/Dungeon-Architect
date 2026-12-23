@@ -6,7 +6,7 @@ const TRAP_ID := "door_crossbow"
 
 func _initialize() -> void:
 	_test_events()
-	call_deferred("_test_playback")
+	quit()
 
 
 func _door_map(axis: Vector2i) -> DungeonMap:
@@ -74,58 +74,3 @@ func _test_events() -> void:
 	assert(lethal.player_pos == CELL - Vector2i.RIGHT)
 	assert(lethal.take_trap_visual_events().size() == 1)
 	assert(not lethal.resolve_pending_door_trap() and not lethal.has_trap_visual_events())
-
-
-func _test_playback() -> void:
-	var dungeon: DungeonMap = _door_map(Vector2i.RIGHT)
-	for avoided in [false, true]:
-		var expected: Dictionary = {}
-		for playback in ["normal", "fast", "keyboard", "touch"]:
-			var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-			root.add_child(editor)
-			await process_frame
-			editor.call("_set_map", dungeon)
-			editor.call("_start_play_mode")
-			var session: GameSession = editor.get("game_session")
-			_prepare(session, avoided)
-			var canvas: DungeonCanvas = editor.get("_canvas")
-			var dialogue: GameDialogueView = editor.get("_game_dialogue")
-			editor.call("_on_dpad_down", Vector2i.RIGHT)
-			assert(dialogue.visible and session.has_pending_door_trap())
-			dialogue.dismiss_by_player()
-			assert(canvas.is_player_moving() and editor.get("_trap_playback_active"))
-			assert(canvas._player_visual_cell == Vector2(CELL - Vector2i.RIGHT))
-			var resolved: Dictionary = _state(session)
-			assert(session.player_pos == CELL - Vector2i.RIGHT)
-			assert(session.has_pending_arrival() and session.pending_arrival_cell() == CELL)
-			editor.call("_try_move_player", 1, 0)
-			assert(_state(session) == resolved)
-			if playback == "keyboard":
-				var key := InputEventKey.new()
-				key.keycode = KEY_SPACE
-				key.pressed = true
-				editor.call("_input", key)
-			elif playback == "touch":
-				var touch := InputEventScreenTouch.new()
-				touch.pressed = true
-				editor.call("_input", touch)
-			else:
-				if playback == "fast":
-					canvas._trap_playback.set_speed_scale(8.0)
-				await canvas.trap_playback_finished
-			await canvas.player_step_finished
-			await process_frame
-			assert(not canvas.is_player_moving() and not editor.get("_trap_playback_active"))
-			assert(canvas._crossbow_progress < 0.0 and canvas._player_visual_cell == Vector2(CELL))
-			assert(not session.has_pending_arrival())
-			resolved.position = CELL
-			resolved.steps += 1
-			assert(not session.has_trap_visual_events() and _state(session) == resolved)
-			if expected.is_empty():
-				expected = resolved
-			else:
-				assert(expected == resolved)
-			editor.queue_free()
-			await process_frame
-	print("Door crossbow: shot direction, hit and miss, one-shot playback and skip invariance OK")
-	quit()

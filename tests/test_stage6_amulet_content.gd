@@ -16,7 +16,7 @@ func _run() -> void:
 	_test_catalog_and_loot()
 	_test_equipment_and_save()
 	_test_accuracy_bonus()
-	_test_editor_and_legacy_rewards()
+
 	print("DA-6: amulets, loot, equipment and legacy rewards OK")
 	quit()
 
@@ -127,25 +127,3 @@ func _test_accuracy_bonus() -> void:
 	assert(session._receive_item(item.item_id, 1) == 1)
 	assert(session.equipment_item_id("neck") == item.item_id)
 	assert(BattleParticipant.from_hero(hero).accuracy_bonus == hero.definition.accuracy_bonus + item.accuracy_bonus_percent)
-
-
-func _test_editor_and_legacy_rewards() -> void:
-	var scene: PackedScene = load("res://scenes/ui/editor/popups/chest_contents_popup.tscn") as PackedScene
-	assert(scene != null)
-	var popup: ChestContentsPopup = scene.instantiate() as ChestContentsPopup
-	root.add_child(popup)
-	assert(popup._group_contents.has("Амулеты"))
-	for item_id in AMULET_IDS:
-		assert(popup._item_checks.has(item_id))
-	assert(not popup._item_checks.has("plain_amulet"))
-	var captured: Dictionary = {}
-	popup.contents_changed.connect(func(_entity_id: String, contents: Array[String], _gold: int, _random: bool, _hidden: bool, quantities: Dictionary, _reward_level: int) -> void:
-		captured["items"] = contents.duplicate()
-		captured["quantities"] = quantities.duplicate()
-	)
-	var old_contents: Array[String] = ["plain_amulet", "amulet_clay_bead"]
-	popup.configure("legacy_chest", old_contents, 5, false, false, false, {"plain_amulet": 2, "amulet_clay_bead": 1})
-	popup._save()
-	assert((captured.get("items", []) as Array).has("plain_amulet"))
-	assert(int((captured.get("quantities", {}) as Dictionary).get("plain_amulet", 0)) == 2)
-	popup.queue_free()

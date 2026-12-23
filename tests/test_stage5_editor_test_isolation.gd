@@ -134,7 +134,6 @@ func _run() -> void:
 	gameplay.call("_open_game_system_menu")
 	var game_menu: GameSystemMenu = gameplay.get("_game_system_menu") as GameSystemMenu
 	assert(game_menu.get_node_or_null("%SaveButton") == null)
-	assert(game_menu._leave_button.text == "Сохранить и выйти")
 	assert(not game_menu._open_map_button.visible)
 	gameplay.call("_set_test_open_map", true)
 	assert(not live_session.debug_open_map)

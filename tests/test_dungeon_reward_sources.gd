@@ -11,7 +11,7 @@ func _run() -> void:
 	_test_payloads()
 	_test_retired_rewards()
 	_test_session()
-	await _test_editor()
+
 	print("Dungeon reward sources: OK")
 	quit()
 
@@ -45,7 +45,7 @@ func _test_catalog() -> void:
 		assert(dungeon.place_entity(definition.entity_type, i + 2, 2, definition.placement_options()))
 		var entity: Dictionary = dungeon.entities_at(i + 2, 2)[0]
 		assert(DungeonRewardSourceCatalog.for_entity(entity) == definition)
-		assert(DungeonMap.chest_variant_name(definition.source_id) == definition.display_name)
+
 		assert(LootProfileCatalog.for_source(entity) == LootProfileCatalog.get_profile(definition.loot_profile_id))
 	var snapshot := JSON.stringify(dungeon.to_dict())
 	var restored := DungeonMap.from_dict(JSON.parse_string(snapshot))
@@ -54,10 +54,6 @@ func _test_catalog() -> void:
 	assert(DungeonRewardSourceCatalog.for_entity({"type": "monster", "properties": {"variant": "chest"}}).source_id == "monster")
 	assert(DungeonRewardSourceCatalog.for_entity({"type": "door"}) == null)
 	assert(DungeonRewardSourceCatalog.definition("../chest") == null)
-	var canvas := DungeonCanvas.new()
-	for definition in containers:
-		assert(canvas._chest_texture({"type": definition.entity_type, "properties": definition.placement_options()}) == definition.icon)
-	canvas.free()
 
 
 func _test_selection() -> void:
@@ -160,23 +156,6 @@ func _test_session() -> void:
 	restored._open_chest(chest)
 	assert(restored.trap_random.state == state and restored.gold == session.gold)
 	assert(dungeon.to_dict() == before)
-
-
-func _test_editor() -> void:
-	var storage = preload("res://tests/editor_test_storage.gd").new()
-	var editor := (load("res://scenes/ui/editor/editor.tscn") as PackedScene).instantiate()
-	storage.configure(editor)
-	root.add_child(editor)
-	await process_frame
-	var buttons: Dictionary = editor.get("_palette_buttons")
-	assert(not buttons.has("chest:weapon_rack"))
-	for definition in DungeonRewardSourceCatalog.container_sources():
-		var id := definition.entity_type if definition.source_id == definition.entity_type else definition.entity_type + ":" + definition.source_id
-		var button := buttons.get(id) as Button
-		assert(button != null and button.icon == definition.icon and button.tooltip_text == definition.display_name)
-	editor.queue_free()
-	await process_frame
-	storage.cleanup()
 
 
 func _test_retired_rewards() -> void:

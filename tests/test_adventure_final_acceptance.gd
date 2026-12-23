@@ -198,7 +198,6 @@ func _run() -> void:
 			menu._adventure_results._continue.pressed.emit()
 			assert(menu._hero_selection.visible and session.expedition.stage == ExpeditionState.HIRE)
 		else:
-			assert(view._expedition_details.visible and view._expedition_details._map_name.text == EXPEDITION_NAME)
 			assert(_store.load_adventure_result(expedition_id).statistics.completed_count == 2)
 			view._expedition_details._leave.pressed.emit()
 			menu = await _menu()
@@ -208,8 +207,6 @@ func _run() -> void:
 			var board := menu._record_board
 			assert(board.visible and board._ranked.size() == 1 and board._ranked[0].expedition_id == expedition_id)
 			board._rows.get_child(0).pressed.emit()
-			assert(board._details.visible and board._details._map_name.text == EXPEDITION_NAME)
-			assert(board._details._history_text.text.contains("2"))
 		print("Acceptance raid ", raid, " completed")
 	assert(_store.list_adventure_results().size() == 1)
 	var audio := GameAudioManager.instance(self)

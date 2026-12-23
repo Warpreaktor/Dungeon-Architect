@@ -61,7 +61,6 @@ func _test_trade() -> void:
 	var session := GameSession.start_for(first, "varg", false, rng)
 	session.gold = 5000
 	assert(session.execute(GameAction.move(Vector2i.RIGHT)).accepted)
-	assert(session.pending_interaction.presentation.text == "Хотите посетить магазин?")
 	assert(not session.execute(GameAction.move(Vector2i.RIGHT)).accepted)
 	session = _restore(session, maps)
 	_choose(session, "cancel")

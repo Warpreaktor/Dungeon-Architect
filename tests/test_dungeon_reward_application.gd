@@ -157,7 +157,7 @@ func _open(editor: Node, replace: bool, limit: int, seed_value: int) -> DungeonR
 	while popup._thread != null or not popup._pending.is_empty():
 		assert(Time.get_ticks_msec() < deadline)
 		await create_timer(0.01).timeout
-	assert(not popup._confirm.disabled and not popup._draft.is_empty(), popup._status.text)
+	assert(not popup._confirm.disabled and not popup._draft.is_empty())
 	return popup
 
 

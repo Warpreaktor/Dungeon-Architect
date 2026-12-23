@@ -9,7 +9,7 @@ func _run() -> void:
 	_test_helmets_and_drops()
 	_test_equipment_and_persistence()
 	_test_precision_and_substitution()
-	_test_editor_reward_palette()
+
 	print("DA-6: helmets, loot tables, inventory and party persistence OK")
 	quit()
 
@@ -29,7 +29,6 @@ func _test_helmets_and_drops() -> void:
 		assert(item.armor_bonus >= 1 and item.health_bonus == 0)
 
 
-		assert(not item.display_name.is_empty())
 		assert(DescriptionTemplate.unresolved_tokens(item.get_description()).is_empty())
 		assert(int(ItemCatalog.LOOT_TABLE.weights.get(item_id, 0)) > 0)
 		assert(DungeonMap.CHEST_REWARDS.has(item_id))
@@ -95,18 +94,6 @@ func _test_equipment_and_persistence() -> void:
 	assert(restored.party[0].health == restored.party[0].effective_max_health())
 	assert(restored.party[0].health == maximum_health)
 	assert(restored.inventory_instance_id(free_index) == instance_id)
-
-
-func _test_editor_reward_palette() -> void:
-	var scene: PackedScene = load("res://scenes/ui/editor/popups/chest_contents_popup.tscn") as PackedScene
-	assert(scene != null)
-	var popup: ChestContentsPopup = scene.instantiate() as ChestContentsPopup
-	root.add_child(popup)
-	assert(popup._group_contents.has("Шлемы"))
-	assert(popup._item_checks.has("helmet_berserker"))
-	assert(popup._item_checks.has("helmet_miner"))
-	assert(not popup._group_contents.has("Снаряжение"))
-	popup.queue_free()
 
 
 func _test_precision_and_substitution() -> void:

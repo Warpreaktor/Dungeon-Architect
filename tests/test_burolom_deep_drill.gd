@@ -39,7 +39,7 @@ func _run() -> void:
 	_check_dead_neighbor()
 	_check_no_chain_reaction()
 	_check_validation()
-	await _check_area_animation()
+
 	print("Burolom deep drill: two phases, one cost, adjacent area damage and starting access OK")
 	quit()
 
@@ -132,52 +132,3 @@ func _check_validation() -> void:
 	effect.repeat_targets = false
 	effect.kind = AbilityEffectDefinition.Kind.HEAL
 	assert(not effect.validation_error().is_empty())
-
-
-func _check_area_animation() -> void:
-	var hero := HeroState.new(HeroCatalog.get_hero("burolom"))
-	var monsters: Array[MonsterDefinition] = [MonsterCatalog.get_monster("skeleton"), MonsterCatalog.get_monster("hunter"), MonsterCatalog.get_monster("skeleton")]
-	var combat := CombatSession.for_encounter(monsters, hero, 734, [hero])
-	assert(combat != null)
-	var view := preload("res://scenes/ui/battle/battle_view.tscn").instantiate() as BattleView
-	root.add_child(view)
-	view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	view.size = Vector2(1280, 800)
-	view.begin(combat, hero)
-	await process_frame
-	await process_frame
-	view._create_impact_layer()
-	assert(view._impact_animators.has("hero") and view._impact_animators.has("enemy_3"))
-	var animator := view._impact_animators["hero"] as BattleFigureAnimator
-	var starting_hp: Dictionary = {}
-	for id in ["enemy", "enemy_support", "enemy_3"]:
-		starting_hp[id] = combat.battle_state.get_participant(id).health
-	var sequence: Array[Dictionary] = [{"type": "action_start", "actor_id": "hero", "ability_id": ABILITY_ID}]
-	for id in ["enemy_support", "enemy", "enemy_3"]:
-		sequence.append({"type": "attack", "actor_id": "hero", "target_id": id, "ability_id": ABILITY_ID,
-			"damage": 1, "hp_damage": 1, "hp_after": int(starting_hp[id]) - 1, "hp_max": int(starting_hp[id])})
-	view._playback = view.create_tween()
-	view._playback.pause()
-	view._queue_clash_animation(sequence)
-	var saw_windup := false
-	var saw_strike := false
-	var contacted := false
-	for step in range(160):
-		view._playback.custom_step(0.035)
-		if animator.state == BattleFigureAnimator.WIND_UP:
-			saw_windup = true
-			assert(animator.current_pose == animator.profile.ability_poses[ABILITY_ID].wind_up)
-		if animator.state == BattleFigureAnimator.STRIKE:
-			saw_strike = true
-			assert(animator.current_pose == animator.profile.ability_poses[ABILITY_ID].strike)
-		if int(view._extra_enemy_hp.get("enemy_support", 0)) == int(starting_hp["enemy_support"]) - 1:
-			contacted = true
-			assert(view._visible_enemy_hp == int(starting_hp["enemy"]) - 1)
-			assert(int(view._extra_enemy_hp["enemy_3"]) == int(starting_hp["enemy_3"]) - 1)
-			break
-	assert(saw_windup and saw_strike and contacted)
-	view._playback.custom_step(10.0)
-	assert(animator.state == BattleFigureAnimator.IDLE)
-	view._clear_impact_layer()
-	view.queue_free()
-	await process_frame

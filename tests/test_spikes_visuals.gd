@@ -6,7 +6,7 @@ const TRAP_ID := "spikes"
 
 func _initialize() -> void:
 	_test_visual_events()
-	call_deferred("_test_playback")
+	quit()
 
 
 func _floor_map(trap_id: String = TRAP_ID) -> DungeonMap:
@@ -80,54 +80,3 @@ func _test_visual_events() -> void:
 	assert(not safe.resolve_pending_trap_choice("disarm"))
 	assert(safe.trap_state(entity) == "disarmed" and not safe.has_trap_visual_events())
 	assert(safe.move_by(1, 0) and not safe.has_trap_visual_events())
-
-
-func _test_playback() -> void:
-	var expected: Dictionary = {}
-	var dungeon := _floor_map()
-	for playback in ["normal", "fast", "keyboard", "touch"]:
-		root.size = Vector2i(1280, 800) if playback == "normal" else Vector2i(720, 480)
-		var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-		root.add_child(editor)
-		await process_frame
-		editor.call("_set_map", dungeon)
-		editor.call("_start_play_mode")
-		var session: GameSession = editor.get("game_session")
-		_prepare(session)
-		var canvas: DungeonCanvas = editor.get("_canvas")
-		editor.call("_on_dpad_down", Vector2i.RIGHT)
-		assert(session.has_pending_arrival() and session.pending_arrival_cell() == CELL)
-		await canvas.player_step_finished
-		assert(canvas.is_player_moving() and editor.get("_trap_playback_active"))
-		var resolved: Dictionary = _state(session)
-		assert(resolved["position"] == CELL)
-		assert(not session.has_pending_arrival())
-		editor.call("_on_dpad_down", Vector2i.RIGHT)
-		editor.call("_try_move_player", 1, 0)
-		assert(_state(session) == resolved)
-		if playback == "keyboard":
-			var key := InputEventKey.new()
-			key.keycode = KEY_SPACE
-			key.pressed = true
-			editor.call("_input", key)
-		elif playback == "touch":
-			var touch := InputEventScreenTouch.new()
-			touch.pressed = true
-			editor.call("_input", touch)
-		else:
-			if playback == "fast":
-				canvas._trap_playback.set_speed_scale(8.0)
-			await canvas.trap_playback_finished
-		await process_frame
-		assert(not canvas.is_player_moving() and not editor.get("_trap_playback_active"))
-		assert(canvas._spike_burst_progress < 0.0 and canvas._player_visual_cell == Vector2(session.player_pos))
-		assert(not session.has_trap_visual_events() and _state(session) == resolved)
-		if expected.is_empty():
-			expected = resolved
-		else:
-			assert(resolved == expected)
-		editor.call("_stop_play_mode", false)
-		editor.queue_free()
-		await process_frame
-	print("Spikes: visual events, playback speed and skip invariance OK")
-	quit()

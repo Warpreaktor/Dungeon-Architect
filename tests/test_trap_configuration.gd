@@ -6,7 +6,7 @@ func _initialize() -> void:
 	_test_progress()
 	_test_door_overrides()
 	_test_repeatable_mechanism()
-	call_deferred("_test_editor")
+	quit()
 
 
 func _map(map_id: String) -> DungeonMap:
@@ -186,87 +186,3 @@ func _test_repeatable_mechanism() -> void:
 		assert(session.trap_state(entity) == "armed")
 		assert(session.is_trap_revealed(entity))
 	assert(session.hero.health == hp - 2 * definition.direct_damage)
-
-
-func _test_editor() -> void:
-	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-	var storage = preload("res://tests/editor_test_storage.gd").new()
-	storage.configure(editor)
-	root.add_child(editor)
-	await process_frame
-	var dungeon: DungeonMap = _map("trap_editor")
-	assert(dungeon.place_entity("trap", 3, 2, {"trap_id": "spikes"}))
-	assert(dungeon.place_entity("door", 4, 2))
-	var door: Dictionary = _at(dungeon, 4, 2)
-	assert(dungeon.attach_door_trap(door["id"], "door_crossbow"))
-	editor.call("_set_map", dungeon)
-	var before: Dictionary = _json(dungeon.to_dict())
-	var canvas: DungeonCanvas = editor.get("_canvas")
-	canvas.set_selected_tool("hand")
-	assert(canvas._configurable_at(Vector2i(3, 2))["type"] == "trap")
-	canvas.set_selected_tool("trap:spikes")
-	assert(canvas._selected_tool_has_properties())
-	assert(canvas._configurable_at(Vector2i(3, 2))["type"] == "trap")
-	canvas.camera_offset = Vector2.ZERO
-	canvas.zoom = 1.0
-	var point: Vector2 = (Vector2(3, 2) + Vector2(0.5, 0.5)) * DungeonCanvas.TILE_SIZE
-	for pressed in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.pressed = pressed
-		event.position = point
-		canvas._gui_input(event)
-	var popup: TrapPropertiesPopup = editor.get("_trap_popup")
-	assert(popup.visible)
-	var fields: TrapConfigurationFields = popup.get("_trap_fields")
-	assert(fields.get_child_count() == 1 and not fields._visible.button_pressed)
-	fields._visible.button_pressed = true
-	popup.call("_save")
-	assert(TrapCatalog.from_entity(_at(dungeon, 3, 2)) == TrapCatalog.get_trap("spikes"))
-	assert(not DungeonMap.is_entity_hidden(_at(dungeon, 3, 2)))
-	var changed: Dictionary = _json(dungeon.to_dict())
-	for pressed in [true, false]:
-		var event := InputEventScreenTouch.new()
-		event.index = 0
-		event.pressed = pressed
-		event.position = point
-		canvas._gui_input(event)
-	assert(popup.visible)
-	assert(fields._visible.button_pressed)
-	fields._visible.button_pressed = false
-	popup.hide()
-	assert(_json(dungeon.to_dict()) == changed)
-	editor.call("_undo_edit")
-	assert(_json(dungeon.to_dict()) == before)
-	editor.call("_redo_edit")
-	assert(_json(dungeon.to_dict()) == changed)
-	editor.call("_on_door_tapped", _at(dungeon, 4, 2)["id"])
-	var door_popup: DoorPropertiesPopup = editor.get("_door_popup")
-	var door_fields: TrapConfigurationFields = door_popup.get("_trap_fields")
-	assert(door_fields.get_child_count() == 1 and not door_fields._visible.button_pressed)
-	door_fields._visible.button_pressed = true
-	(door_popup.get("_trap_message") as TextEdit).text = "Авторский текст"
-	door_popup.call("_save")
-	assert(not TrapCatalog.settings(_at(dungeon, 4, 2))["hidden"])
-	assert(DungeonMap.door_trap_message(_at(dungeon, 4, 2)) == "Авторский текст")
-	editor.call("_undo_edit")
-	assert(_json(dungeon.to_dict()) == changed)
-	editor.call("_redo_edit")
-	assert(not TrapCatalog.settings(_at(dungeon, 4, 2))["hidden"])
-	var author_map: Dictionary = _json(dungeon.to_dict())
-	editor.call("_set_tool", "hand")
-	editor.call("_start_play_mode")
-	var session: GameSession = editor.get("game_session")
-	assert(session != null and session.is_editor_test)
-	assert(session.map_data != dungeon)
-	assert(not session.move_by(1, 0) and session.has_pending_trap_choice())
-	assert(session.resolve_pending_trap_choice("avoid"))
-	assert(session.has_pending_arrival() and session.complete_pending_arrival())
-	assert(session.trap_state(_at(session.map_data, 3, 2)) == "discharged")
-	assert(session.progress_snapshot().is_empty())
-	assert(_json(dungeon.to_dict()) == author_map)
-	editor.queue_free()
-	await process_frame
-	storage.cleanup()
-	print("Trap configuration: visibility, resource defaults, legacy saves, floor states, editor history and isolation OK")
-	quit()

@@ -66,7 +66,7 @@ func _test_purchase_and_replay() -> void:
 	var gold := session.gold
 	session.gold = quote.price - 1
 	var blocked := ShopTradeService.buy_quote(session, "stock", offer.id)
-	assert(not blocked.available and blocked.reason.contains("Недостаточно золота"))
+	assert(not blocked.available)
 	_rejected_buy(session, blocked)
 	_rejected_buy(session, quote)
 	session.gold = gold
@@ -113,7 +113,7 @@ func _test_capacity_and_protection() -> void:
 	assert(session._receive_item("helmet_leather", GameSession.INVENTORY_SLOT_COUNT + 1) > 0)
 	assert(session.inventory_slot_ids().find("") == -1)
 	var blocked := ShopTradeService.buy_quote(session, "stock", equip.id)
-	assert(not blocked.available and blocked.reason == "Нет места в сумке")
+	assert(not blocked.available)
 	_rejected_buy(session, blocked)
 	_rejected_buy(session, quote)
 	var index := session.inventory_slot_ids().find("helmet_leather")

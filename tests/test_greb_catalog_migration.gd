@@ -10,7 +10,7 @@ func _run() -> void:
 	assert(not HeroCatalog.has(old_id))
 	assert(not HeroCatalog.list_ids().has(old_id))
 	var definition := HeroCatalog.get_hero("greb")
-	assert(definition.hero_id == "greb" and definition.display_name == "Греб")
+	assert(definition.hero_id == "greb")
 	assert(AbilityCatalog.validate_catalog().is_empty())
 	for id in AbilityCatalog.list_ids():
 		var ability := AbilityCatalog.get_ability(id)

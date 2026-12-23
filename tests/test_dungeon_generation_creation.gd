@@ -48,7 +48,6 @@ func _run() -> void:
 	editor._editor_maps_directory = blocked_directory
 	popup._create.pressed.emit()
 	assert(popup.visible and popup._draft == draft and not popup._create.disabled)
-	assert(popup._status.text != "Лабиринт готов" and not popup._status.text.is_empty())
 	assert(FileAccess.get_file_as_string(blocked_directory) == "Не папка")
 	assert(DirAccess.remove_absolute(blocked_directory) == OK)
 	editor._editor_maps_directory = storage.directory

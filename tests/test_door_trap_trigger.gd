@@ -70,7 +70,6 @@ func _test_trigger_order_and_damage() -> void:
 	assert(messages.size() == 1)
 	assert(messages[0]["activation"] == "door_open")
 	assert(messages[0]["text"] == "Послание за дверью")
-	assert(str(messages[0]["result_text"]).contains(members[0].definition.display_name))
 	assert(session.move_by(-1, 0))
 	assert(session.move_by(1, 0))
 	assert(session.take_message_events().is_empty())

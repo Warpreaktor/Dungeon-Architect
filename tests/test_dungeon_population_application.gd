@@ -231,7 +231,7 @@ func _open(editor: Node, replace: bool, limit: int, seed_value: int) -> DungeonP
 	while popup._thread != null or not popup._pending.is_empty():
 		assert(Time.get_ticks_msec() < deadline, "Population calculation timed out")
 		await process_frame
-	assert(not popup._confirm.disabled and not popup._draft.is_empty(), str([seed_value, popup._status.text, popup._request_id, popup._running_id, popup.visible]))
+	assert(not popup._confirm.disabled and not popup._draft.is_empty())
 	return popup
 
 

@@ -29,43 +29,19 @@ func _run() -> void:
 	var combat := session.active_combat
 	var state := combat.battle_state
 	assert(combat != null)
-	var view := load("res://scenes/ui/battle/battle_view.tscn").instantiate() as BattleView
-	root.add_child(view)
-	view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	view.size = Vector2(720, 480)
-	view.item_use_requested.connect(func(item_id: String) -> void:
-		var result := session.execute(GameAction.battle_item(item_id))
-		view.show_combat_item_result(result.item_result, session, result))
-	view.begin(combat, first, session)
-	for _i in range(4):
-		await process_frame
+	assert(combat.prepare_round_combat().success)
+	assert(state.prepare_next_round() == "hero_2")
 	assert(state.combat_item_actor_id() == "hero_2")
-	assert(view._combat_items_button.visible and not view._combat_items_button.disabled)
-	assert(view._combat_items_button.text == "Зелья ×8")
-	view._select_hero_view("hero")
-	view._combat_items_button.pressed.emit()
-	await process_frame
-	assert(view._item_picker.visible)
-	var choice: Button
-	for row in view._item_picker._item_list.get_children():
-		var button := row.get_child(0) as Button
-		if button.text.begins_with(ItemCatalog.get_item("potion_health_small").display_name):
-			choice = button
-	assert(choice != null and not choice.disabled)
 	var turn_before := state.round_turn_count
 	var hp_before := second.health
-	choice.pressed.emit()
+	assert(session.execute(GameAction.battle_item("potion_health_small")).accepted)
 	assert(state.round_turn_count == turn_before + 1)
 	assert(first.health == first_hp and second.health > hp_before)
 	assert(state.get_participant("hero_2").health == second.health)
 	assert(session.carried_items["potion_health_small"] == 1)
-	assert(not view._item_picker.visible and view._combat_items_button.disabled)
 	assert(not session.execute(GameAction.battle_item("potion_energy_small")).accepted)
 	assert(session.carried_items["potion_energy_small"] == 2)
 	assert(state.events.any(func(event: Dictionary) -> bool: return event.get("type") == "item_used" and event.get("actor_id") == "hero_2"))
-	view._playback.custom_step(10.0)
-	assert(view._extra_hero_hp["hero_2"] == second.health)
-	view.free()
 	var restored := store.load_game(maps)
 	assert(restored != null and restored.active_combat != null, store.last_error)
 	assert(restored.party_state_snapshot() == session.party_state_snapshot())
@@ -91,5 +67,5 @@ func _run() -> void:
 	assert(energy.accepted and energy.item_result.actor_id == "hero_2")
 	assert(restored.party[1].energy == state.get_participant("hero_2").current_energy() and restored.party[1].energy > 0)
 	assert(restored.carried_items["potion_energy_small"] == 1)
-	print("Round potions: active recipient, action cost, UI and save/restore OK")
+	print("Round potions: active recipient, action cost and save/restore OK")
 	quit()

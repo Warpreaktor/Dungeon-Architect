@@ -33,7 +33,7 @@ func _test_catalog() -> void:
 			assert(TerrainStyleCatalog.definition(materials.wall_style_id).terrain_kind == "wall")
 	for kind in ["floor", "wall"]:
 		for material in TerrainStyleCatalog.definitions(kind):
-			assert(materials_used[kind].has(material.style_id), material.display_name)
+			assert(materials_used[kind].has(material.style_id), material.style_id)
 	for architecture in DungeonGenerationCatalog.list_ids():
 		var themes := AdventureThemeCatalog.available_themes(architecture)
 		assert(not themes.is_empty())

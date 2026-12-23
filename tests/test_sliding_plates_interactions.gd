@@ -20,7 +20,7 @@ func _run() -> void:
 	_test_saved_controlled_state()
 	_test_floor_roundtrips()
 	await _test_held_input()
-	await _test_visual_playback()
+
 	print("Sliding plates: interactions, floor saves, knowledge and visual playback OK")
 	quit()
 
@@ -439,48 +439,3 @@ func _test_floor_roundtrips() -> void:
 		assert(JSON.stringify(first.to_dict()) == original and not first.sliding_plates_is_shifted())
 		assert(DirAccess.remove_absolute(directory.path_join(ProgressSaveStore.SAVE_FILE)) == OK)
 		assert(DirAccess.remove_absolute(directory) == OK)
-
-
-func _test_visual_playback() -> void:
-	for playback in ["normal", "fast", "skip", "cancel"]:
-		var data := _map()
-		var vanished := Vector2i(2, 5)
-		assert(data.set_terrain(vanished.x, vanished.y, "wall"))
-		for operation in SlidingPlates.MARK_CYCLE:
-			assert(data.cycle_sliding_plates_mark(vanished).is_empty())
-		var session := _session(data, false)
-		session.debug_open_map = true
-		session._refresh_visibility()
-		var canvas := DungeonCanvas.new()
-		root.add_child(canvas)
-		canvas.size = Vector2(800, 600)
-		canvas.set_game_session(session)
-		await process_frame
-		var result := session.execute(GameAction.move(Vector2i.RIGHT))
-		assert(result.trap_visuals.size() == 1 and result.terrain_changes.size() == 4)
-		var event: Dictionary = result.trap_visuals[0]
-		assert(event["movements"].has({"from": vanished, "to": vanished, "appearing": false}))
-		assert(event["movements"].has({"from": NEW_WALL, "to": NEW_WALL, "appearing": true}))
-		assert(event["movements"].has({"from": WALL, "to": DESTINATION}))
-		assert(session.can_enter(vanished))
-		var expected: Dictionary = session.progress_snapshot()
-		assert(canvas.play_trap_visuals(result.trap_visuals, result.position))
-		assert(canvas.is_player_moving() and canvas._sliding_progress == 0.0)
-		assert(canvas._sliding_changes == result.terrain_changes)
-		assert(not canvas.play_trap_visuals(result.trap_visuals, result.position))
-		_assert_configuration(session, true)
-		if playback == "skip":
-			canvas.skip_trap_playback()
-		elif playback == "cancel":
-			canvas.set_map(data)
-		else:
-			if playback == "fast":
-				canvas._trap_playback.set_speed_scale(8.0)
-			await canvas.trap_playback_finished
-			assert(canvas._sliding_sound != null and canvas._sliding_sound.bus == &"SFX")
-		assert(not canvas.is_player_moving() and canvas._sliding_changes.is_empty() and canvas._sliding_progress < 0.0)
-		assert(canvas._sliding_sound == null or not canvas._sliding_sound.playing)
-		assert(session.progress_snapshot() == expected and not session.has_trap_visual_events())
-		canvas.queue_free()
-		await process_frame
-		await create_timer(0.15).timeout

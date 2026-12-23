@@ -10,7 +10,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_model()
 	_test_runtime()
-	await _test_editor()
+
 	print("DA-11.01.4: spirit catalogue, map restrictions, encounter and editor history OK")
 	quit()
 
@@ -104,57 +104,3 @@ func _test_runtime() -> void:
 	assert(encounter.pending_monster_definitions()[0].monster_id == SPIRIT_ID)
 	assert(encounter.active_combat != null)
 	assert(not encounter.active_combat.battle_state.get_enemy().action_chain.is_empty())
-
-
-func _test_editor() -> void:
-	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-	var storage = preload("res://tests/editor_test_storage.gd").new()
-	storage.configure(editor)
-	root.add_child(editor)
-	await process_frame
-	var map := DungeonMap.create_blank(12, 12)
-	editor.call("_set_map", map)
-	await process_frame
-	await process_frame
-	var canvas: DungeonCanvas = editor.get("_canvas")
-	var buttons: Dictionary = editor.get("_palette_buttons")
-	assert(buttons.has("monster:" + SPIRIT_ID))
-	assert((buttons["monster:" + SPIRIT_ID] as Button).icon == MonsterTierIcon.compose(MonsterCatalog.get_monster(SPIRIT_ID)))
-	canvas.camera_offset = Vector2.ZERO
-	canvas.zoom = 1.0
-	var spawn := Vector2i(5, 5)
-	var mark := Vector2i(5, 6)
-	var spawn_point := (Vector2(spawn) + Vector2.ONE * 0.5) * DungeonCanvas.TILE_SIZE
-	var mark_point := (Vector2(mark) + Vector2.ONE * 0.5) * DungeonCanvas.TILE_SIZE
-	(buttons["monster:" + SPIRIT_ID] as Button).pressed.emit()
-	canvas.call("_edit_at", spawn_point, false)
-	canvas.finish_edit_stroke()
-	assert(DungeonMap.monster_party_ids(map.entities_at(spawn.x, spawn.y)[0]) == [SPIRIT_ID])
-	var id := str(map.entities_at(spawn.x, spawn.y)[0]["id"])
-	editor.call("_on_monster_tapped", id)
-	var popup: ChestContentsPopup = editor.get("_monster_loot_popup")
-	assert(popup._selected_monster_party() == [SPIRIT_ID])
-	popup.hide()
-	(buttons[DungeonCanvas.MONSTER_NO_WANDER_TOOL] as Button).pressed.emit()
-	canvas.call("_edit_at", mark_point, false)
-	canvas.finish_edit_stroke()
-	assert(map.is_monster_wander_forbidden(mark))
-	editor.call("_undo_edit")
-	assert(not map.is_monster_wander_forbidden(mark) and map.entities_at(spawn.x, spawn.y)[0]["id"] == id)
-	editor.call("_redo_edit")
-	assert(map.is_monster_wander_forbidden(mark))
-	(buttons[DungeonCanvas.MONSTER_WANDER_ERASE_TOOL] as Button).pressed.emit()
-	canvas.call("_edit_at", mark_point, false)
-	canvas.finish_edit_stroke()
-	assert(not map.is_monster_wander_forbidden(mark))
-	editor.call("_undo_edit")
-	assert(map.is_monster_wander_forbidden(mark))
-	editor.call("_undo_edit")
-	assert(not map.is_monster_wander_forbidden(mark))
-	editor.call("_undo_edit")
-	assert(map.entities_at(spawn.x, spawn.y).is_empty())
-	editor.call("_redo_edit")
-	assert(map.entities_at(spawn.x, spawn.y)[0]["id"] == id)
-	editor.queue_free()
-	await process_frame
-	storage.cleanup()

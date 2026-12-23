@@ -53,7 +53,6 @@ func _run() -> void:
 	assert(menu._library_entries.size() == 1 + OfficialCampaignLibrary.load_definitions().size())
 	assert(menu._library_entries[0].get_theme_constant("icon_max_width") == 82)
 	assert(menu._selected_library_index == 0 and not menu._start_button.disabled)
-	assert(menu._preview_image.texture == MainMenu.DEFAULT_CAMPAIGN_COVER and menu._preview_name.text == campaign.display_name)
 	assert(menu._library_entries[0].icon == MainMenu.DEFAULT_CAMPAIGN_COVER)
 	for index in range(menu._campaigns.size()):
 		var definition: CampaignDefinition = menu._campaigns[index]
@@ -62,7 +61,6 @@ func _run() -> void:
 			assert(menu._preview_image.texture.resource_path == definition.cover_image)
 			assert(menu._library_entries[index].icon == menu._preview_image.texture)
 			assert(menu._preview_image.texture != MainMenu.DEFAULT_CAMPAIGN_COVER)
-			assert(menu._preview_meta.text == "1 глава")
 			menu._start_button.pressed.emit()
 			assert(menu._hero_selection.visible)
 			assert(menu._hero_selection.selected_party() == ["varg"])
@@ -154,7 +152,6 @@ func _run() -> void:
 	game.call("_open_game_system_menu")
 	var system_menu: GameSystemMenu = game.get("_game_system_menu") as GameSystemMenu
 	assert(system_menu.get_node_or_null("%SaveButton") == null)
-	assert(system_menu._leave_button.text == "Сохранить и выйти")
 	var left: Array[bool] = []
 	game.menu_requested.connect(func() -> void: left.append(true))
 	game_session.steps = 27

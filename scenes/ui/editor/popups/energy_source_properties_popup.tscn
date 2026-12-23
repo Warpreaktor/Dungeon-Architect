@@ -1,0 +1,106 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/energy_source_properties_popup.gd" id="1_script"]
+
+[node name="EnergySourcePropertiesPopup" type="PopupPanel"]
+size = Vector2i(400, 470)
+script = ExtResource("1_script")
+
+[node name="Margin" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Fields" type="VBoxContainer" parent="Margin/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Margin/Content/Scroll/Fields"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+autowrap_mode = 3
+text = "Фонтан Энергии"
+
+[node name="ProfileLabel" type="Label" parent="Margin/Content/Scroll/Fields"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Профиль"
+
+[node name="Profile" type="OptionButton" parent="Margin/Content/Scroll/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+fit_to_longest_item = false
+
+[node name="AmountLabel" type="Label" parent="Margin/Content/Scroll/Fields"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Восстановление Энергии"
+
+[node name="EnergyAmount" type="SpinBox" parent="Margin/Content/Scroll/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+min_value = 1.0
+value = 1.0
+
+[node name="UsesLabel" type="Label" parent="Margin/Content/Scroll/Fields"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Количество использований"
+
+[node name="Uses" type="SpinBox" parent="Margin/Content/Scroll/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+min_value = 1.0
+value = 1.0
+
+[node name="RecipientLabel" type="Label" parent="Margin/Content/Scroll/Fields"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Получатель"
+
+[node name="Recipient" type="OptionButton" parent="Margin/Content/Scroll/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+fit_to_longest_item = false
+
+[node name="InitiallyDepleted" type="CheckBox" parent="Margin/Content/Scroll/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Изначально исчерпан"
+
+[node name="Actions" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+
+[node name="CancelButton" type="Button" parent="Margin/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+size_flags_horizontal = 3
+text = "Отмена"
+
+[node name="SaveButton" type="Button" parent="Margin/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+size_flags_horizontal = 3
+text = "Сохранить"

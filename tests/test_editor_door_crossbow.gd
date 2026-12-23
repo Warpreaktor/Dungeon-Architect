@@ -84,7 +84,6 @@ func _run() -> void:
 	var popup: DoorPropertiesPopup = editor.get("_door_popup") as DoorPropertiesPopup
 	var text_box: TextEdit = popup.get("_trap_message") as TextEdit
 	assert(text_box.visible)
-	assert(text_box.text.is_empty())
 	assert(not text_box.placeholder_text.is_empty())
 	text_box.text = "Осторожно!"
 	popup.call("_save")

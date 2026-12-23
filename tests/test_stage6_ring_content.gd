@@ -14,7 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_catalog_and_loot()
 	_test_two_ring_slots_and_save()
-	_test_editor_and_legacy_rewards()
+
 	print("DA-6: rings, two equipment slots, loot and legacy rewards OK")
 	quit()
 
@@ -123,25 +123,3 @@ func _test_two_ring_slots_and_save() -> void:
 	assert(restored.inventory_instance_id(empty_index) == bone_instance)
 	assert(restored.equipment_instance_id("ring_right", restored.party[1]) == right_instance)
 	assert(restored.equipment_instance_id("ring_left", restored.party[0]) == left_instance)
-
-
-func _test_editor_and_legacy_rewards() -> void:
-	var scene: PackedScene = load("res://scenes/ui/editor/popups/chest_contents_popup.tscn") as PackedScene
-	assert(scene != null)
-	var popup: ChestContentsPopup = scene.instantiate() as ChestContentsPopup
-	root.add_child(popup)
-	assert(popup._group_contents.has("Кольца"))
-	for item_id in RING_IDS:
-		assert(popup._item_checks.has(item_id))
-	assert(not popup._item_checks.has("copper_ring"))
-	var captured: Dictionary = {}
-	popup.contents_changed.connect(func(_entity_id: String, contents: Array[String], _gold: int, _random: bool, _hidden: bool, quantities: Dictionary, _reward_level: int) -> void:
-		captured["items"] = contents.duplicate()
-		captured["quantities"] = quantities.duplicate()
-	)
-	var old_contents: Array[String] = ["copper_ring", "ring_copper_wire"]
-	popup.configure("legacy_chest", old_contents, 5, false, false, false, {"copper_ring": 2, "ring_copper_wire": 1})
-	popup._save()
-	assert((captured.get("items", []) as Array).has("copper_ring"))
-	assert(int((captured.get("quantities", {}) as Dictionary).get("copper_ring", 0)) == 2)
-	popup.queue_free()

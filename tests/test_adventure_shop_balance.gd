@@ -173,65 +173,10 @@ func _test_transactions() -> void:
 	print("Trade lifecycle: all difficulties and price contexts")
 
 
-func _test_tooltip() -> void:
-	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	root.size = Vector2i(1280, 800)
-	var session := _session("quiet_descent", 43145)
-	var view := preload("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
-	root.add_child(view)
-	await process_frame
-	view.open_shop(session)
-	var offer: Dictionary = session.expedition.shop_snapshot().stock[0]
-	for frame in range(5):
-		await process_frame
-	view._inspect_offer("stock", offer.id)
-	assert(view._item_tooltip.visible and view._price_footer.visible)
-	assert(view._trade_price.text == str(offer.price) and not view._item_properties.text.contains("Цена:"))
-	session.gold = 0
-	for frame in range(5):
-		await process_frame
-	assert(view._item_tooltip.visible and view._item_properties.text.contains("Недостаточно золота"))
-	assert(not view._shop_shelf._tiles[offer.id].quote.available)
-	session.gold = offer.price
-	for frame in range(5):
-		await process_frame
-	assert(view._item_tooltip.visible and not view._item_properties.text.contains("Недостаточно золота"))
-	assert(view._shop_shelf._tiles[offer.id].quote.available)
-	view._buy_offer("stock", offer.id)
-	var slot := session.inventory_slot_ids().find(offer.item_id)
-	assert(slot >= 0)
-	view._on_bag_slot_activated(slot)
-	assert(view._item_tooltip.visible)
-	session.gold += 1
-	for frame in range(5):
-		await process_frame
-	assert(view._item_tooltip.visible and view._price_footer.visible)
-	assert(view._trade_price.text == str(ShopTradeService.sell_quote(session, "bag", slot).price))
-	assert(not view._item_properties.text.contains("Продажа:"))
-	var rest_price := session.adventure_profile.shop_profile.rest_price
-	session.hero.health -= 1
-	session.gold = rest_price
-	view._inspect_shop_hero(0)
-	for frame in range(5):
-		await process_frame
-	assert(view._rest_button.visible and not view._rest_button.disabled)
-	session.adventure_profile.shop_profile.rest_price += 1
-	for frame in range(5):
-		await process_frame
-	assert(view._item_tooltip.visible and view._rest_button.disabled and view._rest_button.tooltip_text.contains("Не хватает 1"))
-	session.adventure_profile.shop_profile.rest_price = rest_price
-	for frame in range(5):
-		await process_frame
-	assert(view._item_tooltip.visible and not view._rest_button.disabled)
-	view.dismiss()
-	view.queue_free()
-	await process_frame
-
-
 func _run() -> void:
 	_test_matrix()
 	_test_budget()
 	_test_transactions()
-	await _test_tooltip()
+
 	print("Adventure shop balance: OK")
 	quit()

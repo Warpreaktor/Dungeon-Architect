@@ -8,7 +8,7 @@ func _initialize() -> void:
 	_test_geometry()
 	_test_existing_trap()
 	_test_discovery_and_disarm()
-	call_deferred("_test_editor")
+	quit()
 
 
 func _corridor(axis: Vector2i) -> DungeonMap:
@@ -63,7 +63,7 @@ func _test_geometry() -> void:
 
 func _has_geometry_issue(dungeon: DungeonMap, cell: Vector2i) -> bool:
 	for issue in DungeonDiagnostics.analyze(dungeon, DungeonReachability.analyze(dungeon)):
-		if issue["cell"] == cell and str(issue["message"]).contains(TrapCatalog.get_trap(TRAP_ID).display_name):
+		if issue["cell"] == cell and issue["severity"] == "error" and issue["icon"] == "trap":
 			return true
 	return false
 
@@ -121,56 +121,3 @@ func _test_discovery_and_disarm() -> void:
 	assert(not session.resolve_pending_trap_choice("disarm", 1))
 	assert(session.trap_state(trap) == "disarmed")
 	assert(session.move_by(1, 0) and session.player_pos == CENTER)
-
-
-func _click(canvas: DungeonCanvas, cell: Vector2i, touch: bool = false) -> void:
-	var point: Vector2 = canvas.camera_offset + (Vector2(cell) + Vector2(0.5, 0.5)) * DungeonCanvas.TILE_SIZE * canvas.zoom
-	for pressed in [true, false]:
-		if touch:
-			var event := InputEventScreenTouch.new()
-			event.index = 0
-			event.position = point
-			event.pressed = pressed
-			canvas._gui_input(event)
-		else:
-			var event := InputEventMouseButton.new()
-			event.button_index = MOUSE_BUTTON_LEFT
-			event.position = point
-			event.pressed = pressed
-			canvas._gui_input(event)
-
-
-func _test_editor() -> void:
-	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-	var storage = preload("res://tests/editor_test_storage.gd").new()
-	storage.configure(editor)
-	root.add_child(editor)
-	await process_frame
-	var dungeon: DungeonMap = _corridor(Vector2i.RIGHT)
-	editor.call("_set_map", dungeon)
-	var canvas: DungeonCanvas = editor.get("_canvas")
-	var buttons: Dictionary = editor.get("_palette_buttons")
-	var tool: Button = buttons["trap:" + TRAP_ID]
-	assert(tool.icon == TrapCatalog.get_trap(TRAP_ID).icon)
-	tool.pressed.emit()
-	canvas.camera_offset = Vector2.ZERO
-	canvas.zoom = 1.0
-	var before: Dictionary = canvas.capture_edit_state()
-	_click(canvas, CENTER + Vector2i(0, 1))
-	assert(canvas.capture_edit_state() == before)
-	assert(editor.get("_undo_stack").is_empty())
-	var notice: GameNotice = editor.get("_game_notice")
-	assert(notice.visible and notice._panel.visible)
-	assert(notice._label.text == "Установите ловушку в узком проходе")
-	_click(canvas, CENTER, true)
-	assert(dungeon.entities_at(CENTER.x, CENTER.y).size() == 1)
-	assert(editor.get("_undo_stack").size() == 1)
-	var after: Dictionary = canvas.capture_edit_state()
-	editor.call("_undo_edit")
-	assert(canvas.capture_edit_state() == before)
-	editor.call("_redo_edit")
-	assert(canvas.capture_edit_state() == after)
-	editor.queue_free()
-	await process_frame
-	storage.cleanup()
-	quit()

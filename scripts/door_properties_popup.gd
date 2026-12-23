@@ -6,106 +6,37 @@ signal configuration_changed(door_id: String, lock_id: String, trap_message: Str
 var _door_id: String = ""
 var _trap_id: String = ""
 var _remove_trap: bool = false
-var _selector: OptionButton
-var _secret: CheckBox
-var _difficulty: SpinBox
-var _trap_title: Label
-var _trap_message: TextEdit
-var _remove_button: Button
-var _trap_fields: TrapConfigurationFields
+@onready var preferred_size: Vector2i = size
+@onready var _selector: OptionButton = %LockSelector
+@onready var _secret: CheckBox = %Secret
+@onready var _difficulty: SpinBox = %Difficulty
+@onready var _difficulty_label: Label = %DifficultyLabel
+@onready var _trap_title: Label = %TrapTitle
+@onready var _trap_message: TextEdit = %TrapMessage
+@onready var _remove_button: Button = %RemoveTrap
+@onready var _trap_fields: TrapConfigurationFields = %TrapFields
 
 
 func _ready() -> void:
-	var margin := MarginContainer.new()
-	add_child(margin)
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 16)
-
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 12)
-	margin.add_child(content)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	content.add_child(scroll)
-	var fields := VBoxContainer.new()
-	fields.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fields.add_theme_constant_override("separation", 12)
-	scroll.add_child(fields)
-
-	var title := Label.new()
-	title.text = "Свойства двери"
-	title.add_theme_font_size_override("font_size", 22)
-	fields.add_child(title)
-
-	var lock_label := Label.new()
-	lock_label.text = "Замок"
-	fields.add_child(lock_label)
-
-	_selector = OptionButton.new()
-	_selector.custom_minimum_size = Vector2(0, 48)
 	for lock_id in LockCatalog.LOCK_IDS:
 		var item: ItemDefinition = ItemCatalog.get_item(lock_id)
 		_selector.add_icon_item(item.icon, LockCatalog.label(lock_id))
 		_selector.set_item_metadata(_selector.item_count - 1, lock_id)
 	_selector.add_item(LockCatalog.label(LockCatalog.UNLOCKED))
 	_selector.set_item_metadata(_selector.item_count - 1, LockCatalog.UNLOCKED)
-	fields.add_child(_selector)
-	_secret = CheckBox.new()
-	_secret.text = "Потайной проход"
-	_secret.custom_minimum_size.y = 44
-	fields.add_child(_secret)
-	var difficulty_label := Label.new()
-	difficulty_label.text = "Порог Чутья"
-	fields.add_child(difficulty_label)
-	_difficulty = SpinBox.new()
-	_difficulty.min_value = 0
-	_difficulty.max_value = 100
-	_difficulty.allow_greater = true
-	_difficulty.step = 1
-	_difficulty.custom_minimum_size.y = 44
-	fields.add_child(_difficulty)
-	_secret.toggled.connect(func(enabled: bool) -> void:
-		_selector.disabled = enabled
-		if enabled:
-			_selector.select(_selector.item_count - 1)
-		_difficulty.editable = enabled
-		difficulty_label.visible = enabled
-		_difficulty.visible = enabled)
-
-	fields.add_child(HSeparator.new())
-	_trap_title = Label.new()
-	fields.add_child(_trap_title)
-
-	_trap_message = TextEdit.new()
-	_trap_message.custom_minimum_size = Vector2(0, 100)
-	_trap_message.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	fields.add_child(_trap_message)
-
-	_trap_fields = TrapConfigurationFields.new()
-	fields.add_child(_trap_fields)
-
-	_remove_button = Button.new()
-	_remove_button.text = "Снять ловушку"
-	_remove_button.custom_minimum_size.y = 44
+	_secret.toggled.connect(_on_secret_toggled)
 	_remove_button.pressed.connect(_mark_trap_for_removal)
-	fields.add_child(_remove_button)
+	%CancelButton.pressed.connect(hide)
+	%SaveButton.pressed.connect(_save)
 
-	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_END
-	content.add_child(actions)
-	var cancel := Button.new()
-	cancel.text = "Отмена"
-	cancel.custom_minimum_size = Vector2(110, 46)
-	cancel.pressed.connect(hide)
-	actions.add_child(cancel)
-	var save := Button.new()
-	save.text = "Сохранить"
-	save.custom_minimum_size = Vector2(125, 46)
-	save.pressed.connect(_save)
-	actions.add_child(save)
+
+func _on_secret_toggled(enabled: bool) -> void:
+	_selector.disabled = enabled
+	if enabled:
+		_selector.select(_selector.item_count - 1)
+	_difficulty.editable = enabled
+	_difficulty_label.visible = enabled
+	_difficulty.visible = enabled
 
 
 func configure(door_id: String, lock_id: String, trap_id: String = "", trap_message: String = "", settings: Dictionary = {}, secret: bool = false, difficulty: int = DungeonMap.DEFAULT_SECRET_DIFFICULTY, secret_allowed: bool = true) -> void:

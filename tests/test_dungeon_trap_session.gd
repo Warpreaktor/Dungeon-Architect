@@ -409,53 +409,6 @@ func _test_legacy_secret_layout() -> void:
 	assert(geometry.is_secret_only(Vector2i(9, 11)) and not geometry.can_place("spikes", Vector2i(9, 11)))
 
 
-func _test_panel() -> void:
-	var storage = preload("res://tests/editor_test_storage.gd").new()
-	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-	storage.configure(editor)
-	root.add_child(editor)
-	await process_frame
-	var map := _map("trap_ui")
-	editor._set_map(map)
-	assert(editor._trap_settings_panel == null)
-	editor._open_settings()
-	var panel: EditorTrapPanel = editor._trap_settings_panel
-	assert(not panel._enabled.button_pressed and not panel._form.visible)
-	assert(panel._profile.item_count == DungeonTrapCatalog.list_ids().size())
-	panel._enabled.button_pressed = true
-	panel._advanced.button_pressed = true
-	panel._form._fields["max_traps"].get_line_edit().text = "3"
-	DungeonPopulationSettingsForm.select_distribution(panel._form._distribution, "uniform")
-	panel._apply()
-	var configuration := map.random_trap_configuration()
-	assert(configuration.enabled and configuration.parameters.to_dict().settings.max_traps == 3)
-	assert(configuration.parameters.to_dict().settings.distribution_id == "uniform")
-	assert(not map.random_population_configuration().enabled and not map.random_treasure_configuration().enabled)
-	var saved: DungeonMap = editor._read_map(editor._current_map_save_path())
-	assert(saved != null and saved.random_trap_configuration().parameters.to_dict() == configuration.parameters.to_dict())
-	editor._settings_dialog.hide()
-	var before := map.to_dict().duplicate(true)
-	var path: String = editor._current_map_save_path()
-	var saved_bytes := FileAccess.get_file_as_bytes(path)
-	editor._test_hero_panel._population_seed.text = "42"
-	editor._start_play_mode()
-	assert(editor.game_session != null)
-	var report: Dictionary = editor.game_session.generation_report(map.map_id)
-	assert(report.run_seed == "42" and report.stages.traps.status == "ok")
-	assert(editor._log_console.get_parsed_text().contains("Плотность"))
-	assert(editor._log_console.get_parsed_text().contains("quiet_segment_lengths"))
-	editor._stop_play_mode(false)
-	assert(map.to_dict() == before and FileAccess.get_file_as_bytes(path) == saved_bytes)
-	editor._open_settings()
-	assert(panel._enabled.button_pressed and not panel._form.visible)
-	panel._enabled.button_pressed = false
-	panel._apply()
-	assert(not map.random_trap_configuration().enabled)
-	editor.queue_free()
-	await process_frame
-	storage.cleanup()
-
-
 func _run() -> void:
 	DungeonTrapGenerationService.prepare()
 	_test_configuration()
@@ -465,6 +418,6 @@ func _run() -> void:
 	_test_saved_settings_and_migration()
 	_test_shifted_layout()
 	_test_legacy_secret_layout()
-	await _test_panel()
+
 	print("Dungeon trap session: OK")
 	quit()

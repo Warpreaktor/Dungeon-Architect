@@ -24,7 +24,7 @@ func _hero(id: String) -> BattleParticipant:
 func _run() -> void:
 	var ability := AbilityCatalog.get_ability(ID)
 	assert(ability != null and ability.validation_error().is_empty())
-	assert(ability.display_name == "Поглощение воспоминаний")
+
 	var effect := ability.effects[0]
 	assert(effect.blocks_random_active_slot and effect.battle_only and effect.full_owner_turns)
 	var definition := MonsterCatalog.definition("lost_spirit")

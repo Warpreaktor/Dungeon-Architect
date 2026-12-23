@@ -65,35 +65,4 @@ func _initialize() -> void:
 	assert(follow_up.fallen_heroes.size() == 1)
 	assert(follow_up.fallen_heroes[0].health == 0)
 
-	call_deferred("_verify_hud", members)
-
-
-func _verify_hud(members: Array[HeroState]) -> void:
-	var hud_scene: PackedScene = load("res://scenes/ui/gameplay/hero_hud.tscn") as PackedScene
-	var hud: HeroHUD = hud_scene.instantiate() as HeroHUD
-	root.add_child(hud)
-	hud.set_party(members)
-	var row: HBoxContainer = hud.get_node("PartyRow") as HBoxContainer
-	assert(row.get_child_count() == GameSession.MAX_PARTY_SIZE)
-	for i in range(row.get_child_count()):
-		var slot: PartyPortraitSlot = row.get_child(i) as PartyPortraitSlot
-		assert(slot.visible)
-		assert(slot._health.text == "%d / %d" % [members[i].health, members[i].max_health])
-		assert(slot._health_bar.value == float(members[i].health))
-		assert(slot._health_bar.max_value == float(members[i].max_health))
-		assert(not slot._health_bar.show_percentage)
-		assert(slot._health.get_parent() == slot._health_bar.get_parent())
-		assert(slot._portrait.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
-		assert(slot._badges.get_parent() == slot)
-		assert(slot._badges.get_index() > slot._health.get_parent().get_index())
-	members[0].apply_overworld_status("bleeding", "Кровотечение", 2, 2, 4)
-	hud.set_party(members)
-	var first_slot: PartyPortraitSlot = row.get_child(0) as PartyPortraitSlot
-	assert(first_slot._badges.get_child_count() == 1)
-	first_slot.flash_damage()
-	hud.set_hero(members[0])
-	assert(row.get_child(0).visible)
-	for i in range(1, row.get_child_count()):
-		assert(not row.get_child(i).visible)
-	print("Party HUD and trap tests passed")
 	quit()

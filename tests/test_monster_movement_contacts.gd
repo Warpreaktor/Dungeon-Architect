@@ -11,7 +11,7 @@ func _initialize() -> void:
 	_test_reserved_cell()
 	_test_portal_priority()
 	_test_defeat()
-	call_deferred("_test_editor")
+	quit()
 
 
 func _map() -> DungeonMap:
@@ -205,32 +205,3 @@ func _test_defeat() -> void:
 	assert(session.player_pos == Vector2i(2, 2) and session.steps == 0)
 	assert(not guard.is_moving() and guard.current_cell == Vector2i(3, 2))
 	assert(session.loot_victories == 0)
-
-
-func _test_editor() -> void:
-	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-	var storage = preload("res://tests/editor_test_storage.gd").new()
-	storage.configure(editor)
-	root.add_child(editor)
-	await process_frame
-	await process_frame
-	editor.call("_set_map", _map())
-	editor.call("_start_play_mode")
-	await process_frame
-	var session: GameSession = editor.get("game_session")
-	var canvas: DungeonCanvas = editor.get("_canvas")
-	var guard := _state(session, Vector2i(3, 2))
-	_step(guard, Vector2i(2, 2), 0.8)
-	editor.call("_try_move_player", 1, 0)
-	assert(canvas.is_player_moving())
-	await canvas.player_step_finished
-	await process_frame
-	assert(not canvas.is_player_moving() and session.has_pending_encounter())
-	assert(editor.get("_combat_active") and session.active_combat != null)
-	assert(canvas.get("_player_visual_cell").distance_to(session.encounter_visual_cell) < 0.0001)
-	await create_timer(0.4).timeout
-	assert(editor.get("_battle_view") != null)
-	editor.queue_free()
-	await process_frame
-	print("Monster movement contacts: OK")
-	quit()

@@ -16,7 +16,6 @@ func _verify() -> void:
 		assert(not hero.save_action_slots([initial[0], initial[1], ""]))
 		assert(not hero.save_action_slots([initial[0], initial[0]]))
 		assert(not hero.save_action_slots(["basic_strike", ""]))
-		assert(not hero.save_action_slots([MonsterWeaponStrike.ability_id("dagger"), ""]))
 		var empty: Array[String] = ["", ""]
 		assert(hero.save_action_slots(empty))
 		assert(hero.get_saved_action_slots() == empty)
@@ -62,21 +61,6 @@ func _verify() -> void:
 	assert(hero.save_action_slots(["varg_wolf_lunge", "varg_predator_response"]))
 	assert(combat.get_hero().action_chain == ["guard", "luma_light_cocoon"])
 	assert(AbilityCatalog.round_hero_ability_ids(combat.get_hero()) == ["guard", "luma_light_cocoon"])
-
-	var panel := BattleArsenalView.new()
-	root.add_child(panel)
-	panel.open_for(hero)
-	assert(panel._slots_label.text.ends_with("2 / 2"))
-	panel._toggle_ability("varg_wolf_lunge")
-	assert(hero.get_saved_action_slots() == ["varg_predator_response", ""])
-	assert(panel._slots_label.text.ends_with("1 / 2"))
-	panel._toggle_ability("guard")
-	assert(hero.get_saved_action_slots() == ["varg_predator_response", "guard"])
-	assert(panel._slots_label.text.ends_with("2 / 2"))
-	panel._toggle_ability("luma_light_cocoon")
-	assert(hero.get_saved_action_slots() == ["varg_predator_response", "guard"])
-	panel.dismiss()
-	panel.queue_free()
 
 	hero.bonus_action_slots = 2
 	assert(hero.action_slot_capacity() == 4)

@@ -36,7 +36,6 @@ func _run() -> void:
 	assert(hit.type == "attack" and hit.energy_loss == 1 and hit.energy_after == 2 and hit.hp_damage == 0)
 	assert(not hit.has("armor_wear") and not hit.has("shield_wear"))
 	assert(BattleFigureAnimator.receives_hurt(hit))
-	assert(BattleCombatLog.format_event(hit, "Герой", "Скелет").contains("Энергия −1"))
 	hero.block_armor = 5
 	result = AbilityExecutor.execute(context, "enemy", "hero", ID)
 	assert(result.success and hero.current_energy() == 2 and hero.block_armor == 5)

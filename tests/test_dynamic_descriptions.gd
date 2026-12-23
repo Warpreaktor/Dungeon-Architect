@@ -26,7 +26,6 @@ func _check_catalogs() -> void:
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(id)
 		assert(ability != null)
 		assert(DescriptionTemplate.unresolved_tokens(ability.get_description()).is_empty(), id)
-		assert(DescriptionTemplate.unresolved_tokens(BattleAbilityTooltip.describe(ability)).is_empty(), id)
 	for id in TrapCatalog.list_ids():
 		var trap: TrapDefinition = TrapCatalog.get_trap(id)
 		assert(trap != null)
@@ -56,7 +55,6 @@ func _check_ability() -> void:
 	ability.effects.append(damage)
 	damage.hit_count = 7
 	assert(ability.get_description().contains("7 ударов"))
-	assert(BattleAbilityTooltip.describe(ability).contains("Ударов: 7"))
 	var instinct: AbilityDefinition = AbilityCatalog.get_ability("varg_wolf_instinct")
 	ability = instinct.duplicate() as AbilityDefinition
 	ability.effects = []

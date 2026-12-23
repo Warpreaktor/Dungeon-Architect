@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_test_all_slots_and_instances()
 	_test_party_ownership_and_restore()
 	_test_full_bag()
+	_test_legacy_chest_rewards()
 	print("DA-6.03: equipment slots and identities OK")
 	quit()
 
@@ -155,3 +156,19 @@ func _test_full_bag() -> void:
 	assert(session.inventory_instance_id(0) == original)
 	assert(session.hero.personal_armament.to_snapshot() == before_armament)
 	_assert_integrity(session)
+
+
+func _test_legacy_chest_rewards() -> void:
+	var legacy := DungeonMap.create_blank(8, 8)
+	assert(legacy.place_entity("chest", 2, 2, {}, "legacy_chest"))
+	var old_contents: Array[String] = []
+	var quantities: Dictionary = {}
+	for item_id in ItemCatalog.LEGACY_UNLISTED_EQUIPMENT_IDS:
+		old_contents.append(item_id)
+		quantities[item_id] = 2
+	assert(legacy.set_chest_contents("legacy_chest", old_contents, 5, false, false, quantities))
+	var loaded := DungeonMap.from_dict(JSON.parse_string(JSON.stringify(legacy.to_dict())))
+	assert(loaded != null)
+	var chest: Dictionary = loaded.entities_at(2, 2)[0]
+	assert(DungeonMap.chest_contents(chest) == old_contents)
+	assert(DungeonMap.chest_item_quantities(chest) == quantities)

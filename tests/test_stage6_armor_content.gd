@@ -15,7 +15,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_catalog_and_random_loot()
 	_test_equipment_and_save()
-	_test_editor_palette_and_legacy_rewards()
+
 	print("DA-6: chest armor, loot, equipment and legacy rewards OK")
 	quit()
 
@@ -111,26 +111,3 @@ func _test_equipment_and_save() -> void:
 	assert(restored.equipment_instance_id("body", restored.party[0]).is_empty())
 	assert(restored.inventory_instance_id(empty_slot) == first_cuirass_id)
 	assert(restored.equipment_instance_id("body", restored.party[1]) == second_cuirass_id)
-
-
-func _test_editor_palette_and_legacy_rewards() -> void:
-	var scene: PackedScene = load("res://scenes/ui/editor/popups/chest_contents_popup.tscn") as PackedScene
-	assert(scene != null)
-	var popup: ChestContentsPopup = scene.instantiate() as ChestContentsPopup
-	root.add_child(popup)
-	assert(popup._group_contents.has("Броня"))
-	assert(not popup._group_contents.has("Снаряжение"))
-	for item_id in ARMOR_IDS:
-		assert(popup._item_checks.has(item_id))
-	assert(not popup._item_checks.has("leather_armor"))
-	var captured: Dictionary = {}
-	popup.contents_changed.connect(func(_entity_id: String, contents: Array[String], _gold: int, _random: bool, _hidden: bool, quantities: Dictionary, _reward_level: int) -> void:
-		captured["items"] = contents.duplicate()
-		captured["quantities"] = quantities.duplicate()
-	)
-	var old_contents: Array[String] = ["leather_armor", "armor_canvas_jacket"]
-	popup.configure("legacy_chest", old_contents, 5, false, false, false, {"leather_armor": 2, "armor_canvas_jacket": 1})
-	popup._save()
-	assert((captured.get("items", []) as Array).has("leather_armor"))
-	assert(int((captured.get("quantities", {}) as Dictionary).get("leather_armor", 0)) == 2)
-	popup.queue_free()

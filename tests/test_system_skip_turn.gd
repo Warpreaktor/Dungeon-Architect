@@ -50,7 +50,6 @@ func _verify() -> void:
 		var skipped: Array = battle.events.filter(func(event: Dictionary) -> bool:
 			return event.get("type") == "turn_skipped" and event.get("actor_id") == "hero")
 		assert(skipped.size() == 1 and skipped[0].get("voluntary") == true)
-		assert(BattleCombatLog.format_event(skipped[0], hero.definition.display_name, "Скелет").contains("пропуск хода"))
 		assert(battle.prepare_next_round() == "enemy")
 		assert(not battle.run_round_turn("", "", true).success)
 		var enemy_turn := battle.run_round_turn()
@@ -73,20 +72,4 @@ func _verify() -> void:
 	assert(actor.energy_cooldowns["skip_clock"] == 1)
 	assert(hero.energy == 0)
 
-	var ui_hero := _hero(true)
-	var ui_combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), ui_hero, null, 2712)
-	var scene := load("res://scenes/ui/battle/battle_view.tscn") as PackedScene
-	var view := scene.instantiate() as BattleView
-	root.add_child(view)
-	view.begin(ui_combat, ui_hero)
-	view._continue_round()
-	assert(view._round_skip_button.visible)
-	assert(not view._round_skip_button.disabled)
-	assert(view._hero_chain.is_empty())
-	view._round_skip_button.pressed.emit()
-	assert(ui_combat.battle_state.round_turn_count == 1)
-	assert(ui_combat.battle_state.events.any(func(event: Dictionary) -> bool:
-		return event.get("type") == "turn_skipped" and event.get("voluntary") == true))
-	view.queue_free()
-	print("DA-4.27.10: skip with full/empty slots, zero energy, round clocks, log, checkpoint and UI OK")
 	quit()

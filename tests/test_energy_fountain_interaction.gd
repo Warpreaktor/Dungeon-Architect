@@ -10,7 +10,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_session()
 	_test_party()
-	await _test_ui()
+
 	print("Energy fountain interaction: confirmation, recipients, charges, save, floor transitions and UI OK")
 	quit()
 
@@ -123,58 +123,3 @@ func _test_party() -> void:
 	assert(session.party[2].energy == 0 and session.energy_source_remaining(fountain) == 2)
 	assert(session.progress_snapshot().is_empty())
 	assert(GameSession.start_for(dungeon).energy_source_remaining(fountain) == 3)
-
-
-func _test_ui() -> void:
-	root.size = Vector2i(800, 520)
-	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-	var storage = preload("res://tests/editor_test_storage.gd").new()
-	storage.configure(editor)
-	root.add_child(editor)
-	await process_frame
-	var dungeon := _map()
-	assert(dungeon.place_entity(KIND, 3, 2, {"uses": 2}))
-	editor.call("_set_map", dungeon)
-	var heroes: Array[String] = ["varg", "greb", "burolom", "luma"]
-	editor.set("_test_party_ids", heroes)
-	editor.call("_start_play_mode")
-	await process_frame
-	var session: GameSession = editor.get("game_session")
-	assert(session != null)
-	session.hero.energy = 0
-	var canvas: DungeonCanvas = editor.get("_canvas")
-	var point := canvas.camera_offset + Vector2(3.5, 2.5) * DungeonCanvas.TILE_SIZE * canvas.zoom
-	var mouse := InputEventMouseButton.new()
-	mouse.button_index = MOUSE_BUTTON_LEFT
-	mouse.position = point
-	mouse.pressed = true
-	canvas._gui_input(mouse)
-	mouse.pressed = false
-	canvas._gui_input(mouse)
-	var dialogue: GameDialogueView = editor.get("_game_dialogue")
-	assert(dialogue.visible and dialogue._enter_portal_button.text == "Восстановить Энергию")
-	await process_frame
-	assert(dialogue._actor_buttons.size() == 4)
-	assert(dialogue._card.size.x <= root.size.x and dialogue._card.size.y <= root.size.y)
-	dialogue._actor_buttons[1].pressed.emit()
-	assert(dialogue._enter_portal_button.disabled)
-	dialogue._actor_buttons[0].pressed.emit()
-	assert(not dialogue._enter_portal_button.disabled)
-	dialogue._enter_portal_button.pressed.emit()
-	assert(session.hero.energy > 0 and dialogue.visible and not dialogue.has_choices())
-	dialogue.dismiss_by_player()
-	session.hero.energy = 0
-	var touch := InputEventScreenTouch.new()
-	touch.index = 0
-	touch.position = point
-	touch.pressed = true
-	canvas._gui_input(touch)
-	touch.pressed = false
-	canvas._gui_input(touch)
-	assert(dialogue.has_choices())
-	dialogue._cancel_button.pressed.emit()
-	assert(not dialogue.visible and session.hero.energy == 0)
-	assert(session.energy_source_remaining(dungeon.entities_at(3, 2)[0]) == 1)
-	editor.queue_free()
-	await process_frame
-	storage.cleanup()

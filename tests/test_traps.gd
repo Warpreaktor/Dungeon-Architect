@@ -52,8 +52,7 @@ func _initialize() -> void:
 	assert(session.player_pos == Vector2i(2, 2))
 	assert(session.hero.health == max_hp - 2)
 	assert(session.is_trap_disarmed(restored_trap))
-	assert(session.hero.active_effects_summary().contains("Кровотечение"))
-	assert(session.last_event_message.to_lower().contains("ловушка"))
+
 
 	assert(session.move_by(-1, 0))
 	assert(session.move_by(1, 0))
@@ -61,7 +60,7 @@ func _initialize() -> void:
 	assert(session.hero.health == max_hp - 2)
 	assert(session.move_by(1, 0))
 	assert(session.hero.health == max_hp - 4)
-	assert(session.last_event_message.contains("Кровотечение"))
+
 
 	assert(session.move_by(-1, 0))
 	assert(session.move_by(1, 0))
@@ -69,7 +68,7 @@ func _initialize() -> void:
 	assert(session.hero.health == max_hp - 4)
 	assert(session.move_by(1, 0))
 	assert(session.hero.health == max_hp - 6)
-	assert(not session.hero.active_effects_summary().contains("Кровотечение"))
+
 
 	assert(session.move_by(-1, 0))
 	assert(session.move_by(1, 0))

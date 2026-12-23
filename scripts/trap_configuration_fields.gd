@@ -1,15 +1,8 @@
 class_name TrapConfigurationFields
 extends VBoxContainer
 
-var _visible: CheckButton
+@onready var _visible: CheckButton = %VisibleTrap
 var _definition: TrapDefinition
-
-
-func _ready() -> void:
-	_visible = CheckButton.new()
-	_visible.text = "Видимая ловушка"
-	_visible.custom_minimum_size.y = 44
-	add_child(_visible)
 
 
 func configure(definition: TrapDefinition, settings: Dictionary) -> void:

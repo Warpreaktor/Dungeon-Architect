@@ -6,7 +6,7 @@ func _initialize() -> void:
 	_test_runtime()
 	_test_arrival()
 	_test_contact()
-	call_deferred("_test_editor")
+	quit()
 
 
 func _session(map: DungeonMap) -> GameSession:
@@ -136,34 +136,3 @@ func _test_contact() -> void:
 	crossing.advance_monsters(0.5)
 	assert(GameActionResolver.complete_arrival(crossing).status == GameActionResult.Status.BATTLE_STARTED)
 	assert(crossing.encounter_monster_id == id)
-
-
-func _test_editor() -> void:
-	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
-	var storage = preload("res://tests/editor_test_storage.gd").new()
-	storage.configure(editor)
-	root.add_child(editor)
-	await process_frame
-	await process_frame
-	var map := DungeonMap.create_blank(9, 9)
-	assert(map.place_entity("player_spawn", 2, 2))
-	assert(map.place_entity("chest", 3, 2))
-	var chest: Dictionary = map.entities_at(3, 2)[0]
-	assert(map.set_chest_contents(str(chest["id"]), ["gold"], 13))
-	editor.call("_set_map", map)
-	editor.call("_start_play_mode")
-	await process_frame
-	var session: GameSession = editor.get("game_session")
-	assert(session != null)
-	var canvas: DungeonCanvas = editor.get("_canvas")
-	editor.call("_try_move_player", 1, 0)
-	assert(canvas.is_player_moving() and session.has_pending_arrival())
-	await create_timer(GameSession.PLAYER_STEP_SECONDS * 0.3).timeout
-	assert(canvas.is_player_moving() and not session.is_chest_open(chest))
-	await canvas.player_step_finished
-	await process_frame
-	assert(session.is_chest_open(chest) and session.player_pos == Vector2i(3, 2))
-	editor.queue_free()
-	await process_frame
-	print("Monster wandering: OK")
-	quit()

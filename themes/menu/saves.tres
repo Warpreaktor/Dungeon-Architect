@@ -1,0 +1,96 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
+
+[sub_resource type="StyleBoxFlat" id="SaveCardFallback_normal"]
+bg_color = Color(0.125490196, 0.152941176, 0.176470588, 0.909803922)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.501960784, 0.431372549, 0.317647059, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="SaveCardFallback_hover"]
+bg_color = Color(0.196078431, 0.188235294, 0.164705882, 0.937254902)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.815686275, 0.662745098, 0.403921569, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="SaveCardFallback_disabled"]
+bg_color = Color(0.141176471, 0.149019608, 0.152941176, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.396078431, 0.368627451, 0.31372549, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="SaveAction_normal"]
+bg_color = Color(0.254901961, 0.192156863, 0.125490196, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.501960784, 0.431372549, 0.317647059, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="SaveAction_hover"]
+bg_color = Color(0.364705882, 0.278431373, 0.176470588, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.815686275, 0.662745098, 0.403921569, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="SaveAction_focus"]
+bg_color = Color(0.364705882, 0.278431373, 0.176470588, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.898039216, 0.91372549, 0.941176471, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+draw_center = false
+
+[resource]
+SaveAction/base_type = &"Button"
+SaveAction/colors/font_color = Color(0.941176471, 0.843137255, 0.643137255, 1)
+SaveAction/colors/font_disabled_color = Color(0.62745098, 0.607843137, 0.568627451, 1)
+SaveAction/styles/disabled = SubResource("SaveCardFallback_disabled")
+SaveAction/styles/focus = SubResource("SaveAction_focus")
+SaveAction/styles/hover = SubResource("SaveAction_hover")
+SaveAction/styles/hover_pressed = SubResource("SaveAction_hover")
+SaveAction/styles/normal = SubResource("SaveAction_normal")
+SaveAction/styles/pressed = SubResource("SaveAction_hover")
+SaveCardFallback/base_type = &"Button"
+SaveCardFallback/colors/font_color = Color(0.941176471, 0.843137255, 0.643137255, 1)
+SaveCardFallback/colors/font_disabled_color = Color(0.62745098, 0.607843137, 0.568627451, 1)
+SaveCardFallback/styles/disabled = SubResource("SaveCardFallback_disabled")
+SaveCardFallback/styles/focus = SubResource("Empty")
+SaveCardFallback/styles/hover = SubResource("SaveCardFallback_hover")
+SaveCardFallback/styles/hover_pressed = SubResource("SaveCardFallback_hover")
+SaveCardFallback/styles/normal = SubResource("SaveCardFallback_normal")
+SaveCardFallback/styles/pressed = SubResource("SaveCardFallback_hover")

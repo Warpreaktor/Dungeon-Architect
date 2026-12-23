@@ -1,0 +1,37 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxEmpty" id="StoneMargins"]
+content_margin_left = 22.0
+content_margin_right = 22.0
+content_margin_top = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxEmpty" id="CompactMargins"]
+content_margin_left = 0.0
+content_margin_right = 0.0
+content_margin_top = 8.0
+content_margin_bottom = 8.0
+
+[resource]
+StoneMenu/base_type = &"Button"
+StoneMenu/colors/font_color = Color(0.96, 0.90, 0.77, 1)
+StoneMenu/colors/font_hover_color = Color(1.0, 0.96, 0.80, 1)
+StoneMenu/colors/font_focus_color = Color(1.0, 0.95, 0.78, 1)
+StoneMenu/colors/font_pressed_color = Color(1.0, 0.88, 0.60, 1)
+StoneMenu/colors/font_hover_pressed_color = Color(1.0, 0.88, 0.60, 1)
+StoneMenu/colors/font_disabled_color = Color(0.61, 0.60, 0.57, 1)
+StoneMenu/colors/font_outline_color = Color(0.09, 0.06, 0.04, 0.90)
+StoneMenu/constants/outline_size = 4
+StoneMenu/styles/normal = SubResource("StoneMargins")
+StoneMenu/styles/hover = SubResource("StoneMargins")
+StoneMenu/styles/pressed = SubResource("StoneMargins")
+StoneMenu/styles/hover_pressed = SubResource("StoneMargins")
+StoneMenu/styles/disabled = SubResource("StoneMargins")
+StoneMenu/styles/focus = SubResource("StoneMargins")
+StoneMenuCompact/base_type = &"StoneMenu"
+StoneMenuCompact/styles/normal = SubResource("CompactMargins")
+StoneMenuCompact/styles/hover = SubResource("CompactMargins")
+StoneMenuCompact/styles/pressed = SubResource("CompactMargins")
+StoneMenuCompact/styles/hover_pressed = SubResource("CompactMargins")
+StoneMenuCompact/styles/disabled = SubResource("CompactMargins")
+StoneMenuCompact/styles/focus = SubResource("CompactMargins")

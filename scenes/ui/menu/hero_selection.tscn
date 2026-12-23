@@ -1,5 +1,7 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
+[ext_resource type="Theme" path="res://themes/menu/stone_button.tres" id="stone_theme"]
+[ext_resource type="Font" path="res://themes/menu/title_font.tres" id="title_font"]
 [ext_resource type="Script" path="res://scripts/hero_selection.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="2_theme"]
 [ext_resource type="Script" path="res://scripts/hero_catalog_grid.gd" id="3_catalog"]
@@ -8,10 +10,6 @@
 
 [ext_resource type="Script" path="res://scripts/ui/stone_menu_button.gd" id="6_stone_button"]
 [ext_resource type="Texture2D" path="res://assets/ui/adventure_button.png" id="7_adventure"]
-
-[sub_resource type="SystemFont" id="SystemFont_adventure"]
-font_names = PackedStringArray("Georgia", "Times New Roman", "Noto Serif", "DejaVu Serif", "serif")
-font_weight = 700
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_budget"]
 content_margin_left = 12.0
@@ -132,9 +130,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(112, 62)
 layout_mode = 2
 disabled = true
-theme_override_fonts/font = SubResource("SystemFont_adventure")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 22
 text = "Приключение"
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("6_stone_button")
 artwork = ExtResource("7_adventure")
 fit_caption = true
@@ -144,9 +144,11 @@ frame_points = PackedVector2Array(0.15, 0.17, 0.24, 0.17, 0.34, 0.17, 0.43, 0.16
 unique_name_in_owner = true
 custom_minimum_size = Vector2(112, 48)
 layout_mode = 2
-theme_override_fonts/font = SubResource("SystemFont_adventure")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 15
 text = "Назад"
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenu"
 script = ExtResource("6_stone_button")
 
 [node name="HireExitButton" type="Button" parent="Body/LeftColumn/PartyRow/Actions"]
@@ -154,9 +156,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(112, 62)
 layout_mode = 2
 visible = false
-theme_override_fonts/font = SubResource("SystemFont_adventure")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 16
 text = "Сохранить\nи выйти"
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("6_stone_button")
 artwork = ExtResource("7_adventure")
 fit_caption = true

@@ -1,29 +1,25 @@
 [gd_scene format=3]
 
+[ext_resource type="Theme" path="res://themes/menu/saves.tres" id="saves_theme"]
 [ext_resource type="Font" path="res://themes/battle_display_font.tres" id="font"]
-[ext_resource type="Texture2D" path="res://assets/ui/saves/save_card_frame.png" id="frame"]
-
-[sub_resource type="StyleBoxTexture" id="Frame"]
-texture = ExtResource("frame")
-texture_margin_left = 64.0
-texture_margin_right = 64.0
-texture_margin_top = 80.0
-texture_margin_bottom = 80.0
+[ext_resource type="StyleBox" path="res://themes/menu/save_card_frame.tres" id="frame"]
 
 [sub_resource type="StyleBoxLine" id="Line"]
 color = Color(0.392157, 0.345098, 0.247059, 1)
 
 [node name="SaveCard" type="Button"]
+theme_type_variation = &"SaveCardFallback"
+theme = ExtResource("saves_theme")
 mouse_filter = 1
 custom_minimum_size = Vector2(280, 306)
 size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
 clip_contents = true
-theme_override_styles/normal = SubResource("Frame")
-theme_override_styles/hover = SubResource("Frame")
-theme_override_styles/pressed = SubResource("Frame")
-theme_override_styles/hover_pressed = SubResource("Frame")
-theme_override_styles/disabled = SubResource("Frame")
+theme_override_styles/normal = ExtResource("frame")
+theme_override_styles/hover = ExtResource("frame")
+theme_override_styles/pressed = ExtResource("frame")
+theme_override_styles/hover_pressed = ExtResource("frame")
+theme_override_styles/disabled = ExtResource("frame")
 toggle_mode = true
 
 [node name="Content" type="VBoxContainer" parent="."]
@@ -51,6 +47,7 @@ text = "Поход 1"
 size_flags_horizontal = 3
 
 [node name="Manage" type="MenuButton" parent="Content/Top"]
+theme_type_variation = &"SaveAction"
 mouse_filter = 1
 text = "…"
 focus_mode = 2
@@ -108,6 +105,7 @@ text = "23.12.2026"
 
 
 [node name="Continue" type="Button" parent="Content"]
+theme_type_variation = &"SaveAction"
 mouse_filter = 1
 text = "Продолжить"
 custom_minimum_size = Vector2(0, 44)

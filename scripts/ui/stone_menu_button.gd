@@ -43,26 +43,13 @@ static func adventure_action(caption: String) -> StoneMenuButton:
 
 func _ready() -> void:
 	_caption_font_size = get_theme_font_size("font_size")
-	var empty := StyleBoxEmpty.new()
-	empty.content_margin_left = 0.0 if fit_caption else 22.0
-	empty.content_margin_right = empty.content_margin_left
 	if fit_caption:
 		clip_text = true
-	empty.content_margin_top = 8.0
-	empty.content_margin_bottom = 8.0
-	for style_name in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		add_theme_stylebox_override(style_name, empty)
-	add_theme_color_override("font_color", Color(0.96, 0.90, 0.77))
-	add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.80))
-	add_theme_color_override("font_focus_color", Color(1.0, 0.95, 0.78))
-	add_theme_color_override("font_pressed_color", Color(1.0, 0.88, 0.60))
-	add_theme_color_override("font_hover_pressed_color", Color(1.0, 0.88, 0.60))
-	add_theme_color_override("font_disabled_color", Color(0.61, 0.60, 0.57))
-	add_theme_color_override("font_outline_color", Color(0.09, 0.06, 0.04, 0.90))
-	add_theme_constant_override("outline_size", 4)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_stone = TextureRect.new()
-	_stone.name = "StoneArtwork"
+	_stone = get_node_or_null("StoneArtwork") as TextureRect
+	if _stone == null:
+		_stone = TextureRect.new()
+		_stone.name = "StoneArtwork"
 	_stone.texture = artwork
 	_stone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_stone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -71,7 +58,8 @@ func _ready() -> void:
 	_glow = ShaderMaterial.new()
 	_glow.shader = GLOW_SHADER
 	_stone.material = _glow
-	add_child(_stone)
+	if _stone.get_parent() == null:
+		add_child(_stone)
 	_stone.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_sparks = _create_sparks()
 	add_child(_sparks)

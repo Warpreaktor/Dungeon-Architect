@@ -9,9 +9,9 @@ signal records_requested
 
 @export var card_width := 280.0
 @export var card_max_width := 360.0
-const CARD_FRAME_PATH := "res://assets/ui/saves/save_card_frame.png"
+@export_range(0.0, 0.5, 0.005) var frame_slice_ratio := 0.125
+const CARD_FRAME: StyleBoxTexture = preload("res://themes/menu/save_card_frame.tres")
 const NEW_EXPEDITION_PATH := "res://assets/ui/saves/new_expedition.png"
-const FRAME_SLICE_RATIO := 0.125
 const FRAME_TEXTURE_LIMIT := 160.0
 const PORTRAIT_SIDE := 42.0
 
@@ -133,11 +133,12 @@ func configure(category: String, entries: Array[Dictionary], can_create: bool) -
 
 func _card_button(template: PackedScene) -> Button:
 	var card := template.instantiate() as Button
-	_style_button(card, true)
 	if _card_frame != null:
 		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			card.add_theme_stylebox_override(state, _card_frame)
-	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	else:
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			card.remove_theme_stylebox_override(state)
 	card.draw.connect(_draw_card_state.bind(card))
 	card.focus_entered.connect(card.queue_redraw)
 	card.focus_exited.connect(card.queue_redraw)
@@ -165,14 +166,14 @@ func _build_new_card(category: String) -> Button:
 
 func _load_gallery_artwork() -> void:
 	_new_emblem = _artwork_texture(NEW_EXPEDITION_PATH)
-	var texture := _artwork_texture(CARD_FRAME_PATH, FRAME_TEXTURE_LIMIT)
+	var texture := _artwork_texture(CARD_FRAME.texture.resource_path, FRAME_TEXTURE_LIMIT) if CARD_FRAME.texture != null else null
 	if texture == null:
 		return
-	_card_frame = StyleBoxTexture.new()
+	_card_frame = CARD_FRAME.duplicate() as StyleBoxTexture
 	_card_frame.texture = texture
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		var dimension := texture.get_width() if side in [SIDE_LEFT, SIDE_RIGHT] else texture.get_height()
-		_card_frame.set_texture_margin(side, float(dimension) * FRAME_SLICE_RATIO)
+		_card_frame.set_texture_margin(side, float(dimension) * frame_slice_ratio)
 
 
 static func _artwork_texture(path: String, limit: float = 0.0) -> Texture2D:
@@ -215,7 +216,6 @@ func _build_card(entry: Dictionary) -> Button:
 	content.get_node("Top/Raid").text = "Поход %d" % raid if raid > 0 else ""
 	var menu: MenuButton = content.get_node("Top/Manage")
 	menu.accessibility_name = "%s: %s" % [menu.tooltip_text, str(entry.heading)]
-	_style_button(menu)
 	var popup := menu.get_popup()
 	popup.add_theme_constant_override("v_separation", 14)
 	popup.add_item("Удалить", 0)
@@ -246,7 +246,6 @@ func _build_card(entry: Dictionary) -> Button:
 	var proceed: Button = content.get_node("Continue")
 	proceed.accessibility_name = "%s: %s" % [proceed.text, heading.text]
 	proceed.disabled = not available
-	_style_button(proceed)
 	proceed.pressed.connect(_choose.bind(entry))
 	_continue_buttons[int(entry.slot_id)] = proceed
 	content.minimum_size_changed.connect(_fit_card_height.bind(card, content))
@@ -295,28 +294,6 @@ static func _label(value: String, font_size: int, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
-
-
-static func _style_button(button: Button, card: bool = false) -> void:
-	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("20272de8") if card else Color("413120")
-		style.border_color = Color("806e51")
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(8)
-		if state in ["hover", "pressed", "hover_pressed", "focus"]:
-			style.border_color = Color("d0a967")
-			style.bg_color = Color("32302aef") if card else Color("5d472d")
-			style.set_border_width_all(2)
-		if state == "focus":
-			style.draw_center = false
-			style.border_color = Color("e5e9f0")
-		elif state == "disabled":
-			style.bg_color = Color("242627")
-			style.border_color = Color("655e50")
-		button.add_theme_stylebox_override(state, style)
-	button.add_theme_color_override("font_color", Color("f0d7a4"))
-	button.add_theme_color_override("font_disabled_color", Color("a09b91"))
 
 
 func _layout_footer() -> void:

@@ -1,0 +1,65 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+bg_color = Color(0.0980392157, 0.137254902, 0.176470588, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.31372549, 0.392156863, 0.450980392, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="Selected"]
+bg_color = Color(0.160784314, 0.274509804, 0.356862745, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.51372549, 0.788235294, 0.941176471, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="Status"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.0980392157, 0.137254902, 0.176470588, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.31372549, 0.392156863, 0.450980392, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[resource]
+GenerationChoice/base_type = &"Button"
+GenerationChoice/styles/hover_pressed = SubResource("Selected")
+GenerationChoice/styles/pressed = SubResource("Selected")
+GenerationMargins/base_type = &"MarginContainer"
+GenerationMargins/constants/margin_bottom = 12
+GenerationMargins/constants/margin_left = 12
+GenerationMargins/constants/margin_right = 12
+GenerationMargins/constants/margin_top = 12
+GenerationPanel/base_type = &"PanelContainer"
+GenerationPanel/styles/panel = SubResource("Panel")
+GenerationStatus/base_type = &"PanelContainer"
+GenerationStatus/styles/panel = SubResource("Status")
+GenerationCompactMargins/base_type = &"MarginContainer"
+GenerationCompactMargins/constants/margin_bottom = 8
+GenerationCompactMargins/constants/margin_left = 8
+GenerationCompactMargins/constants/margin_right = 8
+GenerationCompactMargins/constants/margin_top = 8
+GenerationWideMargins/base_type = &"MarginContainer"
+GenerationWideMargins/constants/margin_left = 10
+GenerationWideMargins/constants/margin_top = 10
+GenerationWideMargins/constants/margin_right = 10
+GenerationWideMargins/constants/margin_bottom = 10

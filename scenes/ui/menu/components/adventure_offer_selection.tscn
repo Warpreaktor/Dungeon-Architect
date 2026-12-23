@@ -1,9 +1,11 @@
 [gd_scene format=3]
 
+[ext_resource type="Theme" path="res://themes/menu/selection.tres" id="selection_theme"]
 [ext_resource type="Script" path="res://scripts/ui/adventure_offer_selection.gd" id="script"]
 
 
 [node name="OfferSelection" type="VBoxContainer"]
+theme = ExtResource("selection_theme")
 script = ExtResource("script")
 size_flags_vertical = 3
 theme_override_constants/separation = 12

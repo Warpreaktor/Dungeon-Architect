@@ -4,8 +4,6 @@ extends Control
 signal back_requested
 
 const BACKGROUND := Color("0c1625")
-const PANEL_COLOR := Color("142337")
-const BORDER_COLOR := Color("8b6940")
 const TEXT_COLOR := Color("e8dcc5")
 const SECONDARY_COLOR := Color("a5b0bc")
 const ACCENT_COLOR := Color("e1b779")
@@ -108,12 +106,6 @@ func _build_ui() -> void:
 
 func _panel() -> PanelContainer:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_COLOR
-	style.border_color = BORDER_COLOR
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	panel.add_theme_stylebox_override("panel", style)
 	return panel
 
 

@@ -40,15 +40,7 @@ func _ready() -> void:
 		tab.expand_icon = true
 		tab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tab.custom_minimum_size = Vector2(48, 44)
-		tab.add_theme_constant_override("icon_max_width", 38)
-		var active := StyleBoxFlat.new()
-		active.bg_color = Color("503e29")
-		active.border_color = Color("d9b36d")
-		active.set_border_width_all(2)
-		active.border_width_bottom = 4
-		active.set_corner_radius_all(5)
-		tab.add_theme_stylebox_override("pressed", active)
-		tab.add_theme_stylebox_override("hover_pressed", active)
+		tab.theme_type_variation = &"ShopTab"
 		tab.focus_entered.connect(_show_tab_hint.bind(tab))
 		tab.pressed.connect(_show_tab_hint.bind(tab))
 		tab.toggle_mode = true
@@ -58,14 +50,6 @@ func _ready() -> void:
 		tab.pressed.connect(_select_section.bind(str(entry[1])))
 		_tabs.add_child(tab)
 	_tab_hint = $TabHint
-	var hint_style := StyleBoxFlat.new()
-	hint_style.bg_color = Color("20252b")
-	hint_style.border_color = Color("9c8151")
-	hint_style.set_border_width_all(1)
-	hint_style.set_corner_radius_all(4)
-	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		hint_style.set_content_margin(side, 5)
-	_tab_hint.add_theme_stylebox_override("normal", hint_style)
 	_tab_hint_timer = $TabHintTimer
 	_tab_hint_timer.timeout.connect(_tab_hint.hide)
 	_filter = $Filter

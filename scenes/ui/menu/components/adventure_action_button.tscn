@@ -1,23 +1,33 @@
 [gd_scene format=3]
 
+[ext_resource type="Theme" path="res://themes/menu/stone_button.tres" id="stone_theme"]
+[ext_resource type="Font" path="res://themes/menu/title_font.tres" id="title_font"]
 [ext_resource type="Script" path="res://scripts/ui/stone_menu_button.gd" id="script"]
 [ext_resource type="Texture2D" path="res://assets/ui/adventure_button.png" id="art"]
 
-[sub_resource type="SystemFont" id="Font"]
-font_names = PackedStringArray("Georgia", "Times New Roman", "Noto Serif", "DejaVu Serif", "serif")
-font_weight = 700
-
-[sub_resource type="StyleBoxTexture" id="Preview"]
-texture = ExtResource("art")
-
 [node name="AdventureAction" type="Button"]
-theme_override_styles/normal = SubResource("Preview")
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("script")
 artwork = ExtResource("art")
 fit_caption = true
 frame_points = PackedVector2Array(0.15, 0.17, 0.24, 0.17, 0.34, 0.17, 0.43, 0.16, 0.5, 0.06, 0.57, 0.16, 0.66, 0.17, 0.76, 0.17, 0.85, 0.17, 0.04, 0.5, 0.96, 0.5, 0.15, 0.83, 0.34, 0.83, 0.5, 0.94, 0.66, 0.83, 0.85, 0.83)
-theme_override_fonts/font = SubResource("Font")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 22
 custom_minimum_size = Vector2(112, 76)
 size_flags_horizontal = 4
 text = "Далее"
+
+
+[node name="StoneArtwork" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+show_behind_parent = true
+mouse_filter = 2
+texture = ExtResource("art")
+expand_mode = 1
+stretch_mode = 5

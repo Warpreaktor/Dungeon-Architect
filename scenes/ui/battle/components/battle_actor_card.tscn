@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_support_enemy_view.gd" id="script"]
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="theme"]
@@ -11,15 +11,13 @@
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/evasion.png" id="evasion"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/accuracy.png" id="accuracy"]
 
-[sub_resource type="StyleBoxEmpty" id="card_panel"]
-
 [node name="BattleActorCard" type="PanelContainer"]
 custom_minimum_size = Vector2(202, 0)
 size_flags_horizontal = 4
 size_flags_vertical = 4
 mouse_filter = 2
 theme = ExtResource("theme")
-theme_override_styles/panel = SubResource("card_panel")
+theme_type_variation = &"BattleCard"
 script = ExtResource("script")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -74,7 +72,7 @@ mouse_filter = 0
 visible = false
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 5
+theme_type_variation = &"BattleStatRow"
 
 [node name="AttackIcon" type="TextureRect" parent="Margin/Row/Column/Stats"]
 unique_name_in_owner = true
@@ -104,8 +102,7 @@ mouse_filter = 2
 [node name="StrengthValue" type="Label" parent="Margin/Row/Column/Stats"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
+theme_type_variation = &"BattleAttribute"
 text = "0"
 
 [node name="AgilityIcon" type="TextureRect" parent="Margin/Row/Column/Stats"]
@@ -120,8 +117,7 @@ mouse_filter = 2
 [node name="AgilityValue" type="Label" parent="Margin/Row/Column/Stats"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
+theme_type_variation = &"BattleAttribute"
 text = "0"
 
 [node name="DefenseIcon" type="TextureRect" parent="Margin/Row/Column/Stats"]
@@ -144,7 +140,7 @@ text = "0"
 visible = false
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 5
+theme_type_variation = &"BattleStatRow"
 
 [node name="EvasionIcon" type="TextureRect" parent="Margin/Row/Column/Precision"]
 unique_name_in_owner = true
@@ -158,8 +154,7 @@ mouse_filter = 2
 [node name="EvasionValue" type="Label" parent="Margin/Row/Column/Precision"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.52, 0.89, 0.76, 1)
+theme_type_variation = &"BattleEvasion"
 text = "0"
 
 [node name="AccuracyIcon" type="TextureRect" parent="Margin/Row/Column/Precision"]
@@ -174,8 +169,7 @@ mouse_filter = 2
 [node name="AccuracyValue" type="Label" parent="Margin/Row/Column/Precision"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
+theme_type_variation = &"BattleAccuracy"
 text = "0"
 
 [node name="Slots" type="HBoxContainer" parent="Margin/Row/Column"]

@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Theme" path="res://themes/menu/stone_button.tres" id="stone_theme"]
+[ext_resource type="Theme" path="res://themes/menu/selection.tres" id="selection_theme"]
+[ext_resource type="Font" path="res://themes/menu/title_font.tres" id="title_font"]
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/main_menu_camp_clean.png" id="2_back"]
 
@@ -20,11 +23,8 @@
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_card"]
 
-[sub_resource type="SystemFont" id="SystemFont_campaign_names"]
-font_names = PackedStringArray("Georgia", "Times New Roman", "Noto Serif", "DejaVu Serif", "serif")
-font_weight = 700
-
 [node name="MainMenu" type="Control"]
+theme = ExtResource("selection_theme")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -272,9 +272,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 focus_mode = 2
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("9_stone_button")
 fit_caption = true
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 22
 text = "Играть"
 
@@ -283,9 +285,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 focus_mode = 2
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("9_stone_button")
 fit_caption = true
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 22
 text = "Редактор"
 
@@ -295,9 +299,11 @@ visible = false
 custom_minimum_size = Vector2(280, 56)
 layout_mode = 2
 focus_mode = 2
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("9_stone_button")
 fit_caption = true
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 22
 text = "Мастерская контента"
 
@@ -306,9 +312,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 focus_mode = 2
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("9_stone_button")
 fit_caption = true
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 22
 text = "Настройки"
 
@@ -317,9 +325,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 48)
 layout_mode = 2
 focus_mode = 2
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("9_stone_button")
 fit_caption = true
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 22
 text = "Выход"
 
@@ -334,9 +344,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 focus_mode = 2
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("9_stone_button")
 fit_caption = true
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 22
 text = "Кампания"
 
@@ -345,9 +357,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 48)
 layout_mode = 2
 focus_mode = 2
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("9_stone_button")
 fit_caption = true
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 22
 text = "Случайное приключение"
 
@@ -356,9 +370,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 focus_mode = 2
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("9_stone_button")
 fit_caption = true
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 22
 text = "Свои карты"
 
@@ -367,9 +383,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 48)
 layout_mode = 2
 focus_mode = 2
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("9_stone_button")
 fit_caption = true
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 17
 text = "Назад"
 
@@ -472,7 +490,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.95, 0.92, 1)
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 26
 text = ""
 
@@ -493,8 +511,10 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(204, 48)
 layout_mode = 2
 focus_mode = 2
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenu"
 script = ExtResource("9_stone_button")
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 17
 text = "Назад"
 
@@ -507,8 +527,10 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(270, 48)
 layout_mode = 2
 focus_mode = 2
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenu"
 script = ExtResource("9_stone_button")
-theme_override_fonts/font = SubResource("SystemFont_campaign_names")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 17
 text = "Начать приключение"
 

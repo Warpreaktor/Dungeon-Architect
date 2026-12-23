@@ -26,7 +26,7 @@ func _ready() -> void:
 	_group.allow_unpress = false
 
 
-func configure(passports: Array[Dictionary], difficulty_id: String, settings: AdventureDifficultySettings, confirmed_map_id: String, styles: Dictionary) -> void:
+func configure(passports: Array[Dictionary], difficulty_id: String, settings: AdventureDifficultySettings, confirmed_map_id: String) -> void:
 	clear()
 	var difficulty := settings.profile(difficulty_id) if settings != null else null
 	var difficulty_name := "Не выбрана" if difficulty_id.is_empty() else "Неизвестная"
@@ -42,10 +42,7 @@ func configure(passports: Array[Dictionary], difficulty_id: String, settings: Ad
 		card.custom_minimum_size.y = CARD_MIN_HEIGHT
 		card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		card.add_theme_font_size_override("font_size", 18)
-		card.add_theme_color_override("font_pressed_color", Color(0.98, 0.88, 0.65))
-		for state in styles:
-			card.add_theme_stylebox_override(state, styles[state])
+		card.theme_type_variation = &"AdventureOffer"
 		card.text = "%s\n%d × %d\nАрхитектура: %s\nСтиль: %s" % [passport.name, passport.width, passport.height,
 			_architecture_name(passport.architecture_id), _theme_name(passport.theme_id)]
 		card.pressed.connect(_select.bind(id))

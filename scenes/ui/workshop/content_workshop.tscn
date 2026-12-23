@@ -1,20 +1,10 @@
 [gd_scene load_steps=3 format=3]
 
+[ext_resource type="Theme" path="res://themes/editor/workshop.tres" id="workshop_theme"]
 [ext_resource type="Script" path="res://scripts/content_workshop.gd" id="1_workshop"]
 
-[sub_resource type="StyleBoxFlat" id="panel"]
-bg_color = Color(0.0784314, 0.137255, 0.215686, 1)
-border_color = Color(0.545098, 0.411765, 0.25098, 1)
-border_width_left = 1
-border_width_right = 1
-border_width_top = 1
-border_width_bottom = 1
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_left = 8
-corner_radius_bottom_right = 8
-
 [node name="ContentWorkshop" type="Control"]
+theme = ExtResource("workshop_theme")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -105,7 +95,6 @@ size_flags_vertical = 3
 
 [node name="ListPanel" type="PanelContainer" parent="Margins/Layout/ContentSplit"]
 custom_minimum_size = Vector2(276, 0)
-theme_override_styles/panel = SubResource("panel")
 
 [node name="Margins" type="MarginContainer" parent="Margins/Layout/ContentSplit/ListPanel"]
 theme_override_constants/margin_left = 12
@@ -116,7 +105,6 @@ theme_override_constants/margin_bottom = 12
 [node name="DetailPanel" type="PanelContainer" parent="Margins/Layout/ContentSplit"]
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_styles/panel = SubResource("panel")
 
 [node name="Margins" type="MarginContainer" parent="Margins/Layout/ContentSplit/DetailPanel"]
 theme_override_constants/margin_left = 12

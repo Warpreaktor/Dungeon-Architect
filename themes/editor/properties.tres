@@ -1,0 +1,12 @@
+[gd_resource type="Theme" format=3]
+
+[resource]
+PropertyMargins/base_type = &"MarginContainer"
+PropertyMargins/constants/margin_bottom = 16
+PropertyMargins/constants/margin_left = 16
+PropertyMargins/constants/margin_right = 16
+PropertyMargins/constants/margin_top = 16
+PropertyTitle/base_type = &"Label"
+PropertyTitle/font_sizes/font_size = 22
+PropertyLayout/base_type = &"VBoxContainer"
+PropertyLayout/constants/separation = 12

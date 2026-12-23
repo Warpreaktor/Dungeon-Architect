@@ -1,13 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
+[ext_resource type="Theme" path="res://themes/menu/stone_button.tres" id="stone_theme"]
+[ext_resource type="Font" path="res://themes/menu/title_font.tres" id="title_font"]
 [ext_resource type="Script" path="res://scripts/ui/adventure_raid_results.gd" id="1"]
 [ext_resource type="Resource" path="res://data/adventure/raid_awards.tres" id="2"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/main_menu_campaign_tunnel.png" id="3"]
 [ext_resource type="Script" path="res://scripts/ui/stone_menu_button.gd" id="4"]
-
-[sub_resource type="SystemFont" id="TitleFont"]
-font_names = PackedStringArray("Georgia", "Times New Roman", "Noto Serif", "DejaVu Serif", "serif")
-font_weight = 700
 
 [node name="AdventureRaidResults" type="Control"]
 visible = false
@@ -76,7 +74,7 @@ theme_override_constants/separation = 12
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.88, 0.72, 1)
-theme_override_fonts/font = SubResource("TitleFont")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 30
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -107,7 +105,7 @@ columns = 3
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.88, 0.72, 1)
-theme_override_fonts/font = SubResource("TitleFont")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 24
 text = "Номинация похода"
 horizontal_alignment = 1
@@ -124,7 +122,7 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.88, 0.72, 1)
-theme_override_fonts/font = SubResource("TitleFont")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 24
 text = "Пройденные лабиринты"
 horizontal_alignment = 1
@@ -156,8 +154,10 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 52)
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("4")
-theme_override_fonts/font = SubResource("TitleFont")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 17
 text = "Сохранить и выйти"
 fit_caption = true
@@ -167,8 +167,10 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 52)
+theme = ExtResource("stone_theme")
+theme_type_variation = &"StoneMenuCompact"
 script = ExtResource("4")
-theme_override_fonts/font = SubResource("TitleFont")
+theme_override_fonts/font = ExtResource("title_font")
 theme_override_font_sizes/font_size = 17
 text = "Продолжить приключение"
 fit_caption = true

@@ -16,6 +16,21 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+[sub_resource type="StyleBoxEmpty" id="BattleCardPanel"]
+
 [resource]
 Label/colors/font_color = Color(0.95, 0.91, 0.84, 1)
 PanelContainer/styles/panel = SubResource("StyleBoxFlat_hud")
+BattleAccuracy/base_type = &"Label"
+BattleAccuracy/colors/font_color = Color(0.91, 0.76, 0.53, 1)
+BattleAccuracy/font_sizes/font_size = 12
+BattleAttribute/base_type = &"Label"
+BattleAttribute/colors/font_color = Color(0.91, 0.76, 0.53, 1)
+BattleAttribute/font_sizes/font_size = 13
+BattleCard/base_type = &"PanelContainer"
+BattleCard/styles/panel = SubResource("BattleCardPanel")
+BattleEvasion/base_type = &"Label"
+BattleEvasion/colors/font_color = Color(0.52, 0.89, 0.76, 1)
+BattleEvasion/font_sizes/font_size = 12
+BattleStatRow/base_type = &"HBoxContainer"
+BattleStatRow/constants/separation = 5

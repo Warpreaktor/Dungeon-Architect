@@ -61,18 +61,13 @@ func _ready() -> void:
 	name = "DungeonGenerationPopup"
 	size = Vector2i(get_tree().root.get_visible_rect().size * 0.92)
 	var background := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#19232d")
-	style.border_color = Color("#506473")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	background.add_theme_stylebox_override("panel", style)
+	background.theme = preload("res://themes/editor/generation.tres")
+	background.theme_type_variation = &"GenerationPanel"
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_margin = MarginContainer.new()
 	background.add_child(_margin)
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		_margin.add_theme_constant_override(side, 12)
+	_margin.theme_type_variation = &"GenerationMargins"
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
 	_margin.add_child(body)
@@ -123,12 +118,7 @@ func _ready() -> void:
 		card.add_theme_constant_override("icon_max_width", 60)
 		card.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		card.icon = _profile_thumbnail(id, definition)
-		var selected_style := style.duplicate() as StyleBoxFlat
-		selected_style.bg_color = Color("#29465b")
-		selected_style.border_color = Color("#83c9f0")
-		selected_style.set_border_width_all(2)
-		card.add_theme_stylebox_override("pressed", selected_style)
-		card.add_theme_stylebox_override("hover_pressed", selected_style)
+		card.theme_type_variation = &"GenerationChoice"
 		card.pressed.connect(_on_profile_selected.bind(id))
 		_profile_list.add_child(card)
 		_profile_cards[id] = card
@@ -150,12 +140,7 @@ func _ready() -> void:
 		card.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		var selected_style := style.duplicate() as StyleBoxFlat
-		selected_style.bg_color = Color("#29465b")
-		selected_style.border_color = Color("#83c9f0")
-		selected_style.set_border_width_all(2)
-		card.add_theme_stylebox_override("pressed", selected_style)
-		card.add_theme_stylebox_override("hover_pressed", selected_style)
+		card.theme_type_variation = &"GenerationChoice"
 		card.pressed.connect(_on_size_selected.bind(id))
 		_size_list.add_child(card)
 		_size_cards[id] = card
@@ -214,12 +199,7 @@ func _ready() -> void:
 	var status_panel := PanelContainer.new()
 	status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_overlay.add_child(status_panel)
-	var status_style := style.duplicate() as StyleBoxFlat
-	status_style.content_margin_left = 12
-	status_style.content_margin_right = 12
-	status_style.content_margin_top = 8
-	status_style.content_margin_bottom = 8
-	status_panel.add_theme_stylebox_override("panel", status_style)
+	status_panel.theme_type_variation = &"GenerationStatus"
 	_status = Label.new()
 	_status.name = "GenerationStatus"
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -329,10 +309,8 @@ func open() -> void:
 
 
 func _update_layout(target: Vector2i) -> void:
-	var padding := 8 if target.x < FIELDS_WIDTH * 2 else 10
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		_margin.add_theme_constant_override(side, padding)
-	var inner_width := maxi(1, target.x - padding * 2 - 8)
+	_margin.theme_type_variation = &"GenerationCompactMargins" if target.x < FIELDS_WIDTH * 2 else &"GenerationWideMargins"
+	var inner_width := maxi(1, target.x - _margin.get_theme_constant("margin_left") - _margin.get_theme_constant("margin_right") - 8)
 	_advanced_toggle.text = "Настройки" if inner_width >= FIELDS_WIDTH + 160 else ""
 	_title.add_theme_font_size_override("font_size", 18 if inner_width < 510 else 22)
 	if _keyboard_open:

@@ -90,6 +90,7 @@ var _inventory_tooltip_style: StyleBox
 var _shop_tooltip_style: StyleBoxFlat
 const SHOP_BACKGROUND_PATH := "res://assets/ui/shop/shop_background.png"
 const SHOP_MERCHANT_PATH := "res://assets/ui/shop/merchant_badger.png"
+const SHOP_THEME: Theme = preload("res://themes/inventory/shop.tres")
 const SHOP_TITLE_FONT := preload("res://themes/battle_display_font.tres")
 const TRADE_FRAME_PATH := "res://assets/ui/shop/trade_panel_frame.png"
 var _shop_hero_context: HeroState
@@ -1280,13 +1281,7 @@ func _build_shop_controls() -> void:
 	move_child(_shop_background, _card.get_parent().get_index())
 	_shop_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shop_background.hide()
-	_shop_panel_style = StyleBoxFlat.new()
-	_shop_panel_style.bg_color = Color(0.075, 0.085, 0.082, 0.84)
-	_shop_panel_style.border_color = Color("92764c")
-	_shop_panel_style.set_border_width_all(1)
-	_shop_panel_style.set_corner_radius_all(7)
-	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		_shop_panel_style.set_content_margin(side, 7.0)
+	_shop_panel_style = SHOP_THEME.get_stylebox("panel", "ShopPanel").duplicate() as StyleBoxFlat
 	_inventory_content = _columns.get_parent() as VBoxContainer
 	_columns_index = _columns.get_index()
 	_shop_title = Label.new()
@@ -1323,13 +1318,8 @@ func _build_shop_controls() -> void:
 		button.button_group = pages
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size.y = 40
-		_style_trade_action(button)
-		var selected_style := button.get_theme_stylebox("pressed").duplicate() as StyleBoxFlat
-		selected_style.bg_color = Color("503e29")
-		selected_style.border_color = Color("d9b36d")
-		selected_style.border_width_bottom = 4
-		button.add_theme_stylebox_override("pressed", selected_style)
-		button.add_theme_stylebox_override("hover_pressed", selected_style)
+		button.theme = SHOP_THEME
+		button.theme_type_variation = &"TradePage"
 		button.pressed.connect(_select_shop_page.bind(index))
 		button.set_drag_forwarding(Callable(), _can_drop_on_page.bind(index), _drop_on_page.bind(index))
 		_shop_pages.add_child(button)
@@ -1474,7 +1464,8 @@ func _build_trade_tooltip() -> void:
 	_trade_action.custom_minimum_size.y = 40
 	_trade_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_trade_action.pressed.connect(_execute_trade_action)
-	_style_trade_action(_trade_action)
+	_trade_action.theme = SHOP_THEME
+	_trade_action.theme_type_variation = &"TradeAction"
 	_price_footer.add_child(_trade_action)
 	_trade_action.hide()
 	_item_tooltip.draw.connect(_draw_trade_tooltip_frame)
@@ -1625,35 +1616,6 @@ func _draw_shop_panel_frame(panel: PanelContainer) -> void:
 			panel.draw_texture_rect_region(_shop_merchant, portrait_rect, _shop_merchant_region, Color(0.9, 0.87, 0.82, 0.85))
 	if _trade_tooltip_frame != null:
 		panel.draw_style_box(_trade_tooltip_frame, Rect2(Vector2.ZERO, panel.size))
-
-
-func _style_trade_action(button: Button) -> void:
-	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("392c1f")
-		style.border_color = Color("aa8750")
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(4)
-		match state:
-			"hover":
-				style.bg_color = Color("574029")
-				style.border_color = Color("e4bb75")
-			"pressed":
-				style.bg_color = Color("271e16")
-			"disabled":
-				style.bg_color = Color("242421")
-				style.border_color = Color("625a4c")
-			"focus":
-				style.draw_center = false
-				style.border_color = Color("f3d695")
-				style.set_border_width_all(2)
-		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-			style.set_content_margin(side, 6.0)
-		button.add_theme_stylebox_override(state, style)
-	button.add_theme_color_override("font_color", Color("e9d2a3"))
-	button.add_theme_color_override("font_hover_color", Color("fff0cc"))
-	button.add_theme_color_override("font_pressed_color", Color("e9d2a3"))
-	button.add_theme_color_override("font_disabled_color", Color("aaa291"))
 
 
 func _make_trade_panel(title: String) -> VBoxContainer:

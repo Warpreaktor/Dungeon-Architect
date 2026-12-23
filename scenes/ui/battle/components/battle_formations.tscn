@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/icons/map_objects/player_spawn.png" id="4_hero"]
@@ -11,8 +11,6 @@
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/agility.png" id="stat_agility"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/evasion.png" id="stat_evasion"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/accuracy.png" id="stat_accuracy"]
-
-[sub_resource type="StyleBoxEmpty" id="card_panel"]
 
 [node name="Battlefield" type="HBoxContainer"]
 layout_mode = 2
@@ -44,7 +42,7 @@ alignment = 1
 theme_override_constants/separation = 12
 
 [node name="HeroCard" type="PanelContainer" parent="HeroSide/HeroParty"]
-theme_override_styles/panel = SubResource("card_panel")
+theme_type_variation = &"BattleCard"
 custom_minimum_size = Vector2(202, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -85,7 +83,7 @@ visible = false
 size_flags_horizontal = 4
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 5
+theme_type_variation = &"BattleStatRow"
 
 [node name="HeroAttackIcon" type="TextureRect" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroStats"]
 unique_name_in_owner = true
@@ -115,8 +113,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"BattleAttribute"
 text = "СИЛ 0"
 
 [node name="HeroAgilityIcon" type="TextureRect" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroStats"]
@@ -131,8 +128,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"BattleAttribute"
 text = "ЛОВ 0"
 
 [node name="HeroDefenseIcon" type="TextureRect" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroStats"]
@@ -157,7 +153,7 @@ visible = false
 size_flags_horizontal = 4
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 5
+theme_type_variation = &"BattleStatRow"
 
 [node name="HeroEvasionIcon" type="TextureRect" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroPrecisionStats"]
 custom_minimum_size = Vector2(18, 18)
@@ -171,8 +167,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.52, 0.89, 0.76, 1)
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"BattleEvasion"
 text = "УКЛ 0%"
 tooltip_text = "Уклонение: Ловкость + эффекты, минус меткость атакующего"
 
@@ -188,8 +183,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"BattleAccuracy"
 text = "МЕТ"
 
 [node name="EnemySide" type="VBoxContainer" parent="."]
@@ -216,7 +210,7 @@ alignment = 1
 theme_override_constants/separation = 14
 
 [node name="EnemyCard" type="PanelContainer" parent="EnemySide/EnemyParty"]
-theme_override_styles/panel = SubResource("card_panel")
+theme_type_variation = &"BattleCard"
 custom_minimum_size = Vector2(202, 0)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -268,7 +262,7 @@ visible = false
 size_flags_horizontal = 4
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 5
+theme_type_variation = &"BattleStatRow"
 
 [node name="EnemyAttackIcon" type="TextureRect" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyStats"]
 custom_minimum_size = Vector2(24, 24)
@@ -297,8 +291,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"BattleAttribute"
 text = "СИЛ 0"
 
 [node name="EnemyAgilityIcon" type="TextureRect" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyStats"]
@@ -313,8 +306,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"BattleAttribute"
 text = "ЛОВ 0"
 
 [node name="EnemyDefenseIcon" type="TextureRect" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyStats"]
@@ -339,7 +331,7 @@ visible = false
 size_flags_horizontal = 4
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 5
+theme_type_variation = &"BattleStatRow"
 
 [node name="EnemyEvasionIcon" type="TextureRect" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyPrecisionStats"]
 custom_minimum_size = Vector2(18, 18)
@@ -353,8 +345,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.52, 0.89, 0.76, 1)
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"BattleEvasion"
 text = "УКЛ 0%"
 tooltip_text = "Уклонение: Ловкость + эффекты, минус меткость атакующего"
 
@@ -370,8 +361,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.91, 0.76, 0.53, 1)
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"BattleAccuracy"
 text = "МЕТ"
 
 [node name="HeroEnergy" type="Label" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn"]

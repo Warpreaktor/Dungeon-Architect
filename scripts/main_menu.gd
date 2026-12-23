@@ -89,10 +89,6 @@ var _selected_library_index: int = -1
 var _entry_group: ButtonGroup = ButtonGroup.new()
 var _panel_style: StyleBoxFlat = preload("res://themes/menu/panel.tres")
 var _menu_style := StyleBoxEmpty.new()
-var _entry_style: StyleBoxFlat = preload("res://themes/menu/entry.tres")
-var _entry_hover_style := StyleBoxFlat.new()
-var _entry_selected_style := StyleBoxFlat.new()
-var _entry_focus_style := StyleBoxFlat.new()
 var _audio_dialog: AcceptDialog
 var _transitioning := false
 var _slots: PlaythroughSlots
@@ -158,7 +154,6 @@ func _ready() -> void:
 	_record_board = preload("res://scenes/ui/adventure/adventure_record_board.tscn").instantiate() as AdventureRecordBoard
 	_record_board.closed.connect(_close_records)
 	add_child(_record_board)
-	_setup_card_styles()
 	_adventure_stage_panel.add_theme_stylebox_override("panel", _panel_style)
 	_adventure_difficulty_panel_style = _panel_style.duplicate() as StyleBoxFlat
 	_adventure_difficulty_panel_style.bg_color.a = 0.66
@@ -321,22 +316,6 @@ func _update_selection_screen() -> void:
 	$SafeArea.visible = not _hero_selection.visible and not _slots.visible and not _adventure_stage.visible and (_adventure_results == null or not _adventure_results.visible) and (_record_board == null or not _record_board.visible)
 	_apply_menu_chrome()
 	_refresh_background_state()
-
-
-func _setup_card_styles() -> void:
-	_entry_hover_style = _entry_style.duplicate()
-	_entry_hover_style.bg_color = Color(0.085, 0.10, 0.13, 0.82)
-	_entry_hover_style.border_color = Color(0.66, 0.56, 0.38, 0.75)
-	_entry_selected_style = _entry_style.duplicate()
-	_entry_selected_style.bg_color = Color(0.10, 0.12, 0.16, 0.92)
-	_entry_selected_style.border_width_left = 2
-	_entry_selected_style.border_width_top = 2
-	_entry_selected_style.border_width_right = 2
-	_entry_selected_style.border_width_bottom = 2
-	_entry_selected_style.border_color = Color(0.79, 0.67, 0.44, 0.98)
-	_entry_focus_style = _entry_selected_style.duplicate()
-	_entry_focus_style.shadow_color = Color(0.93, 0.76, 0.35, 0.18)
-	_entry_focus_style.shadow_size = 10
 
 
 func _configure_library_widgets() -> void:
@@ -733,14 +712,8 @@ func _show_adventure_stage() -> void:
 	_adventure_stage_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if choosing or choosing_difficulty else Control.SIZE_SHRINK_CENTER
 	_adventure_stage_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if choosing or choosing_difficulty else Control.SIZE_SHRINK_CENTER
 	if choosing:
-		var focus_style := _entry_focus_style.duplicate() as StyleBoxFlat
-		focus_style.draw_center = false
-		focus_style.shadow_size = 0
-		focus_style.border_color = Color(0.48, 0.73, 0.85)
 		_adventure_offer_selection.configure(session.expedition.offer_passports(), session.expedition.difficulty_id,
-			session.adventure_profile.difficulty_settings, session.expedition.selected_map_id,
-			{"normal": _entry_style, "hover": _entry_hover_style, "pressed": _entry_selected_style,
-				"hover_pressed": _entry_selected_style, "focus": focus_style})
+			session.adventure_profile.difficulty_settings, session.expedition.selected_map_id)
 	else:
 		_adventure_offer_selection.clear()
 	if session.expedition.stage == ExpeditionState.HIRE and not choosing_difficulty:
@@ -1230,21 +1203,10 @@ func _build_library_entries() -> void:
 		entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		entry.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		entry.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-		entry.add_theme_constant_override("icon_max_width", 82)
 		entry.clip_text = false
 		entry.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		entry.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		entry.add_theme_stylebox_override("normal", _entry_style)
-		entry.add_theme_stylebox_override("hover", _entry_hover_style)
-		entry.add_theme_stylebox_override("pressed", _entry_selected_style)
-		entry.add_theme_stylebox_override("hover_pressed", _entry_selected_style)
-		entry.add_theme_stylebox_override("focus", _entry_focus_style)
-		entry.add_theme_color_override("font_color", Color(0.94, 0.94, 0.92, 1.0))
-		entry.add_theme_color_override("font_hover_color", Color(0.99, 0.97, 0.92, 1.0))
-		entry.add_theme_color_override("font_pressed_color", Color(0.99, 0.97, 0.92, 1.0))
-		entry.add_theme_color_override("font_focus_color", Color(0.99, 0.97, 0.92, 1.0))
-		entry.add_theme_font_size_override("font_size", 20)
-		entry.add_theme_constant_override("h_separation", 14)
+		entry.theme_type_variation = &"LibraryEntry"
 		entry.tooltip_text = _library_entry_title(index)
 		entry.text = _library_entry_text(index)
 		entry.icon = _library_covers[index] if index < _library_covers.size() else null

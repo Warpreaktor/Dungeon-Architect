@@ -50,16 +50,11 @@ func _ready() -> void:
 	var panel := PanelContainer.new()
 	add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#19232d")
-	style.border_color = Color("#506473")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.theme = preload("res://themes/editor/generation.tres")
+	panel.theme_type_variation = &"GenerationPanel"
 	var margin := MarginContainer.new()
 	panel.add_child(margin)
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 8)
+	margin.theme_type_variation = &"GenerationCompactMargins"
 	var body := VBoxContainer.new()
 	margin.add_child(body)
 	var header := HBoxContainer.new()

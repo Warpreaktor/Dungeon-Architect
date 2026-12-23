@@ -1,0 +1,86 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/party_portrait_slot.gd" id="script"]
+[sub_resource type="StyleBoxFlat" id="background"]
+bg_color = Color(0.149, 0.188, 0.224, 1)
+border_color = Color(0.439, 0.502, 0.561, 1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(0.831, 0.314, 0.384, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+[node name="PartyPortraitSlot" type="VBoxContainer"]
+custom_minimum_size = Vector2(90, 0)
+mouse_filter = 2
+theme_override_constants/separation = 4
+script = ExtResource("script")
+[node name="PortraitBox" type="Control" parent="."]
+custom_minimum_size = Vector2(90, 90)
+layout_mode = 2
+mouse_filter = 2
+[node name="Portrait" type="TextureRect" parent="PortraitBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+[node name="HealthBox" type="Control" parent="."]
+custom_minimum_size = Vector2(90, 20)
+layout_mode = 2
+mouse_filter = 2
+[node name="HealthBar" type="ProgressBar" parent="HealthBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+max_value = 1.0
+value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("background")
+theme_override_styles/fill = SubResource("fill")
+[node name="Health" type="Label" parent="HealthBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+text = "100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+[node name="Energy" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+text = "Эн. 10 / 10"
+horizontal_alignment = 1
+clip_text = true
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.4, 0.788, 0.91, 1)
+[node name="CriticalEquipment" type="GridContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+columns = 4
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 2
+[node name="Badges" type="HBoxContainer" parent="."]
+custom_minimum_size = Vector2(90, 24)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2

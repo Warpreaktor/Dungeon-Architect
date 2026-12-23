@@ -52,7 +52,7 @@ func set_party(members: Array[HeroState]) -> void:
 		return
 	var count: int = mini(members.size(), GameSession.MAX_PARTY_SIZE)
 	while _slots.size() < count:
-		var slot := PartyPortraitSlot.new()
+		var slot := preload("res://scenes/ui/gameplay/components/party_portrait_slot.tscn").instantiate() as PartyPortraitSlot
 		_party_row.add_child(slot)
 		slot.status_info_requested.connect(_forward_status_info)
 		slot.character_requested.connect(func(member: HeroState) -> void: character_requested.emit(member))

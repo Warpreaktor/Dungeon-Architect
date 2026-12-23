@@ -1,7 +1,34 @@
-[gd_scene load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://scripts/editor.gd" id="1_editor"]
-
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/editor.gd" id="editor"]
+[ext_resource type="Script" path="res://scripts/map_canvas.gd" id="canvas"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gameplay/hero_hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gameplay/game_command_bar.tscn" id="commands"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gameplay/mini_map.tscn" id="mini"]
+[ext_resource type="PackedScene" path="res://scenes/ui/common/game_notice.tscn" id="notice"]
+[ext_resource type="PackedScene" path="res://scenes/ui/common/game_dialogue_view.tscn" id="dialogue"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/file.png" id="file"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/settings.png" id="settings"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/random_action.png" id="random_action"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/save.png" id="save"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/undo.png" id="undo"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/redo.png" id="redo"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/hand.png" id="hand"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/layers.png" id="layers"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/inspector.png" id="inspector"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/test.png" id="test"]
+[ext_resource type="Texture2D" path="res://assets/icons/commands/center.png" id="center"]
+[sub_resource type="StyleBoxFlat" id="header"]
+bg_color = Color(0.10980392156862745, 0.1607843137254902, 0.20784313725490197, 1)
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 10.0
+content_margin_bottom = 10.0
+[sub_resource type="StyleBoxFlat" id="palette"]
+bg_color = Color(0.12549019607843137, 0.17647058823529413, 0.2235294117647059, 1)
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 10.0
+content_margin_bottom = 10.0
 [node name="DungeonArchitect" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -9,4 +36,217 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_editor")
+script = ExtResource("editor")
+[node name="EditorLayout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+[node name="EditorHeader" type="PanelContainer" parent="EditorLayout"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("header")
+[node name="EditorToolbar" type="HFlowContainer" parent="EditorLayout/EditorHeader"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+[node name="EditorBrand" type="Label" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+custom_minimum_size = Vector2(174, 52)
+text = "DUNGEON /\nARCHITECT"
+tooltip_text = "DUNGEON / ARCHITECT"
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.9098, 0.7725, 0.5412, 1)
+[node name="FileMenu" type="MenuButton" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Файл"
+icon = ExtResource("file")
+tooltip_text = "Карты и главное меню"
+[node name="SettingsMenu" type="Button" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Настройки"
+icon = ExtResource("settings")
+tooltip_text = "Настройки редактора и текущей карты"
+[node name="GeneratorMenu" type="MenuButton" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+custom_minimum_size = Vector2(44, 44)
+text = "Генератор"
+icon = ExtResource("random_action")
+tooltip_text = "Генератор"
+[node name="SaveButton" type="Button" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Сохранить"
+icon = ExtResource("save")
+tooltip_text = "Сохранить карту (Ctrl+S)"
+[node name="UndoButton" type="Button" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+custom_minimum_size = Vector2(44, 44)
+text = ""
+icon = ExtResource("undo")
+tooltip_text = "Отменить (Ctrl+Z)"
+[node name="RedoButton" type="Button" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+custom_minimum_size = Vector2(44, 44)
+text = ""
+icon = ExtResource("redo")
+tooltip_text = "Повторить (Ctrl+Y / Ctrl+Shift+Z)"
+[node name="ToolbarSpace" type="Control" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+[node name="PaletteToggle" type="Button" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Объекты"
+icon = ExtResource("hand")
+tooltip_text = "Показать инструменты и объекты"
+toggle_mode = true
+[node name="LayersMenu" type="MenuButton" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Слои"
+icon = ExtResource("layers")
+tooltip_text = "Визуальные слои карты"
+[node name="IssuesToggle" type="Button" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Замечания"
+icon = ExtResource("inspector")
+tooltip_text = "Показать диагностику подземелья"
+visible = false
+[node name="PlayButton" type="Button" parent="EditorLayout/EditorHeader/EditorToolbar"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Тест"
+icon = ExtResource("test")
+tooltip_text = "Запустить карту"
+[node name="EditorWorkspace" type="HBoxContainer" parent="EditorLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+[node name="MapViewport" type="Control" parent="EditorLayout/EditorWorkspace"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+[node name="DungeonCanvas" type="Control" parent="EditorLayout/EditorWorkspace/MapViewport"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("canvas")
+[node name="ViewportActions" type="Control" parent="EditorLayout/EditorWorkspace/MapViewport"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -143.0
+offset_right = -12.0
+offset_top = 12.0
+offset_bottom = 58.0
+mouse_filter = 2
+[node name="FitButton" type="Button" parent="EditorLayout/EditorWorkspace/MapViewport/ViewportActions"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Центр"
+tooltip_text = "Вписать карту в окно"
+icon = ExtResource("center")
+[node name="DPad" type="Control" parent="EditorLayout/EditorWorkspace/MapViewport"]
+visible = false
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -244.0
+offset_right = 244.0
+offset_bottom = -16.0
+mouse_filter = 2
+[node name="Grid" type="GridContainer" parent="EditorLayout/EditorWorkspace/MapViewport/DPad"]
+columns = 3
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 5
+[node name="Spacer0" type="Control" parent="EditorLayout/EditorWorkspace/MapViewport/DPad/Grid"]
+layout_mode = 2
+custom_minimum_size = Vector2(68, 68)
+mouse_filter = 2
+[node name="Up" type="Button" parent="EditorLayout/EditorWorkspace/MapViewport/DPad/Grid"]
+layout_mode = 2
+custom_minimum_size = Vector2(68, 68)
+focus_mode = 0
+text = "▲"
+theme_override_font_sizes/font_size = 28
+[node name="Spacer2" type="Control" parent="EditorLayout/EditorWorkspace/MapViewport/DPad/Grid"]
+layout_mode = 2
+custom_minimum_size = Vector2(68, 68)
+mouse_filter = 2
+[node name="Left" type="Button" parent="EditorLayout/EditorWorkspace/MapViewport/DPad/Grid"]
+layout_mode = 2
+custom_minimum_size = Vector2(68, 68)
+focus_mode = 0
+text = "◀"
+theme_override_font_sizes/font_size = 28
+[node name="Spacer4" type="Control" parent="EditorLayout/EditorWorkspace/MapViewport/DPad/Grid"]
+layout_mode = 2
+custom_minimum_size = Vector2(68, 68)
+mouse_filter = 2
+[node name="Right" type="Button" parent="EditorLayout/EditorWorkspace/MapViewport/DPad/Grid"]
+layout_mode = 2
+custom_minimum_size = Vector2(68, 68)
+focus_mode = 0
+text = "▶"
+theme_override_font_sizes/font_size = 28
+[node name="Spacer6" type="Control" parent="EditorLayout/EditorWorkspace/MapViewport/DPad/Grid"]
+layout_mode = 2
+custom_minimum_size = Vector2(68, 68)
+mouse_filter = 2
+[node name="Down" type="Button" parent="EditorLayout/EditorWorkspace/MapViewport/DPad/Grid"]
+layout_mode = 2
+custom_minimum_size = Vector2(68, 68)
+focus_mode = 0
+text = "▼"
+theme_override_font_sizes/font_size = 28
+[node name="Spacer8" type="Control" parent="EditorLayout/EditorWorkspace/MapViewport/DPad/Grid"]
+layout_mode = 2
+custom_minimum_size = Vector2(68, 68)
+mouse_filter = 2
+[node name="HeroHUD" instance=ExtResource("hud") parent="EditorLayout/EditorWorkspace/MapViewport"]
+visible = false
+[node name="GameCommandBar" instance=ExtResource("commands") parent="EditorLayout/EditorWorkspace/MapViewport"]
+visible = false
+[node name="MiniMap" instance=ExtResource("mini") parent="EditorLayout/EditorWorkspace/MapViewport"]
+visible = false
+[node name="GameNotice" instance=ExtResource("notice") parent="EditorLayout/EditorWorkspace/MapViewport"]
+visible = false
+[node name="PalettePanel" type="PanelContainer" parent="EditorLayout/EditorWorkspace"]
+layout_mode = 2
+custom_minimum_size = Vector2(252, 0)
+theme_override_styles/panel = SubResource("palette")
+[node name="PaletteLayout" type="VBoxContainer" parent="EditorLayout/EditorWorkspace/PalettePanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+[node name="ToolsGrid" type="GridContainer" parent="EditorLayout/EditorWorkspace/PalettePanel/PaletteLayout"]
+layout_mode = 2
+columns = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+[node name="Separator" type="HSeparator" parent="EditorLayout/EditorWorkspace/PalettePanel/PaletteLayout"]
+layout_mode = 2
+[node name="PaletteScroll" type="ScrollContainer" parent="EditorLayout/EditorWorkspace/PalettePanel/PaletteLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+scroll_deadzone = 12
+[node name="PaletteContent" type="VBoxContainer" parent="EditorLayout/EditorWorkspace/PalettePanel/PaletteLayout/PaletteScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+[node name="GameDialogue" instance=ExtResource("dialogue") parent="."]

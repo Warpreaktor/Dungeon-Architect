@@ -5,15 +5,7 @@ signal status_info_requested(title: String, description: String)
 signal character_requested(member: HeroState)
 
 # Размеры элементов одной карточки на карте: ширина всех зон совпадает.
-const PORTRAIT_SIDE: float = 90.0
-const HEALTH_BAR_HEIGHT: float = 20.0
-const BADGE_SIDE: float = 24.0
-const SLOT_SPACING: int = 4
-const BADGE_SPACING: int = 2
-const HEALTH_FONT_SIZE: int = 13
 const STATUS_MAX_ICONS: int = 4
-const CRITICAL_COLUMNS: int = 4
-const CRITICAL_ICON_SIDE: float = (PORTRAIT_SIDE - (CRITICAL_COLUMNS - 1) * BADGE_SPACING) / CRITICAL_COLUMNS
 const CRITICAL_TEXTURES: Dictionary = {
 	"head": preload("res://assets/hud/durability/head.png"),
 	"body": preload("res://assets/hud/durability/body.png"),
@@ -32,16 +24,11 @@ const STATUS_TEXTURES: Dictionary = {
 	"vision": preload("res://assets/icons/potions/potion_vision_small.png")
 }
 const DEFAULT_STATUS_ICON: Texture2D = preload("res://assets/icons/map_objects/trigger.png")
-const HEALTH_BACKGROUND_COLOR: Color = Color("#263039")
-const HEALTH_FILL_COLOR: Color = Color("#d45062")
-const HEALTH_EDGE_COLOR: Color = Color("#70808f")
 const HEALTH_TEXT_COLOR: Color = Color("#ffffff")
 const HEALTH_TEXT_DISABLED_COLOR: Color = Color("#c5cbd1")
 const BADGE_BACKGROUND_COLOR: Color = Color("#1b2632")
 const BADGE_BORDER_COLOR: Color = Color("#637789")
-const HEALTH_CORNER_RADIUS: int = 3
 const BADGE_CORNER_RADIUS: int = 4
-const HEALTH_BORDER_WIDTH: int = 1
 const BADGE_BORDER_WIDTH: int = 1
 
 var _portrait: TextureRect
@@ -57,98 +44,26 @@ var _normal_tint: Color = Color.WHITE
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override("separation", SLOT_SPACING)
-	custom_minimum_size = Vector2(PORTRAIT_SIDE, 0.0)
-
-	var portrait_box := Control.new()
-	portrait_box.custom_minimum_size = Vector2(PORTRAIT_SIDE, PORTRAIT_SIDE)
-	portrait_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(portrait_box)
-	_portrait = TextureRect.new()
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.mouse_filter = Control.MOUSE_FILTER_STOP
+	_portrait = $PortraitBox/Portrait
 	_portrait.gui_input.connect(_on_portrait_input)
-	portrait_box.add_child(_portrait)
-	_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	var health_box := Control.new()
-	health_box.custom_minimum_size = Vector2(PORTRAIT_SIDE, HEALTH_BAR_HEIGHT)
-	health_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(health_box)
-	_health_bar = ProgressBar.new()
-	_health_bar.show_percentage = false
-	_health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_health_bar.max_value = 1.0
-	_health_bar.value = 1.0
-	_health_bar.add_theme_stylebox_override("background", _health_background_style())
-	_health_bar.add_theme_stylebox_override("fill", _health_fill_style())
-	health_box.add_child(_health_bar)
-	_health_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_health = Label.new()
-	_health.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_health.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_health.add_theme_font_size_override("font_size", HEALTH_FONT_SIZE)
-	_health.add_theme_color_override("font_color", HEALTH_TEXT_COLOR)
-	_health.add_theme_color_override("font_shadow_color", Color.BLACK)
-	_health.add_theme_constant_override("shadow_offset_x", 1)
-	_health.add_theme_constant_override("shadow_offset_y", 1)
-	_health.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	health_box.add_child(_health)
-	_health.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	_energy = Label.new()
-	_energy.name = "Energy"
-	_energy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_energy.clip_text = true
-	_energy.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_energy.add_theme_font_size_override("font_size", HEALTH_FONT_SIZE)
-	_energy.add_theme_color_override("font_color", Color("#66c9e8"))
-	add_child(_energy)
-
-	_critical_grid = GridContainer.new()
-	_critical_grid.name = "CriticalEquipment"
-	_critical_grid.columns = CRITICAL_COLUMNS
-	_critical_grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_critical_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_critical_grid.add_theme_constant_override("h_separation", BADGE_SPACING)
-	_critical_grid.add_theme_constant_override("v_separation", BADGE_SPACING)
-	add_child(_critical_grid)
+	_health_bar = $HealthBox/HealthBar
+	_health = $HealthBox/Health
+	_energy = $Energy
+	_critical_grid = $CriticalEquipment
+	_badges = $Badges
 	for slot_id in CRITICAL_TEXTURES:
 		var icon := TextureRect.new()
 		icon.name = slot_id
 		icon.texture = CRITICAL_TEXTURES[slot_id]
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2.ONE * CRITICAL_ICON_SIDE
+		icon.custom_minimum_size = Vector2.ONE * (($PortraitBox.custom_minimum_size.x - (_critical_grid.columns - 1) * _critical_grid.get_theme_constant("h_separation")) / _critical_grid.columns)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icon.hide()
 		_critical_grid.add_child(icon)
 		_critical_icons[slot_id] = icon
 	_critical_grid.hide()
 
-	_badges = HBoxContainer.new()
-	_badges.custom_minimum_size = Vector2(PORTRAIT_SIDE, BADGE_SIDE)
-	_badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_badges.add_theme_constant_override("separation", BADGE_SPACING)
-	add_child(_badges)
-
-
-func _health_background_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = HEALTH_BACKGROUND_COLOR
-	style.border_color = HEALTH_EDGE_COLOR
-	style.set_border_width_all(HEALTH_BORDER_WIDTH)
-	style.set_corner_radius_all(HEALTH_CORNER_RADIUS)
-	return style
-
-
-func _health_fill_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = HEALTH_FILL_COLOR
-	style.set_corner_radius_all(HEALTH_CORNER_RADIUS)
-	return style
 
 
 func _badge_style() -> StyleBoxFlat:
@@ -218,8 +133,8 @@ func _update_badges(member: HeroState) -> void:
 	var visible_count: int = mini(effects.size(), STATUS_MAX_ICONS)
 	if visible_count == 0:
 		return
-	var icon_side: float = minf(BADGE_SIDE,
-		(PORTRAIT_SIDE - float(visible_count - 1) * float(BADGE_SPACING)) / float(visible_count))
+	var icon_side: float = minf(_badges.custom_minimum_size.y,
+		(_badges.custom_minimum_size.x - float(visible_count - 1) * _badges.get_theme_constant("separation")) / float(visible_count))
 	for i in range(visible_count):
 		var entry: Dictionary = effects[i]
 		var icon := Button.new()

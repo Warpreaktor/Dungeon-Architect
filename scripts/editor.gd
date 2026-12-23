@@ -11,7 +11,6 @@ signal population_draft_confirmed(source_state: Dictionary, parameters: DungeonP
 ## Главное окно самостоятельного приложения-редактора.
 ## Вся сцена собирается обычными Control-узлами, чтобы её можно было расширять.
 
-const PALETTE_WIDTH := 252.0
 const COMPACT_LAYOUT_WIDTH := 1160.0
 # Разделяем постоянные команды, настройки запуска и визуальные слои.
 const FILE_HOME := 1
@@ -25,17 +24,12 @@ const GENERATOR_FILL := 8
 const GENERATOR_TRAPS := 9
 const VIEW_REACHABILITY := 1
 const VIEW_GRID := 2
-const HERO_HUD_SCENE: PackedScene = preload("res://scenes/ui/gameplay/hero_hud.tscn")
-const GAME_NOTICE_SCENE: PackedScene = preload("res://scenes/ui/common/game_notice.tscn")
 const DOOR_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/door_properties_popup.tscn")
 const TRAP_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/trap_properties_popup.tscn")
 const ENERGY_SOURCE_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/energy_source_properties_popup.tscn")
 const TRIGGER_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/trigger_properties_popup.tscn")
 const MESSAGE_EDITOR_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/message_editor_popup.tscn")
-const GAME_DIALOGUE_SCENE: PackedScene = preload("res://scenes/ui/common/game_dialogue_view.tscn")
 const DOOR_CROSSBOW_SOUND: AudioStream = preload("res://assets/audio/traps/door_crossbow.wav")
-const GAME_COMMAND_BAR_SCENE: PackedScene = preload("res://scenes/ui/gameplay/game_command_bar.tscn")
-const MINI_MAP_SCENE: PackedScene = preload("res://scenes/ui/gameplay/mini_map.tscn")
 const EDITOR_SETTINGS_PATH := "user://editor_state.cfg"
 const SAVE_FEEDBACK_SECONDS := 1.25
 const NAME_AUTOSAVE_DELAY := 0.4
@@ -320,36 +314,26 @@ func _ready() -> void:
 
 func _build_interface() -> void:
 	var phase := Time.get_ticks_usec()
-	var root_column := VBoxContainer.new()
-	root_column.name = "EditorLayout"
-	root_column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_column.add_theme_constant_override("separation", 0)
-	add_child(root_column)
-
-	var header := _panel(Color("#1c2935"))
-	header.name = "EditorHeader"
-	_editor_header = header
-	root_column.add_child(header)
-	var toolbar := HFlowContainer.new()
-	toolbar.name = "EditorToolbar"
-	toolbar.add_theme_constant_override("h_separation", 6)
-	toolbar.add_theme_constant_override("v_separation", 4)
-	header.add_child(toolbar)
-	# У логотипа собственная минимальная ширина: обычный Label переносил даже "DA" по буквам.
-	_brand_label = _label("DUNGEON /\nARCHITECT", 19, Color("#e8c58a"))
-	_brand_label.name = "EditorBrand"
-	_brand_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_brand_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_brand_label.custom_minimum_size = Vector2(174, 52)
-	_brand_label.tooltip_text = "DUNGEON / ARCHITECT"
-	toolbar.add_child(_brand_label)
-
-	_file_menu = MenuButton.new()
-	_file_menu.name = "FileMenu"
-	_file_menu.text = "Файл"
-	_file_menu.icon = COMMAND_ICONS["file"]
-	_file_menu.custom_minimum_size.y = 44
-	_file_menu.tooltip_text = "Карты и главное меню"
+	var toolbar := $EditorLayout/EditorHeader/EditorToolbar
+	_editor_header = $EditorLayout/EditorHeader
+	_brand_label = toolbar.get_node("EditorBrand")
+	_file_menu = toolbar.get_node("FileMenu")
+	_settings_menu = toolbar.get_node("SettingsMenu")
+	_generator_menu = toolbar.get_node("GeneratorMenu")
+	_save_button = toolbar.get_node("SaveButton")
+	_undo_button = toolbar.get_node("UndoButton")
+	_redo_button = toolbar.get_node("RedoButton")
+	_toolbar_space = toolbar.get_node("ToolbarSpace")
+	_palette_toggle = toolbar.get_node("PaletteToggle")
+	_layers_menu = toolbar.get_node("LayersMenu")
+	_issues_toggle = toolbar.get_node("IssuesToggle")
+	_play_button = toolbar.get_node("PlayButton")
+	_save_button.pressed.connect(_save_internal)
+	_undo_button.pressed.connect(_undo_edit)
+	_redo_button.pressed.connect(_redo_edit)
+	_palette_toggle.pressed.connect(_toggle_palette_panel)
+	_issues_toggle.pressed.connect(_open_issues_dialog)
+	_play_button.pressed.connect(_toggle_play_mode)
 	var file_popup := _file_menu.get_popup()
 	file_popup.add_icon_item(COMMAND_ICONS["new"], "Новая карта", FILE_NEW)
 	file_popup.add_icon_item(COMMAND_ICONS["load"], "Загрузить из библиотеки", FILE_LOAD)
@@ -359,38 +343,16 @@ func _build_interface() -> void:
 	file_popup.add_separator()
 	file_popup.add_item("В главное меню", FILE_HOME)
 	file_popup.id_pressed.connect(_on_file_action_selected)
-	toolbar.add_child(_file_menu)
 	_register_editor_control(_file_menu)
-
-	_settings_menu = Button.new()
-	_settings_menu.name = "SettingsMenu"
-	_settings_menu.text = "Настройки"
-	_settings_menu.icon = COMMAND_ICONS["settings"]
-	_settings_menu.custom_minimum_size.y = 44
-	_settings_menu.tooltip_text = "Настройки редактора и текущей карты"
 	_settings_menu.pressed.connect(_open_settings)
-	toolbar.add_child(_settings_menu)
 	_register_editor_control(_settings_menu)
-
-	_generator_menu = MenuButton.new()
-	_generator_menu.name = "GeneratorMenu"
-	_generator_menu.text = "Генератор"
-	_generator_menu.icon = COMMAND_ICONS["random"]
-	_generator_menu.custom_minimum_size = Vector2(44, 44)
-	_generator_menu.tooltip_text = "Генератор"
 	var generator_popup := _generator_menu.get_popup()
 	generator_popup.add_icon_item(COMMAND_ICONS["random"], "Создать случайный лабиринт", GENERATOR_LAYOUT)
 	generator_popup.add_icon_item(COMMAND_ICONS["random"], "Заселить монстрами", GENERATOR_POPULATE)
 	generator_popup.add_icon_item(COMMAND_ICONS["random"], "Наполнить объектами", GENERATOR_FILL)
 	generator_popup.add_icon_item(COMMAND_ICONS["random"], "Расставить ловушки", GENERATOR_TRAPS)
 	generator_popup.id_pressed.connect(_on_generator_action_selected)
-	toolbar.add_child(_generator_menu)
 	_register_editor_control(_generator_menu)
-
-	_save_button = _button("Сохранить", "Сохранить карту (Ctrl+S)", _save_internal)
-	_set_command_icon(_save_button, "save")
-	_save_button.custom_minimum_size.y = 44
-	toolbar.add_child(_save_button)
 	_register_editor_control(_save_button)
 	_save_feedback_timer = Timer.new()
 	_save_feedback_timer.one_shot = true
@@ -402,98 +364,21 @@ func _build_interface() -> void:
 	_name_autosave_timer.wait_time = NAME_AUTOSAVE_DELAY
 	_name_autosave_timer.timeout.connect(_on_name_autosave_timeout)
 	add_child(_name_autosave_timer)
-
-	_undo_button = _button("", "Отменить (Ctrl+Z)", _undo_edit)
-	_set_command_icon(_undo_button, "undo")
-	_undo_button.custom_minimum_size = Vector2(44, 44)
-	toolbar.add_child(_undo_button)
-	_redo_button = _button("", "Повторить (Ctrl+Y / Ctrl+Shift+Z)", _redo_edit)
-	_set_command_icon(_redo_button, "redo")
-	_redo_button.custom_minimum_size = Vector2(44, 44)
-	toolbar.add_child(_redo_button)
-
-	_toolbar_space = Control.new()
-	_toolbar_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	toolbar.add_child(_toolbar_space)
-
-	_palette_toggle = _button("Объекты", "Показать инструменты и объекты", _toggle_palette_panel)
-	_palette_toggle.name = "PaletteToggle"
-	_palette_toggle.toggle_mode = true
-	_palette_toggle.icon = TOOL_ICONS["hand"]
-	_palette_toggle.custom_minimum_size.y = 44
-	toolbar.add_child(_palette_toggle)
 	_register_editor_control(_palette_toggle)
-
-	_layers_menu = MenuButton.new()
-	_layers_menu.name = "LayersMenu"
-	_layers_menu.text = "Слои"
-	_layers_menu.icon = COMMAND_ICONS["layers"]
-	_layers_menu.custom_minimum_size.y = 44
-	_layers_menu.tooltip_text = "Визуальные слои карты"
 	var layers_popup := _layers_menu.get_popup()
 	layers_popup.add_icon_check_item(TOOL_ICONS["player_spawn"], "Достижимость", VIEW_REACHABILITY)
 	layers_popup.add_icon_check_item(TOOL_ICONS["floor"], "Сетка", VIEW_GRID)
 	layers_popup.set_item_checked(layers_popup.get_item_index(VIEW_GRID), true)
 	layers_popup.id_pressed.connect(_on_view_option_selected)
-	toolbar.add_child(_layers_menu)
 	_register_editor_control(_layers_menu)
-
-	_issues_toggle = _button("Замечания", "Показать диагностику подземелья", _open_issues_dialog)
-	_issues_toggle.name = "IssuesToggle"
-	_issues_toggle.icon = COMMAND_ICONS["inspector"]
-	_issues_toggle.custom_minimum_size.y = 44
-	_issues_toggle.visible = false
-	toolbar.add_child(_issues_toggle)
 	_register_editor_control(_issues_toggle)
-
-	_play_button = _button("Тест", "Запустить карту", _toggle_play_mode)
-	_set_command_icon(_play_button, "test")
-	_play_button.custom_minimum_size.y = 44
-	toolbar.add_child(_play_button)
-
-
-	phase = _editor_perf_checkpoint("interface/toolbar", phase)
-	var workspace := HBoxContainer.new()
-	workspace.name = "EditorWorkspace"
-	workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	workspace.add_theme_constant_override("separation", 0)
-	root_column.add_child(workspace)
-
-	# Палитра располагается справа от карты и панели свойств.
-	_palette_panel = _panel(Color("#202d39"))
-	_palette_panel.name = "PalettePanel"
-	_palette_panel.custom_minimum_size.x = PALETTE_WIDTH
-	workspace.add_child(_palette_panel)
-	var palette_layout := VBoxContainer.new()
-	palette_layout.name = "PaletteLayout"
-	palette_layout.add_theme_constant_override("separation", 10)
-	_palette_panel.add_child(palette_layout)
-	var control_tools := _tool_grid()
-	control_tools.name = "ToolsGrid"
-	palette_layout.add_child(control_tools)
-	palette_layout.add_child(HSeparator.new())
-	var palette_scroll := ScrollContainer.new()
-	palette_scroll.name = "PaletteScroll"
-	palette_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	palette_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	palette_scroll.scroll_deadzone = 12
-	palette_layout.add_child(palette_scroll)
-	var palette := VBoxContainer.new()
-	palette.name = "PaletteContent"
-	palette.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	palette.add_theme_constant_override("separation", 10)
-	palette_scroll.add_child(palette)
-
-	var canvas_host := Control.new()
-	canvas_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	canvas_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var workspace := $EditorLayout/EditorWorkspace
+	_palette_panel = workspace.get_node("PalettePanel")
+	var control_tools: GridContainer = _palette_panel.get_node("PaletteLayout/ToolsGrid")
+	var palette: VBoxContainer = _palette_panel.get_node("PaletteLayout/PaletteScroll/PaletteContent")
+	var canvas_host: Control = workspace.get_node("MapViewport")
 	_canvas_host = canvas_host
-	canvas_host.name = "MapViewport"
-	workspace.add_child(canvas_host)
-
-	phase = _editor_perf_checkpoint("interface/workspace and palette shell", phase)
-	_canvas = DungeonCanvas.new()
-	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_canvas = canvas_host.get_node("DungeonCanvas")
 	_canvas.map_edited.connect(_on_canvas_edited)
 	_canvas.edit_action_committed.connect(_on_edit_action_committed)
 	_canvas.move_selection_changed.connect(_on_move_selection_changed)
@@ -505,58 +390,25 @@ func _build_interface() -> void:
 	_canvas.message_cell_tapped.connect(_on_message_cell_tapped)
 	_canvas.ground_loot_tapped.connect(_open_ground_loot)
 	_canvas.energy_source_tapped.connect(_open_energy_source)
-	canvas_host.add_child(_canvas)
-	phase = _editor_perf_checkpoint("interface/canvas creation and ready", phase)
-	# Накладная кнопка не участвует в расчёте ширины панели редактора.
-	var viewport_actions := Control.new()
-	viewport_actions.name = "ViewportActions"
-	viewport_actions.anchor_left = 1.0
-	viewport_actions.anchor_right = 1.0
-	viewport_actions.offset_left = -143.0
-	viewport_actions.offset_right = -12.0
-	viewport_actions.offset_top = 12.0
-	viewport_actions.offset_bottom = 58.0
-	viewport_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	canvas_host.add_child(viewport_actions)
-	_fit_button = _button("Центр", "Вписать карту в окно", _fit_map)
-	_set_command_icon(_fit_button, "center")
-	viewport_actions.add_child(_fit_button)
-	_fit_button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fit_button = canvas_host.get_node("ViewportActions/FitButton")
+	_fit_button.pressed.connect(_fit_map)
 	_register_editor_control(_fit_button)
 	_build_dpad(canvas_host)
-
-	phase = _editor_perf_checkpoint("interface/viewport controls and dpad", phase)
-	# Интерфейс героя — самостоятельная сцена, не часть логики редактора.
-	_hero_hud = HERO_HUD_SCENE.instantiate() as HeroHUD
+	_hero_hud = canvas_host.get_node("HeroHUD")
 	_hero_hud.status_info_requested.connect(_on_party_status_info_requested)
 	_hero_hud.character_requested.connect(_open_character)
-	_hero_hud.visible = false
-	canvas_host.add_child(_hero_hud)
-	phase = _editor_perf_checkpoint("interface/hero HUD", phase)
-	# Экранные команды — отдельная сцена, не часть HUD персонажа.
-	_game_command_bar = GAME_COMMAND_BAR_SCENE.instantiate() as GameCommandBar
+	_game_command_bar = canvas_host.get_node("GameCommandBar")
 	_game_command_bar.inventory_requested.connect(_toggle_inventory)
 	_game_command_bar.menu_requested.connect(_open_game_system_menu)
 	_game_command_bar.map_requested.connect(_toggle_map_screen)
-	_game_command_bar.visible = false
-	canvas_host.add_child(_game_command_bar)
-	phase = _editor_perf_checkpoint("interface/game command bar", phase)
-	_mini_map = MINI_MAP_SCENE.instantiate() as PanelContainer
-	_mini_overview = _mini_map.get_node("Overview") as MapOverview
-	_mini_map.visible = false
-	canvas_host.add_child(_mini_map)
-	phase = _editor_perf_checkpoint("interface/minimap", phase)
-	_game_notice = GAME_NOTICE_SCENE.instantiate() as GameNotice
-	_game_notice.visible = false
-	canvas_host.add_child(_game_notice)
+	_mini_map = canvas_host.get_node("MiniMap")
 
-	phase = _editor_perf_checkpoint("interface/game notice", phase)
-	_game_dialogue = GAME_DIALOGUE_SCENE.instantiate() as GameDialogueView
+	_game_notice = canvas_host.get_node("GameNotice")
+
+	_mini_overview = _mini_map.get_node("Overview") as MapOverview
+	_game_dialogue = $GameDialogue
 	_game_dialogue.closed.connect(_on_game_dialogue_closed)
 	_game_dialogue.choice_selected.connect(_on_game_choice_selected)
-	add_child(_game_dialogue)
-
-	phase = _editor_perf_checkpoint("interface/game dialogue", phase)
 	for tool in TOOLS:
 		if str(tool["id"]) in ["hand", "erase"]:
 			_add_tool_button(control_tools, tool)
@@ -668,7 +520,6 @@ func _build_interface() -> void:
 
 	# Перестановка дочернего Control в HBoxContainer меняет порядок панелей
 	# без переподключения сигналов и пересоздания палитры.
-	workspace.move_child(_palette_panel, workspace.get_child_count() - 1)
 
 	phase = _editor_perf_checkpoint("interface/sliding plates and workspace order", phase)
 	_floating_console = FloatingDebugConsole.new()
@@ -1334,52 +1185,13 @@ func _on_custom_size_changed(_value: float) -> void:
 
 
 func _build_dpad(host: Control) -> void:
-	_dpad = Control.new()
-	_dpad.anchor_top = 1.0
-	_dpad.anchor_bottom = 1.0
-	_dpad.offset_left = 16.0
-	_dpad.offset_top = -244.0
-	_dpad.offset_right = 244.0
-	_dpad.offset_bottom = -16.0
-	_dpad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dpad.visible = false
-	host.add_child(_dpad)
-
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 5)
-	grid.add_theme_constant_override("v_separation", 5)
-	_dpad.add_child(grid)
-	for i in range(9):
-		if i in [1, 3, 5, 7]:
-			var direction := Vector2i.ZERO
-			var symbol := ""
-			match i:
-				1:
-					direction = Vector2i.UP
-					symbol = "▲"
-				3:
-					direction = Vector2i.LEFT
-					symbol = "◀"
-				5:
-					direction = Vector2i.RIGHT
-					symbol = "▶"
-				7:
-					direction = Vector2i.DOWN
-					symbol = "▼"
-			var button := Button.new()
-			button.text = symbol
-			button.focus_mode = Control.FOCUS_NONE
-			button.custom_minimum_size = Vector2(68, 68)
-			button.add_theme_font_size_override("font_size", 28)
-			button.button_down.connect(_on_dpad_down.bind(direction))
-			button.button_up.connect(_on_dpad_up.bind(direction))
-			grid.add_child(button)
-		else:
-			var spacer := Control.new()
-			spacer.custom_minimum_size = Vector2(68, 68)
-			spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			grid.add_child(spacer)
+	_dpad = host.get_node("DPad")
+	var directions := {"Up": Vector2i.UP, "Left": Vector2i.LEFT, "Right": Vector2i.RIGHT, "Down": Vector2i.DOWN}
+	for direction in directions:
+		var button: Button = _dpad.get_node("Grid/" + direction)
+		var movement: Vector2i = directions[direction]
+		button.button_down.connect(_on_dpad_down.bind(movement))
+		button.button_up.connect(_on_dpad_up.bind(movement))
 
 
 ## Движение начинается на нажатии и повторяется после завершения анимации.

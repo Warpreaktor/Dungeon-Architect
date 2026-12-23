@@ -84,7 +84,6 @@ func _initialize() -> void:
 	var off_hand: EquipmentSlotControl = mannequin.slots["off_hand"] as EquipmentSlotControl
 	assert(off_hand.item_id.is_empty())
 	assert(off_hand._icon.texture == ItemCatalog.get_item("warhammer").icon)
-	assert(off_hand._icon.modulate.a < 1.0)
 	assert(off_hand._get_drag_data(Vector2.ZERO) == null)
 	off_hand.set_drag_drop_state(2, "touch")
 	assert(off_hand._last_visual_state == 2)

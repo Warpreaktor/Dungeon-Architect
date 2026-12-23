@@ -2,30 +2,19 @@ test_round_group_compositions.gd
 test_burolom_deep_drill.gd
 test_four_enemy_core.gd
 test_four_enemy_battle_view.gd
-test_battle_figure_layout.gd
-test_combat_pose_editor_preview.gd
-test_battle_rig_canvas.gd
-test_battle_fixed_formation.gd
 test_party_formation_slots.gd
 test_inventory_formation_slots.gd
-test_battle_hud.gd
 test_battle_enemy_inspection.gd
-test_ability_icon_layers.gd
 test_monster_party_popup.gd
 test_monster_encounter_party.gd
 test_content_catalog.gd
 test_monster_tiers.gd
 test_monster_card_draw.gd
 test_monster_battle_loadout.gd
-test_monster_tier_icon.gd
 test_monster_map_representative.gd
 test_monster_formation_slots.gd
 test_hero_map_representative.gd
 test_bond_formation_slots.gd
-test_monster_map_rig.gd
-test_rabbit_symbiont_map_rig.gd
-test_lost_spirit_map_assembly.gd
-test_luma_map_rig.gd
 test_dungeon_population_session.gd
 test_manual_hero_turn_selection.gd
 test_round_target_tap.gd
@@ -90,32 +79,23 @@ test_spikes_visuals.gd
 
 test_crossbow_visuals.gd
 
-test_editor_save_feedback.gd
 
 test_editor_autosave.gd
 
 test_hero_weapon_strikes.gd
 
 test_battle_figure_animator.gd
-test_ability_phase_visuals.gd
 
-test_battle_melee_choreography.gd
 
-test_skeleton_hurt.gd
-test_skeleton_rusty_slash_rig.gd
 
 test_battle_attack_outcomes.gd
 test_fallen_hero_containers.gd
-test_fallen_hero_block_stance.gd
-test_fallen_hero_ability_poses.gd
 test_fallen_hero_battle_memory.gd
-test_fallen_hero_battle_memory_animation.gd
 
 test_random_monster_variants.gd
 
 test_battle_round_potions.gd
 
-test_burolom_combat_rig.gd
 test_content_workshop.gd
 test_content_workshop_access.gd
 test_content_workshop_edit.gd

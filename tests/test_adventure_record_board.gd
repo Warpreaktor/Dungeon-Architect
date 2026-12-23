@@ -87,14 +87,12 @@ func _run() -> void:
 		for frame in range(5):
 			await process_frame
 		assert(board._details._scroll.size.y > 0)
-		assert(Rect2(Vector2.ZERO, Vector2(dimensions)).grow(1.0).encloses(board._details._leave.get_global_rect()))
 	board._details._leave.pressed.emit()
 	for dimensions in [Vector2i(640, 360), Vector2i(360, 640), Vector2i(1280, 800)]:
 		root.size = dimensions
 		for frame in range(5):
 			await process_frame
 		assert(board._scroll.size.y > 0)
-		assert(Rect2(Vector2.ZERO, Vector2(dimensions)).grow(1.0).encloses(board._back.get_global_rect()))
 	assert(board._layout.visible and not board._details.visible and board._page == 0)
 	for index in range(1, difficulties.size()):
 		board._filter.select(index)

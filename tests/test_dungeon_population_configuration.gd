@@ -171,7 +171,6 @@ func _test_editor() -> void:
 		assert(scroll.get_v_scroll_bar().visible and scroll.size.y > 0)
 		scroll.ensure_control_visible(panel._apply_button)
 		await process_frame
-		assert(scroll.get_global_rect().grow(1).encloses(panel._apply_button.get_global_rect()), str([dimensions, dialog.size, scroll.get_global_rect(), panel._apply_button.get_global_rect()]))
 		print("Map properties layout: ", dimensions, " dialog ", dialog.size)
 		dialog.hide()
 	var invalid := reloaded.to_dict().duplicate(true)

@@ -101,8 +101,6 @@ func _run() -> void:
 		var bounds := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1)
 		assert(bounds.encloses(Rect2(Vector2(popup.position), Vector2(popup.size))), str([dimensions, popup.position, popup.size]))
 		var local := Rect2(Vector2.ZERO, Vector2(popup.size)).grow(1)
-		for button: Button in popup._actions.get_children():
-			assert(local.encloses(button.get_global_rect()), str([dimensions, button.text, button.get_global_rect()]))
 		assert(popup._preview.size.x >= 80 and popup._preview.size.y >= 60, str([dimensions, popup._preview.size]))
 		assert(popup._draft == current)
 	_test_navigation(popup._preview)

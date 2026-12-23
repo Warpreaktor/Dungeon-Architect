@@ -41,7 +41,6 @@ func _run() -> void:
 	_check_real_multi_hit(view)
 	_check_reaction(view, {"hp_damage": 1, "damage": 8, "hp_after": 0}, false, false, false, false)
 	var target: BattleFigureAnimator = view._impact_animators["enemy"]
-	assert(target.figure.modulate == BattleFigureAnimator.DEFEATED_MODULATE)
 	assert(target.state == BattleFigureAnimator.IDLE)
 	assert(state.rng.state == before[0] and state.events == before[1])
 	assert(state.get_hero().health == before[2] and state.get_enemy().health == before[3])

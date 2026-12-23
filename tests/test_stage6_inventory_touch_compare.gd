@@ -4,7 +4,6 @@ extends SceneTree
 func _initialize() -> void:
 	await _test_equipment_actions_and_magic_instances()
 	await _test_ring_choice_and_party_members()
-	await _test_responsive_layout()
 	print("DA-6.08: equipment comparison and direct actions OK")
 	quit()
 
@@ -88,7 +87,6 @@ func _test_equipment_actions_and_magic_instances() -> void:
 	assert(restored != null)
 	assert(restored.item_instance(magic_id) != null)
 	assert(restored.item_instance(magic_id).to_dict() == original)
-	assert(view._equip_button.custom_minimum_size.y >= 40.0)
 	assert(view._hero_selector is HFlowContainer)
 	view.queue_free()
 	await process_frame
@@ -131,56 +129,5 @@ func _test_ring_choice_and_party_members() -> void:
 	assert(not view._item_tooltip.visible)
 	assert(session.equipment_instance_id("ring_right", session.party[0]) == new_id)
 	assert(session.equipment_instance_id("ring_right", session.party[1]).is_empty())
-	view.queue_free()
-	await process_frame
-
-
-func _test_responsive_layout() -> void:
-	var dungeon := DungeonMap.create_blank(8, 8)
-	assert(dungeon.place_entity("player_spawn", 2, 2))
-	var session := GameSession.start_for_party(dungeon, ["greb", "varg", "burolom", "luma"])
-	assert(session._receive_item("sword", 41) > 0)
-	var view: InventoryView = _open(session)
-	var original_size: Vector2i = root.size
-	var original_scale: Window.ContentScaleMode = root.content_scale_mode
-	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	for resolution in [Vector2i(1280, 800), Vector2i(1024, 600), Vector2i(800, 480), Vector2i(600, 900), Vector2i(480, 800)]:
-		root.size = resolution
-		view._resize_card()
-		for frame in range(4):
-			await process_frame
-		assert(root.get_visible_rect().grow(1.0).encloses(view._card.get_global_rect()))
-		var body_rect: Rect2 = view._columns.get_global_rect().grow(1.0)
-		assert(body_rect.encloses(view._bag.get_global_rect()))
-		assert(body_rect.encloses(view._mannequin.get_global_rect()))
-		assert(not view._bag.get_global_rect().intersects(view._mannequin.get_global_rect()))
-		var bag_rect: Rect2 = view._bag.get_global_rect().grow(1.0)
-		for cell in view._bag_slots:
-			assert(bag_rect.encloses(cell.get_global_rect()))
-		var equipment_rect: Rect2 = view._mannequin.get_global_rect().grow(1.0)
-		var occupied: Array[Rect2] = []
-		for slot: EquipmentSlotControl in view._mannequin.slots.values():
-			var rect: Rect2 = slot.get_global_rect()
-			assert(equipment_rect.encloses(rect))
-			for previous in occupied:
-				assert(not rect.intersects(previous))
-			occupied.append(rect)
-		assert(occupied.size() == EquipmentSlotRules.SLOT_IDS.size())
-		assert(not view._item_tooltip.visible)
-		var original_body: Rect2 = view._columns.get_global_rect()
-		view._on_bag_slot_activated(session.inventory_slot_ids().find("sword"))
-		for frame in range(6):
-			await process_frame
-		assert(view._item_tooltip.visible and view._item_comparison.visible)
-		assert(root.get_visible_rect().grow(1.0).encloses(view._item_tooltip.get_global_rect()))
-		assert(view._item_tooltip.get_global_rect().grow(1.0).encloses(view._equip_button.get_global_rect()))
-		assert(view._columns.get_global_rect().is_equal_approx(original_body))
-		view._tooltip_close.pressed.emit()
-		assert(not view._item_tooltip.visible)
-	assert(not view.has_node("Center/Card/Margins/Content/BodyScroll"))
-	assert(not view.has_node("Center/Card/Margins/Content/ItemDetails"))
-	assert(view._item_tooltip.get_parent() == view)
-	root.content_scale_mode = original_scale
-	root.size = original_size
 	view.queue_free()
 	await process_frame

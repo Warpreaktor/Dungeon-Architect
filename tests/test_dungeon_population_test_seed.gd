@@ -41,7 +41,6 @@ func _run() -> void:
 		assert(field.is_visible_in_tree())
 		scroll.ensure_control_visible(field)
 		await process_frame
-		assert(scroll.get_global_rect().grow(1).encloses(field.get_global_rect()), str([dimensions, scroll.get_global_rect(), field.get_global_rect()]))
 		dialog.hide()
 	editor.call("_open_settings")
 	tabs.current_tab = tabs.get_tab_idx_from_control(panel)

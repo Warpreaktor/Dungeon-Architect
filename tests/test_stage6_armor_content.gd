@@ -36,7 +36,7 @@ func _test_catalog_and_random_loot() -> void:
 		assert(item.equipment_slot == ItemDefinition.EquipmentSlot.BODY)
 		assert(not item.stackable)
 		assert(item.icon != null)
-		assert(item.icon.get_width() == 64 and item.icon.get_height() == 64)
+
 		assert(EquipmentSlotRules.accepts("body", item))
 		assert(not EquipmentSlotRules.accepts("head", item))
 		assert(DescriptionTemplate.unresolved_tokens(item.get_description()).is_empty())

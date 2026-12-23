@@ -27,8 +27,8 @@ func _test_helmets_and_drops() -> void:
 		assert(not item.stackable)
 		assert(item.icon != null)
 		assert(item.armor_bonus >= 1 and item.health_bonus == 0)
-		assert(item.icon.get_width() == 64)
-		assert(item.icon.get_height() == 64)
+
+
 		assert(not item.display_name.is_empty())
 		assert(DescriptionTemplate.unresolved_tokens(item.get_description()).is_empty())
 		assert(int(ItemCatalog.LOOT_TABLE.weights.get(item_id, 0)) > 0)

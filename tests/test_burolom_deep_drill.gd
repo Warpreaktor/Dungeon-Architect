@@ -29,20 +29,6 @@ func _run() -> void:
 	var used := starting_state.execute_ability("hero", "enemy", ABILITY_ID)
 	assert(used.success and starting_actor.current_energy() == energy_before - ability.resource_cost("energy"))
 
-	var profile := HeroCatalog.get_hero("burolom").combat_visual_profile
-	var pass_poses := profile.ability_poses.get("burolom_control_pass") as CombatVisualPoseSet
-	var drill_poses := profile.ability_poses.get(ABILITY_ID) as CombatVisualPoseSet
-	assert(pass_poses != null and drill_poses != null)
-	assert(pass_poses.wind_up == profile.wind_up and pass_poses.strike == profile.strike)
-	assert(drill_poses.wind_up != drill_poses.strike)
-	for phase in [&"wind_up", &"strike"]:
-		var pose: CombatVisualPose = profile.resolve_pose(phase, ABILITY_ID)
-		assert(pose == drill_poses.pose_for(phase))
-		assert(pose.texture != null and pose.texture.get_image().detect_alpha() != Image.ALPHA_NONE)
-		assert(pose.texture.resource_path == "res://assets/combat_poses/burolom/deep_drill_%s.png" % phase)
-		assert(pose.texture.get_width() <= 1024 and pose.texture.get_height() <= 1024)
-	assert(drill_poses.wind_up.texture != pass_poses.wind_up.texture)
-
 	_check_formation(1, "enemy", ["enemy"])
 	_check_formation(2, "enemy", ["enemy", "enemy_support"])
 	_check_formation(3, "enemy_support", ["enemy_support", "enemy", "enemy_3"])

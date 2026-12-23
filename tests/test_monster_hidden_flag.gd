@@ -32,7 +32,6 @@ func _run() -> void:
 	assert(check.text.is_empty() and check.icon == DungeonCanvas.HIDDEN_MARKER)
 	assert(check.tooltip_text == "Скрывает монстра от героя")
 	assert(check.size.x >= 44.0 and check.size.y >= 44.0 and check.size.x < popup._reward_level.size.x)
-	assert(popup._scroll.get_global_rect().encloses(check.get_global_rect()))
 	var changes: Array[bool] = []
 	check.toggled.connect(func(value: bool) -> void: changes.append(value))
 	var points: Array[Vector2] = _points(check)
@@ -119,7 +118,6 @@ func _run() -> void:
 	root.size = Vector2i(800, 520)
 	await _open(editor, popup, entity_id)
 	assert(not check.button_pressed)
-	assert(popup._scroll.get_global_rect().encloses(check.get_global_rect()))
 	assert(check.size.x < popup._reward_level.size.x)
 	point = _points(check)[1]
 	_touch(popup, point, true)

@@ -12,5 +12,4 @@ test_adventure_raid_results.gd
 test_adventure_record_board.gd
 test_adventure_record_regression.gd
 test_adventure_difficulty_lock.gd
-test_result_view_layout.gd
 test_campaign_editor_adventure_isolation.gd

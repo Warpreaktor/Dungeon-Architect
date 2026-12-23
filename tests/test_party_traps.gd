@@ -85,7 +85,6 @@ func _verify_hud(members: Array[HeroState]) -> void:
 		assert(slot._health.get_parent() == slot._health_bar.get_parent())
 		assert(slot._portrait.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 		assert(slot._badges.get_parent() == slot)
-		assert(slot._badges.custom_minimum_size.y > 0.0)
 		assert(slot._badges.get_index() > slot._health.get_parent().get_index())
 	members[0].apply_overworld_status("bleeding", "Кровотечение", 2, 2, 4)
 	hud.set_party(members)

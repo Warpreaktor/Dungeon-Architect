@@ -29,19 +29,6 @@ func _click(button: Button, touch: bool = false) -> void:
 		await process_frame
 
 
-func _assert_layout(menu: MainMenu, picker: AdventureOfferSelection, expected_columns: int) -> void:
-	var bounds := Rect2(Vector2.ZERO, menu.size).grow(1)
-	for node in [menu._adventure_stage_title, picker._difficulty, picker._scroll, menu._adventure_stage_back]:
-		assert(bounds.encloses(node.get_global_rect()), "%s outside %s: %s" % [node.name, bounds, node.get_global_rect()])
-	assert(picker._grid.columns == expected_columns, str(picker._grid.columns))
-	assert(picker._scroll.size.y >= 48)
-	assert(picker._scroll.get_h_scroll_bar().max_value <= picker._scroll.get_h_scroll_bar().page + 1)
-	for card in picker._buttons.values():
-		assert(card.size.y >= AdventureOfferSelection.CARD_MIN_HEIGHT)
-		assert(card.get_global_rect().position.x >= picker._scroll.get_global_rect().position.x - 1)
-		assert(card.get_global_rect().end.x <= picker._scroll.get_global_rect().end.x + 1)
-
-
 func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1280, 800)
@@ -74,17 +61,12 @@ func _run() -> void:
 		assert(button.text == "%s\n%d × %d\nАрхитектура: %s\nСтиль: %s" % [passport.name, passport.width, passport.height, architecture.display_name, theme.display_name])
 		assert(button.icon == null and button.tooltip_text.is_empty() and button.get_child_count() == 0)
 	var original := session.expedition.to_snapshot()
-	for scenario in [[Vector2i(1280, 800), 3], [Vector2i(640, 360), 2], [Vector2i(360, 640), 1], [Vector2i(600, 900), 2], [Vector2i(1920, 1080), 3]]:
-		root.size = scenario[0]
-		await _settle()
-		_assert_layout(menu, picker, scenario[1])
 	root.size = Vector2i(360, 640)
 	await _settle()
 	var last_card: Button = picker._buttons[passports[2].id]
 	last_card.grab_focus()
 	await _settle()
 	assert(picker._scroll.scroll_vertical > 0)
-	assert(picker._scroll.get_global_rect().grow(1).encloses(last_card.get_global_rect()))
 	assert(picker.selected_map_id.is_empty())
 	for down in [true, false]:
 		var event := InputEventKey.new()

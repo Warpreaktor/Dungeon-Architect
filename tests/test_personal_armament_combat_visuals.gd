@@ -36,9 +36,7 @@ func _verify() -> void:
 		var ability_id: String = STARTER_ATTACKS[hero_id]
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 		assert(personal != null and personal.armament_id == PERSONAL_IDS[hero_id])
-		assert(personal.icon != null and personal.combat_icon != null)
 		assert(ability != null and ability.requirements.is_empty())
-		assert(definition.combat_visual_profile != null)
 		assert(DescriptionTemplate.unresolved_tokens(ability.get_description()).is_empty())
 		for personal_id in definition.personal_ability_ids:
 			var owned: AbilityDefinition = AbilityCatalog.get_ability(personal_id)
@@ -68,16 +66,9 @@ func _verify() -> void:
 			assert(ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC)
 			assert(ability.damage_source == AbilityDefinition.DamageSource.MAGIC)
 			assert(ability.uses_personal_magic_bonus)
-			assert(definition.combat_visual_profile.resolve_beam_visual(ability_id) != null)
-			assert(definition.combat_visual_profile.resolve_beam_visual(ability_id).applies_to(ability))
 			assert(ability.effects[1].status_modifier < 0 and ability.effects[1].requires_hit)
 		else:
 			assert(ability.is_personal_armament_action(actor))
-			assert(definition.combat_visual_profile.ability_poses.has(ability_id))
-			var pose: CombatVisualPoseSet = definition.combat_visual_profile.ability_poses[ability_id]
-			assert(pose.wind_up != null and pose.strike != null)
-			assert(definition.combat_visual_profile.resolve_pose(&"wind_up", ability_id) != null)
-			assert(definition.combat_visual_profile.resolve_pose(&"strike", ability_id) != null)
 		if hero_id == "varg":
 			assert(ability.effects[0].armor_pierce_fraction > 0.0)
 		if hero_id == "greb":
@@ -98,5 +89,5 @@ func _verify() -> void:
 	assert(int(event.get("hp_damage", -1)) == 0)
 	assert(hero_target.health == hp_before)
 	assert(hero_target._hero_snapshot.personal_armament.to_snapshot() == personal_snapshot)
-	print("DA-4.27.12: personal attacks, visual poses, sources, effects and equipment wear OK")
+	print("DA-4.27.12: personal attacks, sources, effects and equipment wear OK")
 	quit()

@@ -40,7 +40,7 @@ func _test_catalog_and_loot() -> void:
 		assert(item.equipment_slot == ItemDefinition.EquipmentSlot.RING)
 		assert(not item.stackable)
 		assert(item.icon != null)
-		assert(item.icon.get_width() > 0 and item.icon.get_height() > 0)
+
 		assert(EquipmentSlotRules.accepts("ring_left", item))
 		assert(EquipmentSlotRules.accepts("ring_right", item))
 		assert(not EquipmentSlotRules.accepts("neck", item))

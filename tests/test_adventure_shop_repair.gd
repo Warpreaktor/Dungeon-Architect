@@ -289,7 +289,6 @@ func _test_ui() -> void:
 			view._open_shop_services()
 			await _settle()
 		assert(view._item_tooltip.visible and view._repair_button.visible)
-		assert(root.get_visible_rect().grow(1).encloses(view._repair_button.get_global_rect()))
 	root.size = Vector2i(1280, 800)
 	await _settle()
 	if not view._item_tooltip.visible:

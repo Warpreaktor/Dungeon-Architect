@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
         def execute(path: Path) -> tuple[str, str, float, str]:
             default_timeout = (1800.0 if path.name.startswith("test_adventure_generation_matrix_") else
                                600.0 if path.name.startswith(("test_adventure_background_", "test_adventure_profile_matrix_", "test_dungeon_trap_acceptance_")) or path.name == "test_dungeon_population_acceptance.gd" else
-                               180.0 if path.name in ("test_progress_atomic_recovery.gd", "test_progress_crash_events.gd", "test_adventure_multiple_cycles.gd", "test_adventure_final_acceptance.gd", "test_adventure_hire_acceptance.gd", "test_dungeon_generation_density.gd", "test_battle_figure_layout.gd", "test_battle_fixed_formation.gd") else 60.0)
+                               180.0 if path.name in ("test_progress_atomic_recovery.gd", "test_progress_crash_events.gd", "test_adventure_multiple_cycles.gd", "test_adventure_final_acceptance.gd", "test_adventure_hire_acceptance.gd", "test_dungeon_generation_density.gd") else 60.0)
             timeout = args.timeout if args.timeout is not None else default_timeout
             user_args = ["--population-only"] if args.population_only and path.name.startswith("test_adventure_generation_matrix_") else []
             status, duration, output = run_test(godot, root, path, timeout, user_args)

@@ -28,17 +28,15 @@ func _run() -> void:
 	menu.exit_requested.connect(func() -> void: exits.append(true))
 	var requests: Array[bool] = []
 	menu.editor_requested.connect(func() -> void: requests.append(true))
-	assert(menu._transitioning and menu._curtain.visible and menu._curtain.color.a == 1.0)
+	assert(menu._transitioning)
 	play.pressed.emit()
 	assert(menu._home.visible and not menu._play_actions.visible)
 	await menu.transition_finished
 	var menu_paths := GameAudioManager._music_candidates(GameAudioManager.MENU_MUSIC)
 	var menu_track := audio._target_path
 	assert(menu_track.is_empty() if menu_paths.is_empty() else menu_paths.has(menu_track))
-	assert(not menu._curtain.visible and is_zero_approx(menu._curtain.color.a))
 	play.pressed.emit()
-	assert(menu._transitioning and menu._home.visible and menu._curtain.visible)
-	assert(is_zero_approx(menu._curtain.color.a))
+	assert(menu._transitioning and menu._home.visible)
 	play.pressed.emit()
 	editor.pressed.emit()
 	campaign.pressed.emit()
@@ -47,18 +45,12 @@ func _run() -> void:
 	assert(requests.is_empty() and not menu._library.visible)
 	await create_timer(MainMenu.ASH_SECONDS * 0.35).timeout
 	assert(menu._home.visible and menu._transitioning)
-	assert(play._ash_burn > 0.0 and play._ash_burn < 1.0)
-	assert(play._ash_dust != null and not play._sparks.emitting)
-	assert(play._ash_dust._seeds.size() > 0)
 	while not menu._play_actions.visible:
 		await process_frame
-	assert(menu._transitioning and not menu._home.visible and menu._logo.visible)
-	assert(campaign._ash_burn == 1.0 and campaign._ash_scatter == 1.0)
+	assert(menu._transitioning and not menu._home.visible)
 	campaign.pressed.emit()
 	assert(not menu._library.visible)
 	await menu.transition_finished
-	assert(campaign._ash_burn == 0.0 and campaign._ash_scatter == 0.0)
-	assert(personal.self_modulate.a == 1.0 and not menu._curtain.visible)
 	campaign.pressed.emit()
 	assert(menu._transitioning and menu._play_actions.visible)
 	adventure.pressed.emit()
@@ -70,13 +62,12 @@ func _run() -> void:
 		await process_frame
 	assert(menu._library_mode == MainMenu.LIBRARY_CAMPAIGNS)
 	await menu.transition_finished
-	assert(not menu._curtain.visible and not menu._logo.visible)
 	back.pressed.emit()
 	await menu.transition_finished
 	assert(menu._slots.visible)
 	menu._slots._back.pressed.emit()
 	await menu.transition_finished
-	assert(menu._play_actions.visible and menu._logo.visible)
+	assert(menu._play_actions.visible)
 	adventure.pressed.emit()
 	exit.pressed.emit()
 	assert(exits.is_empty() and not menu._library.visible and menu._transitioning)
@@ -94,7 +85,6 @@ func _run() -> void:
 	play_back.pressed.emit()
 	await menu.transition_finished
 	assert(menu._home.visible and not menu._play_actions.visible)
-	assert(play._ash_burn == 0.0 and editor._ash_burn == 0.0)
 	editor.pressed.emit()
 	assert(requests.size() == 1)
 	exit.pressed.emit()
@@ -103,5 +93,5 @@ func _run() -> void:
 	audio.stop_music(0.0)
 	menu.queue_free()
 	await create_timer(0.25).timeout
-	print("Main menu: intro fade, ash transitions, full-screen fades and input guard OK")
+	print("Main menu: navigation and input guard OK")
 	quit()

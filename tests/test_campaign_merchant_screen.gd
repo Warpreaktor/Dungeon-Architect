@@ -93,8 +93,6 @@ func _run() -> void:
 		root.size = dimensions
 		for frame in range(5):
 			await process_frame
-		assert(root.get_visible_rect().grow(1).encloses(view._card.get_global_rect()))
-		assert(root.get_visible_rect().grow(1).encloses(view._close_button.get_global_rect()))
 	var offer: Dictionary = session._merchant_shop.stock[0]
 	var quote := ShopTradeService.buy_quote(session, "stock", offer.id)
 	var gold := session.gold

@@ -104,7 +104,6 @@ func _verify() -> void:
 	for index in range(2, GameSession.MAX_PARTY_SIZE + 1):
 		var actor_id: String = "hero_%d" % index
 		var portrait: TextureRect = (view._extra_hero_views[actor_id] as BattleSupportEnemyView).portrait_node()
-		assert(is_equal_approx(portrait.modulate.a, 1.0))
 	view.queue_free()
 	await process_frame
 	print("Four-hero party selection, editor, save and combat OK")

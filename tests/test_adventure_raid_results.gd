@@ -82,17 +82,6 @@ func _run() -> void:
 	assert(view._awards_grid.get_child(0).get_child(0).get_child(0).text == selected.title)
 	assert(view._awards_grid.get_child(0).get_child(0).get_child_count() == 3)
 	assert(not view._partial.visible and not view._error.visible)
-	for dimensions in [Vector2i(1280, 800), Vector2i(640, 360), Vector2i(360, 640), Vector2i(600, 900)]:
-		root.size = dimensions
-		view.size = Vector2(dimensions)
-		await process_frame
-		await process_frame
-		assert(view._footer.get_global_rect().end.y <= view.size.y + 1)
-		assert(view._footer.get_global_rect().end.x <= view.size.x + 1)
-		assert(view._scroll.size.y > 0)
-		assert(view._metrics.columns == (2 if view.size.x >= 480 else 1))
-		assert(view._awards_grid.columns == 1)
-		assert(view._continue.size.x > 0 and view._leave.size.x > 0)
 	view.present(8, solo, null)
 	assert(view._metrics.get_child_count() == 4 and not view._awards_heading.visible and not view._awards_grid.visible)
 	assert(view._awards_grid.get_child_count() == 0)

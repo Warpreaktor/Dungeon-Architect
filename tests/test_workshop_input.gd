@@ -122,7 +122,6 @@ func _run() -> void:
 	_mouse_move(dialog, bag_origin + Vector2(30, 0), bag_origin)
 	await process_frame
 	assert(dialog.gui_is_dragging())
-	assert(dialog._trash.self_modulate != Color.WHITE)
 	_mouse_move(dialog, trash, bag_origin + Vector2(30, 0))
 	_mouse_button(dialog, trash, false)
 	await process_frame

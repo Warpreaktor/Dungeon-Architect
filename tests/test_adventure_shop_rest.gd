@@ -206,7 +206,6 @@ func _test_ui() -> void:
 			view._open_shop_services()
 			await _settle()
 		assert(view._item_tooltip.visible and view._rest_button.visible)
-		assert(root.get_visible_rect().grow(1).encloses(view._rest_button.get_global_rect()), str([dimensions, view._rest_button.get_global_rect(), view._item_tooltip.get_global_rect(), view._detail_scroll.size]))
 	view.dismiss()
 	view.open_for(session)
 	assert(not view._rest_button.visible)

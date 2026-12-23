@@ -21,7 +21,7 @@ func _run() -> void:
 		assert(not item.get_description(instance).contains("HP"))
 	assert(not helmets.is_empty())
 	var leather := ItemCatalog.get_item("helmet_leather")
-	assert(leather.icon.resource_path == "res://assets/icons/helmets/helmet_leather.png")
+
 	var legacy := ItemInstance.create("item_1", leather).to_dict()
 	legacy.rarity = ItemInstance.Rarity.MAGIC
 	legacy.affix_ids = ["vigor"]

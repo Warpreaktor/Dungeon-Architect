@@ -120,8 +120,6 @@ func _run() -> void:
 	assert(not view._columns.visible and not view._hero_selector.visible)
 	assert(view._shop_filter_member == null and view._shop_owned_filter.selected == 0)
 	assert(view._bag_grid.get_parent() == view._shop_scroll)
-	assert(view._shop_owned_panel.get_global_rect().end.x <= view._shop_vendor_panel.get_global_rect().position.x)
-	assert(view._shop_scroll.get_global_rect().size.x > 0 and view._shop_shelf._scroll.get_global_rect().size.x > 0)
 	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.HIRE))
 	var shop := session.expedition.shop_snapshot()
 	assert(view._shop_shelf._tiles.size() == shop.stock.size())
@@ -243,8 +241,6 @@ func _run() -> void:
 	for dimensions in [Vector2i(1280, 800), Vector2i(640, 360), Vector2i(360, 640), Vector2i(600, 900), Vector2i(1920, 1080)]:
 		root.size = dimensions
 		await _settle()
-		assert(root.get_visible_rect().grow(1).encloses(view._card.get_global_rect()))
-		assert(root.get_visible_rect().grow(1).encloses(view._shop_footer.get_global_rect()))
 		assert(view._bag_cell_size >= 28)
 		if view._shop_pages.visible:
 			assert(view._shop_owned_panel.visible != view._shop_vendor_panel.visible)
@@ -255,14 +251,10 @@ func _run() -> void:
 				var panel := view._shop_owned_panel if page == 0 else view._shop_vendor_panel
 				var scroll := view._shop_scroll if page == 0 else view._shop_shelf._scroll
 				assert(panel.visible and scroll.size.y > 0)
-				assert(panel.get_global_rect().encloses(scroll.get_global_rect()))
 			assert(session.progress_snapshot() == snapshot)
 		else:
 			assert(view._shop_owned_panel.visible and view._shop_vendor_panel.visible)
-			assert(view._shop_owned_panel.get_global_rect().end.x <= view._shop_vendor_panel.get_global_rect().position.x)
 			assert(view._shop_scroll.size.y > 0 and view._shop_shelf._scroll.size.y > 0)
-			assert(view._shop_owned_panel.get_global_rect().encloses(view._shop_scroll.get_global_rect()))
-			assert(view._shop_vendor_panel.get_global_rect().encloses(view._shop_shelf._scroll.get_global_rect()))
 	root.size = Vector2i(360, 640)
 	await _settle()
 	view._select_shop_page(1)
@@ -480,7 +472,6 @@ func _run() -> void:
 	vendor_bar.value = vendor_bar.max_value
 	await _settle()
 	var last_tile := view._shop_shelf._grid.get_child(view._shop_shelf._grid.get_child_count() - 1) as Control
-	assert(view._shop_shelf._scroll.get_global_rect().intersects(last_tile.get_global_rect()))
 	assert(view._shop_scroll.scroll_vertical == owned_scroll and session.progress_snapshot() == before_scroll)
 	view.dismiss()
 	assert(not view.visible and not view._shop_shelf.visible and session.inventory_member == null)

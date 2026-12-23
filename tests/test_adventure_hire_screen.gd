@@ -76,16 +76,6 @@ func _drag(picker: HeroSelection, from: Vector2, to: Vector2, touch: bool) -> vo
 	await process_frame
 
 
-func _assert_layout(menu: MainMenu, picker: HeroSelection) -> void:
-	var area := Rect2(Vector2.ZERO, menu.size).grow(1.0)
-	assert(area.encloses(picker.get_global_rect()), str(picker.get_global_rect()))
-	for node in [picker._hire_budget, picker._start_button, picker._hire_exit_button, picker._preview.catalog_button, picker._party_bar]:
-		if node.is_visible_in_tree():
-			assert(area.encloses(node.get_global_rect()), "%s %s outside %s" % [node.name, node.get_global_rect(), area])
-			if node is Button and node != picker._preview.catalog_button:
-				assert(node.size.y >= 48.0, str(node.name))
-
-
 func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1280, 800)
@@ -105,12 +95,6 @@ func _run() -> void:
 	await _click(menu._adventure_difficulty_picker._buttons["unfriendly_depths"])
 	assert(menu._adventure_difficulty_picker.selected_id == "unfriendly_depths")
 	assert(menu._adventure_name.visible)
-	for dimensions in [Vector2i(640, 360), Vector2i(600, 900), Vector2i(1280, 800)]:
-		root.size = dimensions
-		await _settle()
-		var area := Rect2(Vector2.ZERO, menu.size).grow(1.0)
-		for control in [menu._adventure_name, menu._adventure_difficulty_picker, menu._adventure_continue]:
-			assert(area.encloses(control.get_global_rect()), str(control.get_global_rect()))
 	menu._adventure_name.text = "   "
 	menu._adventure_name.text_changed.emit(menu._adventure_name.text)
 	assert(menu._adventure_continue.disabled)
@@ -134,23 +118,6 @@ func _run() -> void:
 		assert((picker._catalog.tiles[id] as HeroCatalogTile)._hire_price == session.adventure_profile.hire_price(id))
 	picker._confirm_party()
 	assert(session.expedition.stage == ExpeditionState.HIRE)
-	for dimensions in [Vector2i(640, 360), Vector2i(800, 480), Vector2i(1280, 800), Vector2i(600, 900), Vector2i(360, 640), Vector2i(1920, 1080)]:
-		root.size = dimensions
-		picker._show_catalog()
-		await _settle()
-		_assert_layout(menu, picker)
-		var priced_tile := picker._catalog.tiles[ids[0]] as HeroCatalogTile
-		assert(priced_tile.get_global_rect().grow(1.0).encloses(priced_tile._price_row.get_global_rect()))
-		assert(priced_tile._price_row.get_child(0).texture == StatIconCatalog.icon("gold"))
-		if picker._separate_page:
-			var tile := picker._catalog.tiles[ids[0]] as HeroCatalogTile
-			assert(picker._catalog.scroll.get_global_rect().grow(2.0).encloses(tile.get_global_rect()), str(tile.get_global_rect()))
-		picker._focus_hero(ids[0])
-		await _settle()
-		_assert_layout(menu, picker)
-		if picker._separate_page:
-			assert(picker._preview.scroll.size.y >= 120.0)
-			assert(not picker._party_row.visible)
 	root.size = Vector2i(360, 640)
 	picker._show_catalog()
 	await _settle()

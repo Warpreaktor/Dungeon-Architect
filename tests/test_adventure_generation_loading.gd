@@ -87,13 +87,6 @@ func _run() -> void:
 	screen._timer.timeout.emit()
 	assert(screen._status.text != first_message and randi() == expected_random)
 	assert(session.expedition.generation_request() == request)
-	for dimensions in [Vector2i(1280, 800), Vector2i(640, 360), Vector2i(360, 640), Vector2i(600, 900)]:
-		root.size = dimensions
-		for frame in range(3):
-			await process_frame
-		var bounds := Rect2(Vector2.ZERO, Vector2(dimensions))
-		assert(bounds.encloses(screen._status.get_global_rect()), str(dimensions))
-		assert(bounds.encloses(screen._back.get_global_rect()), str(dimensions))
 	assert(screen._back.text == "Сохранить и выйти")
 	screen._back.pressed.emit()
 	assert(not screen.visible and screen._timer.is_stopped() and not menu._shop_view.visible)

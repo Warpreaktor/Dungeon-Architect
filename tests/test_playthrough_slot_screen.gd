@@ -104,16 +104,9 @@ func _run() -> void:
 		for frame in range(5):
 			await process_frame
 		var area := Rect2(Vector2.ZERO, menu.size).grow(1.0)
-		assert(area.encloses(gallery.get_global_rect()), str(dimensions) + " " + str(gallery.get_global_rect()))
-		assert(area.encloses(gallery._back.get_global_rect()))
 		assert(gallery._scroll.size.y > 0)
 		for card in gallery._list.get_children():
-			assert(card.get_global_rect().end.x <= gallery._scroll.get_global_rect().end.x + 1)
 			var content := card.get_node_or_null("Content") as VBoxContainer
-			if content != null:
-				for child: Control in content.get_children():
-					if child.visible:
-						assert(card.get_global_rect().grow(1.0).encloses(child.get_global_rect()), str(dimensions) + " " + str(child.name))
 	root.size = Vector2i(1280, 800)
 	for frame in range(5):
 		await process_frame

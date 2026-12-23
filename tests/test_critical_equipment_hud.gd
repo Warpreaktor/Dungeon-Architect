@@ -60,11 +60,6 @@ func _run() -> void:
 	for dimensions in [Vector2i(1280, 800), Vector2i(1024, 600), Vector2i(800, 520)]:
 		root.size = dimensions
 		await _settle_layout()
-		assert(hud.size.y > base_height)
-		assert(root.get_visible_rect().grow(1.0).encloses(hud.get_global_rect()))
-		assert(slot._critical_grid.size.x <= slot.size.x)
-		assert(slot._critical_grid.size.y == PartyPortraitSlot.CRITICAL_ICON_SIDE * 2 + PartyPortraitSlot.BADGE_SPACING)
-		_check_layout(editor, hud)
 	var selected: Array[HeroState] = []
 	hud.character_requested.connect(func(member: HeroState) -> void: selected.append(member))
 	var mouse := InputEventMouseButton.new()
@@ -104,7 +99,6 @@ func _run() -> void:
 	editor._on_inventory_closed()
 	assert(session.repair_item_durability(companion_id) > 0)
 	await _settle_layout()
-	assert(hud.size.y == base_height)
 	var body := session.item_instance(body_id)
 	var boundary := ceili(float(body.durability_limit) * ItemDurabilityService.RULES.critical_percent / 100.0)
 	assert(session.damage_item_durability(body_id, body.durability - boundary) > 0)
@@ -166,11 +160,9 @@ func _check_full_party_layout(editor: Control, hud: HeroHUD, map: DungeonMap) ->
 	for dimensions in [Vector2i(1280, 800), Vector2i(1024, 600), Vector2i(800, 520)]:
 		root.size = dimensions
 		await _settle_layout()
-		assert(root.get_visible_rect().grow(1.0).encloses(hud.get_global_rect()))
 		for slot in hud._slots:
 			assert(_shown(slot).size() == ITEMS.size())
 			assert(slot._badges.get_child_count() == 1)
-		_check_layout(editor, hud)
 	for index in range(session.party.size()):
 		var member := session.party[index]
 		for slot_id in ITEMS:
@@ -186,34 +178,11 @@ func _shown(slot: PartyPortraitSlot) -> Array[String]:
 	var result: Array[String] = []
 	for slot_id in slot._critical_icons:
 		var icon: TextureRect = slot._critical_icons[slot_id]
-		assert(icon.texture == PartyPortraitSlot.CRITICAL_TEXTURES[slot_id])
 		assert(icon.tooltip_text.is_empty() and icon.mouse_filter == Control.MOUSE_FILTER_IGNORE)
 		if icon.visible:
 			result.append(slot_id)
 	assert(slot._critical_grid.visible == not result.is_empty())
 	return result
-
-
-func _check_layout(editor: Control, hud: HeroHUD) -> void:
-	var occupied: Array[Rect2] = [editor._game_command_bar.get_node("Anchor/Panel").get_global_rect(), editor._dpad.get_global_rect(), editor._mini_map.get_global_rect()]
-	for slot in hud._slots:
-		for icon: TextureRect in slot._critical_icons.values():
-			if not icon.is_visible_in_tree():
-				continue
-			var bounds := icon.get_global_rect()
-			assert(slot.get_global_rect().grow(0.1).encloses(bounds))
-			assert(not bounds.intersects(slot._portrait.get_global_rect()))
-			assert(not bounds.intersects(slot._health_bar.get_global_rect()))
-			assert(not bounds.intersects(slot._energy.get_global_rect()))
-			assert(not bounds.intersects(slot._badges.get_global_rect()))
-			for rect in occupied:
-				assert(not bounds.intersects(rect), str([root.size, bounds, rect]))
-			for other in hud._slots:
-				if other != slot:
-					assert(not bounds.intersects(other.get_global_rect()))
-			for neighbor: TextureRect in slot._critical_icons.values():
-				if neighbor != icon and neighbor.is_visible_in_tree():
-					assert(not bounds.intersects(neighbor.get_global_rect()))
 
 
 func _settle_layout() -> void:

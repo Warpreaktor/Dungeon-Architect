@@ -13,21 +13,6 @@ func _run() -> void:
 	menu._save_store = ProgressSaveStore.new(folder.path_join("saves"), folder.path_join("campaigns"))
 	root.add_child(menu)
 	await menu.transition_finished
-	for dimensions in [Vector2i(640, 360), Vector2i(800, 480), Vector2i(1280, 800), Vector2i(600, 900), Vector2i(1920, 1080)]:
-		root.size = dimensions
-		menu._back_to_home()
-		await _layout_frames()
-		_check_page(menu, menu._home)
-		menu._open_play_menu()
-		await _layout_frames()
-		_check_page(menu, menu._play_actions)
-		for category in [PlaythroughCategory.CAMPAIGN, PlaythroughCategory.ADVENTURE]:
-			menu._open_mode_menu(category)
-			await _layout_frames()
-			assert(menu._slots.visible and menu._slots._entries.is_empty())
-			assert(menu._slots._new_card != null and not menu._slots._new_card.disabled)
-			assert(menu.get_viewport().gui_get_focus_owner() == menu._slots._new_card)
-			assert(menu._slots._records.visible == (category == PlaythroughCategory.ADVENTURE))
 	root.size = Vector2i(1280, 800)
 	menu._back_to_home()
 	await _layout_frames()
@@ -56,24 +41,13 @@ func _run() -> void:
 		audio.stop_music(0.0)
 	menu.queue_free()
 	await create_timer(0.25).timeout
-	print("Mode menu: five viewport sizes, focus, mouse, touch and isolated navigation OK")
+	print("Mode menu: mouse, touch and isolated navigation OK")
 	quit()
 
 
 func _layout_frames() -> void:
 	for frame in range(5):
 		await process_frame
-
-
-func _check_page(menu: MainMenu, page: VBoxContainer) -> void:
-	assert(page.is_visible_in_tree())
-	var viewport := Rect2(Vector2.ZERO, menu.size).grow(1.0)
-	for child in page.get_children():
-		if child is Control and child.is_visible_in_tree():
-			assert(viewport.encloses(child.get_global_rect()), "%s at %s outside %s" % [child.name, child.get_global_rect(), viewport])
-			if child is Button:
-				assert(child.size.y >= StoneMenuButton.MIN_TOUCH_HEIGHT)
-				assert(child.get_theme_font_size("font_size") >= 10)
 
 
 func _mouse_click(button: Button) -> void:

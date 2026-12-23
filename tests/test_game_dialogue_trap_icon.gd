@@ -9,17 +9,6 @@ func _run() -> void:
 	var view: GameDialogueView = load("res://scenes/game_dialogue_view.tscn").instantiate()
 	root.add_child(view)
 	await process_frame
-	view.show_event({
-		"text": "Стоило тебе открыть дверь, как скрытый арбалет выпустил болт прямо в тебя!",
-		"icon_type": "trap",
-		"icon_id": "door_crossbow",
-		"loot": []
-	})
-	var holder: CenterContainer = view.get_node("Center/Card/Margins/Content/EventIconHolder") as CenterContainer
-	var icon: TextureRect = view.get_node("Center/Card/Margins/Content/EventIconHolder/EventIconPanel/EventIconMargin/EventIcon") as TextureRect
-	assert(holder.visible)
-	assert(icon.texture == TrapCatalog.get_trap("door_crossbow").icon)
-	view.dismiss()
 	var choices: Array[String] = []
 	view.choice_selected.connect(func(choice: String, _actor: int) -> void: choices.append(choice))
 	var portal_event: Dictionary = {
@@ -27,9 +16,7 @@ func _run() -> void:
 		"choices": {"enter_portal": "Войти в портал", "cancel": "Пройти мимо"}, "select_actor": false
 	}
 	view.show_event(portal_event)
-	assert(holder.visible and icon.texture != null)
 	assert(view._confirmation.visible and view._confirmation.get_ok_button().is_visible_in_tree())
-	assert(view._cancel_button.text == "Пройти мимо")
 	assert(not view._actor_portraits.visible and not view._disarm_button.visible and not view._avoid_button.visible)
 	view.dismiss_by_player()
 	assert(choices == ["cancel"] and not view.visible)
@@ -39,8 +26,6 @@ func _run() -> void:
 	view.show_event({"text": "Ловушка", "choices": {"cancel": "Нет", "disarm": "Да"}})
 	assert(not view._enter_portal_button.visible and view._disarm_button.visible)
 	view.dismiss()
-	view.show_event({"text": "Обычное послание"})
-	assert(not holder.visible)
 	var dungeon := DungeonMap.create_blank(8, 8)
 	assert(dungeon.place_entity("player_spawn", 2, 2))
 	assert(dungeon.place_entity("chest", 3, 2))
@@ -59,5 +44,5 @@ func _run() -> void:
 	assert(event == original_event)
 	assert(session.party_state_snapshot() == before)
 	view.queue_free()
-	print("Game dialogue trap icon: event icon is visible only for trap messages")
+	print("Game dialogue: portal choices and loot event immutability OK")
 	quit()

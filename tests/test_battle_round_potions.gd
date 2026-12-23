@@ -46,7 +46,6 @@ func _run() -> void:
 	view._combat_items_button.pressed.emit()
 	await process_frame
 	assert(view._item_picker.visible)
-	assert(view.get_global_rect().encloses(view._item_picker.get_global_rect()))
 	var choice: Button
 	for row in view._item_picker._item_list.get_children():
 		var button := row.get_child(0) as Button

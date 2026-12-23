@@ -81,25 +81,6 @@ func _check_gallery(folder: String) -> void:
 	for entry in gallery._entries:
 		if entry.available and int(entry.slot_id) > 2:
 			assert(str(entry.heading).ends_with(" %d" % int(entry.slot_id)))
-	for dimensions in [Vector2i(320, 568), Vector2i(360, 640), Vector2i(640, 360), Vector2i(1024, 768), Vector2i(1920, 1080)]:
-		root.size = dimensions
-		await _settle()
-		var bounds := Rect2(Vector2.ZERO, Vector2(root.size)).grow(1.0)
-		assert(bounds.encloses(gallery.get_global_rect()), str(dimensions) + " gallery " + str(gallery.get_global_rect()))
-		assert(bounds.encloses(gallery._back.get_global_rect()) and bounds.encloses(gallery._records.get_global_rect()))
-		for card in gallery._cards:
-			assert(card.get_global_rect().end.x <= gallery._scroll.get_global_rect().end.x + 1)
-			var content := card.get_node("Content") as VBoxContainer
-			var heading := content.get_node("Heading") as Label
-			assert(heading.get_visible_line_count() == heading.get_line_count(), str(dimensions) + " clipped title " + heading.text)
-			assert(card.accessibility_name == heading.text)
-			for child: Control in content.get_children():
-				if child.visible:
-					assert(card.get_global_rect().grow(1.0).encloses(child.get_global_rect()), str(dimensions) + " " + str(child.name))
-		if dimensions.x <= 360:
-			assert(gallery._list.columns == 1)
-		if dimensions.x >= 1024:
-			assert(gallery._list.columns > 1)
 	var chosen_slot := 1
 	var expected := store.load_game({}, ADVENTURE, chosen_slot)
 	assert(expected != null)

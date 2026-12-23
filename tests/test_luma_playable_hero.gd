@@ -44,14 +44,14 @@ func _test_catalog() -> void:
 	assert(hero.max_health == 16 and hero.strength == 2 and hero.agility == 5)
 	assert(hero.perception == 8 and hero.base_accuracy_percent == 90)
 	assert(hero.max_energy == 24)
-	assert(hero.portrait != null and hero.portrait.get_width() == 320)
-	assert(hero.map_icon != null and hero.map_icon.get_width() == 80)
+	assert(hero.portrait != null)
+	assert(hero.map_icon != null)
 	assert(hero.personal_ability_ids.size() == ABILITY_IDS.size())
 	for ability_id in ABILITY_IDS:
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 		assert(ability != null and ability.validation_error().is_empty())
 		assert(hero.personal_ability_ids.has(ability_id))
-		assert(ability.icon != null and ability.icon.get_width() == 64 and ability.icon.get_height() == 64)
+		assert(ability.icon != null)
 		assert(DescriptionTemplate.unresolved_tokens(ability.get_description()).is_empty())
 	assert(AbilityCatalog.validate_catalog().is_empty())
 

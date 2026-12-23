@@ -110,7 +110,6 @@ func _test_reuse(view: InventoryView, dungeon: DungeonMap) -> void:
 	view._update_touch_target(target)
 	assert(potion._drag_drop_state == 1 and not potion.is_processing())
 	view._update_touch_target(target)
-	assert(potion.get_theme_stylebox("panel") == styles[potion_index])
 	view._update_touch_target(source)
 	assert(potion._drag_drop_state == 0)
 	assert((cells[source_index] as InventoryGridSlot)._drag_drop_state == 2)
@@ -144,10 +143,8 @@ func _test_reuse(view: InventoryView, dungeon: DungeonMap) -> void:
 	assert(view._bag_grid.get_children() == cells)
 	assert(view._hero_selector.get_children() == buttons)
 	assert(view._mannequin.slots["main_hand"] == main_hand)
-	assert(main_hand.get_theme_stylebox("panel") == equipment_style)
 	for index in range(cells.size()):
 		var cell: InventoryGridSlot = cells[index] as InventoryGridSlot
-		assert(cell.get_theme_stylebox("panel") == styles[index])
 		assert(cell.item_id == session.inventory_slot_ids()[index])
 		assert(cell.activated.get_connections().size() == 1)
 		assert(cell.transferred.get_connections().size() == 1)

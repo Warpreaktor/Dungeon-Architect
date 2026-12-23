@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var was_enabled := DeveloperMode.is_enabled()
 	assert(DeveloperMode.set_enabled(true))
-	var workshop := preload("res://scenes/content_workshop.tscn").instantiate() as ContentWorkshop
+	var workshop := preload("res://scenes/ui/workshop/content_workshop.tscn").instantiate() as ContentWorkshop
 	workshop.size = Vector2(1080, 760)
 	root.add_child(workshop)
 	await process_frame

@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate() as MainMenu
+	var menu: MainMenu = load("res://scenes/ui/menu/main_menu.tscn").instantiate() as MainMenu
 	var empty_dir: String = "user://da_menu_transitions_%d" % Time.get_ticks_usec()
 	menu._maps_directory = empty_dir.path_join("maps")
 	menu._campaign_library = CampaignLibrary.new(empty_dir.path_join("campaigns"))

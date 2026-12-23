@@ -141,7 +141,7 @@ func _click(canvas: DungeonCanvas, cell: Vector2i, touch: bool = false) -> void:
 
 
 func _test_editor() -> void:
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	var storage = preload("res://tests/editor_test_storage.gd").new()
 	storage.configure(editor)
 	root.add_child(editor)

@@ -35,7 +35,7 @@ func _play(step: float) -> Dictionary:
 	enemy.health = 1000
 	enemy.max_health = 1000
 	enemy._base_max_health = 1000
-	var view := load("res://scenes/battle_view.tscn").instantiate() as BattleView
+	var view := load("res://scenes/ui/battle/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)
 	view.begin(combat, hero)
 	await process_frame

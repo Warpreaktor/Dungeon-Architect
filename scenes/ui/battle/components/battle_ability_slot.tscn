@@ -1,7 +1,7 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_ability_slot.gd" id="1_slot"]
-[ext_resource type="PackedScene" path="res://scenes/ability_icon.tscn" id="2_icon"]
+[ext_resource type="PackedScene" path="res://scenes/ui/common/ability_icon.tscn" id="2_icon"]
 
 
 [sub_resource type="StyleBoxFlat" id="SlotNormal"]

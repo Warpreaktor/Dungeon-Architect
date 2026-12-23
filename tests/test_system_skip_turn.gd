@@ -75,7 +75,7 @@ func _verify() -> void:
 
 	var ui_hero := _hero(true)
 	var ui_combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), ui_hero, null, 2712)
-	var scene := load("res://scenes/battle_view.tscn") as PackedScene
+	var scene := load("res://scenes/ui/battle/battle_view.tscn") as PackedScene
 	var view := scene.instantiate() as BattleView
 	root.add_child(view)
 	view.begin(ui_combat, ui_hero)

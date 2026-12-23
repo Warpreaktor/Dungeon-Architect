@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _verify() -> void:
-	var scene: PackedScene = load("res://scenes/battle_view.tscn")
+	var scene: PackedScene = load("res://scenes/ui/battle/battle_view.tscn")
 	var view: BattleView = scene.instantiate() as BattleView
 	root.add_child(view)
 	await process_frame

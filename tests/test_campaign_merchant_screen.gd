@@ -23,7 +23,7 @@ func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1280, 800)
 	var storage = preload("res://tests/editor_test_storage.gd").new()
-	var editor: Control = load("res://scenes/editor.tscn").instantiate()
+	var editor: Control = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	storage.configure(editor)
 	root.add_child(editor)
 	await process_frame
@@ -67,7 +67,7 @@ func _run() -> void:
 	await process_frame
 	var session := GameSession.start_for(data)
 	session.gold = 5000
-	var game: Control = load("res://scenes/editor.tscn").instantiate()
+	var game: Control = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	storage.configure(game)
 	assert(game.configure_for_resume(session))
 	root.add_child(game)

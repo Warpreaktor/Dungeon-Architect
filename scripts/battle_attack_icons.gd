@@ -1,7 +1,7 @@
 class_name BattleAttackIcons
 extends HFlowContainer
 
-const ICON_SCENE: PackedScene = preload("res://scenes/ability_icon.tscn")
+const ICON_SCENE: PackedScene = preload("res://scenes/ui/common/ability_icon.tscn")
 var _actor: BattleParticipant
 var _ability_ids: Array[String] = []
 var _width: float = 150.0

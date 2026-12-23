@@ -249,7 +249,7 @@ func _test_ui() -> void:
 	_damage(session, ids.spare)
 	var all := ShopTradeService.repair_all_quote(session, member.instance_id)
 	session.gold = all.price - 1
-	var view := preload("res://scenes/inventory_view.tscn").instantiate() as InventoryView
+	var view := preload("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
 	root.add_child(view)
 	await process_frame
 	view.open_shop(session)

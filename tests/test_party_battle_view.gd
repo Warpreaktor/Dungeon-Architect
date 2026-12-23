@@ -16,7 +16,7 @@ func _initialize() -> void:
 	var contacts: Dictionary = BattleClashGeometry.contact_positions(positions, actors,
 		{"hero_2": "enemy_support", "enemy": "hero"}, 0.14)
 	assert(contacts.size() == 2)
-	var scene: PackedScene = load("res://scenes/battle_view.tscn")
+	var scene: PackedScene = load("res://scenes/ui/battle/battle_view.tscn")
 	assert(scene != null)
 	var screen: BattleView = scene.instantiate() as BattleView
 	assert(screen != null)

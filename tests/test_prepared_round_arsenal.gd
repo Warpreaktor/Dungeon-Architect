@@ -30,7 +30,7 @@ func _run() -> void:
 	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), rooster, null, 4277, party)
 	var state: BattleState = combat.battle_state
 	var actor: BattleParticipant = state.get_hero()
-	var view := (load("res://scenes/battle_view.tscn") as PackedScene).instantiate() as BattleView
+	var view := (load("res://scenes/ui/battle/battle_view.tscn") as PackedScene).instantiate() as BattleView
 	root.add_child(view)
 	view.begin(combat, rooster)
 	assert(state.round_combat_active)

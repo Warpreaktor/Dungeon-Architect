@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var editor_scene: PackedScene = load("res://scenes/editor.tscn")
+	var editor_scene: PackedScene = load("res://scenes/ui/editor/editor.tscn")
 	var editor: Node = editor_scene.instantiate()
 	var storage = preload("res://tests/editor_test_storage.gd").new()
 	storage.configure(editor)

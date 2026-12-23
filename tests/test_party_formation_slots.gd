@@ -19,7 +19,7 @@ func _run() -> void:
 	assert(PartyFormation.first_free(sparse) == 0)
 	assert(PartyFormation.members(sparse) == ["varg"])
 	assert(PartyFormation.occupied_slots(sparse) == sparse)
-	var picker := load("res://scenes/hero_selection.tscn").instantiate() as HeroSelection
+	var picker := load("res://scenes/ui/menu/hero_selection.tscn").instantiate() as HeroSelection
 	root.add_child(picker)
 	picker._catalog.hero_add_requested.emit("varg")
 	picker._catalog.hero_add_requested.emit("greb")
@@ -55,7 +55,7 @@ func _run() -> void:
 	assert(group != null and group.party.size() == 2)
 	assert(group.party[0].formation_slot == 1 and group.party[1].formation_slot == 3)
 	var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), group.hero, null, 123, group.party_members())
-	var view := load("res://scenes/battle_view.tscn").instantiate() as BattleView
+	var view := load("res://scenes/ui/battle/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	view.size = Vector2(1280, 800)

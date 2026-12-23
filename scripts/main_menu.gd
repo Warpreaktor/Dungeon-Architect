@@ -144,19 +144,19 @@ func _ready() -> void:
 	_hero_selection.hiring_finished.connect(_show_adventure_stage)
 	_hero_selection.visibility_changed.connect(_update_selection_screen)
 	_build_slot_screens()
-	_shop_view = preload("res://scenes/inventory_view.tscn").instantiate() as InventoryView
+	_shop_view = preload("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
 	_shop_view.closed.connect(_leave_adventure_stage)
 	_shop_view.shop_start_requested.connect(_start_adventure_from_shop)
 	add_child(_shop_view)
-	_adventure_loading = preload("res://scenes/adventure_loading_screen.tscn").instantiate() as AdventureLoadingScreen
+	_adventure_loading = preload("res://scenes/ui/adventure/adventure_loading_screen.tscn").instantiate() as AdventureLoadingScreen
 	_adventure_loading.back_requested.connect(_leave_adventure_stage)
 	_adventure_loading.retry_requested.connect(_resume_adventure_departure)
 	add_child(_adventure_loading)
-	_adventure_results = preload("res://scenes/adventure_raid_results.tscn").instantiate() as AdventureRaidResults
+	_adventure_results = preload("res://scenes/ui/adventure/adventure_raid_results.tscn").instantiate() as AdventureRaidResults
 	_adventure_results.continue_requested.connect(_continue_adventure_results)
 	_adventure_results.leave_requested.connect(_leave_adventure_stage)
 	add_child(_adventure_results)
-	_record_board = preload("res://scenes/adventure_record_board.tscn").instantiate() as AdventureRecordBoard
+	_record_board = preload("res://scenes/ui/adventure/adventure_record_board.tscn").instantiate() as AdventureRecordBoard
 	_record_board.closed.connect(_close_records)
 	add_child(_record_board)
 	_setup_card_styles()

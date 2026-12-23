@@ -183,7 +183,7 @@ func _test_simultaneous_deaths_and_full_bag() -> void:
 
 
 func _test_defeat_screen() -> void:
-	var view: VictoryView = (load("res://scenes/victory_view.tscn") as PackedScene).instantiate() as VictoryView
+	var view: VictoryView = (load("res://scenes/ui/gameplay/victory_view.tscn") as PackedScene).instantiate() as VictoryView
 	root.add_child(view)
 	var fallen := HeroState.new(HeroCatalog.get_hero("greb"))
 	var survivor := HeroState.new(HeroCatalog.get_hero("varg"))

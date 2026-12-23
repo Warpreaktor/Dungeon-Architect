@@ -20,7 +20,7 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/energy_beam/wind_up.tscn" id="scene_Pose_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/otherworldly_wail/strike.tscn" id="scene_Wail_strike"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/otherworldly_wail/wind_up.tscn" id="scene_Wail_wind_up"]
-[ext_resource type="PackedScene" path="res://scenes/battle_soul_absorption.tscn" id="soul_absorption"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_soul_absorption.tscn" id="soul_absorption"]
 
 [sub_resource type="Resource" id="Dispersion_strike"]
 script = ExtResource("2_pose")

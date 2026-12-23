@@ -36,7 +36,7 @@ func _run() -> void:
 	var skeleton := MonsterCatalog.get_monster("skeleton")
 	var enemies: Array[MonsterDefinition] = [skeleton, skeleton, skeleton]
 	var combat := CombatSession.for_encounter(enemies, hero, 1255)
-	var view := (load("res://scenes/battle_view.tscn") as PackedScene).instantiate() as BattleView
+	var view := (load("res://scenes/ui/battle/battle_view.tscn") as PackedScene).instantiate() as BattleView
 	root.add_child(view)
 	view.begin(combat, hero)
 	view._is_playing_back = true

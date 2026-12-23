@@ -62,7 +62,7 @@ func _run() -> void:
 	var independent_target: DungeonMap = _create_map("da511_independent_target", Vector2i(2, 2))
 	_write_map(independent_target)
 	var library := CampaignLibrary.new(_campaigns_dir)
-	var editor: Control = load("res://scenes/editor.tscn").instantiate() as Control
+	var editor: Control = load("res://scenes/ui/editor/editor.tscn").instantiate() as Control
 	editor.set("_editor_maps_directory", _maps_dir)
 	editor.set("_campaign_library", library)
 	root.add_child(editor)

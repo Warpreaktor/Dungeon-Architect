@@ -160,7 +160,7 @@ func _test_casualty() -> void:
 	assert(next.accepted and next.battle_next_actor == "hero_2")
 	saved = _resume(store, maps)
 	var before := saved.active_combat.battle_state.round_turn_count
-	var view := load("res://scenes/battle_view.tscn").instantiate() as BattleView
+	var view := load("res://scenes/ui/battle/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)
 	view.begin(saved.active_combat, saved.hero, saved)
 	view._continue_round()

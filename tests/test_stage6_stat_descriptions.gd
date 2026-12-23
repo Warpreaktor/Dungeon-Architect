@@ -79,7 +79,7 @@ func _test_comparison_and_inventory() -> void:
 	assert(hero.equipped_accessories.is_empty())
 	var lines: PackedStringArray = DescriptionTemplate.comparison(before, after)
 	assert("Броня: +%d" % item.armor_bonus in lines)
-	var scene: PackedScene = load("res://scenes/inventory_view.tscn") as PackedScene
+	var scene: PackedScene = load("res://scenes/ui/inventory/inventory_view.tscn") as PackedScene
 	assert(scene != null)
 	var view: InventoryView = scene.instantiate() as InventoryView
 	root.add_child(view)

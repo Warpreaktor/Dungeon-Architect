@@ -3,7 +3,7 @@ extends Control
 
 enum Effect { ATTACK, DEFENSE, BUFF, CURSE, HEAL }
 
-const ICON_SCENE: PackedScene = preload("res://scenes/ability_icon.tscn")
+const ICON_SCENE: PackedScene = preload("res://scenes/ui/common/ability_icon.tscn")
 const COLORS: Dictionary = {
 	Effect.ATTACK: Color("f6bb76"), Effect.DEFENSE: Color("68bdf4"),
 	Effect.BUFF: Color("e3cb79"), Effect.CURSE: Color("bf89ef"),

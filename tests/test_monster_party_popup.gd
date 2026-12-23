@@ -25,7 +25,7 @@ func _choice_disabled(popup: ChestContentsPopup, slot_index: int, monster_id: St
 
 
 func _run() -> void:
-	var popup: ChestContentsPopup = load("res://scenes/chest_contents_popup.tscn").instantiate()
+	var popup: ChestContentsPopup = load("res://scenes/ui/editor/popups/chest_contents_popup.tscn").instantiate()
 	root.add_child(popup)
 	await process_frame
 	var saved: Array = []
@@ -155,7 +155,7 @@ func _run() -> void:
 
 func _test_editor_history() -> void:
 	var storage = load("res://tests/editor_test_storage.gd").new()
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	storage.configure(editor)
 	root.add_child(editor)
 	await process_frame

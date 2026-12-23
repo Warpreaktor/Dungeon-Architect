@@ -12,7 +12,7 @@ func _run() -> void:
 	root.content_scale_size = Vector2i(800, 520)
 	root.size = Vector2i(800, 520)
 	var storage = preload("res://tests/editor_test_storage.gd").new()
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	storage.configure(editor)
 	root.add_child(editor)
 	await process_frame

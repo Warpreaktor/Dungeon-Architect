@@ -81,7 +81,7 @@ func _test_playback() -> void:
 	for avoided in [false, true]:
 		var expected: Dictionary = {}
 		for playback in ["normal", "fast", "keyboard", "touch"]:
-			var editor: Node = load("res://scenes/editor.tscn").instantiate()
+			var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 			root.add_child(editor)
 			await process_frame
 			editor.call("_set_map", dungeon)

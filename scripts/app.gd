@@ -2,9 +2,9 @@ extends Control
 
 ## Маршрутизатор стартового меню, редактора и обычного прохождения.
 ## Оба вида прохождения используют одну GameSession и один игровой экран.
-const MENU_SCENE: PackedScene = preload("res://scenes/main_menu.tscn")
-const EDITOR_SCENE: PackedScene = preload("res://scenes/editor.tscn")
-const CONTENT_WORKSHOP_SCENE: PackedScene = preload("res://scenes/content_workshop.tscn")
+const MENU_SCENE: PackedScene = preload("res://scenes/ui/menu/main_menu.tscn")
+const EDITOR_SCENE: PackedScene = preload("res://scenes/ui/editor/editor.tscn")
+const CONTENT_WORKSHOP_SCENE: PackedScene = preload("res://scenes/ui/workshop/content_workshop.tscn")
 
 var _active_screen: Control
 var _perf_first_frame_callback: Callable

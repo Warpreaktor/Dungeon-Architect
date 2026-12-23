@@ -13,7 +13,7 @@ func _exit_at(dungeon: DungeonMap, position: Vector2i) -> Dictionary:
 
 
 func _run() -> void:
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	root.add_child(editor)
 	await process_frame
 	await process_frame

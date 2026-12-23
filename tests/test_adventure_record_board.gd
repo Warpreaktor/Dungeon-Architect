@@ -62,7 +62,7 @@ func _run() -> void:
 	assert(AdventureRecordRanking.category(rows, difficulty) == ranked)
 	assert(not rows[0].has("place"))
 	assert(AdventureRecordRanking.category(rows, "")[0].place == 0)
-	var menu := load("res://scenes/main_menu.tscn").instantiate() as MainMenu
+	var menu := load("res://scenes/ui/menu/main_menu.tscn").instantiate() as MainMenu
 	menu._save_store = store
 	root.add_child(menu)
 	await menu.transition_finished

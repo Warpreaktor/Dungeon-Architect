@@ -45,7 +45,7 @@ func _run() -> void:
 	var store := ProgressSaveStore.new(folder.path_join("saves"), folder.path_join("campaigns"))
 	var session := _session(345, "loading")
 	assert(store.save_game(session, {}, 1), store.last_error)
-	var menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate()
+	var menu: MainMenu = load("res://scenes/ui/menu/main_menu.tscn").instantiate()
 	menu._save_store = store
 	menu._maps_directory = folder.path_join("maps")
 	root.add_child(menu)

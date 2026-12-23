@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var storage = preload("res://tests/editor_test_storage.gd").new()
-	var editor := load("res://scenes/editor.tscn").instantiate() as Control
+	var editor := load("res://scenes/ui/editor/editor.tscn").instantiate() as Control
 	storage.configure(editor)
 	root.add_child(editor)
 	await process_frame

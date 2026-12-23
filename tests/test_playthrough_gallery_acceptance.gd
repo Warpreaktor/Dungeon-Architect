@@ -66,7 +66,7 @@ func _check_gallery(folder: String) -> void:
 		tokens[slot_id] = store.slot_token(ADVENTURE, slot_id)
 		assert(not str(tokens[slot_id]).is_empty())
 	var campaign_token := store.slot_token(CAMPAIGN, 1)
-	var menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate()
+	var menu: MainMenu = load("res://scenes/ui/menu/main_menu.tscn").instantiate()
 	menu._maps_directory = folder.path_join("maps")
 	menu._save_store = store
 	menu._campaign_library = store.campaign_library

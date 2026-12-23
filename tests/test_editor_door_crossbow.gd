@@ -33,7 +33,7 @@ func _touch(canvas: DungeonCanvas, cell: Vector2i) -> void:
 
 
 func _run() -> void:
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	var storage = preload("res://tests/editor_test_storage.gd").new()
 	storage.configure(editor)
 	root.add_child(editor)

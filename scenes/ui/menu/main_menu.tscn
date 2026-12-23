@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/main_menu_camp_clean.png" id="2_back"]
 
-[ext_resource type="PackedScene" path="res://scenes/hero_selection.tscn" id="5_heroes"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/hero_selection.tscn" id="5_heroes"]
 [ext_resource type="PackedScene" path="res://scenes/effects/fire_effect.tscn" id="6_fire"]
 [ext_resource type="PackedScene" path="res://scenes/effects/ground_fog.tscn" id="7_fog"]
 [ext_resource type="PackedScene" path="res://scenes/effects/campfire_particles.tscn" id="8_campfire_particles"]

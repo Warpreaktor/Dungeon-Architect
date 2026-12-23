@@ -26,7 +26,7 @@ func _run() -> void:
 	assert(dungeon.set_monster_party(entity_id, duplicate_slots))
 	assert(DungeonMap.monster_party_ids(entity) == ["skeleton", "skeleton"])
 	assert(DungeonMap.monster_party_slots(entity) == duplicate_slots)
-	var popup: ChestContentsPopup = load("res://scenes/chest_contents_popup.tscn").instantiate()
+	var popup: ChestContentsPopup = load("res://scenes/ui/editor/popups/chest_contents_popup.tscn").instantiate()
 	root.add_child(popup)
 	await process_frame
 	popup.configure(entity_id, [], 0, true, true, false, {}, DungeonMap.monster_party_slots(entity), entity)
@@ -44,7 +44,7 @@ func _run() -> void:
 	var combat := CombatSession.for_encounter(monsters, hero, 42, [hero])
 	combat.set_enemy_formation_slots(DungeonMap.monster_party_slots(entity))
 	assert(combat.enemy_formation_positions == {"enemy": 1, "enemy_support": 3})
-	var view: BattleView = load("res://scenes/battle_view.tscn").instantiate()
+	var view: BattleView = load("res://scenes/ui/battle/battle_view.tscn").instantiate()
 	root.add_child(view)
 	view.size = Vector2(1280, 800)
 	view.begin(combat, hero)

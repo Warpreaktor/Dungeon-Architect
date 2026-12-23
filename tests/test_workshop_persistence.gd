@@ -17,7 +17,7 @@ func _map(id: String) -> DungeonMap:
 
 
 func _open_editor(map: DungeonMap) -> Control:
-	var node: Control = load("res://scenes/editor.tscn").instantiate()
+	var node: Control = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	storage.configure(node)
 	root.add_child(node)
 	node.call("_set_map", map)
@@ -139,7 +139,7 @@ func _run() -> void:
 	assert(_snapshot(editor.get("_developer_preview")) == saved)
 	editor.queue_free()
 	await process_frame
-	var live: Control = load("res://scenes/editor.tscn").instantiate()
+	var live: Control = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	live.call("configure_for_game", map, PARTY)
 	root.add_child(live)
 	await process_frame

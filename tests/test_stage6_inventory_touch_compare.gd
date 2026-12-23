@@ -15,7 +15,7 @@ func _session() -> GameSession:
 
 
 func _open(session: GameSession) -> InventoryView:
-	var scene: PackedScene = load("res://scenes/inventory_view.tscn") as PackedScene
+	var scene: PackedScene = load("res://scenes/ui/inventory/inventory_view.tscn") as PackedScene
 	assert(scene != null)
 	var view: InventoryView = scene.instantiate() as InventoryView
 	root.add_child(view)

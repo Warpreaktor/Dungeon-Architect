@@ -10,7 +10,7 @@ func _verify() -> void:
 	var initial: Array[String] = hero.get_saved_action_slots()
 	assert(initial == [hero.definition.personal_ability_ids[0], hero.definition.personal_ability_ids[1]])
 	var monster := MonsterCatalog.get_monster("lobar")
-	var scene: PackedScene = load("res://scenes/battle_view.tscn") as PackedScene
+	var scene: PackedScene = load("res://scenes/ui/battle/battle_view.tscn") as PackedScene
 	var view := scene.instantiate() as BattleView
 	root.add_child(view)
 	view.begin(CombatSession.new(monster, hero), hero)

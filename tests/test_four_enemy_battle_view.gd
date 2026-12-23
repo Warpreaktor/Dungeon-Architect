@@ -21,7 +21,7 @@ func _make_view(hero_count: int, enemy_count: int, viewport_size: Vector2) -> Ba
 		monsters.append(MonsterCatalog.get_monster(MONSTER_IDS[index]))
 	var combat: CombatSession = CombatSession.for_encounter(monsters, heroes[0], 7331, heroes)
 	assert(combat != null)
-	var view: BattleView = load("res://scenes/battle_view.tscn").instantiate() as BattleView
+	var view: BattleView = load("res://scenes/ui/battle/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	view.size = viewport_size
@@ -72,7 +72,7 @@ func _check_attack_animation(view: BattleView) -> void:
 
 
 func _check_editor_encounter() -> void:
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	root.add_child(editor)
 	await process_frame
 	await process_frame

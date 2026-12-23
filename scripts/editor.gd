@@ -25,15 +25,15 @@ const GENERATOR_FILL := 8
 const GENERATOR_TRAPS := 9
 const VIEW_REACHABILITY := 1
 const VIEW_GRID := 2
-const HERO_HUD_SCENE: PackedScene = preload("res://scenes/hero_hud.tscn")
-const GAME_NOTICE_SCENE: PackedScene = preload("res://scenes/game_notice.tscn")
-const DOOR_PROPERTIES_SCENE: PackedScene = preload("res://scenes/door_properties_popup.tscn")
-const TRIGGER_PROPERTIES_SCENE: PackedScene = preload("res://scenes/trigger_properties_popup.tscn")
-const MESSAGE_EDITOR_SCENE: PackedScene = preload("res://scenes/message_editor_popup.tscn")
-const GAME_DIALOGUE_SCENE: PackedScene = preload("res://scenes/game_dialogue_view.tscn")
+const HERO_HUD_SCENE: PackedScene = preload("res://scenes/ui/gameplay/hero_hud.tscn")
+const GAME_NOTICE_SCENE: PackedScene = preload("res://scenes/ui/common/game_notice.tscn")
+const DOOR_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/door_properties_popup.tscn")
+const TRIGGER_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/trigger_properties_popup.tscn")
+const MESSAGE_EDITOR_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/message_editor_popup.tscn")
+const GAME_DIALOGUE_SCENE: PackedScene = preload("res://scenes/ui/common/game_dialogue_view.tscn")
 const DOOR_CROSSBOW_SOUND: AudioStream = preload("res://assets/audio/traps/door_crossbow.wav")
-const GAME_COMMAND_BAR_SCENE: PackedScene = preload("res://scenes/game_command_bar.tscn")
-const MINI_MAP_SCENE: PackedScene = preload("res://scenes/mini_map.tscn")
+const GAME_COMMAND_BAR_SCENE: PackedScene = preload("res://scenes/ui/gameplay/game_command_bar.tscn")
+const MINI_MAP_SCENE: PackedScene = preload("res://scenes/ui/gameplay/mini_map.tscn")
 const EDITOR_SETTINGS_PATH := "user://editor_state.cfg"
 const SAVE_FEEDBACK_SECONDS := 1.25
 const NAME_AUTOSAVE_DELAY := 0.4
@@ -820,7 +820,7 @@ func _ensure_map_screen() -> void:
 	if is_instance_valid(_map_screen):
 		return
 	var started := Time.get_ticks_usec()
-	_map_screen = (load("res://scenes/map_screen.tscn") as PackedScene).instantiate() as MapScreen
+	_map_screen = (load("res://scenes/ui/gameplay/map_screen.tscn") as PackedScene).instantiate() as MapScreen
 	_map_screen.closed.connect(_on_map_closed)
 	_map_screen.minimap_changed.connect(_set_minimap_enabled)
 	add_child(_map_screen)
@@ -831,7 +831,7 @@ func _ensure_game_system_menu() -> void:
 	if is_instance_valid(_game_system_menu):
 		return
 	var started := Time.get_ticks_usec()
-	_game_system_menu = (load("res://scenes/game_system_menu.tscn") as PackedScene).instantiate() as GameSystemMenu
+	_game_system_menu = (load("res://scenes/ui/gameplay/game_system_menu.tscn") as PackedScene).instantiate() as GameSystemMenu
 	_game_system_menu.continue_requested.connect(_close_game_system_menu)
 	_game_system_menu.leave_requested.connect(_leave_from_game_system_menu)
 	_game_system_menu.test_open_map_changed.connect(_set_test_open_map)
@@ -854,7 +854,7 @@ func _ensure_inventory_view() -> void:
 	if is_instance_valid(_inventory_view):
 		return
 	var started := Time.get_ticks_usec()
-	_inventory_view = (load("res://scenes/inventory_view.tscn") as PackedScene).instantiate() as InventoryView
+	_inventory_view = (load("res://scenes/ui/inventory/inventory_view.tscn") as PackedScene).instantiate() as InventoryView
 	_inventory_view.closed.connect(_on_inventory_closed)
 	_inventory_view.item_use_requested.connect(_on_inventory_use_requested)
 	_inventory_view.equipment_changed.connect(_refresh_stats)
@@ -877,7 +877,7 @@ func _ensure_chest_popup() -> void:
 	if is_instance_valid(_chest_popup):
 		return
 	var started := Time.get_ticks_usec()
-	_chest_popup = (load("res://scenes/chest_contents_popup.tscn") as PackedScene).instantiate() as ChestContentsPopup
+	_chest_popup = (load("res://scenes/ui/editor/popups/chest_contents_popup.tscn") as PackedScene).instantiate() as ChestContentsPopup
 	_chest_popup.contents_changed.connect(_on_chest_contents_changed)
 	add_child(_chest_popup)
 	_log_editor_perf("create chest_popup", started)
@@ -887,7 +887,7 @@ func _ensure_monster_loot_popup() -> void:
 	if is_instance_valid(_monster_loot_popup):
 		return
 	var started := Time.get_ticks_usec()
-	_monster_loot_popup = (load("res://scenes/chest_contents_popup.tscn") as PackedScene).instantiate() as ChestContentsPopup
+	_monster_loot_popup = (load("res://scenes/ui/editor/popups/chest_contents_popup.tscn") as PackedScene).instantiate() as ChestContentsPopup
 	_monster_loot_popup.monster_configuration_changed.connect(_on_monster_configuration_changed)
 	add_child(_monster_loot_popup)
 	_log_editor_perf("create monster_loot_popup", started)
@@ -4470,7 +4470,7 @@ func _animate_combat_camera(progress: float, from_zoom: float, to_zoom: float, f
 func _show_combat_view() -> void:
 	if not _combat_active or game_session == null or game_session.active_combat == null:
 		return
-	_battle_view = (load("res://scenes/battle_view.tscn") as PackedScene).instantiate() as BattleView
+	_battle_view = (load("res://scenes/ui/battle/battle_view.tscn") as PackedScene).instantiate() as BattleView
 	_canvas_host.add_child(_battle_view)
 	if not standalone_game:
 		_add_battle_menu_button()
@@ -4560,7 +4560,7 @@ func _show_defeat_view(casualties: Array[HeroState]) -> void:
 	_hero_hud.visible = false
 	_game_notice.clear()
 	_pending_next_map = null
-	_victory_view = (load("res://scenes/victory_view.tscn") as PackedScene).instantiate() as VictoryView
+	_victory_view = (load("res://scenes/ui/gameplay/victory_view.tscn") as PackedScene).instantiate() as VictoryView
 	add_child(_victory_view)
 	_victory_view.editor_requested.connect(_stop_play_mode)
 	if standalone_game:
@@ -4653,7 +4653,7 @@ func _show_victory_view() -> void:
 	_mini_map.visible = false
 	_hero_hud.visible = false
 	_game_notice.clear()
-	_victory_view = (load("res://scenes/victory_view.tscn") as PackedScene).instantiate() as VictoryView
+	_victory_view = (load("res://scenes/ui/gameplay/victory_view.tscn") as PackedScene).instantiate() as VictoryView
 	add_child(_victory_view)
 	if _is_adventure_game():
 		_victory_view.retry_requested.connect(_finish_adventure_raid.bind(_victory_view, game_session))

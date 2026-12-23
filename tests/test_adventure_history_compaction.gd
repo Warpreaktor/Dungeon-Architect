@@ -113,7 +113,7 @@ func _test_migration(legacy: Dictionary, summary: Dictionary, id: String) -> voi
 	var metadata := migrated.adventure_raid_summary()
 	assert(metadata.map_name == summary.map_name and metadata.width == summary.width and metadata.height == summary.height)
 	assert(not metadata.has("heroes") and not metadata.has("gold_found"))
-	var view := (load("res://scenes/adventure_raid_results.tscn") as PackedScene).instantiate() as AdventureRaidResults
+	var view := (load("res://scenes/ui/adventure/adventure_raid_results.tscn") as PackedScene).instantiate() as AdventureRaidResults
 	root.add_child(view)
 	view.present(1, metadata, null)
 	assert(view._map_name.text == summary.map_name and view._metrics.get_child_count() == 1 and view._partial.visible)

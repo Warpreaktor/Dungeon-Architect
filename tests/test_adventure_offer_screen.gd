@@ -40,7 +40,7 @@ func _run() -> void:
 	var result := AdventureGeometryAdapter.generate(session.adventure_offer_geometry_job())
 	assert(result.ok and session.adventure_publish_offer_geometry(result))
 	assert(store.save_game(session, {}, 1), store.last_error)
-	var menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate()
+	var menu: MainMenu = load("res://scenes/ui/menu/main_menu.tscn").instantiate()
 	menu._save_store = store
 	menu._maps_directory = folder.path_join("maps")
 	root.add_child(menu)

@@ -41,7 +41,7 @@ func _verify() -> void:
 	var test_session: GameSession = GameSession.start_for_party(decoded, [OPTIONAL_HERO], false, null, true)
 	assert(test_session != null and test_session.is_editor_test)
 
-	var picker: HeroSelection = load("res://scenes/hero_selection.tscn").instantiate() as HeroSelection
+	var picker: HeroSelection = load("res://scenes/ui/menu/hero_selection.tscn").instantiate() as HeroSelection
 	root.add_child(picker)
 	await process_frame
 	picker.configure_party_rules(rules)

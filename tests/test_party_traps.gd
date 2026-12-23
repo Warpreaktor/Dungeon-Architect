@@ -69,7 +69,7 @@ func _initialize() -> void:
 
 
 func _verify_hud(members: Array[HeroState]) -> void:
-	var hud_scene: PackedScene = load("res://scenes/hero_hud.tscn") as PackedScene
+	var hud_scene: PackedScene = load("res://scenes/ui/gameplay/hero_hud.tscn") as PackedScene
 	var hud: HeroHUD = hud_scene.instantiate() as HeroHUD
 	root.add_child(hud)
 	hud.set_party(members)

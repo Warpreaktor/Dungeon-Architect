@@ -11,7 +11,7 @@ func _run() -> void:
 	_check_avoided_block_metadata()
 	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
 	var monsters: Array[MonsterDefinition] = [MonsterCatalog.get_monster("skeleton"), MonsterCatalog.get_monster("skeleton")]
-	var view: BattleView = load("res://scenes/battle_view.tscn").instantiate()
+	var view: BattleView = load("res://scenes/ui/battle/battle_view.tscn").instantiate()
 	root.add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	view.size = Vector2(1280, 800)

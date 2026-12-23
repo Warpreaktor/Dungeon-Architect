@@ -52,7 +52,7 @@ func _run() -> void:
 	_assert_cold(profile_paths)
 	_assert_cold(rig_paths)
 	var storage = preload("res://tests/editor_test_storage.gd").new()
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	storage.configure(editor)
 	root.add_child(editor)
 	await process_frame
@@ -78,7 +78,7 @@ func _run() -> void:
 	var heroes: Array[HeroState] = [hero]
 	var combat := CombatSession.for_encounter(enemies, hero, 1255, heroes)
 	_assert_cold(profile_paths)
-	var battle := (load("res://scenes/battle_view.tscn") as PackedScene).instantiate() as BattleView
+	var battle := (load("res://scenes/ui/battle/battle_view.tscn") as PackedScene).instantiate() as BattleView
 	root.add_child(battle)
 	battle.begin(combat, hero)
 	await process_frame

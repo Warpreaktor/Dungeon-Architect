@@ -9,7 +9,7 @@ func _run() -> void:
 	assert(DeveloperMode.is_available())
 	var was_enabled := DeveloperMode.is_enabled()
 	assert(DeveloperMode.set_enabled(true))
-	var workshop := preload("res://scenes/content_workshop.tscn").instantiate() as ContentWorkshop
+	var workshop := preload("res://scenes/ui/workshop/content_workshop.tscn").instantiate() as ContentWorkshop
 	workshop.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	workshop.size = Vector2(1200, 780)
 	root.add_child(workshop)

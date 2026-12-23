@@ -139,7 +139,7 @@ func _check_area_animation() -> void:
 	var monsters: Array[MonsterDefinition] = [MonsterCatalog.get_monster("skeleton"), MonsterCatalog.get_monster("hunter"), MonsterCatalog.get_monster("skeleton")]
 	var combat := CombatSession.for_encounter(monsters, hero, 734, [hero])
 	assert(combat != null)
-	var view := preload("res://scenes/battle_view.tscn").instantiate() as BattleView
+	var view := preload("res://scenes/ui/battle/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	view.size = Vector2(1280, 800)

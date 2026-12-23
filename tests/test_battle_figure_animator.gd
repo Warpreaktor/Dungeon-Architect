@@ -15,7 +15,7 @@ func _make_view(heroes: Array[String], monsters: Array[String]) -> BattleView:
 	for id in monsters:
 		enemies.append(MonsterCatalog.get_monster(id))
 	var combat: CombatSession = CombatSession.for_encounter(enemies, members[0], 1014, members)
-	var view: BattleView = load("res://scenes/battle_view.tscn").instantiate()
+	var view: BattleView = load("res://scenes/ui/battle/battle_view.tscn").instantiate()
 	root.add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	view.size = Vector2(1280, 800)

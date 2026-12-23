@@ -160,7 +160,7 @@ func _test_ui() -> void:
 	member.health = 2
 	member.energy = 0
 	session.gold = price - 1
-	var view := preload("res://scenes/inventory_view.tscn").instantiate() as InventoryView
+	var view := preload("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
 	root.add_child(view)
 	await process_frame
 	view.open_shop(session)

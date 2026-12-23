@@ -68,7 +68,7 @@ func _run() -> void:
 		for counter in AdventureRaidStatistics.HERO_COUNTERS:
 			entry[counter] = 0
 	assert(catalog.evaluate(empty).is_empty() and catalog.evaluate({}).is_empty())
-	var view := (load("res://scenes/adventure_raid_results.tscn") as PackedScene).instantiate() as AdventureRaidResults
+	var view := (load("res://scenes/ui/adventure/adventure_raid_results.tscn") as PackedScene).instantiate() as AdventureRaidResults
 	root.add_child(view)
 	view.present(7, summary, null)
 	assert(view.visible and view._heading.text.contains("7"))

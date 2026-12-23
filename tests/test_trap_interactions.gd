@@ -343,7 +343,7 @@ func _test_stat_selection() -> void:
 func _test_portrait_choices() -> void:
 	var session: GameSession = GameSession.start_for_party(_floor_map(), ["greb", "varg"])
 	var event: Dictionary = _request_choice(session)
-	var dialogue: GameDialogueView = load("res://scenes/game_dialogue_view.tscn").instantiate()
+	var dialogue: GameDialogueView = load("res://scenes/ui/common/game_dialogue_view.tscn").instantiate()
 	root.add_child(dialogue)
 	dialogue.show_event(event)
 	assert(dialogue.has_choices() and dialogue._actor_buttons.size() == 2)
@@ -372,7 +372,7 @@ func _test_portrait_choices() -> void:
 
 func _test_dialogue() -> void:
 	_test_portrait_choices()
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	root.add_child(editor)
 	await process_frame
 	editor.call("_set_map", _floor_map())

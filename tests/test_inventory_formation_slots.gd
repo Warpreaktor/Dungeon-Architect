@@ -11,7 +11,7 @@ func _run() -> void:
 	var solo := GameSession.start_for_party(dungeon, ["varg"])
 	assert(solo != null)
 	solo.party[0].formation_slot = 3
-	var view := load("res://scenes/inventory_view.tscn").instantiate() as InventoryView
+	var view := load("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
 	root.add_child(view)
 	await process_frame
 	view.open_for(solo)

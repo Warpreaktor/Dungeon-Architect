@@ -71,7 +71,7 @@ func _test_model() -> void:
 
 func _test_editor() -> void:
 	root.size = Vector2i(800, 520)
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	var storage = preload("res://tests/editor_test_storage.gd").new()
 	storage.configure(editor)
 	root.add_child(editor)

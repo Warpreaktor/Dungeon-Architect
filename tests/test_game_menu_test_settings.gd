@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var scene: PackedScene = load("res://scenes/game_system_menu.tscn")
+	var scene: PackedScene = load("res://scenes/ui/gameplay/game_system_menu.tscn")
 	var menu: GameSystemMenu = scene.instantiate() as GameSystemMenu
 	root.add_child(menu)
 	var settings_button: Button = menu.get_node("Center/Card/Margins/Content/TestSettingsButton") as Button

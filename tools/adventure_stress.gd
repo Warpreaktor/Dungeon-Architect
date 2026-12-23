@@ -117,7 +117,7 @@ func _settle() -> void:
 
 
 func _menu(session: GameSession) -> MainMenu:
-	var menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate()
+	var menu: MainMenu = load("res://scenes/ui/menu/main_menu.tscn").instantiate()
 	menu._save_store = _store
 	menu._maps_directory = _folder.path_join("maps")
 	add_child(menu)
@@ -272,7 +272,7 @@ func _cycle(session: GameSession, number: int) -> Dictionary:
 	if not await _release(menu):
 		_fail("Menu retained")
 		return {}
-	var game: Control = load("res://scenes/editor.tscn").instantiate()
+	var game: Control = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	if not game.configure_for_resume(session):
 		game.free()
 		_fail("Cannot open game scene")

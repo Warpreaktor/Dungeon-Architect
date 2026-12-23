@@ -10,7 +10,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_exact_rewards()
 	var storage = preload("res://tests/editor_test_storage.gd").new()
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	storage.configure(editor)
 	root.add_child(editor)
 	await process_frame

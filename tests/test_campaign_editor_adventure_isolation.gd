@@ -101,7 +101,7 @@ func _run() -> void:
 	assert(FileAccess.get_file_as_bytes(author_path) == original)
 	assert(SavedMapLibrary.load_all(storage.directory).keys() == [author.map_id])
 
-	var editor: Control = load("res://scenes/editor.tscn").instantiate()
+	var editor: Control = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	storage.configure(editor)
 	editor.set("_progress_save_store", store)
 	editor.set("_progress_maps_directory", storage.directory)

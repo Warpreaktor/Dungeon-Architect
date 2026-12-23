@@ -32,7 +32,7 @@ func _test_inventory() -> void:
 	var spare_index := session.inventory_slot_ids().find("sword")
 	var spare_id := session.inventory_instance_id(spare_index)
 	var spare := session.item_instance(spare_id)
-	var view := load("res://scenes/inventory_view.tscn").instantiate() as InventoryView
+	var view := load("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
 	root.add_child(view)
 	view.open_for(session)
 	await process_frame
@@ -78,7 +78,7 @@ func _test_battle() -> void:
 	var instance := session.item_instance(id)
 	assert(session.damage_item_durability(id, instance.durability - 1) > 0)
 	var combat := CombatSession.for_encounter([MonsterCatalog.get_monster("skeleton")], session.hero, 5, session.party_members())
-	var view := load("res://scenes/battle_view.tscn").instantiate() as BattleView
+	var view := load("res://scenes/ui/battle/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)
 	view.begin(combat, session.hero)
 	view._is_playing_back = true
@@ -161,7 +161,7 @@ func _test_fountain() -> void:
 	var event: Dictionary = request.messages[0]
 	assert(event.show_actors and not event.select_actor)
 	assert(event.actors[0].energy_preview == 1 and event.actors[1].energy_preview == 2 and event.actors[2].energy_preview == 0)
-	var dialogue := load("res://scenes/game_dialogue_view.tscn").instantiate() as GameDialogueView
+	var dialogue := load("res://scenes/ui/common/game_dialogue_view.tscn").instantiate() as GameDialogueView
 	root.add_child(dialogue)
 	dialogue.show_event(event)
 	await process_frame

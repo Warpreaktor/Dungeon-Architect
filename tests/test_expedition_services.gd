@@ -142,7 +142,7 @@ func _test_shared_screen() -> void:
 	var campaign := GameSession.start_for(campaign_map)
 	assert(store.save_game(campaign, {campaign_map.map_id: campaign_map}))
 	var saved_bytes := FileAccess.get_file_as_bytes(store.directory.path_join(ProgressSaveStore.SAVE_FILE))
-	var scene: PackedScene = load("res://scenes/editor.tscn")
+	var scene: PackedScene = load("res://scenes/ui/editor/editor.tscn")
 	var screen := scene.instantiate()
 	assert(not screen.configure_for_resume(session))
 	assert(preload("res://tests/adventure_test_preparation.gd").prepare(session))

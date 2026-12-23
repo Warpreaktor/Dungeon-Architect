@@ -161,7 +161,7 @@ func _test_party_save_and_editor() -> void:
 	assert(restored.party[0].definition.hero_id == "burolom")
 	assert(restored.equipment_instance_id("main_hand", restored.party[0]).is_empty())
 	assert(restored.party[0].personal_armament.definition.armament_id == "burolom_personal_drill")
-	var picker: HeroSelection = load("res://scenes/hero_selection.tscn").instantiate() as HeroSelection
+	var picker: HeroSelection = load("res://scenes/ui/menu/hero_selection.tscn").instantiate() as HeroSelection
 	root.add_child(picker)
 	var card: Button = picker._catalog.tiles.get("burolom") as Button
 	assert(card != null)

@@ -60,7 +60,7 @@ func _initialize() -> void:
 	assert(EquipmentSlotRules.accepts("ring_right", ring))
 	assert(not EquipmentSlotRules.accepts("neck", ring))
 
-	var scene: PackedScene = load("res://scenes/inventory_view.tscn") as PackedScene
+	var scene: PackedScene = load("res://scenes/ui/inventory/inventory_view.tscn") as PackedScene
 	assert(scene != null)
 	var view: InventoryView = scene.instantiate() as InventoryView
 	get_root().add_child.call_deferred(view)

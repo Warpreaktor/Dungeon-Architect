@@ -211,7 +211,7 @@ func _test_gestures(picker: HeroSelection, definitions: Array[HeroDefinition]) -
 func _verify() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1280, 800)
-	var picker: HeroSelection = load("res://scenes/hero_selection.tscn").instantiate() as HeroSelection
+	var picker: HeroSelection = load("res://scenes/ui/menu/hero_selection.tscn").instantiate() as HeroSelection
 	root.add_child(picker)
 	picker.show()
 	assert(picker._catalog.tiles.size() == HeroCatalog.list_ids().size())

@@ -23,7 +23,7 @@ func _run() -> void:
 	var maps: Dictionary = SavedMapLibrary.load_all(maps_dir)
 	assert(maps.size() == 1 and maps.has(dungeon.map_id))
 	var store := ProgressSaveStore.new(saves_dir)
-	var menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate() as MainMenu
+	var menu: MainMenu = load("res://scenes/ui/menu/main_menu.tscn").instantiate() as MainMenu
 	menu._maps_directory = maps_dir
 	menu._save_store = store
 	menu._campaign_library = CampaignLibrary.new(_root_dir.path_join("campaigns"))
@@ -141,7 +141,7 @@ func _run() -> void:
 	menu.queue_free()
 	await process_frame
 
-	var game: Control = load("res://scenes/editor.tscn").instantiate() as Control
+	var game: Control = load("res://scenes/ui/editor/editor.tscn").instantiate() as Control
 	game.call("configure_for_resume", resumed[0])
 	game.set("_progress_save_store", store)
 	game.set("_progress_maps_directory", maps_dir)
@@ -171,7 +171,7 @@ func _run() -> void:
 	game.queue_free()
 	await process_frame
 
-	var test_editor: Control = load("res://scenes/editor.tscn").instantiate() as Control
+	var test_editor: Control = load("res://scenes/ui/editor/editor.tscn").instantiate() as Control
 	test_editor.set("_progress_save_store", store)
 	test_editor.set("_progress_maps_directory", maps_dir)
 	root.add_child(test_editor)
@@ -194,7 +194,7 @@ func _run() -> void:
 	broken = null
 	var restored_backup: GameSession = store.load_game(maps)
 	assert(restored_backup != null and restored_backup.steps == 19)
-	var backup_menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate() as MainMenu
+	var backup_menu: MainMenu = load("res://scenes/ui/menu/main_menu.tscn").instantiate() as MainMenu
 	backup_menu._maps_directory = maps_dir
 	backup_menu._save_store = store
 	root.add_child(backup_menu)
@@ -212,7 +212,7 @@ func _run() -> void:
 	assert(broken_backup != null)
 	broken_backup.store_string("invalid backup")
 	broken_backup = null
-	var invalid_menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate() as MainMenu
+	var invalid_menu: MainMenu = load("res://scenes/ui/menu/main_menu.tscn").instantiate() as MainMenu
 	invalid_menu._maps_directory = maps_dir
 	invalid_menu._save_store = store
 	root.add_child(invalid_menu)

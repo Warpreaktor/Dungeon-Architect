@@ -218,7 +218,7 @@ func _test_save_and_return() -> void:
 
 
 func _test_held_movement() -> void:
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	root.add_child(editor)
 	await process_frame
 	var map_ref: DungeonMap = _map("detection_input")

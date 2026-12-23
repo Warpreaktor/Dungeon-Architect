@@ -130,7 +130,7 @@ func _run() -> void:
 	var started := _canonical(session.progress_snapshot())
 	assert(not session.adventure_begin_exploration(session.expedition.revision))
 	assert(_canonical(session.progress_snapshot()) == started)
-	var probe: Control = load("res://scenes/editor.tscn").instantiate()
+	var probe: Control = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	assert(probe.configure_for_resume(session))
 	assert(not probe.configure_for_resume(session))
 	probe.free()

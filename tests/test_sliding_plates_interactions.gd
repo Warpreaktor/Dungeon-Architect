@@ -292,7 +292,7 @@ func _test_saved_controlled_state() -> void:
 
 
 func _test_held_input() -> void:
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	var storage = preload("res://tests/editor_test_storage.gd").new()
 	storage.configure(editor)
 	editor.set("_campaign_library", CampaignLibrary.new(storage.directory + "_campaigns"))

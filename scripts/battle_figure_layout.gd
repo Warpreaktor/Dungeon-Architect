@@ -2,7 +2,7 @@ class_name BattleFigureLayout
 extends RefCounted
 
 const GROUND_POINT := Vector2(0.5, 0.88)
-const ACTIVE_TURN_INDICATOR := preload("res://scenes/active_turn_indicator.tscn")
+const ACTIVE_TURN_INDICATOR := preload("res://scenes/ui/battle/components/active_turn_indicator.tscn")
 const FIGURE_HEIGHT_FRACTION: float = 0.78
 const SINGLE_SLOT_WIDTH_FRACTION: float = 0.78
 const FIELD_HEIGHT_FRACTION: float = 0.90

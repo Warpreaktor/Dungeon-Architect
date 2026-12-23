@@ -29,7 +29,7 @@ func _run() -> void:
 	var combat := session.active_combat
 	var state := combat.battle_state
 	assert(combat != null)
-	var view := load("res://scenes/battle_view.tscn").instantiate() as BattleView
+	var view := load("res://scenes/ui/battle/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	view.size = Vector2(720, 480)

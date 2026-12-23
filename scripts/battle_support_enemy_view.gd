@@ -5,7 +5,7 @@ signal info_requested(content: String)
 
 const PORTRAIT_SIZE: Vector2 = Vector2(112.0, 120.0)
 const SLOT_SIZE: Vector2 = Vector2(40.0, 40.0)
-const ABILITY_ICON_SCENE: PackedScene = preload("res://scenes/ability_icon.tscn")
+const ABILITY_ICON_SCENE: PackedScene = preload("res://scenes/ui/common/ability_icon.tscn")
 const SLOT_SEPARATION: int = 3
 const CONTENT_MARGIN: int = 10
 const CONTENT_SEPARATION: int = 7
@@ -20,7 +20,7 @@ const MUTED_COLOR: Color = Color("#8d9ba9")
 const STAT_COLOR: Color = Color(0.91, 0.76, 0.53, 1.0)
 const DODGE_COLOR: Color = Color(0.52, 0.89, 0.76, 1.0)
 const DEFENSE_IDLE_COLOR: Color = Color(0.55, 0.60, 0.67, 0.65)
-const HEALTH_METER_SCENE: PackedScene = preload("res://scenes/health_meter.tscn")
+const HEALTH_METER_SCENE: PackedScene = preload("res://scenes/ui/common/health_meter.tscn")
 const ATTACK_ICON: Texture2D = preload("res://assets/icons/stats/24x24/attack.png")
 const DEFENSE_ICON: Texture2D = preload("res://assets/icons/stats/24x24/defense.png")
 

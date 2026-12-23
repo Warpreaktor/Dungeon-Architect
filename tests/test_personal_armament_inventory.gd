@@ -68,7 +68,7 @@ func _run() -> void:
 		assert(not EquipmentSlotRules.LABELS.has(slot_id) and not EquipmentSlotRules.SYMBOLS.has(slot_id))
 		assert(session.equipment_instance_id(slot_id).is_empty())
 
-	var view := (load("res://scenes/inventory_view.tscn") as PackedScene).instantiate() as InventoryView
+	var view := (load("res://scenes/ui/inventory/inventory_view.tscn") as PackedScene).instantiate() as InventoryView
 	root.add_child(view)
 	await process_frame
 	view.open_for(session)

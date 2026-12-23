@@ -31,7 +31,7 @@ func _initialize() -> void:
 	assert(session.inventory_slot_ids()[39].is_empty())
 	assert(session.inventory_slot_ids().count("sword") == 1)
 
-	var view_scene := load("res://scenes/inventory_view.tscn") as PackedScene
+	var view_scene := load("res://scenes/ui/inventory/inventory_view.tscn") as PackedScene
 	assert(view_scene != null)
 	var view := view_scene.instantiate() as InventoryView
 	get_root().add_child.call_deferred(view)

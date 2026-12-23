@@ -94,7 +94,7 @@ func _run() -> void:
 	session = store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
 	assert(session != null and session.can_confirm_adventure_exit() and session.expedition.completed_count == 0)
 	session.enable_autosave(store, {}, true)
-	var scene := load("res://scenes/editor.tscn") as PackedScene
+	var scene := load("res://scenes/ui/editor/editor.tscn") as PackedScene
 	var screen := scene.instantiate()
 	assert(screen.configure_for_resume(session))
 	var completed: Array[GameSession] = []

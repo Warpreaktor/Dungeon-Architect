@@ -15,7 +15,7 @@ func _run() -> void:
 	file.store_string(FileAccess.get_file_as_string(source))
 	file.close()
 	var ability := ResourceLoader.load(fixture, "", ResourceLoader.CACHE_MODE_IGNORE) as AbilityDefinition
-	var workshop := preload("res://scenes/content_workshop.tscn").instantiate() as ContentWorkshop
+	var workshop := preload("res://scenes/ui/workshop/content_workshop.tscn").instantiate() as ContentWorkshop
 	workshop.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	workshop.size = Vector2(1080, 760)
 	root.add_child(workshop)

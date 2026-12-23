@@ -19,7 +19,7 @@ func _touch_event(pressed: bool = true) -> InputEventScreenTouch:
 func _view(hero: HeroState, party: Array[HeroState] = []) -> BattleView:
 	var encounter := MonsterCatalog.get_monster("skeleton")
 	var combat := CombatSession.new(encounter, hero, encounter, 42776, party)
-	var view := load("res://scenes/battle_view.tscn").instantiate() as BattleView
+	var view := load("res://scenes/ui/battle/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)
 	view.begin(combat, hero)
 	view._continue_round()
@@ -43,7 +43,7 @@ func _run() -> void:
 	assert((view._turn_frame_overlays["hero"] as Control).visible)
 	assert(view._enemy_portrait.material == null)
 	assert(view._support_enemy_view.portrait_node().material == null)
-	var standalone_meter: HealthMeter = load("res://scenes/health_meter.tscn").instantiate() as HealthMeter
+	var standalone_meter: HealthMeter = load("res://scenes/ui/common/health_meter.tscn").instantiate() as HealthMeter
 	root.add_child(standalone_meter)
 	assert(standalone_meter.get_node("HeartIcon").visible)
 	standalone_meter.queue_free()

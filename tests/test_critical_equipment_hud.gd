@@ -23,7 +23,7 @@ func _run() -> void:
 	assert(session._receive_item("sword", 2) == 2)
 	var spare_index := session.inventory_slot_ids().find("sword")
 	var storage := preload("res://tests/editor_test_storage.gd").new()
-	var editor: Control = load("res://scenes/editor.tscn").instantiate()
+	var editor: Control = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	storage.configure(editor)
 	editor.configure_for_resume(session)
 	root.add_child(editor)

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/adventure_record_board.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/main_menu_campaign_tunnel.png" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/adventure_raid_results.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/adventure/adventure_raid_results.tscn" id="4"]
 
 [node name="AdventureRecordBoard" type="Control"]
 visible = false

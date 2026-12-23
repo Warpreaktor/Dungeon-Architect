@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/battle_environment.gd" id="3_environment"]
 [ext_resource type="Texture2D" path="res://assets/icons/map_objects/player_spawn.png" id="4_hero"]
 [ext_resource type="Texture2D" path="res://assets/icons/monsters/rabbit_symbiont.png" id="5_enemy"]
-[ext_resource type="PackedScene" path="res://scenes/health_meter.tscn" id="6_health_meter"]
+[ext_resource type="PackedScene" path="res://scenes/ui/common/health_meter.tscn" id="6_health_meter"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="7_attack"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/defense.png" id="8_shield"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="9_attack"]
@@ -16,7 +16,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/accuracy.png" id="stat_accuracy"]
 
 [ext_resource type="Script" path="res://scripts/battle_ability_bar.gd" id="ability_bar"]
-[ext_resource type="PackedScene" path="res://scenes/battle_active_hero_card.tscn" id="10_active_hero_card"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_active_hero_card.tscn" id="10_active_hero_card"]
 
 [node name="BattleView" type="Control"]
 layout_mode = 1

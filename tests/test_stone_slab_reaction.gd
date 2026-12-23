@@ -190,7 +190,7 @@ func _test_detected_crossing() -> void:
 
 
 func _test_dialogue() -> void:
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	root.add_child(editor)
 	await process_frame
 	editor.call("_set_map", _corridor(Vector2i.RIGHT, "door"))

@@ -9,7 +9,7 @@ func _initialize() -> void:
 	session._receive_item("potion_health_small", 12)
 	session._receive_item("sword", 2)
 
-	var scene := load("res://scenes/inventory_view.tscn") as PackedScene
+	var scene := load("res://scenes/ui/inventory/inventory_view.tscn") as PackedScene
 	assert(scene != null)
 	var view := scene.instantiate() as InventoryView
 	get_root().add_child.call_deferred(view)

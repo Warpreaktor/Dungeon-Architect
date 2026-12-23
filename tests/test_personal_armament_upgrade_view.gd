@@ -16,7 +16,7 @@ func _run() -> void:
 	var armament: PersonalArmamentDefinition = member.personal_armament.definition
 	var upgrade: PersonalArmamentUpgradeDefinition = armament.allowed_upgrades[0]
 	session.gold = upgrade.level_definition(1).gold_price * 2
-	var scene := load("res://scenes/inventory_view.tscn") as PackedScene
+	var scene := load("res://scenes/ui/inventory/inventory_view.tscn") as PackedScene
 	var view := scene.instantiate() as InventoryView
 	root.add_child(view)
 	await process_frame

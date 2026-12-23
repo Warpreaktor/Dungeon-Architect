@@ -56,7 +56,7 @@ func _test_bundled_campaign() -> void:
 	assert(not library.save_campaign(campaign, maps))
 	assert(MainMenu.unassigned_maps(maps, campaigns).size() == 1)
 	assert(MainMenu.unassigned_maps(maps, campaigns)[0].map_id == SOURCE_ID)
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	assert(editor.call("_read_map", path) == null)
 	assert(editor.call("_read_map", ProjectSettings.globalize_path(path)) == null)
 	assert(editor.call("_read_map", source_path) != null)
@@ -99,7 +99,7 @@ func _test_developer_editing(storage: RefCounted) -> void:
 	assert(OfficialCampaignLibrary.editable_source_id(path) == SOURCE_ID)
 	assert(OfficialCampaignLibrary.editable_source_id(ProjectSettings.globalize_path(path)) == SOURCE_ID)
 	assert(OfficialCampaignLibrary.editable_source_id(OfficialCampaignLibrary.DIRECTORY.path_join("index.json")).is_empty())
-	var editor: Node = load("res://scenes/editor.tscn").instantiate()
+	var editor: Node = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	storage.call("configure", editor)
 	root.add_child(editor)
 	await process_frame

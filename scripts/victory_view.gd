@@ -124,7 +124,7 @@ func show_adventure_game_over(session: GameSession) -> void:
 			"completed_count": session.expedition.completed_count,
 			"history": session.expedition.history, "statistics": session.adventure_statistics()}
 	$Center.hide()
-	_expedition_details = preload("res://scenes/adventure_raid_results.tscn").instantiate() as AdventureRaidResults
+	_expedition_details = preload("res://scenes/ui/adventure/adventure_raid_results.tscn").instantiate() as AdventureRaidResults
 	add_child(_expedition_details)
 	_expedition_details.leave_requested.connect(_on_editor_pressed)
 	_expedition_details.present_expedition(record, _editor_button.text)

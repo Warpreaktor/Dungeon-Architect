@@ -9,7 +9,7 @@ func _run() -> void:
 	root.gui_embed_subwindows = true
 	root.size = Vector2i(800, 520) if "--compact" in OS.get_cmdline_user_args() else Vector2i(1280, 800)
 	root.notify_mouse_entered()
-	var popup: ChestContentsPopup = load("res://scenes/chest_contents_popup.tscn").instantiate()
+	var popup: ChestContentsPopup = load("res://scenes/ui/editor/popups/chest_contents_popup.tscn").instantiate()
 	root.add_child(popup)
 	popup.configure("monster", [], 0, true, true, false, {}, ["skeleton"])
 	popup.popup_centered_clamped(Vector2i(470, 630), 0.9)

@@ -3,7 +3,7 @@ extends PanelContainer
 
 signal catalog_requested
 
-const ABILITY_ICON_SCENE: PackedScene = preload("res://scenes/ability_icon.tscn")
+const ABILITY_ICON_SCENE: PackedScene = preload("res://scenes/ui/common/ability_icon.tscn")
 const STAT_ICONS := {
 	"max_health": preload("res://assets/icons/stats/24x24/health.png"),
 	"energy": preload("res://assets/icons/stats/24x24/magic.png"),

@@ -21,7 +21,7 @@ func _verify() -> void:
 		assert(selected.size() == 1 and selected[0] == hero)
 		member.queue_free()
 		var combat := CombatSession.new(MonsterCatalog.get_monster("skeleton"), hero)
-		var view := (load("res://scenes/battle_view.tscn") as PackedScene).instantiate() as BattleView
+		var view := (load("res://scenes/ui/battle/battle_view.tscn") as PackedScene).instantiate() as BattleView
 		root.add_child(view)
 		view.begin(combat, hero)
 		assert(view._round_mode)
@@ -32,7 +32,7 @@ func _verify() -> void:
 		if hero_id == "greb":
 			assert(hero.save_action_slots(["", ""]))
 			var empty_battle := CombatSession.new(MonsterCatalog.get_monster("skeleton"), hero)
-			var empty_view := (load("res://scenes/battle_view.tscn") as PackedScene).instantiate() as BattleView
+			var empty_view := (load("res://scenes/ui/battle/battle_view.tscn") as PackedScene).instantiate() as BattleView
 			root.add_child(empty_view)
 			empty_view.begin(empty_battle, hero)
 			assert(empty_view._round_mode and empty_battle.battle_state.round_combat_active)

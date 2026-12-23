@@ -4,7 +4,7 @@ extends Control
 signal saved(slots: Array[String])
 signal closed
 
-const SLOT_SCENE: PackedScene = preload("res://scenes/battle_ability_slot.tscn")
+const SLOT_SCENE: PackedScene = preload("res://scenes/ui/battle/components/battle_ability_slot.tscn")
 
 var _hero: HeroState
 var _session: GameSession

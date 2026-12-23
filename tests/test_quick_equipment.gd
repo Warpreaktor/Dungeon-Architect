@@ -79,7 +79,7 @@ func _test_double_click() -> void:
 	instance.rarity = ItemInstance.Rarity.MAGIC
 	instance.modifiers["armor_bonus"] = 2
 	var record := instance.to_dict()
-	var view := load("res://scenes/inventory_view.tscn").instantiate() as InventoryView
+	var view := load("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
 	root.add_child(view)
 	view.open_for(session)
 	await process_frame

@@ -8,7 +8,7 @@ func _initialize() -> void:
 
 
 func _verify() -> void:
-	var picker: HeroSelection = load("res://scenes/hero_selection.tscn").instantiate() as HeroSelection
+	var picker: HeroSelection = load("res://scenes/ui/menu/hero_selection.tscn").instantiate() as HeroSelection
 	root.add_child(picker)
 	assert(picker.selected_party().is_empty())
 	assert((picker.get_node("%StartPartyButton") as Button).disabled)
@@ -88,7 +88,7 @@ func _verify() -> void:
 	var monster: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
 	var combat: CombatSession = CombatSession.new(monster, restored.party[0], null, 6074, restored.party_members())
 	assert(combat.battle_state.hero_ids().size() == PARTY_IDS.size())
-	var view: BattleView = load("res://scenes/battle_view.tscn").instantiate() as BattleView
+	var view: BattleView = load("res://scenes/ui/battle/battle_view.tscn").instantiate() as BattleView
 	root.add_child(view)
 	await process_frame
 	view.begin(combat, restored.party[0])

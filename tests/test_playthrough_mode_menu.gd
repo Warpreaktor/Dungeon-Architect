@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	var menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate()
+	var menu: MainMenu = load("res://scenes/ui/menu/main_menu.tscn").instantiate()
 	var folder := "user://mode_menu_%d" % Time.get_ticks_usec()
 	menu._maps_directory = folder.path_join("maps")
 	menu._save_store = ProgressSaveStore.new(folder.path_join("saves"), folder.path_join("campaigns"))

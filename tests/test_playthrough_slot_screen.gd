@@ -45,7 +45,7 @@ func _run() -> void:
 	assert(entries[1].token.is_empty() and not entries[1].available)
 	assert(not store.delete_slot(adventure, 1, "stale"))
 	assert(not store.save_game(GameSession.create_adventure(null, null, "quiet_descent"), {}, 1, "stale"))
-	var menu: MainMenu = load("res://scenes/main_menu.tscn").instantiate()
+	var menu: MainMenu = load("res://scenes/ui/menu/main_menu.tscn").instantiate()
 	menu._maps_directory = maps_dir
 	menu._save_store = store
 	menu._campaign_library = store.campaign_library

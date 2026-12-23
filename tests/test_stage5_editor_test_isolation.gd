@@ -38,7 +38,7 @@ func _run() -> void:
 	var save_path: String = saves_dir.path_join(ProgressSaveStore.SAVE_FILE)
 	var save_bytes: String = FileAccess.get_file_as_string(save_path)
 
-	var editor: Control = load("res://scenes/editor.tscn").instantiate() as Control
+	var editor: Control = load("res://scenes/ui/editor/editor.tscn").instantiate() as Control
 	editor.set("_progress_save_store", store)
 	editor.set("_progress_maps_directory", maps_dir)
 	root.add_child(editor)
@@ -124,7 +124,7 @@ func _run() -> void:
 	editor.queue_free()
 	await process_frame
 
-	var gameplay: Control = load("res://scenes/editor.tscn").instantiate() as Control
+	var gameplay: Control = load("res://scenes/ui/editor/editor.tscn").instantiate() as Control
 	var heroes: Array[String] = [HeroCatalog.DEFAULT_HERO_ID]
 	gameplay.call("configure_for_game", maps[first.map_id], heroes)
 	root.add_child(gameplay)

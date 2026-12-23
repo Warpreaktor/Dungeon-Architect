@@ -139,7 +139,7 @@ func _test_equipment_battle_and_preview() -> void:
 	assert(session.transfer_inventory_item("bag", second, "equipment", "body"))
 	assert(session.hero.equipment_bonus("armor_bonus") == armor.armor_bonus)
 	assert(magic.instance_id != regular.instance_id)
-	var scene: PackedScene = load("res://scenes/inventory_view.tscn") as PackedScene
+	var scene: PackedScene = load("res://scenes/ui/inventory/inventory_view.tscn") as PackedScene
 	assert(scene != null)
 	var view: InventoryView = scene.instantiate() as InventoryView
 	root.add_child(view)

@@ -51,7 +51,7 @@ func _run() -> void:
 	var other: CampaignDefinition = library.create_campaign("Другая", "other", maps)
 	assert(other != null)
 	assert(not library.attach_map(campaign.campaign_id, "other", maps))
-	var editor: Control = load("res://scenes/editor.tscn").instantiate() as Control
+	var editor: Control = load("res://scenes/ui/editor/editor.tscn").instantiate() as Control
 	editor.set("_editor_maps_directory", _maps_dir)
 	editor.set("_campaign_library", library)
 	root.add_child(editor)

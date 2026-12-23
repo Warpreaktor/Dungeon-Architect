@@ -19,7 +19,7 @@ func _run() -> void:
 	var category := PlaythroughCategory.CAMPAIGN
 	var other_token := store.slot_token(category, 2)
 	session.enable_autosave(store, maps, true)
-	var screen := (load("res://scenes/editor.tscn") as PackedScene).instantiate()
+	var screen := (load("res://scenes/ui/editor/editor.tscn") as PackedScene).instantiate()
 	assert(screen.configure_for_resume(session))
 	screen._progress_save_store = store
 	root.add_child(screen)
@@ -64,7 +64,7 @@ func _run() -> void:
 
 	var adventure := GameSession.create_adventure(null, 42, "quiet_descent")
 	assert(store.save_game(adventure, {}, 1))
-	var menu: MainMenu = (load("res://scenes/main_menu.tscn") as PackedScene).instantiate()
+	var menu: MainMenu = (load("res://scenes/ui/menu/main_menu.tscn") as PackedScene).instantiate()
 	menu._save_store = store
 	root.add_child(menu)
 	await menu.transition_finished
@@ -113,7 +113,7 @@ func _test_retry(store: ProgressSaveStore) -> void:
 	var session := GameSession.start_for(map)
 	assert(store.save_game(session, maps, 3))
 	session.enable_autosave(store, maps, true)
-	var screen := (load("res://scenes/editor.tscn") as PackedScene).instantiate()
+	var screen := (load("res://scenes/ui/editor/editor.tscn") as PackedScene).instantiate()
 	assert(screen.configure_for_resume(session))
 	screen._progress_save_store = store
 	root.add_child(screen)

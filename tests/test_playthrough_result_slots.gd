@@ -85,7 +85,7 @@ func _run() -> void:
 	assert(details.expedition_name == "Орден дырявого щита" and details.difficulty_id == "quiet_descent")
 	assert(details.started_at == run.expedition.started_at and details.result == "defeat")
 	assert(details.statistics.achievement_ids.has("first_defeat"))
-	var view := load("res://scenes/victory_view.tscn").instantiate() as VictoryView
+	var view := load("res://scenes/ui/gameplay/victory_view.tscn").instantiate() as VictoryView
 	root.add_child(view)
 	view.set_exit_text("В меню")
 	view.show_adventure_game_over(run)

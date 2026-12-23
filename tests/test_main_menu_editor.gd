@@ -14,7 +14,7 @@ func _run() -> void:
 	(menu.get_node("%EditorButton") as Button).pressed.emit()
 	await process_frame
 	var editor: Control = app.get("_active_screen") as Control
-	assert(editor != null and editor.scene_file_path == "res://scenes/editor.tscn")
+	assert(editor != null and editor.scene_file_path == "res://scenes/ui/editor/editor.tscn")
 	assert(editor.is_node_ready())
 	var palette: Dictionary = editor.get("_palette_buttons")
 	assert(palette.has("monster:skeleton"))

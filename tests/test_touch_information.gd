@@ -19,7 +19,7 @@ func _verify() -> void:
 	assert(not overlay.is_open())
 
 	var ability := AbilityCatalog.get_ability("basic_strike")
-	var slot: BattleAbilitySlot = load("res://scenes/battle_ability_slot.tscn").instantiate() as BattleAbilitySlot
+	var slot: BattleAbilitySlot = load("res://scenes/ui/battle/components/battle_ability_slot.tscn").instantiate() as BattleAbilitySlot
 	root.add_child(slot)
 	slot.configure(0, ability, true)
 	var received: Array[String] = []

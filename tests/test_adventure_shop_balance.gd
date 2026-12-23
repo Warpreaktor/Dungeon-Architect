@@ -177,7 +177,7 @@ func _test_tooltip() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1280, 800)
 	var session := _session("quiet_descent", 43145)
-	var view := preload("res://scenes/inventory_view.tscn").instantiate() as InventoryView
+	var view := preload("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
 	root.add_child(view)
 	await process_frame
 	view.open_shop(session)

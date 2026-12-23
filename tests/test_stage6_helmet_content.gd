@@ -98,7 +98,7 @@ func _test_equipment_and_persistence() -> void:
 
 
 func _test_editor_reward_palette() -> void:
-	var scene: PackedScene = load("res://scenes/chest_contents_popup.tscn") as PackedScene
+	var scene: PackedScene = load("res://scenes/ui/editor/popups/chest_contents_popup.tscn") as PackedScene
 	assert(scene != null)
 	var popup: ChestContentsPopup = scene.instantiate() as ChestContentsPopup
 	root.add_child(popup)

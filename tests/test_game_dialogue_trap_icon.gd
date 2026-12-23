@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var view: GameDialogueView = load("res://scenes/game_dialogue_view.tscn").instantiate()
+	var view: GameDialogueView = load("res://scenes/ui/common/game_dialogue_view.tscn").instantiate()
 	root.add_child(view)
 	await process_frame
 	var choices: Array[String] = []

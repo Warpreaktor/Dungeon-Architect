@@ -126,7 +126,7 @@ func _test_two_ring_slots_and_save() -> void:
 
 
 func _test_editor_and_legacy_rewards() -> void:
-	var scene: PackedScene = load("res://scenes/chest_contents_popup.tscn") as PackedScene
+	var scene: PackedScene = load("res://scenes/ui/editor/popups/chest_contents_popup.tscn") as PackedScene
 	assert(scene != null)
 	var popup: ChestContentsPopup = scene.instantiate() as ChestContentsPopup
 	root.add_child(popup)

@@ -11,7 +11,7 @@ func _run() -> void:
 	audio.stop_music(0.0)
 	audio.stop_ambience(0.0)
 	var storage := preload("res://tests/editor_test_storage.gd").new()
-	var editor: Control = load("res://scenes/editor.tscn").instantiate()
+	var editor: Control = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	storage.configure(editor)
 	root.add_child(editor)
 	await process_frame
@@ -63,7 +63,7 @@ func _run() -> void:
 	editor.queue_free()
 	await process_frame
 	storage.cleanup()
-	var game: Control = load("res://scenes/editor.tscn").instantiate()
+	var game: Control = load("res://scenes/ui/editor/editor.tscn").instantiate()
 	var hero_ids: Array[String] = [session.party[0].definition.hero_id]
 	game.call("configure_for_game", map, hero_ids)
 	root.add_child(game)

@@ -16,7 +16,7 @@ func _run() -> void:
 	assert(hero.save_action_slots(prepared))
 	var monster: MonsterDefinition = MonsterCatalog.get_monster("skeleton")
 	var combat := CombatSession.new(monster, hero)
-	var scene: PackedScene = load("res://scenes/battle_view.tscn")
+	var scene: PackedScene = load("res://scenes/ui/battle/battle_view.tscn")
 	var view: BattleView = scene.instantiate() as BattleView
 	root.add_child(view)
 	view.begin(combat, hero)

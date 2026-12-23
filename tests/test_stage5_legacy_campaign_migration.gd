@@ -79,7 +79,7 @@ func _run() -> void:
 	for id in saved_before:
 		assert(FileAccess.get_file_as_string(_maps_dir.path_join(id + ".json")) == saved_before[id])
 	assert(FileAccess.get_file_as_string(save_path) == "{\"old_save\":true}")
-	var editor: Control = load("res://scenes/editor.tscn").instantiate() as Control
+	var editor: Control = load("res://scenes/ui/editor/editor.tscn").instantiate() as Control
 	editor.set("_editor_maps_directory", _maps_dir)
 	editor.set("_campaign_library", library)
 	root.add_child(editor)

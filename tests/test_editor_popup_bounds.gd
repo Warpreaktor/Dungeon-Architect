@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var previous_size: Vector2i = root.size
 	root.size = Vector2i(800, 520)
-	var monster_popup: ChestContentsPopup = load("res://scenes/chest_contents_popup.tscn").instantiate()
+	var monster_popup: ChestContentsPopup = load("res://scenes/ui/editor/popups/chest_contents_popup.tscn").instantiate()
 	root.add_child(monster_popup)
 	var monster_ids: Array[String] = ["skeleton", "hunter", "lobar", "skeleton"]
 	var loot: Array[String] = []

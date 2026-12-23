@@ -108,7 +108,7 @@ func _run() -> void:
 		maps.append(map_ref)
 	assert(session.adventure_publish_offers(session.expedition.revision, maps))
 	assert(session.adventure_confirm_selection(session.expedition.revision, maps[0].map_id))
-	var view := preload("res://scenes/inventory_view.tscn").instantiate() as InventoryView
+	var view := preload("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
 	root.add_child(view)
 	await process_frame
 	view.open_shop(session)

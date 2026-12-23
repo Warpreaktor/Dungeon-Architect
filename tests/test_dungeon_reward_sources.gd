@@ -164,7 +164,7 @@ func _test_session() -> void:
 
 func _test_editor() -> void:
 	var storage = preload("res://tests/editor_test_storage.gd").new()
-	var editor := (load("res://scenes/editor.tscn") as PackedScene).instantiate()
+	var editor := (load("res://scenes/ui/editor/editor.tscn") as PackedScene).instantiate()
 	storage.configure(editor)
 	root.add_child(editor)
 	await process_frame

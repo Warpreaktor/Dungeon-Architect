@@ -126,6 +126,9 @@ func _check_activity_center() -> void:
 	profile.idle_rig = PackedScene.new()
 	profile.idle_rig_ground_anchor = Vector2(0.8, 0.75)
 	assert(profile.activity_center_anchor().is_equal_approx(Vector2(0.5, 0.75)))
-	var marker := BattleFigureLayout.marker_size_for_body_height(100.0, 0.5)
-	assert(is_equal_approx(marker.x, 100.0 * 0.5 * BattleFigureLayout.MARKER_WIDTH_FACTOR))
-	assert(is_equal_approx(marker.y, marker.x * BattleFigureLayout.MARKER_DEPTH_RATIO))
+	var indicator := BattleFigureLayout.ACTIVE_TURN_INDICATOR.instantiate() as ActiveTurnIndicator
+	var marker := BattleFigureLayout.marker_rect_for_body_height(100.0, 0.5)
+	assert(is_equal_approx(marker.size.x, 100.0 * 0.5 * indicator.width_factor))
+	assert(is_equal_approx(marker.size.y, marker.size.x * indicator.depth_ratio))
+	assert(is_equal_approx(marker.get_center().y, 100.0 * indicator.vertical_offset))
+	indicator.free()

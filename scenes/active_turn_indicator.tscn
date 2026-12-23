@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/hud/battle/active_turn_indicator.webp" id="1_marker"]
+[ext_resource type="Script" path="res://scripts/active_turn_indicator.gd" id="2_script"]
+
+[node name="ActiveTurnIndicator" type="TextureRect"]
+offset_left = -120.0
+offset_top = -31.2
+offset_right = 120.0
+offset_bottom = 31.2
+mouse_filter = 2
+texture = ExtResource("1_marker")
+expand_mode = 1
+script = ExtResource("2_script")

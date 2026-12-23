@@ -360,11 +360,11 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 	SlotOverlay.draw_canvas(overlay, transform, frame, artwork, BattleRigCanvas.REFERENCE_CANVAS)
 	if artwork.has_area():
 		SlotOverlay.label(overlay, transform * artwork.position + Vector2(5, -9), "Габариты: " + SlotOverlay.artwork_label(artwork, slot), SlotOverlay.artwork_color(artwork, slot))
-	var marker := BattleFigureLayout.marker_size_for_body_height(side * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * _profile.display_scale, _profile.stance_width_fraction)
+	var marker := BattleFigureLayout.marker_rect_for_body_height(side * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * _profile.display_scale, _profile.stance_width_fraction)
 	var ellipse := PackedVector2Array()
 	for index in range(65):
 		var angle := TAU * float(index) / 64.0
-		ellipse.append(transform * (ground + Vector2(cos(angle), sin(angle)) * marker * 0.5))
+		ellipse.append(transform * (ground + marker.get_center() + Vector2(cos(angle), sin(angle)) * marker.size * 0.5))
 	overlay.draw_polyline(ellipse, SlotOverlay.FLOOR, 1.5, true)
 	var foot := transform * ground
 	overlay.draw_line(foot - Vector2(8, 0), foot + Vector2(8, 0), SlotOverlay.FLOOR, 2.0, true)

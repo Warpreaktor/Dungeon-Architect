@@ -56,12 +56,13 @@ func _place_resources() -> void:
 		return
 	var anchor := portrait.position + BattleFigureLayout.ground_point(portrait)
 	var profile := BattleFigureLayout.combat_profile(portrait)
-	var marker_depth := 0.0
+	var marker_bottom := 0.0
 	if profile != null:
-		marker_depth = BattleFigureLayout.marker_size(portrait, profile).y
+		var indicator := turn_marker.get_node_or_null("ActiveTurnIndicator") as ActiveTurnIndicator if is_instance_valid(turn_marker) else null
+		marker_bottom = maxf(0.0, BattleFigureLayout.marker_rect(portrait, profile, indicator).end.y)
 	_resource_gap = maxf(4.0, _side * 0.025)
 	var width := minf(size.x, _resource_width) if _resource_width > 0.0 else size.x
 	resource_meter.size = Vector2(maxf(width, 1.0), _resource_height)
-	resource_meter.position = Vector2(anchor.x - resource_meter.size.x * 0.5, anchor.y + marker_depth * 0.5 + _resource_gap)
+	resource_meter.position = Vector2(anchor.x - resource_meter.size.x * 0.5, anchor.y + marker_bottom + _resource_gap)
 	resource_meter.z_index = 1
 	_resource_placeholder.custom_minimum_size.y = maxf(0.0, resource_meter.position.y + resource_meter.size.y - custom_minimum_size.y)

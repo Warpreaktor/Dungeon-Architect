@@ -45,6 +45,10 @@ func _run() -> void:
 			assert(rect.size.x <= slot.size.x + 0.001)
 			assert(is_equal_approx(rect.size.aspect(), art.texture.get_size().aspect()))
 			assert(rect.position.y >= portrait.global_position.y + BattleFigureLayout.ground_point(portrait).y)
+			var marker := slot.turn_marker.get_node_or_null("ActiveTurnIndicator") as ActiveTurnIndicator
+			if marker != null:
+				assert(marker.scene_file_path == BattleFigureLayout.ACTIVE_TURN_INDICATOR.resource_path)
+				assert(slot.resource_meter.global_position.y >= marker.get_global_rect().end.y)
 			for other in art_rects:
 				assert(not other.intersects(rect), str(dimensions) + " " + id + " " + str(rect) + " " + str(other))
 			art_rects.append(rect)

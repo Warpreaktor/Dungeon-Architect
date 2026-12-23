@@ -2,8 +2,7 @@ class_name BattleFigureLayout
 extends RefCounted
 
 const GROUND_POINT := Vector2(0.5, 0.88)
-const MARKER_WIDTH_FACTOR: float = 1.20
-const MARKER_DEPTH_RATIO: float = 0.26
+const ACTIVE_TURN_INDICATOR := preload("res://scenes/active_turn_indicator.tscn")
 const FIGURE_HEIGHT_FRACTION: float = 0.78
 const SINGLE_SLOT_WIDTH_FRACTION: float = 0.78
 const FIELD_HEIGHT_FRACTION: float = 0.90
@@ -220,19 +219,23 @@ static func reference_height(portrait: TextureRect, profile: CombatVisualProfile
 	return _idle_body_height(profile, visual_rect(portrait).size) / profile.idle_reference_scale()
 
 
-static func marker_size_for_body_height(body_height: float, stance_width_fraction: float) -> Vector2:
-	var width := body_height * stance_width_fraction * MARKER_WIDTH_FACTOR
-	return Vector2(width, width * MARKER_DEPTH_RATIO)
+static func marker_rect_for_body_height(body_height: float, stance_width_fraction: float, indicator: ActiveTurnIndicator = null) -> Rect2:
+	if indicator != null:
+		return indicator.marker_rect(body_height, stance_width_fraction)
+	var template := ACTIVE_TURN_INDICATOR.instantiate() as ActiveTurnIndicator
+	var rect := template.marker_rect(body_height, stance_width_fraction)
+	template.free()
+	return rect
 
 
-static func marker_size(portrait: TextureRect, profile: CombatVisualProfile) -> Vector2:
-	return marker_size_for_body_height(_idle_body_height(profile, visual_rect(portrait).size), profile.stance_width_fraction)
+static func marker_rect(portrait: TextureRect, profile: CombatVisualProfile, indicator: ActiveTurnIndicator = null) -> Rect2:
+	return marker_rect_for_body_height(_idle_body_height(profile, visual_rect(portrait).size), profile.stance_width_fraction, indicator)
 
 
 static func configure_marker(panel: Panel, figure: bool, active_turn: bool, profile: CombatVisualProfile = null) -> void:
 	if not panel.has_meta(&"portrait_style"):
 		panel.set_meta(&"portrait_style", panel.get_theme_stylebox("panel"))
-	var indicator := panel.get_node_or_null("ActiveTurnIndicator") as TextureRect
+	var indicator := panel.get_node_or_null("ActiveTurnIndicator") as ActiveTurnIndicator
 	if indicator != null:
 		indicator.hide()
 	panel.show_behind_parent = false
@@ -245,39 +248,25 @@ static func configure_marker(panel: Panel, figure: bool, active_turn: bool, prof
 		panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		if indicator == null:
-			indicator = TextureRect.new()
-			indicator.name = "ActiveTurnIndicator"
-			indicator.texture = preload("res://assets/hud/battle/active_turn_indicator.webp")
-			indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			indicator.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			indicator.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			indicator = ACTIVE_TURN_INDICATOR.instantiate() as ActiveTurnIndicator
 			panel.add_child(indicator)
 		var portrait := panel.get_parent() as TextureRect
+		var canvas := Vector2.ONE
 		var center := GROUND_POINT
-		var width := 0.60
-		var height := 0.156
-		if profile != null and portrait != null and portrait.texture != null:
-			var canvas := portrait.texture.get_size()
+		var body_height := 1.0
+		var stance_width_fraction := 0.5
+		if profile != null and portrait != null:
 			var atlas := portrait.texture as AtlasTexture
 			if atlas != null:
-				var point := atlas.margin.position + _render_anchor(profile) * atlas.region.size
+				canvas = atlas.get_size()
+				center = atlas.margin.position + _render_anchor(profile) * atlas.region.size
 				if portrait.flip_h:
-					point.x = canvas.x - point.x
-				center = point / canvas
-				var marker := marker_size_for_body_height(_idle_body_height(profile, atlas.region.size), profile.stance_width_fraction)
-				width = marker.x / canvas.x
-				height = marker.y / canvas.y
+					center.x = canvas.x - center.x
+				body_height = _idle_body_height(profile, atlas.region.size)
+				stance_width_fraction = profile.stance_width_fraction
 		panel.show_behind_parent = true
 		panel.z_index = 0
-		indicator.stretch_mode = TextureRect.STRETCH_SCALE
-		indicator.anchor_left = center.x - width * 0.5
-		indicator.anchor_right = center.x + width * 0.5
-		indicator.anchor_top = center.y - height * 0.5
-		indicator.anchor_bottom = center.y + height * 0.5
-		indicator.offset_left = 0.0
-		indicator.offset_right = 0.0
-		indicator.offset_top = 0.0
-		indicator.offset_bottom = 0.0
+		indicator.fit_to_canvas(center, canvas, body_height, stance_width_fraction)
 		indicator.show()
 		return
 	var style := StyleBoxFlat.new()

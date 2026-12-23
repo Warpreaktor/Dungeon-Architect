@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/shop_offer_tile.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/components/trade_item_card.tscn" id="2"]
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[node name="ShopOfferTile" type="Button"]
+script = ExtResource("1")
+theme_override_styles/normal = SubResource("empty")
+theme_override_styles/hover = SubResource("empty")
+theme_override_styles/pressed = SubResource("empty")
+theme_override_styles/disabled = SubResource("empty")
+theme_override_styles/focus = SubResource("empty")
+
+[node name="Card" parent="." instance=ExtResource("2")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2

@@ -20,13 +20,9 @@ func configure(data: Dictionary, offer_section: String, current_quote: Dictionar
 	var item := ItemCatalog.get_item(data.item_id)
 	var instance := ItemInstance.from_dict(quote.get("instance", {})) if not quote.get("instance", {}).is_empty() else null
 	_texture = item.icon if item != null else null
-	_card = TradeItemCard.new()
-	add_child(_card)
-	_card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_card = $Card
 	_card.configure(item, instance, data.remaining, quote)
 	tooltip_text = _card.description()
-	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	mouse_entered.connect(_update_card_state)
 	mouse_exited.connect(_update_card_state)
 	focus_entered.connect(_update_card_state)

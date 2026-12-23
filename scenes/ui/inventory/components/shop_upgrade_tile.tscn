@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/shop_upgrade_tile.gd" id="1"]
+
+[node name="ShopUpgradeTile" type="Button"]
+custom_minimum_size = Vector2(0, 62)
+size_flags_horizontal = 3
+expand_icon = true
+alignment = 0
+text_overrun_behavior = 3
+theme_override_constants/icon_max_width = 36
+script = ExtResource("1")

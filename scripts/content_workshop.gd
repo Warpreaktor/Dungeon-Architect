@@ -78,126 +78,32 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-	var background := ColorRect.new()
-	background.color = BACKGROUND
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
-
-	var margins := MarginContainer.new()
-	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margins.add_theme_constant_override("margin_left", 16)
-	margins.add_theme_constant_override("margin_right", 16)
-	margins.add_theme_constant_override("margin_top", 12)
-	margins.add_theme_constant_override("margin_bottom", 12)
-	add_child(margins)
-
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
-	margins.add_child(root)
-
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 14)
-	root.add_child(header)
-	var back := Button.new()
-	back.name = "BackButton"
-	back.text = "Назад"
-	back.custom_minimum_size = Vector2(92, 40)
-	back.pressed.connect(_leave_workshop)
-	header.add_child(back)
-	var title := _label("Мастерская контента", 24, ACCENT_COLOR)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	_count = _label("", 15, SECONDARY_COLOR)
-	header.add_child(_count)
-
-	_tools_bar = BoxContainer.new()
-	_tools_bar.name = "ContentTools"
-	_tools_bar.add_theme_constant_override("separation", 10)
-	root.add_child(_tools_bar)
-	var audit_button := Button.new()
-	audit_button.name = "AuditButton"
-	audit_button.text = "Проверить данные"
-	audit_button.pressed.connect(_show_audit)
-	_tools_bar.add_child(audit_button)
-	var export_button := Button.new()
-	export_button.name = "ExportButton"
-	export_button.text = "Экспорт CSV"
-	export_button.pressed.connect(_export_csv)
-	_tools_bar.add_child(export_button)
-	_tools_status = _label("", 14, SECONDARY_COLOR)
-	_tools_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tools_bar.add_child(_tools_status)
-
-	_filters = BoxContainer.new()
-	_filters.add_theme_constant_override("separation", 8)
-	root.add_child(_filters)
-	_category_picker = OptionButton.new()
-	_category_picker.name = "CategoryFilter"
-	_category_picker.custom_minimum_size.x = 160
+	_count = $Margins/Layout/Header/Count
+	_tools_bar = $Margins/Layout/ContentTools
+	_tools_status = $Margins/Layout/ContentTools/Status
+	_filters = $Margins/Layout/Filters
+	_category_picker = $Margins/Layout/Filters/CategoryFilter
+	_filter_picker = $Margins/Layout/Filters/TypeFilter
+	_sort_picker = $Margins/Layout/Filters/SortFilter
+	_search = $Margins/Layout/Filters/Search
+	_split = $Margins/Layout/ContentSplit
+	_list_panel = $Margins/Layout/ContentSplit/ListPanel
+	_detail_panel = $Margins/Layout/ContentSplit/DetailPanel
+	_list = $Margins/Layout/ContentSplit/ListPanel/Margins/Records
+	_detail_scroll = $Margins/Layout/ContentSplit/DetailPanel/Margins/DetailsScroll
+	_detail_items = $Margins/Layout/ContentSplit/DetailPanel/Margins/DetailsScroll/Details
+	$Margins/Layout/Header/BackButton.pressed.connect(_leave_workshop)
+	$Margins/Layout/ContentTools/AuditButton.pressed.connect(_show_audit)
+	$Margins/Layout/ContentTools/ExportButton.pressed.connect(_export_csv)
 	for category in ContentCatalog.categories():
 		_category_picker.add_item(CATEGORY_NAMES[category])
 	_category_picker.item_selected.connect(func(index: int) -> void: _set_category(ContentCatalog.categories()[index]))
-	_filters.add_child(_category_picker)
-	_filter_picker = OptionButton.new()
-	_filter_picker.name = "TypeFilter"
-	_filter_picker.custom_minimum_size.x = 155
 	_filter_picker.item_selected.connect(func(_index: int) -> void: _refresh_entries())
-	_filters.add_child(_filter_picker)
-	_sort_picker = OptionButton.new()
-	_sort_picker.name = "SortFilter"
 	_sort_picker.add_item("По названию")
 	_sort_picker.add_item("По ID")
 	_sort_picker.item_selected.connect(func(_index: int) -> void: _refresh_entries())
-	_filters.add_child(_sort_picker)
-	_search = LineEdit.new()
-	_search.name = "Search"
-	_search.placeholder_text = "Поиск"
-	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search.text_changed.connect(func(_value: String) -> void: _refresh_entries())
-	_filters.add_child(_search)
-
-	_split = BoxContainer.new()
-	_split.name = "ContentSplit"
-	_split.add_theme_constant_override("separation", 12)
-	_split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(_split)
-
-	_list_panel = _panel()
-	_list_panel.name = "ListPanel"
-	_list_panel.custom_minimum_size.x = LIST_WIDTH
-	_split.add_child(_list_panel)
-	var list_margins := _inner_margins()
-	_list_panel.add_child(list_margins)
-	_list = ItemList.new()
-	_list.name = "Records"
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_list.fixed_icon_size = Vector2i(44, 44)
-	_list.icon_mode = ItemList.ICON_MODE_LEFT
-	_list.select_mode = ItemList.SELECT_SINGLE
 	_list.item_selected.connect(_on_entry_selected)
-	list_margins.add_child(_list)
-
-	_detail_panel = _panel()
-	_detail_panel.name = "DetailPanel"
-	_detail_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_split.add_child(_detail_panel)
-	var detail_margins := _inner_margins()
-	_detail_panel.add_child(detail_margins)
-	_detail_scroll = ScrollContainer.new()
-	_detail_scroll.name = "DetailsScroll"
-	_detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	detail_margins.add_child(_detail_scroll)
-	_detail_items = VBoxContainer.new()
-	_detail_items.name = "Details"
-	_detail_items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detail_items.add_theme_constant_override("separation", 12)
-	_detail_scroll.add_child(_detail_items)
 
 
 func _panel() -> PanelContainer:

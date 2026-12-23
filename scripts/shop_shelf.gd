@@ -29,12 +29,7 @@ const TAB_DEFINITIONS := [
 
 
 func _ready() -> void:
-	name = "ShopShelf"
-	add_theme_constant_override("separation", 6)
-	_tabs = HBoxContainer.new()
-	_tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	_tabs.add_theme_constant_override("separation", 6)
-	add_child(_tabs)
+	_tabs = $Tabs
 	var group := ButtonGroup.new()
 	for entry in TAB_DEFINITIONS:
 		var tab := Button.new()
@@ -62,10 +57,7 @@ func _ready() -> void:
 		tab.size_flags_horizontal = SIZE_SHRINK_CENTER
 		tab.pressed.connect(_select_section.bind(str(entry[1])))
 		_tabs.add_child(tab)
-	_tab_hint = Label.new()
-	_tab_hint.top_level = true
-	_tab_hint.mouse_filter = MOUSE_FILTER_IGNORE
-	_tab_hint.z_index = 30
+	_tab_hint = $TabHint
 	var hint_style := StyleBoxFlat.new()
 	hint_style.bg_color = Color("20252b")
 	hint_style.border_color = Color("9c8151")
@@ -74,34 +66,16 @@ func _ready() -> void:
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		hint_style.set_content_margin(side, 5)
 	_tab_hint.add_theme_stylebox_override("normal", hint_style)
-	add_child(_tab_hint)
-	_tab_hint.hide()
-	_tab_hint_timer = Timer.new()
-	_tab_hint_timer.one_shot = true
+	_tab_hint_timer = $TabHintTimer
 	_tab_hint_timer.timeout.connect(_tab_hint.hide)
-	add_child(_tab_hint_timer)
-	_filter = OptionButton.new()
-	_filter.fit_to_longest_item = false
+	_filter = $Filter
 	for category in [["Все", -1], ["Доспехи", ItemDefinition.TradeCategory.ARMOR], ["Аксессуары", ItemDefinition.TradeCategory.ACCESSORY], ["Зелья", ItemDefinition.TradeCategory.POTION]]:
 		_filter.add_item(category[0])
 		_filter.set_item_metadata(_filter.item_count - 1, category[1])
 	_filter.item_selected.connect(_select_category)
-	add_child(_filter)
-	_scroll = ScrollContainer.new()
-	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_scroll.scroll_deadzone = 12
-	add_child(_scroll)
-	_grid = GridContainer.new()
-	_grid.columns = 1
-	_grid.size_flags_horizontal = SIZE_EXPAND_FILL
-	_grid.add_theme_constant_override("h_separation", 6)
-	_grid.add_theme_constant_override("v_separation", 6)
-	_scroll.add_child(_grid)
-	_upgrade_list = VBoxContainer.new()
-	_upgrade_list.size_flags_horizontal = SIZE_EXPAND_FILL
-	_upgrade_list.hide()
-	_scroll.add_child(_upgrade_list)
+	_scroll = $Scroll
+	_grid = $Scroll/Grid
+	_upgrade_list = $Scroll/Upgrades
 	_scroll.set_drag_forwarding(Callable(), _can_drop_data, _drop_data)
 	_grid.set_drag_forwarding(Callable(), _can_drop_data, _drop_data)
 	_scroll.resized.connect(_resize_grid)
@@ -194,7 +168,7 @@ func refresh() -> void:
 		var item := ItemCatalog.get_item(data.item_id)
 		if item == null or (_category >= 0 and item.trade_category != _category):
 			continue
-		var tile := ShopOfferTile.new()
+		var tile := preload("res://scenes/ui/inventory/components/shop_offer_tile.tscn").instantiate() as ShopOfferTile
 		tile.size_flags_horizontal = SIZE_SHRINK_BEGIN
 		tile.configure(data, section, ShopTradeService.buy_quote(session, section, data.id))
 		tile.sale_validator = _can_drop_data
@@ -218,7 +192,7 @@ func _refresh_upgrades() -> void:
 			var quote := PersonalArmamentUpgradeService.quote(session, member.instance_id, upgrade.upgrade_id)
 			if quote.is_empty() or upgrade.level_definition(int(quote.next_level)) == null:
 				continue
-			var tile := ShopUpgradeTile.new()
+			var tile := preload("res://scenes/ui/inventory/components/shop_upgrade_tile.tscn").instantiate() as ShopUpgradeTile
 			tile.configure(member, upgrade, quote, false, member == upgrade_member)
 			_upgrade_list.add_child(tile)
 			tile.pressed.connect(func() -> void: upgrade_inspected.emit(tile))

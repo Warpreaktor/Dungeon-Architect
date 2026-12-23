@@ -438,7 +438,7 @@ func _ensure_bag_slots(count: int) -> void:
 		_bag_grid.remove_child(slot)
 		slot.queue_free()
 	while _bag_slots.size() < count:
-		var slot := InventoryGridSlot.new()
+		var slot := preload("res://scenes/ui/inventory/components/inventory_grid_slot.tscn").instantiate() as InventoryGridSlot
 		_bag_grid.add_child(slot)
 		slot.activated.connect(_on_bag_slot_activated)
 		slot.double_activated.connect(_on_bag_slot_double_activated)
@@ -1398,7 +1398,7 @@ func _build_shop_controls() -> void:
 	var vendor := _make_trade_panel("Товары торговца")
 	_shop_vendor_panel = vendor.get_parent() as PanelContainer
 	_shop_vendor_title = vendor.get_child(0) as Label
-	_shop_shelf = ShopShelf.new()
+	_shop_shelf = preload("res://scenes/ui/inventory/components/shop_shelf.tscn").instantiate() as ShopShelf
 	_shop_shelf.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vendor.add_child(_shop_shelf)
 	_shop_shelf.hide()
@@ -1883,7 +1883,7 @@ func _refresh_upgrade_layout() -> void:
 		for upgrade in member.personal_armament.definition.allowed_upgrades:
 			if upgrade == null or int(member.personal_armament.upgrade_levels.get(upgrade.upgrade_id, 0)) <= 0:
 				continue
-			var tile := ShopUpgradeTile.new()
+			var tile := preload("res://scenes/ui/inventory/components/shop_upgrade_tile.tscn").instantiate() as ShopUpgradeTile
 			tile.configure(member, upgrade, {}, true, false)
 			_shop_owned_upgrades.add_child(tile)
 			tile.pressed.connect(_inspect_upgrade.bind(tile))
@@ -1963,7 +1963,7 @@ func _refresh_shop_owned() -> void:
 			var item := ItemCatalog.get_item(instance.item_id)
 			if item == null or (_shop_category >= 0 and item.trade_category != _shop_category):
 				continue
-			var tile := InventoryGridSlot.new()
+			var tile := preload("res://scenes/ui/inventory/components/inventory_grid_slot.tscn").instantiate() as InventoryGridSlot
 			_bag_grid.add_child(tile)
 			tile.configure(-1, item, 1, id == _selected_instance_id, _bag_cell_size, _session, instance)
 			tile.configure_trade(item, instance, 1, ShopTradeService.sell_quote(_session, "equipment", slot_id, member), member.definition.display_name)

@@ -1,6 +1,18 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/content_workshop.gd" id="1_workshop"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.0784314, 0.137255, 0.215686, 1)
+border_color = Color(0.545098, 0.411765, 0.25098, 1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
 
 [node name="ContentWorkshop" type="Control"]
 layout_mode = 3
@@ -10,3 +22,119 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_workshop")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0470588, 0.0862745, 0.145098, 1)
+
+[node name="Margins" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Layout" type="VBoxContainer" parent="Margins"]
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Margins/Layout"]
+theme_override_constants/separation = 14
+
+[node name="BackButton" type="Button" parent="Margins/Layout/Header"]
+text = "Назад"
+custom_minimum_size = Vector2(92, 40)
+
+[node name="Title" type="Label" parent="Margins/Layout/Header"]
+text = "Мастерская контента"
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.882353, 0.717647, 0.47451, 1)
+autowrap_mode = 3
+
+[node name="Count" type="Label" parent="Margins/Layout/Header"]
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.647059, 0.690196, 0.737255, 1)
+autowrap_mode = 3
+
+[node name="ContentTools" type="BoxContainer" parent="Margins/Layout"]
+theme_override_constants/separation = 10
+
+[node name="AuditButton" type="Button" parent="Margins/Layout/ContentTools"]
+text = "Проверить данные"
+
+[node name="ExportButton" type="Button" parent="Margins/Layout/ContentTools"]
+text = "Экспорт CSV"
+
+[node name="Status" type="Label" parent="Margins/Layout/ContentTools"]
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.647059, 0.690196, 0.737255, 1)
+autowrap_mode = 3
+
+[node name="Filters" type="BoxContainer" parent="Margins/Layout"]
+theme_override_constants/separation = 8
+
+[node name="CategoryFilter" type="OptionButton" parent="Margins/Layout/Filters"]
+custom_minimum_size = Vector2(160, 0)
+
+[node name="TypeFilter" type="OptionButton" parent="Margins/Layout/Filters"]
+custom_minimum_size = Vector2(155, 0)
+
+[node name="SortFilter" type="OptionButton" parent="Margins/Layout/Filters"]
+
+
+[node name="Search" type="LineEdit" parent="Margins/Layout/Filters"]
+placeholder_text = "Поиск"
+size_flags_horizontal = 3
+
+[node name="ContentSplit" type="BoxContainer" parent="Margins/Layout"]
+theme_override_constants/separation = 12
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ListPanel" type="PanelContainer" parent="Margins/Layout/ContentSplit"]
+custom_minimum_size = Vector2(276, 0)
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Margins" type="MarginContainer" parent="Margins/Layout/ContentSplit/ListPanel"]
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="DetailPanel" type="PanelContainer" parent="Margins/Layout/ContentSplit"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Margins" type="MarginContainer" parent="Margins/Layout/ContentSplit/DetailPanel"]
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Records" type="ItemList" parent="Margins/Layout/ContentSplit/ListPanel/Margins"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+fixed_icon_size = Vector2i(44, 44)
+icon_mode = 1
+
+[node name="DetailsScroll" type="ScrollContainer" parent="Margins/Layout/ContentSplit/DetailPanel/Margins"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Details" type="VBoxContainer" parent="Margins/Layout/ContentSplit/DetailPanel/Margins/DetailsScroll"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 12

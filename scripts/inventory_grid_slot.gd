@@ -30,31 +30,13 @@ var _trade_empty_style := StyleBoxEmpty.new()
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	focus_mode = Control.FOCUS_ALL
-	_icon = TextureRect.new()
-	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	add_child(_icon)
-	_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_count = Label.new()
-	_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_count.clip_text = true
-	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_count.add_theme_font_size_override("font_size", 13)
-	_count.add_theme_color_override("font_color", Color(1, 0.89, 0.6))
-	_count.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 1))
-	_count.add_theme_constant_override("shadow_offset_x", 1)
-	_count.add_theme_constant_override("shadow_offset_y", 1)
-	add_child(_count)
-	_count.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_icon = $Icon
+	_count = $Count
+	_durability = $Durability
 	_icon.offset_left = 5.0
 	_icon.offset_top = 5.0
 	_icon.offset_right = -5.0
 	_icon.offset_bottom = -5.0
-	_durability = DescriptionTemplate.make_durability_badge(self)
 	_panel_style.set_corner_radius_all(4)
 	add_theme_stylebox_override("panel", _panel_style)
 	mouse_entered.connect(_set_trade_hovered.bind(true))
@@ -90,7 +72,7 @@ func configure(index: int, definition: ItemDefinition, quantity: int, selected: 
 
 func configure_trade(definition: ItemDefinition, instance: ItemInstance, quantity: int, quote: Dictionary, owner_name: String = "") -> void:
 	if _trade_card == null:
-		_trade_card = TradeItemCard.new()
+		_trade_card = preload("res://scenes/ui/inventory/components/trade_item_card.tscn").instantiate() as TradeItemCard
 		add_child(_trade_card)
 	_owned_instance_id = instance.instance_id if instance != null and not owner_name.is_empty() else ""
 	_trade_card.configure(definition, instance, quantity, quote, owner_name)

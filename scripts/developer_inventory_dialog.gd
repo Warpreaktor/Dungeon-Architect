@@ -507,7 +507,7 @@ func _refresh_locations(preferred_id: String = "", preferred_bag_index: int = -1
 		_bag_grid.remove_child(removed)
 		removed.queue_free()
 	while _bag_slots.size() < bag.size():
-		var slot := InventoryGridSlot.new()
+		var slot := preload("res://scenes/ui/inventory/components/inventory_grid_slot.tscn").instantiate() as InventoryGridSlot
 		_bag_grid.add_child(slot)
 		slot.activated.connect(_select_bag)
 		slot.double_activated.connect(_double_click_bag)

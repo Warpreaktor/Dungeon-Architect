@@ -1,14 +1,42 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://bdhg46e6qnvrw"]
 
-[ext_resource type="Texture2D" path="res://assets/hud/battle/active_turn_indicator.webp" id="1_marker"]
-[ext_resource type="Script" path="res://scripts/active_turn_indicator.gd" id="2_script"]
+[ext_resource type="Texture2D" uid="uid://cit31f1tycrr7" path="res://assets/hud/battle/active_turn_indicator.webp" id="marker_texture"]
+[ext_resource type="Script" uid="uid://deswvdmv0xwil" path="res://scripts/active_turn_indicator.gd" id="script"]
 
-[node name="ActiveTurnIndicator" type="TextureRect"]
+[node name="ActiveTurnIndicator" type="Control" unique_id=2127698835]
+z_index = -1
+layout_mode = 3
+anchors_preset = 0
 offset_left = -120.0
 offset_top = -31.2
 offset_right = 120.0
 offset_bottom = 31.2
 mouse_filter = 2
-texture = ExtResource("1_marker")
+script = ExtResource("script")
+marker_texture = ExtResource("marker_texture")
+
+[node name="Image" type="TextureRect" parent="." unique_id=717035911]
+visible = false
+light_mask = 0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -100.0
+offset_top = -30.0
+offset_right = 3.0
+offset_bottom = -12.400002
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 expand_mode = 1
-script = ExtResource("2_script")
+
+[node name="Bounds" type="ReferenceRect" parent="." unique_id=1889746430]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+border_color = Color(0.9, 0.72, 0.35, 0.9)

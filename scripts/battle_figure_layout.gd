@@ -1,6 +1,7 @@
 class_name BattleFigureLayout
 extends RefCounted
 
+const ACTIVE_TURN_INDICATOR := preload("res://scenes/ui/battle/components/active_turn_indicator.tscn")
 const GROUND_POINT := Vector2(0.5, 0.88)
 const FIGURE_HEIGHT_FRACTION: float = 0.78
 const SINGLE_SLOT_WIDTH_FRACTION: float = 0.78
@@ -250,11 +251,10 @@ static func configure_marker(panel: Panel, figure: bool, active_turn: bool, prof
 	if active_turn:
 		panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		panel.z_index = 0
 		if indicator == null:
 			indicator = ACTIVE_TURN_INDICATOR.instantiate() as ActiveTurnIndicator
 			panel.add_child(indicator)
-		panel.show_behind_parent = true
-		panel.z_index = 0
 		fit_active_marker(panel, indicator, profile)
 		indicator.show()
 		return

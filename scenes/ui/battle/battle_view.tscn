@@ -188,4 +188,6 @@ script = ExtResource("layout")
 
 [editable path="BattleEnvironment"]
 [editable path="OuterMargin/Main/Battlefield"]
+[editable path="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot"]
+[editable path="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot"]
 [editable path="OuterMargin/Main/BottomPanel"]

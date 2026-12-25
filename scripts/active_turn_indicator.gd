@@ -1,33 +1,36 @@
 @tool
 class_name ActiveTurnIndicator
-extends TextureRect
+extends Control
 
-@export_group("Marker Geometry")
-@export_range(0.01, 4.0, 0.01, "or_greater") var width_factor: float = 1.20:
-	set(value):
-		width_factor = value
-		_update_preview()
-@export_range(0.01, 2.0, 0.01, "or_greater") var depth_ratio: float = 0.26:
-	set(value):
-		depth_ratio = value
-		_update_preview()
-@export_range(-1.0, 1.0, 0.01, "or_less", "or_greater") var vertical_offset: float = 0.0:
-	set(value):
-		vertical_offset = value
-		_update_preview()
+@export var marker_texture: Texture2D
+@export var reference_stance_width: float = 200.0
+
+var _authored_rect := Rect2()
+var _fitted := false
 
 
 func _ready() -> void:
-	_update_preview()
+	if Engine.is_editor_hint():
+		return
+	var image := $Image as TextureRect
+	image.texture = marker_texture
+	image.show()
 
 
 func marker_rect(body_height: float, stance_width_fraction: float) -> Rect2:
-	var width := body_height * stance_width_fraction * width_factor
-	var marker_size := Vector2(width, width * depth_ratio)
-	return Rect2(Vector2(0.0, body_height * vertical_offset) - marker_size * 0.5, marker_size)
+	var factor := body_height * stance_width_fraction / maxf(reference_stance_width, 1.0)
+	var rect := _authored_rect if _fitted else _layout_rect()
+	return Rect2(rect.position * factor, rect.size * factor)
+
+
+func _layout_rect() -> Rect2:
+	return Rect2(Vector2(offset_left, offset_top), Vector2(offset_right - offset_left, offset_bottom - offset_top))
 
 
 func fit_to_canvas(ground: Vector2, canvas_size: Vector2, body_height: float, stance_width_fraction: float) -> void:
+	if not _fitted:
+		_authored_rect = _layout_rect()
+		_fitted = true
 	var rect := marker_rect(body_height, stance_width_fraction)
 	anchor_left = (ground.x + rect.position.x) / canvas_size.x
 	anchor_right = (ground.x + rect.end.x) / canvas_size.x
@@ -37,11 +40,3 @@ func fit_to_canvas(ground: Vector2, canvas_size: Vector2, body_height: float, st
 	offset_right = 0.0
 	offset_top = 0.0
 	offset_bottom = 0.0
-
-
-func _update_preview() -> void:
-	if not Engine.is_editor_hint() or not is_inside_tree() or get_tree().edited_scene_root != self:
-		return
-	var rect := marker_rect(400.0, 0.5)
-	size = rect.size
-	position = rect.position

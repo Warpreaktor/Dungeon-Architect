@@ -1,8 +1,7 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_actor_view.gd" id="script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_health_meter.tscn" id="meter"]
-[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/active_turn_indicator.tscn" id="marker"]
 
 [sub_resource type="StyleBoxFlat" id="turn_style"]
 bg_color = Color(1, 1, 1, 0)
@@ -67,17 +66,6 @@ anchor_bottom = 1.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("turn_style")
 self_modulate = Color(1, 1, 1, 0)
-
-[node name="ActiveTurnIndicator" parent="Figure/TurnFrame" instance=ExtResource("marker")]
-layout_mode = 1
-anchor_left = 0.22
-anchor_right = 0.78
-anchor_top = 0.91
-anchor_bottom = 1.04
-offset_left = 0.0
-offset_right = 0.0
-offset_top = 0.0
-offset_bottom = 0.0
 
 [node name="TargetOutline" type="Panel" parent="Figure"]
 visible = false

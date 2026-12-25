@@ -1,10 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/hud/battle/abilities_slots_six.webp" id="frame"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_illustrated_slot.tscn" id="slot"]
-
-[ext_resource type="Texture2D" path="res://assets/abilities/varg/wolf_lunge.png" id="example1"]
-[ext_resource type="Texture2D" path="res://assets/abilities/varg/blade_dance.png" id="example2"]
 
 [node name="AbilityPanel" type="Control"]
 offset_right = 581.0
@@ -43,7 +40,6 @@ anchor_right = 0.34251291
 anchor_bottom = 0.80788177
 
 [node name="Slot3" parent="Slots" instance=ExtResource("slot")]
-visible = false
 layout_mode = 1
 anchor_left = 0.36660929
 anchor_top = 0.46305419
@@ -51,7 +47,6 @@ anchor_right = 0.48364888
 anchor_bottom = 0.80788177
 
 [node name="Slot4" parent="Slots" instance=ExtResource("slot")]
-visible = false
 layout_mode = 1
 anchor_left = 0.50774527
 anchor_top = 0.46305419
@@ -59,7 +54,6 @@ anchor_right = 0.62478485
 anchor_bottom = 0.80788177
 
 [node name="Slot5" parent="Slots" instance=ExtResource("slot")]
-visible = false
 layout_mode = 1
 anchor_left = 0.64888124
 anchor_top = 0.46305419
@@ -67,31 +61,38 @@ anchor_right = 0.76592083
 anchor_bottom = 0.80788177
 
 [node name="Slot6" parent="Slots" instance=ExtResource("slot")]
-visible = false
 layout_mode = 1
 anchor_left = 0.79001721
 anchor_top = 0.46305419
 anchor_right = 0.90705680
 anchor_bottom = 0.80788177
 
-[node name="SlotIcon" parent="Slots/Slot1/SlotMargin/Row" index="0"]
-texture = ExtResource("example1")
-
-[node name="EmptyIcon" parent="Slots/Slot1/SlotMargin/Row" index="1"]
-visible = false
-
 [node name="SlotNumber" parent="Slots/Slot1/SlotMargin/Row/Labels" index="0"]
 text = "01"
-
-[node name="SlotIcon" parent="Slots/Slot2/SlotMargin/Row" index="0"]
-texture = ExtResource("example2")
-
-[node name="EmptyIcon" parent="Slots/Slot2/SlotMargin/Row" index="1"]
-visible = false
 
 [node name="SlotNumber" parent="Slots/Slot2/SlotMargin/Row/Labels" index="0"]
 text = "02"
 
+[node name="SlotNumber" parent="Slots/Slot3/SlotMargin/Row/Labels" index="0"]
+text = "03"
+
+[node name="SlotNumber" parent="Slots/Slot4/SlotMargin/Row/Labels" index="0"]
+text = "04"
+
+[node name="SlotNumber" parent="Slots/Slot5/SlotMargin/Row/Labels" index="0"]
+text = "05"
+
+[node name="SlotNumber" parent="Slots/Slot6/SlotMargin/Row/Labels" index="0"]
+text = "06"
+
 [editable path="Slots/Slot1"]
 
 [editable path="Slots/Slot2"]
+
+[editable path="Slots/Slot3"]
+
+[editable path="Slots/Slot4"]
+
+[editable path="Slots/Slot5"]
+
+[editable path="Slots/Slot6"]

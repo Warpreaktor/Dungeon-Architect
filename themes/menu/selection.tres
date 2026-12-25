@@ -1,6 +1,24 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" format=3 uid="uid://by1f2n7sbljy6"]
 
 [ext_resource type="StyleBox" path="res://themes/menu/entry.tres" id="entry"]
+
+[sub_resource type="StyleBoxFlat" id="OfferFocus"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(0.1, 0.12, 0.16, 0.92)
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.48, 0.73, 0.85, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.93, 0.76, 0.35, 0.18)
 
 [sub_resource type="StyleBoxFlat" id="EntryHover"]
 content_margin_left = 16.0
@@ -51,24 +69,6 @@ corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
 shadow_color = Color(0.93, 0.76, 0.35, 0.18)
 shadow_size = 10
-
-[sub_resource type="StyleBoxFlat" id="OfferFocus"]
-content_margin_left = 16.0
-content_margin_top = 12.0
-content_margin_right = 16.0
-content_margin_bottom = 12.0
-bg_color = Color(0.1, 0.12, 0.16, 0.92)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.48, 0.73, 0.85, 1)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
-draw_center = false
-shadow_color = Color(0.93, 0.76, 0.35, 0.18)
 
 [resource]
 AdventureOffer/base_type = &"Button"

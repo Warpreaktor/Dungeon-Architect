@@ -3,6 +3,8 @@
 [ext_resource type="Texture2D" uid="uid://dyyomha2voc00" path="res://assets/monsters/rabbit_cadaver_portrait.png" id="art"]
 [ext_resource type="Texture2D" uid="uid://bcpd4mihmkdu3" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/bone_crusher/kadaver_solo_bone_crusher_strike.png" id="BoneStrikeTexture"]
 [ext_resource type="Texture2D" uid="uid://3h12l5ywibtj" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/bone_crusher/kadaver_solo_bone_crusher_wind_up.png" id="BoneWindUpTexture"]
+[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/solo_kadaver/dead.tscn" id="dead_scene"]
+[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/solo_kadaver/hurt.tscn" id="hurt_scene"]
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="pose"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="poses"]
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="profile"]
@@ -10,9 +12,6 @@
 [ext_resource type="PackedScene" uid="uid://clh3qoky5h1tm" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_protect_rig.tscn" id="protect_rig"]
 [ext_resource type="Texture2D" uid="uid://crkbgbwx3oua1" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/kadaver_solo_protect_stance.png" id="protect_stance"]
 [ext_resource type="PackedScene" uid="uid://dvvkjc6ydpeo7" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_combat_rig.tscn" id="rig"]
-
-[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/solo_kadaver/hurt.tscn" id="hurt_scene"]
-[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/solo_kadaver/dead.tscn" id="dead_scene"]
 
 [sub_resource type="Resource" id="BoneStrike"]
 script = ExtResource("pose")
@@ -58,20 +57,22 @@ wind_up = SubResource("BoneWindUp")
 strike = SubResource("ProtectStance")
 counter_strike = SubResource("ProtectCounter")
 
+[sub_resource type="Resource" id="Dead"]
+script = ExtResource("pose")
+rig_scene = ExtResource("dead_scene")
+mouth_anchor = Vector2(0.4904169, 0.51860183)
+
+[sub_resource type="Resource" id="Hurt"]
+script = ExtResource("pose")
+rig_scene = ExtResource("hurt_scene")
+mouth_anchor = Vector2(0.51693386, 0.44222525)
+
 [sub_resource type="Resource" id="Idle"]
 script = ExtResource("pose")
 texture = ExtResource("art")
 ground_anchor = Vector2(0.5, 0.85)
 hit_anchor = Vector2(0.5, 0.45)
 mouth_anchor = Vector2(0.5, 0.4)
-
-[sub_resource type="Resource" id="Hurt"]
-script = ExtResource("pose")
-rig_scene = ExtResource("hurt_scene")
-
-[sub_resource type="Resource" id="Dead"]
-script = ExtResource("pose")
-rig_scene = ExtResource("dead_scene")
 
 [resource]
 script = ExtResource("profile")

@@ -1,10 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=1 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/abilities/statuses/bleeding.png" id="preview"]
 
 [node name="BattleStatusMarker" type="TextureRect"]
 offset_right = 48.0
 offset_bottom = 48.0
-texture = ExtResource("preview")
 expand_mode = 1
 stretch_mode = 5

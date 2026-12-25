@@ -5,17 +5,16 @@
 [ext_resource type="Texture2D" uid="uid://bjfxt5jsjf5vk" path="res://assets/combat_poses/rabbit_symbiont/bone_crusher/rabbit_symbiont_bone_crusher_wind_up.png" id="BoneCrusherWindUpTexture"]
 [ext_resource type="Texture2D" uid="uid://bl0o3y606x7gw" path="res://assets/combat_poses/rabbit_symbiont/command_strike/rabbit_symbiont_command_strike_strike.png" id="CommandStrikeTexture"]
 [ext_resource type="Texture2D" uid="uid://bwrmox3hipn8k" path="res://assets/combat_poses/rabbit_symbiont/command_strike/rabbit_symbiont_command_strike_wind_up.png" id="CommandWindUpTexture"]
+[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/dead.tscn" id="dead_scene"]
 [ext_resource type="Texture2D" uid="uid://c0eamncf3if82" path="res://assets/combat_poses/rabbit_symbiont/heal/heal_strike.png" id="HealStrikeTexture"]
 [ext_resource type="Texture2D" uid="uid://xgj2tsi725uu" path="res://assets/combat_poses/rabbit_symbiont/heal/heal_wind_up.png" id="HealWindUpTexture"]
+[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/hurt.tscn" id="hurt_scene"]
 [ext_resource type="Texture2D" uid="uid://bcd8b86whu8vw" path="res://assets/monsters/rabbit_symbiont_portrait.png" id="portrait"]
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="pose"]
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="profile"]
 [ext_resource type="Texture2D" uid="uid://5rfsf77rrwne" path="res://assets/combat_poses/rabbit_symbiont/rejoin/rabbit_symbiont_rejoin.png" id="RejoinTexture"]
 [ext_resource type="PackedScene" uid="uid://cfh8dxoximsdl" path="res://scenes/characters/rabbit_symbiont/rabbit_symbiont_combat_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" uid="uid://ni0vycqa188l" path="res://assets/combat_poses/rabbit_symbiont/split/rabbit_symbiont_split_wind_up.png" id="SplitWindUpTexture"]
-
-[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/hurt.tscn" id="hurt_scene"]
-[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/dead.tscn" id="dead_scene"]
 
 [sub_resource type="Resource" id="BoneCrusherStrike"]
 script = ExtResource("pose")
@@ -96,20 +95,22 @@ height_scale = 1.111111
 script = ExtResource("1_euuw7")
 wind_up = SubResource("SplitWindUp")
 
+[sub_resource type="Resource" id="Dead"]
+script = ExtResource("pose")
+rig_scene = ExtResource("dead_scene")
+mouth_anchor = Vector2(0.49041682, 0.5186017)
+
+[sub_resource type="Resource" id="Hurt"]
+script = ExtResource("pose")
+rig_scene = ExtResource("hurt_scene")
+mouth_anchor = Vector2(0.5347591, 0.4493579)
+
 [sub_resource type="Resource" id="Idle"]
 script = ExtResource("pose")
 texture = ExtResource("portrait")
 ground_anchor = Vector2(0.5, 0.98)
 hit_anchor = Vector2(0.5, 0.45)
 mouth_anchor = Vector2(0.5, 0.4)
-
-[sub_resource type="Resource" id="Hurt"]
-script = ExtResource("pose")
-rig_scene = ExtResource("hurt_scene")
-
-[sub_resource type="Resource" id="Dead"]
-script = ExtResource("pose")
-rig_scene = ExtResource("dead_scene")
 
 [resource]
 script = ExtResource("profile")

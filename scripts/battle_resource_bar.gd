@@ -1,4 +1,3 @@
-@tool
 class_name BattleResourceBar
 extends Control
 
@@ -57,7 +56,7 @@ func configure(value: Kind) -> void:
 	if not previous_text.is_empty():
 		_caption.text = previous_text
 	_material.set_shader_parameter("fraction", fraction)
-	_material.set_shader_parameter("energy_fraction", 1.0 if Engine.is_editor_hint() else energy_fraction)
+	_material.set_shader_parameter("energy_fraction", energy_fraction)
 	fit(_fit_width, _fit_font, _fit_limit)
 
 

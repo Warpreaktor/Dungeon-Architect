@@ -2,7 +2,6 @@ class_name BattleFigureLayout
 extends RefCounted
 
 const GROUND_POINT := Vector2(0.5, 0.88)
-const ACTIVE_TURN_INDICATOR := preload("res://scenes/ui/battle/components/active_turn_indicator.tscn")
 const FIGURE_HEIGHT_FRACTION: float = 0.78
 const SINGLE_SLOT_WIDTH_FRACTION: float = 0.78
 const FIELD_HEIGHT_FRACTION: float = 0.90
@@ -160,14 +159,10 @@ static func slot_side(half_width: float, field_height: float) -> float:
 
 
 static func combat_profile(portrait: TextureRect) -> CombatVisualProfile:
-	if Engine.is_editor_hint() and portrait is BattleFigureImage:
-		return portrait.preview_visual_profile
 	return portrait.get_meta(&"combat_profile") as CombatVisualProfile if portrait.has_meta(&"combat_profile") else null
 
 
 static func is_combat_figure(portrait: TextureRect) -> bool:
-	if Engine.is_editor_hint() and portrait is BattleFigureImage:
-		return portrait.preview_visual_profile != null
 	return portrait.has_meta(&"combat_figure")
 
 

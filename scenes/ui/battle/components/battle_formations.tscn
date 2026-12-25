@@ -1,8 +1,6 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/idle.png" id="4_hero"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/idle.png" id="5_enemy"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_actor_slot.tscn" id="actor_slot"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="7_attack"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/defense.png" id="8_shield"]
@@ -13,8 +11,6 @@
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/accuracy.png" id="stat_accuracy"]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_actor_card.tscn" id="extra_actor"]
-[ext_resource type="Resource" path="res://combat_visuals/heroes/varg/varg.tres" id="hero_visual"]
-[ext_resource type="Resource" path="res://combat_visuals/monsters/skeleton/skeleton.tres" id="enemy_visual"]
 
 [node name="Battlefield" type="HBoxContainer"]
 layout_mode = 2
@@ -81,13 +77,9 @@ theme_override_constants/separation = 2
 [node name="HeroSlot" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn" instance=ExtResource("actor_slot")]
 unique_name_in_owner = true
 layout_mode = 2
-preview_profile = ExtResource("hero_visual")
-preview_faces_right = true
-
-[node name="Figure" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot" index="0"]
-texture = ExtResource("4_hero")
 
 [node name="ResourceSpace" type="Control" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn"]
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 mouse_filter = 2
 
@@ -298,15 +290,6 @@ theme_override_constants/separation = 3
 [node name="EnemySlot" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack" instance=ExtResource("actor_slot")]
 unique_name_in_owner = true
 layout_mode = 2
-preview_profile = ExtResource("enemy_visual")
-preview_faces_right = false
-preview_resource_kind = 1
-
-[node name="Figure" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot" index="0"]
-texture = ExtResource("5_enemy")
-
-[node name="TurnFrame" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/Figure" index="0"]
-visible = false
 
 [node name="BattleResourceBar" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/ResourceMeter/HealthColumn/HealthBar" index="0"]
 kind = 1
@@ -325,6 +308,7 @@ alignment = 1
 theme_override_constants/separation = 2
 
 [node name="ResourceSpace" type="Control" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn"]
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 mouse_filter = 2
 

@@ -1,74 +1,189 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3 uid="uid://c2hfg5ek2dlpj"]
 
-[ext_resource type="Script" path="res://scripts/battle_view.gd" id="1_battle_script"]
+[ext_resource type="Script" uid="uid://cpo5osfnm8yxr" path="res://scripts/battle_view.gd" id="1_battle_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_environment.tscn" id="3_environment"]
+[ext_resource type="Texture2D" uid="uid://cit31f1tycrr7" path="res://assets/hud/battle/active_turn_indicator.webp" id="4_7ckvb"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_arsenal_view.tscn" id="arsenal"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_formations.tscn" id="battle_formations"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_hud.tscn" id="battle_hud"]
-
-[ext_resource type="Texture2D" path="res://assets/hud/menu.png" id="menu"]
-
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_item_picker.tscn" id="items"]
-[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_arsenal_view.tscn" id="arsenal"]
+[ext_resource type="Script" uid="uid://dg85ggucywy7w" path="res://scripts/battle_screen_layout.gd" id="layout"]
+[ext_resource type="Texture2D" uid="uid://bicxwv1h5lvne" path="res://assets/hud/menu.png" id="menu"]
 
-[ext_resource type="Script" path="res://scripts/battle_screen_layout.gd" id="layout"]
-
-[node name="BattleView" type="Control"]
-layout_mode = 1
+[node name="BattleView" type="Control" unique_id=548781867]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-mouse_filter = 0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1_battle_script")
 
-[node name="BattleEnvironment" parent="." instance=ExtResource("3_environment")]
+[node name="BattleEnvironment" parent="." unique_id=1100177693 instance=ExtResource("3_environment")]
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="OuterMargin" type="MarginContainer" parent="."]
+[node name="Backdrop" parent="BattleEnvironment" index="0"]
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" parent="BattleEnvironment" index="1"]
+anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" parent="BattleEnvironment/Background" index="0"]
+anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Image" parent="BattleEnvironment/Background/Content" index="0"]
+anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Bounds" parent="BattleEnvironment/Background/Content/Image" index="0"]
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FloorEffects" parent="BattleEnvironment" index="2"]
+anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" parent="BattleEnvironment/FloorEffects" index="0"]
+anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Foreground" parent="BattleEnvironment" index="3"]
+anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" parent="BattleEnvironment/Foreground" index="0"]
+anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="OuterMargin" type="MarginContainer" parent="." unique_id=857488114]
 z_index = 9
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 20
 
-[node name="Main" type="VBoxContainer" parent="OuterMargin"]
+[node name="Main" type="VBoxContainer" parent="OuterMargin" unique_id=1597796635]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 18
 
-[node name="Battlefield" parent="OuterMargin/Main" instance=ExtResource("battle_formations")]
-layout_mode = 2
+[node name="Battlefield" parent="OuterMargin/Main" unique_id=1750459303 instance=ExtResource("battle_formations")]
 
-[node name="BottomPanel" parent="OuterMargin/Main" instance=ExtResource("battle_hud")]
-layout_mode = 2
+[node name="Figure" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot" index="0"]
+anchors_preset = 5
+grow_horizontal = 2
 
+[node name="Bounds" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot/Figure" index="0"]
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="BattleMenuButton" type="Button" parent="."]
+[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot/Figure" index="1"]
+anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot/Figure/TurnFrame/MarkerOrigin" index="0"]
+layout_mode = 0
+offset_left = -69.5
+offset_top = -63.0
+offset_right = 240.0
+offset_bottom = 62.4
+texture = ExtResource("4_7ckvb")
+marker_texture = null
+
+[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot/Figure" index="2"]
+anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot" index="1"]
+anchors_preset = 12
+offset_top = -52.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Figure" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot" index="0"]
+anchors_preset = 5
+grow_horizontal = 2
+
+[node name="Bounds" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/Figure" index="0"]
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/Figure" index="1"]
+anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/Figure/TurnFrame/MarkerOrigin" index="0"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 240.0
+offset_bottom = 62.4
+texture = ExtResource("4_7ckvb")
+marker_texture = null
+
+[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/Figure" index="2"]
+anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot" index="1"]
+anchors_preset = 12
+offset_top = -52.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="BottomPanel" parent="OuterMargin/Main" unique_id=128032583 instance=ExtResource("battle_hud")]
+
+[node name="BattleMenuButton" type="Button" parent="." unique_id=1901138792]
+z_index = 10
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 1
+anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -60.0
-offset_right = -16.0
 offset_top = 12.0
+offset_right = -16.0
 offset_bottom = 56.0
-z_index = 10
-custom_minimum_size = Vector2(44, 44)
-icon = ExtResource("menu")
-expand_icon = true
-icon_alignment = 1
+grow_horizontal = 0
 tooltip_text = "Меню"
+icon = ExtResource("menu")
+icon_alignment = 1
+expand_icon = true
 
-[node name="BattleItemPicker" parent="." instance=ExtResource("items")]
+[node name="BattleItemPicker" parent="." unique_id=1578737247 instance=ExtResource("items")]
 visible = false
+layout_mode = 0
 
-[node name="HeroProfile" parent="." instance=ExtResource("arsenal")]
+[node name="HeroProfile" parent="." unique_id=684031927 instance=ExtResource("arsenal")]
 visible = false
 z_index = 30
+anchors_preset = 0
 
-[node name="ScreenLayout" type="Node" parent="."]
+[node name="ScreenLayout" type="Node" parent="." unique_id=1367940198]
 script = ExtResource("layout")
 
 [editable path="BattleEnvironment"]

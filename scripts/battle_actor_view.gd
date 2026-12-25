@@ -1,19 +1,15 @@
-@tool
 class_name BattleActorView
 extends BattleFigureSlot
 
-@export_group("Editor preview")
-@export var preview_profile: CombatVisualProfile
-@export var preview_faces_right: bool = true
-@export var preview_resource_kind: BattleResourceBar.Kind = BattleResourceBar.Kind.HERO_HEALTH
-var _preview_profile: CombatVisualProfile
-var _preview_faces_right: bool
 var resource_meter: HealthMeter
 var turn_marker: Panel
 var _resource_placeholder: Control
 var _resource_width: float
 var _resource_gap: float
 var _resource_height: float
+var _resource_anchors: Vector4
+var _resource_offsets: Vector4
+var _resource_reference_side: float
 
 
 @export var resource_gap_fraction: float = 0.025
@@ -29,24 +25,6 @@ func setup_visual_nodes() -> void:
 		space = get_parent().get_node_or_null("Column/ResourceSpace") as Control
 	attach_resources($ResourceMeter, space)
 	set_turn_marker($Figure/TurnFrame)
-	if Engine.is_editor_hint():
-		resource_meter.set_preview_battle_style(preview_resource_kind)
-
-
-func preview_figure() -> void:
-	if not Engine.is_editor_hint() or preview_profile == null:
-		return
-	if _preview_profile != preview_profile or _preview_faces_right != preview_faces_right:
-		_preview_profile = preview_profile
-		_preview_faces_right = preview_faces_right
-		apply_figure(preview_profile, preview_faces_right)
-		var rig := BattleFigureLayout.rig_playback(portrait)
-		if rig is CombatRigController:
-			rig.initialize_playback()
-		BattleFigureLayout.set_idle_rig_playing(portrait, false)
-	var indicator := turn_marker.get_node("ActiveTurnIndicator") as ActiveTurnIndicator
-	turn_marker.show_behind_parent = true
-	BattleFigureLayout.fit_active_marker(turn_marker, indicator, preview_profile)
 
 
 func apply_figure(profile: CombatVisualProfile, faces_right: bool) -> bool:
@@ -58,13 +36,8 @@ func apply_figure(profile: CombatVisualProfile, faces_right: bool) -> bool:
 		return false
 	portrait.texture = texture
 	portrait.flip_h = profile.should_flip(faces_right)
-	if Engine.is_editor_hint() and portrait is BattleFigureImage:
-		portrait.preview_visual_profile = profile
-		portrait.preview_texture_active = true
-		portrait.notify_property_list_changed()
-	else:
-		portrait.set_meta(&"combat_figure", true)
-		portrait.set_meta(&"combat_profile", profile)
+	portrait.set_meta(&"combat_figure", true)
+	portrait.set_meta(&"combat_profile", profile)
 	return true
 
 
@@ -73,6 +46,9 @@ func attach_resources(meter: HealthMeter, space: Control) -> void:
 		return
 	resource_meter = meter
 	_resource_placeholder = space
+	_resource_reference_side = maxf(custom_minimum_size.y, 1.0)
+	_resource_anchors = Vector4(meter.anchor_left, meter.anchor_top, meter.anchor_right, meter.anchor_bottom)
+	_resource_offsets = Vector4(meter.offset_left, meter.offset_top, meter.offset_right, meter.offset_bottom)
 	meter.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	meter.minimum_size_changed.connect(_refresh_resource_space)
 	_refresh_resource_space()
@@ -86,7 +62,8 @@ func fit_resources(width: float, font_size: int, height_limit: float) -> void:
 	if resource_meter == null:
 		return
 	_resource_width = width
-	resource_meter.fit_battle_style(width, font_size, height_limit)
+	var authored_width := width * (_resource_anchors.z - _resource_anchors.x) + (_resource_offsets.z - _resource_offsets.x) * _side / _resource_reference_side
+	resource_meter.fit_battle_style(maxf(authored_width, 1.0), font_size, height_limit)
 	_refresh_resource_space()
 	_place_portrait()
 
@@ -104,7 +81,7 @@ func _place_portrait() -> void:
 
 
 func _place_resources() -> void:
-	if not is_instance_valid(resource_meter) or not is_instance_valid(portrait):
+	if not is_instance_valid(resource_meter) or not is_instance_valid(portrait) or _side <= 0.0:
 		return
 	var anchor := portrait.position + BattleFigureLayout.ground_point(portrait)
 	var profile := BattleFigureLayout.combat_profile(portrait)
@@ -113,8 +90,12 @@ func _place_resources() -> void:
 		var indicator := turn_marker.get_node_or_null("ActiveTurnIndicator") as ActiveTurnIndicator if is_instance_valid(turn_marker) else null
 		marker_bottom = maxf(0.0, BattleFigureLayout.marker_rect(portrait, profile, indicator).end.y)
 	_resource_gap = maxf(minimum_resource_gap, _side * resource_gap_fraction)
-	var width := minf(size.x, _resource_width) if _resource_width > 0.0 else size.x
-	resource_meter.size = Vector2(maxf(width, 1.0), _resource_height)
-	resource_meter.position = Vector2(anchor.x - resource_meter.size.x * 0.5, anchor.y + marker_bottom + _resource_gap)
+	var available := minf(size.x, _resource_width) if _resource_width > 0.0 else size.x
+	var factor := _side / _resource_reference_side
+	var left := available * (_resource_anchors.x - 0.5) + _resource_offsets.x * factor
+	var right := available * (_resource_anchors.z - 0.5) + _resource_offsets.z * factor
+	var top := _side * (_resource_anchors.y - 1.0) + _resource_offsets.y * factor
+	resource_meter.size = Vector2(maxf(right - left, 1.0), _resource_height)
+	resource_meter.position = Vector2(anchor.x + (left + right - resource_meter.size.x) * 0.5, anchor.y + marker_bottom + _resource_gap + top)
 	if _resource_placeholder != null:
 		_resource_placeholder.custom_minimum_size.y = maxf(0.0, resource_meter.position.y + resource_meter.size.y - custom_minimum_size.y)

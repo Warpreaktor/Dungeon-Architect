@@ -1,4 +1,3 @@
-@tool
 class_name BattleScreenLayout
 extends Node
 
@@ -20,7 +19,6 @@ var _ground_spacers: Array[Control] = []
 var _formation_placeholders: Dictionary[Control, Control] = {}
 var _formation_edge_spacers: Dictionary[Control, Control] = {}
 var _card_slots: Dictionary[Control, BattleActorView] = {}
-var _preview_elapsed: float = 0.0
 var _configured := false
 var _active_hero_card: BattleActiveHeroCard
 var _active_enemy_card: BattleActiveHeroCard
@@ -28,12 +26,6 @@ var _bottom_layout: BoxContainer
 var _compact_hud_row: HBoxContainer
 var _enemy_hud: VBoxContainer
 var _actions_column: VBoxContainer
-
-func _ready() -> void:
-	set_process(Engine.is_editor_hint())
-	if Engine.is_editor_hint():
-		call_deferred("setup")
-
 
 func setup() -> void:
 	if _configured:
@@ -61,27 +53,7 @@ func setup() -> void:
 			var slot: BattleActorView = card.find_child("HeroSlot", true, false) if card.name == "HeroCard" else (card.find_child("EnemySlot", true, false) if card.name == "EnemyCard" else card.find_child("ActorSlot", true, false))
 			_card_slots[card] = slot
 			slot.setup_visual_nodes()
-			if Engine.is_editor_hint() and card.visible:
-				slot.preview_figure()
 	_configured = true
-
-
-func _process(delta: float) -> void:
-	if not Engine.is_editor_hint() or not _configured:
-		return
-	_preview_elapsed += delta
-	if _preview_elapsed < 0.10:
-		return
-	_preview_elapsed = 0.0
-	for card in _card_slots:
-		if card.visible:
-			_card_slots[card].preview_figure()
-	refresh_bottom_layout()
-	resize_chain_slots()
-	layout_environment()
-	fit_party_cards(_hero_party)
-	fit_party_cards(_enemy_party)
-	place_parties_on_ground()
 
 
 func layout_environment() -> void:
@@ -130,7 +102,7 @@ func place_parties_on_ground() -> void:
 	var slot_height: float = _hero_slot.custom_minimum_size.y
 	var margin: MarginContainer = _hero_party.get_node("HeroCard/HeroMargin")
 	var top_inset: float = margin.get_theme_constant("margin_top")
-	var base_y: float = field_origin.y + top_inset + slot_height * BattleFigureLayout.GROUND_POINT.y
+	var base_y: float = field_origin.y + top_inset + slot_height * _hero_slot.ground_fraction()
 	var field_budget := _available_figure_height()
 	var row_height := slot_height + _party_bar_height_limit(field_budget) + top_inset + margin.get_theme_constant("margin_bottom")
 	var free_height := maxf(0.0, field_budget - row_height)

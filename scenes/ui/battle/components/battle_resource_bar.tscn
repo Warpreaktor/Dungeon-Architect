@@ -61,7 +61,7 @@ theme_override_colors/font_color = Color(1, 0.945, 0.835, 1)
 theme_override_colors/font_outline_color = Color(0.09, 0.05, 0.035, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 13
-text = "20 / 20"
+text = "— / —"
 
 [node name="EnergyCaption" type="Label" parent="HeroArt"]
 layout_mode = 1
@@ -80,7 +80,7 @@ theme_override_colors/font_color = Color(1, 0.945, 0.835, 1)
 theme_override_colors/font_outline_color = Color(0.09, 0.05, 0.035, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 13
-text = "10 / 10"
+text = "— / —"
 
 [node name="MonsterArt" type="TextureRect" parent="."]
 unique_name_in_owner = true
@@ -117,4 +117,4 @@ theme_override_colors/font_color = Color(1, 0.945, 0.835, 1)
 theme_override_colors/font_outline_color = Color(0.09, 0.05, 0.035, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 13
-text = "20 / 20"
+text = "— / —"

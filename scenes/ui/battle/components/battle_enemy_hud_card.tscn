@@ -1,11 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_active_hero_card.tscn" id="base"]
-[ext_resource type="Texture2D" path="res://assets/monsters/skeleton_portrait.png" id="portrait"]
 
 [node name="BattleEnemyHudCard" instance=ExtResource("base")]
 
 [node name="StatsGrid" parent="." index="0"]
 
 [node name="Portrait" parent="." index="1"]
-texture = ExtResource("portrait")

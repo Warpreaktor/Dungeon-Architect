@@ -1,4 +1,3 @@
-@tool
 class_name BattleActiveHeroCard
 extends HBoxContainer
 
@@ -22,13 +21,12 @@ const STAT_ICON_KEYS := {
 
 @onready var _portrait: TextureRect = %Portrait
 @onready var _stats_grid: GridContainer = %StatsGrid
-@export var preferred_portrait_size: Vector2 = Vector2(96, 96)
+@onready var preferred_portrait_size: Vector2 = _portrait.custom_minimum_size
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not Engine.is_editor_hint():
-		clear()
+	clear()
 
 
 func clear() -> void:

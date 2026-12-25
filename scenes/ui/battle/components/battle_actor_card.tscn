@@ -1,9 +1,8 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_support_enemy_view.gd" id="script"]
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_actor_slot.tscn" id="actor_slot"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/idle.png" id="portrait"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="attack"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/defense.png" id="defense"]
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/strength.png" id="strength"]
@@ -37,8 +36,14 @@ theme_override_constants/separation = 3
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Figure" parent="Margin/Row/ActorSlot" index="0"]
-texture = ExtResource("portrait")
+[node name="BattleResourceBar" parent="Margin/Row/ActorSlot/ResourceMeter/HealthColumn/HealthBar" index="0"]
+kind = 1
+
+[node name="HeroArt" parent="Margin/Row/ActorSlot/ResourceMeter/HealthColumn/HealthBar/BattleResourceBar" index="0"]
+visible = false
+
+[node name="MonsterArt" parent="Margin/Row/ActorSlot/ResourceMeter/HealthColumn/HealthBar/BattleResourceBar" index="1"]
+visible = true
 
 [node name="Column" type="VBoxContainer" parent="Margin/Row"]
 layout_mode = 2
@@ -47,6 +52,7 @@ alignment = 1
 theme_override_constants/separation = 2
 
 [node name="ResourceSpace" type="Control" parent="Margin/Row/Column"]
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 mouse_filter = 2
 

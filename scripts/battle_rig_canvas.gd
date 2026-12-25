@@ -199,7 +199,7 @@ static func pose_entries(profile: CombatVisualProfile) -> Array[Dictionary]:
 		return entries
 	if profile.uses_idle_rig() and profile.idle != null and profile.idle.rig_scene != null:
 		entries.append({"label": "idle / риг", "state": &"idle", "pose": profile.idle, "rig_idle": true})
-	for state in [&"idle", &"wind_up", &"strike", &"hurt", &"recovery"]:
+	for state in [&"idle", &"wind_up", &"strike", &"hurt", &"recovery", &"dead"]:
 		_append_pose_entry(entries, profile.pose_for(state), state, String(state))
 	var ability_ids := profile.ability_poses.keys()
 	ability_ids.sort()
@@ -207,7 +207,7 @@ static func pose_entries(profile: CombatVisualProfile) -> Array[Dictionary]:
 		var set: CombatVisualPoseSet = profile.ability_poses[ability_id]
 		if set == null:
 			continue
-		for state in [&"idle", &"wind_up", &"strike", &"hurt", &"recovery"]:
+		for state in [&"idle", &"wind_up", &"strike", &"hurt", &"recovery", &"dead"]:
 			_append_pose_entry(entries, set.pose_for(state), state, "%s / %s" % [ability_id, state])
 		_append_pose_entry(entries, set.counter_strike, &"counter", "%s / counter" % ability_id)
 	var status_ids := profile.status_poses.keys()

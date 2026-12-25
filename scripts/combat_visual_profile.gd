@@ -88,6 +88,10 @@ func resolve_pose(state: StringName, ability_id: String = "", allow_rig: bool = 
 	return idle_pose if _has_pose(idle_pose, false) else null
 
 
+func has_death_pose() -> bool:
+	return dead != null and resolve_pose(&"dead") != resolve_pose(&"idle")
+
+
 func resolve_beam_visual(ability_id: String = "") -> BattleBeamVisual:
 	var override_set: CombatVisualPoseSet = ability_poses.get(ability_id)
 	if override_set != null and override_set.beam_visual != null:

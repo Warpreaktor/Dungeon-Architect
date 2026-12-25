@@ -84,6 +84,7 @@ var _extra_enemy_hp: Dictionary = {}
 var _extra_enemy_max: Dictionary = {}
 var _bond_landing_preview: BattleFigureAnimator
 var _mounted_display: bool = false
+var _mounted_defeated_display: bool = false
 var _mounted_details: Label
 var _mounted_commander_energy: String = ""
 var _visible_energy: Dictionary = {}
@@ -413,15 +414,23 @@ func _sync_grip_visuals() -> void:
 		animator.hold_grip(grip.ability_id, return_home)
 		_grip_visuals[actor_id] = animator
 		target_animator.dispose()
+	var defeated_portraits: Dictionary = {}
 	for actor_id in context.participants:
 		var actor: BattleParticipant = context.get_participant(actor_id)
-		if actor == null or not actor.is_alive():
+		if actor == null:
 			continue
 		var source := _portrait_for_id(actor_id)
 		if source == null or not _figure_profiles.has(source):
 			continue
 		var profile: CombatVisualProfile = _figure_profiles.get(source)
 		if profile == null:
+			continue
+		if not actor.is_alive():
+			if _figure_visual_defeated(actor_id) and _has_death_pose(source) and not defeated_portraits.has(source):
+				var defeated := BattleFigureAnimator.new(source, profile, source.get_node_or_null("CombatIdleViewport") as SubViewport)
+				defeated.mark_defeated()
+				_grip_visuals[actor_id] = defeated
+				defeated_portraits[source] = true
 			continue
 		var held_ability_id := _held_ability_for(actor)
 		var visual_statuses := _visual_statuses(actor)
@@ -745,6 +754,44 @@ func _display_actor_id(actor_id: String) -> String:
 	return actor_id
 
 
+func _actor_visual_alive(actor_id: String) -> bool:
+	var actor := _combat.battle_state.get_participant(actor_id)
+	if actor == null:
+		return false
+	if not _is_playing_back:
+		return actor.is_alive()
+	if actor_id == "hero":
+		return _visible_hero_hp > 0
+	if actor_id == "enemy":
+		return _visible_enemy_hp > 0
+	if _extra_hero_hp.has(actor_id):
+		return int(_extra_hero_hp[actor_id]) > 0
+	return int(_extra_enemy_hp.get(actor_id, actor.health)) > 0
+
+
+func _figure_visual_defeated(actor_id: String) -> bool:
+	var state := _combat.battle_state
+	if _mounted_display and actor_id in [state.bond_guardian_id, state.bond_commander_id]:
+		return not _actor_visual_alive(state.bond_guardian_id) and not _actor_visual_alive(state.bond_commander_id)
+	return not _actor_visual_alive(actor_id)
+
+
+func _mark_displayed_defeat(actor_id: String) -> void:
+	var animator: BattleFigureAnimator = _impact_animators.get(actor_id)
+	if animator == null or not _figure_visual_defeated(actor_id):
+		return
+	if _mounted_display and actor_id in [_combat.battle_state.bond_guardian_id, _combat.battle_state.bond_commander_id]:
+		if not animator.has_death_pose():
+			return
+		_mounted_defeated_display = true
+	animator.mark_defeated()
+
+
+func _has_death_pose(portrait: TextureRect) -> bool:
+	var profile: CombatVisualProfile = _figure_profiles.get(portrait)
+	return profile != null and profile.has_death_pose()
+
+
 func _enemy_texture(definition: MonsterDefinition) -> Texture2D:
 	return definition.portrait if definition.portrait != null else definition.icon
 
@@ -769,8 +816,9 @@ func _configure_enemy_cards() -> void:
 
 
 func _sync_enemy_formation(mounted_override: int = -1) -> void:
+	_clear_grip_visuals()
 	var state: BattleState = _combat.battle_state
-	_mounted_display = state.battle_bond != null and (state.bond_mounted if mounted_override < 0 else mounted_override == 1)
+	_mounted_display = state.battle_bond != null and (_mounted_defeated_display or (state.bond_mounted if mounted_override < 0 else mounted_override == 1))
 	var primary: MonsterDefinition = state.enemy_definition_for(state.enemy_id)
 	var visual: MonsterDefinition = primary
 	if _mounted_display:
@@ -801,8 +849,8 @@ func _sync_enemy_formation(mounted_override: int = -1) -> void:
 		var guardian: BattleParticipant = state.get_participant(state.bond_guardian_id)
 		var commander: BattleParticipant = state.get_participant(state.bond_commander_id)
 		if guardian != null and commander != null:
-			_main_enemy_card.visible = guardian.is_alive() or not commander.is_alive()
-			(_extra_enemy_views[state.bond_commander_id] as Control).visible = commander.is_alive() or not guardian.is_alive()
+			_main_enemy_card.visible = _actor_visual_alive(state.bond_guardian_id) or not _actor_visual_alive(state.bond_commander_id) or _has_death_pose(_enemy_portrait)
+			(_extra_enemy_views[state.bond_commander_id] as Control).visible = _actor_visual_alive(state.bond_commander_id) or not _actor_visual_alive(state.bond_guardian_id) or _has_death_pose(_extra_enemy_views[state.bond_commander_id].portrait_node())
 	_mounted_details.visible = _mounted_display
 	_refresh_mounted_details()
 	_order_enemy_formation()
@@ -882,6 +930,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_disconnect_hero_refresh()
 	_clear_grip_visuals()
 	_combat = combat
+	_mounted_defeated_display = false
 	_status_presenter.configure_bond(combat.battle_state.battle_bond)
 	for actor_id in combat.battle_state.hero_ids():
 		var actor := combat.battle_state.get_participant(actor_id)
@@ -1422,6 +1471,11 @@ func _create_impact_layer() -> void:
 			if not str(previous_grips[actor_id].ability_id).is_empty():
 				animator.hold_grip(previous_grips[actor_id].ability_id, animator.home + previous_grips[actor_id].offset)
 
+	for actor_id in _impact_animators:
+		var animator: BattleFigureAnimator = _impact_animators[actor_id]
+		if animator.has_death_pose() and animator.state != BattleFigureAnimator.DEAD and _figure_visual_defeated(actor_id):
+			_mark_displayed_defeat(actor_id)
+
 
 func _fit_impact_layer() -> void:
 	if not is_instance_valid(_impact_layer) or _impact_field_rect.size.x <= 0.0 or _impact_field_rect.size.y <= 0.0:
@@ -1776,6 +1830,7 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 	if attacker == null or target == null or attacker == target:
 		_playback.tween_callback(_impact_area_without_figure.bind(event, area_hits))
 		_playback.tween_interval(clash_hold_seconds)
+		_playback.tween_callback(_mark_displayed_defeat.bind(target_id))
 		return
 	var animator: BattleFigureAnimator = _impact_animators[actor_id]
 	var target_animator: BattleFigureAnimator = _impact_animators[target_id]
@@ -1872,9 +1927,8 @@ func _begin_environment_windup(event: Dictionary, config: BattleImpactProfile) -
 func _queue_attack_defeat(event: Dictionary, target: BattleFigureAnimator) -> void:
 	if not BattleImpactProfile.is_lethal(event):
 		return
-	# У связанных участников может быть одна общая фигура.
-	if _impact_animators.values().count(target) == 1:
-		_playback.tween_callback(target.mark_defeated)
+	if target != null:
+		_playback.tween_callback(_mark_displayed_defeat.bind(str(event.get("target_id", ""))))
 
 
 func _begin_attack_impact(event: Dictionary, config: BattleImpactProfile, allow_slash: bool) -> void:
@@ -2073,6 +2127,7 @@ func _display_phase_event(event: Dictionary) -> void:
 				_clear_enemy_inspection_on_death(target_id, actual_hp)
 			elif _extra_enemy_views.has(target_id):
 				_set_extra_enemy_health(target_id, actual_hp, actual_max)
+			_mark_displayed_defeat(target_id)
 		"status_applied":
 			_update_impact_status_pose(event, true)
 			_set_accuracy_and_dodge_from_event(event)
@@ -2097,6 +2152,7 @@ func _display_phase_event(event: Dictionary) -> void:
 				_set_extra_enemy_health(target_id, int(_extra_enemy_hp.get(target_id, 0)) - amount, int(_extra_enemy_max.get(target_id, 0)))
 			if amount > 0:
 				_spawn_number(target_id, "−%d" % amount, Color("#ed4444"), 18.0)
+			_mark_displayed_defeat(target_id)
 		"cycle_completed":
 			if actor_id == "enemy":
 				_enemy_played.clear()

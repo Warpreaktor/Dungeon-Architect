@@ -15,6 +15,7 @@
 [ext_resource type="Texture2D" uid="uid://ni0vycqa188l" path="res://assets/combat_poses/rabbit_symbiont/split/rabbit_symbiont_split_wind_up.png" id="SplitWindUpTexture"]
 
 [ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/hurt.tscn" id="hurt_scene"]
+[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/dead.tscn" id="dead_scene"]
 
 [sub_resource type="Resource" id="BoneCrusherStrike"]
 script = ExtResource("pose")
@@ -106,6 +107,10 @@ mouth_anchor = Vector2(0.5, 0.4)
 script = ExtResource("pose")
 rig_scene = ExtResource("hurt_scene")
 
+[sub_resource type="Resource" id="Dead"]
+script = ExtResource("pose")
+rig_scene = ExtResource("dead_scene")
+
 [resource]
 script = ExtResource("profile")
 idle_rig = ExtResource("rig")
@@ -127,3 +132,4 @@ ability_poses = Dictionary[String, ExtResource("1_euuw7")]({
 })
 idle = SubResource("Idle")
 hurt = SubResource("Hurt")
+dead = SubResource("Dead")

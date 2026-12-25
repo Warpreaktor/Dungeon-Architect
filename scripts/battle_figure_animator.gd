@@ -5,6 +5,7 @@ const IDLE: StringName = &"idle"
 const WIND_UP: StringName = &"wind_up"
 const STRIKE: StringName = &"strike"
 const HURT: StringName = &"hurt"
+const DEAD: StringName = &"dead"
 const DEFEATED_MODULATE: Color = Color("#87909c")
 
 var figure: TextureRect
@@ -323,6 +324,11 @@ func _show_live_canvas(animation: StringName) -> bool:
 
 
 func set_pose(next_state: StringName, ability_id: String = "", animation_override: StringName = &"", pose_override: CombatVisualPose = null) -> void:
+	if _rig_defeated:
+		next_state = DEAD if has_death_pose() else IDLE
+		ability_id = ""
+		animation_override = &""
+		pose_override = null
 	state = next_state
 	if profile == null:
 		return
@@ -414,6 +420,7 @@ func dispose() -> void:
 	if is_instance_valid(_pose_sprite):
 		figure.remove_child(_pose_sprite)
 		_pose_sprite.queue_free()
+		figure.self_modulate = _idle_self_modulate
 	_scene_viewports.clear()
 
 
@@ -457,9 +464,16 @@ func strike(target: BattleFigureAnimator, event: Dictionary, strike_scale: float
 		target.set_pose(HURT)
 
 
+func has_death_pose() -> bool:
+	return profile != null and profile.has_death_pose()
+
+
 func mark_defeated() -> void:
+	if not held_ability_id.is_empty():
+		home = grip_return_home
+		held_ability_id = ""
 	_rig_defeated = true
-	_idle_modulate = DEFEATED_MODULATE
+	_idle_modulate = Color.WHITE if has_death_pose() else DEFEATED_MODULATE
 	reset()
 
 

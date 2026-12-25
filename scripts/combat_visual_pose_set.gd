@@ -7,6 +7,7 @@ extends Resource
 @export var strike: CombatVisualPose
 @export var counter_strike: CombatVisualPose
 @export var hurt: CombatVisualPose
+@export var dead: CombatVisualPose
 @export var recovery: CombatVisualPose
 @export var melee_choreography: BattleMeleeChoreography
 @export var beam_visual: BattleBeamVisual
@@ -24,6 +25,8 @@ func pose_for(state: StringName) -> CombatVisualPose:
 			return strike
 		&"hurt":
 			return hurt
+		&"dead":
+			return dead
 		&"recovery":
 			return recovery
 	return null

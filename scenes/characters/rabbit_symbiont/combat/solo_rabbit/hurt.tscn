@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_pose_scene.gd" id="1_layout"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/rabbit_solo_hurt.png" id="2_art"]
+
+[node name="CombatPose" type="Node2D"]
+script = ExtResource("1_layout")
+
+[node name="Artwork" type="Sprite2D" parent="."]
+position = Vector2(-299.043062, -964.114833)
+scale = Vector2(0.797448, 0.797448)
+texture = ExtResource("2_art")
+centered = false
+
+[node name="Ground" type="Marker2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Hit" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(143.540670, -461.722488)
+
+[node name="Effect" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(143.540670, -461.722488)

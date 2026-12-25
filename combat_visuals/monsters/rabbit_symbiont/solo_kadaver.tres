@@ -11,6 +11,8 @@
 [ext_resource type="Texture2D" uid="uid://crkbgbwx3oua1" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/kadaver_solo_protect_stance.png" id="protect_stance"]
 [ext_resource type="PackedScene" uid="uid://dvvkjc6ydpeo7" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_combat_rig.tscn" id="rig"]
 
+[ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/solo_kadaver/hurt.tscn" id="hurt_scene"]
+
 [sub_resource type="Resource" id="BoneStrike"]
 script = ExtResource("pose")
 texture = ExtResource("BoneStrikeTexture")
@@ -48,7 +50,6 @@ effect_anchor = Vector2(0.52, 0.33)
 mouth_anchor = Vector2(0.52, 0.33)
 height_scale = 1.111111
 rig_animation = &"guard"
-preserve_on_hurt = true
 
 [sub_resource type="Resource" id="ProtectPoses"]
 script = ExtResource("poses")
@@ -62,6 +63,10 @@ texture = ExtResource("art")
 ground_anchor = Vector2(0.5, 0.85)
 hit_anchor = Vector2(0.5, 0.45)
 mouth_anchor = Vector2(0.5, 0.4)
+
+[sub_resource type="Resource" id="Hurt"]
+script = ExtResource("pose")
+rig_scene = ExtResource("hurt_scene")
 
 [resource]
 script = ExtResource("profile")
@@ -81,3 +86,4 @@ status_poses = Dictionary[String, ExtResource("pose")]({
 "rabbit_cadaver_protect": SubResource("ProtectStance")
 })
 idle = SubResource("Idle")
+hurt = SubResource("Hurt")

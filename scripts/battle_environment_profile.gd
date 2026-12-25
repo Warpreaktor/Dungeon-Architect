@@ -28,4 +28,8 @@ extends Resource
 
 
 func is_valid() -> bool:
-	return ResourceCatalog.is_valid_id(environment_id) and background != null and background.get_size().x > 0.0 and background.get_size().y > 0.0
+	return is_usable(self)
+
+
+static func is_usable(value: BattleEnvironmentProfile) -> bool:
+	return value != null and ResourceCatalog.is_valid_id(value.environment_id) and value.background != null and value.background.get_size().x > 0.0 and value.background.get_size().y > 0.0

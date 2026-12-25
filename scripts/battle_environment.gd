@@ -36,23 +36,30 @@ var _reaction_ground := Vector2.ZERO
 
 
 func _ready() -> void:
-	resized.connect(_layout_layers)
-	if profile == null:
+	set_process(false)
+	if not resized.is_connected(_layout_layers):
+		resized.connect(_layout_layers)
+	if profile == null or _planes.is_empty():
 		set_profile(preview_profile if Engine.is_editor_hint() else BattleEnvironmentCatalog.get_profile())
 	else:
 		_layout_layers()
+		_update_motion_processing()
 
 
 func set_profile(value: BattleEnvironmentProfile) -> void:
-	var next := value if value != null and value.is_valid() else BattleEnvironmentCatalog.DEFAULT_PROFILE
+	var next := value if BattleEnvironmentProfile.is_usable(value) else BattleEnvironmentCatalog.DEFAULT_PROFILE
+	if not BattleEnvironmentProfile.is_usable(next):
+		set_process(false)
+		return
 	if profile == next and not _planes.is_empty():
 		return
 	if not Engine.is_editor_hint():
 		reset_reactions()
 	_light_sources.clear()
-	for content in _contents.values():
+	for plane in [$Background, $FloorEffects, $Foreground]:
+		var content: Control = plane.get_node("Content")
 		for child in content.get_children():
-			if child != $Background/Content/Image:
+			if child.owner == null and child != $Background/Content/Image:
 				content.remove_child(child)
 				child.queue_free()
 	_planes.clear()
@@ -67,10 +74,8 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 	_motion_time = 0.0
 	profile = next
 	$Backdrop.color = profile.backdrop_color
-	if not Engine.is_editor_hint():
-		_update_motion_processing()
-	else:
-		set_process(false)
+	set_process(false)
+	if Engine.is_editor_hint():
 		_ambient_motion_enabled = false
 	_register_plane(BattleEnvironmentLayer.LayerPlane.BACKGROUND, $Background)
 	_register_plane(BattleEnvironmentLayer.LayerPlane.FLOOR, $FloorEffects)
@@ -99,11 +104,12 @@ func set_profile(value: BattleEnvironmentProfile) -> void:
 			_light_sources.append(source)
 	_add_atmosphere()
 	_layout_layers()
+	_update_motion_processing()
 
 
 func set_stage_rect(value: Rect2) -> void:
-	if Engine.is_editor_hint() and profile != preview_profile:
-		set_profile(preview_profile)
+	if Engine.is_editor_hint():
+		_ensure_preview_profile()
 	if not Engine.is_editor_hint() and _stage_is_set and _stage_rect.is_equal_approx(value):
 		return
 	_stage_rect = value
@@ -149,11 +155,25 @@ func set_ambient_motion_enabled(enabled: bool) -> void:
 	_apply_camera_motion()
 
 
+func _ensure_preview_profile() -> void:
+	set_process(false)
+	_ambient_motion_enabled = false
+	var desired := preview_profile if BattleEnvironmentProfile.is_usable(preview_profile) else BattleEnvironmentCatalog.DEFAULT_PROFILE
+	if profile != desired or _planes.is_empty():
+		set_profile(desired)
+
+
 func _update_motion_processing() -> void:
-	set_process(profile != null and _ambient_motion_enabled and not profile.parallax_idle_amplitude.is_zero_approx() and profile.parallax_idle_speed > 0.0)
+	set_process(not Engine.is_editor_hint() and profile != null and _ambient_motion_enabled and not profile.parallax_idle_amplitude.is_zero_approx() and profile.parallax_idle_speed > 0.0)
 
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		_ensure_preview_profile()
+		return
+	if profile == null:
+		set_process(false)
+		return
 	_motion_time += delta * profile.parallax_idle_speed
 	_apply_camera_motion()
 

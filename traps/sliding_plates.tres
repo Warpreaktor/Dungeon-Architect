@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="TrapDefinition" load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scripts/trap_definition.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/sliding_plates_trap.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/icons/sliding_plates/trigger_plate.png" id="2_icon"]
 
 [resource]
@@ -13,3 +13,5 @@ trigger_visual = "sliding_plates"
 detection_difficulty = 8
 avoidance_difficulty = 15
 disarm_difficulty = 16
+dedicated_tool = true
+controlled_after_disarm = true

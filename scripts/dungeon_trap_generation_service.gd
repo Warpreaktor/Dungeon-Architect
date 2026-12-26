@@ -173,7 +173,7 @@ static func _validate_placement(snapshot: DungeonMap, geometry: DungeonTrapGeome
 			return _invalid("cancelled")
 		var cell: Vector2i = placement.cell
 		var trap := TrapCatalog.definition(placement.trap_id)
-		if occupied.has(cell) or not DungeonTrapCatalog.supports_definition(trap) or not geometry.can_place(placement.trap_id, cell) or (not copy.trap_placement_error(trap, cell).is_empty() if trap.placement != "edge" else placement.get("edge_axis", "") != geometry.edge_axis_at(cell)):
+		if occupied.has(cell) or not DungeonTrapCatalog.supports_definition(trap) or not geometry.can_place(placement.trap_id, cell) or (not copy.trap_placement_error(trap, cell).is_empty() if trap.placement != "edge" else not geometry.supports_axis(cell, placement.get("edge_axis", ""), placement.trap_id)):
 			return _invalid("invalid_position")
 		occupied[cell] = true
 		if placement.door_id.is_empty():

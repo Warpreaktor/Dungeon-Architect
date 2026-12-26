@@ -23,7 +23,7 @@ static func estimate(trap: TrapDefinition, baseline: GameSession, hidden: bool, 
 		var avoid := trap.check_probability(member)
 		var disarm := trap.check_probability(member, true)
 		best_disarm = maxf(best_disarm, disarm)
-		if trap.placement != "door" or targets == 0:
+		if trap.target_policy != "actor" or targets == 0:
 			_add(crossing, effect, 1.0 - avoid)
 			targets += 1
 		options.append({"hero_id": member.definition.hero_id, "avoid_probability": avoid, "disarm_probability": disarm, "failure": effect})
@@ -33,7 +33,7 @@ static func estimate(trap: TrapDefinition, baseline: GameSession, hidden: bool, 
 			var expected := _zero()
 			var failure_probability: float = 1.0 - float(option.disarm_probability)
 			_add(expected, option.failure, failure_probability)
-			if trap.placement == "door":
+			if trap.target_policy == "actor":
 				_add(expected, option.failure, failure_probability * (1.0 - float(option.avoid_probability)))
 			else:
 				_add(expected, crossing, failure_probability)
@@ -51,7 +51,7 @@ static func _failure_effect(trap: TrapDefinition, baseline: GameSession, index: 
 	target.overworld_statuses.clear()
 	var initial_hp := target.health
 	var initial_durability := DungeonCombatLoad._durability(target)
-	session._apply_trap_effects(trap, target)
+	TrapExecutor.apply(session, trap, target, {})
 	var direct := initial_hp - target.health
 	var periodic := 0
 	if trap.applies_overworld_status():
@@ -64,8 +64,14 @@ static func _failure_effect(trap: TrapDefinition, baseline: GameSession, index: 
 			var before := target.health
 			target.advance_overworld_statuses()
 			periodic += before - target.health
-	return {"hp_loss": float(direct + periodic), "direct_hp_loss": float(direct), "periodic_hp_loss": float(periodic),
+	var result := {"hp_loss": float(direct + periodic), "direct_hp_loss": float(direct), "periodic_hp_loss": float(periodic),
 		"durability_loss": float(maxi(initial_durability - DungeonCombatLoad._durability(target), 0)), "casualties": float(target.health <= 0)}
+	var extra := trap.forecast_modifier(target)
+	for key in extra:
+		if not result.has(key) or not DungeonTrapParameters._number(extra[key]) or extra[key] < 0:
+			return {}
+		result[key] += extra[key]
+	return result
 
 
 static func _zero() -> Dictionary:

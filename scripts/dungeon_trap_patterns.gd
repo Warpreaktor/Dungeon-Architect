@@ -45,7 +45,12 @@ func candidates(pattern_id: String, cancellation: GenerationCancellation = null)
 				return []
 			if not _matches_cell(pattern, cell):
 				continue
-			if pattern.trap_count == 2:
+			if pattern.placement == "edge":
+				for axis in _geometry.edge_axes(cell):
+					var proposal := _proposal(pattern, [cell])
+					proposal["edge_axis"] = axis
+					result.append(proposal)
+			elif pattern.trap_count == 2:
 				var distances := _neighborhood(cell, pattern.pair_max_distance, cancellation)
 				var partners := 0
 				for partner: Vector2i in distances:
@@ -188,7 +193,12 @@ func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumber
 			result.approach_requirement = _geometry.approach_requirement(target.id, cells[0], cancellation)
 	if GenerationCancellation.requested(cancellation):
 		return {}
-	var first_ids := _weighted_order(_pattern_ids(pattern, cells[0]), rng, cells[0], type_weight)
+	var axis: String = candidate.get("edge_axis", "")
+	var choices := _pattern_ids(pattern, cells[0])
+	if pattern.placement == "edge":
+		choices = choices.filter(func(id: String) -> bool: return _geometry.supports_axis(cells[0], axis, id))
+		result["edge_axis"] = axis
+	var first_ids := _weighted_order(choices, rng, cells[0], type_weight)
 	var second_ids: Array[String] = [""]
 	if cells.size() > 1:
 		second_ids = _weighted_order(_pattern_ids(pattern, cells[1]), rng, cells[1], type_weight)
@@ -198,13 +208,13 @@ func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumber
 		for second in second_ids:
 			if GenerationCancellation.requested(cancellation):
 				return {}
-			var placements: Array[Dictionary] = [_placement(first, cells[0])]
+			var placements: Array[Dictionary] = [_placement(first, cells[0], axis)]
 			if not second.is_empty():
 				placements.append(_placement(second, cells[1]))
 			if accept_group.is_valid() and not accept_group.call(placements):
 				_reject(rejections, "type_repeat_limit")
 				continue
-			var evaluation := budget.evaluate_group(placements, pattern.allow_monster_combination, cancellation) if placements.size() > 1 else budget.evaluate(first, cells[0], pattern.allow_monster_combination, cancellation)
+			var evaluation := budget.evaluate_group(placements, pattern.allow_monster_combination, cancellation) if placements.size() > 1 else budget.evaluate(first, cells[0], pattern.allow_monster_combination, cancellation, axis)
 			if evaluation.ok:
 				result.placements = placements
 				result.cost = evaluation.cost
@@ -238,10 +248,10 @@ func _validated_cells(pattern: DungeonTrapPattern, candidate: Dictionary, cancel
 	return [] if GenerationCancellation.requested(cancellation) else cells
 
 
-func _placement(trap_id: String, cell: Vector2i) -> Dictionary:
+func _placement(trap_id: String, cell: Vector2i, axis: String = "") -> Dictionary:
 	var result := {"trap_id": trap_id, "cell": cell, "door_id": _geometry.position_info(cell).door_id}
 	if TrapCatalog.definition(trap_id).placement == "edge":
-		result["edge_axis"] = _geometry.edge_axis_at(cell)
+		result["edge_axis"] = axis
 	return result
 
 
@@ -290,7 +300,7 @@ func reserve(resolved: Dictionary, budget: DungeonTrapBudget, cancellation: Gene
 		var placement: Variant = raw[i]
 		if not placement is Dictionary or not placement.get("trap_id") is String or placement.get("cell") != cells[i] or placement.get("door_id") != _geometry.position_info(cells[i]).door_id:
 			return {"ok": false, "reason": "invalid_pattern"}
-		if placement.trap_id not in _pattern_ids(pattern, cells[i]) or placement.get("edge_axis", "") != _placement(placement.trap_id, cells[i]).get("edge_axis", ""):
+		if placement.trap_id not in _pattern_ids(pattern, cells[i]) or placement.get("edge_axis", "") != resolved.get("edge_axis", ""):
 			return {"ok": false, "reason": "invalid_pattern"}
 		placements.append(placement)
 	return budget.reserve_group(placements, pattern.allow_monster_combination, cancellation)

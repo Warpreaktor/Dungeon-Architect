@@ -61,7 +61,7 @@ static func restore(raw: Variant, floor_map: DungeonMap, population: Dictionary,
 				return {}
 			var cell := Vector2i(int(placement.x), int(placement.y))
 			var definition := TrapCatalog.definition(placement.trap_id)
-			if definition == null or definition.trap_id == SlidingPlates.TRIGGER or not definition.can_attach_to("edge" if floor_trap and placement.has("edge_axis") else ("floor" if floor_trap else "door")):
+			if definition == null or definition.dedicated_tool or not definition.can_attach_to("edge" if floor_trap and placement.has("edge_axis") else ("floor" if floor_trap else "door")):
 				return {}
 			var settings: Variant = placement.get("settings", null)
 			if placement.has("settings"):

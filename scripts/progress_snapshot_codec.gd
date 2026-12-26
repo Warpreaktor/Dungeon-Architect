@@ -139,6 +139,8 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 		result["population"] = state["population"].duplicate(true)
 	if state.has("generated_rewards"):
 		result["generated_rewards"] = state["generated_rewards"].duplicate(true)
+	if not state.get("trap_states", {}).is_empty():
+		result["trap_states"] = state.trap_states.duplicate(true)
 	if state.has("generated_traps"):
 		result["generated_traps"] = state["generated_traps"].duplicate(true)
 	for field in FLOOR_FLAGS:
@@ -299,6 +301,21 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 	if traps.is_empty():
 		return {}
 	restored["generated_traps"] = traps
+	var states: Variant = data.get("trap_states", {})
+	if not states is Dictionary:
+		return {}
+	if not states.is_empty():
+		var materialized := DungeonTrapSessionLayout.materialize(map_ref, traps)
+		if materialized == null:
+			return {}
+		var definitions := {}
+		for entity in materialized.entities:
+			if states.has(entity.id):
+				definitions[entity.id] = TrapCatalog.from_door(entity) if entity.type == "door" else TrapCatalog.from_entity(entity)
+		for id in states:
+			if not states[id] is Dictionary or definitions.get(id) == null or not definitions[id].valid_state(states[id]):
+				return {}
+		restored["trap_states"] = states.duplicate(true)
 	if require_movement or not population["instances"].is_empty() or data.has("monster_movement") or data.has("monster_tick"):
 		var movement: Variant = data.get("monster_movement")
 		var tick: Variant = data.get("monster_tick")

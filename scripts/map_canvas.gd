@@ -85,9 +85,10 @@ var _player_step_tween: Tween
 var _model_player_step := false
 var _player_flash_tween: Tween
 var _player_flash_color: Color = Color.WHITE
-const SAW_TRAP_SCENE: PackedScene = preload("res://scenes/map/saw_trap.tscn")
-var _saw_visual: Node2D
-var _saw_center: Vector2
+
+var _queued_visuals: Array[Node2D] = []
+var _trap_scene_visual: Node2D
+var _trap_scene_center: Vector2
 var _hovered_edge := Vector3i(-1, -1, -1)
 var _trap_playback: Tween
 var _collapse_cell := Vector2i.ZERO
@@ -622,7 +623,7 @@ func play_trap_visuals(events: Array[Dictionary], destination: Vector2i) -> bool
 		var effect: String = str(event.get("effect", ""))
 		if effect in ["falling_slab", "spike_burst"] and event.get("cell") is Vector2i:
 			playback_events.append({"effect": effect, "cell": event["cell"]})
-		elif effect == "saws" and event.get("cell") is Vector2i and event.get("edge_origin") is Vector2i:
+		elif effect.begins_with("scene/") and event.get("cell") is Vector2i and TrapCatalog.has(effect.trim_prefix("scene/")):
 			playback_events.append(event)
 		elif effect == "sliding_plates" and event.get("cell") is Vector2i and event.get("changes") is Dictionary and event.get("movements") is Array:
 			playback_events.append(event)
@@ -643,7 +644,7 @@ func play_trap_visuals(events: Array[Dictionary], destination: Vector2i) -> bool
 			break
 	var visual_cell: Vector2 = _player_visual_cell
 	for event in playback_events:
-		var cell: Vector2i = event["opener_cell"] if event["effect"] == "crossbow_shot" else event["cell"]
+		var cell: Vector2i = event.get("opener_cell", event["cell"])
 		if visual_cell != Vector2(cell):
 			_append_trap_walk(visual_cell, Vector2(cell))
 		match str(event["effect"]):
@@ -659,17 +660,25 @@ func play_trap_visuals(events: Array[Dictionary], destination: Vector2i) -> bool
 				_trap_playback.tween_callback(_play_sliding_plates_sound)
 				_trap_playback.tween_method(_update_sliding_plates, 0.0, 1.0, SLIDING_PLATES_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				_trap_playback.tween_callback(_clear_sliding_plates)
-			"saws":
-				_trap_playback.tween_callback(_begin_saws.bind(event.edge_origin, cell))
-				var scene := SAW_TRAP_SCENE.instantiate()
-				var duration: float = scene.get_node("AnimationPlayer").get_animation("activate").length
-				scene.free()
-				_trap_playback.tween_interval(duration)
-				_trap_playback.tween_callback(_clear_saws)
 			"spike_burst":
 				_trap_playback.tween_callback(_begin_spike_burst.bind(cell))
 				_trap_playback.tween_method(_update_spike_burst, 0.0, 1.0, 0.58)
 				_trap_playback.tween_callback(_clear_spike_burst)
+			_:
+				var resource := TrapCatalog.definition(str(event.effect).trim_prefix("scene/"))
+				if resource != null and resource.activation_scene != null:
+					var scene := resource.activation_scene.instantiate() as Node2D
+					if scene != null:
+						var animation := scene.get_node_or_null("AnimationPlayer") as AnimationPlayer
+						if animation != null and animation.has_animation("activate"):
+							add_child(scene)
+							scene.hide()
+							_queued_visuals.append(scene)
+							_trap_playback.tween_callback(_begin_trap_scene.bind(event.get("edge_origin", event.cell), event.cell, scene, event))
+							_trap_playback.tween_interval(animation.get_animation("activate").length)
+							_trap_playback.tween_callback(_clear_trap_scene)
+						else:
+							scene.free()
 		visual_cell = Vector2(cell)
 	if visual_cell != Vector2(destination):
 		_append_trap_walk(visual_cell, Vector2(destination))
@@ -677,29 +686,32 @@ func play_trap_visuals(events: Array[Dictionary], destination: Vector2i) -> bool
 	return true
 
 
-func _begin_saws(origin: Vector2i, destination: Vector2i) -> void:
-	_clear_saws()
-	_saw_center = (Vector2(origin + destination) * 0.5 + Vector2.ONE * 0.5) * TILE_SIZE
-	_saw_visual = SAW_TRAP_SCENE.instantiate() as Node2D
-	add_child(_saw_visual)
-	_saw_visual.rotation = PI * 0.5 if origin.y == destination.y else 0.0
-	_update_saw_transform()
-	_saw_visual.get_node("AnimationPlayer").play("activate")
-	if _saw_visual.get_node("Audio").stream != null:
-		_saw_visual.get_node("Audio").play()
+func _begin_trap_scene(origin: Vector2i, destination: Vector2i, scene: Node2D, event: Dictionary) -> void:
+	_clear_trap_scene()
+	_trap_scene_center = (Vector2(origin + destination) * 0.5 + Vector2.ONE * 0.5) * TILE_SIZE
+	_queued_visuals.erase(scene)
+	_trap_scene_visual = scene
+	_trap_scene_visual.show()
+	if scene.has_method("configure"):
+		scene.call("configure", event)
+	_trap_scene_visual.rotation = PI * 0.5 if origin != destination and origin.y == destination.y else 0.0
+	_update_trap_scene_transform()
+	_trap_scene_visual.get_node("AnimationPlayer").play("activate")
+	if _trap_scene_visual.has_node("Audio") and _trap_scene_visual.get_node("Audio").stream != null:
+		_trap_scene_visual.get_node("Audio").play()
 
 
-func _update_saw_transform() -> void:
-	if is_instance_valid(_saw_visual):
-		_saw_visual.position = camera_offset + _saw_center * zoom
-		_saw_visual.scale = Vector2.ONE * zoom
+func _update_trap_scene_transform() -> void:
+	if is_instance_valid(_trap_scene_visual):
+		_trap_scene_visual.position = camera_offset + _trap_scene_center * zoom
+		_trap_scene_visual.scale = Vector2.ONE * zoom
 
 
-func _clear_saws() -> void:
-	if is_instance_valid(_saw_visual):
-		_saw_visual.hide()
-		_saw_visual.queue_free()
-	_saw_visual = null
+func _clear_trap_scene() -> void:
+	if is_instance_valid(_trap_scene_visual):
+		_trap_scene_visual.hide()
+		_trap_scene_visual.queue_free()
+	_trap_scene_visual = null
 
 
 func _begin_collapse(cell: Vector2i) -> void:
@@ -784,10 +796,13 @@ func _finish_trap_playback() -> void:
 	_trap_playback = null
 	_stop_player_walk()
 	_clear_collapse()
+	for queued in _queued_visuals:
+		queued.queue_free()
+	_queued_visuals.clear()
 	_clear_spike_burst()
 	_clear_crossbow_shot()
 	_clear_sliding_plates()
-	_clear_saws()
+	_clear_trap_scene()
 	_update_player_visual_cell(Vector2(_trap_playback_destination))
 	trap_playback_finished.emit()
 
@@ -799,10 +814,13 @@ func _cancel_trap_playback() -> bool:
 		_trap_playback.kill()
 		_trap_playback = null
 	_clear_collapse()
+	for queued in _queued_visuals:
+		queued.queue_free()
+	_queued_visuals.clear()
 	_clear_spike_burst()
 	_clear_crossbow_shot()
 	_clear_sliding_plates()
-	_clear_saws()
+	_clear_trap_scene()
 	return interrupted
 
 
@@ -909,7 +927,7 @@ func _draw() -> void:
 		for x in range(min_x, max_x):
 			_draw_cell(x, y, stairs_up_cell)
 	_draw_edge_traps(Rect2i(min_x, min_y, max_x - min_x, max_y - min_y))
-	_update_saw_transform()
+	_update_trap_scene_transform()
 	if mode == "play" and game_session != null:
 		_draw_live_monsters()
 	if _sliding_progress >= 0.0:

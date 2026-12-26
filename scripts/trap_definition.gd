@@ -18,7 +18,11 @@ var icon: Texture2D:
 @export_enum("any", "narrow_passage") var placement_constraint: String = "any"
 @export_multiline var trigger_message: String = ""
 @export_enum("immediate", "directional_escape") var hidden_entry_reaction: String = "immediate"
-@export_enum("none", "falling_slab", "spike_burst", "crossbow_shot", "sliding_plates", "saws") var trigger_visual: String = "none"
+@export var activation_scene: PackedScene
+@export_enum("party", "actor") var target_policy := "party"
+@export var dedicated_tool := false
+@export var controlled_after_disarm := false
+@export var trigger_visual: String = "none"
 @export var hidden_by_default: bool = true
 @export_range(0, 999, 1) var detection_difficulty: int = 0
 @export_range(0, 999, 1) var avoidance_difficulty: int = 0
@@ -80,3 +84,44 @@ func check_probability(member: HeroState, disarming: bool = false, bonus: int = 
 	for roll in range(1, check_die_sides + 1):
 		successes += int(check_roll(member, roll, disarming, bonus))
 	return float(successes) / check_die_sides
+
+
+func validation_error() -> String:
+	if not ResourceCatalog.is_valid_id(trap_id) or display_name.strip_edges().is_empty():
+		return "Invalid trap identity"
+	if placement_constraint not in ["any", "narrow_passage"] or placement not in ["floor", "edge", "door"] or target_policy not in ["actor", "party"]:
+		return "Unsupported placement or targets"
+	if check_die_sides < 2 or check_die_sides > 100 or direct_damage < 0 or armor_durability_damage < 0 or not is_finite(generation_weight) or generation_weight < 0:
+		return "Invalid trap parameters"
+	return ""
+
+
+func allows_generation() -> bool:
+	return generation_placement_supported and not dedicated_tool and not blocks_path and validation_error().is_empty()
+
+
+func accepts_position(_map: DungeonMap, _cell: Vector2i, _other: Vector2i) -> bool:
+	return true
+
+
+func valid_state(state: Dictionary) -> bool:
+	return state.is_empty()
+
+
+func on_failure(_target: HeroState, _state: Dictionary) -> Array[String]:
+	return []
+
+
+func forecast_modifier(_target: HeroState) -> Dictionary:
+	return {}
+
+
+func visual_key() -> String:
+	return "scene/" + trap_id if activation_scene != null else trigger_visual
+
+
+func activate_floor(session: GameSession, entity: Dictionary, _deliberate_crossing: bool) -> bool:
+	if session.is_trap_disarmed(entity):
+		return false
+	session._activate_trap(self, str(entity["id"]))
+	return true

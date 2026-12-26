@@ -15,7 +15,7 @@ static func execute(session: GameSession, action: GameAction) -> GameActionResul
 
 
 static func _event_state(session: GameSession) -> Array:
-	return [session.trap_random.state, session.gold, session.carried_items.hash(), session.opened_chests.hash(), session.removed_entities.hash(), session.disarmed_traps.hash(), session.revealed_traps.hash(), session.discharged_traps.hash(), session.failed_trap_disarms.hash(), session.discovered_secret_doors.hash(), session.activated_triggers.hash(), session.shown_messages.hash(), session.claimed_exit_rewards.hash(), session.is_completed, session.encounter_monster_id, session.pending_interaction.id if session.pending_interaction != null else 0, session.fallen_heroes.size(), session.loot_victories]
+	return [session.trap_random.state, session.gold, session.carried_items.hash(), session.opened_chests.hash(), session.removed_entities.hash(), session.disarmed_traps.hash(), session.revealed_traps.hash(), session.discharged_traps.hash(), session.failed_trap_disarms.hash(), session.trap_states.hash(), session.discovered_secret_doors.hash(), session.activated_triggers.hash(), session.shown_messages.hash(), session.claimed_exit_rewards.hash(), session.is_completed, session.encounter_monster_id, session.pending_interaction.id if session.pending_interaction != null else 0, session.fallen_heroes.size(), session.loot_victories]
 
 
 static func _resolve(session: GameSession, action: GameAction) -> GameActionResult:

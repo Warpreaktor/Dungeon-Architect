@@ -58,6 +58,7 @@ func _test_catalog() -> void:
 		assert(TrapCatalog.definition(trap.trap_id) == trap)
 	var custom := TrapDefinition.new()
 	custom.trap_id = "new_trap"
+	custom.display_name = "Ловушка"
 	assert(not DungeonTrapCatalog.supports_definition(custom))
 	custom.generation_placement_supported = true
 	assert(DungeonTrapCatalog.supports_definition(custom))
@@ -70,7 +71,7 @@ func _test_catalog() -> void:
 	custom.generation_weight = NAN
 	assert(not DungeonTrapCatalog.supports_definition(custom))
 	custom.generation_weight = 1.0
-	custom.trap_id = SlidingPlates.TRIGGER
+	custom.dedicated_tool = true
 	assert(not DungeonTrapCatalog.supports_definition(custom))
 
 

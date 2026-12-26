@@ -183,6 +183,8 @@ func narrow_passage_axis(cell: Vector2i) -> Vector2i:
 
 
 func trap_placement_error(definition: TrapDefinition, cell: Vector2i) -> String:
+	if not definition.accepts_position(self, cell, cell):
+		return "Неподходящее место для ловушки"
 	if definition.placement_constraint == "narrow_passage" and narrow_passage_axis(cell) == Vector2i.ZERO:
 		return "Установите ловушку в узком проходе"
 	return ""
@@ -228,7 +230,7 @@ func edge_trap_error(a: Vector2i, b: Vector2i, existing_id: String = "") -> Stri
 
 func place_edge_trap(trap_id: String, a: Vector2i, b: Vector2i, options: Dictionary = {}, entity_id: String = "", origin: String = DungeonTrapOrigin.AUTHOR) -> bool:
 	var definition := TrapCatalog.definition(trap_id)
-	if definition == null or not definition.can_attach_to("edge") or not edge_trap_error(a, b).is_empty() or (not entity_id.is_empty() and has_entity_id(entity_id)):
+	if definition == null or not definition.can_attach_to("edge") or not edge_trap_error(a, b).is_empty() or not definition.accepts_position(self, Vector2i(mini(a.x,b.x),mini(a.y,b.y)), Vector2i(maxi(a.x,b.x),maxi(a.y,b.y))) or (not entity_id.is_empty() and has_entity_id(entity_id)):
 		return false
 	var key := edge_key(a, b)
 	var properties := DungeonTrapOrigin.properties_for(trap_id, origin)
@@ -626,9 +628,9 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity
 	elif kind == "trap":
 		var trap_id: String = str(options.get("trap_id", TrapCatalog.DEFAULT_TRAP_ID))
 		if not TrapCatalog.has(trap_id):
-			trap_id = TrapCatalog.DEFAULT_TRAP_ID
+			return false
 		var trap_definition: TrapDefinition = TrapCatalog.get_trap(trap_id)
-		if trap_id == SlidingPlates.TRIGGER or not trap_definition.can_attach_to("floor") or not trap_placement_error(trap_definition, Vector2i(x, y)).is_empty():
+		if trap_definition.dedicated_tool or not trap_definition.can_attach_to("floor") or not trap_placement_error(trap_definition, Vector2i(x, y)).is_empty():
 			return false
 		properties = {"trap_id": trap_id}
 		properties.merge(TrapCatalog.settings_overrides(trap_definition, options), true)
@@ -1644,7 +1646,8 @@ static func from_dict(value: Variant) -> DungeonMap:
 				return null
 			TrapCatalog.remove_legacy_overrides(properties)
 		elif kind == "trap":
-			if properties.get("trap_id") == SlidingPlates.TRIGGER:
+			var floor_definition := TrapCatalog.definition(str(properties.get("trap_id", TrapCatalog.DEFAULT_TRAP_ID)))
+			if floor_definition == null or floor_definition.dedicated_tool or floor_definition.placement != "floor":
 				return null
 			TrapCatalog.remove_legacy_overrides(properties)
 		elif kind == "door" and properties.get("trap") is Dictionary:

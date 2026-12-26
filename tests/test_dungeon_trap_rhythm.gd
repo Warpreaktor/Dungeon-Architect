@@ -96,7 +96,9 @@ func _run(map: DungeonMap, parameters: DungeonTrapParameters, seed_value: int, d
 	var copy := map.copy_for_population()
 	for resolved in results:
 		for placement in resolved.placements:
-			if placement.door_id.is_empty():
+			if placement.has("edge_axis"):
+				assert(copy.place_edge_trap(placement.trap_id, placement.cell, placement.cell + DungeonMap.edge_direction(placement.edge_axis)))
+			elif placement.door_id.is_empty():
 				assert(copy.place_entity("trap", placement.cell.x, placement.cell.y, {"trap_id": placement.trap_id}))
 			else:
 				assert(copy.attach_door_trap(placement.door_id, placement.trap_id))

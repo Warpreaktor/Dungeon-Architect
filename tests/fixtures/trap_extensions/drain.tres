@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/fixtures/trap_extensions/drain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+trap_id = "drain"
+display_name = "drain"
+placement = "edge"
+detection_difficulty = 99
+avoidance_difficulty = 99
+disarm_difficulty = 99
+direct_damage = 1
+generation_placement_supported = true

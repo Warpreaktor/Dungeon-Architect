@@ -12,18 +12,25 @@ static var _loaded: bool = false
 static func _ensure_loaded() -> void:
 	if _loaded:
 		return
+	_definitions = read_directory(DIRECTORY)
 	_loaded = true
+
+
+static func read_directory(directory: String) -> Dictionary:
+	var definitions := {}
 	var duplicates := {}
-	for resource_id in ResourceCatalog.list_ids(DIRECTORY):
-		var trap := ResourceCatalog.load_by_id(DIRECTORY, resource_id) as TrapDefinition
-		if trap == null or not ResourceCatalog.is_valid_id(trap.trap_id):
+	for resource_id in ResourceCatalog.list_ids(directory):
+		var trap := ResourceCatalog.load_by_id(directory, resource_id) as TrapDefinition
+		if trap == null or not trap.validation_error().is_empty():
+			push_warning("Invalid trap resource: " + resource_id)
 			continue
-		if _definitions.has(trap.trap_id) or duplicates.has(trap.trap_id):
-			_definitions.erase(trap.trap_id)
+		if definitions.has(trap.trap_id) or duplicates.has(trap.trap_id):
+			definitions.erase(trap.trap_id)
 			duplicates[trap.trap_id] = true
 			push_warning("Duplicate trap ID: %s" % trap.trap_id)
 			continue
-		_definitions[trap.trap_id] = trap
+		definitions[trap.trap_id] = trap
+	return definitions
 
 
 static func list_ids(placement: String = "", include_dedicated: bool = true) -> Array[String]:
@@ -31,7 +38,7 @@ static func list_ids(placement: String = "", include_dedicated: bool = true) -> 
 	var ids: Array[String] = []
 	for trap_id in _definitions:
 		var trap: TrapDefinition = _definitions[trap_id]
-		if not include_dedicated and trap_id == SlidingPlates.TRIGGER:
+		if not include_dedicated and trap.dedicated_tool:
 			continue
 		if placement.is_empty() or trap.can_attach_to(placement):
 			ids.append(trap_id)
@@ -49,7 +56,10 @@ static func definition(trap_id: String) -> TrapDefinition:
 
 
 static func resolve_id(trap_id: String) -> String:
-	return trap_id if has(trap_id) else DEFAULT_TRAP_ID
+	if not has(trap_id):
+		push_warning("Unknown trap ID: " + trap_id)
+		return DEFAULT_TRAP_ID
+	return trap_id
 
 
 static func get_trap(trap_id: String) -> TrapDefinition:

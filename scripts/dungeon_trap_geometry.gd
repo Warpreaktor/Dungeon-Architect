@@ -75,7 +75,16 @@ func can_place(trap_id: String, cell: Vector2i) -> bool:
 
 
 func edge_axis_at(cell: Vector2i) -> String:
-	return str(_positions.get(cell, {}).get("edge_axis", ""))
+	var axes := edge_axes(cell)
+	return "" if axes.is_empty() else axes[0]
+
+
+func edge_axes(cell: Vector2i) -> Array:
+	return _positions.get(cell, {}).get("axes", {}).keys()
+
+
+func supports_axis(cell: Vector2i, axis: String, id: String) -> bool:
+	return id in _positions.get(cell, {}).get("axes", {}).get(axis, [])
 
 
 func position_info(cell: Vector2i) -> Dictionary:
@@ -210,7 +219,7 @@ func _build(parameters: DungeonTrapParameters, protection_distance: int, cancell
 					_area[cell] = true
 					if entities.is_empty():
 						trap_ids = valid_ids
-			var axis := ""
+			var axes := {}
 			if not edge_ids.is_empty() and entities.is_empty():
 				var directions: Array = [Vector2i.RIGHT, Vector2i.DOWN] if (x + y) % 2 == 0 else [Vector2i.DOWN, Vector2i.RIGHT]
 				for direction: Vector2i in directions:
@@ -220,12 +229,18 @@ func _build(parameters: DungeonTrapParameters, protection_distance: int, cancell
 						continue
 					if not _map.edge_trap_error(cell, other).is_empty():
 						continue
-					axis = DungeonMap.edge_axis(DungeonMap.edge_key(cell, other))
-					trap_ids.append_array(edge_ids)
-					_area[cell] = true
-					break
+					var axis := DungeonMap.edge_axis(DungeonMap.edge_key(cell, other))
+					for id in edge_ids:
+						if not TrapCatalog.definition(id).accepts_position(_map, cell, other):
+							continue
+						if not axes.has(axis):
+							axes[axis] = []
+						axes[axis].append(id)
+						if id not in trap_ids:
+							trap_ids.append(id)
+						_area[cell] = true
 			if not trap_ids.is_empty():
-				_positions[cell] = {"cell": cell, "placement": "floor" if door.is_empty() else "door", "door_id": str(door.get("id", "")), "trap_ids": trap_ids, "edge_axis": axis}
+				_positions[cell] = {"cell": cell, "placement": "floor" if door.is_empty() else "door", "door_id": str(door.get("id", "")), "trap_ids": trap_ids, "axes": axes}
 
 
 func _protect_portal_arrivals(distance: int, cancellation: GenerationCancellation) -> void:

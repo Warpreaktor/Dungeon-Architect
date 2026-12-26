@@ -21,3 +21,4 @@ direct_damage = 4
 disarm_on_trigger = true
 blocks_path = false
 generation_placement_supported = true
+target_policy = "actor"

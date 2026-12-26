@@ -278,9 +278,11 @@ func _region_totals(cells: Array[Vector2i], route_only: bool = false) -> Diction
 		"encounter_count": encounter_count, "enemy_count": enemy_count}
 
 
-func evaluate(trap_id: String, cell: Vector2i, allow_monster_combination: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
+func evaluate(trap_id: String, cell: Vector2i, allow_monster_combination: bool = false, cancellation: GenerationCancellation = null, axis: String = "") -> Dictionary:
 	if GenerationCancellation.requested(cancellation):
 		return {"ok": false, "reason": "cancelled"}
+	if not axis.is_empty() and not _geometry.supports_axis(cell, axis, trap_id):
+		return {"ok": false, "reason": "invalid_position"}
 	if not _geometry.can_place(trap_id, cell) or _traps.has(cell) or _safe_cells.has(cell):
 		return {"ok": false, "reason": "invalid_position"}
 	var global := summary()
@@ -307,7 +309,7 @@ func evaluate(trap_id: String, cell: Vector2i, allow_monster_combination: bool =
 					return {"ok": false, "reason": "combat_buffer"}
 	var local := region_budget(local_cells)
 	var cost := _cost_at(trap_id, cell, TrapCatalog.definition(trap_id).hidden_by_default)
-	var routes := route_budgets_at(cell, _trap_axis(trap_id, cell))
+	var routes := route_budgets_at(cell, (axis if not axis.is_empty() else _trap_axis(trap_id, cell)))
 	var reason := ""
 	if cost > float(local.remaining_budget):
 		reason = "danger_budget"
@@ -321,16 +323,16 @@ func _trap_axis(trap_id: String, cell: Vector2i) -> String:
 	return _geometry.edge_axis_at(cell) if TrapCatalog.definition(trap_id).placement == "edge" else ""
 
 
-func reserve(trap_id: String, cell: Vector2i, allow_monster_combination: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
-	var result := evaluate(trap_id, cell, allow_monster_combination, cancellation)
+func reserve(trap_id: String, cell: Vector2i, allow_monster_combination: bool = false, cancellation: GenerationCancellation = null, axis: String = "") -> Dictionary:
+	var result := evaluate(trap_id, cell, allow_monster_combination, cancellation, axis)
 	if GenerationCancellation.requested(cancellation):
 		return {"ok": false, "reason": "cancelled"}
 	if result.ok:
-		_traps[cell] = [{"trap_id": trap_id, "cost": result.cost, "existing": false, "edge_axis": _trap_axis(trap_id, cell)}]
+		_traps[cell] = [{"trap_id": trap_id, "cost": result.cost, "existing": false, "edge_axis": (axis if not axis.is_empty() else _trap_axis(trap_id, cell))}]
 		_total_traps += float(result.cost)
 		_reserved_count += 1
 		for route_id in _routes_by_cell.get(cell, []):
-			if not _route_crosses_edge(_route_paths[route_id], cell, _trap_axis(trap_id, cell)):
+			if not _route_crosses_edge(_route_paths[route_id], cell, (axis if not axis.is_empty() else _trap_axis(trap_id, cell))):
 				continue
 			_routes[route_id].trap_cost += float(result.cost)
 			_routes[route_id].trap_count += 1
@@ -372,7 +374,7 @@ func _check_group(placements: Array[Dictionary], allow_monster_combination: bool
 		if not placement.get("trap_id") is String or not placement.get("cell") is Vector2i:
 			result = {"ok": false, "reason": "invalid_placement"}
 			break
-		var evaluated := reserve(placement.trap_id, placement.cell, allow_monster_combination, cancellation)
+		var evaluated := reserve(placement.trap_id, placement.cell, allow_monster_combination, cancellation, placement.get("edge_axis", ""))
 		if not evaluated.ok:
 			result = evaluated
 			break

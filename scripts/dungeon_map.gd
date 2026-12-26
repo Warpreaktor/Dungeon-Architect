@@ -47,6 +47,7 @@ var _sliding_wall_sources: Dictionary = {}
 var _sliding_plates_a: Dictionary = {}
 var _sliding_plates_b: Dictionary = {}
 var _sliding_plates_shifted: bool = false
+var _terrain_revision: int = 0
 var _retired_armament_previous_entities: Array = []
 var _retired_armament_current_signature: String = ""
 var _retired_armament_metadata_changed: bool = false
@@ -220,7 +221,7 @@ func edge_trap_error(a: Vector2i, b: Vector2i, existing_id: String = "") -> Stri
 	if edge_key(a, b).z < 0 or not contains(a.x, a.y) or not contains(b.x, b.y) or get_terrain(a.x, a.y) != "floor" or get_terrain(b.x, b.y) != "floor":
 		return "Выберите границу двух проходимых клеток"
 	for cell in [a, b]:
-		if sliding_plates_reserves(cell) or entities_at(cell.x, cell.y).any(func(entity: Dictionary) -> bool: return entity.type == "door"):
+		if trap_reserves_cell(cell) or entities_at(cell.x, cell.y).any(func(entity: Dictionary) -> bool: return entity.type == "door"):
 			return "Граница занята дверью или механизмом"
 	var existing := edge_trap_between(a, b)
 	if not existing.is_empty() and existing.id != existing_id:
@@ -317,7 +318,7 @@ func set_terrain(x: int, y: int, kind: String, style_id: String = "") -> bool:
 	if not contains(x, y) or kind not in ["floor", "wall"]:
 		return false
 	var cell := Vector2i(x, y)
-	if sliding_plates_reserves(cell):
+	if trap_reserves_cell(cell):
 		return false
 	if not style_id.is_empty() and TerrainStyleCatalog.resolve_id(kind, style_id) != style_id:
 		return false
@@ -327,6 +328,7 @@ func set_terrain(x: int, y: int, kind: String, style_id: String = "") -> bool:
 	if get_terrain(x, y) == kind:
 		return style_changed
 	terrain[y][x] = kind
+	_terrain_revision += 1
 	if kind == "floor":
 		_terrain_styles["wall"].erase(cell)
 	if kind == "wall":
@@ -362,6 +364,24 @@ func _sliding_plates_trigger() -> Dictionary:
 func sliding_plates_marks() -> Array:
 	var trigger: Dictionary = _sliding_plates_trigger()
 	return trigger.get("properties", {}).get("walls", []).duplicate(true)
+
+
+func terrain_revision() -> int:
+	return _terrain_revision
+
+
+func trap_reserved_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for definition in TrapCatalog.reserving_definitions():
+		cells.append_array(definition.reserved_cells(self))
+	return cells
+
+
+func trap_reserves_cell(cell: Vector2i) -> bool:
+	for definition in TrapCatalog.reserving_definitions():
+		if definition.reserves_cell(self, cell):
+			return true
+	return false
 
 
 func sliding_plates_reserves(cell: Vector2i) -> bool:
@@ -486,6 +506,7 @@ func switch_sliding_plates(occupied: Dictionary) -> Dictionary:
 		if target[cell] == "wall" and occupied.has(cell):
 			return {}
 	_sliding_plates_shifted = not _sliding_plates_shifted
+	_terrain_revision += 1
 	return target.duplicate()
 
 
@@ -538,7 +559,7 @@ func erase_sliding_plates_mark(cell: Vector2i) -> bool:
 
 
 func sliding_plates_trigger_error(cell: Vector2i) -> String:
-	if not contains(cell.x, cell.y) or get_terrain(cell.x, cell.y) != "floor" or not entities_at(cell.x, cell.y).is_empty() or sliding_plates_reserves(cell):
+	if not contains(cell.x, cell.y) or get_terrain(cell.x, cell.y) != "floor" or not entities_at(cell.x, cell.y).is_empty() or trap_reserves_cell(cell):
 		return SlidingPlates.CELL_ERROR
 	if has_sliding_plates_trigger():
 		return SlidingPlates.DUPLICATE_ERROR
@@ -564,7 +585,7 @@ func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity
 	if kind == "door" and _has_edge_trap_at(Vector2i(x, y)):
 		return false
 	# Не ставим монстра или сундук внутрь стены.
-	if get_terrain(x, y) == "wall" or sliding_plates_reserves(Vector2i(x, y)):
+	if get_terrain(x, y) == "wall" or trap_reserves_cell(Vector2i(x, y)):
 		return false
 	if kind == SlidingPlates.TRIGGER:
 		if not sliding_plates_trigger_error(Vector2i(x, y)).is_empty():
@@ -678,7 +699,7 @@ static func monster_spawn_properties(party: Array[String], origin: String = Mons
 
 
 func can_place_population_monster_at(cell: Vector2i) -> bool:
-	if get_terrain(cell.x, cell.y) != "floor" or sliding_plates_reserves(cell):
+	if get_terrain(cell.x, cell.y) != "floor" or trap_reserves_cell(cell):
 		return false
 	for entity in entities_at(cell.x, cell.y):
 		if not DungeonRewardSourceCatalog.can_share_with_monster(entity):
@@ -1395,10 +1416,10 @@ func set_message_at(x: int, y: int, text: String) -> bool:
 func move_existing(kind: String, entity_id: String, source: Vector2i, target: Vector2i) -> bool:
 	if source == target or not contains(source.x, source.y) or not contains(target.x, target.y):
 		return false
-	if sliding_plates_reserves(target) or (kind in ["wall", "door"] and _has_edge_trap_at(target)):
+	if trap_reserves_cell(target) or (kind in ["wall", "door"] and _has_edge_trap_at(target)):
 		return false
 	if kind == "wall":
-		if sliding_plates_reserves(source):
+		if trap_reserves_cell(source):
 			return false
 		if get_terrain(source.x, source.y) != "wall" or get_terrain(target.x, target.y) != "floor":
 			return false

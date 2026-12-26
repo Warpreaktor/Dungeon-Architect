@@ -89,7 +89,7 @@ static func _editor_fallback_entry(map_snapshot: DungeonMap, reserved_cells: Arr
 			return DungeonPopulationGeometry.NO_CELL
 		for x in range(map_snapshot.width):
 			var cell := Vector2i(x, y)
-			if not occupied.has(cell) and map_snapshot.get_terrain(x, y) == "floor" and not map_snapshot.is_monster_wander_forbidden(cell) and not map_snapshot.sliding_plates_reserves(cell):
+			if not occupied.has(cell) and map_snapshot.get_terrain(x, y) == "floor" and not map_snapshot.is_monster_wander_forbidden(cell) and not map_snapshot.trap_reserves_cell(cell):
 				return cell
 	return DungeonPopulationGeometry.NO_CELL
 

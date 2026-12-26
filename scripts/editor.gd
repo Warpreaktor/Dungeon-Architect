@@ -228,10 +228,10 @@ var _new_dialog: GameConfirmationDialog
 var _generation_popup: DungeonGenerationPopup
 var _trap_generation_popup: DungeonTrapPopup
 var _trap_source_map: DungeonMap
-var _trap_source_shifted := false
+var _trap_source_revision := 0
 var _reward_popup: DungeonRewardPopup
 var _reward_source_map: DungeonMap
-var _reward_source_shifted := false
+var _reward_source_revision := 0
 var _population_popup: DungeonPopulationPopup
 var _population_source_map: DungeonMap
 var _size_preset: OptionButton
@@ -390,6 +390,7 @@ func _build_interface() -> void:
 	_canvas.message_cell_tapped.connect(_on_message_cell_tapped)
 	_canvas.ground_loot_tapped.connect(_open_ground_loot)
 	_canvas.energy_source_tapped.connect(_open_energy_source)
+	_canvas.controlled_trap_tapped.connect(_interact_controlled_trap)
 	_fit_button = canvas_host.get_node("ViewportActions/FitButton")
 	_fit_button.pressed.connect(_fit_map)
 	_register_editor_control(_fit_button)
@@ -526,7 +527,7 @@ func _build_interface() -> void:
 	# Перестановка дочернего Control в HBoxContainer меняет порядок панелей
 	# без переподключения сигналов и пересоздания палитры.
 
-	phase = _editor_perf_checkpoint("interface/sliding plates and workspace order", phase)
+	phase = _editor_perf_checkpoint("interface/trap extensions and workspace order", phase)
 	_floating_console = FloatingDebugConsole.new()
 	_floating_console.name = "FloatingConsole"
 	add_child(_floating_console)
@@ -2502,7 +2503,7 @@ func _request_traps() -> void:
 		return
 	_flush_pending_map_edits()
 	_trap_source_map = map_data
-	_trap_source_shifted = map_data.sliding_plates_is_shifted()
+	_trap_source_revision = map_data.terrain_revision()
 	_trap_generation_popup.open(map_data, _trap_source_is_current)
 
 
@@ -2511,7 +2512,7 @@ func _on_trap_popup_hidden() -> void:
 
 
 func _trap_source_is_current(source_state: Dictionary) -> bool:
-	return is_instance_valid(_trap_generation_popup) and _trap_generation_popup.visible and not is_play_mode and not standalone_game and map_data != null and map_data == _trap_source_map and map_data.sliding_plates_is_shifted() == _trap_source_shifted and not _canvas.has_edit_stroke() and map_data.to_dict() == source_state
+	return is_instance_valid(_trap_generation_popup) and _trap_generation_popup.visible and not is_play_mode and not standalone_game and map_data != null and map_data == _trap_source_map and map_data.terrain_revision() == _trap_source_revision and not _canvas.has_edit_stroke() and map_data.to_dict() == source_state
 
 
 func _on_trap_draft_confirmed(source_state: Dictionary, parameters: DungeonTrapParameters, draft: Dictionary, replace_editor: bool) -> void:
@@ -2548,12 +2549,12 @@ func _request_rewards() -> void:
 		return
 	_flush_pending_map_edits()
 	_reward_source_map = map_data
-	_reward_source_shifted = map_data.sliding_plates_is_shifted()
+	_reward_source_revision = map_data.terrain_revision()
 	_reward_popup.open(map_data, _reward_source_is_current)
 
 
 func _reward_source_is_current(source_state: Dictionary) -> bool:
-	return not is_play_mode and not standalone_game and map_data != null and map_data == _reward_source_map and map_data.sliding_plates_is_shifted() == _reward_source_shifted and not _canvas.has_edit_stroke() and map_data.to_dict() == source_state
+	return not is_play_mode and not standalone_game and map_data != null and map_data == _reward_source_map and map_data.terrain_revision() == _reward_source_revision and not _canvas.has_edit_stroke() and map_data.to_dict() == source_state
 
 
 func _on_reward_draft_confirmed(source_state: Dictionary, parameters: DungeonTreasureParameters, draft: Dictionary, replace_editor: bool) -> void:
@@ -3991,6 +3992,14 @@ func _toggle_inventory() -> void:
 		_inventory_view.open_for(game_session)
 		_game_command_bar.visible = false
 		_dpad.visible = false
+
+
+func _interact_controlled_trap(id: String) -> void:
+	if not _movement_input_allowed() or _canvas.is_player_moving():
+		return
+	var result := game_session.execute(GameAction.interact_trap(id))
+	if result.accepted or not result.message.is_empty():
+		_present_action_result(game_session, result)
 
 
 func _open_energy_source(id: String) -> void:

@@ -1,7 +1,7 @@
 class_name GameAction
 extends RefCounted
 
-enum Kind { MOVE, CHOOSE, ENTER_FLOOR, CANCEL_EXIT, USE_ITEM, TRANSFER_ITEM, TAKE_LOOT, SAVE_ARSENAL, BATTLE_PREPARE, BATTLE_NEXT, BATTLE_TURN, BATTLE_MANUAL_PREPARE, BATTLE_MANUAL_TICK, BATTLE_ITEM, SWITCH_SLIDING_PLATES, INTERACT_ENERGY_SOURCE, BATTLE_SKIP }
+enum Kind { MOVE, CHOOSE, ENTER_FLOOR, CANCEL_EXIT, USE_ITEM, TRANSFER_ITEM, TAKE_LOOT, SAVE_ARSENAL, BATTLE_PREPARE, BATTLE_NEXT, BATTLE_TURN, BATTLE_MANUAL_PREPARE, BATTLE_MANUAL_TICK, BATTLE_ITEM, INTERACT_TRAP, INTERACT_ENERGY_SOURCE, BATTLE_SKIP }
 
 var kind: Kind
 var direction: Vector2i
@@ -24,9 +24,9 @@ var chain: Array[String] = []
 var slot_index: int
 
 
-static func switch_sliding_plates(trigger_id: String) -> GameAction:
-	var action := GameAction.new(Kind.SWITCH_SLIDING_PLATES)
-	action.target_id = trigger_id
+static func interact_trap(entity_id: String) -> GameAction:
+	var action := GameAction.new(Kind.INTERACT_TRAP)
+	action.target_id = entity_id
 	return action
 
 

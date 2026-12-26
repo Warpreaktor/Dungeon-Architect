@@ -1248,10 +1248,8 @@ func _capture_floor_state() -> Dictionary:
 	var visited_cells: Array = revealed
 	if debug_open_map and _revealed_before_debug_open_map.size() == map_data.height:
 		visited_cells = _revealed_before_debug_open_map
-	return {
+	var state := {
 		"map_id": map_data.map_id,
-		"sliding_plates_shifted": map_data.sliding_plates_is_shifted(),
-		"sliding_plates_trigger_id": map_data.sliding_plates_trigger_id(),
 		"position": player_pos,
 		"monster_movement": _capture_monster_states(),
 		"population": _capture_population(),
@@ -1274,6 +1272,8 @@ func _capture_floor_state() -> Dictionary:
 		"messages": shown_messages.duplicate(true),
 		"revealed": visited_cells.duplicate(true)
 	}
+	state.merge(ProgressSnapshotCodec.capture_terrain_state(map_data))
+	return state
 
 
 func floor_state_snapshot(map_id: String = "") -> Dictionary:
@@ -1681,10 +1681,9 @@ func _enter_map(next_map: DungeonMap, cancellation: GenerationCancellation = nul
 		saved = _capture_floor_state()
 		destination = map_data
 	elif saved.is_empty():
-		if is_editor_test and not next_map.has_sliding_plates_trigger():
+		destination = next_map.copy_for_play()
+		if is_editor_test and destination == next_map:
 			destination = DungeonMap.from_dict(next_map.to_dict().duplicate(true))
-		else:
-			destination = next_map.copy_for_play()
 		if destination == null:
 			return false
 	var arrival: Vector2i = destination.find_entity_position("player_spawn")
@@ -2142,7 +2141,7 @@ static func _add_population_entity(population: Dictionary, entity: Dictionary) -
 func _stage_population_monster(party_ids: Array[String], cell: Vector2i) -> Dictionary:
 	if map_data == null or not DungeonMap.valid_monster_party(party_ids):
 		return {}
-	if not map_data.contains(cell.x, cell.y) or map_data.get_terrain(cell.x, cell.y) != "floor" or not map_data.entities_at(cell.x, cell.y).is_empty() or map_data.sliding_plates_reserves(cell):
+	if not map_data.contains(cell.x, cell.y) or map_data.get_terrain(cell.x, cell.y) != "floor" or not map_data.entities_at(cell.x, cell.y).is_empty() or map_data.trap_reserves_cell(cell):
 		return {}
 	var floor: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
 	if floor.is_empty():
@@ -2561,10 +2560,10 @@ func complete_pending_arrival() -> bool:
 func _finish_deferred_entry(entry: Dictionary, origin: Vector2i) -> bool:
 	var target: Vector2i = entry["cell"]
 	if entry.has("reaction"):
-		var trap_entity := _find_active_entity(target, "trap")
+		var trap_entity := _floor_trap_at(target, str(entry.reaction))
 		var trap := TrapCatalog.from_entity(trap_entity)
-		if not trap_entity.is_empty() and trap != null and str(trap_entity["id"]) == str(entry["reaction"]) and not is_trap_disarmed(trap_entity):
-			_request_trap_reaction(trap_entity, trap, target, str(entry.get("door", "")), origin)
+		if trap != null and trap.entry_reaction != null and not is_trap_disarmed(trap_entity):
+			trap.entry_reaction.begin(self, trap, trap_entity, target, origin, str(entry.get("door", "")))
 			_refresh_visibility()
 			return true
 	var accepted: Array[String] = []
@@ -2592,7 +2591,8 @@ func trap_state(entity: Dictionary) -> String:
 	if disarmed_traps.has(entity_id):
 		if discharged_traps.has(entity_id):
 			return "discharged"
-		return "controlled" if entity.get("type") == SlidingPlates.TRIGGER else "disarmed"
+		var definition := TrapCatalog.from_placement(entity)
+		return "controlled" if definition != null and definition.controlled_after_disarm else "disarmed"
 	return "armed"
 
 
@@ -2851,14 +2851,25 @@ func _activate_trap(trap: TrapDefinition, trap_key: String, opener: HeroState = 
 	TrapExecutor.activate(self, trap, trap_key, opener, door_cell)
 
 
+func trap_instance_state(entity_id: String) -> Dictionary:
+	return trap_states.get(entity_id, {}).duplicate(true)
+
+
+func set_trap_instance_state(definition: TrapDefinition, entity_id: String, state: Dictionary) -> bool:
+	if entity_id.is_empty() or definition == null or not definition.valid_state(state):
+		return false
+	if state.is_empty():
+		trap_states.erase(entity_id)
+	else:
+		trap_states[entity_id] = state.duplicate(true)
+	return true
+
+
 func _apply_trap_effects(trap: TrapDefinition, target: HeroState, key: String = "") -> void:
-	var state: Dictionary = trap_states.get(key, {}).duplicate(true)
+	var state := trap_instance_state(key)
 	var parts := TrapExecutor.apply(self, trap, target, state)
-	if not key.is_empty() and trap.valid_state(state):
-		if state.is_empty():
-			trap_states.erase(key)
-		else:
-			trap_states[key] = state
+	if not key.is_empty():
+		set_trap_instance_state(trap, key, state)
 	if parts.is_empty():
 		parts.append("без повреждений")
 	_append_trap_result("%s: ловушка «%s», %s." % [target.definition.display_name, trap.display_name, " и ".join(parts)])
@@ -2871,11 +2882,7 @@ func _activate_edge_trap(origin: Vector2i, target: Vector2i) -> void:
 	var definition := TrapCatalog.from_entity(entity)
 	if definition == null:
 		return
-	if definition.visual_key() != "none":
-		_trap_visual_events.append({"effect": definition.visual_key(), "cell": target, "edge_origin": origin})
-	_append_trap_result(definition.trigger_message)
-	_activate_trap(definition, str(entity.id))
-	_publish_edge_trap_outcome(definition)
+	definition.activate_edge(self, entity, origin, target)
 
 
 func _publish_edge_trap_outcome(definition: TrapDefinition) -> void:
@@ -2884,9 +2891,9 @@ func _publish_edge_trap_outcome(definition: TrapDefinition) -> void:
 		_message_events.append({"activation": "trap_result", "text": outcome, "icon_type": "trap", "icon_id": definition.trap_id})
 
 
-func _floor_trap_at(cell: Vector2i) -> Dictionary:
+func _floor_trap_at(cell: Vector2i, entity_id: String = "") -> Dictionary:
 	for entity in map_data.entities_at(cell.x, cell.y):
-		if TrapCatalog.is_floor_entity(entity) and not is_entity_removed(entity):
+		if TrapCatalog.is_floor_entity(entity) and not is_entity_removed(entity) and (entity_id.is_empty() or str(entity.id) == entity_id):
 			return entity
 	return {}
 
@@ -2907,22 +2914,40 @@ func take_terrain_changes() -> Dictionary:
 	return changes
 
 
-func is_on_controlled_sliding_plates() -> bool:
+func can_interact_trap(entity: Dictionary) -> bool:
+	if map_data == null or entity.is_empty() or is_entity_removed(entity) or trap_state(entity) != "controlled":
+		return false
+	var definition := TrapCatalog.from_placement(entity)
+	return definition != null and definition.can_interact_controlled(self, entity)
+
+
+func is_on_controlled_trap() -> bool:
 	if map_data == null:
 		return false
-	var entity: Dictionary = _find_active_entity(player_pos, SlidingPlates.TRIGGER)
-	return not entity.is_empty() and trap_state(entity) == "controlled"
+	for entity in map_data.entities_at(player_pos.x, player_pos.y):
+		if can_interact_trap(entity):
+			return true
+	return false
 
 
-func activate_controlled_sliding_plates(trigger_id: String) -> bool:
+func interact_controlled_trap(entity_id: String) -> bool:
 	last_event_message = ""
 	_trap_result_messages.clear()
-	if map_data == null or is_party_defeated() or is_completed or pending_interaction != null or has_pending_encounter():
+	_party_damage_events.clear()
+	if entity_id.is_empty() or map_data == null or merchant_shop_open or is_party_defeated() or is_completed or pending_interaction != null or has_pending_encounter() or has_pending_arrival():
 		return false
-	var entity: Dictionary = _find_active_entity(player_pos, SlidingPlates.TRIGGER)
-	if entity.is_empty() or str(entity["id"]) != trigger_id or trap_state(entity) != "controlled":
+	var entity: Dictionary = {}
+	for candidate in map_data.entities:
+		if str(candidate.get("id", "")) == entity_id:
+			entity = candidate
+			break
+	if not can_interact_trap(entity):
 		return false
-	return TrapCatalog.from_entity(entity).activate_floor(self, entity, false)
+	var definition := TrapCatalog.from_placement(entity)
+	var interacted := definition.interact_controlled(self, entity)
+	record_casualties()
+	_refresh_visibility()
+	return interacted
 
 
 func has_pending_trap_choice() -> bool:
@@ -2934,6 +2959,10 @@ func _clear_trap_choice() -> void:
 
 
 func _request_trap_choice(entity: Dictionary, trap: TrapDefinition, cell: Vector2i, accepted: Array[String], opener: HeroState) -> void:
+	trap.request_choice(self, entity, cell, accepted, opener)
+
+
+func _request_standard_trap_choice(entity: Dictionary, trap: TrapDefinition, cell: Vector2i, accepted: Array[String], opener: HeroState) -> void:
 	_begin_interaction(PendingInteraction.Kind.TRAP_CHOICE, {"entity_id": str(entity["id"]), "kind": str(entity["type"]), "cell": cell})
 	pending_interaction.accepted = accepted.duplicate()
 	pending_interaction.opener = opener
@@ -2967,100 +2996,25 @@ func _discard_message_event(activation: String, entity_id: String) -> void:
 			_message_events.remove_at(index)
 
 
-func _escape_cell_available(cell: Vector2i) -> bool:
-	return can_enter(cell) and _find_active_entity(cell, "door").is_empty() and _find_active_entity(cell, "monster").is_empty()
-
-
-func _request_trap_reaction(entity: Dictionary, trap: TrapDefinition, cell: Vector2i, opened_door_id: String, entered_from: Vector2i = Vector2i(-1, -1)) -> void:
-	var origin := player_pos if entered_from == Vector2i(-1, -1) else entered_from
-	var direction: Vector2i = cell - origin
-	var forward: Vector2i = cell + direction
-	var forward_available: bool = _escape_cell_available(forward)
-	_begin_interaction(PendingInteraction.Kind.TRAP_REACTION, {
-		"entity_id": str(entity["id"]), "kind": "reaction", "cell": cell,
-		"origin": origin, "forward": forward, "forward_available": forward_available,
-		"entered": player_pos == cell,
-		"opened_door_id": opened_door_id
-	})
-	revealed_traps[str(entity["id"])] = true
-	var stat_label: String = trap.avoidance_stat_label()
-	_publish_interaction({
-		"activation": "trap_reaction", "entity_id": entity["id"],
-		"title": "%s!" % trap.display_name, "text": trap.trigger_message,
-		"prompt": "Куда броситься?", "icon_type": "trap", "icon_id": trap.trap_id,
-		"choices": {"back": "Назад (%s)" % stat_label, "forward": "Вперёд (%s)" % stat_label},
-		"disabled_choices": [] if forward_available else ["forward"], "select_actor": false
-	})
-
-
-func _resolve_trap_reaction(choice: String) -> bool:
-	if choice not in ["back", "forward"]:
-		return false
-	var pending: Dictionary = pending_interaction.context.duplicate()
-	var cell: Vector2i = pending["cell"]
-	var origin: Vector2i = pending["origin"]
-	var forward: Vector2i = pending["forward"]
-	if choice == "forward" and (not pending["forward_available"] or not _escape_cell_available(forward)):
-		return false
-	var entity: Dictionary = _find_active_entity(cell, "trap")
-	if entity.is_empty() or entity["id"] != pending["entity_id"] or is_trap_disarmed(entity):
-		return false
-	var trap: TrapDefinition = TrapCatalog.from_entity(entity)
-	if trap == null or player_pos != (cell if pending.get("entered", false) else origin):
-		return false
-	_clear_trap_choice()
-	_discard_message_event("trap_reaction", str(entity["id"]))
-	last_event_message = ""
-	_trap_result_messages.clear()
-	_party_damage_events.clear()
-	player_pos = cell
-	_activate_edge_trap(origin, cell)
-	_activate_trap(trap, str(entity["id"]))
-	record_casualties()
-	if is_party_defeated():
-		steps += 1
-		_refresh_visibility()
-		return true
-	if choice == "back":
-		player_pos = origin
-		_advance_movement_effects()
-		record_casualties()
-	else:
-		var damage: Array[Dictionary] = _party_damage_events.duplicate(true)
-		var outcome: Array[String] = _trap_result_messages.duplicate()
-		var event_message: String = last_event_message
-		var delta: Vector2i = forward - cell
-		var accepted: Array[String] = []
-		var defer := defer_cell_arrival
-		defer_cell_arrival = false
-		var moved: bool = _move_by(delta.x, delta.y, accepted, null)
-		defer_cell_arrival = defer
-		if not moved:
-			_advance_movement_effects()
-			record_casualties()
-			if is_party_defeated() and has_pending_trap_choice():
-				var pending_id: String = str(pending_interaction.context["entity_id"])
-				_discard_message_event("trap_choice", pending_id)
-				_discard_message_event("trap_reaction", pending_id)
-				_clear_trap_choice()
-		damage.append_array(_party_damage_events)
-		_party_damage_events = damage
-		outcome.append_array(_trap_result_messages)
-		_trap_result_messages = outcome
-		if not event_message.is_empty():
-			_append_event_message(event_message)
-	var opened_door_id: String = str(pending.get("opened_door_id", ""))
-	if not opened_door_id.is_empty() and not is_party_defeated():
-		_activate_message_at(cell, "door_open", opened_door_id)
-	_refresh_visibility()
-	return player_pos != origin
-
-
 func resolve_pending_trap_choice(choice: String, actor_index: int = -1) -> bool:
 	if not has_pending_trap_choice():
 		return false
-	if pending_interaction.context.get("kind") == "reaction":
-		return _resolve_trap_reaction(choice)
+	if pending_interaction.kind == PendingInteraction.Kind.TRAP_REACTION:
+		var entity := _floor_trap_at(pending_interaction.context.cell, str(pending_interaction.context.entity_id))
+		var definition := TrapCatalog.from_entity(entity)
+		if definition == null or definition.entry_reaction == null or is_trap_disarmed(entity):
+			return false
+		return definition.entry_reaction.resolve(self, definition, entity, choice, actor_index)
+	var cell: Vector2i = pending_interaction.context.cell
+	var kind := str(pending_interaction.context.get("kind", ""))
+	var entity := map_data.edge_trap_between(player_pos, cell) if kind == "edge_trap" else _find_active_entity(cell, kind)
+	var definition := TrapCatalog.from_door(entity) if kind == "door" else TrapCatalog.from_entity(entity)
+	if definition != null and str(entity.get("id", "")) == str(pending_interaction.context.entity_id):
+		return definition.resolve_choice(self, entity, choice, actor_index)
+	return _resolve_standard_trap_choice(choice, actor_index)
+
+
+func _resolve_standard_trap_choice(choice: String, actor_index: int) -> bool:
 	if choice not in ["disarm", "cancel", "avoid"]:
 		return false
 	if choice == "disarm" and failed_trap_disarms.has(str(pending_interaction.context["entity_id"])):
@@ -3094,20 +3048,14 @@ func resolve_pending_trap_choice(choice: String, actor_index: int = -1) -> bool:
 	_party_damage_events.clear()
 	if choice == "disarm":
 		if trap.check(actor, trap_random, true):
-			disarmed_traps[entity_id] = true
-			AdventureRaidStatistics.add_hero(_active_raid_statistics(), actor, "traps_disarmed")
-			discharged_traps.erase(entity_id)
-			revealed_traps[entity_id] = true
-			_append_trap_result("%s: ловушка «%s» обезврежена." % [actor.definition.display_name, trap.display_name])
+			TrapExecutor.disarm(self, trap, entity, actor)
+			record_casualties()
+			_refresh_visibility()
 			return false
 		failed_trap_disarms[entity_id] = true
 		revealed_traps[entity_id] = true
 		_append_trap_result("%s: не удалось обезвредить ловушку «%s»." % [actor.definition.display_name, trap.display_name])
-		if not trap.controlled_after_disarm:
-			_apply_trap_effects(trap, actor, entity_id)
-		if kind == "edge_trap":
-			_trap_visual_events.append({"effect": trap.visual_key(), "cell": player_pos, "edge_origin": cell})
-			_publish_edge_trap_outcome(trap)
+		trap.on_failed_disarm(self, entity, actor, cell)
 		record_casualties()
 		_refresh_visibility()
 		return false
@@ -3142,7 +3090,7 @@ func resolve_pending_door_trap() -> bool:
 	if trap != null and not is_trap_disarmed(door):
 		if opener == null or opener.health <= 0 or not party.has(opener):
 			return false
-		_activate_trap(trap, door_id, opener, cell)
+		trap.activate_door(self, door, opener, cell)
 		record_casualties()
 		if is_party_defeated():
 			return false
@@ -3172,9 +3120,7 @@ func _attach_door_trap_outcome(outcome: String, trap_id: String) -> void:
 	_message_events.append({"activation": "trap_result", "text": outcome, "icon_type": "trap", "icon_id": trap_id})
 
 
-func switch_sliding_plates(trigger_id: String) -> Dictionary:
-	if map_data == null or trigger_id.is_empty() or trigger_id != map_data.sliding_plates_trigger_id() or is_party_defeated():
-		return {}
+func occupied_map_cells() -> Dictionary:
 	var occupied: Dictionary = {player_pos: true}
 	var entities: Array = map_data.entities.duplicate()
 	var population: Dictionary = _population_instances_by_floor.get(map_data.map_id, {})
@@ -3192,10 +3138,7 @@ func switch_sliding_plates(trigger_id: String) -> Dictionary:
 			occupied[cell] = true
 	for cell in _ground_by_cell:
 		occupied[cell] = true
-	var changes: Dictionary = map_data.switch_sliding_plates(occupied)
-	if not changes.is_empty():
-		_refresh_visibility()
-	return changes
+	return occupied
 
 
 func is_concealed_wall(cell: Vector2i) -> bool:
@@ -3233,7 +3176,7 @@ func _refresh_secret_regions() -> void:
 	for entity in map_data.secret_doors():
 		if not is_entity_removed(entity):
 			gates[Vector2i(entity["x"], entity["y"])] = true
-	var key: Array = [map_data.get_instance_id(), map_data.sliding_plates_is_shifted(), gates]
+	var key: Array = [map_data.get_instance_id(), map_data.terrain_revision(), gates]
 	if key == _secret_region_key:
 		return
 	_secret_region_key = key
@@ -3351,12 +3294,12 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 		var hidden_trap: Dictionary = _floor_trap_at(target)
 		if not hidden_trap.is_empty() and not is_trap_disarmed(hidden_trap) and not accepted.has(str(hidden_trap["id"])) and is_entity_hidden_from_hero(hidden_trap):
 			var hidden_definition: TrapDefinition = TrapCatalog.from_entity(hidden_trap)
-			if hidden_definition != null and hidden_definition.hidden_entry_reaction == "directional_escape":
+			if hidden_definition != null and hidden_definition.entry_reaction != null and hidden_definition.entry_reaction.can_request(self, hidden_definition, hidden_trap, target, player_pos):
 				if defer_cell_arrival:
 					_player_step_elapsed = 0.0
 					_pending_arrival = {"cell": target, "door": opened_door_id, "reaction": str(hidden_trap["id"]), "accepted": accepted.duplicate()}
 					return true
-				_request_trap_reaction(hidden_trap, hidden_definition, target, opened_door_id)
+				hidden_definition.entry_reaction.begin(self, hidden_definition, hidden_trap, target, player_pos, opened_door_id)
 				return false
 
 	if defer_cell_arrival:
@@ -4270,10 +4213,8 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		if raw_floor.has("map_signature"):
 			if typeof(raw_floor["map_signature"]) != TYPE_STRING or not ProgressSnapshotCodec.matches_map_signature(map_ref, str(raw_floor["map_signature"]), version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, version < ProgressSnapshotCodec.FORMAT_VERSION):
 				return null
-		var runtime_map: DungeonMap = map_ref.copy_for_play()
-		if runtime_map == null or typeof(raw_floor.get("sliding_plates_shifted", false)) != TYPE_BOOL:
-			return null
-		if bool(raw_floor.get("sliding_plates_shifted", false)) and runtime_map.switch_sliding_plates({}).is_empty():
+		var runtime_map := ProgressSnapshotCodec.restore_terrain_map(map_ref, raw_floor)
+		if runtime_map == null:
 			return null
 		var floor_data: Dictionary = ProgressSnapshotCodec.decode_floor(raw_floor, runtime_map, version >= ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, version >= ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, version >= ProgressSnapshotCodec.REWARD_FORMAT_VERSION, version >= ProgressSnapshotCodec.TRAP_FORMAT_VERSION, version >= ProgressSnapshotCodec.TRAP_SETTINGS_FORMAT_VERSION)
 		if floor_data.is_empty():

@@ -7,12 +7,16 @@ const DIRECTORY := "res://traps"
 
 static var _definitions: Dictionary = {}
 static var _loaded: bool = false
+static var _reserving_definitions: Array[TrapDefinition] = []
 
 
 static func _ensure_loaded() -> void:
 	if _loaded:
 		return
 	_definitions = read_directory(DIRECTORY)
+	for definition: TrapDefinition in _definitions.values():
+		if definition.reserves_map_cells:
+			_reserving_definitions.append(definition)
 	_loaded = true
 
 
@@ -119,6 +123,10 @@ static func from_door(door: Dictionary) -> TrapDefinition:
 	return get_trap(trap_id) if not trap_id.is_empty() else null
 
 
+static func from_placement(entity: Dictionary) -> TrapDefinition:
+	return from_door(entity) if entity.get("type") == "door" else from_entity(entity)
+
+
 static func editor_extensions() -> Array[TrapEditorExtension]:
 	var result: Array[TrapEditorExtension] = []
 	for id in list_ids():
@@ -135,3 +143,9 @@ static func editor_tool_binding(tool_id: String) -> Dictionary:
 			if tool.get("id") == tool_id:
 				return {"extension": extension, "group": group.id, "tool": tool}
 	return {}
+
+
+
+static func reserving_definitions() -> Array[TrapDefinition]:
+	_ensure_loaded()
+	return _reserving_definitions

@@ -41,7 +41,7 @@ func _assert_geometry(session: GameSession, shifted: bool) -> void:
 
 
 func _switch(session: GameSession) -> Dictionary:
-	return session.switch_sliding_plates(session.map_data.sliding_plates_trigger_id())
+	return SlidingPlatesTrap.switch_terrain(session, session.map_data.sliding_plates_trigger_id())
 
 
 func _test_switching_and_isolation() -> void:
@@ -67,7 +67,7 @@ func _test_switching_and_isolation() -> void:
 		assert(ProgressSnapshotCodec.map_signature(session.map_data) == signature)
 	assert(session.steps == steps and session.trap_random.state == random_state)
 	assert(session.activated_triggers.is_empty() and session.discharged_traps.is_empty())
-	assert(not session.execute(GameAction.switch_sliding_plates("other_trigger")).accepted)
+	assert(not session.execute(GameAction.interact_trap("other_trigger")).accepted)
 	assert(not data.sliding_plates_is_shifted())
 	var reach_a: Dictionary = DungeonReachability.analyze(session.map_data)["reachable"]
 	assert(reach_a.has(WALL_TARGET) and not reach_a.has(MOVING_WALL))

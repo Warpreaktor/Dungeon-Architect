@@ -71,7 +71,7 @@ static func restore(raw: Variant, floor_map: DungeonMap, population: Dictionary,
 				return {}
 			else:
 				settings = TrapCatalog.normalize_settings(definition, {})
-			if occupied.has(cell) or snapshot.get_terrain(cell.x, cell.y) != "floor" or snapshot.sliding_plates_reserves(cell) or (not snapshot.trap_placement_error(definition, cell).is_empty() if definition.placement != "edge" else not snapshot.edge_trap_error(cell, cell + DungeonMap.edge_direction(str(placement.get("edge_axis", "")))).is_empty()):
+			if occupied.has(cell) or snapshot.get_terrain(cell.x, cell.y) != "floor" or snapshot.trap_reserves_cell(cell) or (not snapshot.trap_placement_error(definition, cell).is_empty() if definition.placement != "edge" else not snapshot.edge_trap_error(cell, cell + DungeonMap.edge_direction(str(placement.get("edge_axis", "")))).is_empty()):
 				return {}
 			var entities := snapshot.entities_at(cell.x, cell.y)
 			if floor_trap:

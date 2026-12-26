@@ -128,14 +128,14 @@ func _test_discovery_cancel_and_control() -> void:
 	assert(cancelled.accepted and not cancelled.moved and session.pending_interaction == null and cancelled.trap_visuals.is_empty())
 	assert(session.floor_state_snapshot() == before and session.party_state_snapshot() == party_before)
 	assert(session.trap_random.state == rng_before and session.steps == 0)
-	assert(not session.execute(GameAction.switch_sliding_plates(str(entity["id"]))).accepted)
+	assert(not session.execute(GameAction.interact_trap(str(entity["id"]))).accepted)
 	_request_choice(session)
 	session.hero.agility = _definition().disarm_difficulty
 	session.trap_random.seed = _seed_for_disarm(true)
 	assert(_choose(session, "disarm").accepted)
 	assert(session.trap_state(entity) == "controlled")
 	_assert_configuration(session, false)
-	assert(not session.execute(GameAction.switch_sliding_plates(str(entity["id"]))).accepted)
+	assert(not session.execute(GameAction.interact_trap(str(entity["id"]))).accepted)
 	rng_before = session.trap_random.state
 	for index in range(12):
 		var result := session.execute(GameAction.move(Vector2i.RIGHT))
@@ -148,7 +148,7 @@ func _test_discovery_cancel_and_control() -> void:
 	assert(session.trap_random.state == rng_before)
 	assert(JSON.stringify(data.to_dict()) == original and JSON.stringify(session.map_data.to_dict()) == original)
 	assert(session.execute(GameAction.move(Vector2i.RIGHT)).moved)
-	assert(session.execute(GameAction.switch_sliding_plates(str(entity["id"]))).accepted)
+	assert(session.execute(GameAction.interact_trap(str(entity["id"]))).accepted)
 	_assert_configuration(session, false)
 
 
@@ -167,7 +167,7 @@ func _test_hidden_entry() -> void:
 	assert(session.trap_state(entity) == "discharged" and session.is_trap_revealed(entity))
 	assert(not session.is_trap_known_by(entity, session.hero))
 	_assert_configuration(session, true)
-	assert(not session.execute(GameAction.switch_sliding_plates(str(entity["id"]))).accepted)
+	assert(not session.execute(GameAction.interact_trap(str(entity["id"]))).accepted)
 	assert(session.execute(GameAction.move(Vector2i.LEFT)).moved)
 	result = session.execute(GameAction.move(Vector2i.RIGHT))
 	assert(result.moved and result.terrain_changes.is_empty() and session.pending_interaction == null and result.trap_visuals.is_empty())

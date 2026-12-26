@@ -15,6 +15,7 @@ signal configurable_entity_tapped(kind: String, entity_id: String)
 signal message_cell_tapped(cell: Vector2i)
 signal ground_loot_tapped(container_id: String)
 signal energy_source_tapped(entity_id: String)
+signal controlled_trap_tapped(entity_id: String)
 
 const TILE_SIZE := 48.0
 const ZOOM_STEP := 1.12
@@ -1661,6 +1662,9 @@ func _request_play_object_at(point: Vector2) -> void:
 		ground_loot_tapped.emit(str(container["id"]))
 		return
 	for entity in game_session.entities_at(cell.x, cell.y):
+		if game_session.can_interact_trap(entity):
+			controlled_trap_tapped.emit(str(entity.id))
+			return
 		if entity.get("type") == EnergySourceCatalog.ENTITY_TYPE:
 			energy_source_tapped.emit(str(entity["id"]))
 			return

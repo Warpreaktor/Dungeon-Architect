@@ -32,7 +32,8 @@ static func estimate(trap: TrapDefinition, baseline: GameSession, hidden: bool, 
 		for option in options:
 			var expected := _zero()
 			var failure_probability: float = 1.0 - float(option.disarm_probability)
-			_add(expected, option.failure, failure_probability)
+			if trap.effects_on_failed_disarm:
+				_add(expected, option.failure, failure_probability)
 			if trap.target_policy == "actor":
 				_add(expected, option.failure, failure_probability * (1.0 - float(option.avoid_probability)))
 			else:

@@ -124,6 +124,19 @@ static func _normalize_signature_numbers(value: Variant) -> Variant:
 	return value
 
 
+static func capture_terrain_state(map_ref: DungeonMap) -> Dictionary:
+	return {"sliding_plates_shifted": map_ref.sliding_plates_is_shifted(), "sliding_plates_trigger_id": map_ref.sliding_plates_trigger_id()}
+
+
+static func restore_terrain_map(map_ref: DungeonMap, raw_floor: Dictionary) -> DungeonMap:
+	var runtime_map := map_ref.copy_for_play()
+	if runtime_map == null or typeof(raw_floor.get("sliding_plates_shifted", false)) != TYPE_BOOL:
+		return null
+	if bool(raw_floor.get("sliding_plates_shifted", false)) and runtime_map.switch_sliding_plates({}).is_empty():
+		return null
+	return runtime_map
+
+
 static func encode_floor(state: Dictionary) -> Dictionary:
 	var position: Vector2i = state.get("position", Vector2i(-1, -1))
 	var result: Dictionary = {

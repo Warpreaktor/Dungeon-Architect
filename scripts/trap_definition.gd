@@ -17,11 +17,13 @@ var icon: Texture2D:
 @export_enum("floor", "door", "edge") var placement: String = "floor"
 @export_enum("any", "narrow_passage") var placement_constraint: String = "any"
 @export_multiline var trigger_message: String = ""
-@export_enum("immediate", "directional_escape") var hidden_entry_reaction: String = "immediate"
+@export var entry_reaction: TrapEntryReaction
 @export var activation_scene: PackedScene
 @export_enum("party", "actor") var target_policy := "party"
 @export var dedicated_tool := false
 @export var controlled_after_disarm := false
+@export var effects_on_failed_disarm := true
+@export var reserves_map_cells := false
 @export var editor_extension: TrapEditorExtension
 @export var hidden_by_default: bool = true
 @export_range(0, 999, 1) var detection_difficulty: int = 0
@@ -125,3 +127,56 @@ func activate_floor(session: GameSession, entity: Dictionary, _deliberate_crossi
 		return false
 	session._activate_trap(self, str(entity["id"]))
 	return true
+
+
+func activate_edge(session: GameSession, entity: Dictionary, origin: Vector2i, target: Vector2i) -> void:
+	if visual_key() != "none":
+		session._trap_visual_events.append({"effect": visual_key(), "cell": target, "edge_origin": origin})
+	session._append_trap_result(trigger_message)
+	session._activate_trap(self, str(entity.id))
+	session._publish_edge_trap_outcome(self)
+
+
+func activate_door(session: GameSession, entity: Dictionary, opener: HeroState, cell: Vector2i) -> void:
+	session._activate_trap(self, str(entity.id), opener, cell)
+
+
+func on_disarmed(_session: GameSession, _entity: Dictionary, _actor: HeroState) -> void:
+	pass
+
+
+func on_failed_disarm(session: GameSession, entity: Dictionary, actor: HeroState, cell: Vector2i) -> void:
+	if effects_on_failed_disarm:
+		session._apply_trap_effects(self, actor, str(entity.id))
+	if entity.get("type") == "edge_trap":
+		if visual_key() != "none":
+			session._trap_visual_events.append({"effect": visual_key(), "cell": session.player_pos, "edge_origin": cell})
+		session._publish_edge_trap_outcome(self)
+
+
+func can_interact_controlled(session: GameSession, entity: Dictionary) -> bool:
+	return controlled_after_disarm and Vector2i(int(entity.x), int(entity.y)) == session.player_pos
+
+
+func interact_controlled(session: GameSession, entity: Dictionary) -> bool:
+	return activate_floor(session, entity, false)
+
+
+func on_failure_context(_session: GameSession, target: HeroState, state: Dictionary) -> Array[String]:
+	return on_failure(target, state)
+
+
+func request_choice(session: GameSession, entity: Dictionary, cell: Vector2i, accepted: Array[String], opener: HeroState) -> void:
+	session._request_standard_trap_choice(entity, self, cell, accepted, opener)
+
+
+func resolve_choice(session: GameSession, _entity: Dictionary, choice: String, actor_index: int) -> bool:
+	return session._resolve_standard_trap_choice(choice, actor_index)
+
+
+func reserved_cells(_map: DungeonMap) -> Array[Vector2i]:
+	return []
+
+
+func reserves_cell(map: DungeonMap, cell: Vector2i) -> bool:
+	return cell in reserved_cells(map)

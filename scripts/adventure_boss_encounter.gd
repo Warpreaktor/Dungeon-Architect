@@ -17,7 +17,7 @@ static func exit_cell(map_ref: DungeonMap) -> Vector2i:
 		if entity.type != "stairs_down" or exit != DungeonPopulationGeometry.NO_CELL or not DungeonMap.exit_target_id(entity).is_empty():
 			return DungeonPopulationGeometry.NO_CELL
 		exit = Vector2i(int(entity.x), int(entity.y))
-	if exit == map_ref.find_entity_position("player_spawn") or map_ref.get_terrain(exit.x, exit.y) != "floor" or map_ref.sliding_plates_reserves(exit):
+	if exit == map_ref.find_entity_position("player_spawn") or map_ref.get_terrain(exit.x, exit.y) != "floor" or map_ref.trap_reserves_cell(exit):
 		return DungeonPopulationGeometry.NO_CELL
 	for entity in map_ref.entities_at(exit.x, exit.y):
 		if entity.type != "stairs_down":

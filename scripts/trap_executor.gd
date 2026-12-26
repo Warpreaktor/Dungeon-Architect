@@ -22,7 +22,7 @@ static func apply(session: GameSession, trap: TrapDefinition, target: HeroState,
 				trap.overworld_status_label, trap.overworld_status_damage, trap.overworld_status_ticks
 			])
 	var before_hook := target.health
-	parts.append_array(trap.on_failure(target, state))
+	parts.append_array(trap.on_failure_context(session, target, state))
 	if target.health < before_hook:
 		session._record_party_damage(target, before_hook - target.health, trap.trap_id)
 	return parts
@@ -51,3 +51,13 @@ static func activate(session: GameSession, trap: TrapDefinition, trap_key: Strin
 	if trap.disarm_on_trigger:
 		session.disarmed_traps[trap_key] = true
 		session.discharged_traps[trap_key] = true
+
+
+static func disarm(session: GameSession, trap: TrapDefinition, entity: Dictionary, actor: HeroState) -> void:
+	var entity_id := str(entity.id)
+	session.disarmed_traps[entity_id] = true
+	AdventureRaidStatistics.add_hero(session._active_raid_statistics(), actor, "traps_disarmed")
+	session.discharged_traps.erase(entity_id)
+	session.revealed_traps[entity_id] = true
+	session._append_trap_result("%s: ловушка «%s» обезврежена." % [actor.definition.display_name, trap.display_name])
+	trap.on_disarmed(session, entity, actor)

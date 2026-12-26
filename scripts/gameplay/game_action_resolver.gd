@@ -81,8 +81,8 @@ static func _resolve(session: GameSession, action: GameAction) -> GameActionResu
 				return result
 			session.cancel_exit_transition()
 			result.accepted = true
-		GameAction.Kind.SWITCH_SLIDING_PLATES:
-			result.accepted = session.activate_controlled_sliding_plates(action.target_id)
+		GameAction.Kind.INTERACT_TRAP:
+			result.accepted = session.interact_controlled_trap(action.target_id)
 			if not result.accepted and session.last_event_message.is_empty():
 				return result
 		GameAction.Kind.USE_ITEM:
@@ -102,7 +102,7 @@ static func _resolve(session: GameSession, action: GameAction) -> GameActionResu
 		result.accepted = true
 		result.status = GameActionResult.Status.COMPLETED
 		return result
-	if action.kind in [GameAction.Kind.MOVE, GameAction.Kind.CHOOSE, GameAction.Kind.ENTER_FLOOR, GameAction.Kind.SWITCH_SLIDING_PLATES, GameAction.Kind.INTERACT_ENERGY_SOURCE]:
+	if action.kind in [GameAction.Kind.MOVE, GameAction.Kind.CHOOSE, GameAction.Kind.ENTER_FLOOR, GameAction.Kind.INTERACT_TRAP, GameAction.Kind.INTERACT_ENERGY_SOURCE]:
 		_collect_exploration_result(session, result, previous_chests if action.kind != GameAction.Kind.ENTER_FLOOR else session.opened_chests)
 	else:
 		_set_status(session, result)
@@ -147,7 +147,7 @@ static func _collect_exploration_result(session: GameSession, result: GameAction
 	result.terrain_changes = session.take_terrain_changes()
 	var secret_discovered := session.take_secret_discovery()
 	result.accepted = result.accepted or secret_discovered
-	result.stop_movement = secret_discovered or not result.terrain_changes.is_empty() or (result.moved and session.is_on_controlled_sliding_plates())
+	result.stop_movement = secret_discovered or not result.terrain_changes.is_empty() or (result.moved and session.is_on_controlled_trap())
 	result.messages = session.take_message_events()
 	result.triggers = session.take_trigger_events()
 	result.trap_visuals = session.take_trap_visual_events()

@@ -1,3 +1,4 @@
+class_name SlidingPlatesTrap
 extends TrapDefinition
 
 
@@ -15,7 +16,7 @@ func activate_floor(session: GameSession, entity: Dictionary, deliberate_crossin
 			session._append_trap_result("Ловушка «%s» преодолена." % display_name)
 			return false
 	session.revealed_traps[entity_id] = true
-	var changes: Dictionary = session.switch_sliding_plates(entity_id)
+	var changes: Dictionary = switch_terrain(session, entity_id)
 	if changes.is_empty():
 		session._append_trap_result("Сдвигающиеся плиты заблокированы.")
 		return false
@@ -37,3 +38,24 @@ func activate_floor(session: GameSession, entity: Dictionary, deliberate_crossin
 		session.discharged_traps[entity_id] = true
 	session._append_trap_result("Стены лабиринта сдвинулись.")
 	return true
+
+
+
+static func switch_terrain(session: GameSession, trigger_id: String) -> Dictionary:
+	if session.map_data == null or trigger_id.is_empty() or trigger_id != session.map_data.sliding_plates_trigger_id() or session.is_party_defeated():
+		return {}
+	var changes := session.map_data.switch_sliding_plates(session.occupied_map_cells())
+	if not changes.is_empty():
+		session._refresh_visibility()
+	return changes
+
+
+func reserved_cells(map: DungeonMap) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for mark in map.sliding_plates_marks():
+		result.append_array(SlidingPlates.reserved_cells(mark))
+	return result
+
+
+func reserves_cell(map: DungeonMap, cell: Vector2i) -> bool:
+	return map.sliding_plates_reserves(cell)

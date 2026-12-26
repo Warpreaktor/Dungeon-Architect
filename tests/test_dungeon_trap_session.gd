@@ -381,7 +381,7 @@ func _test_shifted_layout() -> void:
 	assert(not map.sliding_plates_reserves(slab_cell))
 	var session := GameSession.start_for(map, HeroCatalog.DEFAULT_HERO_ID, false, _rng(42))
 	assert(session != null)
-	assert(not session.switch_sliding_plates("plates").is_empty())
+	assert(not SlidingPlatesTrap.switch_terrain(session, "plates").is_empty())
 	assert(session.map_data.narrow_passage_axis(slab_cell) == Vector2i.ZERO)
 	var snapshot := session.progress_snapshot()
 	var layout := DungeonTrapSessionLayout.from_draft({"floor_traps": [{"id": "saved_slab", "trap_id": "stone_slab", "cell": slab_cell}]}, 42)
@@ -390,7 +390,7 @@ func _test_shifted_layout() -> void:
 	assert(restored != null and restored.map_data.sliding_plates_is_shifted())
 	assert(restored.generated_trap_layout(map.map_id) == layout)
 	assert(DungeonTrapOrigin.of(_entity(restored.map_data, "saved_slab")) == DungeonTrapOrigin.SESSION)
-	assert(not restored.switch_sliding_plates("plates").is_empty())
+	assert(not SlidingPlatesTrap.switch_terrain(restored, "plates").is_empty())
 	assert(restored.map_data.narrow_passage_axis(slab_cell) == Vector2i.RIGHT)
 	assert(DungeonTrapOrigin.of(_entity(restored.map_data, "saved_slab")) == DungeonTrapOrigin.SESSION)
 

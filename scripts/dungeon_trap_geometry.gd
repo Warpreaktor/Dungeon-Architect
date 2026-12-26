@@ -178,9 +178,8 @@ func _build(parameters: DungeonTrapParameters, protection_distance: int, cancell
 	var door_ids := parameters.allowed_trap_ids("door")
 	var edge_ids := parameters.allowed_trap_ids("edge")
 	_protect_portal_arrivals(protection_distance, cancellation)
-	for mark in _map.sliding_plates_marks():
-		for cell in SlidingPlates.reserved_cells(mark):
-			_affected_terrain[cell] = true
+	for cell in _map.trap_reserved_cells():
+		_affected_terrain[cell] = true
 	for entity in _map.entities:
 		if GenerationCancellation.requested(cancellation):
 			return

@@ -23,3 +23,5 @@ disarm_difficulty = 16
 dedicated_tool = true
 editor_extension = SubResource("Resource_editor")
 controlled_after_disarm = true
+effects_on_failed_disarm = false
+reserves_map_cells = true

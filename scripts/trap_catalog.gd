@@ -62,7 +62,7 @@ static func definition(trap_id: String) -> TrapDefinition:
 static func resolve_id(trap_id: String) -> String:
 	if not has(trap_id):
 		push_warning("Unknown trap ID: " + trap_id)
-		return DEFAULT_TRAP_ID
+		return ""
 	return trap_id
 
 
@@ -80,7 +80,7 @@ static func settings(entity: Dictionary) -> Dictionary:
 	if is_door and trap_id.is_empty():
 		return {}
 	var definition: TrapDefinition = get_trap(trap_id)
-	if not definition.can_attach_to("door" if is_door else ("edge" if kind == "edge_trap" else "floor")):
+	if definition == null or not definition.can_attach_to("door" if is_door else ("edge" if kind == "edge_trap" else "floor")):
 		return {}
 	var source: Dictionary = properties.get("trap", {}) if is_door else properties
 	return normalize_settings(definition, source)
@@ -113,7 +113,7 @@ static func from_entity(entity: Dictionary) -> TrapDefinition:
 	if not is_standalone_entity(entity):
 		return null
 	var definition: TrapDefinition = get_trap(DungeonMap.trap_id(entity))
-	if definition.trap_id == SlidingPlates.TRIGGER and entity.get("type") != SlidingPlates.TRIGGER:
+	if definition == null or (definition.dedicated_tool and entity.get("type") == "trap"):
 		return null
 	return definition if definition.can_attach_to("edge" if entity.get("type") == "edge_trap" else "floor") else null
 

@@ -59,3 +59,13 @@ func reserved_cells(map: DungeonMap) -> Array[Vector2i]:
 
 func reserves_cell(map: DungeonMap, cell: Vector2i) -> bool:
 	return map.sliding_plates_reserves(cell)
+
+
+func capture_map_state(map: DungeonMap, _entity: Dictionary) -> Dictionary:
+	return {"shifted": map.sliding_plates_is_shifted()}
+
+
+func restore_map_state(map: DungeonMap, _entity: Dictionary, state: Dictionary) -> bool:
+	if state.size() != 1 or not state.get("shifted") is bool:
+		return false
+	return state.shifted == map.sliding_plates_is_shifted() or not map.switch_sliding_plates({}).is_empty()

@@ -100,7 +100,7 @@ func _case(profile: AdventureProfile, difficulty: AdventureDifficultyProfile, ti
 	assert(restored.map_data.map_id == selected.map_id and restored.map_data.terrain == selected.terrain, label)
 	assert(restored.population_instances(selected.map_id) == result.content.population.instances, label)
 	assert(not restored.adventure_begin_exploration(restored.expedition.revision), label)
-	print("Background completed: ", label, ", attempt ", int(result.content.get("attempt", 0)) + 1, ", encounters ", result.content.population.instances.size(), ", rewards ", result.content.rewards.instances.size(), ", traps ", result.content.traps.floor_traps.size() + result.content.traps.door_traps.size())
+	print("Background completed: ", label, ", attempt ", int(result.content.get("attempt", 0)) + 1, ", encounters ", result.content.population.instances.size(), ", rewards ", result.content.rewards.instances.size(), ", traps ", result.content.traps.instances.size())
 
 
 func run_profile(difficulty_id: String) -> void:

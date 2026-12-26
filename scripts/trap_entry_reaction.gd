@@ -12,3 +12,7 @@ func begin(_session: GameSession, _trap: TrapDefinition, _entity: Dictionary, _c
 
 func resolve(_session: GameSession, _trap: TrapDefinition, _entity: Dictionary, _choice: String, _actor_index: int) -> bool:
 	return false
+
+
+func supports_forecast() -> bool:
+	return false

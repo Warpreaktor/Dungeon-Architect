@@ -92,7 +92,10 @@ func _build(map_data: DungeonMap, baseline: GameSession, source: GameSession, pr
 		for hidden in [false, true]:
 			var estimate := DungeonTrapDanger.estimate(trap, baseline, hidden, cancellation)
 			if estimate.is_empty():
-				return false
+				if GenerationCancellation.requested(cancellation):
+					return false
+				push_warning("Trap forecast unavailable: " + id)
+				continue
 			_estimates[[id, hidden]] = estimate
 	for entity in map_data.entities:
 		if GenerationCancellation.requested(cancellation):
@@ -283,8 +286,13 @@ func evaluate(trap_id: String, cell: Vector2i, allow_monster_combination: bool =
 		return {"ok": false, "reason": "cancelled"}
 	if not axis.is_empty() and not _geometry.supports_axis(cell, axis, trap_id):
 		return {"ok": false, "reason": "invalid_position"}
-	if not _geometry.can_place(trap_id, cell) or _traps.has(cell) or _safe_cells.has(cell):
+	if axis.is_empty():
+		axis = _trap_axis(trap_id, cell) if TrapCatalog.has(trap_id) else ""
+	if not _geometry.can_place(trap_id, cell) or is_trapped(cell, axis) or _safe_cells.has(cell):
 		return {"ok": false, "reason": "invalid_position"}
+	var definition := TrapCatalog.definition(trap_id)
+	if not _estimates.has([trap_id, definition.hidden_by_default]):
+		return {"ok": false, "reason": "forecast_unavailable"}
 	var global := summary()
 	if global.remaining_count <= 0:
 		return {"ok": false, "reason": "count_limit"}
@@ -328,7 +336,9 @@ func reserve(trap_id: String, cell: Vector2i, allow_monster_combination: bool = 
 	if GenerationCancellation.requested(cancellation):
 		return {"ok": false, "reason": "cancelled"}
 	if result.ok:
-		_traps[cell] = [{"trap_id": trap_id, "cost": result.cost, "existing": false, "edge_axis": (axis if not axis.is_empty() else _trap_axis(trap_id, cell))}]
+		if not _traps.has(cell):
+			_traps[cell] = []
+		_traps[cell].append({"trap_id": trap_id, "cost": result.cost, "existing": false, "edge_axis": (axis if not axis.is_empty() else _trap_axis(trap_id, cell))})
 		_total_traps += float(result.cost)
 		_reserved_count += 1
 		for route_id in _routes_by_cell.get(cell, []):
@@ -339,8 +349,11 @@ func reserve(trap_id: String, cell: Vector2i, allow_monster_combination: bool = 
 	return result
 
 
-func is_trapped(cell: Vector2i) -> bool:
-	return _traps.has(cell)
+func is_trapped(cell: Vector2i, axis: String = "") -> bool:
+	for entry: Dictionary in _traps.get(cell, []):
+		if axis.is_empty() or entry.get("edge_axis", "").is_empty() or entry.edge_axis == axis:
+			return true
+	return false
 
 
 func is_safe_reserved(cell: Vector2i) -> bool:
@@ -384,7 +397,9 @@ func _check_group(placements: Array[Dictionary], allow_monster_combination: bool
 		result = {"ok": false, "reason": "cancelled"}
 	if not commit or not result.ok:
 		for cell in accepted:
-			_traps.erase(cell)
+			_traps[cell].pop_back()
+			if _traps[cell].is_empty():
+				_traps.erase(cell)
 		_total_traps = before_total
 		_reserved_count = before_count
 		_routes.assign(before_routes)

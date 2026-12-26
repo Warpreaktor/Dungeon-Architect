@@ -4094,7 +4094,7 @@ static func from_progress_snapshot(snapshot: Variant, maps_by_id: Dictionary, ca
 		return null
 	var adventure: bool = category == PlaythroughCategory.ADVENTURE
 	var version: int = int(snapshot["version"])
-	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.MERCHANT_FORMAT_VERSION, ProgressSnapshotCodec.ACTION_FORMAT_VERSION, ProgressSnapshotCodec.EXPEDITION_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_SETTINGS_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
+	if version not in [ProgressSnapshotCodec.FORMAT_VERSION, ProgressSnapshotCodec.TRAP_STATE_FORMAT_VERSION, ProgressSnapshotCodec.MERCHANT_FORMAT_VERSION, ProgressSnapshotCodec.ACTION_FORMAT_VERSION, ProgressSnapshotCodec.EXPEDITION_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_SETTINGS_FORMAT_VERSION, ProgressSnapshotCodec.TRAP_FORMAT_VERSION, ProgressSnapshotCodec.REWARD_FORMAT_VERSION, ProgressSnapshotCodec.POPULATION_FORMAT_VERSION, ProgressSnapshotCodec.MOVEMENT_FORMAT_VERSION, ProgressSnapshotCodec.ITEM_FORMAT_VERSION, ProgressSnapshotCodec.PREVIOUS_FORMAT_VERSION, ProgressSnapshotCodec.LEGACY_FORMAT_VERSION]:
 		return null
 	if version == ProgressSnapshotCodec.LEGACY_FORMAT_VERSION and snapshot.has("campaign_id"):
 		return null

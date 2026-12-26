@@ -1,7 +1,8 @@
 class_name ProgressSnapshotCodec
 extends RefCounted
 
-const FORMAT_VERSION: int = 12
+const FORMAT_VERSION: int = 13
+const TRAP_STATE_FORMAT_VERSION: int = 12
 const MERCHANT_FORMAT_VERSION: int = 11
 const ACTION_FORMAT_VERSION: int = 10
 const EXPEDITION_FORMAT_VERSION: int = 9
@@ -125,14 +126,53 @@ static func _normalize_signature_numbers(value: Variant) -> Variant:
 
 
 static func capture_terrain_state(map_ref: DungeonMap) -> Dictionary:
-	return {"sliding_plates_shifted": map_ref.sliding_plates_is_shifted(), "sliding_plates_trigger_id": map_ref.sliding_plates_trigger_id()}
+	var states := {}
+	for entity: Dictionary in map_ref.entities:
+		var definition := TrapCatalog.from_placement(entity)
+		if definition == null:
+			continue
+		var state := definition.capture_map_state(map_ref, entity)
+		if not state.is_empty():
+			states[entity.id] = {"trap_id": definition.trap_id, "state": state}
+	return {"trap_map_states": states}
+
+
+static func _decode_terrain_states(raw: Dictionary, map_ref: DungeonMap) -> Dictionary:
+	if raw.has("trap_map_states"):
+		if not raw.trap_map_states is Dictionary or raw.has("sliding_plates_shifted") or raw.has("sliding_plates_trigger_id"):
+			return {}
+		return {"states": raw.trap_map_states}
+	# Совместимость сохранений, созданных до переноса состояния механизма в ресурс.
+	var id := map_ref.sliding_plates_trigger_id()
+	var shifted: Variant = raw.get("sliding_plates_shifted", false)
+	if not shifted is bool or (raw.has("sliding_plates_trigger_id") and (id.is_empty() or raw.sliding_plates_trigger_id != id)) or (shifted and id.is_empty()):
+		return {}
+	var states := {}
+	if not id.is_empty():
+		states[id] = {"trap_id": SlidingPlates.TRIGGER, "state": {"shifted": shifted}}
+	return {"states": states}
 
 
 static func restore_terrain_map(map_ref: DungeonMap, raw_floor: Dictionary) -> DungeonMap:
 	var runtime_map := map_ref.copy_for_play()
-	if runtime_map == null or typeof(raw_floor.get("sliding_plates_shifted", false)) != TYPE_BOOL:
+	if runtime_map == null:
 		return null
-	if bool(raw_floor.get("sliding_plates_shifted", false)) and runtime_map.switch_sliding_plates({}).is_empty():
+	var decoded := _decode_terrain_states(raw_floor, runtime_map)
+	if decoded.is_empty():
+		return null
+	var states: Dictionary = decoded.states
+	var applied := {}
+	for entity: Dictionary in runtime_map.entities:
+		if not states.has(entity.id):
+			continue
+		var record: Variant = states[entity.id]
+		var definition := TrapCatalog.from_placement(entity)
+		if definition == null or not record is Dictionary or record.size() != 2 or record.get("trap_id") != definition.trap_id or not record.get("state") is Dictionary:
+			return null
+		if not definition.restore_map_state(runtime_map, entity, record.state):
+			return null
+		applied[entity.id] = true
+	if applied.size() != states.size() or capture_terrain_state(runtime_map).trap_map_states != states:
 		return null
 	return runtime_map
 
@@ -155,28 +195,23 @@ static func encode_floor(state: Dictionary) -> Dictionary:
 	if not state.get("trap_states", {}).is_empty():
 		result["trap_states"] = state.trap_states.duplicate(true)
 	if state.has("generated_traps"):
-		result["generated_traps"] = state["generated_traps"].duplicate(true)
+		result["generated_traps"] = DungeonTrapSessionLayout.encode(state["generated_traps"])
 	for field in FLOOR_FLAGS:
 		result[field] = state.get(field, {}).duplicate(true)
 	result["energy_sources"] = state.get("energy_sources", {}).duplicate(true)
 	if not state.get("merchant_shop", {}).is_empty():
 		result["merchant_shop"] = state.merchant_shop.duplicate(true)
-	var trigger_id: String = str(state.get("sliding_plates_trigger_id", ""))
-	if not trigger_id.is_empty():
-		result["sliding_plates_trigger_id"] = trigger_id
-	if bool(state.get("sliding_plates_shifted", false)):
-		result["sliding_plates_shifted"] = true
+	if not state.get("trap_map_states", {}).is_empty():
+		result["trap_map_states"] = state.trap_map_states.duplicate(true)
 	return result
 
 
 static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: bool = false, require_population: bool = false, require_rewards: bool = false, require_traps: bool = false, require_trap_settings: bool = false) -> Dictionary:
 	if not (data is Dictionary) or map_ref == null or str(data.get("map_id", "")) != map_ref.map_id:
 		return {}
-	var trigger_id: String = map_ref.sliding_plates_trigger_id()
-	if data.has("sliding_plates_trigger_id") and (typeof(data["sliding_plates_trigger_id"]) != TYPE_STRING or data["sliding_plates_trigger_id"] != trigger_id or trigger_id.is_empty()):
-		return {}
-	var shifted: Variant = data.get("sliding_plates_shifted", false)
-	if typeof(shifted) != TYPE_BOOL or shifted != map_ref.sliding_plates_is_shifted():
+	var decoded_terrain := _decode_terrain_states(data, map_ref)
+	var terrain_state := capture_terrain_state(map_ref)
+	if decoded_terrain.is_empty() or decoded_terrain.states != terrain_state.trap_map_states:
 		return {}
 	var raw_position: Variant = data.get("position")
 	if not (raw_position is Array) or raw_position.size() != 2:
@@ -258,8 +293,7 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 			retained_ground.append(retained)
 	var restored: Dictionary = {
 		"map_id": map_ref.map_id,
-		"sliding_plates_shifted": map_ref.sliding_plates_is_shifted(),
-		"sliding_plates_trigger_id": trigger_id,
+		"trap_map_states": terrain_state.trap_map_states.duplicate(true),
 		"position": position,
 		"ground_loot": retained_ground,
 		"revealed": raw_revealed.duplicate(true)

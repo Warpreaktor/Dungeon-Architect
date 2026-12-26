@@ -109,7 +109,7 @@ func _test_selected_pipeline() -> void:
 	assert(session.adventure_publish_generation(session.expedition.revision, result))
 	assert(session.expedition.offers() == offers and session.expedition.shop_snapshot() == shop)
 	assert(session.expedition.generation_request().job.status == ExpeditionPreparation.READY)
-	print("Pipeline selected raid ", job.raid_number, ": ", content.population.instances.size(), " encounters, ", content.rewards.instances.size(), " rewards, ", content.traps.floor_traps.size() + content.traps.door_traps.size(), " traps")
+	print("Pipeline selected raid ", job.raid_number, ": ", content.population.instances.size(), " encounters, ", content.rewards.instances.size(), " rewards, ", content.traps.instances.size(), " traps")
 
 
 func _compare_stages(job: Dictionary, selected: DungeonMap, content: Dictionary) -> void:
@@ -175,10 +175,10 @@ func _compare_stages(job: Dictionary, selected: DungeonMap, content: Dictionary)
 	trap_context.map_data.metadata["loot_depth"] = job.progression.reward_depth
 	var trap_result := DungeonTrapGenerationService.generate(populated_and_rewarded, trap_config.parameters, traps_seed, trap_context, forecast, entries)
 	assert(trap_result.ok, str(trap_result.get("error")))
-	assert(DungeonTrapSessionLayout.from_draft(trap_result.draft, traps_seed) == content.traps)
+	assert(DungeonTrapSessionLayout.encode(DungeonTrapSessionLayout.from_draft(trap_result.draft, traps_seed)) == content.traps)
 	var trap_geometry := DungeonTrapGeometry.analyze(populated_and_rewarded, trap_config.parameters, entries, [], initial_keys)
-	for placement: Dictionary in content.traps.floor_traps + content.traps.door_traps:
-		var cell := Vector2i(placement.x, placement.y)
+	for placement: Dictionary in content.traps.instances:
+		var cell := Vector2i(placement.position.x, placement.position.y)
 		assert(trap_geometry.can_place(placement.trap_id, cell))
 		assert(not trap_geometry.cell_info(cell).entrance_protected)
 		assert(not population.cells.has(cell) and not rewards.cells.has(cell))

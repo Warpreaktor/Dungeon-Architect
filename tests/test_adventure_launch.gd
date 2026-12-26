@@ -46,18 +46,21 @@ func _assert_layers(session: GameSession, content: Dictionary) -> void:
 	assert(_canonical(session.map_data.to_dict()) == _canonical(content.map))
 	assert(_canonical(session.population_instances(id)) == _canonical(content.population.instances))
 	assert(_canonical(session.generated_reward_instances(id)) == _canonical(content.rewards.instances))
-	assert(_canonical(session.generated_trap_layout(id)) == _canonical(content.traps))
+	assert(_canonical(DungeonTrapSessionLayout.encode(session.generated_trap_layout(id))) == _canonical(content.traps))
 	for entity: Dictionary in content.population.instances.values():
 		var state := session.monster_movement_state(entity.id)
 		assert(state != null and state.current_cell == Vector2i(int(entity.x), int(entity.y)))
 		assert(session.entities_at(int(entity.x), int(entity.y)).any(func(value: Dictionary) -> bool: return value.id == entity.id))
 	for entity: Dictionary in content.rewards.instances.values():
 		assert(session.entities_at(int(entity.x), int(entity.y)).any(func(value: Dictionary) -> bool: return value.id == entity.id))
-	for trap: Dictionary in content.traps.floor_traps:
-		assert(session.entities_at(int(trap.x), int(trap.y)).any(func(value: Dictionary) -> bool: return value.id == trap.id and value.type == "trap"))
-	for trap: Dictionary in content.traps.door_traps:
-		var door := session.map_data.entities_at(int(trap.x), int(trap.y)).filter(func(value: Dictionary) -> bool: return value.id == trap.door_id)
-		assert(door.size() == 1 and TrapCatalog.from_door(door[0]).trap_id == trap.trap_id)
+	for trap: Dictionary in content.traps.instances:
+		var cell := Vector2i(int(trap.position.x), int(trap.position.y))
+		if trap.position.kind == "edge":
+			var entity := session.map_data.edge_trap_between(cell, cell + DungeonMap.edge_direction(trap.position.axis))
+			assert(not entity.is_empty() and entity.id == trap.id and DungeonMap.trap_id(entity) == trap.trap_id)
+		else:
+			var entities := session.map_data.entities_at(cell.x, cell.y).filter(func(value: Dictionary) -> bool: return value.id == trap.id)
+			assert(entities.size() == 1 and TrapCatalog.from_placement(entities[0]).trap_id == trap.trap_id)
 
 
 func _run() -> void:
@@ -71,7 +74,7 @@ func _run() -> void:
 	assert(session.adventure_publish_generation(session.expedition.revision, result))
 	var content: Dictionary = session.expedition.generation_request().job.result
 	assert(not content.population.instances.is_empty() and not content.rewards.instances.is_empty())
-	assert(not content.traps.floor_traps.is_empty() or not content.traps.door_traps.is_empty())
+	assert(not content.traps.instances.is_empty())
 	assert(not request.job.progression.boss_id.is_empty())
 	var ready := _canonical(session.progress_snapshot())
 	assert(not session.adventure_begin_exploration(session.expedition.revision - 1))
@@ -164,7 +167,7 @@ func _run() -> void:
 	assert(_canonical(restored.progress_snapshot()) == started)
 	assert(SavedMapLibrary.load_all(maps_directory).size() == 1 and FileAccess.get_file_as_bytes(author_path) == author_bytes)
 	assert(restored.flush_autosave())
-	print("Adventure launch: ", content.population.instances.size(), " encounters, ", content.rewards.instances.size(), " rewards, ", content.traps.floor_traps.size() + content.traps.door_traps.size(), " traps; exact saved layers, movement and shared game screen OK")
+	print("Adventure launch: ", content.population.instances.size(), " encounters, ", content.rewards.instances.size(), " rewards, ", content.traps.instances.size(), " traps; exact saved layers, movement and shared game screen OK")
 	app.queue_free()
 	await process_frame
 	quit()

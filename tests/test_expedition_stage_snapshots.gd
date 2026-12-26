@@ -96,10 +96,10 @@ func _run() -> void:
 	session.expedition._shop = ExpeditionShopState.after_purchase(shop, potion.id, 1)
 	session.hero.health -= 4
 	assert(session.execute(GameAction.use_item(potion.item_id, session.hero, session.inventory_slot_ids().find(potion.item_id))).accepted)
-	assert(session._receive_item("shield", 1, [5]) == 1)
-	var shield_index := session.inventory_slot_ids().find("shield")
-	if shield_index >= 0:
-		var id := session.inventory_instance_id(shield_index)
+	assert(session._receive_item("armor_reinforced_leather", 1, [5]) == 1)
+	var armor_index := session.inventory_slot_ids().find("armor_reinforced_leather")
+	if armor_index >= 0:
+		var id := session.inventory_instance_id(armor_index)
 		session.repair_item_durability(id)
 	var current_party := _canonical(session.party_state_snapshot())
 	var expected_shop := _canonical(session.expedition.shop_snapshot())
@@ -114,7 +114,7 @@ func _run() -> void:
 	var computed := ExpeditionPreparation.compute(pending)
 	assert(not computed.is_empty())
 	assert(not computed.content.population.instances.is_empty() and not computed.content.rewards.instances.is_empty())
-	assert(not computed.content.traps.floor_traps.is_empty() or not computed.content.traps.door_traps.is_empty())
+	assert(not computed.content.traps.instances.is_empty())
 	assert(_canonical(ExpeditionPreparation.compute(session.expedition.generation_request())) == _canonical(computed))
 	var foreign := computed.duplicate(true)
 	foreign.input_signature = "foreign"
@@ -161,7 +161,7 @@ func _run() -> void:
 	assert(session.expedition.generation_request().is_empty())
 	assert(_canonical(session.population_instances(map_ref.map_id)) == _canonical(computed.content.population.instances))
 	assert(_canonical(session.generated_reward_instances(map_ref.map_id)) == _canonical(computed.content.rewards.instances))
-	assert(_canonical(session.generated_trap_layout(map_ref.map_id)) == _canonical(computed.content.traps))
+	assert(_canonical(DungeonTrapSessionLayout.encode(session.generated_trap_layout(map_ref.map_id))) == _canonical(computed.content.traps))
 	session = _roundtrip(session)
 	assert(session.can_open_game_screen() and _canonical(session.expedition.shop_snapshot()) == expected_shop)
 	assert(_legacy_restore(session).can_open_game_screen())

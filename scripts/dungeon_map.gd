@@ -106,7 +106,7 @@ func random_trap_configuration() -> DungeonTrapConfiguration:
 
 
 func set_random_trap_configuration(enabled: bool, parameters: DungeonTrapParameters) -> bool:
-	var value := DungeonTrapConfiguration.encode(enabled, parameters)
+	var value := DungeonTrapConfiguration.encode(enabled, parameters, true)
 	if value.is_empty() or metadata.get(DungeonTrapConfiguration.METADATA_KEY) == value:
 		return false
 	metadata[DungeonTrapConfiguration.METADATA_KEY] = value
@@ -777,7 +777,7 @@ static func trap_id(entity: Dictionary) -> String:
 	if entity.get("type") == SlidingPlates.TRIGGER:
 		return SlidingPlates.TRIGGER
 	var properties: Dictionary = entity.get("properties", {})
-	return TrapCatalog.resolve_id(str(properties.get("trap_id", TrapCatalog.DEFAULT_TRAP_ID)))
+	return str(properties.get("trap_id", TrapCatalog.DEFAULT_TRAP_ID))
 
 
 static func door_trap_id(door: Dictionary) -> String:
@@ -823,7 +823,7 @@ func attach_door_trap(door_id: String, trap_id: String, origin: String = Dungeon
 		if str(entity.get("id", "")) != door_id or str(entity.get("type", "")) != "door":
 			continue
 		var properties: Dictionary = entity.get("properties", {})
-		if properties.has("trap") or (origin == DungeonTrapOrigin.EDITOR and is_secret_door(entity)):
+		if properties.has("trap") or (origin == DungeonTrapOrigin.EDITOR and is_secret_door(entity)) or not trap_placement_error(TrapCatalog.definition(trap_id), Vector2i(entity.x, entity.y)).is_empty():
 			return false
 		var updated: Dictionary = properties.duplicate(true)
 		updated["trap"] = DungeonTrapOrigin.properties_for(trap_id, origin)
@@ -1671,8 +1671,14 @@ static func from_dict(value: Variant) -> DungeonMap:
 			if floor_definition == null or floor_definition.dedicated_tool or floor_definition.placement != "floor":
 				return null
 			TrapCatalog.remove_legacy_overrides(properties)
-		elif kind == "door" and properties.get("trap") is Dictionary:
-			TrapCatalog.remove_legacy_overrides(properties["trap"])
+		elif kind == "door" and properties.has("trap"):
+			var attachment: Variant = properties.trap
+			if not attachment is Dictionary:
+				return null
+			var door_definition := TrapCatalog.get_trap(str(attachment.get("trap_id", "")))
+			if door_definition == null or not door_definition.can_attach_to("door"):
+				return null
+			TrapCatalog.remove_legacy_overrides(attachment)
 		elif kind == "monster":
 			if MonsterPopulationOrigin.of({"type": kind, "properties": properties}) == MonsterPopulationOrigin.SESSION:
 				return null

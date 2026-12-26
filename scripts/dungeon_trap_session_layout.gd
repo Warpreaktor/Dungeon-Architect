@@ -2,6 +2,7 @@ class_name DungeonTrapSessionLayout
 extends RefCounted
 
 const ALGORITHM_VERSION := 4
+const FORMAT_VERSION := 1
 
 
 static func empty() -> Dictionary:
@@ -26,7 +27,60 @@ static func from_draft(draft: Dictionary, seed_value: int) -> Dictionary:
 	return layout
 
 
+static func encode(layout: Dictionary) -> Dictionary:
+	var result := {"initialized": true, "version": FORMAT_VERSION, "instances": []}
+	for key in ["seed", "algorithm_version"]:
+		if layout.has(key):
+			result[key] = layout[key]
+	for field in ["floor_traps", "door_traps"]:
+		for record: Dictionary in layout[field]:
+			var position := {"kind": "door" if field == "door_traps" else ("edge" if record.has("edge_axis") else "floor"), "x": record.x, "y": record.y}
+			if position.kind == "door":
+				position["object_id"] = record.door_id
+			elif position.kind == "edge":
+				position["axis"] = record.edge_axis
+			result.instances.append({"id": record.get("id", record.get("door_id")), "trap_id": record.trap_id,
+				"position": position, "settings": record.settings.duplicate(true)})
+	return result
+
+
+static func _decode_instances(raw: Dictionary) -> Dictionary:
+	if not ProgressSnapshotCodec._is_integer(raw.get("version")) or raw.version != FORMAT_VERSION or raw.get("initialized") != true or not raw.get("instances") is Array:
+		return {}
+	if raw.size() != (5 if raw.has("seed") else 3) or raw.has("seed") != raw.has("algorithm_version"):
+		return {}
+	var layout := empty()
+	for key in ["seed", "algorithm_version"]:
+		if raw.has(key):
+			layout[key] = raw[key]
+	for item: Variant in raw.instances:
+		if not item is Dictionary or item.size() != 4 or not item.get("id") is String or not item.get("trap_id") is String or not item.get("position") is Dictionary or not item.get("settings") is Dictionary:
+			return {}
+		var position: Dictionary = item.position
+		var kind: Variant = position.get("kind")
+		if kind not in ["floor", "edge", "door"] or position.size() != (3 if kind == "floor" else 4) or not position.has("x") or not position.has("y"):
+			return {}
+		var record := {"trap_id": item.trap_id, "x": position.x, "y": position.y, "settings": item.settings}
+		var field := "floor_traps"
+		if kind == "door":
+			if position.get("object_id") != item.id:
+				return {}
+			field = "door_traps"
+			record["door_id"] = item.id
+		else:
+			record["id"] = item.id
+			if kind == "edge":
+				if position.get("axis") not in ["x", "y"]:
+					return {}
+				record["edge_axis"] = position.axis
+		layout[field].append(record)
+	return layout
+
+
 static func restore(raw: Variant, floor_map: DungeonMap, population: Dictionary, rewards: Dictionary, require_settings: bool = false) -> Dictionary:
+	if raw is Dictionary and raw.has("version"):
+		raw = _decode_instances(raw)
+		require_settings = true
 	if not raw is Dictionary or not raw.get("initialized") is bool or not raw.initialized or not raw.get("floor_traps") is Array or not raw.get("door_traps") is Array:
 		return {}
 	if raw.has("seed") != raw.has("algorithm_version"):
@@ -34,7 +88,7 @@ static func restore(raw: Variant, floor_map: DungeonMap, population: Dictionary,
 	if raw.has("seed") and (not ProgressSnapshotCodec.valid_random_integer(raw.seed) or not ProgressSnapshotCodec._is_integer(raw.algorithm_version) or raw.algorithm_version < 1):
 		return {}
 	var count: int = raw.floor_traps.size() + raw.door_traps.size()
-	if count > floor_map.width * floor_map.height or (count > 0 and not raw.has("seed")):
+	if count > 3 * floor_map.width * floor_map.height or (count > 0 and not raw.has("seed")):
 		return {}
 	var layout := empty()
 	if raw.has("seed"):
@@ -71,7 +125,8 @@ static func restore(raw: Variant, floor_map: DungeonMap, population: Dictionary,
 				return {}
 			else:
 				settings = TrapCatalog.normalize_settings(definition, {})
-			if occupied.has(cell) or snapshot.get_terrain(cell.x, cell.y) != "floor" or snapshot.trap_reserves_cell(cell) or (not snapshot.trap_placement_error(definition, cell).is_empty() if definition.placement != "edge" else not snapshot.edge_trap_error(cell, cell + DungeonMap.edge_direction(str(placement.get("edge_axis", "")))).is_empty()):
+			var position_key: Variant = DungeonMap.edge_key(cell, cell + DungeonMap.edge_direction(placement.edge_axis)) if placement.has("edge_axis") else cell
+			if occupied.has(position_key) or snapshot.get_terrain(cell.x, cell.y) != "floor" or snapshot.trap_reserves_cell(cell) or (not snapshot.trap_placement_error(definition, cell).is_empty() if definition.placement != "edge" else not snapshot.edge_trap_error(cell, cell + DungeonMap.edge_direction(str(placement.get("edge_axis", "")))).is_empty()):
 				return {}
 			var entities := snapshot.entities_at(cell.x, cell.y)
 			if floor_trap:
@@ -83,7 +138,7 @@ static func restore(raw: Variant, floor_map: DungeonMap, population: Dictionary,
 			else:
 				if entities.size() != 1 or entities[0].get("type") != "door" or entities[0].id != placement.door_id or DungeonMap.is_secret_door(entities[0]) or entities[0].properties.has("trap"):
 					return {}
-			occupied[cell] = true
+			occupied[position_key] = true
 			layout[field].append({id_key: placement[id_key], "trap_id": placement.trap_id, "x": cell.x, "y": cell.y, "settings": settings.duplicate(true)})
 			if placement.has("edge_axis"):
 				layout[field].back()["edge_axis"] = placement.edge_axis

@@ -283,7 +283,7 @@ static func _encode_layers(content: Dictionary) -> Dictionary:
 		population.erase(field)
 	var rewards: Dictionary = content.rewards.duplicate(true)
 	rewards.erase("cells")
-	var result := {"population": population, "rewards": rewards, "traps": content.traps.duplicate(true)}
+	var result := {"population": population, "rewards": rewards, "traps": DungeonTrapSessionLayout.encode(content.traps)}
 	if int(content.get("attempt", 0)) > 0:
 		result["attempt"] = int(content.attempt)
 	return result

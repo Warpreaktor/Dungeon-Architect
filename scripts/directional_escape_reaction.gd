@@ -87,3 +87,7 @@ func resolve(session: GameSession, trap: TrapDefinition, entity: Dictionary, cho
 		session._activate_message_at(cell, "door_open", opened_door_id)
 	session._refresh_visibility()
 	return session.player_pos != origin
+
+
+func supports_forecast() -> bool:
+	return true

@@ -170,7 +170,7 @@ func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumber
 		_reject(rejections, "invalid_pattern_cells")
 		return {}
 	for cell in cells:
-		if budget.is_trapped(cell) or budget.is_safe_reserved(cell):
+		if budget.is_trapped(cell, candidate.get("edge_axis", "")) or budget.is_safe_reserved(cell):
 			_reject(rejections, "occupied_or_reserved")
 			return {}
 	var result := _proposal(pattern, cells, str(candidate.get("target_id", "")))

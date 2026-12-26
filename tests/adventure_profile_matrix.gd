@@ -91,10 +91,12 @@ func _inspect(content: Dictionary, job: Dictionary, map_ref: DungeonMap) -> Dict
 		assert(valuation.valid and valuation.resolved)
 		stats.reward_value += valuation.value
 		stats.reward_sources += 1
-	for trap: Dictionary in content.traps.floor_traps:
-		var cell := Vector2i(int(trap.x), int(trap.y))
+	for trap: Dictionary in content.traps.instances:
+		if trap.position.kind == "door":
+			continue
+		var cell := Vector2i(int(trap.position.x), int(trap.position.y))
 		assert(not occupied.has(cell) and cell != map_ref.find_entity_position("player_spawn") and cell != map_ref.find_entity_position("stairs_down"))
-	stats.traps = content.traps.floor_traps.size() + content.traps.door_traps.size()
+	stats.traps = content.traps.instances.size()
 	return stats
 
 

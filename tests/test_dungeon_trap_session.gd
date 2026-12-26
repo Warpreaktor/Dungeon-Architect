@@ -190,7 +190,7 @@ func _test_floor_layouts() -> void:
 		assert(DungeonTrapOrigin.of(_entity(restored.map_data, placement.id)) == DungeonTrapOrigin.SESSION)
 	assert(restored.enter_map(empty) and restored.generated_trap_layout(empty.map_id) == empty_layout)
 	var invalid := snapshot.duplicate(true)
-	invalid.floors[first.map_id].generated_traps.floor_traps[0].x = -1
+	invalid.floors[first.map_id].generated_traps.instances[0].position.x = -1
 	assert(GameSession.from_progress_snapshot(invalid, maps) == null)
 	var older := snapshot.duplicate(true)
 	older.version = ProgressSnapshotCodec.REWARD_FORMAT_VERSION
@@ -353,6 +353,7 @@ func _test_saved_settings_and_migration() -> void:
 	assert(settings_preserved and restored.generated_trap_layout(map.map_id) == layout)
 	var old := snapshot.duplicate(true)
 	old.version = ProgressSnapshotCodec.TRAP_FORMAT_VERSION
+	old.floors[map.map_id].generated_traps = layout.duplicate(true)
 	for field in ["floor_traps", "door_traps"]:
 		for placement: Dictionary in old.floors[map.map_id].generated_traps[field]:
 			placement.erase("settings")
@@ -362,7 +363,7 @@ func _test_saved_settings_and_migration() -> void:
 	old.version = ProgressSnapshotCodec.FORMAT_VERSION
 	assert(GameSession.from_progress_snapshot(old, maps) == null)
 	var invalid := snapshot.duplicate(true)
-	invalid.floors[map.map_id].generated_traps.floor_traps[0].settings.hidden = "false"
+	invalid.floors[map.map_id].generated_traps.instances[0].settings.hidden = "false"
 	assert(GameSession.from_progress_snapshot(invalid, maps) == null)
 	assert(map.set_random_trap_configuration(false, _parameters()))
 	assert(GameSession.from_progress_snapshot(snapshot, maps).generated_trap_layout(map.map_id) == layout)

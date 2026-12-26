@@ -95,11 +95,17 @@ func validation_error() -> String:
 		return "Unsupported placement or targets"
 	if check_die_sides < 2 or check_die_sides > 100 or direct_damage < 0 or armor_durability_damage < 0 or not is_finite(generation_weight) or generation_weight < 0:
 		return "Invalid trap parameters"
+	if avoidance_stat not in ["agility", "strength", "perception"] or disarm_stat not in ["agility", "strength", "perception"]:
+		return "Invalid check stat"
+	if detection_difficulty < 0 or avoidance_difficulty < 0 or disarm_difficulty < 0 or overworld_status_ticks < 0 or overworld_status_damage < 0 or overworld_status_interval_steps < 1:
+		return "Invalid check or status parameters"
+	if dedicated_tool and editor_extension == null:
+		return "Missing editor extension"
 	return ""
 
 
 func allows_generation() -> bool:
-	return generation_placement_supported and not dedicated_tool and not blocks_path and validation_error().is_empty()
+	return generation_placement_supported and not dedicated_tool and not blocks_path and validation_error().is_empty() and (entry_reaction == null or entry_reaction.supports_forecast())
 
 
 func accepts_position(_map: DungeonMap, _cell: Vector2i, _other: Vector2i) -> bool:
@@ -116,6 +122,14 @@ func on_failure(_target: HeroState, _state: Dictionary) -> Array[String]:
 
 func forecast_modifier(_target: HeroState) -> Dictionary:
 	return {}
+
+
+func capture_map_state(_map: DungeonMap, _entity: Dictionary) -> Dictionary:
+	return {}
+
+
+func restore_map_state(_map: DungeonMap, _entity: Dictionary, state: Dictionary) -> bool:
+	return state.is_empty()
 
 
 func visual_key() -> String:

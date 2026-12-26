@@ -403,13 +403,15 @@ func _test_floor_roundtrips() -> void:
 		var store := ProgressSaveStore.new(directory, directory.path_join("campaigns"))
 		assert(store.save_game(session, maps), store.last_error)
 		var snapshot: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(directory.path_join(ProgressSaveStore.SAVE_FILE)))
-		assert(snapshot["floors"][first.map_id]["sliding_plates_trigger_id"] == trigger_id)
-		assert(not snapshot["floors"][second.map_id].has("sliding_plates_trigger_id"))
+		assert(snapshot["floors"][first.map_id].trap_map_states.has(trigger_id))
+		assert(not snapshot["floors"][second.map_id].has("trap_map_states"))
 		var invalid: Dictionary = snapshot.duplicate(true)
-		invalid["floors"][first.map_id]["sliding_plates_trigger_id"] = "unknown_trigger"
+		invalid["floors"][first.map_id].trap_map_states["unknown_trigger"] = invalid["floors"][first.map_id].trap_map_states[trigger_id]
+		invalid["floors"][first.map_id].trap_map_states.erase(trigger_id)
 		assert(GameSession.from_progress_snapshot(invalid, maps) == null)
 		var legacy: Dictionary = snapshot.duplicate(true)
-		legacy["floors"][first.map_id].erase("sliding_plates_trigger_id")
+		legacy["floors"][first.map_id].erase("trap_map_states")
+		legacy["floors"][first.map_id]["sliding_plates_shifted"] = shifted
 		assert(GameSession.from_progress_snapshot(legacy, maps) != null)
 		var loaded: GameSession = store.load_game(maps)
 		assert(loaded != null and loaded.map_data.map_id == second.map_id)

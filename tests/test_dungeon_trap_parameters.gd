@@ -43,7 +43,7 @@ func _test_profiles() -> void:
 
 func _test_catalog() -> void:
 	assert(TrapCatalog.definition("unknown") == null)
-	assert(TrapCatalog.get_trap("unknown").trap_id == TrapCatalog.DEFAULT_TRAP_ID)
+	assert(TrapCatalog.get_trap("unknown") == null)
 	assert(TrapCatalog.definition(SlidingPlates.TRIGGER) != null)
 	assert(not DungeonTrapCatalog.is_eligible(SlidingPlates.TRIGGER))
 	assert(not DungeonTrapCatalog.is_eligible("unknown"))

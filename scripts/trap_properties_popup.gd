@@ -17,6 +17,8 @@ func _ready() -> void:
 func configure(entity: Dictionary) -> void:
 	_entity_id = str(entity["id"])
 	var definition: TrapDefinition = TrapCatalog.get_trap(DungeonMap.trap_id(entity))
+	if definition == null:
+		return
 	_title.text = definition.display_name
 	_trap_fields.configure(definition, TrapCatalog.settings(entity))
 

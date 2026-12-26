@@ -132,7 +132,7 @@ func _test_floor_state_and_save() -> void:
 	assert(session != null)
 	var old_save := session.progress_snapshot()
 	assert(not old_save["floors"][first.map_id].has("sliding_plates_shifted"))
-	old_save["floors"][first.map_id].erase("sliding_plates_trigger_id")
+	old_save["floors"][first.map_id].erase("trap_map_states")
 	var legacy := GameSession.from_progress_snapshot(old_save, maps)
 	assert(legacy != null)
 	_assert_geometry(legacy, false)
@@ -142,7 +142,7 @@ func _test_floor_state_and_save() -> void:
 	var loot: Array[Dictionary] = [{"item_id": "gold", "quantity": 3}]
 	session._append_ground_loot(VANISHING_WALL, loot)
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))
-	assert(snapshot["floors"][first.map_id]["sliding_plates_shifted"] == true)
+	assert(snapshot["floors"][first.map_id].trap_map_states[first.sliding_plates_trigger_id()].state.shifted == true)
 	var restored := GameSession.from_progress_snapshot(snapshot, maps)
 	assert(restored != null and restored.player_pos == MOVING_WALL)
 	_assert_geometry(restored, true)

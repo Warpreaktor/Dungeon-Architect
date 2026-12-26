@@ -173,9 +173,11 @@ static func _validate_placement(snapshot: DungeonMap, geometry: DungeonTrapGeome
 			return _invalid("cancelled")
 		var cell: Vector2i = placement.cell
 		var trap := TrapCatalog.definition(placement.trap_id)
-		if occupied.has(cell) or not DungeonTrapCatalog.supports_definition(trap) or not geometry.can_place(placement.trap_id, cell) or (not copy.trap_placement_error(trap, cell).is_empty() if trap.placement != "edge" else not geometry.supports_axis(cell, placement.get("edge_axis", ""), placement.trap_id)):
+		var axis: String = placement.get("edge_axis", "")
+		var key: Variant = DungeonMap.edge_key(cell, cell + DungeonMap.edge_direction(axis)) if not axis.is_empty() else cell
+		if occupied.has(key) or occupied.has(cell) or not DungeonTrapCatalog.supports_definition(trap) or not geometry.can_place(placement.trap_id, cell) or (not copy.trap_placement_error(trap, cell).is_empty() if trap.placement != "edge" else not geometry.supports_axis(cell, placement.get("edge_axis", ""), placement.trap_id)):
 			return _invalid("invalid_position")
-		occupied[cell] = true
+		occupied[key] = true
 		if placement.door_id.is_empty():
 			if not copy.entities_at(cell.x, cell.y).is_empty() or copy.has_entity_id(placement.id) or not copy.place_generated_floor_trap(placement.trap_id, cell, placement.id, placement.get("edge_axis", "")):
 				return _invalid("floor_conflict")

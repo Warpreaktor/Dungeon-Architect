@@ -142,7 +142,7 @@ func _guard_rejection(candidate: Dictionary, pattern: DungeonTrapPattern) -> Str
 			return "reward_already_classified"
 		rewards[candidate.target_id] = true
 	for cell in candidate.cells:
-		if _budget.is_trapped(cell) or _budget.is_safe_reserved(cell):
+		if _budget.is_trapped(cell, candidate.get("edge_axis", "")) or _budget.is_safe_reserved(cell):
 			return "occupied_or_reserved"
 		for id in _reward_at.get(cell, []):
 			if _safe_rewards.has(id) or _guarded_rewards.has(id):

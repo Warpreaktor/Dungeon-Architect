@@ -1515,7 +1515,7 @@ func _settings_tool_kind() -> String:
 		return "chest"
 	if selected_tool.begins_with("trap:"):
 		var definition: TrapDefinition = TrapCatalog.get_trap(selected_tool.trim_prefix("trap:"))
-		return "edge_trap" if definition.can_attach_to("edge") else ("trap" if definition.can_attach_to("floor") else "")
+		return "" if definition == null else ("edge_trap" if definition.can_attach_to("edge") else ("trap" if definition.can_attach_to("floor") else ""))
 	return selected_tool
 
 

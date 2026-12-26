@@ -21,6 +21,7 @@ placement_constraint = "narrow_passage"
 trigger_message = "Под ногами раздался глухой щелчок. С потолка посыпалась каменная пыль, и огромная плита начала стремительно опускаться!"
 entry_reaction = SubResource("Resource_reaction")
 activation_scene = ExtResource("3_scene")
+impact_fraction = 0.42
 hidden_by_default = true
 detection_difficulty = 8
 avoidance_difficulty = 15

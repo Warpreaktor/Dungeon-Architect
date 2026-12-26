@@ -36,11 +36,20 @@ func _initialize() -> void:
 	assert(not session.is_trap_disarmed(dungeon.edge_trap_between(a, b)))
 	assert(session.move_by(-1, 0))
 	assert(session.move_by(0, -1))
+	session.defer_cell_arrival = true
 	assert(session.move_by(1, 0))
+	session.advance_monsters(GameSession.PLAYER_STEP_SECONDS * 0.4)
+	assert(not session.is_trap_disarmed(dungeon.edge_trap_between(a, b)))
+	session.advance_monsters(GameSession.PLAYER_STEP_SECONDS * 0.2)
 	assert(session.is_trap_disarmed(dungeon.edge_trap_between(a, b)))
+	assert(session.player_pos == a and session.has_pending_arrival())
+	assert(session.has_trap_visual_events())
+	session.advance_monsters(GameSession.PLAYER_STEP_SECONDS)
+	assert(session.complete_pending_arrival())
+	session.defer_cell_arrival = false
 	assert(instance.durability == maxi(0, durability - trap.armor_durability_damage))
 	assert(session.hero.health == hp)
-	assert(not session.take_message_events().is_empty())
+	assert(session.take_message_events().is_empty())
 	assert(session.move_by(-1, 0))
 	assert(instance.durability == maxi(0, durability - trap.armor_durability_damage))
 

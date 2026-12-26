@@ -21,6 +21,7 @@ overworld_status_label = "Кровотечение"
 overworld_status_damage = 2
 overworld_status_ticks = 2
 activation_scene = ExtResource("3_scene")
+impact_fraction = 0.26
 overworld_status_interval_steps = 4
 disarm_on_trigger = true
 blocks_path = false

@@ -2,19 +2,22 @@ class_name TrapExecutor
 extends RefCounted
 
 
-static func apply(session: GameSession, trap: TrapDefinition, target: HeroState, state: Dictionary) -> Array[String]:
+static func apply(session: GameSession, trap: TrapDefinition, target: HeroState, state: Dictionary, damage_scale: float = 1.0) -> Array[String]:
 	var parts: Array[String] = []
 	if trap.direct_damage > 0:
 		var health_before: int = target.health
-		target.take_damage(trap.direct_damage)
+		target.take_damage(scaled_damage(trap.direct_damage, damage_scale))
 		var damage: int = health_before - target.health
 		if damage > 0:
 			session._record_party_damage(target, damage, trap.trap_id)
 			parts.append("-%d HP" % damage)
 	if trap.armor_durability_damage > 0:
-		var wear := session.damage_equipped_armor(target, trap.armor_durability_damage)
+		var wear := session.damage_equipped_armor(target, scaled_damage(trap.armor_durability_damage, damage_scale))
 		if not wear.is_empty():
+			session._record_party_damage(target, 0, trap.trap_id, int(wear.amount))
 			parts.append("%s: -%d прочности" % [ItemCatalog.get_item(wear.item_id).display_name, wear.amount])
+	if damage_scale < 1.0:
+		return parts
 	if target.health > 0 and trap.applies_overworld_status():
 		if target.apply_overworld_status(trap.overworld_status_id, trap.overworld_status_label,
 			trap.overworld_status_damage, trap.overworld_status_ticks, trap.overworld_status_interval_steps):
@@ -28,11 +31,14 @@ static func apply(session: GameSession, trap: TrapDefinition, target: HeroState,
 	return parts
 
 
+static func scaled_damage(base: int, scale: float) -> int:
+	return maxi(1, roundi(base * scale)) if base > 0 and scale > 0.0 else 0
+
+
 static func activate(session: GameSession, trap: TrapDefinition, trap_key: String, opener: HeroState, door_cell: Vector2i) -> void:
 	AdventureRaidStatistics._increment(session._active_raid_statistics(), "traps_triggered", 1)
 	session.revealed_traps[trap_key] = true
-	if trap.visual_key() != "none" and trap.can_attach_to("floor"):
-		session._trap_visual_events.append({"effect": trap.visual_key(), "cell": session.player_pos})
+	var damage_start := session._party_damage_events.size()
 	var targets: Array[HeroState] = session._living_party_members()
 	if trap.target_policy == "actor":
 		targets.clear()
@@ -42,12 +48,15 @@ static func activate(session: GameSession, trap: TrapDefinition, trap_key: Strin
 			targets.append(opener)
 	for target in targets:
 		var avoided: bool = trap.check(target, session.trap_random)
-		if trap.can_attach_to("door") and trap.visual_key() != "none":
-			session._trap_visual_events.append({"effect": trap.visual_key(), "cell": door_cell, "opener_cell": session.player_pos, "avoided": avoided})
+		var target_damage_start := session._party_damage_events.size()
 		if avoided:
 			session._append_trap_result("%s: избежал ловушки «%s»." % [target.definition.display_name, trap.display_name])
-			continue
-		session._apply_trap_effects(trap, target, trap_key)
+		else:
+			session._apply_trap_effects(trap, target, trap_key)
+		if trap.can_attach_to("door") and trap.visual_key() != "none":
+			session._queue_trap_visual(trap, {"cell": door_cell, "opener_cell": session.player_pos, "avoided": avoided}, target_damage_start)
+	if trap.can_attach_to("floor") and trap.visual_key() != "none":
+		session._queue_trap_visual(trap, {"cell": session.player_pos}, damage_start)
 	if trap.disarm_on_trigger:
 		session.disarmed_traps[trap_key] = true
 		session.discharged_traps[trap_key] = true

@@ -2207,15 +2207,15 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 		if not BattleImpactProfile.is_miss(event):
 			var energy_loss: int = int(event.energy_loss)
 			var blocked: bool = bool(event.get("energy_strike_blocked", false))
-			numbers.append({"text": "БЛОК" if blocked else "−%d Эн." % energy_loss, "ink": Color("#67c8ff")})
+			numbers.append({"text": "БЛОК" if blocked else "−%d Эн." % energy_loss, "ink": FloatingDamageNumbers.ARMOR_COLOR})
 	if block_damage > 0:
-		numbers.append({"text": "−%d" % block_damage, "ink": Color("#67c8ff")})
+		numbers.append({"text": "−%d" % block_damage, "ink": FloatingDamageNumbers.ARMOR_COLOR})
 	if equipment_only and int(event.get("armor_wear", {}).get("amount", 0)) > 0:
 		numbers.append({"text": "−%d" % int(event.armor_wear.amount), "ink": Color("#d9b17a")})
 	if hp_damage > 0:
 		var critical: bool = BattleImpactProfile.is_critical(event)
 		var text: String = ("КРИТ −%d" if critical else "−%d") % hp_damage
-		var ink: Color = config.critical_color if critical and config != null else Color("#ff6969")
+		var ink: Color = config.critical_color if critical and config != null else FloatingDamageNumbers.HEALTH_COLOR
 		numbers.append({"text": text, "ink": ink})
 	if numbers.is_empty():
 		if bool(event.get("dodged", false)):
@@ -2315,33 +2315,7 @@ func _spawn_numbers(actor_id: String, numbers: Array[Dictionary], x_offset: floa
 	var portrait: TextureRect = _impact_portraits.get(actor_id) as TextureRect
 	if portrait == null or _impact_layer == null:
 		return null
-	var group := HBoxContainer.new()
-	group.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	group.z_index = 2
-	group.add_theme_constant_override("separation", 12)
-	_impact_layer.add_child(group)
-	for number in numbers:
-		var label := Label.new()
-		label.text = str(number["text"])
-		label.add_theme_font_size_override("font_size", 31)
-		label.add_theme_color_override("font_color", number["ink"])
-		label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.92))
-		label.add_theme_constant_override("shadow_offset_x", 2)
-		label.add_theme_constant_override("shadow_offset_y", 2)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		group.add_child(label)
-	group.size = group.get_combined_minimum_size()
-	var travel: float = 54.0
-	var field: Rect2 = _impact_field_rect
-	var center_x: float = portrait.position.x + portrait.size.x * 0.5 + x_offset
-	group.position = Vector2(
-		clampf(center_x - group.size.x * 0.5, field.position.x, maxf(field.position.x, field.end.x - group.size.x)),
-		maxf(portrait.position.y - group.size.y, field.position.y + travel))
-	var float_tween: Tween = group.create_tween()
-	float_tween.tween_property(group, "position:y", group.position.y - travel, 0.98)
-	float_tween.parallel().tween_property(group, "modulate:a", 0.0, 0.98).set_delay(0.32)
-	float_tween.tween_callback(group.queue_free)
-	return group
+	return FloatingDamageNumbers.spawn(_impact_layer, numbers, portrait.position.x + portrait.size.x * 0.5 + x_offset, portrait.position.y, _impact_field_rect)
 
 
 func _exit_tree() -> void:

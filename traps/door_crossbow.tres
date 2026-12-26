@@ -13,6 +13,7 @@ description = "Скрытый дверной арбалет наносит {dire
 icon_art = ExtResource("2_icon")
 placement = "door"
 activation_scene = ExtResource("3_scene")
+impact_fraction = 0.56
 trigger_message = "Стоило тебе открыть дверь, как скрытый арбалет выпустил болт прямо в тебя!"
 hidden_by_default = true
 detection_difficulty = 9

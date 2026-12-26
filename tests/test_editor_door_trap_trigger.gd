@@ -47,7 +47,7 @@ func _run() -> void:
 	assert(dialogue.visible)
 	assert(editor.get("_active_game_message")["activation"] == "door_open")
 	assert(editor.get("_active_game_message")["text"] == "Дверь открыта!")
-	assert(str(editor.get("_active_game_message")["result_text"]).contains("HP"))
+	assert(not editor.get("_active_game_message").has("result_text"))
 	dialogue.dismiss_by_player()
 	assert(not dialogue.visible)
 	editor.queue_free()

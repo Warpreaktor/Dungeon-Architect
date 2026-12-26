@@ -112,6 +112,21 @@ func _update_critical_equipment(member: HeroState) -> void:
 	_critical_grid.visible = has_critical
 
 
+func show_damage(member: HeroState, hp: int, armor: int) -> bool:
+	if _member != member or not visible:
+		return false
+	display_member(member)
+	flash_damage()
+	var numbers: Array[Dictionary] = []
+	if hp > 0:
+		numbers.append({"text": "−%d" % hp, "ink": FloatingDamageNumbers.HEALTH_COLOR})
+	if armor > 0:
+		numbers.append({"text": "−%d" % armor, "ink": FloatingDamageNumbers.ARMOR_COLOR})
+	var box: Control = $PortraitBox
+	FloatingDamageNumbers.spawn(box, numbers, box.size.x * 0.5, box.size.y * 0.8, Rect2(Vector2.ZERO, box.size), box.size.y * 0.35, maxi(16, roundi(box.size.x * 0.23)))
+	return true
+
+
 func flash_damage() -> void:
 	if _portrait == null:
 		return

@@ -38,7 +38,7 @@ static func encode(session: GameSession) -> Dictionary:
 
 
 static func _valid_arrival(data: Variant, session: GameSession) -> bool:
-	return data is Dictionary and data.get("cell") is Vector2i and session.map_data.contains(data.cell.x, data.cell.y) and data.get("accepted") is Array and data.get("door", "") is String
+	return data is Dictionary and data.get("cell") is Vector2i and session.map_data.contains(data.cell.x, data.cell.y) and data.get("accepted") is Array and data.get("door", "") is String and data.get("edge_resolved", false) is bool
 
 
 static func restore(session: GameSession, raw: Variant) -> bool:

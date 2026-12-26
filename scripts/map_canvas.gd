@@ -9,6 +9,8 @@ signal move_selection_changed(description: String)
 signal move_failed
 signal placement_rejected(message: String)
 signal player_step_finished
+signal crossing_trap_finished
+signal trap_impact(damage: Array[Dictionary])
 signal trap_playback_finished
 signal edit_action_committed(before: Dictionary, after: Dictionary)
 signal configurable_entity_tapped(kind: String, entity_id: String)
@@ -92,6 +94,7 @@ var _trap_scene_scale := Vector2.ONE
 var _trap_scene_offset := Vector2.ZERO
 var _hovered_edge := Vector3i(-1, -1, -1)
 var _trap_playback: Tween
+var _crossing_trap: Tween
 var _trap_playback_destination := Vector2i.ZERO
 var _terrain_transition_progress: float = -1.0
 var _terrain_transition_changes: Dictionary = {}
@@ -359,7 +362,7 @@ func _on_fitted_map_frame(generation: int, map_started: int, fit_finished: int) 
 
 ## Во время шага и воспроизведения ловушки новые команды перемещения не принимаются.
 func is_player_moving() -> bool:
-	return _model_player_step or (_player_step_tween != null and _player_step_tween.is_running()) or _trap_playback != null
+	return _model_player_step or (_player_step_tween != null and _player_step_tween.is_running()) or _trap_playback != null or _crossing_trap != null
 
 
 func set_deferred_chest_visuals(chest_ids: Array[String]) -> void:
@@ -610,6 +613,7 @@ func _append_trap_walk(from_cell: Vector2, to_cell: Vector2) -> void:
 func play_trap_visuals(events: Array[Dictionary], destination: Vector2i) -> bool:
 	if mode != "play" or game_session == null or _trap_playback != null:
 		return false
+	_clear_crossing_trap()
 	var playback_events: Array[Dictionary] = []
 	for event in events:
 		if not event.get("cell") is Vector2i:
@@ -654,13 +658,61 @@ func play_trap_visuals(events: Array[Dictionary], destination: Vector2i) -> bool
 			_trap_playback.tween_method(_update_terrain_transition, 0.0, 1.0, entry.duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			_trap_playback.tween_callback(_clear_terrain_transition)
 		else:
-			_trap_playback.tween_interval(entry.duration)
+			var impact_time: float = entry.duration * float(event.get("impact_fraction", 0.5))
+			_trap_playback.tween_interval(impact_time)
+			_trap_playback.tween_callback(_emit_trap_impact.bind(event))
+			_trap_playback.tween_interval(entry.duration - impact_time)
 		_trap_playback.tween_callback(_clear_trap_scene)
 		visual_cell = Vector2(cell)
 	if visual_cell != Vector2(destination):
 		_append_trap_walk(visual_cell, Vector2(destination))
 	_trap_playback.finished.connect(_finish_trap_playback)
 	return true
+
+
+func _emit_trap_impact(event: Dictionary) -> void:
+	var damage: Array[Dictionary] = []
+	damage.assign(event.get("damage", []))
+	if not damage.is_empty():
+		trap_impact.emit(damage)
+
+
+func play_crossing_trap(event: Dictionary) -> bool:
+	var resource := TrapCatalog.definition(str(event.get("effect", "")).trim_prefix("scene/"))
+	if resource == null or resource.activation_scene == null or not _model_player_step:
+		return false
+	var scene := resource.activation_scene.instantiate() as Node2D
+	if scene == null:
+		return false
+	var animation := scene.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if animation == null or not animation.has_animation("activate"):
+		scene.free()
+		return false
+	_clear_crossing_trap()
+	add_child(scene)
+	if is_instance_valid(_fog_layer):
+		move_child(scene, _fog_layer.get_index())
+	_begin_trap_scene(event.edge_origin, event.cell, scene, event)
+	var duration := animation.get_animation("activate").length
+	var impact_time := duration * resource.impact_fraction
+	animation.seek(impact_time, true)
+	_emit_trap_impact(event)
+	_crossing_trap = create_tween()
+	_crossing_trap.tween_interval(maxf(0.0, duration - impact_time))
+	_crossing_trap.finished.connect(_clear_crossing_trap)
+	return true
+
+
+func crossing_trap_active() -> bool:
+	return _crossing_trap != null
+
+
+func _clear_crossing_trap() -> void:
+	if _crossing_trap != null:
+		_crossing_trap.kill()
+		_crossing_trap = null
+		_clear_trap_scene()
+		crossing_trap_finished.emit()
 
 
 func _has_terrain_transition(event: Dictionary) -> bool:
@@ -723,6 +775,9 @@ func _clear_terrain_transition() -> void:
 
 
 func skip_trap_playback() -> void:
+	if _crossing_trap != null:
+		_clear_crossing_trap()
+		return
 	if _trap_playback != null:
 		_trap_playback.kill()
 		_finish_trap_playback()
@@ -741,6 +796,7 @@ func _finish_trap_playback() -> void:
 
 
 func _cancel_trap_playback() -> bool:
+	_clear_crossing_trap()
 	_stop_player_walk()
 	var interrupted: bool = _trap_playback != null
 	if interrupted:

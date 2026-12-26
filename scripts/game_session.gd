@@ -1219,12 +1219,13 @@ func take_party_damage_events() -> Array[Dictionary]:
 	return result
 
 
-func _record_party_damage(member: HeroState, damage: int, source: String) -> void:
-	if damage <= 0:
+func _record_party_damage(member: HeroState, damage: int, source: String, armor_damage: int = 0) -> void:
+	if damage <= 0 and armor_damage <= 0:
 		return
-	AdventureRaidStatistics.add_hero(_active_raid_statistics(), member, "damage_taken", damage)
+	if damage > 0:
+		AdventureRaidStatistics.add_hero(_active_raid_statistics(), member, "damage_taken", damage)
 	var index: int = party_members().find(member)
-	_party_damage_events.append({"hero_index": index, "member": member, "damage": damage, "source": source})
+	_party_damage_events.append({"hero_index": index, "member": member, "damage": damage, "armor_damage": armor_damage, "source": source})
 
 
 func _living_party_members() -> Array[HeroState]:
@@ -2400,10 +2401,17 @@ func _tick_monsters(delta: float) -> bool:
 		else:
 			changed = true
 	var remaining := delta
+	var crossing_edge: Dictionary = {}
+	if has_pending_arrival() and not _pending_arrival.get("edge_resolved", false):
+		var edge := map_data.edge_trap_between(player_pos, pending_arrival_cell())
+		if not edge.is_empty() and not is_trap_disarmed(edge):
+			crossing_edge = edge
 	while remaining > 0.0000001:
 		var interval := remaining
 		if has_pending_arrival():
 			interval = minf(interval, PLAYER_STEP_SECONDS - _player_step_elapsed)
+			if not crossing_edge.is_empty() and not _pending_arrival.get("edge_resolved", false) and _player_step_elapsed < PLAYER_STEP_SECONDS * 0.5:
+				interval = minf(interval, PLAYER_STEP_SECONDS * 0.5 - _player_step_elapsed)
 		for state in states:
 			if state.is_moving():
 				interval = minf(interval, state.step_remaining)
@@ -2440,7 +2448,17 @@ func _tick_monsters(delta: float) -> bool:
 			state.current_cell = state.target_cell
 			state.step_remaining = 0.0
 			state.pause_remaining = profile.sample_pause(_monster_rng)
+		if has_pending_arrival() and not crossing_edge.is_empty() and not _pending_arrival.get("edge_resolved", false) and _player_step_elapsed >= PLAYER_STEP_SECONDS * 0.5 - 0.0000001:
+			_pending_arrival["edge_resolved"] = true
+			_activate_edge_trap(player_pos, pending_arrival_cell())
+			_checkpoint_after_arrival = true
+			changed = true
+			if is_party_defeated():
+				_player_step_elapsed = PLAYER_STEP_SECONDS
+				return true
 		if contact != null:
+			if has_pending_arrival() and _pending_arrival.get("edge_resolved", false):
+				record_casualties()
 			_register_contact(contact.entity_id, hero_start.lerp(hero_end, contact_fraction), contact_origin)
 			return true
 		if has_pending_arrival() and player_step_ready():
@@ -2548,7 +2566,9 @@ func complete_pending_arrival() -> bool:
 	var target: Vector2i = entry["cell"]
 	_player_step_elapsed = PLAYER_STEP_SECONDS
 	var contact := _contact_at_cell(target)
-	if not contact.is_empty():
+	if not contact.is_empty() and not is_party_defeated():
+		if entry.get("edge_resolved", false):
+			record_casualties()
 		_register_contact(contact, Vector2(target), monster_movement_state(contact).current_cell)
 		return true
 	_pending_arrival = {}
@@ -2559,18 +2579,20 @@ func complete_pending_arrival() -> bool:
 
 func _finish_deferred_entry(entry: Dictionary, origin: Vector2i) -> bool:
 	var target: Vector2i = entry["cell"]
-	if entry.has("reaction"):
+	if entry.has("reaction") and not is_party_defeated():
+		if entry.get("edge_resolved", false):
+			record_casualties()
 		var trap_entity := _floor_trap_at(target, str(entry.reaction))
 		var trap := TrapCatalog.from_entity(trap_entity)
 		if trap != null and trap.entry_reaction != null and not is_trap_disarmed(trap_entity):
 			trap.entry_reaction.begin(self, trap, trap_entity, target, origin, str(entry.get("door", "")))
+			if pending_interaction != null:
+				pending_interaction.context["edge_resolved"] = entry.get("edge_resolved", false)
 			_refresh_visibility()
 			return true
 	var accepted: Array[String] = []
 	accepted.assign(entry.get("accepted", []))
-	var arrived := _finish_cell_arrival(target, str(entry.get("door", "")), accepted, origin)
-	if entry.has("door_outcome"):
-		_attach_door_trap_outcome(str(entry["door_outcome"]), str(entry["door_trap_id"]))
+	var arrived := _finish_cell_arrival(target, str(entry.get("door", "")), accepted, origin, bool(entry.get("edge_resolved", false)))
 	return arrived
 
 
@@ -2865,9 +2887,9 @@ func set_trap_instance_state(definition: TrapDefinition, entity_id: String, stat
 	return true
 
 
-func _apply_trap_effects(trap: TrapDefinition, target: HeroState, key: String = "") -> void:
+func _apply_trap_effects(trap: TrapDefinition, target: HeroState, key: String = "", damage_scale: float = 1.0) -> void:
 	var state := trap_instance_state(key)
-	var parts := TrapExecutor.apply(self, trap, target, state)
+	var parts := TrapExecutor.apply(self, trap, target, state, damage_scale)
 	if not key.is_empty():
 		set_trap_instance_state(trap, key, state)
 	if parts.is_empty():
@@ -2885,10 +2907,11 @@ func _activate_edge_trap(origin: Vector2i, target: Vector2i) -> void:
 	definition.activate_edge(self, entity, origin, target)
 
 
-func _publish_edge_trap_outcome(definition: TrapDefinition) -> void:
-	var outcome := take_trap_result_message()
-	if not outcome.is_empty():
-		_message_events.append({"activation": "trap_result", "text": outcome, "icon_type": "trap", "icon_id": definition.trap_id})
+func _queue_trap_visual(trap: TrapDefinition, event: Dictionary, damage_start: int) -> void:
+	event["effect"] = trap.visual_key()
+	event["impact_fraction"] = trap.impact_fraction
+	event["damage"] = _party_damage_events.slice(damage_start)
+	_trap_visual_events.append(event)
 
 
 func _floor_trap_at(cell: Vector2i, entity_id: String = "") -> Dictionary:
@@ -3096,28 +3119,16 @@ func resolve_pending_door_trap() -> bool:
 			return false
 	var trap_damage: Array[Dictionary] = _party_damage_events.duplicate(true)
 	var trap_message: String = last_event_message
-	var outcome: String = take_trap_result_message()
+	var outcome: Array[String] = _trap_result_messages.duplicate()
 	var delta: Vector2i = cell - player_pos
 	var moved: bool = _move_by(delta.x, delta.y, accepted, opener, door_id)
 	trap_damage.append_array(_party_damage_events)
 	_party_damage_events = trap_damage
 	if not trap_message.is_empty():
 		_append_event_message(trap_message)
-	if not outcome.is_empty() and trap != null:
-		if has_pending_arrival():
-			_pending_arrival["door_outcome"] = outcome
-			_pending_arrival["door_trap_id"] = trap.trap_id
-		else:
-			_attach_door_trap_outcome(outcome, trap.trap_id)
+	outcome.append_array(_trap_result_messages)
+	_trap_result_messages = outcome
 	return moved
-
-
-func _attach_door_trap_outcome(outcome: String, trap_id: String) -> void:
-	for event in _message_events:
-		if str(event.get("activation", "")) == "door_open":
-			event["result_text"] = outcome
-			return
-	_message_events.append({"activation": "trap_result", "text": outcome, "icon_type": "trap", "icon_id": trap_id})
 
 
 func occupied_map_cells() -> Dictionary:
@@ -3311,12 +3322,12 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 	return _finish_cell_arrival(target, opened_door_id, accepted, origin)
 
 
-func _finish_cell_arrival(target: Vector2i, opened_door_id: String, accepted: Array[String], origin: Vector2i = Vector2i(-1, -1)) -> bool:
+func _finish_cell_arrival(target: Vector2i, opened_door_id: String, accepted: Array[String], origin: Vector2i = Vector2i(-1, -1), edge_resolved: bool = false) -> bool:
 	var chest := _find_active_entity(target, "chest")
 	var opens_chest: bool = not chest.is_empty() and not is_chest_open(chest)
 
 	_advance_movement_effects()
-	if not is_party_defeated() and origin != Vector2i(-1, -1):
+	if not is_party_defeated() and not edge_resolved and origin != Vector2i(-1, -1):
 		_activate_edge_trap(origin, target)
 	if not is_party_defeated():
 		_activate_traps_at(target, accepted)

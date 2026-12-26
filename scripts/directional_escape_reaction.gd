@@ -47,7 +47,8 @@ func resolve(session: GameSession, trap: TrapDefinition, entity: Dictionary, cho
 	session._trap_result_messages.clear()
 	session._party_damage_events.clear()
 	session.player_pos = cell
-	session._activate_edge_trap(origin, cell)
+	if not pending.get("edge_resolved", false):
+		session._activate_edge_trap(origin, cell)
 	trap.activate_floor(session, entity, false)
 	session.record_casualties()
 	if session.is_party_defeated():

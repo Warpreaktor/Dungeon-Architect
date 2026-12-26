@@ -19,3 +19,4 @@ direct_damage = 4
 armor_durability_damage = 5
 generation_placement_supported = true
 activation_scene = ExtResource("3_scene")
+impact_fraction = 0.18

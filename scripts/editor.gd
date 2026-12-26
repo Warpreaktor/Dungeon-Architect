@@ -380,6 +380,7 @@ func _build_interface() -> void:
 	_canvas_host = canvas_host
 	_canvas = canvas_host.get_node("DungeonCanvas")
 	_canvas.map_edited.connect(_on_canvas_edited)
+	_canvas.trap_impact.connect(_on_trap_impact)
 	_canvas.edit_action_committed.connect(_on_edit_action_committed)
 	_canvas.move_selection_changed.connect(_on_move_selection_changed)
 	_canvas.move_failed.connect(_on_move_failed)
@@ -1273,6 +1274,11 @@ func _physics_process(delta: float) -> void:
 		_refresh_map_overlays()
 	if game_session.has_pending_encounter():
 		_clear_held_movement()
+	if game_session.has_trap_visual_events() and (game_session.has_pending_arrival() or game_session.has_pending_encounter()):
+		var visuals := game_session.take_trap_visual_events()
+		for event in visuals:
+			if not event.get("crossing", false) or not _canvas.play_crossing_trap(event):
+				game_session._trap_visual_events.append(event)
 	if _canvas.sync_model_player_step():
 		return
 	if game_session.has_pending_encounter() and not _canvas.is_player_moving():
@@ -1689,12 +1695,28 @@ func _on_party_status_info_requested(title: String, description: String) -> void
 	_touch_info.show_info(title, description)
 
 
+var _shown_trap_damage: Array[Dictionary] = []
+
+
+func _on_trap_impact(events: Array[Dictionary]) -> void:
+	_shown_trap_damage.append_array(events)
+	_flash_damage_events(events)
+
+
 func _flash_damage_events(events: Array[Dictionary]) -> void:
+	var totals: Dictionary = {}
 	for event in events:
 		var member: HeroState = event.get("member") as HeroState
-		var member_index: int = game_session.party_members().find(member)
-		if member_index >= 0:
-			_hero_hud.flash_hero(member_index)
+		if member == null:
+			continue
+		var total: Vector2i = totals.get(member, Vector2i.ZERO)
+		total.x += int(event.get("damage", 0))
+		total.y += int(event.get("armor_damage", 0))
+		totals[member] = total
+	for member in totals:
+		var total: Vector2i = totals[member]
+		_hero_hud.show_damage(member, total.x, total.y)
+	if not totals.is_empty():
 		_canvas.flash_player_damage()
 
 
@@ -4098,8 +4120,11 @@ func _show_next_game_message() -> void:
 	if _game_dialogue.visible or (is_instance_valid(_inventory_view) and _inventory_view.visible) or _pending_game_messages.is_empty():
 		return
 	var event: Dictionary = _pending_game_messages.pop_front()
+	if str(event.get("activation", "")) == "trap_result":
+		_show_next_game_message()
+		return
 	_active_game_message = event
-	if str(event.get("activation", "")) in ["trap_choice", "trap_reaction", "door_trap", "trap_result", "portal_choice", "energy_source_choice", "merchant_choice"]:
+	if str(event.get("activation", "")) in ["trap_choice", "trap_reaction", "door_trap", "portal_choice", "energy_source_choice", "merchant_choice"]:
 		_clear_held_movement()
 	_game_dialogue.show_event(event)
 
@@ -4161,6 +4186,7 @@ func _try_move_player(dx: int, dy: int) -> void:
 
 
 func _present_action_result(moving_session: GameSession, result: GameActionResult) -> void:
+	_shown_trap_damage.clear()
 	if moving_session.has_pending_arrival():
 		if not result.trap_visuals.is_empty() and _canvas.play_trap_visuals(result.trap_visuals, result.previous_position):
 			_trap_playback_active = true
@@ -4175,6 +4201,12 @@ func _present_action_result(moving_session: GameSession, result: GameActionResul
 		await _canvas.player_step_finished
 		if not is_play_mode or game_session != moving_session:
 			return
+		if _canvas.crossing_trap_active():
+			_trap_playback_active = true
+			await _canvas.crossing_trap_finished
+			if not _trap_playback_active or not is_play_mode or game_session != moving_session:
+				return
+			_trap_playback_active = false
 		var arrival := GameActionResolver.monster_encounter(moving_session) if moving_session.has_pending_encounter() else GameActionResolver.complete_arrival(moving_session)
 		arrival.messages = result.messages + arrival.messages
 		arrival.triggers = result.triggers + arrival.triggers
@@ -4215,10 +4247,11 @@ func _present_action_result(moving_session: GameSession, result: GameActionResul
 	_canvas.set_deferred_chest_visuals([])
 	_canvas.queue_redraw()
 	_refresh_map_overlays()
-	_refresh_stats()
+	for event in _shown_trap_damage:
+		result.damage.erase(event)
+	_shown_trap_damage.clear()
 	_flash_damage_events(result.damage)
-	if not result.trap_result.is_empty():
-		_game_notice.show_message(result.trap_result)
+	_refresh_stats()
 	_log_events(result.triggers)
 	if not result.casualties.is_empty():
 		_show_defeat_view(result.casualties)

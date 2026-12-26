@@ -64,6 +64,12 @@ func set_party(members: Array[HeroState]) -> void:
 			_slots[i].display_member(null)
 
 
+func show_damage(member: HeroState, hp: int, armor: int) -> void:
+	for slot in _slots:
+		if slot.show_damage(member, hp, armor):
+			return
+
+
 func flash_hero(member_index: int) -> void:
 	if member_index >= 0 and member_index < _slots.size() and _slots[member_index].visible:
 		_slots[member_index].flash_damage()

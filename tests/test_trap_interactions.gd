@@ -112,8 +112,8 @@ func _test_failed_disarm() -> void:
 	assert(session.trap_state(entity) == "armed" and session.is_trap_revealed(entity))
 	assert(not session.can_disarm_trap(entity))
 	assert(session.player_pos == Vector2i(2, 2) and session.steps == 0)
-	assert(actor.health == health_before - trap.direct_damage)
-	assert(actor.overworld_statuses.has(trap.overworld_status_id))
+	assert(actor.health == health_before - TrapExecutor.scaled_damage(trap.direct_damage, TrapDefinition.FAILED_DISARM_DAMAGE_SCALE))
+	assert(not actor.overworld_statuses.has(trap.overworld_status_id))
 	for member in session.party:
 		if member != actor:
 			assert(member.health == member.effective_max_health() and member.overworld_statuses.is_empty())
@@ -255,7 +255,7 @@ func _test_door_opener() -> void:
 		assert(target.health == target.effective_max_health() - trap.direct_damage)
 		assert(original[0].health == original[0].effective_max_health())
 		assert(session.is_entity_removed(door) and session.is_trap_disarmed(door))
-		assert(session.take_message_events()[0]["activation"] == "trap_result")
+		assert(session.take_message_events().is_empty())
 		assert(not session.resolve_pending_door_trap())
 
 
@@ -298,11 +298,11 @@ func _test_door_failed_disarm() -> void:
 	_request_choice(session)
 	assert(not session.resolve_pending_trap_choice("disarm", 1))
 	assert(not session.has_pending_door_trap() and session.trap_state(door) == "armed")
-	assert(not session.has_trap_visual_events())
+	assert(session.has_trap_visual_events())
 	assert(not session.is_entity_removed(door) and not session.can_disarm_trap(door))
 	assert(session.is_door_trap_visible(door) and session.player_pos == Vector2i(2, 2))
 	assert(int(session.carried_items["key"]) == 1 and session.steps == 0)
-	assert(actor.health == before - trap.direct_damage and session.hero.health == session.hero.effective_max_health())
+	assert(actor.health == before - TrapExecutor.scaled_damage(trap.direct_damage, TrapDefinition.FAILED_DISARM_DAMAGE_SCALE) and session.hero.health == session.hero.effective_max_health())
 	assert(session.take_message_events().is_empty())
 	var saved_rng: int = session.trap_random.state
 	var event: Dictionary = _request_choice(session)
@@ -314,7 +314,7 @@ func _test_door_failed_disarm() -> void:
 	assert(session.take_message_events()[0]["activation"] == "door_trap")
 	assert(session.resolve_pending_door_trap())
 	assert(session.trap_state(door) == "discharged" and session.is_entity_removed(door))
-	assert(actor.health == before - trap.direct_damage)
+	assert(actor.health == before - TrapExecutor.scaled_damage(trap.direct_damage, TrapDefinition.FAILED_DISARM_DAMAGE_SCALE))
 	assert(int(session.carried_items.get("key", 0)) == 0)
 	var events: Array[Dictionary] = session.take_message_events()
 	assert(events.size() == 1 and events[0]["activation"] == "door_open")

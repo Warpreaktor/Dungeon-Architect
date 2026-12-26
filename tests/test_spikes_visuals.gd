@@ -51,7 +51,7 @@ func _test_visual_events() -> void:
 	assert(session.move_by(1, 0))
 	var result: Dictionary = _state(session)
 	var events: Array[Dictionary] = session.take_trap_visual_events()
-	assert(events == [{"effect": "scene/spikes", "cell": CELL}])
+	assert(events.size() == 1 and events[0].effect == "scene/spikes" and events[0].cell == CELL)
 	assert(_state(session) == result and session.take_trap_visual_events().is_empty())
 	var restored: GameSession = GameSession.from_progress_snapshot(JSON.parse_string(JSON.stringify(session.progress_snapshot())), {dungeon.map_id: dungeon})
 	assert(restored != null and restored.trap_state(entity) == "discharged")
@@ -64,7 +64,8 @@ func _test_visual_events() -> void:
 	assert(not detected.move_by(1, 0) and detected.last_move_detected_trap)
 	assert(not detected.move_by(1, 0) and detected.has_pending_trap_choice())
 	assert(detected.resolve_pending_trap_choice("avoid"))
-	assert(detected.take_trap_visual_events() == events)
+	var detected_events := detected.take_trap_visual_events()
+	assert(detected_events.size() == 1 and detected_events[0].effect == events[0].effect and detected_events[0].cell == CELL)
 
 	var safe: GameSession = GameSession.start_for(dungeon)
 	_prepare(safe, true)

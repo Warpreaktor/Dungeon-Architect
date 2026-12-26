@@ -19,6 +19,8 @@ var icon: Texture2D:
 @export_multiline var trigger_message: String = ""
 @export var entry_reaction: TrapEntryReaction
 @export var activation_scene: PackedScene
+@export_range(0.0, 1.0, 0.01) var impact_fraction := 0.5
+const FAILED_DISARM_DAMAGE_SCALE := 0.1
 @export_enum("party", "actor") var target_policy := "party"
 @export var dedicated_tool := false
 @export var controlled_after_disarm := false
@@ -144,11 +146,11 @@ func activate_floor(session: GameSession, entity: Dictionary, _deliberate_crossi
 
 
 func activate_edge(session: GameSession, entity: Dictionary, origin: Vector2i, target: Vector2i) -> void:
-	if visual_key() != "none":
-		session._trap_visual_events.append({"effect": visual_key(), "cell": target, "edge_origin": origin})
+	var damage_start := session._party_damage_events.size()
 	session._append_trap_result(trigger_message)
 	session._activate_trap(self, str(entity.id))
-	session._publish_edge_trap_outcome(self)
+	if visual_key() != "none":
+		session._queue_trap_visual(self, {"cell": target, "edge_origin": origin, "crossing": true}, damage_start)
 
 
 func activate_door(session: GameSession, entity: Dictionary, opener: HeroState, cell: Vector2i) -> void:
@@ -160,12 +162,15 @@ func on_disarmed(_session: GameSession, _entity: Dictionary, _actor: HeroState) 
 
 
 func on_failed_disarm(session: GameSession, entity: Dictionary, actor: HeroState, cell: Vector2i) -> void:
-	if effects_on_failed_disarm:
-		session._apply_trap_effects(self, actor, str(entity.id))
-	if entity.get("type") == "edge_trap":
-		if visual_key() != "none":
-			session._trap_visual_events.append({"effect": visual_key(), "cell": session.player_pos, "edge_origin": cell})
-		session._publish_edge_trap_outcome(self)
+	if not effects_on_failed_disarm:
+		return
+	var damage_start := session._party_damage_events.size()
+	session._apply_trap_effects(self, actor, str(entity.id), FAILED_DISARM_DAMAGE_SCALE)
+	if visual_key() != "none":
+		var event := {"cell": cell, "opener_cell": session.player_pos}
+		if can_attach_to("edge"):
+			event["edge_origin"] = session.player_pos
+		session._queue_trap_visual(self, event, damage_start)
 
 
 func can_interact_controlled(session: GameSession, entity: Dictionary) -> bool:

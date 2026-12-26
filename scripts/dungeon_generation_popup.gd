@@ -641,7 +641,8 @@ func _start_pending() -> void:
 	_running_id = _request_id
 	_cancellation = DungeonGenerationService.Cancellation.new()
 	_thread = Thread.new()
-	var error := _thread.start(DungeonGenerationService.generate.bind(parameters, _cancellation))
+	var materials := DungeonGenerationService.choose_materials(parameters)
+	var error := _thread.start(DungeonGenerationService.generate.bind(parameters, _cancellation, materials))
 	if error != OK:
 		_thread = null
 		_cancellation = null

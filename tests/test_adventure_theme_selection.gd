@@ -82,7 +82,11 @@ func _test_selection() -> void:
 			theme_counts[variant.theme_id] = theme_counts.get(variant.theme_id, 0) + 1
 			if variant.theme_id == "ruined_dungeon":
 				pair_counts[variant.floor_style_id] = pair_counts.get(variant.floor_style_id, 0) + 1
-	assert(theme_counts.size() == 3 and theme_counts.stone_dungeon > theme_counts.ruined_dungeon and theme_counts.stone_dungeon > theme_counts.paved_passages)
+	var available := AdventureThemeCatalog.available_themes("catacombs")
+	assert(theme_counts.size() == available.size())
+	for theme in available:
+		assert(theme_counts.has(theme.theme_id))
+	assert(theme_counts.stone_dungeon > theme_counts.ruined_dungeon and theme_counts.stone_dungeon > theme_counts.paved_passages)
 	assert(pair_counts.crypt_floor > pair_counts.small_cobblestone)
 	print("Weighted themes: ", theme_counts, "; ruined pairs: ", pair_counts)
 

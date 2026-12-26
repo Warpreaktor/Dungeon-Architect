@@ -14,7 +14,21 @@ static func _cancelled_result(metadata: Dictionary, attempts: int) -> Dictionary
 	return {"ok": false, "error": "cancelled", "seed": metadata["seed"], "attempts": attempts}
 
 
-static func generate(parameters: DungeonGenerationParameters, cancellation: Cancellation = null) -> Dictionary:
+static func choose_materials(parameters: DungeonGenerationParameters) -> Dictionary:
+	if parameters == null:
+		return {}
+	var metadata := parameters.to_dict()
+	if metadata.is_empty():
+		return {}
+	var themes := AdventureThemeCatalog.available_themes(metadata.profile_id)
+	var theme_rng := RandomNumberGenerator.new()
+	theme_rng.seed = AdventureOfferParameters._domain_seed(metadata.seed, "editor_theme")
+	var material_rng := RandomNumberGenerator.new()
+	material_rng.seed = AdventureOfferParameters._domain_seed(metadata.seed, "editor_materials")
+	return AdventureThemeCatalog.choose_materials(themes, theme_rng, material_rng)
+
+
+static func generate(parameters: DungeonGenerationParameters, cancellation: Cancellation = null, materials: Dictionary = {}) -> Dictionary:
 	if parameters == null or parameters.to_dict().is_empty():
 		return DungeonGenerationValidator.failure("invalid_parameters")
 	var metadata := parameters.to_dict()
@@ -45,6 +59,10 @@ static func generate(parameters: DungeonGenerationParameters, cancellation: Canc
 			if _cancelled(cancellation):
 				return _cancelled_result(metadata, attempt + 1)
 			if validation["ok"]:
+				if not materials.is_empty() and not AdventureThemeZones.apply(draft, materials, [], cancellation):
+					if _cancelled(cancellation):
+						return _cancelled_result(metadata, attempt + 1)
+					return DungeonGenerationValidator.failure("invalid_parameters")
 				return {
 					"ok": true, "draft": draft, "seed": metadata["seed"],
 					"attempts": attempt + 1, "failures": failures, "validation": validation

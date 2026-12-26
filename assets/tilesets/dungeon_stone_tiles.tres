@@ -1,0 +1,39 @@
+[gd_resource type="TileSet" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/tilesets/dungeon_stone_tiles.png" id="1_floor"]
+
+[sub_resource type="TileSetAtlasSource" id="Atlas_floor"]
+texture = ExtResource("1_floor")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+4:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+2:2/0/probability = 0.25
+3:2/0 = 0
+3:2/0/probability = 0.25
+4:2/0 = 0
+4:2/0/probability = 0.25
+0:3/0 = 0
+0:3/0/probability = 0.25
+1:3/0 = 0
+1:3/0/probability = 0.25
+2:3/0 = 0
+2:3/0/probability = 0.05
+3:3/0 = 0
+3:3/0/probability = 0.05
+4:3/0 = 0
+4:3/0/probability = 0.05
+
+[resource]
+tile_size = Vector2i(256, 256)
+sources/0 = SubResource("Atlas_floor")

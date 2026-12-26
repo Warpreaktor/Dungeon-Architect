@@ -112,12 +112,12 @@ func _test_missing_assets() -> void:
 	var alternative := AdventureThemeCatalog.resolve_materials("missing_theme", "catacombs")
 	theme_cache[previous.theme_id] = previous
 	assert(not alternative.is_empty() and alternative.theme_id != previous.theme_id)
-	var stone := TerrainStyleCatalog.definition("stone_walls")
-	var missing_stone := stone.duplicate() as TerrainStyleDefinition
-	missing_stone.tile_set = null
-	cached[original.style_id] = broken
-	cached[stone.style_id] = missing_stone
+	var wall_styles := TerrainStyleCatalog.definitions("wall")
+	for style in wall_styles:
+		var missing := style.duplicate() as TerrainStyleDefinition
+		missing.tile_set = null
+		cached[style.style_id] = missing
 	var unavailable_all := AdventureThemeCatalog.resolve_materials("ruined_dungeon", "catacombs")
-	cached[original.style_id] = original
-	cached[stone.style_id] = stone
+	for style in wall_styles:
+		cached[style.style_id] = style
 	assert(unavailable_all.is_empty())

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AdventureThemeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_theme_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/adventure_theme_materials.gd" id="2"]
+
+[sub_resource type="Resource" id="Masonry"]
+script = ExtResource("2")
+floor_style_id = "dungeon_stone_tiles"
+wall_style_id = "small_stone_masonry_walls"
+
+[resource]
+script = ExtResource("1")
+theme_id = "masonry_dungeon"
+display_name = "Каменные подземелья"
+weight = 2
+material_sets = Array[ExtResource("2")]([SubResource("Masonry")])
+semantic_tags = Array[String](["stone", "paved"])
+name_word_ids = Array[String](["dungeon", "halls", "galleries", "vault", "stone_heart", "secret_order"])

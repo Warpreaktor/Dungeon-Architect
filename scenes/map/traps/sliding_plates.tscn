@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/traps/sliding_plates.wav" id="2"]
+
+[sub_resource type="Animation" id="Animation_activate"]
+resource_name = "activate"
+length = 0.72
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_effect"]
+_data = {"activate": SubResource("Animation_activate")}
+
+[node name="SlidingPlates" type="Node2D"]
+
+
+[node name="Audio" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2")
+bus = &"SFX"
+
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("AnimationLibrary_effect")}

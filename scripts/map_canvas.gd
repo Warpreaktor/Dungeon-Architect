@@ -22,8 +22,6 @@ const MONSTER_NO_WANDER_TOOL := "monster_no_wander"
 const MONSTER_WANDER_ERASE_TOOL := "monster_wander_erase"
 const FOG_SHADER: Shader = preload("res://shaders/map_fog.gdshader")
 const FOG_COLOR := Color("#05080c")
-const SLIDING_PLATES_SOUND: AudioStream = preload("res://assets/audio/traps/sliding_plates.wav")
-const SLIDING_PLATES_SECONDS := 0.72
 const HIDDEN_MARKER: Texture2D = preload("res://assets/icons/traps/blind_shroud.png")
 var _portal_texture: Texture2D = ImageAsset.texture("res://assets/icons/portals/portal_gateway.png")
 var _stairs_up_texture: Texture2D = ImageAsset.texture("res://assets/icons/map_objects/stairs_up.png")
@@ -68,9 +66,9 @@ var _preview_overview: ImageTexture
 var _preview_mouse_button: int = MOUSE_BUTTON_NONE
 var reachability_result: Dictionary = {}
 var selected_tool: String = "wall"
+var _selected_trap_tool: Dictionary = {}
 var _terrain_brush_styles: Dictionary = TerrainStyleCatalog.DEFAULT_IDS.duplicate()
-var sliding_plates_scope_error: Callable
-var _sliding_plates_marker: Texture2D
+var trap_editor_scope: Callable
 var developer_interaction_enabled: bool = false
 var show_grid: bool = true
 var camera_offset := Vector2.ZERO
@@ -89,23 +87,15 @@ var _player_flash_color: Color = Color.WHITE
 var _queued_visuals: Array[Node2D] = []
 var _trap_scene_visual: Node2D
 var _trap_scene_center: Vector2
+var _trap_scene_scale := Vector2.ONE
+var _trap_scene_offset := Vector2.ZERO
 var _hovered_edge := Vector3i(-1, -1, -1)
 var _trap_playback: Tween
-var _collapse_cell := Vector2i.ZERO
-var _collapse_progress: float = -1.0
-var _collapse_axis := Vector2i.ZERO
-var _spike_burst_cell := Vector2i.ZERO
-var _spike_burst_progress: float = -1.0
-var _crossbow_progress: float = -1.0
-var _crossbow_source := Vector2i.ZERO
-var _crossbow_target := Vector2i.ZERO
-var _crossbow_avoided: bool = false
 var _trap_playback_destination := Vector2i.ZERO
-var _sliding_progress: float = -1.0
-var _sliding_changes: Dictionary = {}
-var _sliding_previous_terrain: Dictionary = {}
-var _sliding_movements: Array = []
-var _sliding_sound: AudioStreamPlayer
+var _terrain_transition_progress: float = -1.0
+var _terrain_transition_changes: Dictionary = {}
+var _terrain_transition_previous: Dictionary = {}
+var _terrain_transition_movements: Array = []
 
 var _hovered := Vector2i(-1, -1)
 var _painting: bool = false
@@ -125,7 +115,7 @@ var _moving_kind: String = ""
 var _moving_id: String = ""
 var _moving_from := Vector2i(-1, -1)
 var _stroke_before: Dictionary = {}
-var _stroke_erased_plate_marks: Dictionary = {}
+var _stroke_erased_trap_marks: Dictionary = {}
 var _settings_tap_timer: Timer
 var _pending_settings_id: String = ""
 var _pending_settings_kind: String = ""
@@ -274,6 +264,7 @@ func set_selected_tool(kind: String) -> void:
 	cancel_move_selection()
 	_cancel_pending_settings_tap()
 	selected_tool = kind
+	_selected_trap_tool = TrapCatalog.editor_tool_binding(kind)
 	_last_tap_time = -10000
 	_last_tap_cell = Vector2i(-1, -1)
 	_painting = false
@@ -620,70 +611,68 @@ func play_trap_visuals(events: Array[Dictionary], destination: Vector2i) -> bool
 		return false
 	var playback_events: Array[Dictionary] = []
 	for event in events:
-		var effect: String = str(event.get("effect", ""))
-		if effect in ["falling_slab", "spike_burst"] and event.get("cell") is Vector2i:
-			playback_events.append({"effect": effect, "cell": event["cell"]})
-		elif effect.begins_with("scene/") and event.get("cell") is Vector2i and TrapCatalog.has(effect.trim_prefix("scene/")):
-			playback_events.append(event)
-		elif effect == "sliding_plates" and event.get("cell") is Vector2i and event.get("changes") is Dictionary and event.get("movements") is Array:
-			playback_events.append(event)
-		elif effect == "crossbow_shot" and event.get("cell") is Vector2i and event.get("opener_cell") is Vector2i and event["cell"] != event["opener_cell"]:
-			playback_events.append(event)
+		if not event.get("cell") is Vector2i:
+			continue
+		var resource := TrapCatalog.definition(str(event.get("effect", "")).trim_prefix("scene/"))
+		if resource == null or resource.activation_scene == null:
+			continue
+		var instance := resource.activation_scene.instantiate()
+		var scene := instance as Node2D
+		if scene == null:
+			instance.free()
+			continue
+		var animation := scene.get_node_or_null("AnimationPlayer") as AnimationPlayer
+		if animation == null or not animation.has_animation("activate"):
+			scene.free()
+			continue
+		scene.hide()
+		add_child(scene)
+		if is_instance_valid(_fog_layer):
+			move_child(scene, _fog_layer.get_index())
+		_queued_visuals.append(scene)
+		playback_events.append({"event": event, "scene": scene, "duration": animation.get_animation("activate").length})
 	if playback_events.is_empty():
 		return false
 	_cancel_player_step()
 	_trap_playback_destination = destination
 	_trap_playback = create_tween()
-	for event in playback_events:
-		if event["effect"] == "sliding_plates":
-			_sliding_changes = event["changes"].duplicate()
-			for cell in _sliding_changes:
-				_sliding_previous_terrain[cell] = "floor" if _sliding_changes[cell] == "wall" else "wall"
-			_sliding_movements = event["movements"].duplicate(true)
-			_update_sliding_plates(0.0)
+	for entry in playback_events:
+		if _has_terrain_transition(entry.event):
+			_prepare_terrain_transition(entry.event)
 			break
 	var visual_cell: Vector2 = _player_visual_cell
-	for event in playback_events:
-		var cell: Vector2i = event.get("opener_cell", event["cell"])
+	for entry in playback_events:
+		var event: Dictionary = entry.event
+		var cell: Vector2i = event.get("opener_cell", event.cell)
 		if visual_cell != Vector2(cell):
 			_append_trap_walk(visual_cell, Vector2(cell))
-		match str(event["effect"]):
-			"falling_slab":
-				_trap_playback.tween_callback(_begin_collapse.bind(cell))
-				_trap_playback.tween_method(_update_collapse, 0.0, 1.0, 0.65)
-				_trap_playback.tween_callback(_clear_collapse)
-			"crossbow_shot":
-				_trap_playback.tween_callback(_begin_crossbow_shot.bind(event["cell"], cell, bool(event.get("avoided", false))))
-				_trap_playback.tween_method(_update_crossbow_shot, 0.0, 1.0, 0.46)
-				_trap_playback.tween_callback(_clear_crossbow_shot)
-			"sliding_plates":
-				_trap_playback.tween_callback(_play_sliding_plates_sound)
-				_trap_playback.tween_method(_update_sliding_plates, 0.0, 1.0, SLIDING_PLATES_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-				_trap_playback.tween_callback(_clear_sliding_plates)
-			"spike_burst":
-				_trap_playback.tween_callback(_begin_spike_burst.bind(cell))
-				_trap_playback.tween_method(_update_spike_burst, 0.0, 1.0, 0.58)
-				_trap_playback.tween_callback(_clear_spike_burst)
-			_:
-				var resource := TrapCatalog.definition(str(event.effect).trim_prefix("scene/"))
-				if resource != null and resource.activation_scene != null:
-					var scene := resource.activation_scene.instantiate() as Node2D
-					if scene != null:
-						var animation := scene.get_node_or_null("AnimationPlayer") as AnimationPlayer
-						if animation != null and animation.has_animation("activate"):
-							add_child(scene)
-							scene.hide()
-							_queued_visuals.append(scene)
-							_trap_playback.tween_callback(_begin_trap_scene.bind(event.get("edge_origin", event.cell), event.cell, scene, event))
-							_trap_playback.tween_interval(animation.get_animation("activate").length)
-							_trap_playback.tween_callback(_clear_trap_scene)
-						else:
-							scene.free()
+		if _has_terrain_transition(event):
+			_trap_playback.tween_callback(_prepare_terrain_transition.bind(event))
+		_trap_playback.tween_callback(_begin_trap_scene.bind(event.get("edge_origin", event.cell), event.cell, entry.scene, event))
+		if _has_terrain_transition(event):
+			_trap_playback.tween_method(_update_terrain_transition, 0.0, 1.0, entry.duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_trap_playback.tween_callback(_clear_terrain_transition)
+		else:
+			_trap_playback.tween_interval(entry.duration)
+		_trap_playback.tween_callback(_clear_trap_scene)
 		visual_cell = Vector2(cell)
 	if visual_cell != Vector2(destination):
 		_append_trap_walk(visual_cell, Vector2(destination))
 	_trap_playback.finished.connect(_finish_trap_playback)
 	return true
+
+
+func _has_terrain_transition(event: Dictionary) -> bool:
+	return event.get("changes") is Dictionary and event.get("movements") is Array
+
+
+func _prepare_terrain_transition(event: Dictionary) -> void:
+	_terrain_transition_changes = event.changes.duplicate()
+	_terrain_transition_previous.clear()
+	for cell in _terrain_transition_changes:
+		_terrain_transition_previous[cell] = "floor" if _terrain_transition_changes[cell] == "wall" else "wall"
+	_terrain_transition_movements = event.movements.duplicate(true)
+	_update_terrain_transition(0.0)
 
 
 func _begin_trap_scene(origin: Vector2i, destination: Vector2i, scene: Node2D, event: Dictionary) -> void:
@@ -692,19 +681,24 @@ func _begin_trap_scene(origin: Vector2i, destination: Vector2i, scene: Node2D, e
 	_queued_visuals.erase(scene)
 	_trap_scene_visual = scene
 	_trap_scene_visual.show()
-	if scene.has_method("configure"):
+	if scene.has_method("configure_visual"):
+		scene.call("configure_visual", event, map_data, TILE_SIZE)
+	elif scene.has_method("configure"):
 		scene.call("configure", event)
-	_trap_scene_visual.rotation = PI * 0.5 if origin != destination and origin.y == destination.y else 0.0
+	_trap_scene_visual.rotation += PI * 0.5 if origin != destination and origin.y == destination.y else 0.0
+	_trap_scene_scale = scene.scale
+	_trap_scene_offset = scene.position
 	_update_trap_scene_transform()
 	_trap_scene_visual.get_node("AnimationPlayer").play("activate")
-	if _trap_scene_visual.has_node("Audio") and _trap_scene_visual.get_node("Audio").stream != null:
-		_trap_scene_visual.get_node("Audio").play()
+	var audio := scene.get_node_or_null("Audio") as AudioStreamPlayer
+	if audio != null and audio.stream != null:
+		audio.play()
 
 
 func _update_trap_scene_transform() -> void:
 	if is_instance_valid(_trap_scene_visual):
-		_trap_scene_visual.position = camera_offset + _trap_scene_center * zoom
-		_trap_scene_visual.scale = Vector2.ONE * zoom
+		_trap_scene_visual.position = camera_offset + (_trap_scene_center + _trap_scene_offset) * zoom
+		_trap_scene_visual.scale = _trap_scene_scale * zoom
 
 
 func _clear_trap_scene() -> void:
@@ -714,75 +708,16 @@ func _clear_trap_scene() -> void:
 	_trap_scene_visual = null
 
 
-func _begin_collapse(cell: Vector2i) -> void:
-	_collapse_cell = cell
-	_collapse_axis = map_data.narrow_passage_axis(cell)
-	_update_collapse(0.0)
-
-
-func _update_collapse(progress: float) -> void:
-	_collapse_progress = progress
+func _update_terrain_transition(progress: float) -> void:
+	_terrain_transition_progress = progress
 	queue_redraw()
 
 
-func _clear_collapse() -> void:
-	_collapse_progress = -1.0
-	queue_redraw()
-
-
-func _begin_spike_burst(cell: Vector2i) -> void:
-	_spike_burst_cell = cell
-	_update_spike_burst(0.0)
-
-
-func _update_spike_burst(progress: float) -> void:
-	_spike_burst_progress = progress
-	queue_redraw()
-
-
-func _clear_spike_burst() -> void:
-	_spike_burst_progress = -1.0
-	queue_redraw()
-
-
-func _begin_crossbow_shot(source: Vector2i, target: Vector2i, avoided: bool) -> void:
-	_crossbow_source = source
-	_crossbow_target = target
-	_crossbow_avoided = avoided
-	_update_crossbow_shot(0.0)
-
-
-func _update_crossbow_shot(progress: float) -> void:
-	_crossbow_progress = progress
-	queue_redraw()
-
-
-func _clear_crossbow_shot() -> void:
-	_crossbow_progress = -1.0
-	queue_redraw()
-
-
-func _play_sliding_plates_sound() -> void:
-	if _sliding_sound == null:
-		_sliding_sound = AudioStreamPlayer.new()
-		_sliding_sound.bus = &"SFX"
-		_sliding_sound.stream = SLIDING_PLATES_SOUND
-		add_child(_sliding_sound)
-	_sliding_sound.play()
-
-
-func _update_sliding_plates(progress: float) -> void:
-	_sliding_progress = progress
-	queue_redraw()
-
-
-func _clear_sliding_plates() -> void:
-	_sliding_progress = -1.0
-	_sliding_changes.clear()
-	_sliding_previous_terrain.clear()
-	_sliding_movements.clear()
-	if _sliding_sound != null:
-		_sliding_sound.stop()
+func _clear_terrain_transition() -> void:
+	_terrain_transition_progress = -1.0
+	_terrain_transition_changes.clear()
+	_terrain_transition_previous.clear()
+	_terrain_transition_movements.clear()
 	queue_redraw()
 
 
@@ -795,13 +730,10 @@ func skip_trap_playback() -> void:
 func _finish_trap_playback() -> void:
 	_trap_playback = null
 	_stop_player_walk()
-	_clear_collapse()
 	for queued in _queued_visuals:
 		queued.queue_free()
 	_queued_visuals.clear()
-	_clear_spike_burst()
-	_clear_crossbow_shot()
-	_clear_sliding_plates()
+	_clear_terrain_transition()
 	_clear_trap_scene()
 	_update_player_visual_cell(Vector2(_trap_playback_destination))
 	trap_playback_finished.emit()
@@ -813,13 +745,10 @@ func _cancel_trap_playback() -> bool:
 	if interrupted:
 		_trap_playback.kill()
 		_trap_playback = null
-	_clear_collapse()
 	for queued in _queued_visuals:
 		queued.queue_free()
 	_queued_visuals.clear()
-	_clear_spike_burst()
-	_clear_crossbow_shot()
-	_clear_sliding_plates()
+	_clear_terrain_transition()
 	_clear_trap_scene()
 	return interrupted
 
@@ -930,10 +859,10 @@ func _draw() -> void:
 	_update_trap_scene_transform()
 	if mode == "play" and game_session != null:
 		_draw_live_monsters()
-	if _sliding_progress >= 0.0:
-		_draw_sliding_plates_transition()
+	if _terrain_transition_progress >= 0.0:
+		_draw_terrain_transition()
 	if mode == "edit":
-		_draw_sliding_plates_marks(Rect2i(min_x, min_y, max_x - min_x, max_y - min_y))
+		_draw_trap_editor_marks(Rect2i(min_x, min_y, max_x - min_x, max_y - min_y))
 		_draw_monster_wander_marks(Rect2i(min_x, min_y, max_x - min_x, max_y - min_y))
 
 	if mode == "play" and game_session != null and map_data.contains(game_session.player_pos.x, game_session.player_pos.y):
@@ -943,12 +872,6 @@ func _draw() -> void:
 				if TrapCatalog.is_floor_entity(entity) and game_session.is_trap_revealed(entity):
 					_draw_triggered_trap_marker(_player_visual_cell * TILE_SIZE, entity)
 
-	if _collapse_progress >= 0.0:
-		_draw_collapse()
-	if _spike_burst_progress >= 0.0:
-		_draw_spike_burst()
-	if _crossbow_progress >= 0.0:
-		_draw_crossbow_shot()
 
 	if show_grid:
 		var grid_color := Color(0.82, 0.84, 0.91, 0.20)
@@ -1037,21 +960,21 @@ func _update_lost_spirit_presence() -> void:
 	_spirit_material.set_shader_parameter("intensity", intensity)
 
 
-func _draw_sliding_plates_transition() -> void:
-	for movement in _sliding_movements:
+func _draw_terrain_transition() -> void:
+	for movement in _terrain_transition_movements:
 		var origin: Vector2i = movement["from"]
 		var target: Vector2i = movement["to"]
 		var from_revealed: bool = game_session.is_revealed(origin.x, origin.y)
 		var to_revealed: bool = game_session.is_revealed(target.x, target.y)
 		if not from_revealed and not to_revealed:
 			continue
-		var position: Vector2 = Vector2(origin).lerp(Vector2(target), _sliding_progress)
+		var position: Vector2 = Vector2(origin).lerp(Vector2(target), _terrain_transition_progress)
 		var scale_factor: float = 1.0
 		if origin == target:
-			scale_factor = _sliding_progress if movement["appearing"] else 1.0 - _sliding_progress
+			scale_factor = _terrain_transition_progress if movement["appearing"] else 1.0 - _terrain_transition_progress
 		elif not from_revealed or not to_revealed:
 			position = Vector2(origin if from_revealed else target)
-			scale_factor = 1.0 - _sliding_progress if from_revealed else _sliding_progress
+			scale_factor = 1.0 - _terrain_transition_progress if from_revealed else _terrain_transition_progress
 		if scale_factor <= 0.0:
 			continue
 		var extent: Vector2 = Vector2.ONE * TILE_SIZE * scale_factor
@@ -1062,130 +985,24 @@ func _draw_sliding_plates_transition() -> void:
 		if origin == target and movement["appearing"]:
 			draw_texture_rect_region(texture, rect, Rect2(destination_region))
 		else:
-			var source_region: Rect2i = WallTiles.texture_region(map_data, origin, _sliding_previous_terrain, atlas)
+			var source_region: Rect2i = WallTiles.texture_region(map_data, origin, _terrain_transition_previous, atlas)
 			draw_texture_rect_region(texture, rect, Rect2(source_region))
 			if origin != target and source_region != destination_region:
-				var blend: float = smoothstep(0.65, 1.0, _sliding_progress)
+				var blend: float = smoothstep(0.65, 1.0, _terrain_transition_progress)
 				draw_texture_rect_region(texture, rect, Rect2(destination_region), Color(1.0, 1.0, 1.0, blend))
 
 
-func _draw_sliding_plates_marks(visible_cells: Rect2i) -> void:
-	for mark in map_data.sliding_plates_marks():
-		var cell: Vector2i = SlidingPlates.mark_cell(mark)
-		if not visible_cells.has_point(cell):
-			continue
-		var operation: String = mark["operation"]
-		var center: Vector2 = (Vector2(cell) + Vector2.ONE * 0.5) * TILE_SIZE
-		var arrow: Texture2D = SlidingPlates.FOUR_ARROWS_ART if operation == SlidingPlates.TOGGLE else SlidingPlates.DIRECTION_ARROW_ART
-		var direction: Vector2i = SlidingPlates.DIRECTIONS.get(operation, Vector2i.RIGHT)
-		var angle: float = Vector2(direction).angle()
-		draw_set_transform(camera_offset + center * zoom, angle, Vector2.ONE * zoom)
-		var extent: Vector2 = Vector2.ONE * TILE_SIZE
-		draw_texture_rect(arrow, Rect2(-extent * 0.5, extent), false)
+func _draw_trap_editor_marks(visible_cells: Rect2i) -> void:
+	for extension in TrapCatalog.editor_extensions():
+		for mark in extension.marks(map_data):
+			var cell: Vector2i = mark.cell
+			if not visible_cells.has_point(cell):
+				continue
+			var center: Vector2 = (Vector2(cell) + Vector2.ONE * 0.5) * TILE_SIZE
+			draw_set_transform(camera_offset + center * zoom, float(mark.get("angle", 0.0)), Vector2.ONE * zoom)
+			var extent: Vector2 = Vector2.ONE * TILE_SIZE
+			draw_texture_rect(mark.icon, Rect2(-extent * 0.5, extent), false)
 	draw_set_transform(camera_offset, 0.0, Vector2.ONE * zoom)
-
-
-func _draw_collapse() -> void:
-	var center: Vector2 = (Vector2(_collapse_cell) + Vector2.ONE * 0.5) * TILE_SIZE
-	var angle: float = PI * 0.5 if _collapse_axis == Vector2i.RIGHT else 0.0
-	draw_set_transform(camera_offset + center * zoom, angle, Vector2.ONE * zoom)
-	var progress: float = _collapse_progress
-	var fall: float = clampf(progress / 0.42, 0.0, 1.0)
-	var impact: float = clampf((progress - 0.42) / 0.58, 0.0, 1.0)
-	var opacity: float = 1.0 - smoothstep(0.55, 1.0, progress)
-	var height: float = lerpf(-28.0, 0.0, fall * fall)
-	var fall_offset: Vector2 = Vector2(0.0, height).rotated(-angle)
-	var shadow := Rect2(-21.0, -12.0, 42.0, 24.0)
-	draw_rect(shadow, Color(0.03, 0.04, 0.06, lerpf(0.18, 0.65, fall) * opacity))
-	var top := PackedVector2Array([Vector2(-22, -14), Vector2(15, -14), Vector2(22, -8), Vector2(-16, -8)])
-	var face := PackedVector2Array([Vector2(-22, -14), Vector2(-16, -8), Vector2(22, -8), Vector2(22, 12), Vector2(-16, 12), Vector2(-22, 6)])
-	for index in face.size():
-		face[index] = face[index] + fall_offset
-	for index in top.size():
-		top[index] = top[index] + fall_offset
-	draw_colored_polygon(face, Color(0.32, 0.36, 0.43, opacity))
-	draw_colored_polygon(top, Color(0.76, 0.79, 0.83, opacity))
-	draw_polyline(PackedVector2Array([Vector2(-5, -8) + fall_offset, Vector2(-10, 1) + fall_offset, Vector2(0, 5) + fall_offset, Vector2(-3, 12) + fall_offset]), Color(0.13, 0.17, 0.23, opacity), 2.0, true)
-	if progress >= 0.42:
-		for index in range(12):
-			var direction := Vector2.from_angle(TAU * float(index) / 12.0)
-			var dust_pos: Vector2 = direction * lerpf(8.0, 30.0, impact)
-			draw_circle(dust_pos, lerpf(2.0, 5.5, impact), Color(0.69, 0.64, 0.54, (1.0 - impact) * 0.64))
-		var ring_alpha: float = (1.0 - impact) * 0.75
-		draw_arc(Vector2.ZERO, lerpf(12.0, 29.0, impact), 0.0, TAU, 32, Color(1.0, 0.84, 0.61, ring_alpha), 1.5, true)
-	draw_set_transform(camera_offset, 0.0, Vector2.ONE * zoom)
-
-
-func _draw_spike_burst() -> void:
-	var center: Vector2 = (Vector2(_spike_burst_cell) + Vector2.ONE * 0.5) * TILE_SIZE
-	draw_set_transform(camera_offset + center * zoom, 0.0, Vector2.ONE * zoom)
-	var progress: float = _spike_burst_progress
-	var rise: float = smoothstep(0.08, 0.34, progress)
-	var retract: float = 1.0 - smoothstep(0.62, 1.0, progress)
-	var spike_phase: float = clampf(rise * retract, 0.0, 1.0)
-	var impact: float = clampf((progress - 0.26) / 0.74, 0.0, 1.0)
-	var glow_alpha: float = (1.0 - smoothstep(0.58, 1.0, progress)) * 0.56
-	draw_circle(Vector2.ZERO, lerpf(7.0, 18.0, impact), Color(0.98, 0.24, 0.18, glow_alpha))
-	draw_arc(Vector2.ZERO, lerpf(10.0, 28.0, impact), 0.0, TAU, 32, Color(1.0, 0.84, 0.56, (1.0 - impact) * 0.62), 1.7, true)
-	var crack_alpha: float = 0.26 + spike_phase * 0.5
-	for points in [PackedVector2Array([Vector2(-18, 4), Vector2(-8, 0), Vector2(0, 1), Vector2(9, -4), Vector2(18, -1)]), PackedVector2Array([Vector2(-12, 14), Vector2(-5, 9), Vector2(2, 6), Vector2(8, 10), Vector2(14, 7)]), PackedVector2Array([Vector2(-15, -10), Vector2(-5, -7), Vector2(3, -12), Vector2(12, -9)])]:
-		draw_polyline(points, Color(0.18, 0.06, 0.04, crack_alpha), 2.0, true)
-	var positions := [-16.0, -8.0, 0.0, 8.0, 16.0]
-	for index in positions.size():
-		var offset_x: float = positions[index]
-		var height: float = lerpf(0.0, 18.0 + float(index % 2) * 5.0 + (6.0 if index == 2 else 0.0), spike_phase)
-		var width: float = 5.0 if index == 2 else 4.0
-		var base_y: float = 14.0 - height * 0.15
-		var spike := PackedVector2Array([Vector2(offset_x - width, 14), Vector2(offset_x, base_y - height), Vector2(offset_x + width, 14)])
-		draw_colored_polygon(spike, Color(0.85, 0.87, 0.90, 0.96))
-		draw_polyline(PackedVector2Array([Vector2(offset_x - width, 14), Vector2(offset_x, base_y - height), Vector2(offset_x + width, 14)]), Color(0.39, 0.43, 0.46, 0.9), 1.3, true)
-		draw_line(Vector2(offset_x, base_y - height), Vector2(offset_x, 13), Color(0.63, 0.66, 0.71, 0.72), 1.0)
-	if progress >= 0.22:
-		for index in range(10):
-			var direction := Vector2.from_angle(TAU * float(index) / 10.0)
-			var particle_distance: float = lerpf(5.0, 26.0, impact)
-			var particle_radius: float = lerpf(1.0, 3.5, 1.0 - impact * 0.55)
-			var tint: Color = Color(0.76, 0.68, 0.53, (1.0 - impact) * 0.72) if index % 2 == 0 else Color(0.93, 0.30, 0.18, (1.0 - impact) * 0.48)
-			draw_circle(direction * particle_distance, particle_radius, tint)
-	draw_set_transform(camera_offset, 0.0, Vector2.ONE * zoom)
-
-
-func _draw_crossbow_shot() -> void:
-	var source: Vector2 = (Vector2(_crossbow_source) + Vector2.ONE * 0.5) * TILE_SIZE
-	var target: Vector2 = (Vector2(_crossbow_target) + Vector2.ONE * 0.5) * TILE_SIZE
-	var direction: Vector2 = (target - source).normalized()
-	var side: Vector2 = direction.orthogonal()
-	var start: Vector2 = source + direction * TILE_SIZE * 0.14
-	var finish: Vector2 = target
-	if _crossbow_avoided:
-		finish += direction * TILE_SIZE * 0.23 + side * TILE_SIZE * 0.38
-	var flight: Vector2 = (finish - start).normalized()
-	var wing: Vector2 = flight.orthogonal()
-	var progress: float = _crossbow_progress
-	var launch_alpha: float = 1.0 - smoothstep(0.0, 0.24, progress)
-	if launch_alpha > 0.0:
-		draw_circle(start, 5.5, Color(1.0, 0.76, 0.38, launch_alpha * 0.48))
-		for index in range(5):
-			var ray: Vector2 = direction.rotated((float(index) - 2.0) * 0.45)
-			draw_line(start + ray * 3.0, start + ray * 11.0, Color(1.0, 0.88, 0.58, launch_alpha), 1.4, true)
-	if progress < 0.56:
-		var tip: Vector2 = start.lerp(finish, clampf(progress / 0.56, 0.0, 1.0))
-		var tail: Vector2 = tip - flight * 16.0
-		draw_line(tail - flight * 12.0, tip, Color(0.83, 0.92, 1.0, 0.24), 4.0, true)
-		draw_line(tail, tip - flight * 4.0, Color(0.65, 0.46, 0.25), 2.0, true)
-		draw_line(tail + wing * 3.0, tail + flight * 5.0, Color(0.85, 0.87, 0.9), 1.5, true)
-		draw_line(tail - wing * 3.0, tail + flight * 5.0, Color(0.85, 0.87, 0.9), 1.5, true)
-		draw_colored_polygon(PackedVector2Array([tip, tip - flight * 6.0 + wing * 3.0, tip - flight * 6.0 - wing * 3.0]), Color(0.90, 0.94, 0.98))
-	else:
-		var impact: float = clampf((progress - 0.56) / 0.44, 0.0, 1.0)
-		var alpha: float = 1.0 - impact
-		if not _crossbow_avoided:
-			draw_circle(finish, lerpf(5.0, 12.0, impact), Color(0.98, 0.62, 0.25, alpha * 0.38))
-			for index in range(8):
-				var ray: Vector2 = Vector2.from_angle(TAU * float(index) / 8.0)
-				draw_line(finish + ray * lerpf(3.0, 15.0, impact), finish + ray * lerpf(8.0, 20.0, impact), Color(1.0, 0.84, 0.57, alpha), 1.3, true)
-		else:
-			draw_line(finish - flight * 17.0, finish + flight * 3.0, Color(0.79, 0.89, 1.0, alpha * 0.7), 1.5, true)
 
 
 func _update_fog(cells: Rect2i) -> void:
@@ -1226,7 +1043,7 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 	var floor_atlas := FloorTiles.atlas_for_cell(map_data, Vector2i(x, y))
 	var floor_region: Rect2i = FloorTiles.texture_region(map_data, Vector2i(x, y), floor_atlas)
 	draw_texture_rect_region(floor_atlas.texture, rect, Rect2(floor_region))
-	if is_wall and not _sliding_changes.has(Vector2i(x, y)):
+	if is_wall and not _terrain_transition_changes.has(Vector2i(x, y)):
 		var overrides: Dictionary = {}
 		if mode == "play" and game_session != null:
 			for direction in WallTiles.SIDES:
@@ -1273,7 +1090,7 @@ func _draw_cell(x: int, y: int, stairs_up_cell: Vector2i) -> void:
 			if mode == "play":
 				continue
 			_draw_monster_icon(entity, Rect2(origin, Vector2.ONE * TILE_SIZE))
-		elif kind == "trap" or (mode == "play" and kind == SlidingPlates.TRIGGER):
+		elif TrapCatalog.is_floor_entity(entity):
 			_draw_trap(origin, entity, mode == "play" and game_session != null and game_session.is_trap_disarmed(entity))
 			if mode == "play" and game_session != null and not game_session.is_trap_disarmed(entity):
 				visible_floor_trap = entity
@@ -1438,7 +1255,7 @@ func _draw_trap(origin: Vector2, entity: Dictionary, disarmed: bool) -> void:
 		draw_rect(overlay, Color(0.05, 0.08, 0.12, 0.22))
 		draw_line(overlay.position + Vector2(6, 34), overlay.position + Vector2(34, 6), Color("#9fb2c8"), 2.2)
 		draw_line(overlay.position + Vector2(8, 36), overlay.position + Vector2(36, 8), Color("#1d2631"), 1.0)
-		if entity.get("type") == SlidingPlates.TRIGGER and game_session != null and game_session.trap_state(entity) == "controlled":
+		if game_session != null and game_session.trap_state(entity) == "controlled":
 			draw_rect(overlay, Color("#62e0aa"), false, 2.0)
 
 
@@ -1497,10 +1314,6 @@ func _draw_entity(kind: String, origin: Vector2, entity: Dictionary = {}) -> voi
 			draw_rect(Rect2(origin + Vector2(29, 3), Vector2(16, 13)), Color("#ffdd93"))
 			draw_rect(Rect2(origin + Vector2(31, 5), Vector2(12, 9)), Color("#47352b"))
 			draw_colored_polygon(PackedVector2Array([origin + Vector2(32, 16), origin + Vector2(36, 16), origin + Vector2(32, 20)]), Color("#ffdd93"))
-		SlidingPlates.TRIGGER:
-			if _sliding_plates_marker == null:
-				_sliding_plates_marker = FramedIcon.compose(SlidingPlates.TRIGGER_PLATE_ART)
-			draw_texture_rect(_sliding_plates_marker, Rect2(origin, Vector2.ONE * TILE_SIZE), false)
 		"trigger":
 			draw_circle(center, 16.0, Color("#c8a4f2"), false, 2.5)
 			draw_circle(center, 7.0, Color("#a47acf"), false, 2.0)
@@ -1573,7 +1386,7 @@ func restore_edit_state(state: Dictionary) -> void:
 func _begin_edit_stroke() -> void:
 	if mode == "edit" and selected_tool != "hand" and map_data != null and _stroke_before.is_empty():
 		_stroke_before = capture_edit_state()
-		_stroke_erased_plate_marks.clear()
+		_stroke_erased_trap_marks.clear()
 
 
 func has_edit_stroke() -> bool:
@@ -1754,6 +1567,8 @@ func _edit_at(point: Vector2, erase: bool) -> void:
 		return
 	_begin_edit_stroke()
 	var modified := false
+	var custom_tool := _selected_trap_tool
+	var reservation_error := _trap_editor_reservation_error(cell)
 	var edge_tool := _settings_tool_kind() == "edge_trap"
 	if edge_tool or erase or selected_tool == "erase":
 		var key := _screen_to_edge(point, 0.5 if edge_tool else 0.25)
@@ -1776,29 +1591,23 @@ func _edit_at(point: Vector2, erase: bool) -> void:
 	if selected_tool in [MONSTER_NO_WANDER_TOOL, MONSTER_WANDER_ERASE_TOOL]:
 		modified = map_data.set_monster_wander_forbidden(cell, selected_tool == MONSTER_NO_WANDER_TOOL and not erase)
 	elif erase or selected_tool == "erase":
-		if _stroke_erased_plate_marks.has(cell):
+		if _stroke_erased_trap_marks.has(cell):
 			return
-		if map_data.erase_sliding_plates_mark(cell):
-			_stroke_erased_plate_marks[cell] = true
+		if _erase_trap_editor_mark(cell):
+			_stroke_erased_trap_marks[cell] = true
 			modified = true
 		else:
 			modified = map_data.erase_at(cell.x, cell.y)
-	elif selected_tool == SlidingPlates.TRIGGER:
-		var error: String = map_data.sliding_plates_trigger_error(cell)
-		if error.is_empty() and sliding_plates_scope_error.is_valid():
-			error = str(sliding_plates_scope_error.call())
+	elif not custom_tool.is_empty():
+		var extension: TrapEditorExtension = custom_tool.extension
+		var result := extension.apply_tool(map_data, selected_tool, cell, trap_editor_scope)
+		var error := str(result.get("error", ""))
 		if not error.is_empty():
 			placement_rejected.emit(error)
 			return
-		modified = map_data.place_entity(SlidingPlates.TRIGGER, cell.x, cell.y)
-	elif selected_tool == SlidingPlates.WALLS_TOOL:
-		var error: String = map_data.cycle_sliding_plates_mark(cell)
-		if not error.is_empty():
-			placement_rejected.emit(error)
-			return
-		modified = true
-	elif map_data.sliding_plates_reserves(cell):
-		placement_rejected.emit(SlidingPlates.MARK_RESERVED_ERROR)
+		modified = bool(result.get("changed", false))
+	elif not reservation_error.is_empty():
+		placement_rejected.emit(reservation_error)
 		return
 	elif selected_tool in ["floor", "wall"]:
 		modified = map_data.set_terrain(cell.x, cell.y, selected_tool, terrain_brush_style(selected_tool))
@@ -2018,7 +1827,7 @@ func _gui_input(event: InputEvent) -> void:
 					_cancel_pending_settings_tap()
 			camera_offset += event.relative
 			queue_redraw()
-		elif mode == "edit" and selected_tool != "hand" and (_erasing or (_painting and selected_tool not in [SlidingPlates.TRIGGER, SlidingPlates.WALLS_TOOL])):
+		elif mode == "edit" and selected_tool != "hand" and (_erasing or (_painting and _tool_allows_drag())):
 			_edit_at(event.position, _erasing)
 		_update_hover(event.position)
 	elif event is InputEventScreenTouch:
@@ -2031,7 +1840,7 @@ func _gui_input(event: InputEvent) -> void:
 				_touch_invalid_tap = true
 				_settings_tool_pressed_id = ""
 				_cancel_pending_settings_tap()
-			if mode == "edit" and selected_tool not in ["hand", "message", SlidingPlates.WALLS_TOOL]:
+			if mode == "edit" and selected_tool not in ["hand", "message"] and not _tool_on_touch_release():
 				if _touch_positions.size() == 1 and not _touch_blocked:
 					_begin_edit_stroke()
 					_edit_at(event.position, false)
@@ -2051,7 +1860,7 @@ func _gui_input(event: InputEvent) -> void:
 				_remember_touch_tap(event.position)
 			if mode == "edit" and selected_tool == "message" and tap_valid and _touch_positions.is_empty():
 				_request_message_at(event.position)
-			if mode == "edit" and selected_tool == SlidingPlates.WALLS_TOOL and tap_valid and not _touch_blocked and _touch_positions.is_empty():
+			if mode == "edit" and _tool_on_touch_release() and tap_valid and not _touch_blocked and _touch_positions.is_empty():
 				_edit_at(event.position, false)
 			if mode == "edit" and _selected_tool_has_properties() and tap_valid and not _settings_tool_pressed_id.is_empty() and _touch_positions.is_empty():
 				configurable_entity_tapped.emit(_settings_tool_kind(), _settings_tool_pressed_id)
@@ -2098,7 +1907,32 @@ func _gui_input(event: InputEvent) -> void:
 						zoom_at(old_center, new_a.distance_to(new_b) / old_distance)
 					camera_offset += new_center - old_center
 					queue_redraw()
-			elif mode == "edit" and selected_tool not in ["message", SlidingPlates.TRIGGER, SlidingPlates.WALLS_TOOL] and not _touch_blocked and _touch_positions.size() == 1:
+			elif mode == "edit" and selected_tool != "message" and _tool_allows_drag() and not _touch_blocked and _touch_positions.size() == 1:
 				_edit_at(event.position, false)
 		_update_hover(event.position)
 		accept_event()
+
+
+func _tool_allows_drag() -> bool:
+	var binding := _selected_trap_tool
+	return binding.is_empty() or bool(binding.tool.get("drag", true))
+
+
+func _tool_on_touch_release() -> bool:
+	var binding := _selected_trap_tool
+	return not binding.is_empty() and bool(binding.tool.get("touch_release", false))
+
+
+func _erase_trap_editor_mark(cell: Vector2i) -> bool:
+	for extension in TrapCatalog.editor_extensions():
+		if extension.erase_mark(map_data, cell):
+			return true
+	return false
+
+
+func _trap_editor_reservation_error(cell: Vector2i) -> String:
+	for extension in TrapCatalog.editor_extensions():
+		var error := extension.reservation_error(map_data, cell)
+		if not error.is_empty():
+			return error
+	return ""

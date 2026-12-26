@@ -54,7 +54,7 @@ func _test_events() -> void:
 			assert(not session.has_trap_visual_events() and session.trap_random.state == rng_before)
 			assert(session.resolve_pending_door_trap())
 			var resolved: Dictionary = _state(session)
-			assert(session.take_trap_visual_events() == [{"effect": "crossbow_shot", "cell": CELL,
+			assert(session.take_trap_visual_events() == [{"effect": "scene/door_crossbow", "cell": CELL,
 				"opener_cell": CELL - axis, "avoided": avoided}])
 			assert(session.take_trap_visual_events().is_empty() and _state(session) == resolved)
 			assert(session.party[1].health == before[1])

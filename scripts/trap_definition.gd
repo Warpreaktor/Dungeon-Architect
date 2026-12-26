@@ -22,7 +22,7 @@ var icon: Texture2D:
 @export_enum("party", "actor") var target_policy := "party"
 @export var dedicated_tool := false
 @export var controlled_after_disarm := false
-@export var trigger_visual: String = "none"
+@export var editor_extension: TrapEditorExtension
 @export var hidden_by_default: bool = true
 @export_range(0, 999, 1) var detection_difficulty: int = 0
 @export_range(0, 999, 1) var avoidance_difficulty: int = 0
@@ -117,7 +117,7 @@ func forecast_modifier(_target: HeroState) -> Dictionary:
 
 
 func visual_key() -> String:
-	return "scene/" + trap_id if activation_scene != null else trigger_visual
+	return "scene/" + trap_id if activation_scene != null else "none"
 
 
 func activate_floor(session: GameSession, entity: Dictionary, _deliberate_crossing: bool) -> bool:

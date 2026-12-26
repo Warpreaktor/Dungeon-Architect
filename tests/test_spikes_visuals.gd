@@ -51,7 +51,7 @@ func _test_visual_events() -> void:
 	assert(session.move_by(1, 0))
 	var result: Dictionary = _state(session)
 	var events: Array[Dictionary] = session.take_trap_visual_events()
-	assert(events == [{"effect": "spike_burst", "cell": CELL}])
+	assert(events == [{"effect": "scene/spikes", "cell": CELL}])
 	assert(_state(session) == result and session.take_trap_visual_events().is_empty())
 	var restored: GameSession = GameSession.from_progress_snapshot(JSON.parse_string(JSON.stringify(session.progress_snapshot())), {dungeon.map_id: dungeon})
 	assert(restored != null and restored.trap_state(entity) == "discharged")

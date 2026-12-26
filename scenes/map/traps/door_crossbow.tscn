@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/door_crossbow_visual.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/traps/door_crossbow.wav" id="2"]
+
+[sub_resource type="Animation" id="Animation_activate"]
+resource_name = "activate"
+length = 0.46
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:progress")
+tracks/0/interp = 1
+tracks/0/keys = {"times": PackedFloat32Array(0, 0.46), "transitions": PackedFloat32Array(1, 1), "update": 0, "values": [0.0, 1.0]}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_effect"]
+_data = {"activate": SubResource("Animation_activate")}
+
+[node name="DoorCrossbow" type="Node2D"]
+script = ExtResource("1")
+
+
+[node name="Audio" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2")
+bus = &"SFX"
+
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("AnimationLibrary_effect")}

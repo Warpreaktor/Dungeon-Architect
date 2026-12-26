@@ -1,7 +1,9 @@
-[gd_resource type="Resource" script_class="TrapDefinition" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="TrapDefinition" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/trap_definition.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/icons/traps/spikes.png" id="2_icon"]
+
+[ext_resource type="PackedScene" path="res://scenes/map/traps/spikes.tscn" id="3_scene"]
 
 [resource]
 script = ExtResource("1_script")
@@ -18,7 +20,7 @@ overworld_status_id = "bleeding"
 overworld_status_label = "Кровотечение"
 overworld_status_damage = 2
 overworld_status_ticks = 2
-trigger_visual = "spike_burst"
+activation_scene = ExtResource("3_scene")
 overworld_status_interval_steps = 4
 disarm_on_trigger = true
 blocks_path = false

@@ -20,7 +20,7 @@ func _test_model() -> void:
 	assert(not data.place_entity(kind, -1, 2))
 	assert(JSON.stringify(data.to_dict()) == before)
 	for occupied_kind in DungeonMap.ENTITY_TYPES:
-		if occupied_kind == kind:
+		if occupied_kind in [kind, "edge_trap"]:
 			continue
 		var occupied := DungeonMap.create_blank(8, 8)
 		assert(occupied.place_entity(occupied_kind, 2, 2, {"color": "blue"}))

@@ -351,7 +351,7 @@ func _test_held_input() -> void:
 func _assert_switch_event(result: GameActionResult, shifted: bool) -> void:
 	assert(result.trap_visuals.size() == 1)
 	var event: Dictionary = result.trap_visuals[0]
-	assert(event["effect"] == "sliding_plates" and event["cell"] == PLATE)
+	assert(event["effect"] == "scene/sliding_plates_trigger" and event["cell"] == PLATE)
 	assert(event["changes"] == result.terrain_changes)
 	assert(event["movements"] == [
 		{"from": WALL if shifted else DESTINATION, "to": DESTINATION if shifted else WALL},

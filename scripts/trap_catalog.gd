@@ -117,3 +117,21 @@ static func from_entity(entity: Dictionary) -> TrapDefinition:
 static func from_door(door: Dictionary) -> TrapDefinition:
 	var trap_id: String = DungeonMap.door_trap_id(door)
 	return get_trap(trap_id) if not trap_id.is_empty() else null
+
+
+static func editor_extensions() -> Array[TrapEditorExtension]:
+	var result: Array[TrapEditorExtension] = []
+	for id in list_ids():
+		var extension := definition(id).editor_extension
+		if extension != null:
+			result.append(extension)
+	return result
+
+
+static func editor_tool_binding(tool_id: String) -> Dictionary:
+	for extension in editor_extensions():
+		var group := extension.palette_group()
+		for tool in group.get("tools", []):
+			if tool.get("id") == tool_id:
+				return {"extension": extension, "group": group.id, "tool": tool}
+	return {}

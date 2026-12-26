@@ -29,7 +29,6 @@ const TRAP_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popup
 const ENERGY_SOURCE_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/energy_source_properties_popup.tscn")
 const TRIGGER_PROPERTIES_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/trigger_properties_popup.tscn")
 const MESSAGE_EDITOR_SCENE: PackedScene = preload("res://scenes/ui/editor/popups/message_editor_popup.tscn")
-const DOOR_CROSSBOW_SOUND: AudioStream = preload("res://assets/audio/traps/door_crossbow.wav")
 const EDITOR_SETTINGS_PATH := "user://editor_state.cfg"
 const SAVE_FEEDBACK_SECONDS := 1.25
 const NAME_AUTOSAVE_DELAY := 0.4
@@ -159,7 +158,8 @@ var _name_input: LineEdit
 var _last_log_message: String = ""
 var _stats_label: Label
 var _palette_buttons: Dictionary = {}
-var _sliding_plates_menu: PopupMenu
+var _trap_tool_menus: Dictionary = {}
+var _trap_tool_groups: Dictionary = {}
 var _terrain_style_menus: Dictionary = {}
 var _touch_info: TouchInfoOverlay
 var _chest_popup: ChestContentsPopup
@@ -384,7 +384,7 @@ func _build_interface() -> void:
 	_canvas.move_selection_changed.connect(_on_move_selection_changed)
 	_canvas.move_failed.connect(_on_move_failed)
 	_canvas.placement_rejected.connect(_on_placement_rejected)
-	_canvas.sliding_plates_scope_error = _sliding_plates_scope_error
+	_canvas.trap_editor_scope = func() -> Dictionary: return _trap_editor_scope(map_data, _official_source_path)
 	_canvas.configurable_entity_tapped.connect(_on_configurable_entity_tapped)
 	_canvas.developer_interaction_enabled = DeveloperMode.is_enabled() and not standalone_game
 	_canvas.message_cell_tapped.connect(_on_message_cell_tapped)
@@ -504,20 +504,24 @@ func _build_interface() -> void:
 			})
 
 	phase = _editor_perf_checkpoint("interface/trap palette", phase)
-	var sliding_tools := _palette_tool_group(traps_section, "SlidingPlates", "СДВИГАЮЩИЕСЯ ПЛИТЫ")
-	_add_tool_button(sliding_tools, {
-		"id": SlidingPlates.TOOL,
-		"label": "Сдвигающиеся плиты",
-		"icon": FramedIcon.compose(SlidingPlates.ICON_ART)
-	})
-	_sliding_plates_menu = PopupMenu.new()
-	_sliding_plates_menu.name = "SlidingPlatesMenu"
-	_sliding_plates_menu.add_theme_constant_override("v_separation", 12)
-	_sliding_plates_menu.add_theme_constant_override("icon_max_width", 48)
-	_sliding_plates_menu.add_icon_item(FramedIcon.compose(SlidingPlates.TRIGGER_PLATE_ART), "Установочный триггер", 0)
-	_sliding_plates_menu.add_icon_item(FramedIcon.compose(SlidingPlates.WALLS_TOOL_ART), "Сдвигающиеся стены", 1)
-	_sliding_plates_menu.id_pressed.connect(_on_sliding_plates_tool_selected)
-	add_child(_sliding_plates_menu)
+	for extension in TrapCatalog.editor_extensions():
+		var group := extension.palette_group()
+		if group.is_empty():
+			continue
+		var group_id: String = group.id
+		var tools := _palette_tool_group(traps_section, group_id, str(group.label).to_upper())
+		_add_tool_button(tools, group)
+		var menu := PopupMenu.new()
+		menu.name = group_id + "Menu"
+		menu.add_theme_constant_override("v_separation", 12)
+		menu.add_theme_constant_override("icon_max_width", 48)
+		for tool in group.tools:
+			menu.add_icon_item(tool.icon, tool.label)
+			menu.set_item_metadata(menu.item_count - 1, tool.id)
+		menu.index_pressed.connect(_on_trap_tool_selected.bind(menu))
+		add_child(menu)
+		_trap_tool_groups[group_id] = group
+		_trap_tool_menus[group_id] = menu
 
 	# Перестановка дочернего Control в HBoxContainer меняет порядок панелей
 	# без переподключения сигналов и пересоздания палитры.
@@ -1567,13 +1571,11 @@ func _focus_issue(cell: Vector2i, map_id: String = "") -> void:
 
 func _show_reachability_issues(result: Dictionary) -> void:
 	var issues: Array[Dictionary] = DungeonDiagnostics.analyze(map_data, result)
-	var scope: Dictionary = _sliding_plates_scope(map_data, _official_source_path)
-	if scope["error"].is_empty():
-		for issue in SlidingPlatesDiagnostics.scope_issues(map_data.map_id, scope["maps"], scope["campaigns"], map_data.map_id):
+	var scope: Dictionary = _trap_editor_scope(map_data, _official_source_path)
+	for extension in TrapCatalog.editor_extensions():
+		for issue in extension.scope_issues(map_data, scope):
 			if not issues.has(issue):
 				issues.append(issue)
-	elif map_data.has_sliding_plates_trigger():
-		issues.append({"severity": "error", "message": scope["error"], "icon": "wall", "cell": map_data.find_entity_position(SlidingPlates.TRIGGER)})
 	_current_issue_count = issues.size()
 	_update_issues_caption()
 	for child in _issues_list.get_children():
@@ -1961,7 +1963,7 @@ func _apply_exit_link(destination: DungeonMap) -> void:
 		return
 	var proposed: DungeonMap = DungeonMap.from_dict(map_data.to_dict().duplicate(true))
 	if proposed != null and proposed.set_exit_target(_linking_exit_id, destination.map_id):
-		var duplicate: String = _sliding_plates_candidate_error(proposed, _official_source_path)
+		var duplicate: String = _trap_candidate_error(proposed, _official_source_path)
 		if not duplicate.is_empty():
 			_on_placement_rejected(duplicate)
 			return
@@ -2126,25 +2128,22 @@ func _on_tool_button_pressed(button: Button, kind: String) -> void:
 			menu.position = Vector2i(button.get_screen_position() + Vector2(0, button.size.y))
 			menu.popup()
 		return
-	if kind == SlidingPlates.TOOL:
-		if not is_play_mode and _sliding_plates_menu != null:
-			_sliding_plates_menu.reset_size()
-			_sliding_plates_menu.position = Vector2i(button.get_screen_position() + Vector2(0, button.size.y))
-			_sliding_plates_menu.popup()
+	if _trap_tool_menus.has(kind):
+		if not is_play_mode:
+			var menu: PopupMenu = _trap_tool_menus[kind]
+			menu.reset_size()
+			menu.position = Vector2i(button.get_screen_position() + Vector2(0, button.size.y))
+			menu.popup()
 		return
 	_set_tool(kind)
 
 
-func _on_sliding_plates_tool_selected(id: int) -> void:
-	if is_play_mode:
-		return
-	if id == 0:
-		_set_tool(SlidingPlates.TRIGGER)
-	elif id == 1:
-		_set_tool(SlidingPlates.WALLS_TOOL)
+func _on_trap_tool_selected(index: int, menu: PopupMenu) -> void:
+	if not is_play_mode:
+		_set_tool(str(menu.get_item_metadata(index)))
 
 
-func _sliding_plates_scope(candidate: DungeonMap, source_path: String = "") -> Dictionary:
+func _trap_editor_scope(candidate: DungeonMap, source_path: String = "") -> Dictionary:
 	var maps: Dictionary = {}
 	var campaigns: Dictionary = {}
 	if OfficialCampaignLibrary.is_packaged_path(source_path):
@@ -2169,36 +2168,23 @@ func _sliding_plates_scope(candidate: DungeonMap, source_path: String = "") -> D
 	return {"error": "", "maps": maps, "campaigns": campaigns}
 
 
-func _sliding_plates_scope_error() -> String:
-	if map_data == null:
-		return SlidingPlates.CELL_ERROR
-	var scope: Dictionary = _sliding_plates_scope(map_data, _official_source_path)
-	if not scope["error"].is_empty():
-		return scope["error"]
-	var ids: Array[String] = SlidingPlatesDiagnostics.scope_ids(map_data.map_id, scope["maps"], scope["campaigns"])
-	return SlidingPlates.DUPLICATE_ERROR if DungeonMap.other_floor_has_sliding_plates(map_data.map_id, scope["maps"], ids) else ""
+func _trap_candidate_error(candidate: DungeonMap, source_path: String = "") -> String:
+	var scope := _trap_editor_scope(candidate, source_path)
+	for extension in TrapCatalog.editor_extensions():
+		var error := extension.candidate_error(candidate, scope, OfficialCampaignLibrary.is_packaged_path(source_path))
+		if not error.is_empty():
+			return error
+	return ""
 
 
-func _sliding_plates_candidate_error(candidate: DungeonMap, source_path: String = "") -> String:
-	var scope: Dictionary = _sliding_plates_scope(candidate, source_path)
-	if not scope["error"].is_empty():
-		if candidate.has_sliding_plates_trigger() or OfficialCampaignLibrary.is_packaged_path(source_path):
-			return scope["error"]
-		var known_maps: Dictionary = scope.get("maps", {})
-		var known_ids: Array[String] = SlidingPlatesDiagnostics.scope_ids(candidate.map_id, known_maps, {})
-		return scope["error"] if DungeonMap.other_floor_has_sliding_plates(candidate.map_id, known_maps, known_ids) else ""
-	var ids: Array[String] = SlidingPlatesDiagnostics.scope_ids(candidate.map_id, scope["maps"], scope["campaigns"])
-	return SlidingPlatesDiagnostics.duplicate_error(ids, scope["maps"])
-
-
-func _sliding_plates_history_error(state: Dictionary) -> String:
+func _trap_history_error(state: Dictionary) -> String:
 	var raw: Dictionary = map_data.to_dict().duplicate(true)
 	raw["terrain"] = state["terrain"]
 	raw["entities"] = state["entities"]
 	raw["monster_no_wander_cells"] = state.get("monster_no_wander_cells", [])
 	raw["terrain_styles"] = state.get("terrain_styles", [])
 	var candidate: DungeonMap = DungeonMap.from_dict(raw)
-	return SlidingPlates.CELL_ERROR if candidate == null else _sliding_plates_candidate_error(candidate, _official_source_path)
+	return "Недопустимое состояние карты." if candidate == null else _trap_candidate_error(candidate, _official_source_path)
 
 
 func _set_tool(kind: String) -> void:
@@ -2206,14 +2192,15 @@ func _set_tool(kind: String) -> void:
 	_canvas.set_selected_tool(kind)
 	for key in _palette_buttons.keys():
 		var button: Button = _palette_buttons[key]
-		var active: bool = key == kind or (key == SlidingPlates.TOOL and kind in [SlidingPlates.TRIGGER, SlidingPlates.WALLS_TOOL])
-		if key == SlidingPlates.TOOL:
-			var art: Texture2D = SlidingPlates.ICON_ART
-			if kind == SlidingPlates.TRIGGER:
-				art = SlidingPlates.TRIGGER_PLATE_ART
-			elif kind == SlidingPlates.WALLS_TOOL:
-				art = SlidingPlates.WALLS_TOOL_ART
-			button.icon = FramedIcon.compose(art)
+		var active: bool = key == kind
+		if _trap_tool_groups.has(key):
+			var group: Dictionary = _trap_tool_groups[key]
+			button.icon = group.icon
+			for tool in group.tools:
+				if tool.id == kind:
+					active = true
+					button.icon = tool.icon
+					break
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color("#476b74") if active else Color("#2a3a48")
 		style.border_width_left = 3 if active else 1
@@ -2393,7 +2380,7 @@ func _undo_edit() -> void:
 	if _undo_stack.is_empty():
 		return
 	var action: Dictionary = _undo_stack.back()
-	var duplicate: String = _sliding_plates_history_error(action["before"])
+	var duplicate: String = _trap_history_error(action["before"])
 	if not duplicate.is_empty():
 		_on_placement_rejected(duplicate)
 		return
@@ -2413,7 +2400,7 @@ func _redo_edit() -> void:
 	if _redo_stack.is_empty():
 		return
 	var action: Dictionary = _redo_stack.back()
-	var duplicate: String = _sliding_plates_history_error(action["after"])
+	var duplicate: String = _trap_history_error(action["after"])
 	if not duplicate.is_empty():
 		_on_placement_rejected(duplicate)
 		return
@@ -2808,7 +2795,7 @@ func _write_map_data(saved: DungeonMap, path: String, create_only: bool = false)
 		_set_status("Ошибка записи: путь занят папкой")
 		return false
 	var scope_path: String = _official_source_path if saved == map_data and not _official_source_path.is_empty() else path
-	var duplicate: String = _sliding_plates_candidate_error(saved, scope_path)
+	var duplicate: String = _trap_candidate_error(saved, scope_path)
 	if not duplicate.is_empty():
 		_on_placement_rejected(duplicate)
 		return false
@@ -3176,7 +3163,7 @@ func _load_from_path_confirmed(path: String) -> void:
 		var is_library: bool = not library_path.is_empty() and ProjectSettings.globalize_path(path).simplify_path() == ProjectSettings.globalize_path(library_path).simplify_path()
 		if not is_library and not OfficialCampaignLibrary.is_packaged_path(path):
 			phase = Time.get_ticks_usec()
-			var duplicate: String = _sliding_plates_candidate_error(loaded_map, path)
+			var duplicate: String = _trap_candidate_error(loaded_map, path)
 			_log_editor_perf("validate map import", phase)
 			if not duplicate.is_empty():
 				_on_placement_rejected(duplicate)
@@ -3779,10 +3766,13 @@ func _start_play_mode() -> void:
 			test_population_seed = int(seed_text)
 	_flush_pending_map_edits()
 	if not standalone_game:
-		var scope: Dictionary = _sliding_plates_scope(map_data, _official_source_path)
-		var error: String = _sliding_plates_candidate_error(map_data, _official_source_path) if not scope["error"].is_empty() else ""
+		var scope: Dictionary = _trap_editor_scope(map_data, _official_source_path)
+		var error: String = _trap_candidate_error(map_data, _official_source_path) if not scope["error"].is_empty() else ""
 		if scope["error"].is_empty():
-			error = SlidingPlatesDiagnostics.launch_error(map_data.map_id, scope["maps"], scope["campaigns"])
+			for extension in TrapCatalog.editor_extensions():
+				error = extension.launch_error(map_data, scope)
+				if not error.is_empty():
+					break
 		if not error.is_empty():
 			if not _reachability_enabled:
 				_toggle_reachability()
@@ -4121,13 +4111,6 @@ func _on_game_dialogue_closed() -> void:
 	_active_game_message = {}
 	if str(closed_event.get("activation", "")) == "door_trap" and is_play_mode and game_session != null:
 		var result: GameActionResult = game_session.execute(GameAction.choose(int(closed_event.get("interaction_id", 0)), "continue"))
-		if result.accepted:
-			var shot := AudioStreamPlayer.new()
-			shot.bus = &"SFX"
-			shot.stream = DOOR_CROSSBOW_SOUND
-			add_child(shot)
-			shot.finished.connect(shot.queue_free)
-			shot.play()
 		_present_action_result(game_session, result)
 		return
 	if not _pending_game_messages.is_empty():

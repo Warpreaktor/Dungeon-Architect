@@ -5,6 +5,7 @@ signal volume_changed(channel: StringName, value: float)
 
 const CHANNELS: Array[StringName] = [&"Master", &"Music", &"Ambience", &"SFX", &"UI"]
 const MENU_MUSIC := "res://assets/audio/music/main_menu.mp3"
+const HERO_SELECTION_MUSIC := "res://assets/audio/music/hero_selection.mp3"
 const EXPLORATION_MUSIC := "res://assets/audio/music/exploration.ogg"
 const BATTLE_MUSIC := "res://assets/audio/music/battle.ogg"
 const DUNGEON_AMBIENCE := "res://assets/audio/ambience/dungeon.ogg"
@@ -170,6 +171,11 @@ func _choose_music(category: String, paths: Array[String]) -> String:
 	if candidates.size() > 1:
 		candidates.erase(_last_music_paths.get(category, ""))
 	return candidates[_music_rng.randi_range(0, candidates.size() - 1)]
+
+
+func play_menu_music(hero_selection: bool, fade_seconds: float = FADE_SECONDS) -> bool:
+	var category := HERO_SELECTION_MUSIC if hero_selection and not _music_candidates(HERO_SELECTION_MUSIC).is_empty() else MENU_MUSIC
+	return play_music_category(category, fade_seconds)
 
 
 func play_music_category(preferred: String, fade_seconds: float = FADE_SECONDS, fade_transition: Tween.TransitionType = Tween.TRANS_SINE) -> bool:

@@ -138,6 +138,7 @@ func _ready() -> void:
 	_hero_selection.back_requested.connect(_on_hero_selection_back)
 	_hero_selection.hiring_finished.connect(_show_adventure_stage)
 	_hero_selection.visibility_changed.connect(_update_selection_screen)
+	_hero_selection.visibility_changed.connect(_update_selection_music)
 	_build_slot_screens()
 	_shop_view = preload("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
 	_shop_view.closed.connect(_leave_adventure_stage)
@@ -195,7 +196,7 @@ func _intro_fade() -> void:
 	await get_tree().process_frame
 	var audio: GameAudioManager = GameAudioManager.instance(get_tree())
 	if audio != null:
-		audio.play_music_category(GameAudioManager.MENU_MUSIC, INTRO_MUSIC_FADE_SECONDS, Tween.TRANS_SINE)
+		audio.play_menu_music(_hero_selection.visible, INTRO_MUSIC_FADE_SECONDS)
 	await _fade_to(0.0, INTRO_FADE_SECONDS)
 	_end_transition()
 
@@ -310,6 +311,12 @@ func _open_audio_settings() -> void:
 	if _transitioning:
 		return
 	_audio_dialog.popup_centered_clamped(Vector2i(360, 430), 0.94)
+
+
+func _update_selection_music() -> void:
+	var audio: GameAudioManager = GameAudioManager.instance(get_tree())
+	if audio != null:
+		audio.play_menu_music(_hero_selection.visible)
 
 
 func _update_selection_screen() -> void:

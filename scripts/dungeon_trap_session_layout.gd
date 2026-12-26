@@ -1,7 +1,7 @@
 class_name DungeonTrapSessionLayout
 extends RefCounted
 
-const ALGORITHM_VERSION := 3
+const ALGORITHM_VERSION := 4
 
 
 static func empty() -> Dictionary:
@@ -21,6 +21,8 @@ static func from_draft(draft: Dictionary, seed_value: int) -> Dictionary:
 				"x": placement.cell.x, "y": placement.cell.y,
 				"settings": TrapCatalog.normalize_settings(definition, placement.get("settings", {}))
 			})
+			if placement.has("edge_axis"):
+				layout[field].back()["edge_axis"] = placement.edge_axis
 	return layout
 
 
@@ -51,13 +53,15 @@ static func restore(raw: Variant, floor_map: DungeonMap, population: Dictionary,
 		var floor_trap: bool = field == "floor_traps"
 		var id_key: String = "id" if floor_trap else "door_id"
 		for placement: Variant in raw[field]:
-			if not placement is Dictionary or placement.size() != (5 if placement.has("settings") else 4) or not placement.get(id_key) is String or placement[id_key].is_empty() or not placement.get("trap_id") is String:
+			if not placement is Dictionary or placement.size() != (5 if placement.has("settings") else 4) + int(placement.has("edge_axis")) or not placement.get(id_key) is String or placement[id_key].is_empty() or not placement.get("trap_id") is String:
+				return {}
+			if placement.has("edge_axis") and (not floor_trap or placement.edge_axis not in ["x", "y"]):
 				return {}
 			if not ProgressSnapshotCodec._valid_cell([placement.get("x"), placement.get("y")], snapshot):
 				return {}
 			var cell := Vector2i(int(placement.x), int(placement.y))
 			var definition := TrapCatalog.definition(placement.trap_id)
-			if definition == null or definition.trap_id == SlidingPlates.TRIGGER or not definition.can_attach_to("floor" if floor_trap else "door"):
+			if definition == null or definition.trap_id == SlidingPlates.TRIGGER or not definition.can_attach_to("edge" if floor_trap and placement.has("edge_axis") else ("floor" if floor_trap else "door")):
 				return {}
 			var settings: Variant = placement.get("settings", null)
 			if placement.has("settings"):
@@ -67,18 +71,22 @@ static func restore(raw: Variant, floor_map: DungeonMap, population: Dictionary,
 				return {}
 			else:
 				settings = TrapCatalog.normalize_settings(definition, {})
-			if occupied.has(cell) or snapshot.get_terrain(cell.x, cell.y) != "floor" or snapshot.sliding_plates_reserves(cell) or not snapshot.trap_placement_error(definition, cell).is_empty():
+			if occupied.has(cell) or snapshot.get_terrain(cell.x, cell.y) != "floor" or snapshot.sliding_plates_reserves(cell) or (not snapshot.trap_placement_error(definition, cell).is_empty() if definition.placement != "edge" else not snapshot.edge_trap_error(cell, cell + DungeonMap.edge_direction(str(placement.get("edge_axis", "")))).is_empty()):
 				return {}
 			var entities := snapshot.entities_at(cell.x, cell.y)
 			if floor_trap:
 				if ids.has(placement.id) or not entities.is_empty():
 					return {}
 				ids[placement.id] = true
+				if definition.placement == "edge" and not snapshot.place_edge_trap(placement.trap_id, cell, cell + DungeonMap.edge_direction(str(placement.edge_axis)), settings, placement.id, DungeonTrapOrigin.SESSION):
+					return {}
 			else:
 				if entities.size() != 1 or entities[0].get("type") != "door" or entities[0].id != placement.door_id or DungeonMap.is_secret_door(entities[0]) or entities[0].properties.has("trap"):
 					return {}
 			occupied[cell] = true
 			layout[field].append({id_key: placement[id_key], "trap_id": placement.trap_id, "x": cell.x, "y": cell.y, "settings": settings.duplicate(true)})
+			if placement.has("edge_axis"):
+				layout[field].back()["edge_axis"] = placement.edge_axis
 	return layout
 
 
@@ -90,6 +98,11 @@ static func materialize(floor_map: DungeonMap, layout: Dictionary) -> DungeonMap
 	if shifted and copy.switch_sliding_plates({}).is_empty():
 		return null
 	for placement: Dictionary in layout.floor_traps:
+		if placement.has("edge_axis"):
+			var cell := Vector2i(placement.x, placement.y)
+			if not copy.place_edge_trap(placement.trap_id, cell, cell + DungeonMap.edge_direction(str(placement.edge_axis)), placement.settings, placement.id, DungeonTrapOrigin.SESSION):
+				return null
+			continue
 		if not copy.place_entity("trap", placement.x, placement.y, {"trap_id": placement.trap_id}, placement.id):
 			return null
 		for entity: Dictionary in copy.entities_at(placement.x, placement.y):

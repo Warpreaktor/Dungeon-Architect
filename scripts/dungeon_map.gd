@@ -22,7 +22,7 @@ const NAME_SECRETS := [
 	"древнего пророчества", "разбитой звезды", "погасших факелов", "тайного ордена"
 ]
 const PORTAL_COLORS := ["blue", "cyan", "green", "orange", "pink", "purple", "red", "yellow"]
-const ENTITY_TYPES := ["door", "chest", "monster", "trap", "stairs_down", "portal", "portal_local", "key", "potion", "gold", "trigger", "player_spawn", "message", "merchant", SlidingPlates.TRIGGER, EnergySourceCatalog.ENTITY_TYPE]
+const ENTITY_TYPES := ["door", "chest", "monster", "trap", "edge_trap", "stairs_down", "portal", "portal_local", "key", "potion", "gold", "trigger", "player_spawn", "message", "merchant", SlidingPlates.TRIGGER, EnergySourceCatalog.ENTITY_TYPE]
 static var CHEST_REWARDS: Array = ItemCatalog.list_ids() + ItemCatalog.LEGACY_UNLISTED_EQUIPMENT_IDS
 
 var map_id: String = ""
@@ -33,6 +33,7 @@ var terrain: Array = []  # terrain[y][x] = "floor" или "wall"
 var _entities: Array = []
 var _entities_by_cell: Dictionary = {}
 var _entities_by_kind: Dictionary = {}
+var _edge_traps: Dictionary = {}
 var entities: Array:
 	get:
 		return _entities.duplicate()
@@ -187,6 +188,71 @@ func trap_placement_error(definition: TrapDefinition, cell: Vector2i) -> String:
 	return ""
 
 
+static func edge_key(a: Vector2i, b: Vector2i) -> Vector3i:
+	if absi(a.x - b.x) + absi(a.y - b.y) != 1:
+		return Vector3i(-1, -1, -1)
+	return Vector3i(mini(a.x, b.x), mini(a.y, b.y), 0 if a.y == b.y else 1)
+
+
+static func edge_axis(key: Vector3i) -> String:
+	return "x" if key.z == 0 else "y"
+
+
+static func edge_direction(axis: String) -> Vector2i:
+	return Vector2i.RIGHT if axis == "x" else (Vector2i.DOWN if axis == "y" else Vector2i.ZERO)
+
+
+static func edge_other(entity: Dictionary) -> Vector2i:
+	return Vector2i(entity.x, entity.y) + edge_direction(str(entity.get("properties", {}).get("edge_axis", "")))
+
+
+func edge_traps() -> Array:
+	return _entities_by_kind.get("edge_trap", []).duplicate()
+
+
+func edge_trap_between(a: Vector2i, b: Vector2i) -> Dictionary:
+	return _edge_traps.get(edge_key(a, b), {})
+
+
+func edge_trap_error(a: Vector2i, b: Vector2i, existing_id: String = "") -> String:
+	if edge_key(a, b).z < 0 or not contains(a.x, a.y) or not contains(b.x, b.y) or get_terrain(a.x, a.y) != "floor" or get_terrain(b.x, b.y) != "floor":
+		return "Выберите границу двух проходимых клеток"
+	for cell in [a, b]:
+		if sliding_plates_reserves(cell) or entities_at(cell.x, cell.y).any(func(entity: Dictionary) -> bool: return entity.type == "door"):
+			return "Граница занята дверью или механизмом"
+	var existing := edge_trap_between(a, b)
+	if not existing.is_empty() and existing.id != existing_id:
+		return "На границе уже установлена ловушка"
+	return ""
+
+
+func place_edge_trap(trap_id: String, a: Vector2i, b: Vector2i, options: Dictionary = {}, entity_id: String = "", origin: String = DungeonTrapOrigin.AUTHOR) -> bool:
+	var definition := TrapCatalog.definition(trap_id)
+	if definition == null or not definition.can_attach_to("edge") or not edge_trap_error(a, b).is_empty() or (not entity_id.is_empty() and has_entity_id(entity_id)):
+		return false
+	var key := edge_key(a, b)
+	var properties := DungeonTrapOrigin.properties_for(trap_id, origin)
+	properties["edge_axis"] = edge_axis(key)
+	properties.merge(TrapCatalog.settings_overrides(definition, options), true)
+	_append_entity({"id": _allocate_entity_id() if entity_id.is_empty() else entity_id, "type": "edge_trap", "x": key.x, "y": key.y, "properties": properties})
+	return true
+
+
+func erase_edge_trap(a: Vector2i, b: Vector2i) -> bool:
+	var entity := edge_trap_between(a, b)
+	if entity.is_empty():
+		return false
+	_remove_entity(entity)
+	return true
+
+
+func _has_edge_trap_at(cell: Vector2i) -> bool:
+	for direction in DungeonReachability.DIRECTIONS:
+		if not edge_trap_between(cell, cell + direction).is_empty():
+			return true
+	return false
+
+
 func terrain_style_at(kind: String, cell: Vector2i, original: bool = false) -> String:
 	if not _terrain_styles.has(kind):
 		return ""
@@ -262,6 +328,8 @@ func set_terrain(x: int, y: int, kind: String, style_id: String = "") -> bool:
 	if kind == "floor":
 		_terrain_styles["wall"].erase(cell)
 	if kind == "wall":
+		for direction in DungeonReachability.DIRECTIONS:
+			erase_edge_trap(cell, cell + direction)
 		for entity in entities_at(x, y):
 			var trap: TrapDefinition = TrapCatalog.from_entity(entity)
 			if trap != null and trap.placement_constraint == "narrow_passage":
@@ -315,7 +383,7 @@ func sliding_plates_configuration(marks: Variant) -> Dictionary:
 			if not (coordinate is int or coordinate is float) or not is_finite(float(coordinate)) or float(coordinate) != floor(float(coordinate)) or float(coordinate) < 0 or float(coordinate) >= MAX_SIZE:
 				return {"error": SlidingPlates.MARK_CELL_ERROR}
 		var cell: Vector2i = SlidingPlates.mark_cell(raw)
-		if not contains(cell.x, cell.y) or not entities_at(cell.x, cell.y).is_empty():
+		if not contains(cell.x, cell.y) or not entities_at(cell.x, cell.y).is_empty() or _has_edge_trap_at(cell):
 			return {"error": SlidingPlates.MARK_CELL_ERROR}
 		if sources.has(cell):
 			return {"error": SlidingPlates.MARK_CONFLICT_ERROR}
@@ -333,7 +401,7 @@ func sliding_plates_configuration(marks: Variant) -> Dictionary:
 			return {"error": SlidingPlates.MARK_CELL_ERROR}
 		var direction: Vector2i = SlidingPlates.DIRECTIONS[operation]
 		var target: Vector2i = cell + direction
-		if not contains(target.x, target.y) or get_terrain(target.x, target.y) != "floor" or not entities_at(target.x, target.y).is_empty():
+		if not contains(target.x, target.y) or get_terrain(target.x, target.y) != "floor" or not entities_at(target.x, target.y).is_empty() or _has_edge_trap_at(target):
 			return {"error": SlidingPlates.MARK_TARGET_ERROR}
 		if sources.has(target) or changes.has(target):
 			return {"error": SlidingPlates.MARK_CONFLICT_ERROR}
@@ -489,6 +557,10 @@ static func _exclusive_object_conflict(kind: String, other: String) -> bool:
 func place_entity(kind: String, x: int, y: int, options: Dictionary = {}, entity_id: String = "") -> bool:
 	if not contains(x, y) or kind not in ENTITY_TYPES:
 		return false
+	if kind == "edge_trap":
+		return place_edge_trap(str(options.get("trap_id", "")), Vector2i(x, y), Vector2i(x, y) + edge_direction(str(options.get("edge_axis", ""))), options, entity_id)
+	if kind == "door" and _has_edge_trap_at(Vector2i(x, y)):
+		return false
 	# Не ставим монстра или сундук внутрь стены.
 	if get_terrain(x, y) == "wall" or sliding_plates_reserves(Vector2i(x, y)):
 		return false
@@ -625,9 +697,9 @@ static func is_entity_hidden(entity: Dictionary) -> bool:
 	var kind := str(entity.get("type", ""))
 	if kind == "door":
 		return is_secret_door(entity)
-	if kind not in ["monster", "chest"] and not TrapCatalog.is_floor_entity(entity):
+	if kind not in ["monster", "chest"] and not TrapCatalog.is_standalone_entity(entity):
 		return false
-	if TrapCatalog.is_floor_entity(entity):
+	if TrapCatalog.is_standalone_entity(entity):
 		return bool(TrapCatalog.settings(entity).get("hidden", true))
 	return bool(entity.get("properties", {}).get("hidden", false))
 
@@ -705,8 +777,10 @@ static func door_trap_message(door: Dictionary) -> String:
 	return str(attachment.get("message", TrapCatalog.get_trap(trap_id).trigger_message))
 
 
-func place_generated_floor_trap(trap_id: String, cell: Vector2i, entity_id: String) -> bool:
+func place_generated_floor_trap(trap_id: String, cell: Vector2i, entity_id: String, axis: String = "") -> bool:
 	var definition := TrapCatalog.definition(trap_id)
+	if DungeonTrapCatalog.supports_definition(definition) and definition.placement == "edge":
+		return not entity_id.is_empty() and place_edge_trap(trap_id, cell, cell + edge_direction(axis), {}, entity_id, DungeonTrapOrigin.EDITOR)
 	if not DungeonTrapCatalog.supports_definition(definition) or not definition.can_attach_to("floor") or entity_id.is_empty() or not entities_at(cell.x, cell.y).is_empty():
 		return false
 	if not place_entity("trap", cell.x, cell.y, {"trap_id": trap_id}, entity_id):
@@ -740,7 +814,7 @@ func set_trap_configuration(entity_id: String, settings: Dictionary) -> bool:
 		if str(entity.get("id", "")) != entity_id:
 			continue
 		var kind: String = str(entity.get("type", ""))
-		if kind not in ["door", "trap"]:
+		if kind not in ["door", "trap", "edge_trap"]:
 			return false
 		var door: bool = kind == "door"
 		var properties: Dictionary = entity.get("properties", {}).duplicate(true)
@@ -807,7 +881,7 @@ func remove_editor_traps() -> Dictionary:
 	var retained: Array = []
 	for entity: Dictionary in _entities:
 		if DungeonTrapOrigin.is_replaceable(entity):
-			if entity.get("type") == "trap":
+			if entity.get("type") in ["trap", "edge_trap"]:
 				floor_ids.append(entity.id)
 				continue
 			if entity.get("type") == "door":
@@ -1319,7 +1393,7 @@ func set_message_at(x: int, y: int, text: String) -> bool:
 func move_existing(kind: String, entity_id: String, source: Vector2i, target: Vector2i) -> bool:
 	if source == target or not contains(source.x, source.y) or not contains(target.x, target.y):
 		return false
-	if sliding_plates_reserves(target):
+	if sliding_plates_reserves(target) or (kind in ["wall", "door"] and _has_edge_trap_at(target)):
 		return false
 	if kind == "wall":
 		if sliding_plates_reserves(source):
@@ -1379,7 +1453,7 @@ func move_existing(kind: String, entity_id: String, source: Vector2i, target: Ve
 	_entities_by_cell.erase(target)
 	for entity in _entities:
 		var cell := Vector2i(int(entity["x"]), int(entity["y"]))
-		if cell != source and cell != target:
+		if entity.type == "edge_trap" or (cell != source and cell != target):
 			continue
 		if not _entities_by_cell.has(cell):
 			_entities_by_cell[cell] = []
@@ -1407,11 +1481,14 @@ func _append_entity(entity: Dictionary) -> void:
 func _index_entity(entity: Dictionary) -> void:
 	var cell := Vector2i(int(entity["x"]), int(entity["y"]))
 	var kind := str(entity["type"])
-	if not _entities_by_cell.has(cell):
-		_entities_by_cell[cell] = []
+	if kind == "edge_trap":
+		_edge_traps[edge_key(cell, edge_other(entity))] = entity
+	else:
+		if not _entities_by_cell.has(cell):
+			_entities_by_cell[cell] = []
+		_entities_by_cell[cell].append(entity)
 	if not _entities_by_kind.has(kind):
 		_entities_by_kind[kind] = []
-	_entities_by_cell[cell].append(entity)
 	_entities_by_kind[kind].append(entity)
 
 
@@ -1419,10 +1496,13 @@ func _remove_entity(entity: Dictionary) -> void:
 	_entities.erase(entity)
 	var cell := Vector2i(int(entity["x"]), int(entity["y"]))
 	var kind := str(entity["type"])
-	var cell_entries: Array = _entities_by_cell[cell]
-	cell_entries.erase(entity)
-	if cell_entries.is_empty():
-		_entities_by_cell.erase(cell)
+	if kind == "edge_trap":
+		_edge_traps.erase(edge_key(cell, edge_other(entity)))
+	else:
+		var cell_entries: Array = _entities_by_cell[cell]
+		cell_entries.erase(entity)
+		if cell_entries.is_empty():
+			_entities_by_cell.erase(cell)
 	var kind_entries: Array = _entities_by_kind[kind]
 	kind_entries.erase(entity)
 	if kind_entries.is_empty():
@@ -1432,6 +1512,7 @@ func _remove_entity(entity: Dictionary) -> void:
 func _rebuild_entity_index() -> void:
 	_entities_by_cell.clear()
 	_entities_by_kind.clear()
+	_edge_traps.clear()
 	for entity in _entities:
 		_index_entity(entity)
 
@@ -1555,7 +1636,14 @@ static func from_dict(value: Variant) -> DungeonMap:
 		for existing in result.entities_at(x, y):
 			if _exclusive_object_conflict(kind, str(existing["type"])) or (is_secret_door(existing) and kind != "message") or (kind == "door" and bool(properties.get("secret", false)) and existing["type"] != "message"):
 				return null
-		if kind == "trap":
+		if kind == "edge_trap":
+			var axis: String = str(properties.get("edge_axis", ""))
+			var other := Vector2i(x, y) + edge_direction(axis)
+			var definition := TrapCatalog.definition(str(properties.get("trap_id", "")))
+			if axis not in ["x", "y"] or not result.contains(other.x, other.y) or definition == null or not definition.can_attach_to("edge") or not result.edge_trap_between(Vector2i(x, y), other).is_empty():
+				return null
+			TrapCatalog.remove_legacy_overrides(properties)
+		elif kind == "trap":
 			if properties.get("trap_id") == SlidingPlates.TRIGGER:
 				return null
 			TrapCatalog.remove_legacy_overrides(properties)

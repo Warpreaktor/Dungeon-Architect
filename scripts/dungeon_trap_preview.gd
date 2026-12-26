@@ -26,11 +26,13 @@ func show_traps(source: DungeonMap, draft: Dictionary = {}) -> bool:
 	var floor_ids: Array = draft.get("replace_floor_ids", [])
 	var door_ids: Array = draft.get("replace_door_ids", [])
 	for entity in source.entities:
-		var definition := TrapCatalog.from_entity(entity) if TrapCatalog.is_floor_entity(entity) else TrapCatalog.from_door(entity)
+		var definition := TrapCatalog.from_entity(entity) if TrapCatalog.is_standalone_entity(entity) else TrapCatalog.from_door(entity)
 		if definition == null:
 			continue
 		var cell := Vector2i(entity.x, entity.y)
 		var record := {"cell": cell, "trap_id": definition.trap_id, "door_id": entity.id if entity.type == "door" else ""}
+		if entity.type == "edge_trap":
+			record["edge_axis"] = entity.properties.edge_axis
 		if entity.id in floor_ids or entity.id in door_ids:
 			replaced[entity.id] = record
 		else:
@@ -66,7 +68,9 @@ func _draw_marker(record: Dictionary, color: Color, removed: bool) -> void:
 		return
 	var radius := clampf(extent * 0.18, 2.0, 9.0)
 	var door: bool = not record.door_id.is_empty()
-	if extent >= 14.0:
+	if record.has("edge_axis"):
+		center += Vector2(DungeonMap.edge_direction(record.edge_axis)) * extent * 0.5
+	elif extent >= 14.0:
 		center += Vector2(-extent * 0.26 if door else extent * 0.26, -extent * 0.26 if removed else extent * 0.26)
 	elif removed:
 		center += Vector2(radius, -radius)

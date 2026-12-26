@@ -102,7 +102,11 @@ func _test_pipeline() -> void:
 		var id: String = placement.get("id", placement.get("door_id"))
 		var entity := _entity(active.map_data, id)
 		assert(DungeonTrapOrigin.of(entity) == DungeonTrapOrigin.SESSION)
-		assert(active.entities_at(placement.x, placement.y).any(func(candidate: Dictionary) -> bool: return candidate.id == id))
+		if placement.has("edge_axis"):
+			var cell := Vector2i(placement.x, placement.y)
+			assert(active.map_data.edge_trap_between(cell, cell + DungeonMap.edge_direction(placement.edge_axis)).id == id)
+		else:
+			assert(active.entities_at(placement.x, placement.y).any(func(candidate: Dictionary) -> bool: return candidate.id == id))
 		assert(not monsters.has(id) and not rewards.has(id))
 	for id in ["author_trap", "door_26", "editor_trap", "door_14"]:
 		assert(_entity(active.map_data, id) == _entity(map, id))

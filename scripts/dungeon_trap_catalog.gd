@@ -28,7 +28,7 @@ static func _profile_precedes(left: String, right: String) -> bool:
 static func supports_definition(trap: TrapDefinition) -> bool:
 	return trap != null and trap.generation_placement_supported and not trap.blocks_path \
 		and trap.trap_id != SlidingPlates.TRIGGER \
-		and trap.placement in ["floor", "door"] \
+		and trap.placement in ["floor", "door", "edge"] \
 		and trap.placement_constraint in ["any", "narrow_passage"] \
 		and is_finite(trap.generation_weight) and trap.generation_weight >= 0.0
 

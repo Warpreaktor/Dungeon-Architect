@@ -21,10 +21,10 @@ static func analyze(map_data: DungeonMap, result: Dictionary) -> Array[Dictionar
 			doors.append(entity)
 			if DungeonMap.is_secret_door(entity) and not map_data.can_place_secret_door(_position(entity), str(entity["id"])):
 				issues.append(_issue("error", "Потайная дверь должна находиться в узком проходе", "door", _position(entity)))
-		elif kind == "trap":
+		elif kind in ["trap", "edge_trap"]:
 			var trap: TrapDefinition = TrapCatalog.from_entity(entity)
 			if trap != null:
-				var error: String = map_data.trap_placement_error(trap, _position(entity))
+				var error: String = map_data.edge_trap_error(_position(entity), DungeonMap.edge_other(entity), str(entity.id)) if kind == "edge_trap" else map_data.trap_placement_error(trap, _position(entity))
 				if not error.is_empty():
 					issues.append(_issue("error", "%s: %s" % [trap.display_name, error], "trap", _position(entity)))
 		elif kind == "chest" or kind == "monster":

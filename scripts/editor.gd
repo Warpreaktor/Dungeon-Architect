@@ -488,11 +488,12 @@ func _build_interface() -> void:
 	_log_editor_duration("interface/monster palette/buttons (included)", buttons_usec)
 	phase = Time.get_ticks_usec()
 	var traps_section := _palette_section(palette, "Traps", "ЛОВУШКИ")
-	for placement in ["floor", "door"]:
+	for placement in ["floor", "door", "edge"]:
 		var trap_ids: Array[String] = TrapCatalog.list_ids(placement, false)
 		if trap_ids.is_empty():
 			continue
-		var trap_tools := _palette_tool_group(traps_section, "FloorTraps" if placement == "floor" else "DoorTraps", "НАПОЛЬНЫЕ" if placement == "floor" else "ДВЕРНЫЕ")
+		var groups := {"floor": ["FloorTraps", "НАПОЛЬНЫЕ"], "door": ["DoorTraps", "ДВЕРНЫЕ"], "edge": ["EdgeTraps", "ПОГРАНИЧНЫЕ"]}
+		var trap_tools := _palette_tool_group(traps_section, groups[placement][0], groups[placement][1])
 		for trap_id in trap_ids:
 			var trap: TrapDefinition = TrapCatalog.get_trap(str(trap_id))
 			_add_tool_button(trap_tools, {
@@ -615,6 +616,8 @@ func _add_tool_button(grid: GridContainer, tool: Dictionary) -> void:
 	if key == "portal" and icon == null:
 		icon = ImageAsset.texture("res://assets/icons/portals/portal_gateway.png")
 	button.icon = icon
+	if icon == null:
+		button.text = str(tool["label"])
 	button.expand_icon = true
 	button.custom_minimum_size = Vector2(66, 66)
 	button.tooltip_text = str(tool["label"])
@@ -1698,7 +1701,7 @@ func _on_configurable_entity_tapped(kind: String, entity_id: String) -> void:
 			_open_developer_inventory()
 		"door":
 			_on_door_tapped(entity_id)
-		"trap":
+		"trap", "edge_trap":
 			_on_trap_tapped(entity_id)
 		"stairs_down", "portal":
 			_on_exit_tapped(entity_id)
@@ -2046,7 +2049,7 @@ func _on_trap_tapped(entity_id: String) -> void:
 		return
 	_canvas.finish_edit_stroke()
 	for entity in map_data.entities:
-		if str(entity.get("id", "")) == entity_id and str(entity.get("type", "")) == "trap" and TrapCatalog.from_entity(entity) != null:
+		if str(entity.get("id", "")) == entity_id and str(entity.get("type", "")) in ["trap", "edge_trap"] and TrapCatalog.from_entity(entity) != null:
 			_trap_popup.configure(entity)
 			_trap_popup.popup_centered_clamped(_trap_popup.preferred_size, 0.9)
 			return

@@ -120,7 +120,7 @@ func _build(map_data: DungeonMap, baseline: GameSession, source: GameSession, pr
 		var cost := _cost_at(trap.trap_id, cell, hidden)
 		if not _traps.has(cell):
 			_traps[cell] = []
-		_traps[cell].append({"trap_id": trap.trap_id, "cost": cost, "existing": true})
+		_traps[cell].append({"trap_id": trap.trap_id, "cost": cost, "existing": true, "edge_axis": entity.get("properties", {}).get("edge_axis", "")})
 		_existing_count += 1
 		_total_traps += cost
 	for route_variant in main_routes:
@@ -137,7 +137,7 @@ func _build(map_data: DungeonMap, baseline: GameSession, source: GameSession, pr
 			if not _routes_by_cell.has(cell):
 				_routes_by_cell[cell] = []
 			_routes_by_cell[cell].append(route_id)
-		_routes.append(_region_totals(route))
+		_routes.append(_region_totals(route, true))
 		_route_paths.append(route)
 	return not GenerationCancellation.requested(cancellation)
 
@@ -172,23 +172,14 @@ func _combat_pressure(estimate: Dictionary, state: Dictionary, stage: Dictionary
 	return maxf(float(pressure.pressure), failure)
 
 
-func _effect_cost(effect: Dictionary, state: Dictionary) -> float:
-	var health := float(state.get("health", 0.0)) + float(state.get("healing_reserve", 0.0))
-	var durability := float(state.get("durability", 0.0))
-	var heroes := float(state.get("living_heroes", 0.0))
-	return _rules.health_weight * DungeonExplorationBalance._ratio(float(effect.hp_loss), health) \
-		+ _rules.durability_weight * DungeonExplorationBalance._ratio(float(effect.durability_loss), durability) \
-		+ _rules.casualty_weight * DungeonExplorationBalance._ratio(float(effect.casualties), heroes)
-
-
 func _cost_at(trap_id: String, cell: Vector2i, hidden: bool) -> float:
 	var estimate: Dictionary = _estimates.get([trap_id, hidden], {})
 	if estimate.is_empty():
 		return _rules.unsupported_trap_cost
 	var state := _state_at(cell)
-	var cost := _effect_cost(estimate.crossing, state)
+	var cost := _rules.effect_cost(estimate.crossing, state)
 	for option in estimate.disarm_options:
-		cost = minf(cost, _effect_cost(option.expected, state))
+		cost = minf(cost, _rules.effect_cost(option.expected, state))
 	return maxf(cost, _rules.minimum_trap_cost)
 
 
@@ -232,9 +223,11 @@ func region_budget(cells: Array[Vector2i]) -> Dictionary:
 	return _with_remaining(_region_totals(cells))
 
 
-func route_budgets_at(cell: Vector2i) -> Array[Dictionary]:
+func route_budgets_at(cell: Vector2i, axis: String = "") -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for route_id in _routes_by_cell.get(cell, []):
+		if not _route_crosses_edge(_route_paths[route_id], cell, axis):
+			continue
 		var totals := _with_remaining(_routes[route_id])
 		totals["route_id"] = route_id
 		result.append(totals)
@@ -247,7 +240,17 @@ func _with_remaining(totals: Dictionary) -> Dictionary:
 	return result
 
 
-func _region_totals(cells: Array[Vector2i]) -> Dictionary:
+static func _route_crosses_edge(route: Array, cell: Vector2i, axis: String) -> bool:
+	if axis.is_empty():
+		return true
+	var other := cell + DungeonMap.edge_direction(axis)
+	for index in range(1, route.size()):
+		if (route[index - 1] == cell and route[index] == other) or (route[index - 1] == other and route[index] == cell):
+			return true
+	return false
+
+
+func _region_totals(cells: Array[Vector2i], route_only: bool = false) -> Dictionary:
 	var seen := {}
 	var area_count := 0
 	var combat_cost := 0.0
@@ -265,6 +268,8 @@ func _region_totals(cells: Array[Vector2i]) -> Dictionary:
 			encounter_count += 1
 			enemy_count += int(encounter.enemy_count)
 		for entry in _traps.get(cell, []):
+			if route_only and not _route_crosses_edge(cells, cell, entry.get("edge_axis", "")):
+				continue
 			trap_cost += float(entry.cost)
 			trap_count += 1
 	var reference := maxf(_rules.local_reference, area_count * float(_settings.density) * _rules.reference_per_trap) if not cells.is_empty() else 0.0
@@ -302,7 +307,7 @@ func evaluate(trap_id: String, cell: Vector2i, allow_monster_combination: bool =
 					return {"ok": false, "reason": "combat_buffer"}
 	var local := region_budget(local_cells)
 	var cost := _cost_at(trap_id, cell, TrapCatalog.definition(trap_id).hidden_by_default)
-	var routes := route_budgets_at(cell)
+	var routes := route_budgets_at(cell, _trap_axis(trap_id, cell))
 	var reason := ""
 	if cost > float(local.remaining_budget):
 		reason = "danger_budget"
@@ -312,15 +317,21 @@ func evaluate(trap_id: String, cell: Vector2i, allow_monster_combination: bool =
 		"local": local, "global": global, "routes": routes, "depth": _geometry.cell_info(cell).depth}
 
 
+func _trap_axis(trap_id: String, cell: Vector2i) -> String:
+	return _geometry.edge_axis_at(cell) if TrapCatalog.definition(trap_id).placement == "edge" else ""
+
+
 func reserve(trap_id: String, cell: Vector2i, allow_monster_combination: bool = false, cancellation: GenerationCancellation = null) -> Dictionary:
 	var result := evaluate(trap_id, cell, allow_monster_combination, cancellation)
 	if GenerationCancellation.requested(cancellation):
 		return {"ok": false, "reason": "cancelled"}
 	if result.ok:
-		_traps[cell] = [{"trap_id": trap_id, "cost": result.cost, "existing": false}]
+		_traps[cell] = [{"trap_id": trap_id, "cost": result.cost, "existing": false, "edge_axis": _trap_axis(trap_id, cell)}]
 		_total_traps += float(result.cost)
 		_reserved_count += 1
 		for route_id in _routes_by_cell.get(cell, []):
+			if not _route_crosses_edge(_route_paths[route_id], cell, _trap_axis(trap_id, cell)):
+				continue
 			_routes[route_id].trap_cost += float(result.cost)
 			_routes[route_id].trap_count += 1
 	return result

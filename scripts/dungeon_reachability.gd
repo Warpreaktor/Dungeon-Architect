@@ -278,7 +278,7 @@ static func escape_region(map_data: DungeonMap, exits: Array[Vector2i]) -> Dicti
 	return cells
 
 
-static func switching_escape(before: Dictionary, target: DungeonMap, trigger: Vector2i, exits: Array[Vector2i]) -> Dictionary:
+static func switching_escape(before: Dictionary, target: DungeonMap, trigger: Vector2i, exits: Array[Vector2i], original: DungeonMap = null) -> Dictionary:
 	var budget: int = STATE_LIMIT
 	for state in before["watched"]:
 		if budget <= 0:
@@ -290,6 +290,15 @@ static func switching_escape(before: Dictionary, target: DungeonMap, trigger: Ve
 			if after["cells"].has(cell):
 				can_exit = true
 				break
+		if not can_exit and original != null and budget > 0:
+			var reverted := _explore(original, trigger, true, state, Vector2i(-1, -1), budget)
+			budget -= int(reverted.expansions)
+			for cell in exits:
+				if reverted.cells.has(cell):
+					can_exit = true
+					break
+			if not reverted.complete and not can_exit:
+				return {"safe": false, "complete": false}
 		if not can_exit:
 			return {"safe": false, "complete": bool(after["complete"])}
 	return {"safe": not before["watched"].is_empty(), "complete": bool(before["complete"])}

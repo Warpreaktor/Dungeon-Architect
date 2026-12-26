@@ -2565,7 +2565,7 @@ func _finish_deferred_entry(entry: Dictionary, origin: Vector2i) -> bool:
 			return true
 	var accepted: Array[String] = []
 	accepted.assign(entry.get("accepted", []))
-	var arrived := _finish_cell_arrival(target, str(entry.get("door", "")), accepted)
+	var arrived := _finish_cell_arrival(target, str(entry.get("door", "")), accepted, origin)
 	if entry.has("door_outcome"):
 		_attach_door_trap_outcome(str(entry["door_outcome"]), str(entry["door_trap_id"]))
 	return arrived
@@ -2578,7 +2578,7 @@ func is_chest_open(entity: Dictionary) -> bool:
 func is_entity_hidden_from_hero(entity: Dictionary) -> bool:
 	if DungeonMap.is_secret_door(entity):
 		return not discovered_secret_doors.has(str(entity["id"])) and not is_entity_removed(entity)
-	if TrapCatalog.is_floor_entity(entity) and is_trap_revealed(entity):
+	if TrapCatalog.is_standalone_entity(entity) and is_trap_revealed(entity):
 		return false
 	return DungeonMap.is_entity_hidden(entity) and (hero == null or not hero.has_vision_effect())
 
@@ -2875,6 +2875,10 @@ func _apply_trap_effects(trap: TrapDefinition, target: HeroState) -> void:
 		if damage > 0:
 			_record_party_damage(target, damage, trap.trap_id)
 			parts.append("-%d HP" % damage)
+	if trap.armor_durability_damage > 0:
+		var wear := damage_equipped_armor(target, trap.armor_durability_damage)
+		if not wear.is_empty():
+			parts.append("%s: -%d прочности" % [ItemCatalog.get_item(wear.item_id).display_name, wear.amount])
 	if target.health > 0 and trap.applies_overworld_status():
 		if target.apply_overworld_status(trap.overworld_status_id, trap.overworld_status_label,
 			trap.overworld_status_damage, trap.overworld_status_ticks, trap.overworld_status_interval_steps):
@@ -2886,6 +2890,26 @@ func _apply_trap_effects(trap: TrapDefinition, target: HeroState) -> void:
 	_append_trap_result("%s: ловушка «%s», %s." % [
 		target.definition.display_name, trap.display_name, " и ".join(parts)
 	])
+
+
+func _activate_edge_trap(origin: Vector2i, target: Vector2i) -> void:
+	var entity := map_data.edge_trap_between(origin, target)
+	if entity.is_empty() or is_trap_disarmed(entity):
+		return
+	var definition := TrapCatalog.from_entity(entity)
+	if definition == null:
+		return
+	if definition.trigger_visual != "none":
+		_trap_visual_events.append({"effect": definition.trigger_visual, "cell": target, "edge_origin": origin})
+	_append_trap_result(definition.trigger_message)
+	_activate_trap(definition, str(entity.id))
+	_publish_edge_trap_outcome(definition)
+
+
+func _publish_edge_trap_outcome(definition: TrapDefinition) -> void:
+	var outcome := take_trap_result_message()
+	if not outcome.is_empty():
+		_message_events.append({"activation": "trap_result", "text": outcome, "icon_type": "trap", "icon_id": definition.trap_id})
 
 
 func _floor_trap_at(cell: Vector2i) -> Dictionary:
@@ -3059,6 +3083,7 @@ func _resolve_trap_reaction(choice: String) -> bool:
 	_trap_result_messages.clear()
 	_party_damage_events.clear()
 	player_pos = cell
+	_activate_edge_trap(origin, cell)
 	_activate_trap(trap, str(entity["id"]))
 	record_casualties()
 	if is_party_defeated():
@@ -3123,7 +3148,7 @@ func resolve_pending_trap_choice(choice: String, actor_index: int = -1) -> bool:
 		return false
 	var cell: Vector2i = pending["cell"]
 	var kind: String = pending["kind"]
-	var entity: Dictionary = _find_active_entity(cell, kind)
+	var entity: Dictionary = map_data.edge_trap_between(player_pos, cell) if kind == "edge_trap" else _find_active_entity(cell, kind)
 	if entity.is_empty() or entity.get("id") != pending["entity_id"] or is_trap_disarmed(entity) or not can_enter(cell):
 		return false
 	var door: Dictionary = _find_active_entity(cell, "door")
@@ -3149,6 +3174,9 @@ func resolve_pending_trap_choice(choice: String, actor_index: int = -1) -> bool:
 		_append_trap_result("%s: не удалось обезвредить ловушку «%s»." % [actor.definition.display_name, trap.display_name])
 		if kind != SlidingPlates.TRIGGER:
 			_apply_trap_effects(trap, actor)
+		if kind == "edge_trap":
+			_trap_visual_events.append({"effect": trap.trigger_visual, "cell": player_pos, "edge_origin": cell})
+			_publish_edge_trap_outcome(trap)
 		record_casualties()
 		_refresh_visibility()
 		return false
@@ -3323,10 +3351,19 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 	_trigger_events.clear()
 	_party_damage_events.clear()
 	var target := player_pos + Vector2i(dx, dy)
+	var edge := map_data.edge_trap_between(player_pos, target)
+	var edge_definition := TrapCatalog.from_entity(edge)
 	if is_concealed_wall(target):
 		_discover_adjacent_secret_doors()
 		return false
 	if not can_enter(target):
+		return false
+
+	if edge_definition != null and _discover_trap(edge, edge_definition, DungeonMap.is_entity_hidden(edge)):
+		last_move_detected_trap = true
+		return false
+	if edge_definition != null and not is_trap_disarmed(edge) and not is_entity_hidden_from_hero(edge) and not accepted.has(str(edge.id)):
+		_request_trap_choice(edge, edge_definition, target, accepted, opener)
 		return false
 
 	# Встреча инициирует поединок. Монстр исчезнет только после победы.
@@ -3395,15 +3432,18 @@ func _move_by(dx: int, dy: int, accepted: Array[String], opener: HeroState, reso
 		_player_step_elapsed = 0.0
 		_pending_arrival = {"cell": target, "door": opened_door_id, "accepted": accepted.duplicate()}
 		return true
+	var origin := player_pos
 	player_pos = target
-	return _finish_cell_arrival(target, opened_door_id, accepted)
+	return _finish_cell_arrival(target, opened_door_id, accepted, origin)
 
 
-func _finish_cell_arrival(target: Vector2i, opened_door_id: String, accepted: Array[String]) -> bool:
+func _finish_cell_arrival(target: Vector2i, opened_door_id: String, accepted: Array[String], origin: Vector2i = Vector2i(-1, -1)) -> bool:
 	var chest := _find_active_entity(target, "chest")
 	var opens_chest: bool = not chest.is_empty() and not is_chest_open(chest)
 
 	_advance_movement_effects()
+	if not is_party_defeated() and origin != Vector2i(-1, -1):
+		_activate_edge_trap(origin, target)
 	if not is_party_defeated():
 		_activate_traps_at(target, accepted)
 	record_casualties()

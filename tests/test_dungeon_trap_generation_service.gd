@@ -133,7 +133,7 @@ func _test_party_and_worker() -> void:
 	var parameters := _parameters({"max_traps": 12})
 	var source := GameSession.create_forecast_party(["varg", "greb"])
 	assert(source != null)
-	assert(source._receive_item("dagger", 1) == 1)
+	assert(source._receive_item("armor_canvas_jacket", 1) == 1)
 	var party_before := source.party_state_snapshot()
 	var floor_before := source.floor_state_snapshot()
 	var random_before := source.trap_random.state

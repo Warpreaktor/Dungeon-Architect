@@ -46,6 +46,7 @@ var revision: int:
 var _offers: Array[Dictionary] = []
 var _offer_request: Dictionary = {}
 var _generation: Dictionary = {}
+var _unlocked_traps: Array[String] = []
 var _active_progression: Dictionary = {}
 var _shop: Dictionary = {}
 var _pending_hires: Dictionary = {}
@@ -473,6 +474,7 @@ func to_snapshot() -> Dictionary:
 		"offers": offers(),
 		"offer_request": offer_request(),
 		"generation": _generation.duplicate(true),
+		"unlocked_traps": _unlocked_traps.duplicate(),
 		"shop": shop_snapshot(),
 		"seed": str(random.seed),
 		"random_state": str(random.state),
@@ -550,6 +552,13 @@ static func from_snapshot(raw: Variant, settings: AdventureDifficultySettings = 
 		return null
 	var result := ExpeditionState.new()
 	result.expedition_id = raw.expedition_id
+	var unlocked: Variant = raw.get("unlocked_traps", [])
+	if not unlocked is Array:
+		return null
+	for id in unlocked:
+		if not id is String or not ResourceCatalog.is_valid_id(id) or id in result._unlocked_traps:
+			return null
+		result._unlocked_traps.append(id)
 	var name: Variant = raw.get("expedition_name", default_name(result.expedition_id))
 	var start: Variant = raw.get("started_at", 0)
 	if not valid_name(name) or not AdventureRaidStatistics._counter(start):

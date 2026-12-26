@@ -251,6 +251,8 @@ func _test_generated_maps() -> void:
 							assert(geometry.cell_info(cell).reachable and not geometry.cell_info(cell).entrance_protected)
 							if definition.placement == "floor":
 								assert(copy.place_entity("trap", cell.x, cell.y, {"trap_id": id}, "trap_%d_%d" % [cell.x, cell.y]))
+							elif definition.placement == "edge":
+								assert(copy.place_edge_trap(id, cell, cell + DungeonMap.edge_direction(geometry.edge_axis_at(cell))))
 							else:
 								assert(copy.attach_door_trap(geometry.position_info(cell).door_id, id))
 					count += 1

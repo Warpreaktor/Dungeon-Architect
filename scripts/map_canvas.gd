@@ -85,6 +85,10 @@ var _player_step_tween: Tween
 var _model_player_step := false
 var _player_flash_tween: Tween
 var _player_flash_color: Color = Color.WHITE
+const SAW_TRAP_SCENE: PackedScene = preload("res://scenes/map/saw_trap.tscn")
+var _saw_visual: Node2D
+var _saw_center: Vector2
+var _hovered_edge := Vector3i(-1, -1, -1)
 var _trap_playback: Tween
 var _collapse_cell := Vector2i.ZERO
 var _collapse_progress: float = -1.0
@@ -618,6 +622,8 @@ func play_trap_visuals(events: Array[Dictionary], destination: Vector2i) -> bool
 		var effect: String = str(event.get("effect", ""))
 		if effect in ["falling_slab", "spike_burst"] and event.get("cell") is Vector2i:
 			playback_events.append({"effect": effect, "cell": event["cell"]})
+		elif effect == "saws" and event.get("cell") is Vector2i and event.get("edge_origin") is Vector2i:
+			playback_events.append(event)
 		elif effect == "sliding_plates" and event.get("cell") is Vector2i and event.get("changes") is Dictionary and event.get("movements") is Array:
 			playback_events.append(event)
 		elif effect == "crossbow_shot" and event.get("cell") is Vector2i and event.get("opener_cell") is Vector2i and event["cell"] != event["opener_cell"]:
@@ -653,6 +659,13 @@ func play_trap_visuals(events: Array[Dictionary], destination: Vector2i) -> bool
 				_trap_playback.tween_callback(_play_sliding_plates_sound)
 				_trap_playback.tween_method(_update_sliding_plates, 0.0, 1.0, SLIDING_PLATES_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				_trap_playback.tween_callback(_clear_sliding_plates)
+			"saws":
+				_trap_playback.tween_callback(_begin_saws.bind(event.edge_origin, cell))
+				var scene := SAW_TRAP_SCENE.instantiate()
+				var duration: float = scene.get_node("AnimationPlayer").get_animation("activate").length
+				scene.free()
+				_trap_playback.tween_interval(duration)
+				_trap_playback.tween_callback(_clear_saws)
 			"spike_burst":
 				_trap_playback.tween_callback(_begin_spike_burst.bind(cell))
 				_trap_playback.tween_method(_update_spike_burst, 0.0, 1.0, 0.58)
@@ -662,6 +675,31 @@ func play_trap_visuals(events: Array[Dictionary], destination: Vector2i) -> bool
 		_append_trap_walk(visual_cell, Vector2(destination))
 	_trap_playback.finished.connect(_finish_trap_playback)
 	return true
+
+
+func _begin_saws(origin: Vector2i, destination: Vector2i) -> void:
+	_clear_saws()
+	_saw_center = (Vector2(origin + destination) * 0.5 + Vector2.ONE * 0.5) * TILE_SIZE
+	_saw_visual = SAW_TRAP_SCENE.instantiate() as Node2D
+	add_child(_saw_visual)
+	_saw_visual.rotation = PI * 0.5 if origin.y == destination.y else 0.0
+	_update_saw_transform()
+	_saw_visual.get_node("AnimationPlayer").play("activate")
+	if _saw_visual.get_node("Audio").stream != null:
+		_saw_visual.get_node("Audio").play()
+
+
+func _update_saw_transform() -> void:
+	if is_instance_valid(_saw_visual):
+		_saw_visual.position = camera_offset + _saw_center * zoom
+		_saw_visual.scale = Vector2.ONE * zoom
+
+
+func _clear_saws() -> void:
+	if is_instance_valid(_saw_visual):
+		_saw_visual.hide()
+		_saw_visual.queue_free()
+	_saw_visual = null
 
 
 func _begin_collapse(cell: Vector2i) -> void:
@@ -749,6 +787,7 @@ func _finish_trap_playback() -> void:
 	_clear_spike_burst()
 	_clear_crossbow_shot()
 	_clear_sliding_plates()
+	_clear_saws()
 	_update_player_visual_cell(Vector2(_trap_playback_destination))
 	trap_playback_finished.emit()
 
@@ -763,6 +802,7 @@ func _cancel_trap_playback() -> bool:
 	_clear_spike_burst()
 	_clear_crossbow_shot()
 	_clear_sliding_plates()
+	_clear_saws()
 	return interrupted
 
 
@@ -868,6 +908,8 @@ func _draw() -> void:
 	for y in range(min_y, max_y):
 		for x in range(min_x, max_x):
 			_draw_cell(x, y, stairs_up_cell)
+	_draw_edge_traps(Rect2i(min_x, min_y, max_x - min_x, max_y - min_y))
+	_update_saw_transform()
 	if mode == "play" and game_session != null:
 		_draw_live_monsters()
 	if _sliding_progress >= 0.0:
@@ -1317,6 +1359,39 @@ func _draw_player(origin: Vector2) -> void:
 	draw_circle(center + Vector2(14, -12), 4.0, Color("#e8c58a"))
 
 
+func _draw_edge_traps(bounds: Rect2i) -> void:
+	for entity: Dictionary in map_data.edge_traps():
+		var a := Vector2i(entity.x, entity.y)
+		var b := DungeonMap.edge_other(entity)
+		if not bounds.has_point(a) and not bounds.has_point(b):
+			continue
+		var inactive := false
+		if mode == "play" and game_session != null:
+			if game_session.is_entity_hidden_from_hero(entity) or (not game_session.is_revealed(a.x, a.y) and not game_session.is_revealed(b.x, b.y)):
+				continue
+			inactive = game_session.is_trap_disarmed(entity)
+		var tint := Color("#87919b") if inactive else Color("#e9b46b")
+		if mode == "edit" and not map_data.edge_trap_error(a, b, str(entity.id)).is_empty():
+			tint = Color("#e65d73")
+		_draw_edge_marker(DungeonMap.edge_key(a, b), tint, _trap_icon(entity), inactive)
+	if mode == "edit" and _settings_tool_kind() == "edge_trap" and _hovered_edge.z >= 0:
+		var a := Vector2i(_hovered_edge.x, _hovered_edge.y)
+		var b := a + DungeonMap.edge_direction(DungeonMap.edge_axis(_hovered_edge))
+		if map_data.contains(a.x, a.y) and map_data.contains(b.x, b.y):
+			_draw_edge_marker(_hovered_edge, Color("#79deae") if map_data.edge_trap_error(a, b).is_empty() else Color("#e65d73"), null, false)
+
+
+func _draw_edge_marker(key: Vector3i, tint: Color, icon: Texture2D, inactive: bool) -> void:
+	var direction := Vector2(DungeonMap.edge_direction(DungeonMap.edge_axis(key)))
+	var center := (Vector2(key.x, key.y) + Vector2.ONE * 0.5 + direction * 0.5) * TILE_SIZE
+	var tangent := Vector2(-direction.y, direction.x) * TILE_SIZE * 0.42
+	draw_line(center - tangent, center + tangent, Color("#15171a"), 7.0, true)
+	draw_line(center - tangent, center + tangent, tint, 3.0, true)
+	if icon != null:
+		var extent: float = TILE_SIZE * 0.48
+		draw_texture_rect(icon, Rect2(center - Vector2.ONE * extent * 0.5, Vector2.ONE * extent), false, Color(0.65, 0.65, 0.65, 0.8) if inactive else Color.WHITE)
+
+
 func _trap_icon(entity: Dictionary) -> Texture2D:
 	var trap_id := DungeonMap.trap_id(entity)
 	return _trap_icons.get(trap_id, _trap_icons.get(TrapCatalog.DEFAULT_TRAP_ID))
@@ -1424,7 +1499,32 @@ func _screen_to_cell(point: Vector2) -> Vector2i:
 	return Vector2i(floori(world.x / TILE_SIZE), floori(world.y / TILE_SIZE))
 
 
+func _screen_to_edge(point: Vector2, max_distance: float = 0.5) -> Vector3i:
+	var world := (point - camera_offset) / (zoom * TILE_SIZE)
+	var cell := Vector2i(floori(world.x), floori(world.y))
+	var local := world - Vector2(cell)
+	var dx := minf(local.x, 1.0 - local.x)
+	var dy := minf(local.y, 1.0 - local.y)
+	if minf(dx, dy) > max_distance:
+		return Vector3i(-1, -1, -1)
+	var direction := (Vector2i.LEFT if local.x < 0.5 else Vector2i.RIGHT) if dx <= dy else (Vector2i.UP if local.y < 0.5 else Vector2i.DOWN)
+	return DungeonMap.edge_key(cell, cell + direction)
+
+
+func _edge_at_point(point: Vector2, max_distance: float = 0.25) -> Dictionary:
+	var key := _screen_to_edge(point, max_distance)
+	if key.z < 0:
+		return {}
+	var a := Vector2i(key.x, key.y)
+	return map_data.edge_trap_between(a, a + DungeonMap.edge_direction(DungeonMap.edge_axis(key)))
+
+
 func _update_hover(point: Vector2) -> void:
+	if mode == "edit" and selected_tool.begins_with("trap:") and _settings_tool_kind() == "edge_trap":
+		var edge := _screen_to_edge(point)
+		if edge != _hovered_edge:
+			_hovered_edge = edge
+			queue_redraw()
 	var cell := _screen_to_cell(point)
 	if map_data == null or not map_data.contains(cell.x, cell.y):
 		cell = Vector2i(-1, -1)
@@ -1546,6 +1646,14 @@ func _hand_tap(point: Vector2, is_double: bool) -> void:
 
 
 ## В режиме «Рука» выбираем верхний на клетке редактируемый объект.
+func _configurable_at_point(point: Vector2) -> Dictionary:
+	if map_data != null and (selected_tool == "hand" or _settings_tool_kind() == "edge_trap"):
+		var entity := _edge_at_point(point, 0.5 if _settings_tool_kind() == "edge_trap" else 0.25)
+		if not entity.is_empty():
+			return entity
+	return _configurable_at(_screen_to_cell(point))
+
+
 func _configurable_at(cell: Vector2i) -> Dictionary:
 	if map_data == null or not map_data.contains(cell.x, cell.y):
 		return {}
@@ -1565,7 +1673,7 @@ func _configurable_at(cell: Vector2i) -> Dictionary:
 
 
 func _selected_tool_has_properties() -> bool:
-	return _settings_tool_kind() in ["chest", "trigger", "door", "stairs_down", "portal", "monster", "trap", EnergySourceCatalog.ENTITY_TYPE]
+	return _settings_tool_kind() in ["chest", "trigger", "door", "stairs_down", "portal", "monster", "trap", "edge_trap", EnergySourceCatalog.ENTITY_TYPE]
 
 
 func _settings_tool_kind() -> String:
@@ -1575,7 +1683,7 @@ func _settings_tool_kind() -> String:
 		return "chest"
 	if selected_tool.begins_with("trap:"):
 		var definition: TrapDefinition = TrapCatalog.get_trap(selected_tool.trim_prefix("trap:"))
-		return "trap" if definition.can_attach_to("floor") else ""
+		return "edge_trap" if definition.can_attach_to("edge") else ("trap" if definition.can_attach_to("floor") else "")
 	return selected_tool
 
 
@@ -1599,7 +1707,7 @@ func _remember_touch_tap(point: Vector2) -> void:
 	var double_tap: bool = cell == _last_tap_cell and now - _last_tap_time <= DOUBLE_TAP_MS
 	_cancel_pending_settings_tap()
 	if not double_tap and not has_move_selection():
-		var editable := _configurable_at(cell)
+		var editable := _configurable_at_point(point)
 		if not editable.is_empty():
 			_pending_settings_id = str(editable["id"])
 			_pending_settings_kind = str(editable["type"])
@@ -1628,6 +1736,25 @@ func _edit_at(point: Vector2, erase: bool) -> void:
 		return
 	_begin_edit_stroke()
 	var modified := false
+	var edge_tool := _settings_tool_kind() == "edge_trap"
+	if edge_tool or erase or selected_tool == "erase":
+		var key := _screen_to_edge(point, 0.5 if edge_tool else 0.25)
+		if key.z >= 0:
+			var a := Vector2i(key.x, key.y)
+			var b := a + DungeonMap.edge_direction(DungeonMap.edge_axis(key))
+			if erase or selected_tool == "erase":
+				modified = map_data.erase_edge_trap(a, b)
+			elif map_data.edge_trap_between(a, b).is_empty():
+				var error := map_data.edge_trap_error(a, b)
+				if not error.is_empty():
+					placement_rejected.emit(error)
+				else:
+					modified = map_data.place_edge_trap(selected_tool.trim_prefix("trap:"), a, b)
+		if modified or edge_tool:
+			if modified:
+				queue_redraw()
+				map_edited.emit()
+			return
 	if selected_tool in [MONSTER_NO_WANDER_TOOL, MONSTER_WANDER_ERASE_TOOL]:
 		modified = map_data.set_monster_wander_forbidden(cell, selected_tool == MONSTER_NO_WANDER_TOOL and not erase)
 	elif erase or selected_tool == "erase":
@@ -1835,7 +1962,7 @@ func _gui_input(event: InputEvent) -> void:
 				_painting = event.pressed
 				if event.pressed:
 					_mouse_down = event.position
-					_settings_tool_pressed_id = str(_configurable_at(_screen_to_cell(event.position)).get("id", "")) if _selected_tool_has_properties() else ""
+					_settings_tool_pressed_id = str(_configurable_at_point(event.position).get("id", "")) if _selected_tool_has_properties() else ""
 					_begin_edit_stroke()
 					_edit_at(event.position, false)
 				else:
@@ -1881,7 +2008,7 @@ func _gui_input(event: InputEvent) -> void:
 			_touch_positions[event.index] = event.position
 			_touch_starts[event.index] = event.position
 			if mode == "edit" and _selected_tool_has_properties() and _touch_positions.size() == 1:
-				_settings_tool_pressed_id = str(_configurable_at(_screen_to_cell(event.position)).get("id", ""))
+				_settings_tool_pressed_id = str(_configurable_at_point(event.position).get("id", ""))
 			if _touch_positions.size() >= 2:
 				_touch_invalid_tap = true
 				_settings_tool_pressed_id = ""

@@ -133,7 +133,7 @@ static func validate(map_ref: DungeonMap, content: Dictionary, configuration: Va
 		if not geometry.is_complete():
 			return _failure("incomplete_trap_geometry")
 		for placement: Dictionary in placements:
-			if not geometry.can_place(placement.trap_id, Vector2i(placement.x, placement.y)):
+			if not geometry.can_place(placement.trap_id, Vector2i(placement.x, placement.y)) or (placement.has("edge_axis") and placement.edge_axis != geometry.edge_axis_at(Vector2i(placement.x, placement.y))):
 				return _failure("invalid_trap_position")
 	return _failure("cancelled") if GenerationCancellation.requested(cancellation) else {"ok": true}
 

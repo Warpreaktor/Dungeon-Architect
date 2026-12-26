@@ -74,6 +74,10 @@ func can_place(trap_id: String, cell: Vector2i) -> bool:
 	return _complete and _positions.has(cell) and trap_id in _positions[cell].trap_ids
 
 
+func edge_axis_at(cell: Vector2i) -> String:
+	return str(_positions.get(cell, {}).get("edge_axis", ""))
+
+
 func position_info(cell: Vector2i) -> Dictionary:
 	return _positions.get(cell, {}).duplicate(true) if _complete else {}
 
@@ -163,6 +167,7 @@ func reachable_doors() -> Dictionary:
 func _build(parameters: DungeonTrapParameters, protection_distance: int, cancellation: GenerationCancellation) -> void:
 	var floor_ids := parameters.allowed_trap_ids("floor")
 	var door_ids := parameters.allowed_trap_ids("door")
+	var edge_ids := parameters.allowed_trap_ids("edge")
 	_protect_portal_arrivals(protection_distance, cancellation)
 	for mark in _map.sliding_plates_marks():
 		for cell in SlidingPlates.reserved_cells(mark):
@@ -205,8 +210,22 @@ func _build(parameters: DungeonTrapParameters, protection_distance: int, cancell
 					_area[cell] = true
 					if entities.is_empty():
 						trap_ids = valid_ids
+			var axis := ""
+			if not edge_ids.is_empty() and entities.is_empty():
+				var directions: Array = [Vector2i.RIGHT, Vector2i.DOWN] if (x + y) % 2 == 0 else [Vector2i.DOWN, Vector2i.RIGHT]
+				for direction: Vector2i in directions:
+					var other := cell + direction
+					var other_info := _geometry.cell_info(other)
+					if not other_info.get("reachable", false) or other_info.get("reserved", false) or other_info.get("entrance_protected", false) or _portal_protected.has(other) or is_secret_only(other) or not _map.entities_at(other.x, other.y).is_empty():
+						continue
+					if not _map.edge_trap_error(cell, other).is_empty():
+						continue
+					axis = DungeonMap.edge_axis(DungeonMap.edge_key(cell, other))
+					trap_ids.append_array(edge_ids)
+					_area[cell] = true
+					break
 			if not trap_ids.is_empty():
-				_positions[cell] = {"cell": cell, "placement": "floor" if door.is_empty() else "door", "door_id": str(door.get("id", "")), "trap_ids": trap_ids}
+				_positions[cell] = {"cell": cell, "placement": "floor" if door.is_empty() else "door", "door_id": str(door.get("id", "")), "trap_ids": trap_ids, "edge_axis": axis}
 
 
 func _protect_portal_arrivals(distance: int, cancellation: GenerationCancellation) -> void:

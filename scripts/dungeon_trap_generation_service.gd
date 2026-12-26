@@ -151,7 +151,7 @@ static func materialize_draft(map_snapshot: DungeonMap, draft: Dictionary) -> Du
 		if removed.floor_ids != floor_ids or removed.door_ids != door_ids:
 			return null
 	for placement: Dictionary in draft.get("floor_traps", []):
-		if not copy.place_generated_floor_trap(placement.trap_id, placement.cell, placement.id):
+		if not copy.place_generated_floor_trap(placement.trap_id, placement.cell, placement.id, placement.get("edge_axis", "")):
 			return null
 	for placement: Dictionary in draft.get("door_traps", []):
 		if not copy.attach_door_trap(placement.door_id, placement.trap_id, DungeonTrapOrigin.EDITOR):
@@ -173,11 +173,11 @@ static func _validate_placement(snapshot: DungeonMap, geometry: DungeonTrapGeome
 			return _invalid("cancelled")
 		var cell: Vector2i = placement.cell
 		var trap := TrapCatalog.definition(placement.trap_id)
-		if occupied.has(cell) or not DungeonTrapCatalog.supports_definition(trap) or not geometry.can_place(placement.trap_id, cell) or not copy.trap_placement_error(trap, cell).is_empty():
+		if occupied.has(cell) or not DungeonTrapCatalog.supports_definition(trap) or not geometry.can_place(placement.trap_id, cell) or (not copy.trap_placement_error(trap, cell).is_empty() if trap.placement != "edge" else placement.get("edge_axis", "") != geometry.edge_axis_at(cell)):
 			return _invalid("invalid_position")
 		occupied[cell] = true
 		if placement.door_id.is_empty():
-			if not copy.entities_at(cell.x, cell.y).is_empty() or copy.has_entity_id(placement.id) or not copy.place_generated_floor_trap(placement.trap_id, cell, placement.id):
+			if not copy.entities_at(cell.x, cell.y).is_empty() or copy.has_entity_id(placement.id) or not copy.place_generated_floor_trap(placement.trap_id, cell, placement.id, placement.get("edge_axis", "")):
 				return _invalid("floor_conflict")
 		else:
 			if placement.door_id != geometry.position_info(cell).door_id or not copy.attach_door_trap(placement.door_id, placement.trap_id, DungeonTrapOrigin.EDITOR):

@@ -58,7 +58,7 @@ static func get_trap(trap_id: String) -> TrapDefinition:
 
 static func settings(entity: Dictionary) -> Dictionary:
 	var kind: String = str(entity.get("type", ""))
-	if kind != "door" and not is_floor_entity(entity):
+	if kind != "door" and not is_standalone_entity(entity):
 		return {}
 	var properties: Dictionary = entity.get("properties", {})
 	var is_door: bool = kind == "door"
@@ -66,7 +66,7 @@ static func settings(entity: Dictionary) -> Dictionary:
 	if is_door and trap_id.is_empty():
 		return {}
 	var definition: TrapDefinition = get_trap(trap_id)
-	if not definition.can_attach_to("door" if is_door else "floor"):
+	if not definition.can_attach_to("door" if is_door else ("edge" if kind == "edge_trap" else "floor")):
 		return {}
 	var source: Dictionary = properties.get("trap", {}) if is_door else properties
 	return normalize_settings(definition, source)
@@ -91,13 +91,17 @@ static func is_floor_entity(entity: Dictionary) -> bool:
 	return str(entity.get("type", "")) in ["trap", SlidingPlates.TRIGGER]
 
 
+static func is_standalone_entity(entity: Dictionary) -> bool:
+	return is_floor_entity(entity) or entity.get("type") == "edge_trap"
+
+
 static func from_entity(entity: Dictionary) -> TrapDefinition:
-	if not is_floor_entity(entity):
+	if not is_standalone_entity(entity):
 		return null
 	var definition: TrapDefinition = get_trap(DungeonMap.trap_id(entity))
 	if definition.trap_id == SlidingPlates.TRIGGER and entity.get("type") != SlidingPlates.TRIGGER:
 		return null
-	return definition if definition.can_attach_to("floor") else null
+	return definition if definition.can_attach_to("edge" if entity.get("type") == "edge_trap" else "floor") else null
 
 
 static func from_door(door: Dictionary) -> TrapDefinition:

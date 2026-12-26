@@ -98,8 +98,8 @@ static func analyze_map(data: DungeonMap) -> Array[Dictionary]:
 	if original == null or shifted == null or shifted.switch_sliding_plates({}).is_empty():
 		issues.append(_issue(data, "Сдвигающиеся плиты: нет допустимой конфигурации Б.", trigger))
 		return issues
-	if data.sliding_plates_marks().size() < 2:
-		issues.append(_issue(data, "Сдвигающиеся плиты: необходимо разметить минимум два участка.", trigger))
+	if data.sliding_plates_marks().is_empty():
+		issues.append(_issue(data, "Сдвигающиеся плиты: необходимо разметить хотя бы один участок.", trigger))
 	var exits: Array[Vector2i] = []
 	for entity in original.entities:
 		if entity["type"] == "stairs_down" or (entity["type"] == "portal" and not DungeonMap.exit_target_id(entity).is_empty()):
@@ -116,8 +116,8 @@ static func analyze_map(data: DungeonMap) -> Array[Dictionary]:
 	_check_configuration(data, original, a, b, exits, trigger, "А", issues)
 	_check_configuration(data, shifted, b, a, exits, trigger, "Б", issues)
 	if issues.is_empty():
-		_check_transition(data, a, shifted, exits, trigger, "А → Б", issues)
-		_check_transition(data, b, original, exits, trigger, "Б → А", issues)
+		_check_transition(data, a, original, shifted, exits, trigger, "А → Б", issues)
+		_check_transition(data, b, shifted, original, exits, trigger, "Б → А", issues)
 	return issues
 
 
@@ -129,9 +129,11 @@ static func _check_configuration(data: DungeonMap, configuration: DungeonMap, re
 	if not reachable.has(trigger):
 		issues.append(_issue(data, "Положение %s: триггер недоступен от входа." % label, trigger))
 	for cell in exits:
-		if not reachable.has(cell):
+		if not reachable.has(cell) and not other["possible"].has(cell):
 			issues.append(_issue(data, "Положение %s: выход или переход недостижим." % label, cell))
 	var escape: Dictionary = DungeonReachability.escape_region(configuration, exits)
+	if exits.any(func(cell: Vector2i) -> bool: return other["possible"].has(cell)):
+		escape.merge(DungeonReachability.escape_region(configuration, [trigger]))
 	var accessible: Dictionary = reachable.duplicate()
 	accessible.merge(other["possible"])
 	for cell in accessible:
@@ -141,8 +143,8 @@ static func _check_configuration(data: DungeonMap, configuration: DungeonMap, re
 			escape.merge(DungeonReachability.escape_region(configuration, isolated))
 
 
-static func _check_transition(data: DungeonMap, source: Dictionary, target: DungeonMap, exits: Array[Vector2i], trigger: Vector2i, label: String, issues: Array[Dictionary]) -> void:
-	var result: Dictionary = DungeonReachability.switching_escape(source, target, trigger, exits)
+static func _check_transition(data: DungeonMap, source: Dictionary, original: DungeonMap, target: DungeonMap, exits: Array[Vector2i], trigger: Vector2i, label: String, issues: Array[Dictionary]) -> void:
+	var result: Dictionary = DungeonReachability.switching_escape(source, target, trigger, exits, original)
 	if not result["complete"]:
 		issues.append(_issue(data, "Переключение %s: проверка маршрутов не завершена." % label, trigger))
 	elif not result["safe"]:

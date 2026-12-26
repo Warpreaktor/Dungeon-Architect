@@ -23,7 +23,7 @@ static func estimate(trap: TrapDefinition, baseline: GameSession, hidden: bool, 
 		var avoid := trap.check_probability(member)
 		var disarm := trap.check_probability(member, true)
 		best_disarm = maxf(best_disarm, disarm)
-		if trap.placement == "floor" or targets == 0:
+		if trap.placement != "door" or targets == 0:
 			_add(crossing, effect, 1.0 - avoid)
 			targets += 1
 		options.append({"hero_id": member.definition.hero_id, "avoid_probability": avoid, "disarm_probability": disarm, "failure": effect})

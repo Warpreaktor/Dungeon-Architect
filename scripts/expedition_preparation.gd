@@ -42,6 +42,11 @@ static func create(session: GameSession, map_ref: DungeonMap, difficulty_id: Str
 		var configuration := AdventureDifficultyProfile.restore_configuration(JSON.parse_string(JSON.stringify(tier.configuration(profile), "", true, true)))
 		if configuration.is_empty():
 			return {}
+		var unlocked := progression.unlocked_trap_ids(job.raid_number, session.expedition._unlocked_traps)
+		var weights: Dictionary = configuration[DungeonTrapConfiguration.METADATA_KEY].parameters.settings.trap_weights
+		for id in weights:
+			if id not in unlocked:
+				weights[id] = 0.0
 		job["difficulty_configuration"] = configuration
 		var reference := GameSession.create_forecast_party(tier.forecast.hero_ids)
 		if reference == null:
@@ -171,6 +176,9 @@ static func restore(raw: Variant, map_ref: DungeonMap, difficulty_id: String, ra
 		result.input_hash = input_signature(result)
 	elif result.input_hash != input_signature(result):
 		return {}
+	if result.status == PENDING and result.algorithm_versions.traps == 3:
+		result.algorithm_versions.traps = DungeonTrapSessionLayout.ALGORITHM_VERSION
+		result.input_hash = input_signature(result)
 	return result
 
 

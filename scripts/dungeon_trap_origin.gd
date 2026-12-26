@@ -12,7 +12,7 @@ static func of(entity: Dictionary) -> String:
 		return AUTHOR
 	var properties := _trap_properties(entity)
 	if properties.is_empty():
-		return AUTHOR if entity.get("type") == "trap" else ""
+		return AUTHOR if entity.get("type") in ["trap", "edge_trap"] else ""
 	var value: Variant = properties.get(KEY)
 	return value if value is String and value in [EDITOR, SESSION] else AUTHOR
 
@@ -21,7 +21,7 @@ static func _trap_properties(entity: Dictionary) -> Dictionary:
 	var properties: Variant = entity.get("properties", {})
 	if not properties is Dictionary:
 		return {}
-	if entity.get("type") == "trap":
+	if entity.get("type") in ["trap", "edge_trap"]:
 		return properties
 	if entity.get("type") == "door":
 		var attachment: Variant = properties.get("trap")

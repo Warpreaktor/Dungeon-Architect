@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TrapDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/trap_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+trap_id = "saws"
+display_name = "Пилы"
+description = "Дисковые пилы выдвигаются из пола при пересечении границы клеток. При провале проверки Ловкости наносят {direct_damage} HP урона и повреждают надетую броню на {armor_durability_damage} ед. прочности.{after_trigger}"
+icon_art_path = "res://assets/icons/traps/saws.png"
+placement = "edge"
+trigger_message = "Из щели в полу с лязгом выдвинулись вращающиеся пилы!"
+trigger_visual = "saws"
+detection_difficulty = 8
+avoidance_difficulty = 12
+disarm_difficulty = 14
+direct_damage = 4
+armor_durability_damage = 5
+generation_placement_supported = true

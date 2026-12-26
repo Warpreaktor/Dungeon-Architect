@@ -10,7 +10,17 @@
 [ext_resource type="Resource" path="res://data/adventure/progression/tier_6.tres" id="8"]
 [ext_resource type="Resource" path="res://data/adventure/progression/tier_7.tres" id="9"]
 
+[ext_resource type="Script" path="res://scripts/dungeon_hero_forecast_profile.gd" id="10"]
+
+[sub_resource type="Resource" id="TrapReference"]
+script = ExtResource("10")
+hero_ids = Array[String](["varg"])
+starting_rewards = Array[Dictionary]([{"item_id": "armor_canvas_jacket", "quantity": 1}])
+
 [resource]
 script = ExtResource("1")
 boss_interval = 3
+trap_initial_types = 1
+trap_unlock_interval = 1
+trap_reference = SubResource("TrapReference")
 tiers = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])

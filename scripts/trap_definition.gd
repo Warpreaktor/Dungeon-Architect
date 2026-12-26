@@ -7,14 +7,18 @@ extends Resource
 @export var display_name: String = ""
 @export_multiline var description: String = ""
 @export var icon_art: Texture2D
+@export_file("*.png") var icon_art_path: String
 var icon: Texture2D:
 	get:
-		return FramedIcon.compose(icon_art)
-@export_enum("floor", "door") var placement: String = "floor"
+		var art := icon_art
+		if art == null and not icon_art_path.is_empty() and ResourceLoader.exists(icon_art_path):
+			art = load(icon_art_path) as Texture2D
+		return FramedIcon.compose(art)
+@export_enum("floor", "door", "edge") var placement: String = "floor"
 @export_enum("any", "narrow_passage") var placement_constraint: String = "any"
 @export_multiline var trigger_message: String = ""
 @export_enum("immediate", "directional_escape") var hidden_entry_reaction: String = "immediate"
-@export_enum("none", "falling_slab", "spike_burst", "crossbow_shot", "sliding_plates") var trigger_visual: String = "none"
+@export_enum("none", "falling_slab", "spike_burst", "crossbow_shot", "sliding_plates", "saws") var trigger_visual: String = "none"
 @export var hidden_by_default: bool = true
 @export_range(0, 999, 1) var detection_difficulty: int = 0
 @export_range(0, 999, 1) var avoidance_difficulty: int = 0
@@ -23,6 +27,7 @@ var icon: Texture2D:
 @export_enum("agility", "strength", "perception") var disarm_stat: String = "agility"
 @export_range(2, 100, 1) var check_die_sides: int = 10
 @export_range(0, 9999, 1) var direct_damage: int = 0
+@export_range(0, 9999, 1) var armor_durability_damage: int = 0
 @export var overworld_status_id: String = ""
 @export var overworld_status_label: String = ""
 @export_range(0, 9999, 1) var overworld_status_damage: int = 0

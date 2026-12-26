@@ -146,6 +146,7 @@ static func confirm_selection(session: GameSession, expected_revision: int, map_
 	if shop.is_empty() or not state._set_selection(offered, difficulty_id):
 		return false
 	state._generation = job
+	state._unlocked_traps = session.adventure_profile.progression_profile.unlocked_trap_ids(state.next_raid_number, state._unlocked_traps)
 	state._shop = shop
 	return state._transition(ExpeditionState.PREPARATION)
 

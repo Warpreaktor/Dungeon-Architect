@@ -75,7 +75,7 @@ static func is_reward_target(target: Dictionary) -> bool:
 
 func _matches_cell(pattern: DungeonTrapPattern, cell: Vector2i) -> bool:
 	var position := _geometry.position_info(cell)
-	if position.is_empty() or position.placement != pattern.placement:
+	if position.is_empty() or _pattern_ids(pattern, cell).is_empty():
 		return false
 	var info := _geometry.cell_info(cell)
 	if not pattern.geometry_kinds.is_empty() and not info.kind in pattern.geometry_kinds:
@@ -87,6 +87,10 @@ func _matches_cell(pattern: DungeonTrapPattern, cell: Vector2i) -> bool:
 				return true
 		return false
 	return true
+
+
+func _pattern_ids(pattern: DungeonTrapPattern, cell: Vector2i) -> Array:
+	return _geometry.position_info(cell).get("trap_ids", []).filter(func(id: String) -> bool: return TrapCatalog.definition(id).placement == pattern.placement)
 
 
 func _approach_candidates(pattern: DungeonTrapPattern, target: Vector2i, approaches: Array, cancellation: GenerationCancellation) -> Array[Vector2i]:
@@ -184,10 +188,10 @@ func resolve(candidate: Dictionary, budget: DungeonTrapBudget, rng: RandomNumber
 			result.approach_requirement = _geometry.approach_requirement(target.id, cells[0], cancellation)
 	if GenerationCancellation.requested(cancellation):
 		return {}
-	var first_ids := _weighted_order(_geometry.position_info(cells[0]).trap_ids, rng, cells[0], type_weight)
+	var first_ids := _weighted_order(_pattern_ids(pattern, cells[0]), rng, cells[0], type_weight)
 	var second_ids: Array[String] = [""]
 	if cells.size() > 1:
-		second_ids = _weighted_order(_geometry.position_info(cells[1]).trap_ids, rng, cells[1], type_weight)
+		second_ids = _weighted_order(_pattern_ids(pattern, cells[1]), rng, cells[1], type_weight)
 	if first_ids.is_empty() or second_ids.is_empty():
 		_reject(rejections, "no_weighted_type")
 	for first in first_ids:
@@ -235,7 +239,10 @@ func _validated_cells(pattern: DungeonTrapPattern, candidate: Dictionary, cancel
 
 
 func _placement(trap_id: String, cell: Vector2i) -> Dictionary:
-	return {"trap_id": trap_id, "cell": cell, "door_id": _geometry.position_info(cell).door_id}
+	var result := {"trap_id": trap_id, "cell": cell, "door_id": _geometry.position_info(cell).door_id}
+	if TrapCatalog.definition(trap_id).placement == "edge":
+		result["edge_axis"] = _geometry.edge_axis_at(cell)
+	return result
 
 
 func _weighted_order(ids: Array, rng: RandomNumberGenerator, cell: Vector2i, type_weight: Callable) -> Array[String]:
@@ -282,6 +289,8 @@ func reserve(resolved: Dictionary, budget: DungeonTrapBudget, cancellation: Gene
 	for i in range(raw.size()):
 		var placement: Variant = raw[i]
 		if not placement is Dictionary or not placement.get("trap_id") is String or placement.get("cell") != cells[i] or placement.get("door_id") != _geometry.position_info(cells[i]).door_id:
+			return {"ok": false, "reason": "invalid_pattern"}
+		if placement.trap_id not in _pattern_ids(pattern, cells[i]) or placement.get("edge_axis", "") != _placement(placement.trap_id, cells[i]).get("edge_axis", ""):
 			return {"ok": false, "reason": "invalid_pattern"}
 		placements.append(placement)
 	return budget.reserve_group(placements, pattern.allow_monster_combination, cancellation)

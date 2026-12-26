@@ -125,7 +125,7 @@ func _test_budget() -> void:
 func _test_forecast() -> void:
 	var map := _map()
 	var profile := DungeonHeroForecast.PROFILE.duplicate(true) as DungeonHeroForecastProfile
-	profile.starting_rewards = [{"item_id": "sword", "quantity": 1}]
+	profile.starting_rewards = [{"item_id": "armor_canvas_jacket", "quantity": 1}]
 	assert(map.place_entity("chest", 10, 2, {}, "reward"))
 	assert(map.set_chest_contents("reward", ["potion_health_small"], 5, false, false, {"potion_health_small": 4}))
 	var budget := DungeonTrapBudget.create(map, _params(), 71, null, profile)

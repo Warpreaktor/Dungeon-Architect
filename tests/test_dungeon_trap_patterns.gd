@@ -12,7 +12,7 @@ func _initialize() -> void:
 
 
 func _parameters(overrides: Dictionary = {}) -> DungeonTrapParameters:
-	var settings := {"density": 0.3, "entrance_protection_distance": 1, "trap_min_distance": 3, "trap_weights": {"spikes": 1.0, "door_crossbow": 1.0}}
+	var settings := {"density": 0.3, "entrance_protection_distance": 1, "trap_min_distance": 3, "trap_weights": {"saws": 1.0, "spikes": 1.0, "door_crossbow": 1.0}}
 	settings.merge(overrides, true)
 	var prepared := DungeonTrapParameters.prepare("sapper_nightmare", settings)
 	assert(prepared.ok, str(prepared))
@@ -53,7 +53,7 @@ func _find(candidates: Array[Dictionary], cell: Vector2i, target_id: String = ""
 
 
 func _test_catalog() -> void:
-	assert(DungeonTrapPatternCatalog.list_ids() == ["corner", "corridor_single", "door", "double_trap", "monster_approach", "retreat_route", "reward_approach", "safe_approach"])
+	assert(DungeonTrapPatternCatalog.list_ids() == ["corner", "corridor_single", "door", "double_trap", "edge_single", "monster_approach", "retreat_route", "reward_approach", "safe_approach"])
 	for id in DungeonTrapCatalog.list_ids():
 		var profile := DungeonTrapCatalog.definition(id)
 		for pattern_id in profile.settings().pattern_weights:
@@ -198,7 +198,9 @@ func _test_generated_candidates() -> void:
 					continue
 				var copy := map.copy_for_population()
 				for placement in resolved.placements:
-					if placement.door_id.is_empty():
+					if placement.has("edge_axis"):
+						assert(copy.place_edge_trap(placement.trap_id, placement.cell, placement.cell + DungeonMap.edge_direction(placement.edge_axis)))
+					elif placement.door_id.is_empty():
 						assert(copy.place_entity("trap", placement.cell.x, placement.cell.y, {"trap_id": placement.trap_id}))
 					else:
 						assert(copy.attach_door_trap(placement.door_id, placement.trap_id))

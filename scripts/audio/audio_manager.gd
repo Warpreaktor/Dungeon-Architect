@@ -5,7 +5,7 @@ signal volume_changed(channel: StringName, value: float)
 
 const CHANNELS: Array[StringName] = [&"Master", &"Music", &"Ambience", &"SFX", &"UI"]
 const MENU_MUSIC := "res://assets/audio/music/main_menu.mp3"
-const HERO_SELECTION_MUSIC := "res://assets/audio/music/hero_selection.mp3"
+const ADVENTURE_PREPARATION_MUSIC := "res://assets/audio/music/adventure_preparation.mp3"
 const EXPLORATION_MUSIC := "res://assets/audio/music/exploration.ogg"
 const BATTLE_MUSIC := "res://assets/audio/music/battle.ogg"
 const DUNGEON_AMBIENCE := "res://assets/audio/ambience/dungeon.ogg"
@@ -173,8 +173,12 @@ func _choose_music(category: String, paths: Array[String]) -> String:
 	return candidates[_music_rng.randi_range(0, candidates.size() - 1)]
 
 
-func play_menu_music(hero_selection: bool, fade_seconds: float = FADE_SECONDS) -> bool:
-	var category := HERO_SELECTION_MUSIC if hero_selection and not _music_candidates(HERO_SELECTION_MUSIC).is_empty() else MENU_MUSIC
+func play_menu_music(fade_seconds: float = FADE_SECONDS) -> bool:
+	return play_music_category(MENU_MUSIC, fade_seconds)
+
+
+func play_adventure_preparation_music(fade_seconds: float = FADE_SECONDS) -> bool:
+	var category := ADVENTURE_PREPARATION_MUSIC if not _music_candidates(ADVENTURE_PREPARATION_MUSIC).is_empty() else MENU_MUSIC
 	return play_music_category(category, fade_seconds)
 
 

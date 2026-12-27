@@ -138,7 +138,6 @@ func _ready() -> void:
 	_hero_selection.back_requested.connect(_on_hero_selection_back)
 	_hero_selection.hiring_finished.connect(_show_adventure_stage)
 	_hero_selection.visibility_changed.connect(_update_selection_screen)
-	_hero_selection.visibility_changed.connect(_update_selection_music)
 	_build_slot_screens()
 	_shop_view = preload("res://scenes/ui/inventory/inventory_view.tscn").instantiate() as InventoryView
 	_shop_view.closed.connect(_leave_adventure_stage)
@@ -194,9 +193,7 @@ func _intro_fade() -> void:
 	_begin_transition(1.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var audio: GameAudioManager = GameAudioManager.instance(get_tree())
-	if audio != null:
-		audio.play_menu_music(_hero_selection.visible, INTRO_MUSIC_FADE_SECONDS)
+	_update_context_music(INTRO_MUSIC_FADE_SECONDS)
 	await _fade_to(0.0, INTRO_FADE_SECONDS)
 	_end_transition()
 
@@ -313,10 +310,17 @@ func _open_audio_settings() -> void:
 	_audio_dialog.popup_centered_clamped(Vector2i(360, 430), 0.94)
 
 
-func _update_selection_music() -> void:
-	var audio: GameAudioManager = GameAudioManager.instance(get_tree())
-	if audio != null:
-		audio.play_menu_music(_hero_selection.visible)
+func _update_context_music(fade_seconds: float = GameAudioManager.FADE_SECONDS) -> void:
+	var audio := GameAudioManager.instance(get_tree())
+	if audio == null:
+		return
+	var preparing_adventure := _selected_game_map != null
+	if _adventure_stage_session != null:
+		preparing_adventure = not _choosing_adventure_difficulty()
+	if preparing_adventure:
+		audio.play_adventure_preparation_music(fade_seconds)
+	else:
+		audio.play_menu_music(fade_seconds)
 
 
 func _update_selection_screen() -> void:
@@ -484,6 +488,7 @@ func _open_library(mode: int = LIBRARY_CAMPAIGNS) -> void:
 	_play_actions.hide()
 	_library.visible = true
 	_hero_selection.visible = false
+	_update_context_music()
 	_error_message.visible = false
 	_load_saved_maps()
 	_apply_menu_chrome()
@@ -505,6 +510,7 @@ func _open_play_menu() -> void:
 	_hero_selection.hide()
 	_selected_game_map = null
 	_selected_campaign_id = ""
+	_update_context_music()
 	_play_actions.show()
 	_apply_menu_chrome()
 	_refresh_background_state()
@@ -518,6 +524,8 @@ func _open_mode_menu(category: String) -> void:
 		return
 	_selected_category = category
 	_detach_adventure_stage_session()
+	_selected_game_map = null
+	_selected_campaign_id = ""
 	_adventure_stage.hide()
 	_adventure_difficulty_save_pending = false
 	_hero_selection.clear_adventure()
@@ -527,6 +535,7 @@ func _open_mode_menu(category: String) -> void:
 	_library.hide()
 	_hero_selection.hide()
 	_slots.show()
+	_update_context_music()
 	_update_selection_screen()
 	_refresh_slots()
 	_resize_layout()
@@ -693,6 +702,7 @@ func _show_adventure_stage() -> void:
 	var session := _adventure_stage_session
 	if session == null:
 		return
+	_update_context_music()
 	if _shop_view.visible:
 		_shop_view.dismiss()
 	if session.expedition.stage == ExpeditionState.PREPARATION and not session.expedition.shop_snapshot().initialized:
@@ -1345,11 +1355,15 @@ func _start_selected() -> void:
 	_selected_campaign_id = selected_campaign_id
 	_library.visible = false
 	_hero_selection.visible = true
+	_update_context_music()
 	_refresh_background_state()
 	_hero_selection.configure_party_rules(HeroPartyRules.from_metadata(chosen.metadata))
 	_hero_selection.focus_first()
 
 func _return_to_library() -> void:
+	_selected_game_map = null
+	_selected_campaign_id = ""
+	_update_context_music()
 	_hero_selection.visible = false
 	_library.visible = true
 	_refresh_background_state()
@@ -1420,6 +1434,9 @@ func _launch_selected_party(hero_ids: Array[String]) -> void:
 	_resume_session(session)
 
 func _show_changed_selection(message: String) -> void:
+	_selected_game_map = null
+	_selected_campaign_id = ""
+	_update_context_music()
 	_hero_selection.visible = false
 	_library.visible = true
 	_refresh_background_state()

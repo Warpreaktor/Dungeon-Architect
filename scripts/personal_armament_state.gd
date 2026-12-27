@@ -1,6 +1,8 @@
 class_name PersonalArmamentState
 extends RefCounted
 
+enum UpgradeStatus { AVAILABLE, INVALID, COMPLETE, REQUIREMENTS_NOT_MET }
+
 var definition: PersonalArmamentDefinition
 var upgrade_levels: Dictionary = {}
 var installed_components: Dictionary = {}
@@ -30,6 +32,33 @@ func install_component(slot_id: String, component_id: String) -> bool:
 		return false
 	installed_components[slot_id] = component_id
 	return true
+
+
+func upgrade_status(upgrade_id: String) -> UpgradeStatus:
+	var upgrade := definition.upgrade_by_id(upgrade_id) if definition != null else null
+	if upgrade == null or not upgrade.validation_error().is_empty():
+		return UpgradeStatus.INVALID
+	var current: Variant = upgrade_levels.get(upgrade_id, 0)
+	if not ProgressSnapshotCodec._is_integer(current) or current < 0 or current > upgrade.level_limit():
+		return UpgradeStatus.INVALID
+	if current == upgrade.level_limit():
+		return UpgradeStatus.COMPLETE
+	var tier := upgrade.level_definition(int(current) + 1)
+	for prerequisite_id in tier.required_upgrade_levels:
+		var prerequisite := definition.upgrade_by_id(prerequisite_id)
+		var required: int = tier.required_upgrade_levels[prerequisite_id]
+		var acquired: Variant = upgrade_levels.get(prerequisite_id, 0)
+		if prerequisite == null or not ProgressSnapshotCodec._is_integer(acquired) or acquired > prerequisite.level_limit() or acquired < required:
+			return UpgradeStatus.REQUIREMENTS_NOT_MET
+	return UpgradeStatus.AVAILABLE
+
+
+func advance_upgrade(upgrade_id: String, expected_level: int) -> bool:
+	if upgrade_status(upgrade_id) != UpgradeStatus.AVAILABLE:
+		return false
+	if expected_level != int(upgrade_levels.get(upgrade_id, 0)) + 1:
+		return false
+	return set_upgrade_level(upgrade_id, expected_level)
 
 
 func set_upgrade_level(upgrade_id: String, level: int) -> bool:

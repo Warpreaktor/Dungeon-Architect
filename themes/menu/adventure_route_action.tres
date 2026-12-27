@@ -1,0 +1,31 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="Font" path="res://themes/menu/title_font.tres" id="font"]
+
+[sub_resource type="StyleBoxEmpty" id="Margins"]
+content_margin_left = 18.0
+content_margin_top = 4.0
+content_margin_right = 18.0
+content_margin_bottom = 4.0
+
+[resource]
+Button/fonts/font = ExtResource("font")
+Button/colors/font_color = Color(0.95, 0.86, 0.69, 1)
+Button/colors/font_hover_color = Color(1, 0.93, 0.76, 1)
+Button/colors/font_focus_color = Color(1, 0.93, 0.76, 1)
+Button/colors/font_pressed_color = Color(1, 0.83, 0.51, 1)
+Button/colors/font_hover_pressed_color = Color(1, 0.83, 0.51, 1)
+Button/colors/font_disabled_color = Color(0.72, 0.70, 0.65, 1)
+Button/styles/normal = SubResource("Margins")
+Button/styles/hover = SubResource("Margins")
+Button/styles/pressed = SubResource("Margins")
+Button/styles/hover_pressed = SubResource("Margins")
+Button/styles/focus = SubResource("Margins")
+Button/styles/disabled = SubResource("Margins")
+RoutePrimary/base_type = &"Button"
+RoutePrimary/colors/font_color = Color(0.15, 0.065, 0.015, 1)
+RoutePrimary/colors/font_hover_color = Color(0.10, 0.04, 0.008, 1)
+RoutePrimary/colors/font_focus_color = Color(0.10, 0.04, 0.008, 1)
+RoutePrimary/colors/font_pressed_color = Color(0.12, 0.045, 0.008, 1)
+RoutePrimary/colors/font_hover_pressed_color = Color(0.12, 0.045, 0.008, 1)
+RoutePrimary/colors/font_disabled_color = Color(0.72, 0.70, 0.65, 1)

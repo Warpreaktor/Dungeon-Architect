@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/ui/adventure_difficulty_picker.gd" id="picker"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/components/adventure_offer_selection.tscn" id="offers"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/components/adventure_action_button.tscn" id="action"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/components/adventure_route_actions.tscn" id="route_actions"]
 
 
 [ext_resource type="StyleBox" path="res://themes/menu/panel.tres" id="panel"]
@@ -70,4 +71,7 @@ theme_override_constants/separation = 8
 text = "Сохранить\nи выйти"
 
 [node name="AdventureContinue" instance=ExtResource("action") parent="Panel/Padding/Content/Actions"]
+visible = false
+
+[node name="RouteActions" parent="Panel/Padding/Content" instance=ExtResource("route_actions")]
 visible = false

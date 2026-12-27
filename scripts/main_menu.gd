@@ -110,6 +110,7 @@ var _adventure_difficulty_picker: AdventureDifficultyPicker
 var _adventure_difficulty_save_pending := false
 var _adventure_continue: StoneMenuButton
 var _adventure_stage_back: StoneMenuButton
+var _adventure_route_actions: AdventureRouteActions
 var _adventure_stage_session: GameSession
 var _offer_thread: Thread
 var _content_worker := ExpeditionGenerationWorker.new()
@@ -599,6 +600,9 @@ func _build_slot_screens() -> void:
 	_adventure_stage_back.pressed.connect(_leave_adventure_stage)
 	_adventure_continue = content.get_node("Actions/AdventureContinue")
 	_adventure_continue.pressed.connect(_confirm_adventure_choice)
+	_adventure_route_actions = content.get_node("RouteActions")
+	_adventure_route_actions.save_exit_requested.connect(_leave_adventure_stage)
+	_adventure_route_actions.depart_requested.connect(_confirm_adventure_choice)
 
 
 func _refresh_slots() -> void:
@@ -727,7 +731,9 @@ func _show_adventure_stage() -> void:
 	_adventure_difficulty_area.visible = choosing_difficulty
 	_adventure_difficulty_picker.visible = choosing_difficulty
 	_adventure_stage_panel.add_theme_stylebox_override("panel", _adventure_route_panel_style if choosing else (_adventure_difficulty_panel_style if choosing_difficulty else _panel_style))
-	_adventure_continue.visible = choosing or choosing_difficulty
+	_adventure_route_actions.visible = choosing
+	_adventure_stage_back.get_parent().visible = not choosing
+	_adventure_continue.visible = choosing_difficulty
 	_adventure_stage_back.text = "Назад" if _creating_playthrough else "Сохранить\nи выйти"
 	if choosing_difficulty:
 		_configure_adventure_difficulty(session)
@@ -813,14 +819,17 @@ func _configure_adventure_difficulty(session: GameSession) -> void:
 
 
 func _update_adventure_continue() -> void:
-	_adventure_continue.disabled = ((_adventure_difficulty_picker.selected_id.is_empty() or not ExpeditionState.valid_name(_adventure_name.text.strip_edges())) if _choosing_adventure_difficulty() else _adventure_offer_selection.selected_map_id.is_empty())
+	_adventure_continue.disabled = _adventure_difficulty_picker.selected_id.is_empty() or not ExpeditionState.valid_name(_adventure_name.text.strip_edges())
+	_adventure_route_actions.set_departure_enabled(not _adventure_offer_selection.selected_map_id.is_empty())
 
 
 func _confirm_adventure_choice() -> void:
 	var session := _adventure_stage_session
-	if session == null or _adventure_continue.disabled or not _adventure_continue.visible:
+	if session == null:
 		return
 	if _choosing_adventure_difficulty():
+		if _adventure_continue.disabled or not _adventure_continue.is_visible_in_tree():
+			return
 		var id: String = _adventure_difficulty_picker.selected_id
 		if session.expedition.needs_difficulty() and not session.adventure_confirm_difficulty(session.expedition.revision, id, _adventure_name.text):
 			return
@@ -838,6 +847,8 @@ func _confirm_adventure_choice() -> void:
 		elif not session.flush_autosave():
 			return
 		_adventure_difficulty_save_pending = false
+	elif not _adventure_route_actions.can_depart():
+		return
 	elif not session.adventure_confirm_selection(session.expedition.revision, _adventure_offer_selection.selected_map_id):
 		_refresh_adventure_stage_title()
 		_adventure_offer_selection.show_error("Не удалось подтвердить лабиринт.")

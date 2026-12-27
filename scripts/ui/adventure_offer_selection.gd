@@ -3,15 +3,15 @@ extends VBoxContainer
 
 signal selection_changed(map_id: String)
 
-const CARD_MIN_WIDTH := 240.0
-const CARD_MIN_HEIGHT := 144.0
+@export var card_scene: PackedScene
+@export_range(0.5, 1.0, 0.01) var card_height_fraction := 0.88
 
 var selected_map_id: String:
 	get:
 		return _selected_id
 
 var _selected_id := ""
-var _buttons: Dictionary[String, Button] = {}
+var _buttons: Dictionary[String, AdventureOfferCard] = {}
 var _group := ButtonGroup.new()
 var _difficulty: Label
 var _scroll: ScrollContainer
@@ -40,18 +40,10 @@ func configure(passports: Array[Dictionary], difficulty_id: String, settings: Ad
 	for passport in passports:
 		var id: String = passport.id
 		_offer_dimensions[id] = Vector2i(passport.width, passport.height)
-		var card := Button.new()
-		card.toggle_mode = true
-		card.button_group = _group
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size.y = CARD_MIN_HEIGHT
-		card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		card.theme_type_variation = &"AdventureOffer"
-		card.text = "%s\n%d × %d\nАрхитектура: %s\nСтиль: %s" % [passport.name, passport.width, passport.height,
-			_architecture_name(passport.architecture_id), _theme_name(passport.theme_id)]
-		card.pressed.connect(_select.bind(id))
+		var card := card_scene.instantiate() as AdventureOfferCard
 		_grid.add_child(card)
+		card.configure(passport, _architecture_name(passport.architecture_id), _theme_name(passport.theme_id), _group)
+		card.pressed.connect(_select.bind(id))
 		_buttons[id] = card
 	if _buttons.has(confirmed_map_id):
 		_select(confirmed_map_id)
@@ -72,16 +64,16 @@ func clear() -> void:
 
 func focus_selection() -> void:
 	if _buttons.has(_selected_id):
-		_buttons[_selected_id].grab_focus()
+		_buttons[_selected_id].focus_card()
 	elif not _buttons.is_empty():
-		_buttons.values()[0].grab_focus()
+		_buttons.values()[0].focus_card()
 
 
 func _select(id: String) -> void:
 	if not _buttons.has(id):
 		return
 	for key in _buttons:
-		_buttons[key].set_pressed_no_signal(key == id)
+		_buttons[key].set_selected(key == id)
 	if _selected_id != id:
 		_selected_id = id
 		_depth.set_candidate(_offer_dimensions[id])
@@ -89,10 +81,18 @@ func _select(id: String) -> void:
 
 
 func _update_columns() -> void:
+	if _buttons.is_empty():
+		return
+	var reference: AdventureOfferCard = _buttons.values()[0]
 	var separation := _grid.get_theme_constant("h_separation")
 	var scrollbar_width := _scroll.get_v_scroll_bar().get_combined_minimum_size().x
 	var available := maxf(0.0, _scroll.size.x - scrollbar_width)
-	_grid.columns = clampi(floori((available + separation) / (CARD_MIN_WIDTH + separation)), 1, maxi(1, _buttons.size()))
+	var minimum := reference.base_minimum_size()
+	_grid.columns = clampi(floori((available + separation) / (minimum.x + separation)), 1, _buttons.size())
+	var slot_width := (available - separation * (_grid.columns - 1)) / _grid.columns
+	var card_height := minf(_scroll.size.y * card_height_fraction, slot_width / reference.ratio)
+	for card in _buttons.values():
+		card.fit_height(card_height)
 
 
 static func _architecture_name(id: String) -> String:

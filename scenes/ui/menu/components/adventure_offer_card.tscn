@@ -1,0 +1,171 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/adventure_offer_card.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/components/adventure_route_illustration.tscn" id="illustration"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/components/adventure_route_frame.tscn" id="frame"]
+[ext_resource type="Texture2D" path="res://themes/menu/adventure_route_divider.tres" id="divider"]
+[ext_resource type="Font" path="res://themes/menu/title_font.tres" id="font"]
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
+
+[sub_resource type="StyleBoxFlat" id="SelectionRing"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.94, 0.73, 0.39, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="FocusRing"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.79, 0.72, 0.54, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[node name="AdventureOfferCard" type="AspectRatioContainer"]
+custom_minimum_size = Vector2(240, 360)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+ratio = 0.67
+script = ExtResource("script")
+
+[node name="CardButton" type="Button" parent="."]
+layout_mode = 2
+mouse_default_cursor_shape = 2
+toggle_mode = true
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Empty")
+theme_override_styles/pressed = SubResource("Empty")
+theme_override_styles/hover_pressed = SubResource("Empty")
+theme_override_styles/focus = SubResource("Empty")
+theme_override_styles/disabled = SubResource("Empty")
+
+[node name="Backing" type="ColorRect" parent="CardButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+mouse_filter = 2
+color = Color(0.10, 0.075, 0.055, 0.98)
+
+[node name="Padding" type="MarginContainer" parent="CardButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+mouse_filter = 2
+theme_override_constants/margin_left = 3
+theme_override_constants/margin_top = 3
+theme_override_constants/margin_right = 3
+theme_override_constants/margin_bottom = 6
+
+[node name="Content" type="VBoxContainer" parent="CardButton/Padding"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Illustration" parent="CardButton/Padding/Content" instance=ExtResource("illustration")]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 100)
+size_flags_vertical = 3
+
+[node name="Caption" type="VBoxContainer" parent="CardButton/Padding/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="CardButton/Padding/Content/Caption"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("font")
+theme_override_colors/font_color = Color(0.95, 0.88, 0.75, 1)
+theme_override_font_sizes/font_size = 20
+text = "Чертоги забытого короля"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Divider" type="TextureRect" parent="CardButton/Padding/Content/Caption"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 12)
+mouse_filter = 2
+texture = ExtResource("divider")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Location" type="Label" parent="CardButton/Padding/Content/Caption"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("font")
+theme_override_colors/font_color = Color(0.86, 0.76, 0.60, 1)
+theme_override_font_sizes/font_size = 17
+text = "Склеп"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Metadata" type="Label" parent="CardButton/Padding/Content/Caption"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.76, 0.70, 0.60, 1)
+theme_override_font_sizes/font_size = 14
+text = "Древняя кладка · Катакомбы"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Dimensions" type="Label" parent="CardButton/Padding/Content/Caption"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("font")
+theme_override_colors/font_color = Color(0.95, 0.86, 0.68, 1)
+theme_override_font_sizes/font_size = 20
+text = "20 × 20"
+horizontal_alignment = 1
+
+[node name="Frame" parent="CardButton" instance=ExtResource("frame")]
+layout_mode = 1
+
+[node name="SelectionRing" type="Panel" parent="CardButton"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("SelectionRing")
+
+[node name="FocusRing" type="Panel" parent="CardButton"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 7.0
+offset_top = 7.0
+offset_right = -7.0
+offset_bottom = -7.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("FocusRing")

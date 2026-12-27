@@ -4,11 +4,13 @@
 [ext_resource type="Texture2D" path="res://themes/menu/adventure_route_divider.tres" id="divider"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/components/adventure_depth_view.tscn" id="depth"]
 [ext_resource type="Script" path="res://scripts/ui/adventure_offer_selection.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/components/adventure_offer_card.tscn" id="card"]
 
 
 [node name="OfferSelection" type="VBoxContainer"]
 theme = ExtResource("selection_theme")
 script = ExtResource("script")
+card_scene = ExtResource("card")
 size_flags_vertical = 3
 theme_override_constants/separation = 12
 
@@ -28,7 +30,7 @@ text = "Сложность"
 [node name="OffersScroll" type="ScrollContainer" parent="."]
 size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 48)
-horizontal_scroll_mode = 0
+horizontal_scroll_mode = 1
 follow_focus = true
 
 [node name="Column" type="VBoxContainer" parent="OffersScroll"]

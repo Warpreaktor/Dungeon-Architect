@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/backgrounds/adventure/crypt.png" id="crypt"]
+[ext_resource type="Script" path="res://scripts/ui/adventure_route_illustration.gd" id="script"]
+[ext_resource type="Resource" path="res://data/adventure_locations/crypt.tres" id="crypt"]
 
 [node name="AdventureRouteIllustration" type="TextureRect"]
 anchors_preset = 15
@@ -9,6 +10,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("crypt")
 expand_mode = 1
 stretch_mode = 6
+script = ExtResource("script")
+location = ExtResource("crypt")

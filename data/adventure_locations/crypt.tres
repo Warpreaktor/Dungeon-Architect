@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AdventureLocationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure_location_definition.gd" id="definition"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/adventure/crypt.png" id="illustration"]
+
+[resource]
+script = ExtResource("definition")
+location_id = "crypt"
+display_name = "Склеп"
+theme_ids = Array[String](["stone_dungeon", "masonry_dungeon", "ruined_dungeon", "paved_passages"])
+illustration = ExtResource("illustration")

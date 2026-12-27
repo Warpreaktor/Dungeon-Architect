@@ -33,16 +33,19 @@ func durability_instances() -> Array[ItemInstance]:
 
 
 func wear_armor(zone: HitZoneDefinition, damage_override: int = -1, wear_multiplier: float = 1.0) -> Dictionary:
+	var damage_range := DamageRange.fixed(damage_override) if damage_override != -1 else null
+	return wear_armor_range(zone, damage_range, wear_multiplier)
+
+
+func wear_armor_range(zone: HitZoneDefinition, damage_range: DamageRange = null, wear_multiplier: float = 1.0, rng: RandomNumberGenerator = null) -> Dictionary:
 	if _hero == null or zone == null:
 		return {}
 	var instance := ItemDurabilityService.equipped_armor_instance(_hero, zone.equipment_slot_id)
 	if instance == null:
 		return {}
 	var item := ItemCatalog.get_item(instance.item_id)
-	var amount: int = damage_override
-	if amount == -1:
-		amount = item.durability_profile.wear_damage if item.durability_profile != null else 0
-	amount = ceili(float(amount) * wear_multiplier)
+	var base := DamageRange.resolve(damage_range, item.durability_profile.wear_damage if item.durability_profile != null else 0)
+	var amount := DamageRange.between(ceili(float(base.minimum) * wear_multiplier), ceili(float(base.maximum) * wear_multiplier)).roll(rng)
 	if amount <= 0:
 		return {}
 	var result := _apply_wear(_hero.item_instances, instance, item, amount)

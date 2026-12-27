@@ -69,6 +69,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export var requires_health_damage: bool = false
 @export var requires_any_health_damage: bool = false
 @export_range(0.0, 10.0, 0.01) var counter_damage_multiplier: float = 0.0
+@export var counter_base_damage_range: DamageRange
 @export_range(0, 100, 1) var incoming_damage_reduction_percent: int = 0
 @export_range(0.0, 10.0, 0.01) var incoming_physical_damage_multiplier: float = 1.0
 @export_range(0.0, 10.0, 0.01) var incoming_magic_damage_multiplier: float = 1.0
@@ -160,13 +161,18 @@ func stack_description() -> String:
 
 
 func validation_error() -> String:
+	for damage_range: DamageRange in [base_damage_range, tick_damage_range, armor_wear_damage_range, counter_base_damage_range]:
+		if damage_range != null and not damage_range.validation_error().is_empty():
+			return damage_range.validation_error()
+	if counter_base_damage_range != null and (kind != Kind.APPLY_STATUS or counter_damage_multiplier <= 0.0):
+		return "Диапазон контратаки требует ответного удара"
 	if amount < 0 or duration_ticks < 0 or hit_count <= 0 or damage_multiplier < 0.0 or tick_damage < 0:
 		return "Отрицательные параметры эффекта"
 	if armor_wear_damage_override < -1 or armor_wear_damage_override > 1000000:
 		return "Некорректная величина износа брони"
 	if not is_finite(equipment_wear_multiplier) or equipment_wear_multiplier < 0.0 or equipment_wear_multiplier > 10.0:
 		return "Некорректный множитель износа"
-	if kind != Kind.DAMAGE and (hit_zones_override != null or armor_wear_damage_override != -1 or equipment_damage_only or equipment_wear_multiplier != 1.0):
+	if kind != Kind.DAMAGE and (hit_zones_override != null or armor_wear_damage_override != -1 or armor_wear_damage_range != null or equipment_damage_only or equipment_wear_multiplier != 1.0):
 		return "Настройки износа брони требуют атакующего эффекта"
 	if hit_zones_override != null:
 		var zone_error := hit_zones_override.validation_error()

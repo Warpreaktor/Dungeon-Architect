@@ -154,8 +154,12 @@ func personal_armament_state() -> PersonalArmamentState:
 
 
 func personal_armament_damage(magical: bool = false, ranged: bool = false) -> int:
+	return floori(personal_armament_damage_range(magical, ranged).average())
+
+
+func personal_armament_damage_range(magical: bool = false, ranged: bool = false) -> DamageRange:
 	var personal := personal_armament_state()
-	return personal.damage(magical, ranged) if personal != null else 0
+	return personal.damage_range(magical, ranged) if personal != null else DamageRange.fixed(0)
 
 
 func has_ranged_armament() -> bool:

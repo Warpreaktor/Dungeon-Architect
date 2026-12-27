@@ -11,14 +11,18 @@ func _init(source: PersonalArmamentDefinition) -> void:
 
 
 func damage(magical: bool = false, ranged: bool = false) -> int:
+	return floori(damage_range(magical, ranged).average())
+
+
+func damage_range(magical: bool = false, ranged: bool = false) -> DamageRange:
 	if definition == null:
-		return 0
+		return DamageRange.fixed(0)
 	if magical:
-		return definition.magical_damage_with_components(installed_components, upgrade_levels)
+		return definition.magical_damage_range_with_components(installed_components, upgrade_levels)
 	var source := PersonalArmamentDefinition.PhysicalSource.RANGED if ranged else PersonalArmamentDefinition.PhysicalSource.MELEE
 	if definition.physical_source != source:
-		return 0
-	return definition.physical_damage_with_components(installed_components, upgrade_levels)
+		return DamageRange.fixed(0)
+	return definition.physical_damage_range_with_components(installed_components, upgrade_levels)
 
 
 func install_component(slot_id: String, component_id: String) -> bool:

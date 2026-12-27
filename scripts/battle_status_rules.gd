@@ -95,6 +95,9 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 			and effect.effective_status_clock() == AbilityEffectDefinition.Clock.OWNER_PHASE
 			and partial_phase
 	}
+	if effect.counter_base_damage_range != null:
+		statuses[effect.status_id]["counter_damage_min"] = effect.counter_base_damage_range.minimum
+		statuses[effect.status_id]["counter_damage_max"] = effect.counter_base_damage_range.maximum
 	if effect.effective_status_clock() == AbilityEffectDefinition.Clock.ROUND:
 		statuses[effect.status_id]["applied_round"] = round_number
 	if effect.randomizes_target:

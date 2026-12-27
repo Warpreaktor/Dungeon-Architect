@@ -83,16 +83,16 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 				var hit_count: int = effect.fury_hit_count if actor.is_fury_unleashed() and effect.fury_hit_count > 0 else effect.hit_count
 				var attack_targets: Array[String] = _attack_targets(context, actor, recipient, ability, effect, hit_count)
 				var resolved_targets: Dictionary = {}
-				var raw_by_target: Dictionary = {}
-				var intercepted_raw_by_target: Dictionary = {}
+				var range_by_target: Dictionary = {}
+				var intercepted_range_by_target: Dictionary = {}
 				var damage_target_ids: Array[String] = context.target_ids(actor_id, ability) if effect.repeat_targets else attack_targets
 				for id in damage_target_ids:
-					if not raw_by_target.has(id):
+					if not range_by_target.has(id):
 						var power_percent := effect.secondary_damage_percent if id != target_id else BattleMath.PERCENT_SCALE
-						raw_by_target[id] = preview_damage(actor, ability, effect, context.get_participant(id), -1, energy_before_cast, false, power_percent)
+						range_by_target[id] = preview_damage_range(actor, ability, effect, context.get_participant(id), -1, energy_before_cast, false, power_percent)
 						var interceptor := context.get_participant(str(context.redirects.get(id, "")))
 						if interceptor != null and interceptor.is_alive():
-							intercepted_raw_by_target[id] = preview_damage(actor, ability, effect, interceptor, -1, energy_before_cast, true, power_percent)
+							intercepted_range_by_target[id] = preview_damage_range(actor, ability, effect, interceptor, -1, energy_before_cast, true, power_percent)
 				# Атака опускает собственный поднятый блок, но не меняет
 				# уклонение: оно тратится только при входящей атаке.
 				if actor.block_armor > 0:
@@ -115,7 +115,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					if effect.include_source_neighbors and resolved_targets.has(original_target.participant_id):
 						continue
 					recipient = original_target
-					var raw_damage: int = int(raw_by_target.get(original_target.participant_id, 0))
+					var damage_range: DamageRange = range_by_target.get(original_target.participant_id, DamageRange.fixed(0))
 					var protector_id: String = str(context.redirects.get(recipient.participant_id, ""))
 					var protector: BattleParticipant = context.get_participant(protector_id) if not protector_id.is_empty() else null
 					if effect.include_source_neighbors and protector != null and (protector == actor or resolved_targets.has(protector.participant_id)):
@@ -123,11 +123,11 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					if protector != null and protector.is_alive():
 						context.redirects.erase(original_target.participant_id)
 						recipient = protector
-						raw_damage = int(intercepted_raw_by_target.get(original_target.participant_id, raw_damage))
+						damage_range = intercepted_range_by_target.get(original_target.participant_id, damage_range)
 						event_list.append({"type": "attack_intercepted", "actor_id": protector.participant_id,
 							"target_id": original_target.participant_id, "ability_id": ability_id})
 					if effect.bonus_after_armor_damage_percent > 0 and bool(last_hit.get("armor_damaged", false)) and str(last_hit.get("target_id", "")) == recipient.participant_id:
-						raw_damage = floori(float(raw_damage) * (1.0 + float(effect.bonus_after_armor_damage_percent) / BattleMath.PERCENT_SCALE))
+						damage_range = damage_range.scaled(1.0 + float(effect.bonus_after_armor_damage_percent) / BattleMath.PERCENT_SCALE)
 					var accuracy_offset: int = effect.accuracy_offset_percent
 					if actor_id == context.focused_attacker_id and original_target.participant_id == context.focused_target_id:
 						accuracy_offset += context.focused_accuracy_bonus
@@ -135,7 +135,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					if protector != null and recipient == protector:
 						recipient.block_armor = 0
 					var incoming_stances: Dictionary = recipient.statuses.duplicate()
-					last_hit = apply_damage(actor, recipient, raw_damage, ability_id, context.rng,
+					last_hit = apply_damage(actor, recipient, damage_range.roll(context.rng), ability_id, context.rng,
 						attack_pierce(actor, effect), accuracy_offset, ability.damage_delivery, true, effect)
 					if protector != null and recipient == protector:
 						recipient.block_armor = saved_block
@@ -163,8 +163,9 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					if protector != null and recipient == protector and protector.is_alive() and actor.is_alive() and context.counter_multiplier > 0.0 and not context.action_blocked(protector.participant_id):
 						var counter_ability: AbilityDefinition = AbilityCatalog.get_ability(context.counter_ability_id)
 						var counter_effect: AbilityEffectDefinition = counter_ability.effects[0] if counter_ability != null and not counter_ability.effects.is_empty() else null
-						var counter_base: int = counter_effect.effective_base_damage() if counter_effect != null else 0
-						var counter_damage: int = floori((protector.melee_attack_value(false) + counter_base) * context.counter_multiplier)
+						var counter_base := counter_effect.effective_base_damage_range() if counter_effect != null else DamageRange.fixed(0)
+						var counter_range := _counter_damage_range(protector, counter_base, context.counter_multiplier)
+						var counter_damage := counter_range.roll(context.rng)
 						var counter_hit := apply_damage(protector, actor, counter_damage, context.counter_ability_id, context.rng)
 						counter_hit["type"] = "counter"
 						event_list.append(counter_hit)
@@ -290,24 +291,28 @@ static func _energy_strike(context: BattleContext, actor: BattleParticipant, tar
 		"effective_dodge_after": target.dodge_chance_against(actor), "accuracy_after": target.accuracy_percent()}
 
 
-## Общий расчёт мощности до защиты для исполнения и подсказок.
 static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, target: BattleParticipant = null, slot_index: int = -1, energy_before: int = -999999, ignore_target_block: bool = false, target_power_percent: int = BattleMath.PERCENT_SCALE) -> int:
+	return floori(preview_damage_range(actor, ability, effect, target, slot_index, energy_before, ignore_target_block, target_power_percent).average())
+
+
+static func preview_damage_range(actor: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, target: BattleParticipant = null, slot_index: int = -1, energy_before: int = -999999, ignore_target_block: bool = false, target_power_percent: int = BattleMath.PERCENT_SCALE) -> DamageRange:
 	if actor == null or ability == null or effect == null or effect.kind != AbilityEffectDefinition.Kind.DAMAGE:
-		return 0
-	var source_power: int = 0
+		return DamageRange.fixed(0)
+	var source_power := DamageRange.fixed(0)
 	var stat_power: float = 0.0
 	if ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC:
 		if ability.damage_source == AbilityDefinition.DamageSource.MAGIC and ability.uses_personal_magic_bonus:
-			source_power = actor.personal_armament_damage(true)
+			source_power = actor.personal_armament_damage_range(true)
 	else:
 		var ranged: bool = ability.damage_delivery == AbilityDefinition.DamageDelivery.RANGED
 		stat_power = actor.ranged_attack_value(false) if ranged else actor.melee_attack_value(false)
 		if ability.uses_weapon_damage(actor):
-			source_power = actor.personal_armament_damage(false, ranged)
-	var base: float = stat_power + float(source_power) + float(effect.effective_base_damage())
+			source_power = actor.personal_armament_damage_range(false, ranged)
+	var effect_power := effect.effective_base_damage_range()
+	var energy_power: float = 0.0
 	if actor.energy_enabled and effect.energy_damage_factor > 0.0:
 		var current: int = actor.current_energy() if energy_before == -999999 else energy_before
-		base += minf(float(maxi(current, 0)) * effect.energy_damage_factor, float(effect.energy_damage_cap))
+		energy_power = minf(float(maxi(current, 0)) * effect.energy_damage_factor, float(effect.energy_damage_cap))
 	var multiplier: float = effect.effective_damage_multiplier()
 	if effect.first_slot_multiplier > 0.0:
 		# В редакторе раскладки пользуемся позицией предпросмотра.
@@ -340,8 +345,13 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 	if actor.is_fury_unleashed() and ability.damage_delivery != AbilityDefinition.DamageDelivery.MAGIC:
 		fury_factor += actor.fury_rules.physical_bonus
 	var passive_factor: float = AbilityCatalog.passive_damage_multiplier(actor) * maxf(actor.outgoing_damage_multiplier, 0.0)
-	var total: float = _damage_power(base, scale, target_factor, attack_modifier, fury_factor, passive_factor)
-	return maxi(floori(total * float(target_power_percent) / BattleMath.PERCENT_SCALE), 0)
+	var lower: float = stat_power + source_power.minimum + effect_power.minimum + energy_power
+	var upper: float = stat_power + source_power.maximum + effect_power.maximum + energy_power
+	var lower_total := _damage_power(lower, scale, target_factor, attack_modifier, fury_factor, passive_factor)
+	var upper_total := _damage_power(upper, scale, target_factor, attack_modifier, fury_factor, passive_factor)
+	return DamageRange.between(
+		floori(lower_total * float(target_power_percent) / BattleMath.PERCENT_SCALE),
+		floori(upper_total * float(target_power_percent) / BattleMath.PERCENT_SCALE))
 
 
 static func _damage_power(base: float, scale: float, target_factor: float, attack_modifier: int, fury_factor: float, passive_factor: float) -> float:
@@ -420,7 +430,8 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		if zone != null:
 			result["hit_zone_id"] = zone.zone_id
 	if zone != null and bool(result.armor_contact):
-		var wear := target._equipment.wear_armor(zone, effect.armor_wear_damage_override if effect != null else -1, wear_multiplier)
+		var wear_range: DamageRange = effect.effective_armor_wear_damage_range() if effect != null else null
+		var wear := target._equipment.wear_armor_range(zone, wear_range, wear_multiplier, rng)
 		if not wear.is_empty():
 			result["armor_wear"] = wear
 			if int(wear.amount) > 0 and int(wear.durability_after) == 0:
@@ -468,11 +479,19 @@ static func resolve_stance_reaction(actor: BattleParticipant, recipient: BattleP
 			multiplier = candidate
 	if selected.is_empty():
 		return false
-	var raw: int = floori(recipient.melee_attack_value(false) * multiplier * AbilityCatalog.passive_damage_multiplier(recipient))
+	var base := DamageRange.between(int(selected.get("counter_damage_min", 0)), int(selected.get("counter_damage_max", 0)))
+	var raw := _counter_damage_range(recipient, base, multiplier, AbilityCatalog.passive_damage_multiplier(recipient)).roll(rng)
 	var counter: Dictionary = apply_damage(recipient, actor, raw, str(selected.get("counter_ability_id", "")), rng)
 	counter["type"] = "counter"
 	events.append(counter)
 	return true
+
+
+static func _counter_damage_range(actor: BattleParticipant, base: DamageRange, multiplier: float, passive_factor: float = 1.0) -> DamageRange:
+	var stat_power := actor.melee_attack_value(false)
+	return DamageRange.between(
+		floori((stat_power + base.minimum) * multiplier * passive_factor),
+		floori((stat_power + base.maximum) * multiplier * passive_factor))
 
 
 static func _attack_targets(context: BattleContext, actor: BattleParticipant, target: BattleParticipant,

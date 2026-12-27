@@ -35,8 +35,9 @@ static func resolve(context: BattleContext, actor: BattleParticipant, target: Ba
 				"target_id": target.participant_id, "ability_id": ability.ability_id,
 				"amount": effect.amount})
 		AbilityEffectDefinition.Kind.DELAYED_DAMAGE:
+			var damage_range := effect.effective_base_damage_range()
 			actor.energy_delayed_attacks[target.participant_id] = {
-				"turns": effect.duration_ticks, "damage": effect.amount,
+				"turns": effect.duration_ticks, "damage_min": damage_range.minimum, "damage_max": damage_range.maximum,
 				"ability_id": ability.ability_id
 			}
 			events.append({"type": "delayed_attack_prepared", "actor_id": actor.participant_id,
@@ -91,7 +92,7 @@ static func resolve_area(context: BattleContext, actor: BattleParticipant,
 		for effect in ability.effects:
 			match effect.kind:
 				AbilityEffectDefinition.Kind.DAMAGE:
-					var raw: int = AbilityExecutor.preview_damage(actor, ability, effect, target, -1, energy_before)
+					var raw: int = AbilityExecutor.preview_damage_range(actor, ability, effect, target, -1, energy_before).roll(context.rng)
 					var stances: Dictionary = target.statuses.duplicate()
 					last_hit = AbilityExecutor.apply_damage(actor, target, raw, ability.ability_id,
 						context.rng, AbilityExecutor.attack_pierce(actor, effect), effect.accuracy_offset_percent, ability.damage_delivery, true, effect)
@@ -173,7 +174,9 @@ static func at_turn_start(context: BattleContext, actor: BattleParticipant) -> A
 		if target == null or not target.is_alive():
 			continue
 		var stances: Dictionary = target.statuses.duplicate()
-		var hit: Dictionary = AbilityExecutor.apply_damage(actor, target, int(attack.get("damage", 0)),
+		var old_damage: int = int(attack.get("damage", 0))
+		var damage_range := DamageRange.between(int(attack.get("damage_min", old_damage)), int(attack.get("damage_max", old_damage)))
+		var hit: Dictionary = AbilityExecutor.apply_damage(actor, target, damage_range.roll(context.rng),
 			str(attack.get("ability_id", "")), context.rng, 0.0, 0, AbilityDefinition.DamageDelivery.MAGIC)
 		result.append(hit)
 		if target.fury_rules != null:

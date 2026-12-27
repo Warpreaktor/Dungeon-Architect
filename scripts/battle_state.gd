@@ -1144,7 +1144,7 @@ func _counterattack() -> void:
 			break
 	if ability == null:
 		return
-	var amount: int = AbilityExecutor.preview_damage(enemy, ability, damage_effect)
+	var amount: int = AbilityExecutor.preview_damage_range(enemy, ability, damage_effect).roll(rng)
 	enemy.block_attack_bonus_percent = 0
 	var hit: Dictionary = AbilityExecutor.apply_damage(enemy, hero, amount, ability.ability_id, rng, 0.0, 0, ability.damage_delivery, false)
 	hit["type"] = "counter"

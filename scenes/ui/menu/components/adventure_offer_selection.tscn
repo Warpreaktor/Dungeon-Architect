@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Theme" path="res://themes/menu/selection.tres" id="selection_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/components/adventure_depth_view.tscn" id="depth"]
 [ext_resource type="Script" path="res://scripts/ui/adventure_offer_selection.gd" id="script"]
 
 
@@ -30,6 +31,15 @@ theme_override_constants/separation = 0
 [node name="TopSpace" type="Control" parent="OffersScroll/Column"]
 mouse_filter = 2
 size_flags_vertical = 3
+
+[node name="AdventureDepthView" parent="OffersScroll/Column/TopSpace" instance=ExtResource("depth")]
+layout_mode = 1
+anchor_right = 0.16
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="OffersGrid" type="GridContainer" parent="OffersScroll/Column"]
 size_flags_horizontal = 3

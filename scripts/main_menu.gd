@@ -730,7 +730,7 @@ func _show_adventure_stage() -> void:
 	_adventure_stage_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if choosing or choosing_difficulty else Control.SIZE_SHRINK_CENTER
 	if choosing:
 		_adventure_offer_selection.configure(session.expedition.offer_passports(), session.expedition.difficulty_id,
-			session.adventure_profile.difficulty_settings, session.expedition.selected_map_id)
+			session.adventure_profile.difficulty_settings, session.expedition.selected_map_id, session.expedition.completed_history())
 	else:
 		_adventure_offer_selection.clear()
 	if session.expedition.stage == ExpeditionState.HIRE and not choosing_difficulty:

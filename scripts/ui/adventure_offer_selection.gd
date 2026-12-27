@@ -16,18 +16,22 @@ var _group := ButtonGroup.new()
 var _difficulty: Label
 var _scroll: ScrollContainer
 var _grid: GridContainer
+var _depth: AdventureDepthView
+var _offer_dimensions: Dictionary[String, Vector2i] = {}
 
 
 func _ready() -> void:
 	_difficulty = $Difficulty
 	_scroll = $OffersScroll
 	_grid = $OffersScroll/Column/OffersGrid
+	_depth = $OffersScroll/Column/TopSpace/AdventureDepthView
 	_scroll.resized.connect(_update_columns)
 	_group.allow_unpress = false
 
 
-func configure(passports: Array[Dictionary], difficulty_id: String, settings: AdventureDifficultySettings, confirmed_map_id: String) -> void:
+func configure(passports: Array[Dictionary], difficulty_id: String, settings: AdventureDifficultySettings, confirmed_map_id: String, history: Array[Dictionary] = []) -> void:
 	clear()
+	_depth.configure(history)
 	var difficulty := settings.profile(difficulty_id) if settings != null else null
 	var difficulty_name := "Не выбрана" if difficulty_id.is_empty() else "Неизвестная"
 	if difficulty != null:
@@ -35,6 +39,7 @@ func configure(passports: Array[Dictionary], difficulty_id: String, settings: Ad
 	_difficulty.text = "Сложность: %s" % difficulty_name
 	for passport in passports:
 		var id: String = passport.id
+		_offer_dimensions[id] = Vector2i(passport.width, passport.height)
 		var card := Button.new()
 		card.toggle_mode = true
 		card.button_group = _group
@@ -59,6 +64,8 @@ func clear() -> void:
 		_grid.remove_child(card)
 		card.queue_free()
 	_buttons.clear()
+	_offer_dimensions.clear()
+	_depth.configure([])
 	_grid.columns = 1
 	_scroll.scroll_vertical = 0
 
@@ -77,6 +84,7 @@ func _select(id: String) -> void:
 		_buttons[key].set_pressed_no_signal(key == id)
 	if _selected_id != id:
 		_selected_id = id
+		_depth.set_candidate(_offer_dimensions[id])
 		selection_changed.emit(id)
 
 

@@ -222,3 +222,20 @@ static func armament_upgrade_damage(hero: HeroState, upgrade: PersonalArmamentUp
 			value = damage_range(CharacterStats.attack_range(before, field)) + " → " + value
 		lines.append("%s: %s (%+d)" % [label, value, bonus])
 	return lines
+
+
+static func armament_damage_summary(state: PersonalArmamentState) -> PackedStringArray:
+	var lines := PackedStringArray()
+	if state == null or state.definition == null:
+		return lines
+	var armament := state.definition
+	for magical in [false, true]:
+		var base := armament.magical_damage_range_with_components(state.installed_components) if magical else armament.physical_damage_range_with_components(state.installed_components)
+		var total := armament.magical_damage_range_with_components(state.installed_components, state.upgrade_levels) if magical else armament.physical_damage_range_with_components(state.installed_components, state.upgrade_levels)
+		var bonus := armament.damage_from_upgrades(state.upgrade_levels, magical)
+		var label := "Магический урон орудия" if magical else "Физический урон орудия"
+		var value := damage_range(total)
+		if bonus != 0:
+			value = "%s → %s (%+d)" % [damage_range(base), value, bonus]
+		lines.append("%s: %s" % [label, value])
+	return lines

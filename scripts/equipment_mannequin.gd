@@ -13,13 +13,13 @@ const POSITIONS: Dictionary = {
 	"gloves": Vector2(0.31, 0.84), "boots": Vector2(0.69, 0.84)
 }
 
-const ARMAMENT_POSITION := Vector2(0.18, 0.49)
-
 var slots: Dictionary = {}
-var armament_control: PersonalArmamentControl
+@onready var armament_control: PersonalArmamentControl = %PersonalArmament
 var armament_interactive := true
 @onready var _body: Control = %Body
 @onready var _portrait: TextureRect = %Portrait
+@onready var _magical_damage: HBoxContainer = %MagicalDamage
+@onready var _magical_damage_value: Label = %MagicalDamageValue
 @onready var _stat_values: Dictionary = {
 	"strength": %StrengthValue,
 	"agility": %AgilityValue,
@@ -41,9 +41,6 @@ func _ready() -> void:
 		slot.selected.connect(func(id: String) -> void: slot_selected.emit(id))
 		slot.transferred.connect(func(kind: String, origin: Variant, dest_kind: String, dest: Variant) -> void: item_transferred.emit(kind, origin, dest_kind, dest))
 		slots[slot_id] = slot
-	armament_control = PersonalArmamentControl.new()
-	armament_control.name = "PersonalArmament"
-	_body.add_child(armament_control)
 	armament_control.pressed.connect(func() -> void: personal_armament_selected.emit())
 	_body.resized.connect(_layout_slots)
 	_layout_slots()
@@ -88,7 +85,8 @@ func _layout_slots() -> void:
 		return
 	var body_size := _body.size
 	var side := minf(58.0, minf(body_size.x / 4.9, body_size.y / 5.8))
-	var centers := POSITIONS.values() + [ARMAMENT_POSITION]
+	var armament_position := Vector2(armament_control.anchor_left, armament_control.anchor_top)
+	var centers := POSITIONS.values() + [armament_position]
 	for first in range(centers.size()):
 		for second in range(first + 1, centers.size()):
 			var distance: Vector2 = (centers[first] - centers[second]) * body_size
@@ -101,18 +99,22 @@ func _layout_slots() -> void:
 		var local_center := Vector2(center.x * body_size.x, center.y * body_size.y)
 		slot.position = Vector2(local_center.x - side * 0.5, local_center.y - side * 0.5)
 	armament_control.set_control_size(side)
-	armament_control.position = Vector2(ARMAMENT_POSITION.x * body_size.x, ARMAMENT_POSITION.y * body_size.y) - Vector2.ONE * side * 0.5
+	armament_control.position = armament_position * body_size - Vector2.ONE * side * 0.5
 
 
 func _update_stats(member: HeroState) -> void:
 	if _stat_values.is_empty():
 		return
 	if member == null:
+		_magical_damage.hide()
 		for label in _stat_values.values():
 			(label as Label).text = "-"
 		return
 	var values: Dictionary = CharacterStats.hero_values(member)
 	var damage := CharacterStats.attack_range(values)
+	var magical := CharacterStats.attack_range(values, "magical_attack")
+	_magical_damage.visible = magical.maximum > 0 or (member.personal_armament != null and member.personal_armament.has_magical_upgrades())
+	_magical_damage_value.text = "Маг. " + DescriptionTemplate.damage_range(magical)
 	(_stat_values["strength"] as Label).text = str(int(values.get("strength", 0)))
 	(_stat_values["agility"] as Label).text = str(int(values.get("agility", 0)))
 	(_stat_values["energy"] as Label).text = DescriptionTemplate.resource_amount(member.energy, member.definition.max_energy)
@@ -125,3 +127,4 @@ func _update_stats(member: HeroState) -> void:
 		damage_lines.append("%s: %s" % [CharacterStats.COMPARISON_LABELS[key], DescriptionTemplate.damage_range(CharacterStats.attack_range(values, key))])
 	var damage_hint := "\n".join(damage_lines)
 	(_stat_values["damage"] as Label).tooltip_text = damage_hint
+	_magical_damage_value.tooltip_text = damage_hint

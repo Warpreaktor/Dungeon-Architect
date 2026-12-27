@@ -98,7 +98,7 @@ const TRADE_FRAME_PATH := "res://assets/ui/shop/trade_panel_frame.png"
 var _shop_hero_context: HeroState
 var _rest_quote: Dictionary = {}
 var _repair_quote: Dictionary = {}
-var _armament_upgrades: VBoxContainer
+@onready var _armament_upgrades: VBoxContainer = %PersonalArmamentUpgrades
 var _service_touch_button: Button
 var _rest_touch_index := -1
 var _rest_touch_started := 0
@@ -161,9 +161,6 @@ func _ready() -> void:
 	_shop_upgrade_confirmation.ok_button_text = "Улучшить"
 	_shop_upgrade_confirmation.confirmed.connect(_confirm_personal_upgrade)
 	_shop_upgrade_confirmation.canceled.connect(_cancel_personal_upgrade)
-	_armament_upgrades = VBoxContainer.new()
-	_armament_upgrades.name = "PersonalArmamentUpgrades"
-	_details.add_child(_armament_upgrades)
 	_columns.resized.connect(_layout_body)
 	get_viewport().size_changed.connect(_resize_card)
 	_resize_card()
@@ -637,6 +634,7 @@ func _clear_item_info() -> void:
 
 func _clear_personal_upgrades() -> void:
 	if _armament_upgrades != null:
+		_armament_upgrades.hide()
 		for entry in _armament_upgrades.get_children():
 			_armament_upgrades.remove_child(entry)
 			entry.queue_free()
@@ -994,7 +992,6 @@ func _layout_item_tooltip() -> void:
 	if _shop_mode:
 		_use_feedback.visible = not _use_feedback.text.is_empty()
 		_trade_actions_parent.visible = _trade_actions_parent.get_children().any(func(child: Control) -> bool: return child.visible)
-		_armament_upgrades.visible = _armament_upgrades.get_child_count() > 0
 	var bounds: Rect2 = get_viewport().get_visible_rect().grow(-8.0)
 	var width: float = _tooltip_width(bounds)
 	_item_tooltip.size.x = width
@@ -1445,7 +1442,6 @@ func _configure_trade_tooltip(enabled: bool) -> void:
 		_item_tooltip.add_theme_stylebox_override("panel", _inventory_tooltip_style)
 		_trade_actions_parent.show()
 		_use_feedback.show()
-		_armament_upgrades.show()
 		if _trade_actions_parent.get_parent() == _details:
 			_trade_actions_parent.reparent(_price_footer.get_parent(), false)
 			_price_footer.get_parent().move_child(_trade_actions_parent, _price_footer.get_index())
@@ -2080,9 +2076,7 @@ func _show_personal_armament(member: HeroState) -> void:
 	var armament: PersonalArmamentDefinition = state.definition
 	_item_icon.texture = armament.icon
 	_item_name.text = armament.display_name
-	_item_properties.text = "Физический урон: %s\nМагический урон: %s" % [
-		DescriptionTemplate.damage_range(armament.physical_damage_range_with_components(state.installed_components, state.upgrade_levels)),
-		DescriptionTemplate.damage_range(state.damage_range(true))]
+	_item_properties.text = "\n".join(DescriptionTemplate.armament_damage_summary(state))
 	_item_properties.show()
 	_populate_personal_upgrades(member)
 	_detail_scroll.scroll_vertical = 0
@@ -2096,22 +2090,14 @@ func _populate_personal_upgrades(member: HeroState) -> void:
 		if upgrade == null:
 			continue
 		var level: int = int(state.upgrade_levels.get(upgrade.upgrade_id, 0))
-		var row := VBoxContainer.new()
+		var row := preload("res://scenes/ui/inventory/components/personal_armament_upgrade_row.tscn").instantiate() as VBoxContainer
 		_armament_upgrades.add_child(row)
-		var heading := Label.new()
-		heading.text = "%s: %d / %d" % [upgrade.display_name, level, upgrade.level_limit()]
-		row.add_child(heading)
-		var physical: int = upgrade.damage_bonus(level)
-		var magical: int = upgrade.damage_bonus(level, true)
-		var details := PackedStringArray()
-		if physical > 0:
-			details.append("Физический урон +%d" % physical)
-		if magical > 0:
-			details.append("Магический урон +%d" % magical)
-		if not details.is_empty():
-			var stats := Label.new()
-			stats.text = ", ".join(details)
-			row.add_child(stats)
+		(row.get_node("%UpgradeName") as Label).text = upgrade.display_name
+		(row.get_node("%UpgradeStage") as Label).text = DescriptionTemplate.upgrade_stage(level, upgrade.level_limit(), level)
+		var damage := row.get_node("%UpgradeDamage") as Label
+		damage.text = "\n".join(DescriptionTemplate.armament_upgrade_damage(member, upgrade, level))
+		damage.visible = not damage.text.is_empty()
+	_armament_upgrades.visible = _armament_upgrades.get_child_count() > 0
 
 
 func _purchase_personal_upgrade(member: HeroState, upgrade_id: String, displayed_quote: Dictionary) -> void:

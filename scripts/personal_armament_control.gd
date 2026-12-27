@@ -1,49 +1,69 @@
 class_name PersonalArmamentControl
 extends Button
 
+@export var selected_style: StyleBox
+
+@onready var _rank_badge: PanelContainer = %RankBadge
+@onready var _rank: Label = %RankValue
+@onready var _normal_style: StyleBox = get_theme_stylebox("normal")
+
+var _style_margins: Dictionary = {}
+var _has_single_rank := false
+
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	expand_icon = true
-	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for style_name in ["normal", "hover", "pressed", "focus", "disabled"]:
-		var style := StyleBoxFlat.new()
-		style.set_corner_radius_all(7)
-		style.set_border_width_all(1)
-		style.bg_color = Color(0.06, 0.09, 0.14, 0.97)
-		style.border_color = Color(0.36, 0.49, 0.57)
-		if style_name in ["hover", "pressed", "focus"]:
-			style.bg_color = Color(0.13, 0.24, 0.29, 0.95)
-			style.border_color = Color(0.9, 0.72, 0.38)
-			style.set_border_width_all(2)
-		style.draw_center = style_name != "focus"
-		for margin in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-			style.set_content_margin(margin, 6)
-		add_theme_stylebox_override(style_name, style)
+		_remember_margins(get_theme_stylebox(style_name))
+	_remember_margins(selected_style)
 	set_selected(false)
 	configure(null)
+
+
+func _remember_margins(style: StyleBox) -> void:
+	if style == null or _style_margins.has(style):
+		return
+	var margins := PackedFloat32Array()
+	for edge in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		margins.append(style.get_content_margin(edge))
+	_style_margins[style] = margins
 
 
 func configure(armament: PersonalArmamentState) -> void:
 	var definition: PersonalArmamentDefinition = armament.definition if armament != null else null
 	icon = definition.icon if definition != null else null
-	tooltip_text = definition.display_name if definition != null else ""
+	var lines := PackedStringArray()
+	var upgrades: Array[PersonalArmamentUpgradeDefinition] = []
+	if definition != null:
+		lines.append(definition.display_name)
+		for upgrade in definition.allowed_upgrades:
+			if upgrade == null:
+				continue
+			upgrades.append(upgrade)
+			var level := int(armament.upgrade_levels.get(upgrade.upgrade_id, 0))
+			lines.append("%s · %s" % [upgrade.display_name, DescriptionTemplate.upgrade_stage(level, upgrade.level_limit(), level)])
+	_has_single_rank = upgrades.size() == 1
+	_rank.text = DescriptionTemplate.upgrade_rank(int(armament.upgrade_levels.get(upgrades[0].upgrade_id, 0))) if _has_single_rank else ""
+	_refresh_rank_visibility()
+	tooltip_text = "\n".join(lines)
+	accessibility_name = tooltip_text
 	disabled = definition == null
 	visible = definition != null
 
 
+func _refresh_rank_visibility() -> void:
+	var required := _rank_badge.get_combined_minimum_size()
+	_rank_badge.visible = _has_single_rank and size.x >= maxf(required.x, _rank_badge.size.x) and size.y >= maxf(required.y, _rank_badge.size.y)
+
+
 func set_control_size(side: float) -> void:
-	var margin := minf(6.0, side * 0.1)
-	for style_name in ["normal", "hover", "pressed", "focus", "disabled"]:
-		var style := get_theme_stylebox(style_name) as StyleBoxFlat
+	for style: StyleBox in _style_margins:
+		var margins: PackedFloat32Array = _style_margins[style]
 		for edge in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-			style.set_content_margin(edge, margin)
+			style.set_content_margin(edge, minf(margins[edge], side * 0.1))
 	custom_minimum_size = Vector2(side, side)
 	size = Vector2(side, side)
+	_refresh_rank_visibility()
 
 
 func set_selected(value: bool) -> void:
-	var style := get_theme_stylebox("normal") as StyleBoxFlat
-	style.bg_color = Color(0.13, 0.24, 0.29, 0.95) if value else Color(0.06, 0.09, 0.14, 0.97)
-	style.border_color = Color(0.9, 0.72, 0.38) if value else Color(0.36, 0.49, 0.57)
-	style.set_border_width_all(2 if value else 1)
+	add_theme_stylebox_override("normal", selected_style if value and selected_style != null else _normal_style)

@@ -27,6 +27,15 @@ func damage_range(magical: bool = false, ranged: bool = false) -> DamageRange:
 	return definition.physical_damage_range_with_components(installed_components, upgrade_levels)
 
 
+func has_magical_upgrades() -> bool:
+	if definition == null:
+		return false
+	for upgrade in definition.allowed_upgrades:
+		if upgrade != null and upgrade.damage_bonus(upgrade.level_limit(), true) > 0:
+			return true
+	return false
+
+
 func install_component(slot_id: String, component_id: String) -> bool:
 	if definition == null or not definition.supports_component(slot_id, component_id):
 		return false

@@ -231,6 +231,13 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
+[node name="PersonalArmamentUpgrades" type="VBoxContainer" parent="ItemTooltip/Content/DetailScroll/Details"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
 [node name="ComparisonSeparator" type="HSeparator" parent="ItemTooltip/Content/DetailScroll/Details"]
 unique_name_in_owner = true
 visible = false

@@ -840,7 +840,7 @@ func _confirm_adventure_choice() -> void:
 		_adventure_difficulty_save_pending = false
 	elif not session.adventure_confirm_selection(session.expedition.revision, _adventure_offer_selection.selected_map_id):
 		_refresh_adventure_stage_title()
-		_adventure_stage_title.text += "\nНе удалось подтвердить лабиринт."
+		_adventure_offer_selection.show_error("Не удалось подтвердить лабиринт.")
 		return
 	_show_adventure_stage()
 
@@ -1111,6 +1111,12 @@ func _refresh_adventure_stage_title() -> void:
 			_adventure_stage_title.text = ""
 			_adventure_stage_title.hide()
 			return
+		if session.expedition.stage == ExpeditionState.SELECTION:
+			_adventure_stage_title.text = ""
+			_adventure_stage_title.hide()
+			_adventure_offer_selection.update_header(session.expedition.next_raid_number, session.gold)
+			_adventure_offer_selection.show_error("")
+			return
 		_adventure_stage_title.show()
 		_adventure_stage_title.text = "%s\nПоход %d · Золото: %d" % [PlaythroughGalleryModel.stage_name(session.expedition.stage), session.expedition.next_raid_number, session.gold]
 		if session.expedition.stage == ExpeditionState.PREPARATION:
@@ -1141,6 +1147,9 @@ func _on_stage_save_failed(message: String) -> void:
 		_hero_selection.show_save_error(message)
 		return
 	_refresh_adventure_stage_title()
+	if _adventure_offer_selection.visible:
+		_adventure_offer_selection.show_error(message)
+		return
 	_adventure_stage_title.text = message if _adventure_stage_title.text.is_empty() else _adventure_stage_title.text + "\n" + message
 	_adventure_stage_title.show()
 

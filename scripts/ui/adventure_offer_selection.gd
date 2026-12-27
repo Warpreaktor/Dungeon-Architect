@@ -5,6 +5,7 @@ signal selection_changed(map_id: String)
 
 @export var card_scene: PackedScene
 @export_range(0.5, 1.0, 0.01) var card_height_fraction := 0.88
+@export_range(16, 42, 1) var minimum_title_font_size := 24
 
 var selected_map_id: String:
 	get:
@@ -13,7 +14,12 @@ var selected_map_id: String:
 var _selected_id := ""
 var _buttons: Dictionary[String, AdventureOfferCard] = {}
 var _group := ButtonGroup.new()
-var _difficulty: Label
+@onready var _title: Label = $Header/Title
+@onready var _title_font_size := _title.get_theme_font_size("font_size")
+@onready var _raid: Label = $Header/TopLine/Raid
+@onready var _gold: Label = $Header/TopLine/Status/Wallet/Amount
+@onready var _difficulty: Label = $Header/TopLine/Status/Difficulty
+@onready var _error: Label = $Header/Error
 var _scroll: ScrollContainer
 var _grid: GridContainer
 var _depth: AdventureDepthView
@@ -21,11 +27,12 @@ var _offer_dimensions: Dictionary[String, Vector2i] = {}
 
 
 func _ready() -> void:
-	_difficulty = $Difficulty
 	_scroll = $OffersScroll
 	_grid = $OffersScroll/Column/OffersGrid
 	_depth = $OffersScroll/Column/TopSpace/AdventureDepthView
 	_scroll.resized.connect(_update_columns)
+	_title.resized.connect(_fit_title)
+	_fit_title()
 	_group.allow_unpress = false
 
 
@@ -36,7 +43,7 @@ func configure(passports: Array[Dictionary], difficulty_id: String, settings: Ad
 	var difficulty_name := "Не выбрана" if difficulty_id.is_empty() else "Неизвестная"
 	if difficulty != null:
 		difficulty_name = difficulty.display_name
-	_difficulty.text = "Сложность: %s" % difficulty_name
+	_difficulty.text = difficulty_name
 	for passport in passports:
 		var id: String = passport.id
 		_offer_dimensions[id] = Vector2i(passport.width, passport.height)
@@ -50,7 +57,19 @@ func configure(passports: Array[Dictionary], difficulty_id: String, settings: Ad
 	_update_columns()
 
 
+func update_header(raid_number: int, gold: int) -> void:
+	_raid.text = "Поход %d" % raid_number
+	_gold.text = str(gold)
+	_gold.accessibility_name = "Золото: %d" % gold
+
+
+func show_error(message: String) -> void:
+	_error.text = message
+	_error.visible = not message.is_empty()
+
+
 func clear() -> void:
+	show_error("")
 	_selected_id = ""
 	for card in _grid.get_children():
 		_grid.remove_child(card)
@@ -78,6 +97,18 @@ func _select(id: String) -> void:
 		_selected_id = id
 		_depth.set_candidate(_offer_dimensions[id])
 		selection_changed.emit(id)
+
+
+func _fit_title() -> void:
+	if _title.size.x <= 0.0:
+		return
+	var font := _title.get_theme_font("font")
+	var font_size := _title_font_size
+	var minimum := mini(minimum_title_font_size, font_size)
+	while font_size > minimum and font.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > _title.size.x:
+		font_size -= 1
+	if _title.get_theme_font_size("font_size") != font_size:
+		_title.add_theme_font_size_override("font_size", font_size)
 
 
 func _update_columns() -> void:

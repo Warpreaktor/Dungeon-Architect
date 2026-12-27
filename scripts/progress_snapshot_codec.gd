@@ -650,6 +650,10 @@ static func valid_monster_random(data: Variant) -> bool:
 
 
 static func valid_random_integer(value: Variant) -> bool:
+	return valid_integer_text(value)
+
+
+static func valid_integer_text(value: Variant) -> bool:
 	if not value is String or not value.is_valid_int():
 		return false
 	var digits: String = value.trim_prefix("-")

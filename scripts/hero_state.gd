@@ -389,6 +389,7 @@ func to_snapshot() -> Dictionary:
 		"max_health": max_health,
 		"health": health,
 		"energy": energy,
+		"experience": str(experience),
 		"strength": strength,
 		"agility": agility,
 		"perception": perception,
@@ -452,7 +453,11 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 		for trap_id in trap_knowledge[map_id]:
 			if typeof(trap_id) != TYPE_STRING or str(trap_id).is_empty() or typeof(trap_knowledge[map_id][trap_id]) != TYPE_BOOL or not trap_knowledge[map_id][trap_id]:
 				return null
+	var saved_experience: Variant = data.get("experience", "0")
+	if not ProgressSnapshotCodec.valid_integer_text(saved_experience) or int(saved_experience) < 0:
+		return null
 	var result := HeroState.new(HeroCatalog.get_hero(hero_id))
+	result._experience = int(saved_experience)
 	var saved_slot: Variant = data.get("formation_slot", -1)
 	if not ProgressSnapshotCodec._is_integer(saved_slot) or int(saved_slot) < -1 or int(saved_slot) >= HeroPartyRules.MAX_PARTY_SIZE:
 		return null

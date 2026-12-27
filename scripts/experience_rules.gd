@@ -5,6 +5,7 @@ static var _current: ExperienceRules
 
 @export_range(0, 1000000, 1, "or_greater") var experience_per_tier: int
 @export_range(0, 1000000, 1, "or_greater") var boss_base_experience: int
+@export_range(0, 1000000, 1, "or_greater") var trap_disarm_experience: int
 @export_range(0.0, 1.0, 0.01, "or_greater") var level_growth: float
 @export_range(0.0, 1.0, 0.01, "or_greater") var danger_multiplier: float
 

@@ -63,8 +63,13 @@ static func activate(session: GameSession, trap: TrapDefinition, trap_key: Strin
 
 
 static func disarm(session: GameSession, trap: TrapDefinition, entity: Dictionary, actor: HeroState) -> void:
-	var entity_id := str(entity.id)
+	var entity_id := str(entity.get("id", ""))
+	if entity_id.is_empty() or session.is_entity_removed(entity) or not session.can_disarm_trap(entity):
+		return
+	if actor == null or actor.health <= 0 or not session.party.has(actor):
+		return
 	session.disarmed_traps[entity_id] = true
+	actor.award_experience(ExperienceRules.current().trap_disarm_experience)
 	AdventureRaidStatistics.add_hero(session._active_raid_statistics(), actor, "traps_disarmed")
 	session.discharged_traps.erase(entity_id)
 	session.revealed_traps[entity_id] = true

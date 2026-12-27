@@ -6,5 +6,6 @@
 script = ExtResource("1_script")
 experience_per_tier = 10
 boss_base_experience = 100
+trap_disarm_experience = 5
 level_growth = 0.2
 danger_multiplier = 0.25

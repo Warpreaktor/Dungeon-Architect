@@ -5,6 +5,7 @@
 [ext_resource type="Font" path="res://themes/menu/title_font.tres" id="title_font"]
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/main_menu_camp_clean.png" id="2_back"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/adventure/route_selection.png" id="route_back"]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/hero_selection.tscn" id="5_heroes"]
 [ext_resource type="PackedScene" path="res://scenes/effects/fire_effect.tscn" id="6_fire"]
@@ -222,6 +223,21 @@ intensity = 0.5
 flicker_speed = 0.94
 flame_speed = 0.76
 flame_sway = 0.08
+
+[node name="AdventureRouteArtwork" type="TextureRect" parent="."]
+visible = false
+z_index = -4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("route_back")
+expand_mode = 1
+stretch_mode = 6
+self_modulate = Color(0.82, 0.82, 0.82, 1)
 
 [node name="SafeArea" type="MarginContainer" parent="."]
 layout_mode = 1

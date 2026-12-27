@@ -15,6 +15,7 @@ signal continue_game_requested(session: GameSession)
 @onready var _ambience: Node2D = $Artwork/Ambience
 @onready var _tunnel_fog: ColorRect = $Artwork/Ambience/TunnelFog
 @onready var _campaign_artwork: Node2D = $CampaignArtwork
+@onready var _adventure_route_artwork: TextureRect = $AdventureRouteArtwork
 @onready var _campaign_background: Sprite2D = $CampaignArtwork/Background
 @onready var _campaign_veil: ColorRect = $CampaignArtwork/Veil
 @onready var _campaign_ambience: Node2D = $CampaignArtwork/Ambience
@@ -88,6 +89,7 @@ var _library_entries: Array[Button] = []
 var _selected_library_index: int = -1
 var _entry_group: ButtonGroup = ButtonGroup.new()
 var _panel_style: StyleBoxFlat = preload("res://themes/menu/panel.tres")
+var _adventure_route_panel_style: StyleBox = preload("res://themes/menu/adventure_route_panel.tres")
 var _menu_style := StyleBoxEmpty.new()
 var _audio_dialog: AcceptDialog
 var _transitioning := false
@@ -352,11 +354,13 @@ func _apply_menu_chrome() -> void:
 
 
 func _refresh_background_state() -> void:
-	if not is_node_ready():
+	if not is_node_ready() or not is_instance_valid(_adventure_stage) or not is_instance_valid(_adventure_offer_selection):
 		return
-	var use_campaign_artwork: bool = _library.visible and not _hero_selection.visible and _library_mode == LIBRARY_CAMPAIGNS
-	_artwork.visible = not use_campaign_artwork
+	var use_route_artwork := _adventure_stage.visible and _adventure_offer_selection.visible
+	var use_campaign_artwork: bool = not use_route_artwork and _library.visible and not _hero_selection.visible and _library_mode == LIBRARY_CAMPAIGNS
+	_artwork.visible = not use_route_artwork and not use_campaign_artwork
 	_campaign_artwork.visible = use_campaign_artwork
+	_adventure_route_artwork.visible = use_route_artwork
 
 
 func _resize_layout() -> void:
@@ -575,6 +579,7 @@ func _build_slot_screens() -> void:
 	_slots.back_requested.connect(_slot_back)
 	_slots.records_requested.connect(_open_records)
 	_adventure_stage = $AdventureStage
+	_adventure_stage.visibility_changed.connect(_refresh_background_state)
 	_adventure_stage_panel = $AdventureStage/Panel
 	var content := $AdventureStage/Panel/Padding/Content
 	_adventure_stage_title = content.get_node("Title")
@@ -586,6 +591,7 @@ func _build_slot_screens() -> void:
 	_adventure_difficulty_picker.selection_changed.connect(_update_adventure_continue.unbind(1))
 	_adventure_difficulty_area.resized.connect(_adventure_difficulty_picker.fit_to_parent)
 	_adventure_offer_selection = content.get_node("OfferSelection")
+	_adventure_offer_selection.visibility_changed.connect(_refresh_background_state)
 	_adventure_offer_selection.selection_changed.connect(_update_adventure_continue.unbind(1))
 	_offer_retry = content.get_node("Retry")
 	_offer_retry.pressed.connect(_start_offer_geometry)
@@ -720,7 +726,7 @@ func _show_adventure_stage() -> void:
 	_adventure_name.visible = choosing_difficulty
 	_adventure_difficulty_area.visible = choosing_difficulty
 	_adventure_difficulty_picker.visible = choosing_difficulty
-	_adventure_stage_panel.add_theme_stylebox_override("panel", _adventure_difficulty_panel_style if choosing_difficulty else _panel_style)
+	_adventure_stage_panel.add_theme_stylebox_override("panel", _adventure_route_panel_style if choosing else (_adventure_difficulty_panel_style if choosing_difficulty else _panel_style))
 	_adventure_continue.visible = choosing or choosing_difficulty
 	_adventure_stage_back.text = "Назад" if _creating_playthrough else "Сохранить\nи выйти"
 	if choosing_difficulty:

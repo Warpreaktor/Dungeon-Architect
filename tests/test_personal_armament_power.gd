@@ -37,9 +37,12 @@ func _run() -> void:
 	blade.magical_damage = 2
 	var upgrade := PersonalArmamentUpgradeDefinition.new()
 	upgrade.upgrade_id = "mastery"
-	upgrade.maximum_level = 5
-	upgrade.physical_damage_per_level = 2
-	upgrade.magical_damage_per_level = 1
+	upgrade.display_name = "Mastery"
+	for index in range(5):
+		var tier := PersonalArmamentUpgradeLevelDefinition.new()
+		tier.physical_damage = 2
+		tier.magical_damage = 1
+		upgrade.levels.append(tier)
 	var armament := PersonalArmamentDefinition.new()
 	armament.armament_id = "weapon_fixture"
 	armament.physical_source = PersonalArmamentDefinition.PhysicalSource.MELEE

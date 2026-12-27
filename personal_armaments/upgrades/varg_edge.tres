@@ -1,11 +1,35 @@
-[gd_resource type="Resource" script_class="PersonalArmamentUpgradeDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="PersonalArmamentUpgradeDefinition" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/personal_armament_upgrade_definition.gd" id="1_upgrade"]
 [ext_resource type="Script" path="res://scripts/personal_armament_upgrade_level_definition.gd" id="2_level"]
 
 [sub_resource type="Resource" id="Level1"]
 script = ExtResource("2_level")
-gold_price = 25
+gold_price = 50
+physical_damage = 1
+magical_damage = 0
+
+[sub_resource type="Resource" id="Level2"]
+script = ExtResource("2_level")
+gold_price = 100
+physical_damage = 1
+magical_damage = 0
+
+[sub_resource type="Resource" id="Level3"]
+script = ExtResource("2_level")
+gold_price = 200
+physical_damage = 1
+magical_damage = 0
+
+[sub_resource type="Resource" id="Level4"]
+script = ExtResource("2_level")
+gold_price = 400
+physical_damage = 1
+magical_damage = 0
+
+[sub_resource type="Resource" id="Level5"]
+script = ExtResource("2_level")
+gold_price = 800
 physical_damage = 1
 magical_damage = 0
 
@@ -13,4 +37,4 @@ magical_damage = 0
 script = ExtResource("1_upgrade")
 upgrade_id = "varg_edge"
 display_name = "Точная заточка"
-levels = Array[ExtResource("2_level")]([SubResource("Level1")])
+levels = Array[ExtResource("2_level")]([SubResource("Level1"), SubResource("Level2"), SubResource("Level3"), SubResource("Level4"), SubResource("Level5")])

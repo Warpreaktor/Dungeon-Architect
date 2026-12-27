@@ -32,6 +32,26 @@ func upgrade_by_id(upgrade_id: String) -> PersonalArmamentUpgradeDefinition:
 	return null
 
 
+func upgrade_validation_error() -> String:
+	var seen: Dictionary = {}
+	for upgrade in allowed_upgrades:
+		if upgrade == null:
+			return "Не задана модернизация"
+		var error := upgrade.validation_error()
+		if not error.is_empty():
+			return "%s: %s" % [upgrade.upgrade_id, error]
+		if seen.has(upgrade.upgrade_id):
+			return "Повтор ID модернизации: " + upgrade.upgrade_id
+		seen[upgrade.upgrade_id] = upgrade
+	for upgrade in allowed_upgrades:
+		for tier in upgrade.levels:
+			for prerequisite_id in tier.required_upgrade_levels:
+				var prerequisite := upgrade_by_id(prerequisite_id)
+				if prerequisite == null or tier.required_upgrade_levels[prerequisite_id] > prerequisite.level_limit():
+					return "%s: недостижимое требование %s" % [upgrade.upgrade_id, prerequisite_id]
+	return ""
+
+
 func damage_from_upgrades(upgrade_levels: Dictionary, magical: bool = false) -> int:
 	var result: int = 0
 	for upgrade_id in upgrade_levels:

@@ -20,8 +20,9 @@ func _shop_session() -> GameSession:
 		assert(session.adventure_hire(session.expedition.revision, hero_id))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var maps: Array[DungeonMap] = []
-	for index in range(3):
-		var map := DungeonMap.create_blank(8, 8)
+	var request := session.expedition.offer_request()
+	for index in range(int(request.count)):
+		var map := DungeonMap.create_blank(int(request.min_size[0]), int(request.min_size[1]))
 		map.map_id = "armament_upgrade_%d" % index
 		assert(map.place_entity("player_spawn", 2, 2))
 		assert(map.place_entity("stairs_down", 3, 2))
@@ -47,13 +48,13 @@ func _run() -> void:
 		var definition: PersonalArmamentDefinition = member.personal_armament.definition
 		assert(definition.allowed_upgrades.size() == 1)
 		var upgrade: PersonalArmamentUpgradeDefinition = definition.allowed_upgrades[0]
-		assert(upgrade.level_limit() == 1 and upgrade.levels.size() == 1)
+		assert(upgrade.level_limit() == 5 and upgrade.levels.size() == 5)
 		var level: PersonalArmamentUpgradeLevelDefinition = upgrade.level_definition(1)
-		assert(level.gold_price == 25)
+		assert(level.gold_price == 50)
 		assert(level.physical_damage == (0 if hero_id == "luma" else 1))
 		assert(level.magical_damage == (1 if hero_id == "luma" else 0))
 		assert(level.validation_error().is_empty())
-		assert(upgrade.level_definition(2) == null)
+		assert(upgrade.level_definition(6) == null)
 		var quote := PersonalArmamentUpgradeService.quote(session, member.instance_id, upgrade.upgrade_id)
 		assert(quote.available and quote.price == level.gold_price)
 		assert(quote.armament_id == definition.armament_id)
@@ -68,11 +69,11 @@ func _run() -> void:
 	tampered.price = 1
 	assert(not PersonalArmamentUpgradeService.purchase(session, tampered))
 	assert(session.party_state_snapshot() == initial_snapshot and session.gold == before_gold)
-	session.gold = 24
+	session.gold = 49
 	assert(not PersonalArmamentUpgradeService.quote(session, first.instance_id, upgrades["varg"]).available)
 	assert(not PersonalArmamentUpgradeService.purchase(session, first_quote))
 	assert(first.personal_armament.upgrade_levels.is_empty())
-	session.gold = 100
+	session.gold = 200
 	var stale: Dictionary = PersonalArmamentUpgradeService.quote(session, (heroes["burolom"] as HeroState).instance_id, upgrades["burolom"])
 	for hero_id in STARTER:
 		var member: HeroState = heroes[hero_id]
@@ -95,8 +96,8 @@ func _run() -> void:
 		assert(armament.magical_damage_with_components(member.personal_armament.installed_components, member.personal_armament.upgrade_levels) == magical_before + (1 if hero_id == "luma" else 0))
 		assert(AbilityExecutor.preview_damage(BattleParticipant.from_hero(member), basic, basic.effects[0]) >= predicted_before)
 		assert(not PersonalArmamentUpgradeService.purchase(session, offer))
-		assert(not PersonalArmamentUpgradeService.quote(session, member.instance_id, upgrade_id).available)
-		assert(not member.personal_armament.set_upgrade_level(upgrade_id, 2))
+		assert(PersonalArmamentUpgradeService.quote(session, member.instance_id, upgrade_id).next_level == 2)
+		assert(not member.personal_armament.set_upgrade_level(upgrade_id, 6))
 		for other_id in STARTER:
 			if other_id != hero_id and not (other_id in upgrades and (heroes[other_id] as HeroState).personal_armament.upgrade_levels.has(upgrades[other_id])):
 				assert((heroes[other_id] as HeroState).personal_armament.upgrade_levels.is_empty())
@@ -122,7 +123,7 @@ func _test_campaign_merchant_only() -> void:
 	assert(map.place_entity("merchant", 3, 2))
 	assert(map.place_entity("stairs_down", 5, 2))
 	var session := GameSession.start_for(map, "luma")
-	session.gold = 50
+	session.gold = 75
 	var member: HeroState = session.hero
 	var upgrade: PersonalArmamentUpgradeDefinition = member.personal_armament.definition.allowed_upgrades[0]
 	assert(PersonalArmamentUpgradeService.quote(session, member.instance_id, upgrade.upgrade_id).is_empty())

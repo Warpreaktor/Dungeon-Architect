@@ -36,4 +36,4 @@ func is_personal_ability_locked(ability_id: String) -> bool:
 func validation_error() -> String:
 	if personal_armament == null or personal_armament.armament_id.is_empty():
 		return "Герою необходимо личное вооружение"
-	return ""
+	return personal_armament.upgrade_validation_error()

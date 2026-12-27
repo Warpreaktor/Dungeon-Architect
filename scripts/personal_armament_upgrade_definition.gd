@@ -3,27 +3,36 @@ extends Resource
 
 @export var upgrade_id: String = ""
 @export var display_name: String = ""
-@export_range(0, 999, 1) var physical_damage_per_level: int = 0
-@export_range(0, 999, 1) var magical_damage_per_level: int = 0
-@export_range(1, 999, 1) var maximum_level: int = 1
-
 @export var levels: Array[PersonalArmamentUpgradeLevelDefinition] = []
 
 
 func level_limit() -> int:
-	return levels.size() if not levels.is_empty() else maximum_level
+	return levels.size()
 
 
 func level_definition(level: int) -> PersonalArmamentUpgradeLevelDefinition:
 	return levels[level - 1] if level >= 1 and level <= levels.size() else null
 
 
+func validation_error() -> String:
+	if upgrade_id.is_empty() or display_name.is_empty() or levels.is_empty():
+		return "Некорректное определение модернизации"
+	for index in range(levels.size()):
+		var tier := levels[index]
+		if tier == null:
+			return "Не задан уровень модернизации %d" % (index + 1)
+		var error := tier.validation_error()
+		if not error.is_empty():
+			return "%d: %s" % [index + 1, error]
+		if int(tier.required_upgrade_levels.get(upgrade_id, 0)) > index:
+			return "Недостижимое требование модернизации уровня %d" % (index + 1)
+	return ""
+
+
 func damage_bonus(level: int, magical: bool = false) -> int:
 	var result := 0
-	if not levels.is_empty():
-		for index in range(mini(level, levels.size())):
-			var tier: PersonalArmamentUpgradeLevelDefinition = levels[index]
-			if tier != null:
-				result += tier.magical_damage if magical else tier.physical_damage
-		return result
-	return level * (magical_damage_per_level if magical else physical_damage_per_level)
+	for index in range(clampi(level, 0, level_limit())):
+		var tier := levels[index]
+		if tier != null:
+			result += tier.magical_damage if magical else tier.physical_damage
+	return result

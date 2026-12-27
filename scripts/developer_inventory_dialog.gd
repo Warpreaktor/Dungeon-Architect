@@ -89,7 +89,7 @@ func _ready() -> void:
 	left.add_child(_caption("Герои"))
 	_hero_selector = HFlowContainer.new()
 	left.add_child(_hero_selector)
-	_mannequin = EquipmentMannequin.new()
+	_mannequin = preload("res://scenes/ui/inventory/components/equipment_mannequin.tscn").instantiate() as EquipmentMannequin
 	_mannequin.armament_interactive = false
 	_mannequin.custom_minimum_size = Vector2(240, 265)
 	left.add_child(_mannequin)

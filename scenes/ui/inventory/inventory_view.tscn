@@ -1,7 +1,7 @@
 [gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/inventory_view.gd" id="1_script"]
-[ext_resource type="Script" path="res://scripts/equipment_mannequin.gd" id="2_mannequin"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/components/equipment_mannequin.tscn" id="2_mannequin"]
 
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/gold.png" id="stat_gold"]
 
@@ -149,14 +149,15 @@ unique_name_in_owner = true
 layout_mode = 0
 mouse_filter = 2
 
-[node name="EquipmentMannequin" type="Control" parent="Center/Card/Margins/Content/Columns/EquipmentArea"]
+[node name="EquipmentMannequin" parent="Center/Card/Margins/Content/Columns/EquipmentArea" instance=ExtResource("2_mannequin")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
 mouse_filter = 2
-script = ExtResource("2_mannequin")
 
 [node name="ItemTooltip" type="PanelContainer" parent="."]
 unique_name_in_owner = true

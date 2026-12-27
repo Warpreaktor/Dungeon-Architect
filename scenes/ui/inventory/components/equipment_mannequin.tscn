@@ -1,0 +1,225 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/equipment_mannequin.gd" id="1_script"]
+
+[ext_resource type="Texture2D" path="res://assets/heroes/greb_portrait.png" id="2_portrait"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/strength.png" id="stat_strength"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/agility.png" id="stat_agility"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/magic.png" id="stat_magic"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="stat_attack"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/health.png" id="stat_health"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/defense.png" id="stat_defense"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stats"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.07, 0.10, 0.14, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.27, 0.42, 0.56, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="Theme" id="Theme_stats"]
+default_font_size = 14
+Label/colors/font_color = Color(0.91, 0.94, 0.97, 1)
+HBoxContainer/constants/separation = 4
+
+[node name="EquipmentMannequin" type="Control"]
+layout_mode = 0
+offset_right = 320.0
+offset_bottom = 420.0
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="StatsPanel" type="PanelContainer" parent="Layout"]
+layout_mode = 2
+mouse_filter = 2
+theme = SubResource("Theme_stats")
+theme_override_styles/panel = SubResource("StyleBoxFlat_stats")
+
+[node name="Stats" type="VBoxContainer" parent="Layout/StatsPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Grid" type="GridContainer" parent="Layout/StatsPanel/Stats"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 4
+columns = 3
+
+[node name="Strength" type="HBoxContainer" parent="Layout/StatsPanel/Stats/Grid"]
+layout_mode = 2
+mouse_filter = 2
+tooltip_text = "Сила"
+
+[node name="Icon" type="TextureRect" parent="Layout/StatsPanel/Stats/Grid/Strength"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("stat_strength")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StrengthValue" type="Label" parent="Layout/StatsPanel/Stats/Grid/Strength"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "10"
+
+[node name="Agility" type="HBoxContainer" parent="Layout/StatsPanel/Stats/Grid"]
+layout_mode = 2
+mouse_filter = 2
+tooltip_text = "Ловкость"
+
+[node name="Icon" type="TextureRect" parent="Layout/StatsPanel/Stats/Grid/Agility"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("stat_agility")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AgilityValue" type="Label" parent="Layout/StatsPanel/Stats/Grid/Agility"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "8"
+
+[node name="Energy" type="HBoxContainer" parent="Layout/StatsPanel/Stats/Grid"]
+layout_mode = 2
+mouse_filter = 2
+tooltip_text = "Энергия"
+
+[node name="Icon" type="TextureRect" parent="Layout/StatsPanel/Stats/Grid/Energy"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("stat_magic")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EnergyValue" type="Label" parent="Layout/StatsPanel/Stats/Grid/Energy"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "18/18"
+
+[node name="Damage" type="HBoxContainer" parent="Layout/StatsPanel/Stats/Grid"]
+layout_mode = 2
+mouse_filter = 2
+tooltip_text = "Урон"
+
+[node name="Icon" type="TextureRect" parent="Layout/StatsPanel/Stats/Grid/Damage"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("stat_attack")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DamageValue" type="Label" parent="Layout/StatsPanel/Stats/Grid/Damage"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "5"
+
+[node name="Health" type="HBoxContainer" parent="Layout/StatsPanel/Stats/Grid"]
+layout_mode = 2
+mouse_filter = 2
+tooltip_text = "Жизнь"
+
+[node name="Icon" type="TextureRect" parent="Layout/StatsPanel/Stats/Grid/Health"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("stat_health")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HealthValue" type="Label" parent="Layout/StatsPanel/Stats/Grid/Health"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "20/20"
+
+[node name="Defense" type="HBoxContainer" parent="Layout/StatsPanel/Stats/Grid"]
+layout_mode = 2
+mouse_filter = 2
+tooltip_text = "Броня"
+
+[node name="Icon" type="TextureRect" parent="Layout/StatsPanel/Stats/Grid/Defense"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("stat_defense")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DefenseValue" type="Label" parent="Layout/StatsPanel/Stats/Grid/Defense"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "3"
+
+[node name="Experience" type="HFlowContainer" parent="Layout/StatsPanel/Stats"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 0
+
+[node name="Caption" type="Label" parent="Layout/StatsPanel/Stats/Experience"]
+layout_mode = 2
+mouse_filter = 2
+text = "Опыт"
+
+[node name="ExperienceValue" type="Label" parent="Layout/StatsPanel/Stats/Experience"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 2
+
+[node name="Body" type="Control" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Portrait" type="TextureRect" parent="Layout/Body"]
+unique_name_in_owner = true
+modulate = Color(0.45, 0.59, 0.69, 0.66)
+layout_mode = 1
+anchor_left = 0.24
+anchor_top = 0.12
+anchor_right = 0.76
+anchor_bottom = 0.8
+mouse_filter = 2
+texture = ExtResource("2_portrait")
+expand_mode = 1
+stretch_mode = 5

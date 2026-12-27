@@ -15,70 +15,37 @@ const POSITIONS: Dictionary = {
 
 const ARMAMENT_POSITION := Vector2(0.18, 0.49)
 
-const STATS: Array[Dictionary] = [
-	{"id": "strength", "label": "Сила", "icon": preload("res://assets/icons/stats/24x24/strength.png")},
-	{"id": "agility", "label": "Ловкость", "icon": preload("res://assets/icons/stats/24x24/agility.png")},
-	{"id": "energy", "label": "Энергия", "icon": preload("res://assets/icons/stats/24x24/magic.png")},
-	{"id": "damage", "label": "Урон", "icon": preload("res://assets/icons/stats/24x24/attack.png")},
-	{"id": "health", "label": "Жизнь", "icon": preload("res://assets/icons/stats/24x24/health.png")},
-	{"id": "defense", "label": "Броня", "icon": preload("res://assets/icons/stats/24x24/defense.png")}
-]
-
 var slots: Dictionary = {}
 var armament_control: PersonalArmamentControl
 var armament_interactive := true
-var _portrait: TextureRect
-var _stats_panel: PanelContainer
-var _stats_grid: GridContainer
-var _stat_values: Dictionary = {}
+@onready var _body: Control = %Body
+@onready var _portrait: TextureRect = %Portrait
+@onready var _stat_values: Dictionary = {
+	"strength": %StrengthValue,
+	"agility": %AgilityValue,
+	"energy": %EnergyValue,
+	"damage": %DamageValue,
+	"health": %HealthValue,
+	"defense": %DefenseValue,
+	"experience": %ExperienceValue
+}
 var _selected_slot: String = ""
 
 
 func _ready() -> void:
-	clip_contents = false
-	_stats_panel = PanelContainer.new()
-	_stats_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.07, 0.10, 0.14, 0.72)
-	panel_style.border_width_left = 1
-	panel_style.border_width_top = 1
-	panel_style.border_width_right = 1
-	panel_style.border_width_bottom = 1
-	panel_style.border_color = Color(0.27, 0.42, 0.56, 0.85)
-	panel_style.corner_radius_top_left = 8
-	panel_style.corner_radius_top_right = 8
-	panel_style.corner_radius_bottom_right = 8
-	panel_style.corner_radius_bottom_left = 8
-	panel_style.content_margin_left = 8
-	panel_style.content_margin_top = 6
-	panel_style.content_margin_right = 8
-	panel_style.content_margin_bottom = 6
-	_stats_panel.add_theme_stylebox_override("panel", panel_style)
-	add_child(_stats_panel)
-	_stats_grid = GridContainer.new()
-	_stats_grid.columns = 3
-	_stats_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stats_grid.add_theme_constant_override("h_separation", 10)
-	_stats_grid.add_theme_constant_override("v_separation", 4)
-	_stats_panel.add_child(_stats_grid)
-	_build_stat_rows()
-	_portrait = TextureRect.new()
-	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.modulate = Color(0.45, 0.59, 0.69, 0.66)
-	add_child(_portrait)
+	_portrait.texture = null
+	_update_stats(null)
 	for slot_id in EquipmentSlotRules.SLOT_IDS:
 		var slot := EquipmentSlotControl.new()
-		add_child(slot)
+		_body.add_child(slot)
 		slot.selected.connect(func(id: String) -> void: slot_selected.emit(id))
 		slot.transferred.connect(func(kind: String, origin: Variant, dest_kind: String, dest: Variant) -> void: item_transferred.emit(kind, origin, dest_kind, dest))
 		slots[slot_id] = slot
 	armament_control = PersonalArmamentControl.new()
 	armament_control.name = "PersonalArmament"
-	add_child(armament_control)
+	_body.add_child(armament_control)
 	armament_control.pressed.connect(func() -> void: personal_armament_selected.emit())
-	resized.connect(_layout_slots)
+	_body.resized.connect(_layout_slots)
 	_layout_slots()
 
 
@@ -98,6 +65,7 @@ func show_hero(session: GameSession) -> void:
 
 
 func clear_session() -> void:
+	_portrait.texture = null
 	_update_stats(null)
 	for slot in slots.values():
 		slot.session = null
@@ -116,17 +84,10 @@ func set_selected_slot(slot_id: String) -> void:
 
 
 func _layout_slots() -> void:
-	if _portrait == null:
+	if _body == null or armament_control == null:
 		return
-	var stats_size := Vector2(size.x, minf(108.0, size.y * 0.22))
-	if _stats_panel != null:
-		_stats_panel.position = Vector2.ZERO
-		_stats_panel.size = stats_size
-	var body_top: float = stats_size.y + 6.0
-	var body_size := Vector2(size.x, maxf(1.0, size.y - body_top))
-	_portrait.position = Vector2(size.x * 0.24, body_top + body_size.y * 0.12)
-	_portrait.size = Vector2(size.x * 0.52, body_size.y * 0.68)
-	var side := minf(58.0, minf(size.x / 4.9, body_size.y / 5.8))
+	var body_size := _body.size
+	var side := minf(58.0, minf(body_size.x / 4.9, body_size.y / 5.8))
 	var centers := POSITIONS.values() + [ARMAMENT_POSITION]
 	for first in range(centers.size()):
 		for second in range(first + 1, centers.size()):
@@ -138,33 +99,9 @@ func _layout_slots() -> void:
 		var center: Vector2 = POSITIONS.get(slot_id, Vector2(0.5, 0.5))
 		slot.set_slot_size(side)
 		var local_center := Vector2(center.x * body_size.x, center.y * body_size.y)
-		slot.position = Vector2(local_center.x - side * 0.5, body_top + local_center.y - side * 0.5)
+		slot.position = Vector2(local_center.x - side * 0.5, local_center.y - side * 0.5)
 	armament_control.set_control_size(side)
-	armament_control.position = Vector2(ARMAMENT_POSITION.x * body_size.x, body_top + ARMAMENT_POSITION.y * body_size.y) - Vector2.ONE * side * 0.5
-
-
-func _build_stat_rows() -> void:
-	for entry in STATS:
-		var line := HBoxContainer.new()
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.add_theme_constant_override("separation", 4)
-		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(18, 18)
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.texture = entry["icon"]
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		line.add_child(icon)
-		var value := Label.new()
-		value.name = str(entry["id"])
-		value.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		value.add_theme_font_size_override("font_size", 14)
-		value.add_theme_color_override("font_color", Color(0.91, 0.94, 0.97, 1.0))
-		value.text = "-"
-		line.add_child(value)
-		line.tooltip_text = str(entry["label"])
-		_stats_grid.add_child(line)
-		_stat_values[str(entry["id"])] = value
+	armament_control.position = Vector2(ARMAMENT_POSITION.x * body_size.x, ARMAMENT_POSITION.y * body_size.y) - Vector2.ONE * side * 0.5
 
 
 func _update_stats(member: HeroState) -> void:
@@ -184,5 +121,6 @@ func _update_stats(member: HeroState) -> void:
 	(_stat_values["damage"] as Label).text = str(damage)
 	(_stat_values["health"] as Label).text = "%d/%d" % [member.health, member.effective_max_health()]
 	(_stat_values["defense"] as Label).text = str(int(values.get("defense", 0)))
+	(_stat_values["experience"] as Label).text = str(member.experience)
 	var damage_hint := "Ближний: %d  Дальний: %d" % [int(values.get("melee_attack", 0)), int(values.get("ranged_attack", 0))]
 	(_stat_values["damage"] as Label).tooltip_text = damage_hint

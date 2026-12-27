@@ -31,7 +31,7 @@ func _blank(id: String) -> DungeonMap:
 
 
 func _generated_map() -> DungeonMap:
-	var parameters: DungeonGenerationParameters = DungeonGenerationParameters.prepare(Vector2i(32, 32), DungeonGenerationCatalog.DEFAULT_PROFILE_ID, 317).parameters
+	var parameters: DungeonGenerationParameters = DungeonGenerationParameters.prepare(AdventureProfile.default_profile().size_profile.minimum_size, DungeonGenerationCatalog.DEFAULT_PROFILE_ID, 317).parameters
 	var generated := DungeonGenerationService.generate(parameters)
 	assert(generated.ok)
 	var map_ref: DungeonMap = generated.draft.map_data
@@ -63,7 +63,6 @@ func _run() -> void:
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	var profile := session.adventure_profile.duplicate() as AdventureProfile
 	profile.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
-	profile.size_profile.steps = []
 	session.adventure_profile = profile
 	assert(session.adventure_finish_hiring(session.expedition.revision))
 	var offer_request := session.expedition.offer_request()

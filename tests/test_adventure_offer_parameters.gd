@@ -6,9 +6,15 @@ func _initialize() -> void:
 
 
 func _request(profile: AdventureProfile, completed: int, seed_value: int) -> Dictionary:
-	var bounds := profile.size_profile.range_for_completed(completed)
+	var previous := Vector2i.ZERO
+	for index in range(completed):
+		var next: Vector2i = profile.size_profile.range_after(previous).max_size
+		if next == previous:
+			break
+		previous = next
+	var bounds := profile.size_profile.range_after(previous)
 	return {"seed": str(seed_value), "count": profile.offer_count,
-		"min_size": [bounds.min_size.x, bounds.min_size.y], "max_size": [bounds.max_size.x, bounds.max_size.y]}
+		"min_size": [bounds.min_size.x, bounds.min_size.y], "max_size": [bounds.max_size.x, bounds.max_size.y], "size_policy": AdventureOfferParameters.SIZE_POLICY_BOUNDS}
 
 
 func _size(variant: Dictionary) -> Vector2i:
@@ -40,8 +46,13 @@ func _verify_variants(request: Dictionary, profile: AdventureOfferProfile, varia
 		architectures[generation.profile_id] = true
 	assert(sizes.size() == mini(request.count, (request.max_size[0] - request.min_size[0] + 1) * (request.max_size[1] - request.min_size[1] + 1)))
 	assert(architectures.size() == mini(request.count, profile.architecture_ids.size()))
-	if request.min_size != request.max_size and request.count >= 2:
-		assert(shapes.size() == 2)
+	if request.get("size_policy") == AdventureOfferParameters.SIZE_POLICY_BOUNDS and request.count >= 2:
+		assert(sizes.has(Vector2i(request.min_size[0], request.min_size[1])))
+		assert(sizes.has(Vector2i(request.max_size[0], request.max_size[1])))
+		if request.count >= 3 and request.max_size[0] - request.min_size[0] == 2 and request.max_size[1] - request.min_size[1] == 2:
+			assert(sizes.has(Vector2i(request.min_size[0] + 1, request.min_size[1] + 1)))
+		if request.count >= 3 and request.min_size[0] == request.min_size[1] and request.max_size[0] == request.max_size[1] and request.max_size[0] - request.min_size[0] >= 3:
+			assert(shapes.size() == 2)
 	assert(AdventureOfferParameters.restore(request, JSON.parse_string(JSON.stringify(variants, "", true, true))) == variants)
 
 
@@ -80,7 +91,7 @@ func _test_custom_profile(profile: AdventureProfile) -> void:
 	var used := {}
 	for variant in variants.slice(0, 4):
 		used[_size(variant)] = true
-	assert(used.size() == 4)
+	assert(used.size() == mini(4, (request.max_size[0] - request.min_size[0] + 1) * (request.max_size[1] - request.min_size[1] + 1)))
 	var path := "user://adventure_offer_profile.tres"
 	assert(ResourceSaver.save(custom, path) == OK)
 	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as AdventureOfferProfile
@@ -104,8 +115,8 @@ func _test_architecture_filter(profile: AdventureProfile) -> void:
 	var original := definition.compact_minimum_size
 	definition.compact_minimum_size = 0
 	restricted.size_profile = AdventureSizeProfile.new()
-	restricted.size_profile.minimum_size = Vector2i(10, 10)
-	restricted.size_profile.maximum_size = restricted.size_profile.minimum_size
+	restricted.size_profile.initial_side = 10
+	restricted.size_profile.maximum_side = restricted.size_profile.initial_side
 	var request := _request(restricted, 0, 23)
 	var variants := AdventureOfferParameters.choose(request, profile.offer_profile)
 	assert(variants.size() == request.count)

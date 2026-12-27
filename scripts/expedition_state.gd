@@ -233,18 +233,25 @@ func offer_request() -> Dictionary:
 	return _offer_request.duplicate(true)
 
 
+func last_completed_size() -> Vector2i:
+	if _history.is_empty():
+		return Vector2i.ZERO
+	var entry := history_detail(_history.back())
+	return Vector2i(int(entry.get("width", 0)), int(entry.get("height", 0)))
+
+
 func _ensure_offer_request(profile: AdventureProfile) -> bool:
 	if not _offer_request.is_empty():
 		return _ensure_offer_variants(profile)
 	if profile == null or profile.size_profile == null or profile.offer_count < 1:
 		return false
-	var bounds := profile.size_profile.range_for_completed(completed_count)
+	var bounds := profile.size_profile.range_after(last_completed_size())
 	if bounds.is_empty():
 		return false
 	var lower: Vector2i = bounds.min_size
 	var upper: Vector2i = bounds.max_size
 	var request := {"seed": str(next_offers_seed()), "count": profile.offer_count,
-		"min_size": [lower.x, lower.y], "max_size": [upper.x, upper.y]}
+		"min_size": [lower.x, lower.y], "max_size": [upper.x, upper.y], "size_policy": AdventureOfferParameters.SIZE_POLICY_BOUNDS}
 	var variants := AdventureOfferParameters.choose(request, profile.offer_profile)
 	if variants.is_empty():
 		return false

@@ -102,8 +102,8 @@ func _test_mandatory_secret() -> void:
 func _test_compaction(size: int) -> void:
 	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
 	profile.size_profile = AdventureSizeProfile.new()
-	profile.size_profile.minimum_size = Vector2i(size, size)
-	profile.size_profile.maximum_size = Vector2i(size, size)
+	profile.size_profile.initial_side = size
+	profile.size_profile.maximum_side = size
 	var session := GameSession.create_adventure(profile, 17, "quiet_descent")
 	assert(session != null and session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))

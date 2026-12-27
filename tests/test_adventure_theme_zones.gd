@@ -138,8 +138,8 @@ func _assert_disconnected_zone_rejected(dungeon: DungeonMap, variant: Dictionary
 func _test_persistence() -> void:
 	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
 	profile.size_profile = AdventureSizeProfile.new()
-	profile.size_profile.minimum_size = Vector2i(64, 64)
-	profile.size_profile.maximum_size = Vector2i(64, 64)
+	profile.size_profile.initial_side = 64
+	profile.size_profile.maximum_side = 64
 	var session := GameSession.create_adventure(profile, 73, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
@@ -192,8 +192,8 @@ func _test_persistence() -> void:
 func _test_asset_fallback() -> void:
 	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
 	profile.size_profile = AdventureSizeProfile.new()
-	profile.size_profile.minimum_size = Vector2i(64, 64)
-	profile.size_profile.maximum_size = Vector2i(64, 64)
+	profile.size_profile.initial_side = 64
+	profile.size_profile.maximum_side = 64
 	var session := GameSession.create_adventure(profile, 73, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))

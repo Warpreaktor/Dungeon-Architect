@@ -20,7 +20,6 @@ func _map(id: String, has_rewards: bool) -> DungeonMap:
 func _make_session(raid_number: int, has_rewards: bool) -> GameSession:
 	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
 	profile.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
-	profile.size_profile.steps = []
 	var session := GameSession.create_adventure(profile, 321, "quiet_descent")
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
 	for raid in range(1, raid_number):

@@ -165,7 +165,6 @@ func _test_party_independence(profile: AdventureProfile) -> void:
 func _test_boss_cycle(profile: AdventureProfile) -> void:
 	var custom := profile.duplicate() as AdventureProfile
 	custom.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
-	custom.size_profile.steps = []
 	var session := _session(custom, ["varg"], 1, "quiet_descent")
 	for raid in range(1, 4):
 		assert(session.adventure_finish_hiring(session.expedition.revision))

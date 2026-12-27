@@ -18,13 +18,13 @@ func _run() -> void:
 	for id in hero_ids:
 		assert(profile.hire_price(id) == profile.default_hire_price)
 	assert(profile.hire_price("unknown_hero") == -1)
-	assert(profile.size_profile.minimum_size == Vector2i(20, 20))
-	assert(profile.size_profile.maximum_size == Vector2i(64, 64))
-	assert(profile.size_profile.accepts_size(Vector2i(20, 64)))
-	assert(profile.size_profile.accepts_size(Vector2i(64, 20)))
-	assert(not profile.size_profile.accepts_size(Vector2i(65, 20)))
-	assert(not profile.size_profile.accepts_size(Vector2i(20, 19)))
-	assert(not profile.size_profile.accepts_size(Vector2i(19, 20)))
+	assert(profile.size_profile.minimum_size == Vector2i.ONE * profile.size_profile.initial_side)
+	assert(profile.size_profile.maximum_size == Vector2i.ONE * profile.size_profile.maximum_side)
+	assert(profile.size_profile.accepts_size(Vector2i(profile.size_profile.initial_side, profile.size_profile.maximum_side)))
+	assert(profile.size_profile.accepts_size(Vector2i(profile.size_profile.maximum_side, profile.size_profile.initial_side)))
+	assert(not profile.size_profile.accepts_size(Vector2i(profile.size_profile.maximum_side + 1, profile.size_profile.initial_side)))
+	assert(not profile.size_profile.accepts_size(Vector2i(profile.size_profile.initial_side, profile.size_profile.initial_side - 1)))
+	assert(not profile.size_profile.accepts_size(Vector2i(profile.size_profile.initial_side - 1, profile.size_profile.initial_side)))
 	assert(profile.difficulty_settings.level_count == 4)
 	assert(profile.shop_profile.guarantee_health_potions)
 	assert(profile.shop_profile.guarantee_energy_potions)
@@ -38,6 +38,7 @@ func _run() -> void:
 
 
 func _test_custom_profile(profile: AdventureProfile, hero_ids: Array[String]) -> void:
+	var starting_size := profile.size_profile.minimum_size
 	var custom := profile.duplicate() as AdventureProfile
 	custom.starting_gold = 320
 	custom.default_hire_price = 145
@@ -46,8 +47,8 @@ func _test_custom_profile(profile: AdventureProfile, hero_ids: Array[String]) ->
 	custom.max_party_size = 2
 	custom.offer_count = 5
 	custom.size_profile = AdventureSizeProfile.new()
-	custom.size_profile.minimum_size = Vector2i(10, 12)
-	custom.size_profile.maximum_size = Vector2i(40, 50)
+	custom.size_profile.initial_side = 10
+	custom.size_profile.maximum_side = 50
 	custom.difficulty_settings = AdventureDifficultySettings.new()
 	custom.difficulty_settings.profiles.assign(profile.difficulty_settings.profiles)
 	for index in range(2):
@@ -62,7 +63,7 @@ func _test_custom_profile(profile: AdventureProfile, hero_ids: Array[String]) ->
 	for id in hero_ids.slice(1):
 		assert(custom.hire_price(id) == 145)
 	assert(custom.size_profile.accepts_size(Vector2i(40, 50)))
-	assert(not custom.size_profile.accepts_size(Vector2i(41, 50)))
+	assert(not custom.size_profile.accepts_size(Vector2i(51, 50)))
 	assert(custom.save_profile.slot_limit(PlaythroughCategory.ADVENTURE) == 7)
 	var path := "user://custom_adventure_profile.tres"
 	assert(ResourceSaver.save(custom, path) == OK)
@@ -70,11 +71,11 @@ func _test_custom_profile(profile: AdventureProfile, hero_ids: Array[String]) ->
 	assert(reloaded != null and reloaded.validation_error().is_empty())
 	assert(reloaded.starting_gold == 320 and reloaded.max_party_size == 2 and reloaded.offer_count == 5)
 	assert(reloaded.hire_price(hero_ids[0]) == 210)
-	assert(reloaded.size_profile.maximum_size == Vector2i(40, 50))
+	assert(reloaded.size_profile.maximum_size == Vector2i(50, 50))
 	assert(reloaded.difficulty_settings.level_count == 6)
 	assert(profile.hire_price(hero_ids[0]) == profile.default_hire_price)
 	assert(profile.hero_hire_prices.is_empty())
-	assert(profile.size_profile.minimum_size == Vector2i(20, 20))
+	assert(profile.size_profile.minimum_size == starting_size)
 	assert(profile.difficulty_settings.level_count == 4)
 	assert(profile.save_profile.adventure_slots == 9)
 	custom.hero_hire_prices["unknown_hero"] = 1
@@ -89,9 +90,9 @@ func _test_custom_profile(profile: AdventureProfile, hero_ids: Array[String]) ->
 	custom.offer_count = 0
 	assert(custom.validation_error() == "invalid_offer_count")
 	custom.offer_count = 5
-	custom.size_profile.maximum_size = Vector2i(DungeonMap.MAX_SIZE + 1, 50)
+	custom.size_profile.maximum_side = DungeonMap.MAX_SIZE + 1
 	assert(custom.validation_error() == "invalid_size_profile")
-	custom.size_profile.maximum_size = Vector2i(40, 50)
+	custom.size_profile.maximum_side = 50
 	var custom_difficulties := custom.difficulty_settings.profiles.duplicate()
 	custom.difficulty_settings.profiles.clear()
 	assert(custom.validation_error() == "invalid_difficulty_settings")

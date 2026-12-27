@@ -23,7 +23,6 @@ func _map(id: String) -> DungeonMap:
 func _create_adventure(maps: Array[DungeonMap], seed_value: int) -> GameSession:
 	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
 	profile.size_profile = profile.size_profile.duplicate() as AdventureSizeProfile
-	profile.size_profile.steps = []
 	var session := GameSession.create_adventure(profile, seed_value, "quiet_descent")
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
 	assert(session.adventure_finish_hiring(session.expedition.revision))
@@ -33,7 +32,7 @@ func _create_adventure(maps: Array[DungeonMap], seed_value: int) -> GameSession:
 
 
 func _test_generation() -> void:
-	var parameters: DungeonGenerationParameters = DungeonGenerationParameters.prepare(Vector2i(32, 32), DungeonGenerationCatalog.DEFAULT_PROFILE_ID, 317).parameters
+	var parameters: DungeonGenerationParameters = DungeonGenerationParameters.prepare(AdventureProfile.default_profile().size_profile.minimum_size, DungeonGenerationCatalog.DEFAULT_PROFILE_ID, 317).parameters
 	var generated := DungeonGenerationService.generate(parameters)
 	assert(generated.ok)
 	var draft: DungeonGenerationDraft = generated.draft

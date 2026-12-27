@@ -60,8 +60,14 @@ func _test_adapter() -> void:
 	for completed in [0, 1, 7, 23, 80, 105]:
 		for seed_value in [0, 73, 9007199254740993]:
 			var profile := AdventureProfile.default_profile()
-			var bounds := profile.size_profile.range_for_completed(completed)
-			var request := {"seed": str(seed_value), "count": profile.offer_count, "min_size": [bounds.min_size.x, bounds.min_size.y], "max_size": [bounds.max_size.x, bounds.max_size.y]}
+			var previous := Vector2i.ZERO
+			for index in range(completed):
+				var next: Vector2i = profile.size_profile.range_after(previous).max_size
+				if next == previous:
+					break
+				previous = next
+			var bounds := profile.size_profile.range_after(previous)
+			var request := {"seed": str(seed_value), "count": profile.offer_count, "min_size": [bounds.min_size.x, bounds.min_size.y], "max_size": [bounds.max_size.x, bounds.max_size.y], "size_policy": AdventureOfferParameters.SIZE_POLICY_BOUNDS}
 			request["variants"] = AdventureOfferParameters.choose(request, profile.offer_profile)
 			var state := ExpeditionState.create(seed_value)
 			var job := AdventureGeometryAdapter.prepare(request, state.expedition_id, completed + 1, 1)

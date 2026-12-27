@@ -1,6 +1,8 @@
 class_name AdventureOfferParameters
 extends RefCounted
 
+const SIZE_POLICY_BOUNDS := "bounds"
+
 
 static func choose(request: Dictionary, profile: AdventureOfferProfile) -> Array[Dictionary]:
 	var variants: Array[Dictionary] = []
@@ -37,7 +39,19 @@ static func choose(request: Dictionary, profile: AdventureOfferProfile) -> Array
 	for index in range(int(request.count)):
 		if remaining_sizes.is_empty():
 			remaining_sizes = sizes.duplicate()
-		var size := _choose_size(rng, remaining_sizes, shapes)
+		var size: Vector2i
+		if request.get("size_policy") == SIZE_POLICY_BOUNDS and int(request.count) >= 2 and index < 2:
+			size = remaining_sizes.front() if index == 0 else remaining_sizes.back()
+		elif request.get("size_policy") == SIZE_POLICY_BOUNDS and index == 2:
+			var lower: Vector2i = sizes.front()
+			var upper: Vector2i = sizes.back()
+			var interior: Array[Vector2i] = []
+			for candidate in remaining_sizes:
+				if candidate.x > lower.x and candidate.x < upper.x and candidate.y > lower.y and candidate.y < upper.y:
+					interior.append(candidate)
+			size = _choose_size(rng, interior if not interior.is_empty() else remaining_sizes, shapes)
+		else:
+			size = _choose_size(rng, remaining_sizes, shapes)
 		remaining_sizes.erase(size)
 		shapes[size.x == size.y] = true
 		var compatible: Array[String] = []
@@ -104,6 +118,8 @@ static func _offer_rng(seed_value: String, domain: String, index: int) -> Random
 
 
 static func valid_request(request: Dictionary) -> bool:
+	if request.has("size_policy") and (not request.size_policy is String or request.size_policy != SIZE_POLICY_BOUNDS):
+		return false
 	if not ProgressSnapshotCodec.valid_random_integer(request.get("seed")) or not ProgressSnapshotCodec._is_integer(request.get("count")) or request.count < 1 or request.count > AdventureProfile.MAX_OFFER_COUNT:
 		return false
 	for key in ["min_size", "max_size"]:

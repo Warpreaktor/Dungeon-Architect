@@ -16,8 +16,9 @@ func _canonical(value: Variant) -> String:
 func _profile() -> AdventureProfile:
 	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
 	profile.size_profile = AdventureSizeProfile.new()
-	profile.size_profile.minimum_size = Vector2i(8, 8)
-	profile.size_profile.maximum_size = Vector2i(64, 64)
+	profile.size_profile.initial_side = 8
+	profile.size_profile.maximum_side = 64
+	profile.size_profile.growth_percent = 100.0
 	profile.progression_profile = profile.progression_profile.duplicate() as AdventureProgressionProfile
 	var tiers: Array[AdventureProgressionTier] = []
 	for source in profile.progression_profile.tiers:
@@ -144,14 +145,15 @@ func _run() -> void:
 	var profile := _profile()
 	var session := GameSession.create_adventure(profile, 78661, "quiet_descent")
 	assert(session.add_party_member(HeroCatalog.DEFAULT_HERO_ID))
-	assert(session._receive_item("shield", 1, [5]) == 1)
+	assert(session._receive_item("armor_canvas_jacket", 1, [5]) == 1)
 	session.hero.health -= 2
 	session.hero.energy -= 1
 	var store := ProgressSaveStore.new("user://compaction/saves", "user://compaction/campaigns")
 	var total_before := 0
 	var total_after := 0
 	for number in range(1, RAIDS + 1):
-		var size := Vector2i(64, 64) if number == RAIDS else Vector2i(8, 8)
+		var bounds := profile.size_profile.range_after(session.expedition.last_completed_size())
+		var size: Vector2i = bounds.max_size if number >= RAIDS - 2 else bounds.min_size
 		_start_raid(session, size)
 		var id := session.map_data.map_id
 		var summary := session.adventure_raid_summary()

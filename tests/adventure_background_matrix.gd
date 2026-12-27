@@ -11,7 +11,7 @@ func _geometry(size: Vector2i, label: String) -> DungeonMap:
 	return dungeon
 
 
-func _party(profile: AdventureProfile, difficulty_id: String, raid: int, full: bool) -> GameSession:
+func _party(profile: AdventureProfile, difficulty_id: String, raid: int, full: bool, previous_size: Vector2i) -> GameSession:
 	var session := GameSession.create_adventure(profile, 9007199254740993, difficulty_id)
 	assert(session != null)
 	assert(session.adventure_hire(session.expedition.revision, HeroCatalog.DEFAULT_HERO_ID))
@@ -24,7 +24,7 @@ func _party(profile: AdventureProfile, difficulty_id: String, raid: int, full: b
 		session.hero.energy = 0
 		assert(session._receive_item("potion_energy_small", 2) == 2)
 	for previous in range(1, raid):
-		session.expedition._history.append({"raid_number": previous, "map_id": "completed_%d" % previous, "difficulty_id": difficulty_id, "statistics": {}})
+		session.expedition._history.append({"raid_number": previous, "map_id": "completed_%d" % previous, "difficulty_id": difficulty_id, "statistics": {"width": previous_size.x, "height": previous_size.y}})
 	return session
 
 
@@ -45,17 +45,16 @@ func _select(session: GameSession, selected: DungeonMap) -> void:
 	assert(session.adventure_confirm_selection(session.expedition.revision, selected.map_id))
 
 
-func _case(profile: AdventureProfile, difficulty: AdventureDifficultyProfile, tier: AdventureProgressionTier, step: AdventureSizeStep, size: Vector2i, repeat: bool) -> void:
-	var raid := step.completed_labyrinths + 1
+func _case(profile: AdventureProfile, difficulty: AdventureDifficultyProfile, tier: AdventureProgressionTier, raid: int, previous_size: Vector2i, size: Vector2i, repeat: bool) -> void:
 	var label := "%s_%s_%dx%d_raid%d" % [difficulty.difficulty_id, tier.tier_id, size.x, size.y, raid]
 	print("Background case: ", label)
 	var selected := _geometry(size, label)
-	var solo := _party(profile, difficulty.difficulty_id, raid, false)
+	var solo := _party(profile, difficulty.difficulty_id, raid, false, previous_size)
 	_select(solo, selected)
 	var request := solo.expedition.generation_request()
 	var job: Dictionary = request.job
 	var offers := solo.expedition.offers()
-	var full := _party(profile, difficulty.difficulty_id, raid, true)
+	var full := _party(profile, difficulty.difficulty_id, raid, true, previous_size)
 	var alternative := ExpeditionPreparation.create(full, selected, difficulty.difficulty_id)
 	assert(not alternative.is_empty(), label)
 	assert(solo.party_state_snapshot() != full.party_state_snapshot(), label)
@@ -111,18 +110,16 @@ func run_profile(difficulty_id: String) -> void:
 	var difficulty_index := profile.difficulty_settings.profiles.find(difficulty)
 	var cases := 0
 	for tier in profile.progression_profile.tiers:
-		var steps: Array[AdventureSizeStep] = []
-		for step in profile.size_profile.steps:
-			if profile.progression_profile.tier_for_raid(step.completed_labyrinths + 1) == tier:
-				steps.append(step)
-		assert(not steps.is_empty(), tier.tier_id)
-		var step := steps[difficulty_index % steps.size()]
-		var size := step.minimum_size
-		if difficulty_index < steps.size():
-			size = step.maximum_size
-		elif difficulty_index % 2 == 1:
-			size = Vector2i(step.minimum_size.x, step.maximum_size.y)
-		await _case(profile, difficulty, tier, step, size, cases == 0)
+		var raid := tier.first_raid
+		var previous_size := Vector2i.ZERO
+		for previous in range(1, raid):
+			var bounds := profile.size_profile.range_after(previous_size)
+			previous_size = bounds.max_size if difficulty_index > 0 else bounds.min_size
+		var bounds := profile.size_profile.range_after(previous_size)
+		var lower: Vector2i = bounds.min_size
+		var upper: Vector2i = bounds.max_size
+		var size := upper if difficulty_index % 2 == 0 else Vector2i(lower.x, upper.y)
+		await _case(profile, difficulty, tier, raid, previous_size, size, cases == 0)
 		cases += 1
 	print("Adventure background matrix ", difficulty_id, ": ", cases, " cases OK")
 	quit()

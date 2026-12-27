@@ -5,20 +5,18 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/components/adventure_route_frame.tscn" id="frame"]
 [ext_resource type="Texture2D" path="res://themes/menu/adventure_route_divider.tres" id="divider"]
 [ext_resource type="Font" path="res://themes/menu/title_font.tres" id="font"]
+[ext_resource type="Shader" path="res://shaders/adventure_route_frame.gdshader" id="glow"]
 
 [sub_resource type="StyleBoxEmpty" id="Empty"]
 
-[sub_resource type="StyleBoxFlat" id="SelectionRing"]
-draw_center = false
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.94, 0.73, 0.39, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_left = 6
-corner_radius_bottom_right = 6
+[sub_resource type="ShaderMaterial" id="FrameGlow"]
+resource_local_to_scene = true
+shader = ExtResource("glow")
+
+[sub_resource type="ShaderMaterial" id="HaloGlow"]
+resource_local_to_scene = true
+shader = ExtResource("glow")
+shader_parameter/halo_pass = true
 
 [sub_resource type="StyleBoxFlat" id="FocusRing"]
 draw_center = false
@@ -33,15 +31,27 @@ corner_radius_bottom_left = 6
 corner_radius_bottom_right = 6
 
 [node name="AdventureOfferCard" type="AspectRatioContainer"]
-custom_minimum_size = Vector2(240, 360)
+custom_minimum_size = Vector2(284, 424)
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 ratio = 0.67
 script = ExtResource("script")
 
-[node name="CardButton" type="Button" parent="."]
+[node name="CardSlot" type="Control" parent="."]
 layout_mode = 2
+mouse_filter = 2
+
+[node name="CardButton" type="Button" parent="CardSlot"]
+layout_mode = 1
+anchor_left = 0.035
+anchor_top = 0.035
+anchor_right = 0.965
+anchor_bottom = 0.965
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
 mouse_default_cursor_shape = 2
 toggle_mode = true
 theme_override_styles/normal = SubResource("Empty")
@@ -51,7 +61,28 @@ theme_override_styles/hover_pressed = SubResource("Empty")
 theme_override_styles/focus = SubResource("Empty")
 theme_override_styles/disabled = SubResource("Empty")
 
-[node name="Backing" type="ColorRect" parent="CardButton"]
+[node name="Visual" type="Control" parent="CardSlot/CardButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Halo" type="ColorRect" parent="CardSlot/CardButton/Visual"]
+material = SubResource("HaloGlow")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = 12.0
+mouse_filter = 2
+
+[node name="Backing" type="ColorRect" parent="CardSlot/CardButton/Visual"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -63,7 +94,7 @@ offset_bottom = -4.0
 mouse_filter = 2
 color = Color(0.10, 0.075, 0.055, 0.98)
 
-[node name="Padding" type="MarginContainer" parent="CardButton"]
+[node name="Padding" type="MarginContainer" parent="CardSlot/CardButton/Visual"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -78,22 +109,22 @@ theme_override_constants/margin_top = 3
 theme_override_constants/margin_right = 3
 theme_override_constants/margin_bottom = 6
 
-[node name="Content" type="VBoxContainer" parent="CardButton/Padding"]
+[node name="Content" type="VBoxContainer" parent="CardSlot/CardButton/Visual/Padding"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 5
 
-[node name="Illustration" parent="CardButton/Padding/Content" instance=ExtResource("illustration")]
+[node name="Illustration" parent="CardSlot/CardButton/Visual/Padding/Content" instance=ExtResource("illustration")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 100)
 size_flags_vertical = 3
 
-[node name="Caption" type="VBoxContainer" parent="CardButton/Padding/Content"]
+[node name="Caption" type="VBoxContainer" parent="CardSlot/CardButton/Visual/Padding/Content"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="Title" type="Label" parent="CardButton/Padding/Content/Caption"]
+[node name="Title" type="Label" parent="CardSlot/CardButton/Visual/Padding/Content/Caption"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
 mouse_filter = 2
@@ -105,7 +136,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Divider" type="TextureRect" parent="CardButton/Padding/Content/Caption"]
+[node name="Divider" type="TextureRect" parent="CardSlot/CardButton/Visual/Padding/Content/Caption"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 12)
 mouse_filter = 2
@@ -113,7 +144,7 @@ texture = ExtResource("divider")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Location" type="Label" parent="CardButton/Padding/Content/Caption"]
+[node name="Location" type="Label" parent="CardSlot/CardButton/Visual/Padding/Content/Caption"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_fonts/font = ExtResource("font")
@@ -123,7 +154,7 @@ text = "Склеп"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Metadata" type="Label" parent="CardButton/Padding/Content/Caption"]
+[node name="Metadata" type="Label" parent="CardSlot/CardButton/Visual/Padding/Content/Caption"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.76, 0.70, 0.60, 1)
@@ -132,7 +163,7 @@ text = "Древняя кладка · Катакомбы"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Dimensions" type="Label" parent="CardButton/Padding/Content/Caption"]
+[node name="Dimensions" type="Label" parent="CardSlot/CardButton/Visual/Padding/Content/Caption"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_fonts/font = ExtResource("font")
@@ -141,23 +172,11 @@ theme_override_font_sizes/font_size = 20
 text = "20 × 20"
 horizontal_alignment = 1
 
-[node name="Frame" parent="CardButton" instance=ExtResource("frame")]
+[node name="Frame" parent="CardSlot/CardButton/Visual" instance=ExtResource("frame")]
+material = SubResource("FrameGlow")
 layout_mode = 1
 
-[node name="SelectionRing" type="Panel" parent="CardButton"]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = -4.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("SelectionRing")
-
-[node name="FocusRing" type="Panel" parent="CardButton"]
+[node name="FocusRing" type="Panel" parent="CardSlot/CardButton/Visual"]
 visible = false
 layout_mode = 1
 anchors_preset = 15

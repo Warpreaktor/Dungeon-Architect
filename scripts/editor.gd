@@ -415,6 +415,14 @@ func _build_interface() -> void:
 		if str(tool["id"]) in ["hand", "erase"]:
 			_add_tool_button(control_tools, tool)
 
+	var construction_section := _palette_section(palette, "Construction", "СТРОИТЕЛЬСТВО", true)
+	var construction_tools := _tool_grid()
+	construction_tools.name = "ConstructionGrid"
+	construction_section.add_child(construction_tools)
+	for tool in TOOLS:
+		if str(tool["id"]) in ["floor", "wall"]:
+			_add_tool_button(construction_tools, tool)
+
 	var map_section := _palette_section(palette, "MapObjects", "ОБЪЕКТЫ")
 	var map_tools := _tool_grid()
 	map_tools.name = "MapObjectsGrid"
@@ -425,7 +433,7 @@ func _build_interface() -> void:
 			for source in DungeonRewardSourceCatalog.container_sources():
 				var source_tool_id := source.entity_type if source.source_id == source.entity_type else source.entity_type + ":" + source.source_id
 				_add_tool_button(map_tools, {"id": source_tool_id, "label": source.display_name, "icon": source.icon})
-		elif tool_id not in ["hand", "erase"]:
+		elif tool_id not in ["hand", "erase", "floor", "wall"]:
 			_add_tool_button(map_tools, tool)
 
 	phase = _editor_perf_checkpoint("interface/map object palette", phase)

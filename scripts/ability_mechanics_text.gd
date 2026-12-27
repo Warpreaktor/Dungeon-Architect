@@ -89,6 +89,8 @@ static func _effect_mechanics(effect: AbilityEffectDefinition) -> PackedStringAr
 				lines.append("В первом слоте: ×%s" % DescriptionTemplate.number(effect.first_slot_multiplier))
 			if effect.equipment_damage_only:
 				lines.append("Повреждает только снаряжение")
+		AbilityEffectDefinition.Kind.ENERGY_STRIKE:
+			lines.append("%s · Урон по энергии: %s" % [target, DescriptionTemplate.damage_range(effect.effective_base_damage_range())])
 		AbilityEffectDefinition.Kind.DELAYED_DAMAGE:
 			lines.append("%s · Отложенный урон: %s" % [target, DescriptionTemplate.damage_range(effect.effective_base_damage_range())])
 		AbilityEffectDefinition.Kind.HEAL:

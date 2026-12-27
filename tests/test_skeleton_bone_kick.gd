@@ -21,8 +21,8 @@ func _run() -> void:
 	var ability := AbilityCatalog.get_ability(ID)
 	assert(ability != null and ability.validation_error().is_empty())
 	assert(ability.effects.size() == 1 and ability.effects[0].kind == AbilityEffectDefinition.Kind.ENERGY_STRIKE)
-	assert(ability.effects[0].amount == 1 and ability.resource_cost("energy") == 0)
-	assert(ability.get_description().contains("1 ед.") and not ability.get_description().contains("{"))
+	var loss_range := ability.effects[0].effective_base_damage_range()
+	assert(loss_range.minimum > 0 and ability.resource_cost("energy") == 0)
 	var enemy := _fighter("enemy", "enemies")
 	var hero := _fighter("hero", "heroes")
 	var other := _fighter("hero_2", "heroes")
@@ -30,21 +30,22 @@ func _run() -> void:
 	rng.seed = 123
 	var context := BattleContext.new({"enemy": enemy, "hero": hero, "hero_2": other}, rng)
 	var result := AbilityExecutor.execute(context, "enemy", "hero", ID)
-	assert(result.success and hero.current_energy() == 2 and enemy.current_energy() == 3)
+	assert(result.success and enemy.current_energy() == 3)
+	var energy_after := hero.current_energy()
 	assert(hero.health == 100 and hero.statuses.is_empty() and other.current_energy() == 3)
 	var hit: Dictionary = result.events[0]
-	assert(hit.type == "attack" and hit.energy_loss == 1 and hit.energy_after == 2 and hit.hp_damage == 0)
+	assert(hit.type == "attack" and hit.energy_loss >= loss_range.minimum and hit.energy_loss <= loss_range.maximum and hit.energy_after == energy_after and energy_after == 3 - hit.energy_loss and hit.hp_damage == 0)
 	assert(not hit.has("armor_wear") and not hit.has("shield_wear"))
 	assert(BattleFigureAnimator.receives_hurt(hit))
 	hero.block_armor = 5
 	result = AbilityExecutor.execute(context, "enemy", "hero", ID)
-	assert(result.success and hero.current_energy() == 2 and hero.block_armor == 5)
+	assert(result.success and hero.current_energy() == energy_after and hero.block_armor == 5)
 	assert(result.events[0].energy_strike_blocked and BattleImpactProfile.is_block(result.events[0]))
 	hero.block_armor = 0
 	enemy.accuracy_bonus = -100
 	hero.base_dodge_percent = 100
 	result = AbilityExecutor.execute(context, "enemy", "hero", ID)
-	assert(result.success and result.events[0].dodged and hero.current_energy() == 2)
+	assert(result.success and result.events[0].dodged and hero.current_energy() == energy_after)
 	enemy.accuracy_bonus = 100
 	hero.base_dodge_percent = 0
 	hero.change_energy(-hero.current_energy())

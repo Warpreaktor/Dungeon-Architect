@@ -282,7 +282,7 @@ static func _energy_strike(context: BattleContext, actor: BattleParticipant, tar
 	target.advance_status_clock(AbilityEffectDefinition.Clock.INCOMING_ATTACK)
 	if ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE:
 		target.advance_status_clock(AbilityEffectDefinition.Clock.MELEE_INCOMING_ATTACK)
-	var loss: int = 0 if dodged or blocked else -target.change_energy(-effect.amount)
+	var loss: int = 0 if dodged or blocked else -target.change_energy(-effect.effective_base_damage_range().roll(context.rng))
 	return {"type": "attack", "actor_id": actor.participant_id, "target_id": target.participant_id,
 		"ability_id": ability.ability_id, "energy_loss": loss, "energy_after": target.current_energy(),
 		"energy_strike_blocked": blocked, "dodged": dodged, "dodge_chance": dodge,

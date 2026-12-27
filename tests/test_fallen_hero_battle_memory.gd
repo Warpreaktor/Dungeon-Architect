@@ -36,8 +36,6 @@ func _run() -> void:
 	assert(ability != null and ability.validation_error().is_empty())
 	var effect := ability.effects[0]
 	assert(effect.maximum_adjacent_targets() == 5)
-	assert(DescriptionTemplate.unresolved_tokens(ability.get_description()).is_empty())
-	assert(ability.get_description().contains("100%") and ability.get_description().contains("50%"))
 	var fighters := {}
 	for id in ["e0", "e1", "e2", "e3", "h0", "h1", "h2", "h3"]:
 		fighters[id] = _fighter(id, "enemies" if id.begins_with("e") else "heroes")

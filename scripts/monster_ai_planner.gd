@@ -293,7 +293,7 @@ static func _effect_useful(actor: BattleParticipant, target: BattleParticipant, 
 		AbilityEffectDefinition.Kind.TRANSFER_ENERGY:
 			return recipient.energy_enabled and recipient.current_energy() < recipient.max_energy and ability.resource_cost("energy", actor) > 0
 		AbilityEffectDefinition.Kind.ENERGY_STRIKE:
-			return effect.amount > 0 and recipient.energy_enabled and recipient.current_energy() > 0 and (not effect.requires_unblocked_hit or recipient.block_armor <= 0)
+			return effect.effective_base_damage_range().maximum > 0 and recipient.energy_enabled and recipient.current_energy() > 0 and (not effect.requires_unblocked_hit or recipient.block_armor <= 0)
 		AbilityEffectDefinition.Kind.DRAIN_ENERGY:
 			return effect.amount > 0 and EnergyAbilityResolver.available_drain(recipient, effect) > 0
 		AbilityEffectDefinition.Kind.BARRIER:

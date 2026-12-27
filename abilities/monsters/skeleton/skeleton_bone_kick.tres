@@ -1,15 +1,21 @@
-[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/ability_definition.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/ability_effect_definition.gd" id="2_effect"]
 [ext_resource type="Texture2D" path="res://assets/abilities/skeleton/bone_kick.png" id="3_icon"]
 [ext_resource type="Script" path="res://scripts/battle_impact_profile.gd" id="4_impact"]
+[ext_resource type="Script" path="res://scripts/damage_range.gd" id="DamageRange_script"]
+
+[sub_resource type="Resource" id="DamageRange_effect_0"]
+script = ExtResource("DamageRange_script")
+minimum = 1
+maximum = 2
 
 [sub_resource type="Resource" id="Effect0"]
 script = ExtResource("2_effect")
 kind = 13
 recipient = 1
-amount = 1
+base_damage_range = SubResource("DamageRange_effect_0")
 requires_unblocked_hit = true
 
 [sub_resource type="Resource" id="KickImpact"]
@@ -20,7 +26,7 @@ slash_enabled = false
 script = ExtResource("1_script")
 ability_id = "skeleton_bone_kick"
 display_name = "Костяной пинок"
-description = "Удар пяткой. При попадании без блока цель теряет {effect_0_amount} ед. Энергии. Не наносит урона HP."
+description = "Удар пяткой. При попадании без блока цель теряет {effect_0_base_damage} ед. Энергии. Не наносит урона HP."
 icon = ExtResource("3_icon")
 impact_profile = SubResource("KickImpact")
 category = 0

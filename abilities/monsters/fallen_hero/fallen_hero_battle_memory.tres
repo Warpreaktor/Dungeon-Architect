@@ -1,14 +1,21 @@
-[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ability_definition.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/ability_effect_definition.gd" id="2_effect"]
 [ext_resource type="Texture2D" path="res://assets/abilities/fallen_hero/battle_memory.png" id="3_icon"]
+[ext_resource type="Script" path="res://scripts/damage_range.gd" id="DamageRange_script"]
+
+[sub_resource type="Resource" id="DamageRange_effect_0"]
+script = ExtResource("DamageRange_script")
+minimum = 0
+maximum = 2
 
 [sub_resource type="Resource" id="Effect0"]
 script = ExtResource("2_effect")
 kind = 0
 recipient = 1
-damage_multiplier = 1.0
+base_damage_range = SubResource("DamageRange_effect_0")
+damage_multiplier = 0.8
 adjacent_targets_each_side = 1
 include_source_neighbors = true
 secondary_damage_percent = 50
@@ -17,7 +24,7 @@ secondary_damage_percent = 50
 script = ExtResource("1_script")
 ability_id = "fallen_hero_battle_memory"
 display_name = "Память о битве"
-description = "Размашистый удар: основной цели наносит {effect_0_damage_percent}% мощности, непосредственным соседям цели и атакующего слева и справа — по {effect_0_secondary_damage_percent}% мощности. Учитываются обе стороны боя. Не более {effect_0_maximum_adjacent_targets} целей, без повторного попадания по одной цели."
+description = "Размашистый удар: основной цели наносит полный урон, непосредственным соседям цели и атакующего слева и справа — по {effect_0_secondary_damage_percent}% мощности. Учитываются обе стороны боя. Не более {effect_0_maximum_adjacent_targets} целей, без повторного попадания по одной цели."
 icon = ExtResource("3_icon")
 category = 0
 target = 1

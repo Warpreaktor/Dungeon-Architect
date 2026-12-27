@@ -275,9 +275,7 @@ static func _choose_action(state: BattleState, actor_id: String) -> Dictionary:
 			var target := state.get_participant(target_id)
 			var score := 0.0
 			if target.team_id != actor.team_id:
-				for effect in ability.effects:
-					if effect.kind == AbilityEffectDefinition.Kind.DAMAGE and not effect.equipment_damage_only:
-						score += AbilityExecutor.preview_damage(actor, ability, effect, target) * effect.hit_count
+				score = AbilityExecutor.expected_direct_damage(actor, ability, target)
 				if ability.category == AbilityDefinition.Category.ATTACK:
 					score = maxf(score, 0.5)
 			if score > best_score:

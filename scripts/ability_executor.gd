@@ -297,6 +297,18 @@ static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition,
 	return floori(preview_damage_range(actor, ability, effect, target, slot_index, energy_before, ignore_target_block, target_power_percent).average())
 
 
+static func expected_direct_damage(actor: BattleParticipant, ability: AbilityDefinition, target: BattleParticipant = null, slot_index: int = -1) -> float:
+	if actor == null or ability == null or ability.passive:
+		return 0.0
+	var total := 0.0
+	for effect in ability.effects:
+		if effect == null or effect.kind != AbilityEffectDefinition.Kind.DAMAGE or effect.equipment_damage_only or effect.recipient != AbilityEffectDefinition.Recipient.TARGET:
+			continue
+		var damage := preview_damage_range(actor, ability, effect, target, slot_index)
+		total += damage.average() * effect.hit_count_for(actor)
+	return total
+
+
 static func preview_damage_range(actor: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, target: BattleParticipant = null, slot_index: int = -1, energy_before: int = -999999, ignore_target_block: bool = false, target_power_percent: int = BattleMath.PERCENT_SCALE) -> DamageRange:
 	if actor == null or ability == null or effect == null or effect.kind != AbilityEffectDefinition.Kind.DAMAGE:
 		return DamageRange.fixed(0)

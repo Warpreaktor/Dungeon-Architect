@@ -294,6 +294,10 @@ static func snapshot(session: GameSession) -> Dictionary:
 			result.healing_reserve += item.healing_amount * count
 	for member in session.party:
 		var stats := CharacterStats.hero_values(member)
+		for field in CharacterStats.DAMAGE_FIELDS:
+			var damage := CharacterStats.attack_range(stats, field)
+			stats[field] = damage.average()
+			stats[field + "_range"] = {"minimum": damage.minimum, "maximum": damage.maximum}
 		var fighter := BattleParticipant.from_hero(member)
 		fighter.action_chain = member.get_saved_action_slots()
 		var record := {"present": 1, "health": member.health, "energy": member.energy, "stats": stats, "equipment": {}, "abilities": {}, "durability": DungeonCombatLoad._durability(member), "max_durability": 0}

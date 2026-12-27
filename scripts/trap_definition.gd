@@ -35,16 +35,31 @@ const FAILED_DISARM_DAMAGE_SCALE := 0.1
 @export_enum("agility", "strength", "perception") var disarm_stat: String = "agility"
 @export_range(2, 100, 1) var check_die_sides: int = 10
 @export_range(0, 9999, 1) var direct_damage: int = 0
+@export var direct_damage_range: DamageRange
 @export_range(0, 9999, 1) var armor_durability_damage: int = 0
+@export var armor_durability_damage_range: DamageRange
 @export var overworld_status_id: String = ""
 @export var overworld_status_label: String = ""
 @export_range(0, 9999, 1) var overworld_status_damage: int = 0
+@export var overworld_status_damage_range: DamageRange
 @export_range(0, 999, 1) var overworld_status_ticks: int = 0
 @export_range(1, 999, 1) var overworld_status_interval_steps: int = 4
 @export var disarm_on_trigger: bool = true
 @export var blocks_path: bool = false
 @export var generation_placement_supported: bool = false
 @export_range(0.0, 100.0, 0.01, "or_greater") var generation_weight: float = 1.0
+
+
+func effective_direct_damage_range() -> DamageRange:
+	return DamageRange.resolve(direct_damage_range, direct_damage)
+
+
+func effective_armor_durability_damage_range() -> DamageRange:
+	return DamageRange.resolve(armor_durability_damage_range, armor_durability_damage)
+
+
+func effective_overworld_status_damage_range() -> DamageRange:
+	return DamageRange.resolve(overworld_status_damage_range, overworld_status_damage)
 
 
 func can_attach_to(kind: String) -> bool:
@@ -91,6 +106,9 @@ func check_probability(member: HeroState, disarming: bool = false, bonus: int = 
 
 
 func validation_error() -> String:
+	for damage_range: DamageRange in [direct_damage_range, armor_durability_damage_range, overworld_status_damage_range]:
+		if damage_range != null and not damage_range.validation_error().is_empty():
+			return damage_range.validation_error()
 	if not ResourceCatalog.is_valid_id(trap_id) or display_name.strip_edges().is_empty():
 		return "Invalid trap identity"
 	if placement_constraint not in ["any", "narrow_passage"] or placement not in ["floor", "edge", "door"] or target_policy not in ["actor", "party"]:

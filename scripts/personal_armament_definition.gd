@@ -14,7 +14,9 @@ var combat_icon: Texture2D:
 
 @export var physical_source: PhysicalSource = PhysicalSource.NONE
 @export var physical_damage: int = 0
+@export var physical_damage_range: DamageRange
 @export var magical_damage: int = 0
+@export var magical_damage_range: DamageRange
 @export var protection: int = 0
 @export var enables_block: bool = false
 @export var enables_parry: bool = false
@@ -68,6 +70,16 @@ func magical_damage_with_components(installed_components: Dictionary, upgrade_le
 		if component != null and component.slot_id == str(slot_id):
 			result += component.magical_damage
 	return result
+
+
+func physical_damage_range_with_components(installed_components: Dictionary, upgrade_levels: Dictionary = {}) -> DamageRange:
+	var base := DamageRange.resolve(physical_damage_range, physical_damage)
+	return base.with_bonus(physical_damage_with_components(installed_components, upgrade_levels) - physical_damage)
+
+
+func magical_damage_range_with_components(installed_components: Dictionary, upgrade_levels: Dictionary = {}) -> DamageRange:
+	var base := DamageRange.resolve(magical_damage_range, magical_damage)
+	return base.with_bonus(magical_damage_with_components(installed_components, upgrade_levels) - magical_damage)
 
 
 func protection_with_components(installed_components: Dictionary) -> int:

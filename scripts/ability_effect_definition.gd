@@ -15,6 +15,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export_range(-1, 1000, 1) var block_attack_bonus_percent: int = -1
 @export_range(0, 999, 1) var block_duration_turns: int = 0
 @export_range(-1, 1000, 1) var base_damage: int = -1
+@export var base_damage_range: DamageRange
 @export var status_id: String = ""
 @export var status_label: String = ""
 @export var hold_combat_pose: bool = false
@@ -25,6 +26,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export_range(0.0, 1.0, 0.01) var armor_pierce_fraction: float = 0.0
 @export var hit_zones_override: HitZoneProfile
 @export_range(-1, 1000000, 1) var armor_wear_damage_override: int = -1
+@export var armor_wear_damage_range: DamageRange
 @export var equipment_damage_only: bool = false
 @export_range(0.0, 10.0, 0.01) var equipment_wear_multiplier: float = 1.0
 @export_range(0.0, 10.0, 0.01) var vs_block_multiplier: float = 0.0
@@ -59,6 +61,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export var requires_unblocked_hit: bool = false
 @export_range(0, 999, 1) var duration_ticks: int = 0
 @export_range(0, 9999, 1) var tick_damage: int = 0
+@export var tick_damage_range: DamageRange
 @export_range(0, 999, 1) var next_block_penalty: int = 0
 @export_range(0, 100, 1) var heal_percent_max: int = 0
 @export_range(-100, 100, 1) var accuracy_offset_percent: int = 0
@@ -92,6 +95,20 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export var modifier_kind: Stat = Stat.NONE
 @export var stack_mode: Stack = Stack.REFRESH
 @export var expires_on_incoming_attack: bool = false
+
+
+func effective_base_damage_range() -> DamageRange:
+	return DamageRange.resolve(base_damage_range, effective_base_damage())
+
+
+func effective_tick_damage_range() -> DamageRange:
+	return DamageRange.resolve(tick_damage_range, tick_damage)
+
+
+func effective_armor_wear_damage_range() -> DamageRange:
+	if armor_wear_damage_range == null and armor_wear_damage_override < 0:
+		return null
+	return DamageRange.resolve(armor_wear_damage_range, armor_wear_damage_override)
 
 
 func effective_damage_multiplier() -> float:

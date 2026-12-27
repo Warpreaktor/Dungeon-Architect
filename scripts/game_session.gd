@@ -2744,6 +2744,7 @@ func win_pending_encounter(battle: BattleState = null) -> bool:
 	var defeated_id: String = encounter_monster_id
 	var defeated := _monster_entity(defeated_id)
 	var resolved_battle := battle if battle != null else (active_combat.battle_state if active_combat != null else null)
+	var encounter := pending_monster_definitions()
 	active_combat = null
 	encounter_monster_id = ""
 	encounter_target = Vector2i(-1, -1)
@@ -2751,6 +2752,9 @@ func win_pending_encounter(battle: BattleState = null) -> bool:
 		return false
 	var defeated_spawn := Vector2i(int(defeated["x"]), int(defeated["y"]))
 	removed_entities[defeated_id] = true
+	var experience := ExperienceRules.current().encounter_reward(encounter)
+	for member in _living_party_members():
+		member.award_experience(experience)
 	AdventureRaidStatistics.record_victory(_active_raid_statistics(), resolved_battle)
 	if expedition != null and not str(expedition._active_progression.get("boss_id", "")).is_empty():
 		var boss_entity_id := AdventureBossEncounter.entity_id(_floor_generation_seed(_population_run_seed, map_data.map_id, "boss"))

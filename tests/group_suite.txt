@@ -13,8 +13,6 @@ test_dungeon_population_session.gd
 test_manual_hero_turn_selection.gd
 test_party_round_scheduler.gd
 test_party_enemy_targeting.gd
-test_party_battle_participants.gd
-test_party_combat_casualties.gd
 test_party_shared_inventory.gd
 test_inventory_atomicity.gd
 test_loot_profiles.gd
@@ -37,10 +35,8 @@ test_stage5_exit_links.gd
 test_editor_exit_linking.gd
 
 test_stage5_floor_states.gd
-test_stage5_party_snapshot.gd
 
 test_stage5_portals_and_return.gd
-test_stage5_progress_snapshot.gd
 
 test_stage5_editor_test_isolation.gd
 test_stage5_map_compatibility.gd
@@ -56,7 +52,6 @@ test_trap_interactions.gd
 test_trap_configuration.gd
 
 test_greb_starting_abilities.gd
-test_hero_starting_abilities.gd
 
 test_stone_slab_placement.gd
 

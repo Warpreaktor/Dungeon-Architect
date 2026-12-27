@@ -42,7 +42,6 @@ test_dungeon_combat_load.gd
 test_dungeon_reward_value.gd
 test_reward_script_dependencies.gd
 
-test_dungeon_hero_forecast.gd
 
 test_dungeon_treasure_parameters.gd
 

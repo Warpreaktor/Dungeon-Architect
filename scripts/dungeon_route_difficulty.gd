@@ -4,7 +4,7 @@ extends RefCounted
 ## Оценка опасности маршрута, не прогноз потери HP героя.
 enum EncounterRequirement { UNKNOWN, AVOIDABLE, REQUIRED }
 
-const RULES: DungeonRouteDifficultyRules = preload("res://data/dungeon_route_difficulty_rules.tres")
+const RULES: DungeonRouteDifficultyRules = MonsterDangerEvaluator.RULES
 const MAX_ROUTE_VISITS := 4000000
 
 var _map: DungeonMap
@@ -216,20 +216,7 @@ func _party_difficulty(definitions: Array[MonsterDefinition]) -> int:
 func _species_difficulty(definition: MonsterDefinition) -> int:
 	if _species_costs.has(definition.monster_id):
 		return int(_species_costs[definition.monster_id])
-	definition = MonsterVariantFactory.forecast(definition)
-	var actor := BattleParticipant.from_monster(definition)
-	var peak_attack := 0
-	for ability_id in AbilityCatalog.known_ability_ids(actor):
-		var ability := AbilityCatalog.get_ability(ability_id)
-		if ability == null or ability.passive:
-			continue
-		var power := 0
-		for effect in ability.effects:
-			if effect.kind == AbilityEffectDefinition.Kind.DAMAGE and not effect.equipment_damage_only:
-				power += AbilityExecutor.preview_damage(actor, ability, effect, null, 0) * effect.hit_count
-		peak_attack = maxi(peak_attack, power)
-	var result := (definition.max_health * _rules.health_weight + peak_attack * _rules.attack_weight
-		+ actor.effective_defense() * _rules.armor_weight + actor.dodge_percent() * _rules.dodge_weight)
+	var result := MonsterDangerEvaluator.evaluate(MonsterVariantFactory.forecast(definition), _rules)
 	_species_costs[definition.monster_id] = result
 	return result
 

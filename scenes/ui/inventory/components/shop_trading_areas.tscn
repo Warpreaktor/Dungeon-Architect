@@ -1,0 +1,121 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Theme" path="res://themes/inventory/shop.tres" id="1"]
+[ext_resource type="Font" path="res://themes/battle_display_font.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/gold.png" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/components/shop_shelf.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/components/shop_upgrade_tile.tscn" id="5"]
+
+[node name="ShopTradingAreas" type="HBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="OwnedPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = ExtResource("1")
+theme_type_variation = &"ShopPanel"
+
+[node name="Content" type="VBoxContainer" parent="OwnedPanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="OwnedTitle" type="Label" parent="OwnedPanel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.78, 0.55, 1)
+theme_override_fonts/font = ExtResource("2")
+text = "Приобретённые улучшения"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Controls" type="HBoxContainer" parent="OwnedPanel/Content"]
+layout_mode = 2
+alignment = 2
+
+[node name="OwnedFilter" type="OptionButton" parent="OwnedPanel/Content/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+fit_to_longest_item = false
+item_count = 1
+selected = 0
+popup/item_0/text = "Все герои"
+popup/item_0/id = 0
+
+[node name="Services" type="Button" parent="OwnedPanel/Content/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "Услуги"
+
+[node name="OwnedGoldBar" type="HBoxContainer" parent="OwnedPanel/Content/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="GoldIcon" type="TextureRect" parent="OwnedPanel/Content/Controls/OwnedGoldBar"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="OwnedGoldLabel" type="Label" parent="OwnedPanel/Content/Controls/OwnedGoldBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.81, 0.44, 1)
+text = "0"
+
+[node name="ShopContentScroll" type="ScrollContainer" parent="OwnedPanel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 3
+scroll_deadzone = 12
+
+[node name="OwnedUpgrades" type="VBoxContainer" parent="OwnedPanel/Content/ShopContentScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="UpgradePreview" parent="OwnedPanel/Content/ShopContentScroll/OwnedUpgrades" instance=ExtResource("5")]
+layout_mode = 2
+
+[node name="VendorPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = ExtResource("1")
+theme_type_variation = &"ShopPanel"
+
+[node name="Content" type="VBoxContainer" parent="VendorPanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="VendorTitle" type="Label" parent="VendorPanel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.78, 0.55, 1)
+theme_override_fonts/font = ExtResource("2")
+text = "Модернизация"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="ShopShelf" parent="VendorPanel/Content" instance=ExtResource("4")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3

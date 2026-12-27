@@ -1,12 +1,111 @@
-[gd_scene format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/shop_upgrade_tile.gd" id="1"]
+[ext_resource type="Theme" path="res://themes/inventory/shop.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/abilities/varg/blade_dance.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/gold.png" id="4"]
 
 [node name="ShopUpgradeTile" type="Button"]
-custom_minimum_size = Vector2(0, 62)
+custom_minimum_size = Vector2(0, 164)
 size_flags_horizontal = 3
-expand_icon = true
-alignment = 0
-text_overrun_behavior = 3
-theme_override_constants/icon_max_width = 36
+theme = ExtResource("2")
+theme_type_variation = &"TradeAction"
+clip_contents = true
 script = ExtResource("1")
+
+[node name="Margins" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Body" type="HBoxContainer" parent="Margins"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ArmamentIcon" type="TextureRect" parent="Margins/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Details" type="VBoxContainer" parent="Margins/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="UpgradeName" type="Label" parent="Margins/Body/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.84, 0.60, 1)
+text = "Модернизация"
+text_overrun_behavior = 3
+
+[node name="HeroName" type="Label" parent="Margins/Body/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.78, 0.76, 0.71, 1)
+theme_override_font_sizes/font_size = 14
+text = "Герой"
+text_overrun_behavior = 3
+
+[node name="UpgradeStage" type="Label" parent="Margins/Body/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "Ступень"
+text_overrun_behavior = 3
+
+[node name="DamagePreview" type="Label" parent="Margins/Body/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.74, 0.88, 0.69, 1)
+theme_override_font_sizes/font_size = 14
+text = "Урон"
+text_overrun_behavior = 3
+
+[node name="PriceRow" type="HBoxContainer" parent="Margins/Body/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="GoldIcon" type="TextureRect" parent="Margins/Body/Details/PriceRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="UpgradePrice" type="Label" parent="Margins/Body/Details/PriceRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.97, 0.81, 0.44, 1)
+text = "Цена"
+
+[node name="UpgradeStatus" type="Label" parent="Margins/Body/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.91, 0.73, 0.55, 1)
+theme_override_font_sizes/font_size = 13
+text = "Доступность"
+text_overrun_behavior = 3

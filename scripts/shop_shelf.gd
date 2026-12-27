@@ -21,34 +21,18 @@ var upgrade_member: HeroState
 var _upgrade_list: VBoxContainer
 var _tab_hint: Label
 var _tab_hint_timer: Timer
-const TAB_DEFINITIONS := [
-	["Товары", "stock", "res://assets/ui/shop/tab_goods.png", "res://assets/icons/map_objects/chest.png"],
-	["Выкуп", "buyback", "res://assets/ui/shop/tab_buyback.png", "res://assets/icons/stats/24x24/gold.png"],
-	["Улучшения", "upgrades", "res://assets/ui/shop/tab_upgrades.png", "res://assets/icons/stats/24x24/attack.png"]
-]
+var _section_tabs: Dictionary = {}
 
 
 func _ready() -> void:
 	_tabs = $Tabs
-	var group := ButtonGroup.new()
-	for entry in TAB_DEFINITIONS:
-		var tab := Button.new()
-		tab.tooltip_text = entry[0]
-		tab.name = str(entry[1]).capitalize() + "Tab"
-		var path: String = entry[2] if ResourceLoader.exists(entry[2], "Texture2D") else entry[3]
-		tab.icon = load(path) as Texture2D
-		tab.expand_icon = true
-		tab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tab.custom_minimum_size = Vector2(48, 44)
-		tab.theme_type_variation = &"ShopTab"
+	_section_tabs = {"stock": $Tabs/StockTab, "buyback": $Tabs/BuybackTab, "upgrades": $Tabs/UpgradesTab}
+	for tab_section in _section_tabs:
+		var tab: Button = _section_tabs[tab_section]
 		tab.focus_entered.connect(_show_tab_hint.bind(tab))
 		tab.pressed.connect(_show_tab_hint.bind(tab))
-		tab.toggle_mode = true
-		tab.button_group = group
-		tab.button_pressed = entry[1] == section
-		tab.size_flags_horizontal = SIZE_SHRINK_CENTER
-		tab.pressed.connect(_select_section.bind(str(entry[1])))
-		_tabs.add_child(tab)
+		tab.pressed.connect(_select_section.bind(tab_section))
+	_sync_tabs()
 	_tab_hint = $TabHint
 	_tab_hint_timer = $TabHintTimer
 	_tab_hint_timer.timeout.connect(_tab_hint.hide)
@@ -64,6 +48,7 @@ func _ready() -> void:
 	_grid.set_drag_forwarding(Callable(), _can_drop_data, _drop_data)
 	_scroll.resized.connect(_resize_grid)
 	_resize_grid()
+	refresh()
 
 
 func configure(next_session: GameSession) -> void:
@@ -101,8 +86,8 @@ func _show_tab_hint(tab: Button) -> void:
 
 
 func _sync_tabs() -> void:
-	for index in range(TAB_DEFINITIONS.size()):
-		_tabs.get_child(index).set_pressed_no_signal(TAB_DEFINITIONS[index][1] == section)
+	for tab_section in _section_tabs:
+		_section_tabs[tab_section].set_pressed_no_signal(tab_section == section)
 
 
 func _select_section(next: String) -> void:

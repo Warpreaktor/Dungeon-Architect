@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/inventory_view.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory/components/equipment_mannequin.tscn" id="2_mannequin"]
@@ -6,6 +6,9 @@
 [ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/gold.png" id="stat_gold"]
 
 [ext_resource type="StyleBox" path="res://themes/inventory_card.tres" id="3_card"]
+[ext_resource type="Theme" path="res://themes/inventory/shop.tres" id="4_shop"]
+[ext_resource type="Script" path="res://scripts/ui/game_confirmation_dialog.gd" id="5_confirm"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/components/shop_trading_areas.tscn" id="6_areas"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_section"]
 bg_color = Color(0.12, 0.17, 0.22, 1)
@@ -158,6 +161,11 @@ anchor_bottom = 1.0
 offset_right = 0.0
 offset_bottom = 0.0
 mouse_filter = 2
+
+[node name="ShopTradingAreas" parent="Center/Card/Margins/Content" instance=ExtResource("6_areas")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
 
 [node name="ItemTooltip" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -321,3 +329,22 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.97, 0.81, 0.44, 1)
 theme_override_font_sizes/font_size = 20
+
+
+[node name="TradeAction" type="Button" parent="ItemTooltip/Content/PriceFooter"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+theme = ExtResource("4_shop")
+theme_type_variation = &"TradeAction"
+text = "Улучшить"
+
+[node name="UpgradeConfirmation" type="Window" parent="."]
+unique_name_in_owner = true
+visible = false
+title = "Модернизация"
+transient = true
+exclusive = true
+script = ExtResource("5_confirm")

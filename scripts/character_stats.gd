@@ -214,3 +214,12 @@ static func preview_equipment(hero: Variant, slot_id: String, item: ItemDefiniti
 	else:
 		preview.equipped_instance_ids.erase(slot_id)
 	return hero_values(preview)
+
+
+static func preview_armament_upgrade(hero: HeroState, upgrade_id: String, level: int) -> Dictionary:
+	if hero == null or hero.personal_armament == null or hero.personal_armament.definition == null or hero.personal_armament.definition.upgrade_by_id(upgrade_id) == null:
+		return {}
+	var preview := hero.copy_for_battle()
+	if not preview.personal_armament.set_upgrade_level(upgrade_id, level):
+		return {}
+	return hero_values(preview)

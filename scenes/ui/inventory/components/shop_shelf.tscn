@@ -1,7 +1,13 @@
-[gd_scene format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Theme" path="res://themes/inventory/shop.tres" id="shop_theme"]
 [ext_resource type="Script" path="res://scripts/shop_shelf.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/shop/tab_goods.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ui/shop/tab_buyback.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/ui/shop/tab_upgrades.png" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/components/shop_upgrade_tile.tscn" id="5"]
+
+[sub_resource type="ButtonGroup" id="tabs"]
 
 [node name="ShopShelf" type="VBoxContainer"]
 theme = ExtResource("shop_theme")
@@ -12,6 +18,43 @@ script = ExtResource("1")
 [node name="Tabs" type="HBoxContainer" parent="."]
 alignment = 1
 theme_override_constants/separation = 6
+
+[node name="StockTab" type="Button" parent="Tabs"]
+custom_minimum_size = Vector2(48, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+tooltip_text = "Товары"
+theme_type_variation = &"ShopTab"
+toggle_mode = true
+button_group = SubResource("tabs")
+icon = ExtResource("2")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BuybackTab" type="Button" parent="Tabs"]
+custom_minimum_size = Vector2(48, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+tooltip_text = "Выкуп"
+theme_type_variation = &"ShopTab"
+toggle_mode = true
+button_group = SubResource("tabs")
+icon = ExtResource("3")
+icon_alignment = 1
+expand_icon = true
+
+[node name="UpgradesTab" type="Button" parent="Tabs"]
+custom_minimum_size = Vector2(48, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+tooltip_text = "Модернизация"
+theme_type_variation = &"ShopTab"
+toggle_mode = true
+button_group = SubResource("tabs")
+icon = ExtResource("4")
+icon_alignment = 1
+expand_icon = true
+button_pressed = true
 
 [node name="TabHint" type="Label" parent="."]
 theme_type_variation = &"ShopTabHint"
@@ -24,6 +67,7 @@ z_index = 30
 one_shot = true
 
 [node name="Filter" type="OptionButton" parent="."]
+visible = false
 fit_to_longest_item = false
 
 [node name="Scroll" type="ScrollContainer" parent="."]
@@ -32,10 +76,13 @@ horizontal_scroll_mode = 3
 scroll_deadzone = 12
 
 [node name="Grid" type="GridContainer" parent="Scroll"]
+visible = false
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 
 [node name="Upgrades" type="VBoxContainer" parent="Scroll"]
-visible = false
 size_flags_horizontal = 3
+
+[node name="UpgradePreview" parent="Scroll/Upgrades" instance=ExtResource("5")]
+layout_mode = 2

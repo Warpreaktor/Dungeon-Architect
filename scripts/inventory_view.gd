@@ -29,6 +29,8 @@ signal shop_start_requested
 @onready var _item_properties: Label = %ItemProperties
 @onready var _price_footer: VBoxContainer = %PriceFooter
 @onready var _trade_price: Label = %TradePrice
+@onready var _trade_action: Button = %TradeAction
+@onready var _shop_upgrade_confirmation: GameConfirmationDialog = %UpgradeConfirmation
 @onready var _equip_target: OptionButton = %EquipTarget
 @onready var _equip_button: Button = %EquipButton
 @onready var _unequip_button: Button = %UnequipButton
@@ -75,7 +77,7 @@ var _shop_exit: StoneMenuButton
 var _shop_confirmation: GameConfirmationDialog
 var _shop_error: Label
 var _shop_offer_source: Control
-var _trade_action: Button
+var _pending_upgrade_quote: Dictionary = {}
 var _trade_action_quote: Dictionary = {}
 var _trade_actions_parent: Control
 var _trade_tooltip_frame: StyleBoxTexture
@@ -156,6 +158,9 @@ func _ready() -> void:
 		slot.drag_started.connect(_hide_item_tooltip)
 	_build_shop_controls()
 	_build_trade_tooltip()
+	_shop_upgrade_confirmation.ok_button_text = "Улучшить"
+	_shop_upgrade_confirmation.confirmed.connect(_confirm_personal_upgrade)
+	_shop_upgrade_confirmation.canceled.connect(_cancel_personal_upgrade)
 	_armament_upgrades = VBoxContainer.new()
 	_armament_upgrades.name = "PersonalArmamentUpgrades"
 	_details.add_child(_armament_upgrades)
@@ -189,6 +194,7 @@ func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 	_shop_page = 0
 	_shop_sale_confirmation.hide()
 	_pending_equipped_sale.clear()
+	_cancel_personal_upgrade()
 	_set_shop_layout(shop_mode)
 	_shop_shelf.visible = shop_mode
 	_shop_footer.visible = shop_mode and session.expedition != null
@@ -1114,7 +1120,7 @@ func _dismiss_tooltip_outside(point: Vector2) -> bool:
 func _input(event: InputEvent) -> void:
 	if not visible or _session == null:
 		return
-	if _shop_mode and _shop_sale_confirmation.visible:
+	if _shop_mode and (_shop_sale_confirmation.visible or _shop_upgrade_confirmation.visible):
 		return
 	if _shop_mode and _item_tooltip.visible and event.is_action_pressed("ui_cancel"):
 		_close_item_tooltip()
@@ -1242,6 +1248,7 @@ func dismiss() -> void:
 		_session.item_durability_changed.disconnect(_on_durability_changed)
 	_shop_sale_confirmation.hide()
 	_pending_equipped_sale.clear()
+	_cancel_personal_upgrade()
 	_shop_shelf.clear()
 	_shop_mode = false
 	_set_shop_layout(false)
@@ -1330,67 +1337,28 @@ func _build_shop_controls() -> void:
 	_inventory_content.add_child(_shop_pages)
 	_inventory_content.move_child(_shop_pages, _columns_index + 1)
 	_shop_pages.hide()
-	_shop_body = BoxContainer.new()
-	_shop_body.name = "ShopTradingAreas"
-	_shop_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_shop_body.add_theme_constant_override("separation", 10)
-	_inventory_content.add_child(_shop_body)
-	_inventory_content.move_child(_shop_body, _columns_index + 2)
-	_shop_body.hide()
-	var owned := _make_trade_panel("Рюкзак отряда")
-	_shop_owned_panel = owned.get_parent() as PanelContainer
-	_shop_owned_title = owned.get_child(0) as Label
-	var controls := HBoxContainer.new()
-	controls.alignment = BoxContainer.ALIGNMENT_END
-	owned.add_child(controls)
-	_shop_owned_filter = OptionButton.new()
-	_shop_owned_filter.name = "OwnedFilter"
-	_shop_owned_filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_shop_owned_filter.fit_to_longest_item = false
+	_shop_body = %ShopTradingAreas
+	_shop_owned_panel = _shop_body.get_node("%OwnedPanel")
+	_shop_owned_title = _shop_body.get_node("%OwnedTitle")
+	_shop_owned_filter = _shop_body.get_node("%OwnedFilter")
+	_shop_services = _shop_body.get_node("%Services")
+	_shop_owned_gold = _shop_body.get_node("%OwnedGoldBar")
+	_shop_owned_gold_label = _shop_body.get_node("%OwnedGoldLabel")
+	_shop_scroll = _shop_body.get_node("%ShopContentScroll")
+	_shop_owned_upgrades = _shop_body.get_node("%OwnedUpgrades")
+	_shop_vendor_panel = _shop_body.get_node("%VendorPanel")
+	_shop_vendor_title = _shop_body.get_node("%VendorTitle")
+	_shop_shelf = _shop_body.get_node("%ShopShelf")
+	for panel in [_shop_owned_panel, _shop_vendor_panel]:
+		panel.add_theme_stylebox_override("panel", _shop_panel_style)
+		panel.draw.connect(_draw_shop_panel_frame.bind(panel))
+		panel.resized.connect(panel.queue_redraw)
 	_shop_owned_filter.item_selected.connect(_select_shop_filter)
-	controls.add_child(_shop_owned_filter)
-	_shop_services = Button.new()
-	_shop_services.text = "Услуги"
-	_shop_services.disabled = true
 	_shop_services.pressed.connect(_open_shop_services)
-	controls.add_child(_shop_services)
-	_shop_owned_gold = HBoxContainer.new()
-	_shop_owned_gold.name = "OwnedGoldBar"
-	_shop_owned_gold.alignment = BoxContainer.ALIGNMENT_CENTER
-	_shop_owned_gold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shop_owned_gold.add_theme_constant_override("separation", 4)
-	_shop_owned_gold.custom_minimum_size = Vector2(72.0, 0.0)
-	var owned_gold_icon := TextureRect.new()
-	owned_gold_icon.custom_minimum_size = Vector2(20.0, 20.0)
-	owned_gold_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	owned_gold_icon.texture = _gold_icon.texture
-	owned_gold_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	owned_gold_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_shop_owned_gold.add_child(owned_gold_icon)
-	_shop_owned_gold_label = Label.new()
-	_shop_owned_gold_label.text = "0"
-	_shop_owned_gold_label.add_theme_color_override("font_color", Color(0.97, 0.81, 0.44))
-	_shop_owned_gold.add_child(_shop_owned_gold_label)
-	controls.add_child(_shop_owned_gold)
-	_shop_scroll = ScrollContainer.new()
-	_shop_scroll.name = "ShopContentScroll"
-	_shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_shop_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_shop_scroll.scroll_deadzone = 12
-	owned.add_child(_shop_scroll)
-	_shop_owned_upgrades = VBoxContainer.new()
-	_shop_owned_upgrades.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_clear_owned_upgrades()
 	_shop_owned_upgrades.hide()
-	_shop_scroll.add_child(_shop_owned_upgrades)
 	_shop_scroll.resized.connect(_resize_shop_scroll)
 	_shop_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _hide_item_tooltip())
-	var vendor := _make_trade_panel("Товары торговца")
-	_shop_vendor_panel = vendor.get_parent() as PanelContainer
-	_shop_vendor_title = vendor.get_child(0) as Label
-	_shop_shelf = preload("res://scenes/ui/inventory/components/shop_shelf.tscn").instantiate() as ShopShelf
-	_shop_shelf.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vendor.add_child(_shop_shelf)
 	_shop_shelf.hide()
 	_shop_shelf.offer_inspected.connect(_inspect_offer)
 	_shop_shelf.sale_requested.connect(_sell_item)
@@ -1459,15 +1427,7 @@ func _confirm_shop_departure() -> void:
 func _build_trade_tooltip() -> void:
 	_inventory_tooltip_style = _item_tooltip.get_theme_stylebox("panel")
 	_trade_actions_parent = _equip_button.get_parent() as Control
-	_trade_action = Button.new()
-	_trade_action.name = "TradeAction"
-	_trade_action.custom_minimum_size.y = 40
-	_trade_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_trade_action.pressed.connect(_execute_trade_action)
-	_trade_action.theme = SHOP_THEME
-	_trade_action.theme_type_variation = &"TradeAction"
-	_price_footer.add_child(_trade_action)
-	_trade_action.hide()
 	_item_tooltip.draw.connect(_draw_trade_tooltip_frame)
 
 
@@ -1618,27 +1578,6 @@ func _draw_shop_panel_frame(panel: PanelContainer) -> void:
 		panel.draw_style_box(_trade_tooltip_frame, Rect2(Vector2.ZERO, panel.size))
 
 
-func _make_trade_panel(title: String) -> VBoxContainer:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _shop_panel_style)
-	panel.draw.connect(_draw_shop_panel_frame.bind(panel))
-	panel.resized.connect(panel.queue_redraw)
-	_shop_body.add_child(panel)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 5)
-	panel.add_child(content)
-	var label := Label.new()
-	label.text = title
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", SHOP_TITLE_FONT)
-	label.add_theme_color_override("font_color", Color(0.9, 0.78, 0.55))
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	content.add_child(label)
-	return content
-
-
 func _set_shop_layout(enabled: bool) -> void:
 	if enabled:
 		_load_shop_artwork()
@@ -1706,7 +1645,6 @@ func _layout_shop_body(available: Vector2) -> void:
 		_cancel_drag()
 		_hide_item_tooltip()
 	_shop_narrow = narrow
-	_shop_body.vertical = false
 	_apply_shop_page()
 	_resize_shop_scroll()
 
@@ -1776,20 +1714,37 @@ func _play_shop_feedback(owned: bool) -> void:
 	_shop_feedback.tween_property(title, "modulate", Color.WHITE, 0.35)
 
 
-func _build_shop_filters() -> void:
+func _build_shop_filters(preserve_selection: bool = false) -> void:
+	var selected_id := _shop_filter_member.instance_id if preserve_selection and _shop_filter_member != null else ""
+	var selected_category := _shop_category if preserve_selection else -1
+	var upgrades := _shop_shelf.section == "upgrades"
 	_shop_owned_filter.clear()
-	for category in [["Все", -1], ["Доспехи", ItemDefinition.TradeCategory.ARMOR], ["Аксессуары", ItemDefinition.TradeCategory.ACCESSORY], ["Зелья", ItemDefinition.TradeCategory.POTION]]:
-		_shop_owned_filter.add_item(category[0])
-		_shop_owned_filter.set_item_metadata(_shop_owned_filter.item_count - 1, category[1])
+	_shop_owned_filter.add_item("Все герои" if upgrades else "Все")
+	_shop_owned_filter.set_item_metadata(0, -1)
+	if not upgrades:
+		for category in [["Доспехи", ItemDefinition.TradeCategory.ARMOR], ["Аксессуары", ItemDefinition.TradeCategory.ACCESSORY], ["Зелья", ItemDefinition.TradeCategory.POTION]]:
+			_shop_owned_filter.add_item(category[0])
+			_shop_owned_filter.set_item_metadata(_shop_owned_filter.item_count - 1, category[1])
+	var selected := 0
+	if not upgrades and selected_id.is_empty():
+		for index in range(_shop_owned_filter.item_count):
+			if _shop_owned_filter.get_item_metadata(index) == selected_category:
+				selected = index
 	for member in _session.party:
 		if member.health > 0:
 			_shop_owned_filter.add_item(member.definition.display_name)
 			_shop_owned_filter.set_item_metadata(_shop_owned_filter.item_count - 1, member.instance_id)
-	_shop_owned_filter.select(0)
-	_shop_services.disabled = true
+			if member.instance_id == selected_id:
+				selected = _shop_owned_filter.item_count - 1
+	_shop_owned_filter.select(selected)
+	var value: Variant = _shop_owned_filter.get_item_metadata(selected)
+	_shop_filter_member = ShopTradeService._rest_member(_session, str(value)) if value is String else null
+	_shop_category = int(value) if value is int else -1
+	_shop_services.disabled = _shop_filter_member == null
 
 
 func _select_shop_filter(index: int) -> void:
+	_cancel_personal_upgrade()
 	_cancel_drag()
 	_hide_item_tooltip()
 	var value: Variant = _shop_owned_filter.get_item_metadata(index)
@@ -1813,10 +1768,12 @@ func _select_shop_filter(index: int) -> void:
 
 
 func _on_shop_section_changed() -> void:
+	_cancel_personal_upgrade()
 	_cancel_equipped_sale()
 	_cancel_drag()
 	_hide_item_tooltip()
 	_reset_selection()
+	_build_shop_filters(true)
 	_selected_member = _shop_filter_member
 	_session.inventory_member = _selected_member
 	_refresh_contents()
@@ -1832,8 +1789,10 @@ func _clear_owned_upgrades() -> void:
 
 func _refresh_upgrade_layout() -> void:
 	var upgrades := _shop_shelf.section == "upgrades"
-	_shop_owned_title.text = "Улучшения отряда" if upgrades else "Рюкзак отряда"
-	_shop_vendor_title.text = "Улучшения торговца" if upgrades else "Товары торговца"
+	_shop_owned_title.text = "Приобретённые улучшения" if upgrades else "Рюкзак отряда"
+	_shop_vendor_title.text = "Модернизация" if upgrades else "Товары торговца"
+	_shop_owned_page.text = "Улучшения" if upgrades else "Рюкзак"
+	_shop_vendor_page.text = "Модернизация" if upgrades else "Торговец"
 	_bag_grid.visible = not upgrades
 	_shop_owned_upgrades.visible = upgrades
 	_clear_owned_upgrades()
@@ -1861,19 +1820,24 @@ func _inspect_upgrade(tile: ShopUpgradeTile) -> void:
 	var upgrade := tile.upgrade
 	var state := member.personal_armament
 	var level := int(state.upgrade_levels.get(upgrade.upgrade_id, 0))
+	var next_level := level
+	var quote: Dictionary = {}
+	if not tile.owned:
+		quote = PersonalArmamentUpgradeService.quote(_session, member.instance_id, upgrade.upgrade_id)
+		if quote.is_empty() or upgrade.level_definition(int(quote.next_level)) == null:
+			return
+		next_level = int(quote.next_level)
 	_item_icon.texture = state.definition.icon
 	_item_name.text = upgrade.display_name
-	var details := PackedStringArray([member.definition.display_name, state.definition.display_name, "Уровень: %d / %d" % [level, upgrade.level_limit()]])
+	var details := PackedStringArray([member.definition.display_name, state.definition.display_name, DescriptionTemplate.upgrade_stage(level, upgrade.level_limit(), next_level)])
+	details.append_array(DescriptionTemplate.armament_upgrade_damage(member, upgrade, next_level))
 	if tile.owned:
-		_append_upgrade_damage(details, upgrade.damage_bonus(level), upgrade.damage_bonus(level, true))
+		if level == upgrade.level_limit():
+			details.append("Максимальная ступень")
 	else:
-		var quote := PersonalArmamentUpgradeService.quote(_session, member.instance_id, upgrade.upgrade_id)
-		if quote.is_empty():
-			return
-		_append_upgrade_damage(details, int(quote.physical_damage), int(quote.magical_damage))
 		if member != _shop_filter_member:
 			quote.available = false
-			quote.reason = "Выберите героя в фильтрах предметов"
+			quote.reason = "Герой не выбран"
 		_set_trade_action(quote, "Улучшить")
 		if not quote.available:
 			details.append(str(quote.reason))
@@ -1882,13 +1846,6 @@ func _inspect_upgrade(tile: ShopUpgradeTile) -> void:
 	_shop_offer_source = tile
 	_detail_scroll.scroll_vertical = 0
 	_show_item_tooltip()
-
-
-func _append_upgrade_damage(details: PackedStringArray, physical: int, magical: int) -> void:
-	if physical > 0:
-		details.append("Физический урон +%d" % physical)
-	if magical > 0:
-		details.append("Магический урон +%d" % magical)
 
 
 func _open_shop_services() -> void:
@@ -2158,21 +2115,41 @@ func _populate_personal_upgrades(member: HeroState) -> void:
 
 
 func _purchase_personal_upgrade(member: HeroState, upgrade_id: String, displayed_quote: Dictionary) -> void:
-	if not _shop_mode or _session == null or _shop_shelf.section != "upgrades" or member != _shop_filter_member or not _session.party.has(member) or member.health <= 0:
+	if not _shop_mode or _session == null or _shop_shelf.section != "upgrades" or member != _shop_filter_member or not _session.party.has(member) or member.health <= 0 or _shop_upgrade_confirmation.visible:
 		return
-	var current_quote: Dictionary = PersonalArmamentUpgradeService.quote(_session, member.instance_id, upgrade_id)
+	var current_quote := PersonalArmamentUpgradeService.quote(_session, member.instance_id, upgrade_id)
 	if current_quote != displayed_quote or not current_quote.get("available", false):
 		_hide_item_tooltip()
 		_refresh_contents()
 		return
-	if not PersonalArmamentUpgradeService.purchase(_session, current_quote):
-		_hide_item_tooltip()
-		_refresh_contents()
-		return
+	var upgrade := member.personal_armament.definition.upgrade_by_id(upgrade_id)
+	_pending_upgrade_quote = current_quote.duplicate(true)
+	show_shop_error("")
+	var lines := PackedStringArray([member.definition.display_name, upgrade.display_name, DescriptionTemplate.upgrade_stage(int(current_quote.level), upgrade.level_limit(), int(current_quote.next_level))])
+	lines.append_array(DescriptionTemplate.armament_upgrade_damage(member, upgrade, int(current_quote.next_level)))
+	lines.append("Цена: %d золота" % int(current_quote.price))
+	_shop_upgrade_confirmation.dialog_text = "\n".join(lines)
 	_hide_item_tooltip()
-	_refresh_contents()
-	_play_shop_feedback(true)
+	_shop_upgrade_confirmation.present()
 
+
+func _cancel_personal_upgrade() -> void:
+	_pending_upgrade_quote.clear()
+	_shop_upgrade_confirmation.hide()
+
+
+func _confirm_personal_upgrade() -> void:
+	var pending := _pending_upgrade_quote.duplicate(true)
+	_pending_upgrade_quote.clear()
+	if not _shop_mode or _session == null or not visible or pending.is_empty() or _shop_shelf.section != "upgrades" or _shop_filter_member == null or _shop_filter_member.instance_id != pending.member_id:
+		return
+	if PersonalArmamentUpgradeService.purchase(_session, pending):
+		_refresh_contents()
+		_play_shop_feedback(true)
+		equipment_changed.emit()
+	else:
+		_refresh_contents()
+		show_shop_error("Покупка недоступна")
 
 
 func _rest_selected() -> void:

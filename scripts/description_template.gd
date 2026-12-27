@@ -188,3 +188,37 @@ static func make_durability_badge(parent: Control) -> Label:
 	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	badge.hide()
 	return badge
+
+
+static func upgrade_rank(level: int) -> String:
+	const RANKS := ["0", "I", "II", "III", "IV", "V"]
+	return RANKS[level] if level >= 0 and level < RANKS.size() else str(level)
+
+
+static func upgrade_stage(current: int, maximum: int, target: int) -> String:
+	var progress := upgrade_rank(current)
+	if target != current:
+		progress += " → " + upgrade_rank(target)
+	return "Ступень: %s / %s" % [progress, upgrade_rank(maximum)]
+
+
+static func armament_upgrade_damage(hero: HeroState, upgrade: PersonalArmamentUpgradeDefinition, target_level: int) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var current_level := int(hero.personal_armament.upgrade_levels.get(upgrade.upgrade_id, 0))
+	var before := CharacterStats.hero_values(hero)
+	var after := CharacterStats.preview_armament_upgrade(hero, upgrade.upgrade_id, target_level) if target_level != current_level else before
+	if after.is_empty():
+		return lines
+	for magical in [false, true]:
+		var bonus := upgrade.damage_bonus(target_level, magical)
+		if current_level != target_level:
+			bonus -= upgrade.damage_bonus(current_level, magical)
+		if bonus == 0:
+			continue
+		var field := "magical_attack" if magical else str(before.preferred_attack)
+		var label := "Маг. урон" if magical else ("Дальн. урон" if field == "ranged_attack" else "Ближ. урон")
+		var value := damage_range(CharacterStats.attack_range(after, field))
+		if target_level != current_level:
+			value = damage_range(CharacterStats.attack_range(before, field)) + " → " + value
+		lines.append("%s: %s (%+d)" % [label, value, bonus])
+	return lines

@@ -26,6 +26,12 @@ static func number(value: Variant) -> String:
 	return str(value)
 
 
+static func damage_range(value: DamageRange) -> String:
+	if value.minimum == value.maximum:
+		return number(value.minimum)
+	return "%d–%d" % [value.minimum, value.maximum]
+
+
 static func render(template: String, values: Dictionary) -> String:
 	var formatted: Dictionary = {}
 	for key in values:

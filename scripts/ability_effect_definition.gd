@@ -120,6 +120,8 @@ func maximum_adjacent_targets() -> int:
 
 
 func effective_base_damage() -> int:
+	if base_damage_range != null:
+		return floori(base_damage_range.average())
 	return base_damage if base_damage >= 0 else amount
 
 

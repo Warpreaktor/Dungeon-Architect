@@ -27,8 +27,8 @@ static func describe(ability: AbilityDefinition, participant: BattleParticipant 
 				var type_name: String = "ближняя" if ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE else ("дальняя" if ability.damage_delivery == AbilityDefinition.DamageDelivery.RANGED else "магическая")
 				lines.append("Атака: %s" % type_name)
 				if participant != null:
-					var damage: int = AbilityExecutor.preview_damage(participant, ability, effect, null, slot_index)
-					lines.append("Мощность тарана: %d" % damage if effect.equipment_damage_only else "Урон: %d" % damage)
+					var damage := DescriptionTemplate.damage_range(AbilityExecutor.preview_damage_range(participant, ability, effect, null, slot_index))
+					lines.append("Мощность тарана: %s" % damage if effect.equipment_damage_only else "Урон: %s" % damage)
 				if effect.bonus_vs_damaged_armor_percent > 0:
 					lines.append("Усиление против повреждённой брони")
 				if effect.hit_count > 1:

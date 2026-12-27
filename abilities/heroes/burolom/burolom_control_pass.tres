@@ -1,11 +1,18 @@
-[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ability_definition.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/ability_effect_definition.gd" id="2_effect"]
 [ext_resource type="Texture2D" path="res://assets/abilities/burolom/control_pass.png" id="3_icon"]
+[ext_resource type="Script" path="res://scripts/damage_range.gd" id="DamageRange_script"]
+
+[sub_resource type="Resource" id="DamageRange_effect_0"]
+script = ExtResource("DamageRange_script")
+minimum = 2
+maximum = 3
 
 [sub_resource type="Resource" id="Effect0"]
 script = ExtResource("2_effect")
+base_damage_range = SubResource("DamageRange_effect_0")
 kind = 0
 recipient = 1
 damage_multiplier = 0.7

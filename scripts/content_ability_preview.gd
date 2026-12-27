@@ -73,8 +73,8 @@ static func outcome(ability: AbilityDefinition, actor: BattleParticipant, target
 		var recipient := actor if effect.recipient == AbilityEffectDefinition.Recipient.SELF else target
 		match effect.kind:
 			AbilityEffectDefinition.Kind.DAMAGE:
-				var raw := AbilityExecutor.preview_damage(actor, ability, effect, target)
-				lines.append("Эффект %d · Урон до защиты: %s" % [index + 1, DescriptionTemplate.number(raw)])
+				var raw := AbilityExecutor.preview_damage_range(actor, ability, effect, target)
+				lines.append("Эффект %d · Урон до защиты: %s" % [index + 1, DescriptionTemplate.damage_range(raw)])
 			AbilityEffectDefinition.Kind.BLOCK:
 				lines.append("Эффект %d · Блок: %s" % [index + 1, DescriptionTemplate.number(actor.preview_block_armor(effect.amount))])
 			AbilityEffectDefinition.Kind.HEAL:

@@ -66,7 +66,7 @@ static func _effect_mechanics(effect: AbilityEffectDefinition) -> PackedStringAr
 	var target := "На себя" if effect.recipient == AbilityEffectDefinition.Recipient.SELF else "На цель"
 	match effect.kind:
 		AbilityEffectDefinition.Kind.DAMAGE:
-			lines.append("%s · Урон: база %s ×%s" % [target, DescriptionTemplate.number(effect.effective_base_damage()), DescriptionTemplate.number(effect.effective_damage_multiplier())])
+			lines.append("%s · Урон: база %s ×%s" % [target, DescriptionTemplate.damage_range(effect.effective_base_damage_range()), DescriptionTemplate.number(effect.effective_damage_multiplier())])
 			if effect.hit_count > 1:
 				lines.append("Попаданий: %s" % DescriptionTemplate.number(effect.hit_count))
 			if effect.include_source_neighbors:
@@ -89,6 +89,8 @@ static func _effect_mechanics(effect: AbilityEffectDefinition) -> PackedStringAr
 				lines.append("В первом слоте: ×%s" % DescriptionTemplate.number(effect.first_slot_multiplier))
 			if effect.equipment_damage_only:
 				lines.append("Повреждает только снаряжение")
+		AbilityEffectDefinition.Kind.DELAYED_DAMAGE:
+			lines.append("%s · Отложенный урон: %s" % [target, DescriptionTemplate.damage_range(effect.effective_base_damage_range())])
 		AbilityEffectDefinition.Kind.HEAL:
 			lines.append("%s · Восстановление HP" % target)
 			if effect.heal_if_health_at_most_percent > 0:

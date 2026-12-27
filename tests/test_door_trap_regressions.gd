@@ -51,7 +51,9 @@ func _test_plain_door_and_missing_key() -> void:
 	assert(session.take_message_events().is_empty())
 	assert(int(session.carried_items.get("key", 0)) == 0)
 	assert(session.is_trap_disarmed(trapped))
-	assert(session.hero.health == hp_before - TrapCatalog.get_trap("door_crossbow").direct_damage)
+	var damage_range := TrapCatalog.get_trap("door_crossbow").effective_direct_damage_range()
+	var damage := hp_before - session.hero.health
+	assert(damage >= damage_range.minimum and damage <= damage_range.maximum)
 	assert(session.move_by(1, 0))
 	assert(session.move_by(-1, 0))
 	assert(session.move_by(-1, 0))
@@ -124,7 +126,8 @@ func _test_opener_target_and_reproducibility() -> void:
 		var hit_index: int = -1
 		for i in range(2):
 			var damage: int = hp[i] - members[i].health
-			assert(damage == 0 or damage == TrapCatalog.get_trap("door_crossbow").direct_damage)
+			var damage_range := TrapCatalog.get_trap("door_crossbow").effective_direct_damage_range()
+			assert(damage == 0 or (damage >= damage_range.minimum and damage <= damage_range.maximum))
 			if damage != 0:
 				assert(hit_index == -1)
 				hit_index = i
@@ -148,7 +151,9 @@ func _test_opener_target_and_reproducibility() -> void:
 	assert(not session.move_by(1, 0))
 	assert(session.take_message_events().size() == 1)
 	assert(session.resolve_pending_door_trap())
-	assert(survivor.health == initial_hp - TrapCatalog.get_trap("door_crossbow").direct_damage)
+	var damage_range := TrapCatalog.get_trap("door_crossbow").effective_direct_damage_range()
+	var damage := initial_hp - survivor.health
+	assert(damage >= damage_range.minimum and damage <= damage_range.maximum)
 	assert(members[0].health == 0)
 	assert(not session.is_party_defeated())
 

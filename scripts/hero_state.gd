@@ -240,8 +240,12 @@ func has_vision_effect() -> bool:
 
 
 func apply_overworld_status(status_id: String, label: String, damage: int, ticks: int, interval_steps: int) -> bool:
+	return apply_overworld_status_range(status_id, label, DamageRange.fixed(damage), ticks, interval_steps)
+
+
+func apply_overworld_status_range(status_id: String, label: String, damage: DamageRange, ticks: int, interval_steps: int) -> bool:
 	var clean_id := status_id.strip_edges()
-	if clean_id.is_empty() or damage <= 0 or ticks <= 0 or interval_steps <= 0:
+	if clean_id.is_empty() or damage == null or not damage.validation_error().is_empty() or damage.maximum <= 0 or ticks <= 0 or interval_steps <= 0:
 		return false
 	var current: Dictionary = overworld_statuses.get(clean_id, {})
 	var effect := AbilityEffectDefinition.new()
@@ -249,7 +253,8 @@ func apply_overworld_status(status_id: String, label: String, damage: int, ticks
 	effect.status_id = clean_id
 	effect.status_clock = AbilityEffectDefinition.Clock.OWNER_PHASE
 	effect.duration_ticks = maxi(ticks, int(current.get("ticks", 0)))
-	effect.tick_damage = maxi(damage, int(current.get("tick_damage", 0)))
+	var current_range := BattleStatusRules.tick_range(current)
+	effect.tick_damage_range = DamageRange.between(maxi(damage.minimum, current_range.minimum), maxi(damage.maximum, current_range.maximum))
 	BattleStatusRules.apply(overworld_statuses, effect, -1, false)
 	var status: Dictionary = overworld_statuses[clean_id]
 	status["label"] = label if not label.strip_edges().is_empty() else clean_id
@@ -271,7 +276,7 @@ func reset_exploration_phase() -> void:
 			instance["skip_partial_phase"] = false
 
 
-func advance_overworld_statuses() -> Array[Dictionary]:
+func advance_overworld_statuses(rng: RandomNumberGenerator = null) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	for status_id in overworld_statuses.keys():
 		var status: Dictionary = overworld_statuses[status_id]
@@ -283,7 +288,7 @@ func advance_overworld_statuses() -> Array[Dictionary]:
 		if int(status["steps_until_tick"]) > 0:
 			continue
 		var single: Dictionary = {status_id: status}
-		for entry in BattleStatusRules.ticking_entries(single, clock):
+		for entry in BattleStatusRules.ticking_entries(single, clock, rng):
 			var before: int = health
 			health = maxi(health - int(entry["damage"]), 0)
 			events.append({"status_id": str(status_id), "label": str(status.get("label", status_id)),

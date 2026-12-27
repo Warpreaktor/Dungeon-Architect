@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TrapDefinition" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="TrapDefinition" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/trap_definition.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/icons/traps/stone_slab.png" id="2_icon"]
@@ -6,6 +6,12 @@
 [ext_resource type="PackedScene" path="res://scenes/map/traps/stone_slab.tscn" id="3_scene"]
 
 [ext_resource type="Script" path="res://scripts/directional_escape_reaction.gd" id="4_reaction"]
+[ext_resource type="Script" path="res://scripts/damage_range.gd" id="DamageRange_script"]
+
+[sub_resource type="Resource" id="DamageRange_direct_damage"]
+script = ExtResource("DamageRange_script")
+minimum = 4
+maximum = 12
 
 [sub_resource type="Resource" id="Resource_reaction"]
 script = ExtResource("4_reaction")
@@ -27,7 +33,7 @@ detection_difficulty = 8
 avoidance_difficulty = 15
 disarm_difficulty = 16
 avoidance_stat = "agility"
-direct_damage = 8
+direct_damage_range = SubResource("DamageRange_direct_damage")
 disarm_on_trigger = true
 blocks_path = false
 generation_placement_supported = true

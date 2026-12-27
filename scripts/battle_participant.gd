@@ -414,9 +414,9 @@ func has_damaged_armor() -> bool:
 
 ## Кровотечение обходит блок: в этот момент это не атака противника.
 ## Возвращаем фактические снимки HP для последовательного воспроизведения.
-func owner_phase_status_damage_events(actor_id: String, clock: int = AbilityEffectDefinition.Clock.OWNER_PHASE) -> Array[Dictionary]:
+func owner_phase_status_damage_events(actor_id: String, clock: int = AbilityEffectDefinition.Clock.OWNER_PHASE, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
-	for entry in BattleStatusRules.ticking_entries(statuses, clock):
+	for entry in BattleStatusRules.ticking_entries(statuses, clock, rng):
 		var before: int = health
 		var amount: int = int(entry["damage"])
 		if _hero_snapshot != null:
@@ -429,10 +429,13 @@ func owner_phase_status_damage_events(actor_id: String, clock: int = AbilityEffe
 			"hp_after": health, "hp_max": max_health}
 		var remaining := before - health
 		var source_damage := {}
-		for source_id in entry.damage_sources:
-			var applied := mini(remaining, int(entry.damage_per_stack))
-			if applied <= 0:
+		for index in range(entry.damage_rolls.size()):
+			if remaining <= 0:
 				break
+			var applied := mini(remaining, int(entry.damage_rolls[index]))
+			if applied <= 0:
+				continue
+			var source_id: String = str(entry.damage_sources[index]) if index < entry.damage_sources.size() else ""
 			remaining -= applied
 			if not str(source_id).is_empty():
 				source_damage[source_id] = int(source_damage.get(source_id, 0)) + applied

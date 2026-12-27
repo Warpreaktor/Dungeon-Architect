@@ -104,8 +104,8 @@ static func _effect_mechanics(effect: AbilityEffectDefinition) -> PackedStringAr
 				var stat_name: String = str(STATUS_STAT_NAMES.get(effect.effective_status_stat(), AbilityEffectDefinition.Stat.keys()[effect.effective_status_stat()]))
 				var modifier := effect.effective_status_modifier()
 				lines.append("%s: %s%s" % [stat_name, "+" if modifier > 0 else "", DescriptionTemplate.number(modifier)])
-			if effect.tick_damage > 0:
-				lines.append("Урон за тик: %s" % DescriptionTemplate.number(effect.tick_damage))
+			if effect.effective_tick_damage_range().maximum > 0:
+				lines.append("Урон за тик: %s" % DescriptionTemplate.damage_range(effect.effective_tick_damage_range()))
 			if effect.max_health_reduction_percent > 0:
 				lines.append("Уменьшение максимума HP: %s%%, предел стеков: %s" % [DescriptionTemplate.number(effect.max_health_reduction_percent), DescriptionTemplate.number(effect.max_stacks)])
 			if effect.armor_penalty > 0:

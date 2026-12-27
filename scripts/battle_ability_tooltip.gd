@@ -54,8 +54,8 @@ static func describe(ability: AbilityDefinition, participant: BattleParticipant 
 			AbilityEffectDefinition.Kind.APPLY_STATUS:
 				if effect.max_health_reduction_percent > 0:
 					lines.append("Максимум HP: −%d%% за стек; максимум стеков: %d; %s" % [effect.max_health_reduction_percent, effect.max_stacks, effect.status_duration_description()])
-				elif effect.tick_damage > 0:
-					lines.append("Кровотечение: −%d HP, %s" % [effect.tick_damage, effect.status_duration_description()])
+				elif effect.effective_tick_damage_range().maximum > 0:
+					lines.append("%s: −%s HP, %s" % [effect.status_label if not effect.status_label.is_empty() else effect.status_id, DescriptionTemplate.damage_range(effect.effective_tick_damage_range()), effect.status_duration_description()])
 				elif effect.effective_status_stat() == AbilityEffectDefinition.Stat.ACCURACY:
 					lines.append("Меткость цели: %+d п.п. %s" % [effect.effective_status_modifier(), effect.status_duration_description()])
 				elif effect.effective_status_stat() == AbilityEffectDefinition.Stat.DODGE_PERCENT:

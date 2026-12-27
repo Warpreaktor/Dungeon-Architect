@@ -5,7 +5,7 @@ func _initialize() -> void:
 	assert(TrapCatalog.has("spikes"))
 	var trap: TrapDefinition = TrapCatalog.get_trap("spikes")
 	assert(trap != null)
-	assert(trap.direct_damage == 2)
+	assert(trap.effective_direct_damage_range().maximum > 0)
 	assert(trap.overworld_status_id == "bleeding")
 	assert(trap.overworld_status_ticks == 2)
 	assert(trap.overworld_status_interval_steps == 4)
@@ -50,31 +50,36 @@ func _initialize() -> void:
 			break
 	assert(session.move_by(1, 0))
 	assert(session.player_pos == Vector2i(2, 2))
-	assert(session.hero.health == max_hp - 2)
+	var direct := max_hp - session.hero.health
+	var direct_range := trap.effective_direct_damage_range()
+	assert(direct >= direct_range.minimum and direct <= direct_range.maximum)
+	var periodic_range := trap.effective_overworld_status_damage_range()
 	assert(session.is_trap_disarmed(restored_trap))
 
 
 	assert(session.move_by(-1, 0))
 	assert(session.move_by(1, 0))
 	assert(session.move_by(-1, 0))
-	assert(session.hero.health == max_hp - 2)
+	assert(session.hero.health == max_hp - direct)
 	assert(session.move_by(1, 0))
-	assert(session.hero.health == max_hp - 4)
+	var first_tick := max_hp - direct - session.hero.health
+	assert(first_tick >= periodic_range.minimum and first_tick <= periodic_range.maximum)
 
 
 	assert(session.move_by(-1, 0))
 	assert(session.move_by(1, 0))
 	assert(session.move_by(-1, 0))
-	assert(session.hero.health == max_hp - 4)
+	assert(session.hero.health == max_hp - direct - first_tick)
 	assert(session.move_by(1, 0))
-	assert(session.hero.health == max_hp - 6)
+	var second_tick := max_hp - direct - first_tick - session.hero.health
+	assert(second_tick >= periodic_range.minimum and second_tick <= periodic_range.maximum)
 
 
 	assert(session.move_by(-1, 0))
 	assert(session.move_by(1, 0))
 	assert(session.move_by(-1, 0))
 	assert(session.move_by(1, 0))
-	assert(session.hero.health == max_hp - 6)
+	assert(session.hero.health == max_hp - direct - first_tick - second_tick)
 
 	print("Trap tests passed")
 	quit()

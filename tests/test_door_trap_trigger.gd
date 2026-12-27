@@ -25,7 +25,7 @@ func _test_trigger_order_and_damage() -> void:
 	assert(map.set_message_at(2, 2, "Послание за дверью"))
 	var door: Dictionary = map.entities_at(2, 2)[0]
 	var original: String = JSON.stringify(map.to_dict())
-	var trap_damage: int = TrapCatalog.get_trap("door_crossbow").direct_damage
+	var damage_range := TrapCatalog.get_trap("door_crossbow").effective_direct_damage_range()
 	var heroes: Array[String] = ["greb", "varg"]
 	var session := GameSession.start_for_party(map, heroes)
 	assert(session != null)
@@ -59,10 +59,11 @@ func _test_trigger_order_and_damage() -> void:
 	var hit_count: int = 0
 	for i in range(members.size()):
 		var damage: int = initial[i] - members[i].health
-		assert(damage == 0 or damage == trap_damage)
-		if damage == trap_damage:
+		assert(damage == 0 or (damage >= damage_range.minimum and damage <= damage_range.maximum))
+		if damage > 0:
 			hit_count += 1
-	assert(hit_count == 1 and members[0].health == initial[0] - trap_damage)
+	assert(hit_count == 1 and members[0].health < initial[0])
+	var trap_damage := initial[0] - members[0].health
 	var hits: Array[Dictionary] = session.take_party_damage_events()
 	assert(hits.size() == 1 and int(hits[0]["damage"]) == trap_damage)
 	assert(session.take_party_damage_events().is_empty())
@@ -104,7 +105,7 @@ func _test_last_hero_death() -> void:
 	var session := GameSession.start_for(map)
 	session._receive_item("key", 1)
 	session.hero.agility = 0
-	session.hero.health = TrapCatalog.get_trap("door_crossbow").direct_damage - 1
+	session.hero.health = TrapCatalog.get_trap("door_crossbow").effective_direct_damage_range().minimum
 	assert(not session.move_by(1, 0))
 	assert(session.take_message_events().size() == 1)
 	assert(not session.resolve_pending_door_trap())
@@ -135,7 +136,7 @@ func _test_survivor_continues() -> void:
 	var victim: HeroState = members[0]
 	victim.agility = 0
 	var survivor: HeroState = members[1]
-	victim.health = TrapCatalog.get_trap("door_crossbow").direct_damage - 1
+	victim.health = TrapCatalog.get_trap("door_crossbow").effective_direct_damage_range().minimum
 	assert(not session.move_by(1, 0))
 	assert(session.take_message_events().size() == 1)
 	assert(session.resolve_pending_door_trap())

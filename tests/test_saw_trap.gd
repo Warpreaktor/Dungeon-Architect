@@ -47,11 +47,13 @@ func _initialize() -> void:
 	session.advance_monsters(GameSession.PLAYER_STEP_SECONDS)
 	assert(session.complete_pending_arrival())
 	session.defer_cell_arrival = false
-	assert(instance.durability == maxi(0, durability - trap.armor_durability_damage))
+	var wear_range := trap.effective_armor_durability_damage_range()
+	var durability_after := instance.durability
+	assert(durability_after >= maxi(0, durability - wear_range.maximum) and durability_after <= maxi(0, durability - wear_range.minimum))
 	assert(session.hero.health == hp)
 	assert(session.take_message_events().is_empty())
 	assert(session.move_by(-1, 0))
-	assert(instance.durability == maxi(0, durability - trap.armor_durability_damage))
+	assert(instance.durability == durability_after)
 
 	var detection := GameSession.start_for(dungeon)
 	detection.hero.perception = 100

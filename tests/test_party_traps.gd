@@ -26,12 +26,17 @@ func _initialize() -> void:
 		starting_health.append(member.health)
 	var probe := RandomNumberGenerator.new()
 	var expected_hits: Array[int] = []
+	var damage_by_member: Array[int] = []
 	for seed_value in range(100):
 		probe.seed = seed_value
 		expected_hits.clear()
+		damage_by_member.clear()
 		for i in range(members.size()):
 			if probe.randi_range(1, trap.check_die_sides) + members[i].effective_agility() < trap.avoidance_difficulty:
 				expected_hits.append(i)
+				damage_by_member.append(trap.effective_direct_damage_range().roll(probe))
+			else:
+				damage_by_member.append(0)
 		if expected_hits == [0, 2]:
 			play.trap_random.seed = seed_value
 			break
@@ -40,7 +45,7 @@ func _initialize() -> void:
 	assert(play.is_trap_disarmed(trap_entity))
 	assert(play.trap_random.state == probe.state)
 	for i in range(members.size()):
-		assert(members[i].health == starting_health[i] - (trap.direct_damage if expected_hits.has(i) else 0))
+		assert(members[i].health == starting_health[i] - damage_by_member[i])
 		assert(members[i].overworld_statuses.has("bleeding") == expected_hits.has(i))
 	var hit_events: Array[Dictionary] = play.take_party_damage_events()
 	assert(hit_events.size() == expected_hits.size())
@@ -51,8 +56,10 @@ func _initialize() -> void:
 		for step in range(trap.overworld_status_interval_steps):
 			assert(play.move_by(-1 if step % 2 == 0 else 1, 0))
 		for i in range(members.size()):
-			var damage: int = trap.direct_damage + tick * trap.overworld_status_damage if expected_hits.has(i) else 0
-			assert(members[i].health == starting_health[i] - damage)
+			if expected_hits.has(i):
+				damage_by_member[i] += trap.effective_overworld_status_damage_range().roll(probe)
+			assert(members[i].health == starting_health[i] - damage_by_member[i])
+		assert(play.trap_random.state == probe.state)
 	for member in members:
 		assert(not member.overworld_statuses.has("bleeding"))
 

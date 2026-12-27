@@ -61,12 +61,13 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 		return
 	var previous: Dictionary = statuses.get(effect.status_id, {})
 	var policy: int = effect.effective_stack_policy()
+	var damage_range := effect.effective_tick_damage_range()
 	var stacks: int = int(previous.get("stacks", 0)) + 1 if policy == AbilityEffectDefinition.Stack.ADD else 1
 	var instance_ticks: Array = previous.get("instance_ticks", []).duplicate(true) if policy == AbilityEffectDefinition.Stack.ADD else []
 	if effect.max_health_reduction_percent > 0 or effect.independent_stack_duration:
 		instance_ticks.append({"ticks": effect.duration_ticks, "applied_tick": tick,
 			"skip_partial_phase": partial_phase})
-		if effect.tick_damage > 0 and not source_id.is_empty():
+		if damage_range.maximum > 0 and not source_id.is_empty():
 			instance_ticks.back()["source_id"] = source_id
 	statuses[effect.status_id] = {
 		"label": previous.get("label", effect.status_label if not effect.status_label.is_empty() else effect.status_id),
@@ -79,7 +80,8 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 		"ticks": effect.duration_ticks,
 		"stacks": stacks,
 		"applied_tick": tick,
-		"tick_damage": effect.tick_damage,
+		"tick_damage_min": damage_range.minimum,
+		"tick_damage_max": damage_range.maximum,
 		"next_block_penalty": effect.next_block_penalty,
 		"counter_damage_multiplier": effect.counter_damage_multiplier,
 		"incoming_damage_reduction_percent": effect.incoming_damage_reduction_percent,
@@ -91,7 +93,7 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 		"battle_only": effect.battle_only,
 		"max_health_reduction_percent": effect.max_health_reduction_percent,
 		"instance_ticks": instance_ticks,
-		"skip_partial_phase": effect.tick_damage <= 0
+		"skip_partial_phase": damage_range.maximum <= 0
 			and effect.effective_status_clock() == AbilityEffectDefinition.Clock.OWNER_PHASE
 			and partial_phase
 	}
@@ -107,7 +109,7 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 	if effect.immobilizes:
 		statuses[effect.status_id]["immobilizes"] = true
 		statuses[effect.status_id]["source_id"] = source_id
-	if effect.tick_damage > 0 and (not source_id.is_empty() or previous.has("damage_sources")):
+	if damage_range.maximum > 0 and (not source_id.is_empty() or previous.has("damage_sources")):
 		var prior: Variant = previous.get("damage_sources", [])
 		var sources: Array = prior.duplicate() if policy == AbilityEffectDefinition.Stack.ADD and prior is Array else []
 		if sources.size() != stacks - 1:
@@ -121,16 +123,30 @@ static func apply(statuses: Dictionary, effect: AbilityEffectDefinition, tick: i
 		statuses[effect.status_id]["interval_steps"] = previous["interval_steps"]
 
 
-static func ticking_entries(statuses: Dictionary, clock: int) -> Array[Dictionary]:
+static func tick_range(status: Dictionary) -> DamageRange:
+	var legacy := int(status.get("tick_damage", 0))
+	return DamageRange.between(int(status.get("tick_damage_min", legacy)), int(status.get("tick_damage_max", legacy)))
+
+
+static func ticking_entries(statuses: Dictionary, clock: int, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for status_id in statuses:
 		var status: Dictionary = statuses[status_id]
 		if int(status.get("clock", -1)) != clock or bool(status.get("skip_partial_phase", false)):
 			continue
-		var damage: int = int(status.get("tick_damage", 0)) * maxi(int(status.get("stacks", 1)), 1)
+		var damage_range := tick_range(status)
+		if damage_range.maximum <= 0:
+			continue
+		var damage := 0
+		var rolls: Array[int] = []
+		for stack_index in range(maxi(int(status.get("stacks", 1)), 1)):
+			var rolled := damage_range.roll(rng)
+			damage += rolled
+			rolls.append(rolled)
 		if damage > 0:
 			entries.append({"status_id": str(status_id), "damage": damage,
-				"damage_sources": status.get("damage_sources", []) if status.get("damage_sources", []) is Array else [], "damage_per_stack": int(status.get("tick_damage", 0))})
+				"damage_sources": status.get("damage_sources", []) if status.get("damage_sources", []) is Array else [],
+				"damage_rolls": rolls})
 	return entries
 
 
@@ -164,7 +180,7 @@ static func advance(statuses: Dictionary, clock: int, current_tick: int = -1) ->
 				status["ticks"] = int(remaining[0]["ticks"])
 				statuses[status_id] = status
 			continue
-		if clock != AbilityEffectDefinition.Clock.ROUND and current_tick >= 0 and int(status.get("applied_tick", -1)) == current_tick and int(status.get("tick_damage", 0)) <= 0:
+		if clock != AbilityEffectDefinition.Clock.ROUND and current_tick >= 0 and int(status.get("applied_tick", -1)) == current_tick and tick_range(status).maximum <= 0:
 			continue
 		if clock == AbilityEffectDefinition.Clock.OWNER_PHASE and bool(status.get("skip_partial_phase", false)):
 			status["skip_partial_phase"] = false
@@ -190,9 +206,9 @@ static func describe(status: Dictionary) -> String:
 	if not blocked_id.is_empty():
 		var ability := AbilityCatalog.get_ability(blocked_id)
 		parts.append("Заблокирован приём: %s" % (ability.display_name if ability != null else blocked_id))
-	var damage: int = int(status.get("tick_damage", 0)) * stacks
-	if damage > 0:
-		parts.append("Урон за фазу: %d HP" % damage)
+	var damage_range := tick_range(status).scaled(stacks)
+	if damage_range.maximum > 0:
+		parts.append("Урон за фазу: %s HP" % DescriptionTemplate.damage_range(damage_range))
 	var hp_reduction: int = int(status.get("max_health_reduction_percent", 0))
 	if hp_reduction > 0:
 		parts.append("Максимум HP: −%d%% за стек; стеков: %d" % [hp_reduction, stacks])

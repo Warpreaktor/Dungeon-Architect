@@ -45,14 +45,19 @@ func _check_periodic_damage() -> void:
 	effect.status_id = "contract_bleeding"
 	effect.status_clock = AbilityEffectDefinition.Clock.OWNER_PHASE
 	effect.duration_ticks = BattleChainPlanner.MAX_ACTIONS
-	effect.tick_damage = maxi(1, monster.max_health / effect.duration_ticks)
+	var base_damage := maxi(1, monster.max_health / effect.duration_ticks)
+	effect.tick_damage_range = DamageRange.between(1, base_damage + 1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 420
+	var probe := RandomNumberGenerator.new()
+	probe.seed = rng.seed
 	participant.apply_status(effect, 0)
 	var hp_before: int = participant.health
-	var events: Array[Dictionary] = participant.owner_phase_status_damage_events(participant.participant_id)
+	var events: Array[Dictionary] = participant.owner_phase_status_damage_events(participant.participant_id, effect.status_clock, rng)
 	assert(not events.is_empty())
 	assert(events.front()["status_id"] == effect.status_id)
-	assert(hp_before - participant.health == mini(effect.tick_damage, hp_before))
-	assert(participant.block_armor == 0)
+	assert(hp_before - participant.health == mini(effect.effective_tick_damage_range().roll(probe), hp_before))
+	assert(participant.block_armor == 0 and rng.state == probe.state)
 	var expired: Array[String] = []
 	for _phase in range(effect.duration_ticks):
 		expired.append_array(participant.advance_status_clock(effect.status_clock))

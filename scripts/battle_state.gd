@@ -444,7 +444,7 @@ func _advance_round_owner_clocks(actor_id: String, tick: int, applied_consumable
 	if actor == null or not actor.is_alive():
 		return
 	if actor.is_alive():
-		events.append_array(actor.owner_phase_status_damage_events(actor_id))
+		events.append_array(actor.owner_phase_status_damage_events(actor_id, AbilityEffectDefinition.Clock.OWNER_PHASE, rng))
 	var before_health: int = actor.health
 	var before_maximum: int = actor.max_health
 	for status_id in actor.advance_status_clock(AbilityEffectDefinition.Clock.OWNER_PHASE, tick):

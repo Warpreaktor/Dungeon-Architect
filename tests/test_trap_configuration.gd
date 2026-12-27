@@ -185,4 +185,6 @@ func _test_repeatable_mechanism() -> void:
 		session._activate_trap(definition, entity["id"])
 		assert(session.trap_state(entity) == "armed")
 		assert(session.is_trap_revealed(entity))
-	assert(session.hero.health == hp - 2 * definition.direct_damage)
+	var damage_range := definition.effective_direct_damage_range()
+	var damage := hp - session.hero.health
+	assert(damage >= 2 * damage_range.minimum and damage <= 2 * damage_range.maximum)

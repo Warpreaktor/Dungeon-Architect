@@ -1,9 +1,20 @@
-[gd_resource type="Resource" script_class="TrapDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="TrapDefinition" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/trap_definition.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/icons/traps/spikes.png" id="2_icon"]
 
 [ext_resource type="PackedScene" path="res://scenes/map/traps/spikes.tscn" id="3_scene"]
+[ext_resource type="Script" path="res://scripts/damage_range.gd" id="DamageRange_script"]
+
+[sub_resource type="Resource" id="DamageRange_direct_damage"]
+script = ExtResource("DamageRange_script")
+minimum = 1
+maximum = 3
+
+[sub_resource type="Resource" id="DamageRange_overworld_status_damage"]
+script = ExtResource("DamageRange_script")
+minimum = 1
+maximum = 3
 
 [resource]
 script = ExtResource("1_script")
@@ -15,10 +26,10 @@ detection_difficulty = 7
 avoidance_difficulty = 10
 disarm_difficulty = 12
 avoidance_stat = "agility"
-direct_damage = 2
+direct_damage_range = SubResource("DamageRange_direct_damage")
 overworld_status_id = "bleeding"
 overworld_status_label = "Кровотечение"
-overworld_status_damage = 2
+overworld_status_damage_range = SubResource("DamageRange_overworld_status_damage")
 overworld_status_ticks = 2
 activation_scene = ExtResource("3_scene")
 impact_fraction = 0.26

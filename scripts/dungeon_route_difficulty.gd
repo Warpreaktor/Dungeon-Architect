@@ -197,10 +197,10 @@ func _collect_cost(entity: Dictionary) -> void:
 			cost += _rules.lock_weight
 	var trap := TrapCatalog.from_door(entity) if kind == "door" else TrapCatalog.from_entity(entity)
 	if trap != null:
-		var damage := trap.direct_damage
+		var damage := trap.effective_direct_damage_range().average()
 		if trap.applies_overworld_status():
-			damage += trap.overworld_status_damage * trap.overworld_status_ticks
-		cost += damage * _rules.trap_damage_weight
+			damage += trap.effective_overworld_status_damage_range().average() * trap.overworld_status_ticks
+		cost += roundi(damage * _rules.trap_damage_weight)
 		cost += maxi(trap.avoidance_difficulty, trap.disarm_difficulty) * _rules.trap_check_weight
 	if cost > 0:
 		_cell_costs[cell] = int(_cell_costs.get(cell, 0)) + cost

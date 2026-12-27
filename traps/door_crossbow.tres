@@ -1,9 +1,15 @@
-[gd_resource type="Resource" script_class="TrapDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="TrapDefinition" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/trap_definition.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/icons/traps/door_crossbow.png" id="2_icon"]
 
 [ext_resource type="PackedScene" path="res://scenes/map/traps/door_crossbow.tscn" id="3_scene"]
+[ext_resource type="Script" path="res://scripts/damage_range.gd" id="DamageRange_script"]
+
+[sub_resource type="Resource" id="DamageRange_direct_damage"]
+script = ExtResource("DamageRange_script")
+minimum = 2
+maximum = 6
 
 [resource]
 script = ExtResource("1_script")
@@ -20,7 +26,7 @@ detection_difficulty = 9
 avoidance_difficulty = 12
 disarm_difficulty = 14
 avoidance_stat = "agility"
-direct_damage = 4
+direct_damage_range = SubResource("DamageRange_direct_damage")
 disarm_on_trigger = true
 blocks_path = false
 generation_placement_supported = true

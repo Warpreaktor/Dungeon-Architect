@@ -67,11 +67,14 @@ func can_attach_to(kind: String) -> bool:
 
 
 func applies_overworld_status() -> bool:
-	return not overworld_status_id.is_empty() and overworld_status_damage > 0 and overworld_status_ticks > 0
+	return not overworld_status_id.is_empty() and effective_overworld_status_damage_range().maximum > 0 and overworld_status_ticks > 0
 
 
 func get_description() -> String:
 	var values: Dictionary = DescriptionTemplate.numeric_values(self)
+	values["direct_damage"] = DescriptionTemplate.damage_range(effective_direct_damage_range())
+	values["armor_durability_damage"] = DescriptionTemplate.damage_range(effective_armor_durability_damage_range())
+	values["overworld_status_damage"] = DescriptionTemplate.damage_range(effective_overworld_status_damage_range())
 	values["status_duration_phases"] = DescriptionTemplate.phases(overworld_status_ticks)
 	values["after_trigger"] = " Ловушка разряжается." if disarm_on_trigger else ""
 	return DescriptionTemplate.render(description, values)

@@ -33,7 +33,7 @@ func _test_geometry() -> void:
 	assert(TrapCatalog.has(TRAP_ID) and TRAP_ID in TrapCatalog.list_ids("floor"))
 	assert(TRAP_ID not in TrapCatalog.list_ids("door"))
 	assert(definition.icon != null and definition.placement_constraint == "narrow_passage")
-	assert(definition.avoidance_stat == "agility" and definition.direct_damage > 0)
+	assert(definition.avoidance_stat == "agility" and definition.effective_direct_damage_range().maximum > 0)
 	assert(definition.disarm_on_trigger and not definition.blocks_path and definition.hidden_by_default)
 	for axis in [Vector2i.RIGHT, Vector2i.DOWN]:
 		var dungeon: DungeonMap = _corridor(axis)

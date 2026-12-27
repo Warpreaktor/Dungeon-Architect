@@ -3587,7 +3587,7 @@ func _advance_movement_effects() -> void:
 		if member == null or member.health <= 0:
 			continue
 		member.advance_effects()
-		for status_event in member.advance_overworld_statuses():
+		for status_event in member.advance_overworld_statuses(trap_random):
 			var label: String = str(status_event.get("label", ""))
 			var amount: int = int(status_event.get("damage", 0))
 			if amount > 0:

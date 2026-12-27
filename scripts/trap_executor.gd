@@ -2,27 +2,31 @@ class_name TrapExecutor
 extends RefCounted
 
 
-static func apply(session: GameSession, trap: TrapDefinition, target: HeroState, state: Dictionary, damage_scale: float = 1.0) -> Array[String]:
+static func apply(session: GameSession, trap: TrapDefinition, target: HeroState, state: Dictionary, damage_scale: float = 1.0, forecast: bool = false) -> Array[String]:
 	var parts: Array[String] = []
-	if trap.direct_damage > 0:
+	var rng: RandomNumberGenerator = null if forecast else session.trap_random
+	var direct_range := trap.effective_direct_damage_range()
+	var armor_range := trap.effective_armor_durability_damage_range()
+	if direct_range.maximum > 0:
 		var health_before: int = target.health
-		target.take_damage(scaled_damage(trap.direct_damage, damage_scale))
+		target.take_damage(scaled_damage(direct_range.roll(rng), damage_scale))
 		var damage: int = health_before - target.health
 		if damage > 0:
 			session._record_party_damage(target, damage, trap.trap_id)
 			parts.append("-%d HP" % damage)
-	if trap.armor_durability_damage > 0:
-		var wear := session.damage_equipped_armor(target, scaled_damage(trap.armor_durability_damage, damage_scale))
+	if armor_range.maximum > 0:
+		var wear := session.damage_equipped_armor(target, scaled_damage(armor_range.roll(rng), damage_scale))
 		if not wear.is_empty():
 			session._record_party_damage(target, 0, trap.trap_id, int(wear.amount))
 			parts.append("%s: -%d прочности" % [ItemCatalog.get_item(wear.item_id).display_name, wear.amount])
 	if damage_scale < 1.0:
 		return parts
 	if target.health > 0 and trap.applies_overworld_status():
-		if target.apply_overworld_status(trap.overworld_status_id, trap.overworld_status_label,
-			trap.overworld_status_damage, trap.overworld_status_ticks, trap.overworld_status_interval_steps):
-			parts.append("%s %d на %d фазы" % [
-				trap.overworld_status_label, trap.overworld_status_damage, trap.overworld_status_ticks
+		var status_range := trap.effective_overworld_status_damage_range()
+		if target.apply_overworld_status_range(trap.overworld_status_id, trap.overworld_status_label,
+			status_range, trap.overworld_status_ticks, trap.overworld_status_interval_steps):
+			parts.append("%s %s на %d фазы" % [
+				trap.overworld_status_label, DescriptionTemplate.damage_range(status_range), trap.overworld_status_ticks
 			])
 	var before_hook := target.health
 	parts.append_array(trap.on_failure_context(session, target, state))

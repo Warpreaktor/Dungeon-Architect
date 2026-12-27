@@ -7,7 +7,7 @@ func _initialize() -> void:
 	assert(trap != null)
 	assert(trap.can_attach_to("door"))
 	assert(not trap.can_attach_to("floor"))
-	assert(trap.direct_damage == 4)
+	assert(trap.effective_direct_damage_range().maximum > 0)
 	assert(trap.disarm_on_trigger)
 	assert(trap.hidden_by_default)
 	assert(not trap.trigger_message.is_empty())

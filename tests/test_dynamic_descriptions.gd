@@ -82,12 +82,12 @@ func _check_bond() -> void:
 
 func _check_trap() -> void:
 	var trap: TrapDefinition = TrapCatalog.get_trap("spikes").duplicate() as TrapDefinition
-	trap.direct_damage = 17
-	trap.overworld_status_damage = 19
+	trap.direct_damage_range = DamageRange.between(17, 18)
+	trap.overworld_status_damage_range = DamageRange.between(19, 20)
 	trap.overworld_status_ticks = 5
 	trap.disarm_on_trigger = false
 	var result: String = trap.get_description()
-	assert(result.contains("17 HP"))
-	assert(result.contains("19 HP"))
+	assert(result.contains("17–18 HP"))
+	assert(result.contains("19–20 HP"))
 	assert(result.contains("5 фаз"))
 	assert(not result.contains("разряжается"))

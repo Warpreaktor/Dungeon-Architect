@@ -1,8 +1,19 @@
-[gd_resource type="Resource" script_class="TrapDefinition" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="TrapDefinition" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/trap_definition.gd" id="1_script"]
 
 [ext_resource type="PackedScene" path="res://scenes/map/saw_trap.tscn" id="3_scene"]
+[ext_resource type="Script" path="res://scripts/damage_range.gd" id="DamageRange_script"]
+
+[sub_resource type="Resource" id="DamageRange_direct_damage"]
+script = ExtResource("DamageRange_script")
+minimum = 3
+maximum = 5
+
+[sub_resource type="Resource" id="DamageRange_armor_durability_damage"]
+script = ExtResource("DamageRange_script")
+minimum = 4
+maximum = 6
 
 [resource]
 script = ExtResource("1_script")
@@ -15,8 +26,8 @@ trigger_message = "Из щели в полу с лязгом выдвинули�
 detection_difficulty = 8
 avoidance_difficulty = 12
 disarm_difficulty = 14
-direct_damage = 4
-armor_durability_damage = 5
+direct_damage_range = SubResource("DamageRange_direct_damage")
+armor_durability_damage_range = SubResource("DamageRange_armor_durability_damage")
 generation_placement_supported = true
 activation_scene = ExtResource("3_scene")
 impact_fraction = 0.18

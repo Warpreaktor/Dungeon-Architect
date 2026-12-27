@@ -52,7 +52,7 @@ static func _failure_effect(trap: TrapDefinition, baseline: GameSession, index: 
 	target.overworld_statuses.clear()
 	var initial_hp := target.health
 	var initial_durability := DungeonCombatLoad._durability(target)
-	TrapExecutor.apply(session, trap, target, {})
+	TrapExecutor.apply(session, trap, target, {}, 1.0, true)
 	var direct := initial_hp - target.health
 	var periodic := 0
 	if trap.applies_overworld_status():

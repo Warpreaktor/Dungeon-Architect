@@ -6,6 +6,10 @@ extends RefCounted
 var definition: HeroDefinition
 var instance_id: String = PlaythroughIdentity.create("hero_")
 var formation_slot: int = -1
+var experience: int:
+	get:
+		return _experience
+var _experience: int = 0
 var max_health: int = 0
 var health: int = 0
 var energy: int = 0:
@@ -62,6 +66,13 @@ func _init(hero_definition: HeroDefinition = null) -> void:
 			break
 		if can_select_action(ability_id) and not saved_action_slots.has(ability_id):
 			saved_action_slots.append(ability_id)
+
+
+func award_experience(amount: int) -> int:
+	if health <= 0 or amount <= 0 or amount > 9223372036854775807 - _experience:
+		return 0
+	_experience += amount
+	return amount
 
 
 func melee_attack_value() -> float:
@@ -314,6 +325,7 @@ func copy_for_battle() -> HeroState:
 	copy.max_health = max_health
 	copy.health = health
 	copy.energy = energy
+	copy._experience = _experience
 	copy.strength = strength
 	copy.agility = agility
 	copy.perception = perception

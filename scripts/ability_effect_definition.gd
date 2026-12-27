@@ -111,6 +111,10 @@ func effective_armor_wear_damage_range() -> DamageRange:
 	return DamageRange.resolve(armor_wear_damage_range, armor_wear_damage_override)
 
 
+func hit_count_for(actor: BattleParticipant) -> int:
+	return fury_hit_count if actor != null and actor.is_fury_unleashed() and fury_hit_count > 0 else hit_count
+
+
 func effective_damage_multiplier() -> float:
 	return float(damage_scale_percent) / 100.0 if damage_scale_percent > 0 else damage_multiplier
 

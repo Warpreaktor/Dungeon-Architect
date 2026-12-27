@@ -19,6 +19,8 @@ static func numeric_values(resource: Resource, prefix: String = "") -> Dictionar
 
 
 static func number(value: Variant) -> String:
+	if value is DamageRange:
+		return damage_range(value)
 	if value is float:
 		if is_equal_approx(value, roundf(value)):
 			return str(roundi(value))
@@ -104,6 +106,11 @@ static func equipment_properties(item: ItemDefinition, instance: ItemInstance = 
 static func comparison(before: Dictionary, after: Dictionary) -> PackedStringArray:
 	var changes := PackedStringArray()
 	for key in CharacterStats.COMPARISON_FIELDS:
+		if key in CharacterStats.DAMAGE_FIELDS:
+			var change := _range_comparison(before, after, key)
+			if not change.is_empty():
+				changes.append(change)
+			continue
 		var delta: float = float(after.get(key, 0)) - float(before.get(key, 0))
 		if is_zero_approx(delta):
 			continue
@@ -115,6 +122,11 @@ static func comparison(before: Dictionary, after: Dictionary) -> PackedStringArr
 static func comparison_details(before: Dictionary, after: Dictionary) -> PackedStringArray:
 	var changes := PackedStringArray()
 	for key in CharacterStats.COMPARISON_FIELDS:
+		if key in CharacterStats.DAMAGE_FIELDS:
+			var change := _range_comparison(before, after, key)
+			if not change.is_empty():
+				changes.append(change)
+			continue
 		var previous: float = float(before.get(key, 0))
 		var proposed: float = float(after.get(key, 0))
 		var delta: float = proposed - previous
@@ -126,6 +138,14 @@ static func comparison_details(before: Dictionary, after: Dictionary) -> PackedS
 			number(proposed), suffix, "+" if delta > 0 else "", number(delta), suffix
 		])
 	return changes
+
+
+static func _range_comparison(before: Dictionary, after: Dictionary, key: String) -> String:
+	var previous := CharacterStats.attack_range(before, key)
+	var proposed := CharacterStats.attack_range(after, key)
+	if previous.minimum == proposed.minimum and previous.maximum == proposed.maximum:
+		return ""
+	return "%s: %s → %s" % [CharacterStats.COMPARISON_LABELS[key], damage_range(previous), damage_range(proposed)]
 
 
 static func quantity(value: int, singular: String, few: String, many: String) -> String:

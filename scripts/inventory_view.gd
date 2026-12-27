@@ -2123,9 +2123,9 @@ func _show_personal_armament(member: HeroState) -> void:
 	var armament: PersonalArmamentDefinition = state.definition
 	_item_icon.texture = armament.icon
 	_item_name.text = armament.display_name
-	_item_properties.text = "Физический урон: %d\nМагический урон: %d" % [
-		armament.physical_damage_with_components(state.installed_components, state.upgrade_levels),
-		armament.magical_damage_with_components(state.installed_components, state.upgrade_levels)]
+	_item_properties.text = "Физический урон: %s\nМагический урон: %s" % [
+		DescriptionTemplate.damage_range(armament.physical_damage_range_with_components(state.installed_components, state.upgrade_levels)),
+		DescriptionTemplate.damage_range(state.damage_range(true))]
 	_item_properties.show()
 	_populate_personal_upgrades(member)
 	_detail_scroll.scroll_vertical = 0

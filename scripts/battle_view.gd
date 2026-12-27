@@ -184,6 +184,8 @@ func _ready() -> void:
 		label.tooltip_text = BattleAttributeTooltip.agility_description()
 	for label in [_hero_accuracy_value, _enemy_accuracy_value]:
 		label.tooltip_text = BattleAttributeTooltip.accuracy_description()
+	_touch_info.attach_tap(_hero_attack_value, func() -> String: return _hero_attack_value.tooltip_text)
+	_touch_info.attach_tap(_enemy_attack_value, func() -> String: return _enemy_attack_value.tooltip_text)
 	_touch_info.attach_tap(_hero_strength_value, func() -> String: return _hero_strength_value.tooltip_text)
 	_touch_info.attach_tap(_enemy_strength_value, func() -> String: return _enemy_strength_value.tooltip_text)
 	_touch_info.attach_tap(_hero_agility_value, func() -> String: return _hero_agility_value.tooltip_text)
@@ -915,8 +917,10 @@ func _on_status_info_requested(actor_id: String, status_id: String) -> void:
 	_touch_info.show_info(title, BattleStatusRules.describe(status))
 
 
-func _basic_strike_damage(actor: BattleParticipant) -> int:
-	return actor.melee_attack() if actor != null else 0
+func _refresh_attack_value(label: Label, actor: BattleParticipant) -> void:
+	var values := CharacterStats.participant_values(actor)
+	label.text = DescriptionTemplate.damage_range(CharacterStats.attack_range(values))
+	label.tooltip_text = CharacterStats.COMPARISON_LABELS[values.get("preferred_attack", "melee_attack")] + ": " + label.text
 
 
 func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) -> void:
@@ -974,12 +978,12 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 		_hero_portrait.flip_h = false
 		_set_combat_figure(_hero_portrait, hero.definition.combat_visual_profile, true)
 	_defense_idle_color = Color(0.55, 0.60, 0.67, 0.65)
-	_hero_attack_value.text = str(_basic_strike_damage(_combat.battle_state.get_hero()))
+	_refresh_attack_value(_hero_attack_value, _combat.battle_state.get_hero())
 	_hero_strength_value.text = "%d" % _combat.battle_state.get_hero().effective_strength()
 	_hero_agility_value.text = "%d" % _combat.battle_state.get_hero().effective_agility()
 	_refresh_accuracy_and_dodge()
 	_set_block_display("hero", _combat.battle_state.get_hero().block_armor)
-	_enemy_attack_value.text = str(_basic_strike_damage(_combat.battle_state.get_enemy()))
+	_refresh_attack_value(_enemy_attack_value, _combat.battle_state.get_enemy())
 	_enemy_strength_value.text = "%d" % _combat.battle_state.get_enemy().effective_strength()
 	_enemy_agility_value.text = "%d" % _combat.battle_state.get_enemy().effective_agility()
 	_set_block_display("enemy", _combat.battle_state.get_enemy().block_armor)
@@ -1079,7 +1083,7 @@ func _refresh_chain_slots() -> void:
 		slot.modulate = Color.WHITE
 		slot.set_slot_number_visible(true)
 		var can_use: bool = _round_mode and actor != null and actor.is_alive() and AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty()
-		slot.configure(index, ability, can_use if _round_mode else available.has(index), actor)
+		slot.configure(index, ability, can_use if _round_mode else available.has(index), actor, not _round_mode)
 		if _round_mode and not AbilityCatalog.uses_hero_action_slot(ability_id):
 			slot.set_slot_number_visible(false)
 		if _round_mode and not can_use and (ability == null or not ability.passive):
@@ -1123,7 +1127,7 @@ func _refresh_enemy_slots() -> void:
 		_enemy_sequence_slots.add_child(slot)
 		if index < _enemy_chain.size():
 			if _enemy_revealed.has(index):
-				slot.reveal_enemy_action(AbilityCatalog.get_ability(_enemy_chain[index]), enemy)
+				slot.configure(index, AbilityCatalog.get_ability(_enemy_chain[index]), false, enemy)
 			else:
 				slot.configure_hidden(index)
 		if _enemy_played.has(index):
@@ -2472,8 +2476,8 @@ func _refresh_accuracy_and_dodge() -> void:
 	var enemy: BattleParticipant = _combat.battle_state.get_enemy()
 	if hero == null or enemy == null:
 		return
-	_hero_attack_value.text = str(_basic_strike_damage(hero))
-	_enemy_attack_value.text = str(_basic_strike_damage(enemy))
+	_refresh_attack_value(_hero_attack_value, hero)
+	_refresh_attack_value(_enemy_attack_value, enemy)
 	_refresh_equipment_status(_hero_durability_label, hero)
 	if _hero_profile != null:
 		_hero_profile.refresh_live_profile()

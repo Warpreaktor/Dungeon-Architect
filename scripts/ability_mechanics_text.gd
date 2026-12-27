@@ -61,6 +61,55 @@ static func mechanics(ability: AbilityDefinition) -> PackedStringArray:
 	return lines
 
 
+static func damage_preview_lines(ability: AbilityDefinition, actor: BattleParticipant, effect: AbilityEffectDefinition, target: BattleParticipant = null, slot_index: int = AbilityExecutor.UNASSIGNED_PREVIEW_SLOT) -> PackedStringArray:
+	var lines := PackedStringArray()
+	if effect == null:
+		return lines
+	match effect.kind:
+		AbilityEffectDefinition.Kind.DAMAGE:
+			var title := "Мощность тарана" if effect.equipment_damage_only else "Урон до защиты"
+			var hits := effect.hit_count_for(actor)
+			if hits > 1:
+				title += " за удар"
+			if actor != null:
+				var raw := AbilityExecutor.preview_damage_range(actor, ability, effect, target, slot_index)
+				lines.append("%s: %s" % [title, DescriptionTemplate.damage_range(raw)])
+				if slot_index == AbilityExecutor.UNASSIGNED_PREVIEW_SLOT and effect.first_slot_multiplier > 0.0:
+					var first := AbilityExecutor.preview_damage_range(actor, ability, effect, target, 0)
+					if first.minimum != raw.minimum or first.maximum != raw.maximum:
+						lines.append("В первом слоте: %s" % DescriptionTemplate.damage_range(first))
+				if effect.secondary_damage_percent != BattleMath.PERCENT_SCALE:
+					var secondary := AbilityExecutor.preview_damage_range(actor, ability, effect, target, slot_index, -999999, false, effect.secondary_damage_percent)
+					lines.append("По дополнительной цели: %s" % DescriptionTemplate.damage_range(secondary))
+			else:
+				lines.append("Базовый урон: %s" % DescriptionTemplate.damage_range(effect.effective_base_damage_range()))
+			if hits > 1:
+				lines.append("Ударов: %d" % hits)
+			var wear := effect.effective_armor_wear_damage_range()
+			if wear != null:
+				lines.append("Износ при контакте с бронёй: %s" % DescriptionTemplate.damage_range(BattleEquipment.scaled_wear_range(wear, effect.equipment_wear_multiplier)))
+		AbilityEffectDefinition.Kind.ENERGY_STRIKE:
+			lines.append("Урон по энергии: %s" % DescriptionTemplate.damage_range(effect.effective_base_damage_range()))
+		AbilityEffectDefinition.Kind.DELAYED_DAMAGE:
+			lines.append("Отложенный урон: %s" % DescriptionTemplate.damage_range(effect.effective_base_damage_range()))
+		AbilityEffectDefinition.Kind.APPLY_STATUS:
+			var tick := effect.effective_tick_damage_range()
+			if tick.maximum > 0:
+				var label := effect.status_label if not effect.status_label.is_empty() else effect.status_id
+				lines.append("%s: %s HP за тик, %s" % [label, DescriptionTemplate.damage_range(tick), effect.status_duration_description()])
+			if actor != null and effect.counter_damage_multiplier > 0.0:
+				var base := DamageRange.resolve(effect.counter_base_damage_range, 0)
+				var counter := AbilityExecutor.counter_damage_range(actor, base, effect.counter_damage_multiplier, AbilityCatalog.passive_damage_multiplier(actor))
+				lines.append("Контратака: %s" % DescriptionTemplate.damage_range(counter))
+		AbilityEffectDefinition.Kind.WAIT:
+			if actor != null and actor.team_id == "enemies":
+				var owner := MonsterCatalog.bond_owner(actor.definition_id)
+				if owner != null and owner.battle_bond != null and owner.battle_bond.protect_ability_id == ability.ability_id:
+					var counter := AbilityExecutor.counter_damage_range(actor, effect.effective_base_damage_range(), owner.battle_bond.counter_multiplier)
+					lines.append("Контратака: %s" % DescriptionTemplate.damage_range(counter))
+	return lines
+
+
 static func _effect_mechanics(effect: AbilityEffectDefinition) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var target := "На себя" if effect.recipient == AbilityEffectDefinition.Recipient.SELF else "На цель"

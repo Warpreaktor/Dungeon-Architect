@@ -61,7 +61,7 @@ func _show_info() -> void:
 		info_requested.emit(tooltip_text)
 
 
-func configure(index: int, ability: AbilityDefinition, editable: bool, actor: BattleParticipant = null) -> void:
+func configure(index: int, ability: AbilityDefinition, editable: bool, actor: BattleParticipant = null, indexed_action: bool = true) -> void:
 	slot_index = index
 	_slot_number.text = "П" if ability != null and ability.passive else "%02d" % (index + 1)
 	_slot_name.text = ability.display_name if ability != null else "Добавить"
@@ -70,7 +70,7 @@ func configure(index: int, ability: AbilityDefinition, editable: bool, actor: Ba
 	set_locked(false)
 	_empty_icon.visible = not _slot_icon.visible
 	_empty_icon.text = "+"
-	tooltip_text = BattleAbilityTooltip.describe(ability, actor, index)
+	tooltip_text = BattleAbilityTooltip.describe(ability, actor, index if indexed_action else -1)
 	disabled = not editable
 	_info_button.visible = not tooltip_text.is_empty()
 

@@ -25,6 +25,9 @@ func configure(actor: BattleParticipant) -> void:
 				ids.append(id)
 	visible = not ids.is_empty()
 	if actor == _actor and ids == _ability_ids:
+		for index in get_child_count():
+			var icon := get_child(index) as AbilityIcon
+			icon.tooltip_text = BattleAbilityTooltip.describe(AbilityCatalog.get_ability(ids[index]), actor)
 		return
 	_actor = actor
 	_ability_ids = ids
@@ -36,7 +39,7 @@ func configure(actor: BattleParticipant) -> void:
 		var icon := ICON_SCENE.instantiate() as AbilityIcon
 		add_child(icon)
 		icon.configure_ability(ability, actor)
-		icon.tooltip_text = ability.display_name
+		icon.tooltip_text = BattleAbilityTooltip.describe(ability, actor)
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
 	fit(_width)
 

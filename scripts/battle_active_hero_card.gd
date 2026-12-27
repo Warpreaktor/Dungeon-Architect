@@ -86,10 +86,8 @@ func _clear_stats() -> void:
 func _stat_entries(actor: BattleParticipant) -> Array[Dictionary]:
 	var values: Dictionary = CharacterStats.participant_values(actor)
 	var entries: Array[Dictionary] = []
-	if actor.has_ranged_armament():
-		entries.append({"id": "ranged_attack", "label": "Дальний урон", "value": int(values.get("ranged_attack", 0)), "suffix": ""})
-	else:
-		entries.append({"id": "melee_attack", "label": "Ближний урон", "value": int(values.get("melee_attack", 0)), "suffix": ""})
+	var attack_key := str(values["preferred_attack"])
+	entries.append({"id": attack_key, "label": CharacterStats.COMPARISON_LABELS[attack_key], "value": CharacterStats.attack_range(values), "suffix": ""})
 	entries.append({"id": "strength", "label": "Сила", "value": int(values.get("strength", 0)), "suffix": ""})
 	entries.append({"id": "agility", "label": "Ловкость", "value": int(values.get("agility", 0)), "suffix": ""})
 	entries.append({"id": "defense", "label": "Броня", "value": int(values.get("defense", 0)), "suffix": ""})
@@ -103,9 +101,9 @@ func _stat_entries(actor: BattleParticipant) -> Array[Dictionary]:
 func _make_stat_button(stat: Dictionary, baseline: Dictionary) -> Button:
 	var button := STAT_BUTTON_SCENE.instantiate() as Button
 	button.icon = StatIconCatalog.icon(str(STAT_ICON_KEYS.get(stat["id"], "attack")))
-	button.text = "%s%s" % [str(stat.get("value", 0)), str(stat.get("suffix", ""))]
+	button.text = "%s%s" % [DescriptionTemplate.number(stat.get("value", 0)), str(stat.get("suffix", ""))]
 	button.tooltip_text = _stat_tooltip(stat)
-	button.add_theme_color_override("font_color", _comparison_color(str(stat.get("id", "")), int(stat.get("value", 0)), baseline))
+	button.add_theme_color_override("font_color", _comparison_color(str(stat.get("id", "")), stat.get("value", 0), baseline))
 	button.pressed.connect(_on_stat_pressed.bind(button))
 	return button
 
@@ -116,7 +114,7 @@ func _on_stat_pressed(button: Button) -> void:
 
 func _stat_tooltip(stat: Dictionary) -> String:
 	var label: String = str(stat.get("label", ""))
-	var amount: String = "%s%s" % [str(stat.get("value", 0)), str(stat.get("suffix", ""))]
+	var amount: String = "%s%s" % [DescriptionTemplate.number(stat.get("value", 0)), str(stat.get("suffix", ""))]
 	var detail: String = ""
 	match str(stat.get("id", "")):
 		"strength":
@@ -132,8 +130,15 @@ func _stat_tooltip(stat: Dictionary) -> String:
 	return "%s\n%s" % [label, amount + ("\n" + detail if not detail.is_empty() else "")]
 
 
-func _comparison_color(key: String, current: int, baseline: Dictionary) -> Color:
+func _comparison_color(key: String, current: Variant, baseline: Dictionary) -> Color:
 	if not baseline.has(key):
+		return NORMAL_VALUE_COLOR
+	if current is DamageRange:
+		var previous_range := CharacterStats.attack_range(baseline, key)
+		if current.minimum >= previous_range.minimum and current.maximum >= previous_range.maximum and (current.minimum > previous_range.minimum or current.maximum > previous_range.maximum):
+			return BUFF_VALUE_COLOR
+		if current.minimum <= previous_range.minimum and current.maximum <= previous_range.maximum and (current.minimum < previous_range.minimum or current.maximum < previous_range.maximum):
+			return DEBUFF_VALUE_COLOR
 		return NORMAL_VALUE_COLOR
 	var previous: int = int(baseline.get(key, current))
 	if current > previous:

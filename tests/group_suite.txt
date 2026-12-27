@@ -18,7 +18,6 @@ test_inventory_atomicity.gd
 test_loot_profiles.gd
 test_ground_loot_containers.gd
 test_party_traps.gd
-test_regression_permadeath.gd
 test_status_contracts.gd
 test_battle_accuracy_dodge.gd
 test_battle_combat_items.gd

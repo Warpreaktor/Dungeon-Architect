@@ -55,31 +55,28 @@ func supports_component(slot_id: String, component_id: String) -> bool:
 
 
 func physical_damage_with_components(installed_components: Dictionary, upgrade_levels: Dictionary = {}) -> int:
-	var result: int = physical_damage + damage_from_upgrades(upgrade_levels)
-	for slot_id in installed_components:
-		var component: PersonalArmamentComponentDefinition = component_by_id(str(installed_components[slot_id]))
-		if component != null and component.slot_id == str(slot_id):
-			result += component.physical_damage
-	return result
+	return floori(physical_damage_range_with_components(installed_components, upgrade_levels).average())
 
 
 func magical_damage_with_components(installed_components: Dictionary, upgrade_levels: Dictionary = {}) -> int:
-	var result: int = magical_damage + damage_from_upgrades(upgrade_levels, true)
+	return floori(magical_damage_range_with_components(installed_components, upgrade_levels).average())
+
+
+func _damage_bonus_with_components(installed_components: Dictionary, upgrade_levels: Dictionary, magical: bool = false) -> int:
+	var result := damage_from_upgrades(upgrade_levels, magical)
 	for slot_id in installed_components:
-		var component: PersonalArmamentComponentDefinition = component_by_id(str(installed_components[slot_id]))
+		var component := component_by_id(str(installed_components[slot_id]))
 		if component != null and component.slot_id == str(slot_id):
-			result += component.magical_damage
+			result += component.magical_damage if magical else component.physical_damage
 	return result
 
 
 func physical_damage_range_with_components(installed_components: Dictionary, upgrade_levels: Dictionary = {}) -> DamageRange:
-	var base := DamageRange.resolve(physical_damage_range, physical_damage)
-	return base.with_bonus(physical_damage_with_components(installed_components, upgrade_levels) - physical_damage)
+	return DamageRange.resolve(physical_damage_range, physical_damage).with_bonus(_damage_bonus_with_components(installed_components, upgrade_levels))
 
 
 func magical_damage_range_with_components(installed_components: Dictionary, upgrade_levels: Dictionary = {}) -> DamageRange:
-	var base := DamageRange.resolve(magical_damage_range, magical_damage)
-	return base.with_bonus(magical_damage_with_components(installed_components, upgrade_levels) - magical_damage)
+	return DamageRange.resolve(magical_damage_range, magical_damage).with_bonus(_damage_bonus_with_components(installed_components, upgrade_levels, true))
 
 
 func protection_with_components(installed_components: Dictionary) -> int:

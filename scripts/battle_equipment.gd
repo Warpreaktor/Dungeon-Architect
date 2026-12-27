@@ -37,6 +37,10 @@ func wear_armor(zone: HitZoneDefinition, damage_override: int = -1, wear_multipl
 	return wear_armor_range(zone, damage_range, wear_multiplier)
 
 
+static func scaled_wear_range(base: DamageRange, wear_multiplier: float) -> DamageRange:
+	return DamageRange.between(ceili(float(base.minimum) * wear_multiplier), ceili(float(base.maximum) * wear_multiplier))
+
+
 func wear_armor_range(zone: HitZoneDefinition, damage_range: DamageRange = null, wear_multiplier: float = 1.0, rng: RandomNumberGenerator = null) -> Dictionary:
 	if _hero == null or zone == null:
 		return {}
@@ -45,7 +49,7 @@ func wear_armor_range(zone: HitZoneDefinition, damage_range: DamageRange = null,
 		return {}
 	var item := ItemCatalog.get_item(instance.item_id)
 	var base := DamageRange.resolve(damage_range, item.durability_profile.wear_damage if item.durability_profile != null else 0)
-	var amount := DamageRange.between(ceili(float(base.minimum) * wear_multiplier), ceili(float(base.maximum) * wear_multiplier)).roll(rng)
+	var amount := scaled_wear_range(base, wear_multiplier).roll(rng)
 	if amount <= 0:
 		return {}
 	var result := _apply_wear(_hero.item_instances, instance, item, amount)

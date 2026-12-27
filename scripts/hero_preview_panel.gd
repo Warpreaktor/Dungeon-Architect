@@ -64,19 +64,19 @@ func show_hero(hero: HeroDefinition, member: HeroState = null) -> void:
 		return
 	var state := member if member != null else HeroState.new(hero)
 	var values: Dictionary = CharacterStats.hero_values(state)
-	var ranged: bool = state.personal_armament.definition.physical_source == PersonalArmamentDefinition.PhysicalSource.RANGED
-	values["damage"] = values["ranged_attack"] if ranged else values["melee_attack"]
-	(_stat_names["damage"] as Label).text = "Дальний урон" if ranged else "Ближний урон"
+	values["damage"] = CharacterStats.attack_range(values)
+	(_stat_names["damage"] as Label).text = CharacterStats.COMPARISON_LABELS[values["preferred_attack"]]
+	var actor := BattleParticipant.from_hero(state)
 	values["energy"] = state.energy
 	for key in _stat_labels:
-		(_stat_labels[key] as Label).text = "%d/%d" % [state.health, values[key]] if key == "max_health" and member != null else str(values[key])
+		(_stat_labels[key] as Label).text = "%d/%d" % [state.health, values[key]] if key == "max_health" and member != null else DescriptionTemplate.number(values[key])
 	for ability_id in hero.personal_ability_ids:
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 		if ability == null:
 			continue
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		row.tooltip_text = ability.display_name
+		row.tooltip_text = BattleAbilityTooltip.describe(ability, actor)
 		var locked: bool = hero.is_personal_ability_locked(ability_id)
 		var icon: AbilityIcon = ABILITY_ICON_SCENE.instantiate() as AbilityIcon
 		icon.custom_minimum_size = Vector2(28, 28)
@@ -93,7 +93,7 @@ func show_hero(hero: HeroDefinition, member: HeroState = null) -> void:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(label)
 		abilities.add_child(row)
-		icon.configure_ability(ability)
+		icon.configure_ability(ability, actor)
 		icon.set_locked(locked)
 	ability_title.visible = abilities.get_child_count() > 0
 	scroll.scroll_vertical = 0

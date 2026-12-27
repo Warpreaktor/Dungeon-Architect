@@ -2,7 +2,6 @@ class_name BattleAbilityTooltip
 extends RefCounted
 
 ## Текст подсказок собирается из реальных данных способности и участника.
-## Показываем правила и параметры способности, но не прогноз урона.
 static func describe(ability: AbilityDefinition, participant: BattleParticipant = null, slot_index: int = -1) -> String:
 	if ability == null:
 		return ""
@@ -22,17 +21,16 @@ static func describe(ability: AbilityDefinition, participant: BattleParticipant 
 		AbilityDefinition.Target.ALLY:
 			lines.append("Цель: союзник")
 	for effect in ability.effects:
+		if effect == null:
+			continue
+		var preview_slot := slot_index if slot_index >= 0 else AbilityExecutor.UNASSIGNED_PREVIEW_SLOT
+		lines.append_array(AbilityMechanicsText.damage_preview_lines(ability, participant, effect, null, preview_slot))
 		match effect.kind:
 			AbilityEffectDefinition.Kind.DAMAGE:
 				var type_name: String = "ближняя" if ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE else ("дальняя" if ability.damage_delivery == AbilityDefinition.DamageDelivery.RANGED else "магическая")
 				lines.append("Атака: %s" % type_name)
-				if participant != null:
-					var damage := DescriptionTemplate.damage_range(AbilityExecutor.preview_damage_range(participant, ability, effect, null, slot_index))
-					lines.append("Мощность тарана: %s" % damage if effect.equipment_damage_only else "Урон: %s" % damage)
 				if effect.bonus_vs_damaged_armor_percent > 0:
 					lines.append("Усиление против повреждённой брони")
-				if effect.hit_count > 1:
-					lines.append("Ударов: %d" % effect.hit_count)
 			AbilityEffectDefinition.Kind.BLOCK:
 				if participant != null:
 					lines.append("Блок: %d" % participant.preview_block_armor(effect.amount))
@@ -55,7 +53,7 @@ static func describe(ability: AbilityDefinition, participant: BattleParticipant 
 				if effect.max_health_reduction_percent > 0:
 					lines.append("Максимум HP: −%d%% за стек; максимум стеков: %d; %s" % [effect.max_health_reduction_percent, effect.max_stacks, effect.status_duration_description()])
 				elif effect.effective_tick_damage_range().maximum > 0:
-					lines.append("%s: −%s HP, %s" % [effect.status_label if not effect.status_label.is_empty() else effect.status_id, DescriptionTemplate.damage_range(effect.effective_tick_damage_range()), effect.status_duration_description()])
+					pass
 				elif effect.effective_status_stat() == AbilityEffectDefinition.Stat.ACCURACY:
 					lines.append("Меткость цели: %+d п.п. %s" % [effect.effective_status_modifier(), effect.status_duration_description()])
 				elif effect.effective_status_stat() == AbilityEffectDefinition.Stat.DODGE_PERCENT:

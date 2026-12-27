@@ -1,6 +1,8 @@
 class_name AbilityExecutor
 extends RefCounted
 
+const UNASSIGNED_PREVIEW_SLOT := -2
+
 ## Расчёт действия не зависит от сцены, а состояние и события принадлежат вызывающему бою.
 
 
@@ -80,7 +82,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 			return _failure("Нет цели эффекта")
 		match effect.kind:
 			AbilityEffectDefinition.Kind.DAMAGE:
-				var hit_count: int = effect.fury_hit_count if actor.is_fury_unleashed() and effect.fury_hit_count > 0 else effect.hit_count
+				var hit_count: int = effect.hit_count_for(actor)
 				var attack_targets: Array[String] = _attack_targets(context, actor, recipient, ability, effect, hit_count)
 				var resolved_targets: Dictionary = {}
 				var range_by_target: Dictionary = {}
@@ -164,7 +166,7 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 						var counter_ability: AbilityDefinition = AbilityCatalog.get_ability(context.counter_ability_id)
 						var counter_effect: AbilityEffectDefinition = counter_ability.effects[0] if counter_ability != null and not counter_ability.effects.is_empty() else null
 						var counter_base := counter_effect.effective_base_damage_range() if counter_effect != null else DamageRange.fixed(0)
-						var counter_range := _counter_damage_range(protector, counter_base, context.counter_multiplier)
+						var counter_range := counter_damage_range(protector, counter_base, context.counter_multiplier)
 						var counter_damage := counter_range.roll(context.rng)
 						var counter_hit := apply_damage(protector, actor, counter_damage, context.counter_ability_id, context.rng)
 						counter_hit["type"] = "counter"
@@ -318,7 +320,7 @@ static func preview_damage_range(actor: BattleParticipant, ability: AbilityDefin
 		# В редакторе раскладки пользуемся позицией предпросмотра.
 		# В ходе исполнения курсор уже сдвинут на следующий слот.
 		var first_in_draft: bool = slot_index == 0
-		var first_in_execution: bool = slot_index < 0 and actor.action_cursor == 1 \
+		var first_in_execution: bool = slot_index == -1 and actor.action_cursor == 1 \
 			and not actor.action_chain.is_empty() and actor.action_chain[0] == ability.ability_id
 		if first_in_draft or first_in_execution:
 			multiplier = effect.first_slot_multiplier
@@ -480,14 +482,14 @@ static func resolve_stance_reaction(actor: BattleParticipant, recipient: BattleP
 	if selected.is_empty():
 		return false
 	var base := DamageRange.between(int(selected.get("counter_damage_min", 0)), int(selected.get("counter_damage_max", 0)))
-	var raw := _counter_damage_range(recipient, base, multiplier, AbilityCatalog.passive_damage_multiplier(recipient)).roll(rng)
+	var raw := counter_damage_range(recipient, base, multiplier, AbilityCatalog.passive_damage_multiplier(recipient)).roll(rng)
 	var counter: Dictionary = apply_damage(recipient, actor, raw, str(selected.get("counter_ability_id", "")), rng)
 	counter["type"] = "counter"
 	events.append(counter)
 	return true
 
 
-static func _counter_damage_range(actor: BattleParticipant, base: DamageRange, multiplier: float, passive_factor: float = 1.0) -> DamageRange:
+static func counter_damage_range(actor: BattleParticipant, base: DamageRange, multiplier: float, passive_factor: float = 1.0) -> DamageRange:
 	var stat_power := actor.melee_attack_value(false)
 	return DamageRange.between(
 		floori((stat_power + base.minimum) * multiplier * passive_factor),

@@ -31,11 +31,15 @@ static func draft(ability: AbilityDefinition, edited: Resource, changes: Diction
 		return null
 	var destination: Resource = copy
 	if edited != null and edited != ability:
-		var effect_index := ability.effects.find(edited)
+		var effect_index := ability.effects.find(edited as AbilityEffectDefinition) if edited is AbilityEffectDefinition else -1
 		if effect_index >= 0:
 			destination = copy.effects[effect_index]
 		elif ability.description_data == edited:
 			destination = copy.description_data
+		elif edited is DamageRange:
+			destination = _draft_damage_range(ability, copy, edited)
+			if destination == null:
+				return copy
 		else:
 			return copy
 	for key in changes:
@@ -50,6 +54,22 @@ static func draft(ability: AbilityDefinition, edited: Resource, changes: Diction
 		else:
 			destination.set(property_name, changes[key])
 	return copy
+
+
+static func _draft_damage_range(ability: AbilityDefinition, copy: AbilityDefinition, edited: DamageRange) -> DamageRange:
+	for index in ability.effects.size():
+		var effect := ability.effects[index]
+		if effect == null:
+			continue
+		for property in effect.get_property_list():
+			var key := str(property["name"])
+			var value: Variant = effect.get(key)
+			if value is DamageRange and value == edited:
+				var destination := edited.duplicate(true) as DamageRange
+				copy.effects[index] = effect.duplicate(true) as AbilityEffectDefinition
+				copy.effects[index].set(key, destination)
+				return destination
+	return null
 
 
 static func description(ability: AbilityDefinition, actor: BattleParticipant = null) -> String:
@@ -71,15 +91,16 @@ static func outcome(ability: AbilityDefinition, actor: BattleParticipant, target
 		if effect == null:
 			continue
 		var recipient := actor if effect.recipient == AbilityEffectDefinition.Recipient.SELF else target
+		var damage_lines := AbilityMechanicsText.damage_preview_lines(ability, actor, effect, recipient)
+		for line in damage_lines:
+			lines.append("Эффект %d · %s" % [index + 1, line])
 		match effect.kind:
-			AbilityEffectDefinition.Kind.DAMAGE:
-				var raw := AbilityExecutor.preview_damage_range(actor, ability, effect, target)
-				lines.append("Эффект %d · Урон до защиты: %s" % [index + 1, DescriptionTemplate.damage_range(raw)])
 			AbilityEffectDefinition.Kind.BLOCK:
 				lines.append("Эффект %d · Блок: %s" % [index + 1, DescriptionTemplate.number(actor.preview_block_armor(effect.amount))])
 			AbilityEffectDefinition.Kind.HEAL:
 				if recipient != null:
 					lines.append("Эффект %d · Восстановление HP: %s" % [index + 1, DescriptionTemplate.number(effect.healing_amount(recipient))])
 			AbilityEffectDefinition.Kind.APPLY_STATUS:
-				lines.append("Эффект %d · %s %s" % [index + 1, effect.status_label if not effect.status_label.is_empty() else effect.status_id, effect.status_duration_description()])
+				if effect.effective_tick_damage_range().maximum <= 0:
+					lines.append("Эффект %d · %s %s" % [index + 1, effect.status_label if not effect.status_label.is_empty() else effect.status_id, effect.status_duration_description()])
 	return lines

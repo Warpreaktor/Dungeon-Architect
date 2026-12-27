@@ -126,16 +126,38 @@ static func exported_properties(resource: Resource) -> Array[Dictionary]:
 			continue
 		var key := str(property["name"])
 		var value: Variant = resource.get(key)
+		if is_legacy_damage_field(resource, key):
+			continue
 		if value == null or value is Texture2D or value is PackedScene or value is SpriteFrames:
 			continue
 		result.append({"name": key, "value": value, "hint": int(property["hint"]), "hint_string": str(property["hint_string"])})
 	return result
 
 
+static func is_legacy_damage_field(resource: Resource, key: String) -> bool:
+	if resource is AbilityEffectDefinition:
+		match key:
+			"base_damage":
+				return resource.base_damage_range != null
+			"tick_damage":
+				return resource.tick_damage_range != null
+			"armor_wear_damage_override":
+				return resource.armor_wear_damage_range != null
+	if resource is PersonalArmamentDefinition:
+		match key:
+			"physical_damage":
+				return resource.physical_damage_range != null
+			"magical_damage":
+				return resource.magical_damage_range != null
+	return false
+
+
 static func value_text(entry: Dictionary) -> String:
 	var value: Variant = entry["value"]
 	if value is bool:
 		return "Да" if value else "Нет"
+	if value is DamageRange:
+		return DescriptionTemplate.damage_range(value)
 	if value is Resource:
 		return _resource_label(value)
 	if int(entry["hint"]) == PROPERTY_HINT_ENUM and value is int:

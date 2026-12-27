@@ -27,7 +27,7 @@ static func fields(resource: Resource) -> Array[Dictionary]:
 		if not (usage & PROPERTY_USAGE_EDITOR) or not (usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
 		var name := str(property["name"])
-		if name in READ_ONLY_FIELDS or name.ends_with("_id") or name.ends_with("_ids"):
+		if name in READ_ONLY_FIELDS or name.ends_with("_id") or name.ends_with("_ids") or ContentWorkshopIndex.is_legacy_damage_field(resource, name):
 			continue
 		var value: Variant = resource.get(name)
 		var kind := int(property["type"])

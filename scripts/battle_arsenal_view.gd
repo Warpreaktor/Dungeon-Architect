@@ -103,7 +103,7 @@ func _refresh_profile() -> void:
 	var values: Array[Dictionary] = [
 		{"stat": "strength", "text": "Сила  %d" % int(totals["strength"])},
 		{"stat": "agility", "text": "Ловкость  %d" % int(totals["agility"])},
-		{"stat": "attack", "text": "Атака  %d" % int(totals["melee_attack"])},
+		{"stat": "attack", "text": "%s  %s" % [CharacterStats.COMPARISON_LABELS[totals["preferred_attack"]], DescriptionTemplate.damage_range(CharacterStats.attack_range(totals))]},
 		{"stat": "evasion", "text": "Уклонение  %d%%" % int(totals["dodge_percent"])},
 		{"stat": "accuracy", "text": "Меткость  %d%%" % int(totals["accuracy_percent"])}
 	]
@@ -193,7 +193,7 @@ func _refresh() -> void:
 		var panel_width: float = _panel.custom_minimum_size.x
 		var side: float = 60.0 if panel_width < 440.0 else (88.0 if panel_width < 860.0 else 112.0)
 		slot.custom_minimum_size = Vector2(side, side)
-		slot.configure(index, ability, selectable, _actor)
+		slot.configure(index, ability, selectable, _actor, false)
 		slot.set_locked(locked)
 		if ability.passive:
 			slot.set_slot_number_visible(false)

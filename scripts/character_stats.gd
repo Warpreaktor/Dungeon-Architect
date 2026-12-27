@@ -14,15 +14,16 @@ const EQUIPMENT_LABELS: Dictionary = {
 const COMPARISON_FIELDS: Array[String] = [
 	"max_health", "strength", "agility", "perception", "defense",
 	"dodge_percent", "accuracy_percent", "poison_resistance_percent",
-	"melee_attack", "ranged_attack", "block_rating"
+	"melee_attack", "ranged_attack", "magical_attack", "block_rating"
 ]
 const COMPARISON_LABELS: Dictionary = {
 	"max_health": "Максимум HP", "strength": "Сила", "agility": "Ловкость",
 	"perception": "Чутьё", "defense": "Броня", "dodge_percent": "Уклонение",
 	"accuracy_percent": "Меткость", "poison_resistance_percent": "Сопротивление яду",
-	"melee_attack": "Ближний урон", "ranged_attack": "Дальний урон",
-	"block_rating": "Активный блок"
+	"melee_attack": "Базовый ближний урон", "ranged_attack": "Базовый дальний урон",
+	"magical_attack": "Базовая магическая мощность", "block_rating": "Активный блок"
 }
+const DAMAGE_FIELDS: Array[String] = ["melee_attack", "ranged_attack", "magical_attack"]
 const PERCENT_FIELDS: Array[String] = ["dodge_percent", "accuracy_percent", "poison_resistance_percent"]
 
 
@@ -113,8 +114,10 @@ static func hero_values(hero: Variant, include_temporary: bool = true) -> Dictio
 		"base_dodge_percent": definition.base_dodge_percent if definition != null else 0,
 		"accuracy_bonus": accuracy_bonus,
 		"attack_power_bonus": hero.strength_bonus if hero.strength_phases > 0 else 0,
-		"melee_weapon_damage": hero.personal_armament.damage(),
-		"ranged_weapon_damage": hero.personal_armament.damage(false, true),
+		"melee_weapon_damage_range": hero.personal_armament.damage_range(),
+		"ranged_weapon_damage_range": hero.personal_armament.damage_range(false, true),
+		"magical_weapon_damage_range": hero.personal_armament.damage_range(true),
+		"preferred_attack": "ranged_attack" if hero.personal_armament.definition != null and hero.personal_armament.definition.physical_source == PersonalArmamentDefinition.PhysicalSource.RANGED else "melee_attack",
 		"block_rating": 0
 	}
 	var statuses: Dictionary = hero.overworld_statuses if include_temporary else {}
@@ -130,8 +133,10 @@ static func participant_values(participant: Variant) -> Dictionary:
 		"defense": participant.defense, "base_dodge_percent": participant.base_dodge_percent,
 		"accuracy_bonus": participant.accuracy_bonus,
 		"attack_power_bonus": int(participant.effects.get("strength_bonus", 0)) if int(participant.effects.get("strength_phases", 0)) > 0 else 0,
-		"melee_weapon_damage": participant.personal_armament_damage(),
-		"ranged_weapon_damage": participant.personal_armament_damage(false, true),
+		"melee_weapon_damage_range": participant.personal_armament_damage_range(),
+		"ranged_weapon_damage_range": participant.personal_armament_damage_range(false, true),
+		"magical_weapon_damage_range": participant.personal_armament_damage_range(true),
+		"preferred_attack": "ranged_attack" if participant.has_ranged_armament() else "melee_attack",
 		"block_rating": participant.block_armor
 	}
 	return resolve(base, {}, participant.statuses)
@@ -162,8 +167,14 @@ static func resolve(base: Dictionary, equipment: Dictionary, statuses: Dictionar
 	var dodge_base: int = int(base.get("base_dodge_percent", 0)) + int(equipment.get("dodge_bonus_percent", 0))
 	var accuracy_bonus: int = int(base.get("accuracy_bonus", 0)) + int(equipment.get("accuracy_bonus_percent", 0))
 	var attack_status: int = BattleStatusRules.modifier(statuses, AbilityEffectDefinition.Stat.ATTACK_POWER)
-	var melee: float = BattleMath.melee_power(int(base.get("melee_weapon_damage", 0)), int(base.get("attack_power_bonus", 0)), strength)
-	var ranged: float = BattleMath.ranged_power(int(base.get("ranged_weapon_damage", 0)), int(base.get("attack_power_bonus", 0)), agility)
+	var melee_weapon := DamageRange.resolve(base.get("melee_weapon_damage_range") as DamageRange, int(base.get("melee_weapon_damage", 0)))
+	var ranged_weapon := DamageRange.resolve(base.get("ranged_weapon_damage_range") as DamageRange, int(base.get("ranged_weapon_damage", 0)))
+	var magical_range := DamageRange.resolve(base.get("magical_weapon_damage_range") as DamageRange, 0).with_bonus(attack_status)
+	var bonus := int(base.get("attack_power_bonus", 0))
+	var melee_base := BattleMath.melee_power(0, bonus, strength)
+	var ranged_base := BattleMath.ranged_power(0, bonus, agility)
+	var melee_range := DamageRange.between(floori(melee_base + melee_weapon.minimum) + attack_status, floori(melee_base + melee_weapon.maximum) + attack_status)
+	var ranged_range := DamageRange.between(floori(ranged_base + ranged_weapon.minimum) + attack_status, floori(ranged_base + ranged_weapon.maximum) + attack_status)
 	return {
 		"max_health": maximum,
 		"strength": strength, "agility": agility,
@@ -174,11 +185,21 @@ static func resolve(base: Dictionary, equipment: Dictionary, statuses: Dictionar
 		"dodge_percent": maxi(dodge_base + agility + BattleStatusRules.modifier(statuses, AbilityEffectDefinition.Stat.DODGE_PERCENT), 0),
 		"accuracy_percent": BattleMath.accuracy_total(agility, accuracy_bonus, BattleStatusRules.modifier(statuses, AbilityEffectDefinition.Stat.ACCURACY)),
 		"poison_resistance_percent": clampi(int(equipment.get("poison_resistance_percent", 0)), 0, 100),
-		"melee_power": melee, "ranged_power": ranged,
-		"melee_attack": maxi(floori(melee) + attack_status, 0),
-		"ranged_attack": maxi(floori(ranged) + attack_status, 0),
+		"melee_power": melee_base + floori(melee_weapon.average()), "ranged_power": ranged_base + floori(ranged_weapon.average()),
+		"melee_attack": floori(melee_range.average()),
+		"ranged_attack": floori(ranged_range.average()),
+		"melee_attack_range": melee_range,
+		"ranged_attack_range": ranged_range,
+		"magical_attack": floori(magical_range.average()),
+		"magical_attack_range": magical_range,
+		"preferred_attack": str(base.get("preferred_attack", "melee_attack")),
 		"block_rating": int(base.get("block_rating", 0))
 	}
+
+
+static func attack_range(values: Dictionary, key: String = "") -> DamageRange:
+	var field := str(values.get("preferred_attack", "melee_attack")) if key.is_empty() else key
+	return DamageRange.resolve(values.get(field + "_range") as DamageRange, int(values.get(field, 0)))
 
 
 static func preview_equipment(hero: Variant, slot_id: String, item: ItemDefinition, instance: ItemInstance = null) -> Dictionary:

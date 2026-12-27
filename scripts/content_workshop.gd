@@ -415,6 +415,7 @@ func _show_subresource(title: String, resource: Resource) -> void:
 
 func _add_abilities(owner_category: String, owner_id: String, owner: Resource) -> void:
 	_add_section("Способности")
+	var actor := ContentAbilityPreview.participant(owner_category, owner_id)
 	for ability_id in ContentCatalog.ability_ids_for(owner_category, owner_id):
 		var ability := ContentCatalog.get_resource(ContentCatalog.ABILITY, ability_id) as AbilityDefinition
 		if ability == null:
@@ -448,9 +449,12 @@ func _add_abilities(owner_category: String, owner_id: String, owner: Resource) -
 		top.add_child(details_button)
 		if is_locked:
 			body.add_child(_label("Закрыта", 13, SECONDARY_COLOR))
-		var description := ability.get_description()
+		var description := ability.get_description(actor)
 		if not description.is_empty():
 			body.add_child(_label(description, 14))
+		for effect in ability.effects:
+			for line in AbilityMechanicsText.damage_preview_lines(ability, actor, effect):
+				body.add_child(_label(line, 14))
 
 
 func _add_ability_effects(ability: AbilityDefinition) -> void:

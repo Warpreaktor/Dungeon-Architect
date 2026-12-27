@@ -117,12 +117,18 @@ func refresh_stats(participant: BattleParticipant) -> void:
 		_durability.visible = not _durability.text.is_empty()
 		_durability.tooltip_text = "\n".join(participant.durability_details())
 		_durability.add_theme_color_override("font_color", Color("#ef8a81") if participant.has_broken_equipment() else Color("#d9bc86"))
-	_attack.text = str(participant.melee_attack())
+	var values := CharacterStats.participant_values(participant)
+	_attack.text = DescriptionTemplate.damage_range(CharacterStats.attack_range(values))
+	_attack.tooltip_text = CharacterStats.COMPARISON_LABELS[values["preferred_attack"]] + ": " + _attack.text
 	_strength.text = "%d" % participant.effective_strength()
 	_agility.text = "%d" % participant.effective_agility()
 	set_block(participant.block_armor)
 	_dodge.text = "%d%%" % participant.dodge_percent()
 	_accuracy.text = "%d%%" % (BattleParticipant.PERCENT_SCALE + participant.accuracy_percent())
+	for index in _revealed:
+		if int(index) < _slots.get_child_count():
+			var slot := _slots.get_child(int(index)) as Button
+			slot.tooltip_text = BattleAbilityTooltip.describe(AbilityCatalog.get_ability(str(_revealed[index])), participant, int(index))
 
 
 func attach_durability_info(overlay: TouchInfoOverlay) -> void:

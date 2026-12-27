@@ -112,15 +112,16 @@ func _update_stats(member: HeroState) -> void:
 			(label as Label).text = "-"
 		return
 	var values: Dictionary = CharacterStats.hero_values(member)
-	var damage: int = int(values.get("ranged_attack", 0)) if int(values.get("ranged_attack", 0)) > 0 else int(values.get("melee_attack", 0))
-	if int(values.get("melee_attack", 0)) > 0 and int(values.get("ranged_attack", 0)) > 0:
-		damage = maxi(int(values.get("melee_attack", 0)), int(values.get("ranged_attack", 0)))
+	var damage := CharacterStats.attack_range(values)
 	(_stat_values["strength"] as Label).text = str(int(values.get("strength", 0)))
 	(_stat_values["agility"] as Label).text = str(int(values.get("agility", 0)))
 	(_stat_values["energy"] as Label).text = DescriptionTemplate.resource_amount(member.energy, member.definition.max_energy)
-	(_stat_values["damage"] as Label).text = str(damage)
+	(_stat_values["damage"] as Label).text = DescriptionTemplate.damage_range(damage)
 	(_stat_values["health"] as Label).text = "%d/%d" % [member.health, member.effective_max_health()]
 	(_stat_values["defense"] as Label).text = str(int(values.get("defense", 0)))
 	(_stat_values["experience"] as Label).text = str(member.experience)
-	var damage_hint := "Ближний: %d  Дальний: %d" % [int(values.get("melee_attack", 0)), int(values.get("ranged_attack", 0))]
+	var damage_lines := PackedStringArray()
+	for key in CharacterStats.DAMAGE_FIELDS:
+		damage_lines.append("%s: %s" % [CharacterStats.COMPARISON_LABELS[key], DescriptionTemplate.damage_range(CharacterStats.attack_range(values, key))])
+	var damage_hint := "\n".join(damage_lines)
 	(_stat_values["damage"] as Label).tooltip_text = damage_hint

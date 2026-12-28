@@ -13,7 +13,10 @@ func _initialize() -> void:
 
 
 func _shop_session() -> GameSession:
-	var session := GameSession.create_adventure(null, 42713, "quiet_descent")
+	var profile := AdventureProfile.default_profile().duplicate() as AdventureProfile
+	profile.shop_profile = profile.shop_profile.duplicate() as AdventureShopProfile
+	profile.shop_profile.armament_upgrade_first_raids = []
+	var session := GameSession.create_adventure(profile, 42713, "quiet_descent")
 	assert(session != null)
 	session.gold = 10000
 	for hero_id in STARTER:

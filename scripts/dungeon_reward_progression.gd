@@ -84,3 +84,13 @@ static func supply_filter(weights: Dictionary, supply: Dictionary, next_filter: 
 			if supply_allows(supply, str(id)):
 				eligible[id] = weights[id]
 	return next_filter.call(eligible) if next_filter.is_valid() else eligible
+
+
+static func supply_rarity_weights(supply: Dictionary, weights: Dictionary = {}) -> Dictionary:
+	var result := weights.duplicate()
+	if not supply.has("rarity_ceiling"):
+		return result
+	for rarity in ItemMagicCatalog.RULES.rarities:
+		if rarity != null and rarity.tier > int(supply.rarity_ceiling):
+			result[rarity.tier] = 0
+	return result

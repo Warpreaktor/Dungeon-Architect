@@ -105,6 +105,13 @@ static func valid_stage(value: Variant) -> bool:
 	return value is String and value in [HIRE, OFFERS, SELECTION, PREPARATION, EXPLORATION, CREDIT, RESULT]
 
 
+func has_defeated_boss() -> bool:
+	for record in _history:
+		if int(record.statistics.get("bosses_defeated", 0)) > 0:
+			return true
+	return "first_boss" in _statistics_context.get("achievement_ids", [])
+
+
 func needs_difficulty() -> bool:
 	return _difficulty_id.is_empty()
 

@@ -64,7 +64,7 @@ static func create(session: GameSession, map_ref: DungeonMap, difficulty_id: Str
 			"boss_id": progression.boss_for_raid(job.raid_number, session.expedition._raid_seed("boss", job.raid_number)),
 			"heal_target_fraction": tier.forecast.heal_target_fraction, "use_combat_buffs": tier.forecast.use_combat_buffs,
 			"auto_equip": tier.forecast.auto_equip,
-			"reward_supply": session.adventure_profile.shop_profile.reward_supply_for_raid(progression, job.raid_number)}
+			"reward_supply": session.adventure_profile.shop_profile.reward_supply_for_raid(progression, job.raid_number, session.expedition.has_defeated_boss())}
 		if not str(job.progression.boss_id).is_empty() and AdventureBossEncounter.exit_cell(map_ref) == DungeonPopulationGeometry.NO_CELL:
 			return {}
 	else:
@@ -379,7 +379,9 @@ static func valid_progression(value: Dictionary) -> bool:
 		return false
 	if value.has("reward_supply"):
 		var supply: Variant = value.reward_supply
-		if not supply is Dictionary or supply.size() != 2 or not supply.get("item_ids") is Array or supply.item_ids.is_empty() or not DungeonTreasureParameters._integer_in_range(supply.get("loot_stage"), 0, 99):
+		if not supply is Dictionary or supply.size() != (3 if supply.has("rarity_ceiling") else 2) or not supply.get("item_ids") is Array or supply.item_ids.is_empty() or not DungeonTreasureParameters._integer_in_range(supply.get("loot_stage"), 0, 99):
+			return false
+		if supply.has("rarity_ceiling") and not DungeonTreasureParameters._integer_in_range(supply.rarity_ceiling, ItemInstance.Rarity.COMMON, ItemInstance.Rarity.UNIQUE):
 			return false
 		var seen := {}
 		for id in supply.item_ids:
@@ -397,6 +399,8 @@ static func normalize_progression(value: Dictionary) -> Dictionary:
 	result.heal_target_fraction = float(result.heal_target_fraction)
 	if result.has("reward_supply"):
 		result.reward_supply.loot_stage = int(result.reward_supply.loot_stage)
+		if result.reward_supply.has("rarity_ceiling"):
+			result.reward_supply.rarity_ceiling = int(result.reward_supply.rarity_ceiling)
 	return result
 
 

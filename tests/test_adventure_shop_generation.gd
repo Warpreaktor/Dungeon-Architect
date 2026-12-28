@@ -39,7 +39,7 @@ func _run() -> void:
 					assert(instance != null and instance.durability == ItemDurabilityService.maximum(item, instance))
 					var variants: Dictionary = assortment.equipment_variants[item.item_id]
 					assert(variants.quality_weights.has(instance.quality_id) and variants.rarity_weights.has(instance.rarity))
-					assert(instance.rarity in [ItemInstance.Rarity.COMMON, ItemInstance.Rarity.MAGIC] and instance.unique_id.is_empty())
+					assert(instance.rarity != ItemInstance.Rarity.UNIQUE and instance.unique_id.is_empty())
 					if instance.rarity == ItemInstance.Rarity.MAGIC:
 						magic_count += 1
 				else:

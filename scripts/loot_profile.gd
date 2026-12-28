@@ -2,9 +2,9 @@ class_name LootProfile
 extends Resource
 
 const REWARD_LEVELS = [
-	preload("res://data/loot_reward_levels/1.tres"),
-	preload("res://data/loot_reward_levels/2.tres"),
-	preload("res://data/loot_reward_levels/3.tres")
+	"res://data/loot_reward_levels/1.tres",
+	"res://data/loot_reward_levels/2.tres",
+	"res://data/loot_reward_levels/3.tres"
 ]
 
 @export var display_name: String = ""
@@ -25,7 +25,7 @@ static func normalize_level(level: int) -> int:
 
 
 static func level_rules(level: int) -> LootRewardLevel:
-	return REWARD_LEVELS[normalize_level(level) - 1] as LootRewardLevel
+	return load(REWARD_LEVELS[normalize_level(level) - 1]) as LootRewardLevel
 
 
 func possible_item_ids(level: int = 1) -> Array[String]:
@@ -61,7 +61,7 @@ func roll(rng: RandomNumberGenerator, victories: int, depth: int, level: int = 1
 		for reward in pool.roll(rng, item_stage, weight_filter):
 			if bool(reward.get("roll_magic", false)):
 				reward["loot_stage"] = stage
-				reward["rarity_weights"] = rarity_weights.duplicate()
+				reward["rarity_weights"] = DungeonRewardProgression.supply_rarity_weights(supply, rarity_weights)
 			rules.apply_quantity(reward)
 			rewards.append(reward)
 	return rewards

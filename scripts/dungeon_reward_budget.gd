@@ -277,6 +277,7 @@ func _pick_reward(slot: Dictionary, allowance: float, used: Dictionary, compatib
 	if item.category == ItemDefinition.Category.EQUIPMENT and not item.stackable:
 		reward["roll_magic"] = true
 		reward["loot_stage"] = stage
+		reward["rarity_weights"] = DungeonRewardProgression.supply_rarity_weights(_reward_supply)
 		var resolved := DungeonRewardPayload.materialize(reward, _rng, stage, _allocate_instance)
 		var assessment := DUNGEON_REWARD_VALUE.evaluate_rewards([resolved])
 		if not assessment.valid or assessment.value > limit:

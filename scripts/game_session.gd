@@ -280,7 +280,7 @@ func adventure_back(expected_revision: int, target: String) -> bool:
 func adventure_shop_assortment() -> Dictionary:
 	if expedition == null or adventure_profile == null or expedition.needs_difficulty():
 		return {}
-	return adventure_profile.shop_profile.assortment_for_raid(adventure_profile.progression_profile, expedition.next_raid_number)
+	return adventure_profile.shop_profile.assortment_for_raid(adventure_profile.progression_profile, expedition.next_raid_number, expedition.has_defeated_boss())
 
 
 func adventure_generate_shop_stock() -> Dictionary:
@@ -4487,6 +4487,8 @@ static func _restore_adventure_preparation(snapshot: Dictionary, state: Expediti
 	if state.stage == ExpeditionState.SELECTION and not state.selected_map_id.is_empty():
 		if state._generation.is_empty() or not state._transition(ExpeditionState.PREPARATION):
 			return null
+	if state.stage == ExpeditionState.PREPARATION and state._shop.get("initialized", false):
+		state._shop.stock = session.adventure_profile.shop_profile.filter_saved_stock(state._shop.stock, session.adventure_shop_assortment())
 	return session
 
 

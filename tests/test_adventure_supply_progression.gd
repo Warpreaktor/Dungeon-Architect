@@ -16,28 +16,26 @@ func _run() -> void:
 	var rng := RandomNumberGenerator.new()
 	for step in progression.tiers:
 		var raid := step.first_raid
-		var supply := shop.reward_supply_for_raid(progression, raid)
-		var assortment := shop.assortment_for_raid(progression, raid)
+		var supply := shop.reward_supply_for_raid(progression, raid, true)
+		var assortment := shop.assortment_for_raid(progression, raid, true)
 		for id in previous:
 			assert(id in supply.item_ids)
 		for id in assortment.item_weights:
-			assert(id in supply.item_ids)
+			assert(id in shop.reward_supply_for_raid(progression, raid + shop.shop_lead_raids, true).item_ids)
 		for id in supply.item_ids:
 			var item := ItemCatalog.get_item(id)
-			if raid < progression.tiers[2].first_raid:
-				assert(item.equipment_slot not in [ItemDefinition.EquipmentSlot.RING, ItemDefinition.EquipmentSlot.NECK])
-				assert(item.equipment_slot != ItemDefinition.EquipmentSlot.HEAD or item.perception_bonus <= 0)
+			if item.category == ItemDefinition.Category.EQUIPMENT:
+				assert(raid >= shop.equipment_first_raids[item.equipment_slot])
 			if raid == 1:
-				assert(item.weapon_damage <= 2 and item.defense_bonus <= 2 and item.armor_bonus == 0)
 				assert(item.item_id not in ["potion_strength_small", "potion_vision_small", "potion_health_medium", "potion_energy_medium"])
 		assert(("potion_strength_large" in supply.item_ids) == (raid >= progression.tiers[5].first_raid))
-		assert(("helmet_miner" in supply.item_ids) == (raid >= progression.tiers[3].first_raid))
+		assert(("helmet_miner" in supply.item_ids) == (raid >= progression.tiers[3].first_raid + shop.equipment_first_raids[ItemDefinition.EquipmentSlot.HEAD] - 1))
 		assert(("helmet_buried_king" in supply.item_ids) == (raid >= progression.tiers.back().first_raid))
 		for seed_value in range(24):
 			var stock := AdventureShopGenerator.generate(assortment, seed_value)
 			assert(not stock.is_empty())
 			for offer in stock.stock:
-				assert(offer.item_id in supply.item_ids)
+				assert(offer.item_id in shop.reward_supply_for_raid(progression, raid + shop.shop_lead_raids, true).item_ids)
 			for id in LootProfileCatalog.list_ids():
 				var loot := LootProfileCatalog.get_profile(id)
 				rng.seed = seed_value

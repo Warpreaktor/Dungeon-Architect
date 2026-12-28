@@ -23,6 +23,8 @@ static func _quote(session: GameSession, shop: Dictionary, member: HeroState, up
 	var current_level := int(current)
 	var next_level := current_level + 1
 	var tier := upgrade.level_definition(next_level)
+	if tier != null and session.expedition != null and not ShopTradeService.service_profile(session).armament_upgrade_available(next_level, session.expedition.next_raid_number):
+		return {}
 	var reason := ""
 	match status:
 		PersonalArmamentState.UpgradeStatus.INVALID:

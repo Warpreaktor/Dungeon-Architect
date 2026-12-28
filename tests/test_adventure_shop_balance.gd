@@ -67,7 +67,7 @@ func _test_matrix() -> void:
 					ids[entry.item_id] = true
 					var instance := ItemInstance.from_dict(entry.instances[0]) if not entry.instances.is_empty() else null
 					if instance != null:
-						assert(instance.rarity in [ItemInstance.Rarity.COMMON, ItemInstance.Rarity.MAGIC] and instance.unique_id.is_empty())
+						assert(instance.rarity != ItemInstance.Rarity.UNIQUE and instance.unique_id.is_empty())
 					else:
 						effects[item.consumable_effect] = true
 					var price := ItemPriceService.quote(item, instance, 1, context)

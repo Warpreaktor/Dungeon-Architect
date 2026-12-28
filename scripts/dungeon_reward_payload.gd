@@ -136,6 +136,7 @@ func roll_random(rng: RandomNumberGenerator, victories: int, depth: int, context
 	if not reward.is_empty():
 		if bool(reward.get("roll_magic", false)):
 			reward["loot_stage"] = stage
+			reward["rarity_weights"] = DungeonRewardProgression.supply_rarity_weights(supply, reward.get("rarity_weights", {}))
 		rules.apply_quantity(reward)
 		rewards.append(reward)
 	return rewards

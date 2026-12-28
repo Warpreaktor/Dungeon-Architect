@@ -48,16 +48,12 @@ static func create(session: GameSession, map_ref: DungeonMap, difficulty_id: Str
 			if id not in unlocked:
 				weights[id] = 0.0
 		job["difficulty_configuration"] = configuration
-		var reference := GameSession.create_forecast_party(tier.forecast.hero_ids)
+		var reference := DungeonHeroForecast.prepare_baseline(null, tier.forecast)
 		if reference == null:
 			return {}
 		var seed_value := GameSession._floor_generation_seed(int(job.seed), map_ref.map_id, "reference_party")
-		reference.trap_random.seed = seed_value
 		for index in range(reference.party.size()):
 			reference.party[index].instance_id = "hero_" + ("%d:%d" % [seed_value, index]).sha256_text().left(32)
-		DungeonHeroForecast._receive_rewards(reference, tier.forecast.starting_rewards, {})
-		if tier.forecast.auto_equip:
-			DungeonHeroForecast._equip_upgrades(reference)
 		reference.loot_victories = tier.reward_victories
 		job.party = reference.party_state_snapshot()
 		job["progression"] = {"tier_id": tier.tier_id, "reward_depth": tier.reward_depth, "reward_victories": tier.reward_victories,

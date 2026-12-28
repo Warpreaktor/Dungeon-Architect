@@ -91,7 +91,7 @@ static func from_dict(data: Variant) -> ItemInstance:
 	var saved_affixes: Variant = data.get("affix_ids", [])
 	if not (saved_affixes is Array):
 		return null
-	var retired_affixes: Array[String] = []
+
 	for saved_id in saved_affixes:
 		if typeof(saved_id) != TYPE_STRING or ItemMagicCatalog.affix(saved_id) == null or result.affix_ids.has(saved_id):
 			return null
@@ -101,7 +101,8 @@ static func from_dict(data: Variant) -> ItemInstance:
 		if (not definition.accepts(item) and not retired_health_affix and not retired_jewelry_affix) or not ItemMagicCatalog.modifier_is_valid(item, definition.stat_id):
 			return null
 		if retired_health_affix or retired_jewelry_affix:
-			retired_affixes.append(saved_id)
+			if not result.migrated_affix_fields.has(definition.stat_id):
+				result.migrated_affix_fields.append(definition.stat_id)
 		result.affix_ids.append(saved_id)
 	result.rarity = kind
 	result.unique_id = str(data["unique_id"])
@@ -131,15 +132,6 @@ static func from_dict(data: Variant) -> ItemInstance:
 			if value < bounds.x or value > bounds.y:
 				return null
 			result.modifiers[key] = value
-	if not retired_affixes.is_empty():
-		for id in retired_affixes:
-			var field := ItemMagicCatalog.affix(id).stat_id
-			result.affix_ids.erase(id)
-			result.modifiers.erase(field)
-			if not result.migrated_affix_fields.has(field):
-				result.migrated_affix_fields.append(field)
-		while result.rarity > Rarity.COMMON and result.affix_ids.size() < ItemMagicCatalog.rarity(result.rarity).minimum_affixes:
-			result.rarity -= 1
 	if data.has("durability_limit"):
 		if not _is_integer(data["durability_limit"]) or int(data["durability_limit"]) < -1 or int(data["durability_limit"]) > 100000000:
 			return null
@@ -150,7 +142,9 @@ static func from_dict(data: Variant) -> ItemInstance:
 			durability_value = ItemDurabilityService.migrate_legacy_condition(result, item, durability_value)
 		ItemDurabilityService.set_current(result, item, durability_value)
 	else:
-		ItemDurabilityService.initialize(result, item)
+		if int(data.get("durability_balance_version", 0)) < DURABILITY_BALANCE_VERSION:
+			durability_value = ItemDurabilityService.migrate_legacy_condition(result, item, durability_value)
+		ItemDurabilityService.set_current(result, item, durability_value)
 	return result
 
 

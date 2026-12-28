@@ -29,6 +29,18 @@ static func roll(item: ItemDefinition, instance_id: String, seed_value: int = 0)
 	return result
 
 
+static func expected_values(item: ItemDefinition) -> Dictionary:
+	var result := {}
+	if item == null or item.specialization_groups.is_empty() or not RULES.accepts(item):
+		return result
+	var probability := float(RULES.chance_for_grade(item.specialization_grade)) / 100.0
+	for group in item.specialization_groups:
+		for field in group.options:
+			var bounds: Vector2i = group.options[field]
+			result[field] = probability * (float(bounds.x) + bounds.y) / (2.0 * group.options.size())
+	return result
+
+
 static func restored_values(item: ItemDefinition, values: Dictionary) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
 	if item == null or not RULES.accepts(item) or RULES.chance_for_grade(item.specialization_grade) == 0:

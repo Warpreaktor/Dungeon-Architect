@@ -107,7 +107,7 @@ static func affix_lines(instance: ItemInstance) -> PackedStringArray:
 		return lines
 	for affix_id in instance.affix_ids:
 		var definition: ItemAffixDefinition = affix(affix_id)
-		if definition != null:
+		if definition != null and definition.accepts(ItemCatalog.get_item(instance.item_id)):
 			lines.append(definition.display_name)
 	return lines
 

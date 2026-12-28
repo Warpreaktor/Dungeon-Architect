@@ -17,7 +17,7 @@ static func evaluate_item(item: ItemDefinition, instance: ItemInstance = null, r
 	return _evaluate_item(item, instance, rules)
 
 
-static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: DungeonRewardValueRules) -> Dictionary:
+static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: DungeonRewardValueRules, estimate_specialization: bool = false) -> Dictionary:
 	if item == null or item.item_id.is_empty() or (instance != null and (instance.item_id != item.item_id or item.category != ItemDefinition.Category.EQUIPMENT or item.stackable)):
 		return _invalid("invalid_item")
 	var result := {"valid": true, "item_id": item.item_id, "category": item.category,
@@ -35,6 +35,7 @@ static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: 
 	if item.category == ItemDefinition.Category.EQUIPMENT:
 		if item.stackable:
 			return _invalid("invalid_equipment_variant")
+		var expected := EquipmentSpecialization.expected_values(item) if instance == null or estimate_specialization else {}
 		if instance == null:
 			instance = ItemInstance.create("reward_value", item, -1, false)
 		var quality_id := instance.quality_id
@@ -47,6 +48,8 @@ static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: 
 		result.rarity = rarity
 		for field in ItemMagicCatalog.EQUIPMENT_FIELDS:
 			stats[field] = ItemMagicCatalog.effective_value(item, instance, field)
+			if expected.has(field):
+				stats[field] += expected[field]
 			contributions[field] = stats[field] * rules.equipment_stat_weights[field]
 		var maximum := ItemDurabilityService.maximum(item, instance)
 		stats["max_durability"] = maximum
@@ -133,7 +136,7 @@ static func _evaluate_reward(reward: Dictionary, rules: DungeonRewardValueRules,
 	else:
 		if reward.has("roll_magic") and not reward.roll_magic is bool:
 			return _invalid("invalid_roll_flag")
-		result.resolved = not (equipment and reward.get("roll_magic", false))
+		result.resolved = not (equipment and (reward.get("roll_magic", false) or not EquipmentSpecialization.expected_values(item).is_empty()))
 		var durabilities: Variant = reward.get("durabilities", [])
 		if not durabilities is Array or durabilities.size() > quantity or (not equipment and not durabilities.is_empty()):
 			return _invalid("invalid_durabilities")
@@ -141,7 +144,7 @@ static func _evaluate_reward(reward: Dictionary, rules: DungeonRewardValueRules,
 			if not _nonnegative_integer(durability) and not (typeof(durability) in [TYPE_INT, TYPE_FLOAT] and durability == -1):
 				return _invalid("invalid_durability")
 			var instance := ItemInstance.create("reward_value", item, int(durability), false)
-			if instance == null or not _add_unit(result, _evaluate_item(item, instance, rules), 1):
+			if instance == null or not _add_unit(result, _evaluate_item(item, instance, rules, true), 1):
 				return _invalid("invalid_item")
 		var remaining: int = quantity - durabilities.size()
 		if remaining > 0 and not _add_unit(result, _evaluate_item(item, null, rules), remaining):

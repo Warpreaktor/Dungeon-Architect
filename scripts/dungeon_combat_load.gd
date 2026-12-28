@@ -223,6 +223,8 @@ static func simulate_on_snapshot(monsters: Array[MonsterDefinition], copies: Arr
 		var actor_id := state.prepare_next_round()
 		if actor_id.is_empty() or state.round_number > maximum_rounds:
 			break
+		if actor_id in state.hero_ids():
+			_use_prepared_potions(state, actor_id, copies)
 		var choice := _choose_action(state, actor_id) if actor_id in state.hero_ids() else {}
 		var turn := battle.play_round_turn(str(choice.get("target", "")), str(choice.get("ability", "")))
 		if not turn.get("success", false):
@@ -260,6 +262,26 @@ static func simulate_on_snapshot(monsters: Array[MonsterDefinition], copies: Arr
 		result["remaining_enemy_hp"] += state.get_participant(id).health
 	result["outcome"] = "victories" if state.is_victory else ("defeats" if state.is_defeat else "timeouts")
 	return result
+
+
+static func _use_prepared_potions(state: BattleState, actor_id: String, party: Array[HeroState]) -> void:
+	var actor := state.get_participant(actor_id)
+	if actor == null or actor._hero_snapshot == null:
+		return
+	for member in party:
+		if member.instance_id != actor._hero_snapshot.instance_id:
+			continue
+		for index in range(member.potion_slot_capacity()):
+			var id := member.active_prepared_potion_id(index)
+			var item := ItemCatalog.get_item(id)
+			if item == null:
+				continue
+			if item.consumable_effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.NONE] and actor.max_health - actor.health < item.healing_amount:
+				continue
+			if item.consumable_effect == ItemDefinition.ConsumableEffect.ENERGY and actor.max_energy - actor.current_energy() < item.effective_consumable_value():
+				continue
+			GameSession.apply_prepared_combat_item(state, member, index, id)
+		break
 
 
 static func _choose_action(state: BattleState, actor_id: String) -> Dictionary:

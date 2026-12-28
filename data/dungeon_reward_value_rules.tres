@@ -20,7 +20,7 @@ equipment_stat_weights = Dictionary[String, float]({
 "poison_resistance_percent": 0.15,
 "vision_bonus": 1.5,
 "energy_bonus": 1.0,
-"action_slot_bonus": 3.0,
+"action_slot_bonus": 1.5,
 "potion_slot_bonus": 2.0,
 "max_durability": 0.05
 })

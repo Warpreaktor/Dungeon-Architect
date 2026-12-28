@@ -50,9 +50,13 @@ static func prepare_baseline(source: GameSession, profile: DungeonHeroForecastPr
 		return null
 	var baseline := source.copy_for_forecast() if source != null else GameSession.create_forecast_party(profile.hero_ids)
 	if baseline != null and source == null:
-		_receive_rewards(baseline, profile.starting_rewards, {})
+		baseline.trap_random.seed = 0
+		_receive_rewards(baseline, profile.starting_rewards, {}, profile.auto_equip)
 		if profile.auto_equip:
-			_equip_upgrades(baseline)
+			_prepare_loadout(baseline)
+		for member in baseline.party:
+			member.health = member.effective_max_health()
+			member.energy = member.effective_max_energy()
 	return baseline
 
 
@@ -121,7 +125,7 @@ static func forecast(map_data: DungeonMap, stages: Array[DungeonHeroForecastStag
 				break
 			result.reached += 1
 			_accumulate(result.before, snapshot(session))
-			_receive_rewards(session, stage.rewards_before, result.received)
+			_receive_rewards(session, stage.rewards_before, result.received, profile.auto_equip)
 			if profile.auto_equip:
 				_equip_upgrades(session)
 			if not stage.encounter_ids.is_empty():
@@ -136,9 +140,15 @@ static func forecast(map_data: DungeonMap, stages: Array[DungeonHeroForecastStag
 						_equip_upgrades(session)
 					_prepare_party(session, profile, result.consumed)
 				var encounter_id := stage.encounter_ids[encounter_index]
+				var prepared_before := _prepared_counts(session)
 				var trial := DungeonCombatLoad.simulate_on_snapshot(encounters[encounter_id], session.party, hash([seed, sample, encounter_id]), rules.maximum_rounds, cancellation)
 				if trial.is_empty():
 					return {}
+				var prepared_after := _prepared_counts(session)
+				for id in prepared_before:
+					var used: int = prepared_before[id] - int(prepared_after.get(id, 0))
+					if used > 0:
+						result.consumed[id] = int(result.consumed.get(id, 0)) + used
 				for metric in DungeonCombatLoad.METRICS:
 					result.expected_load[metric] += trial[metric]
 				outcome = trial.outcome
@@ -149,7 +159,7 @@ static func forecast(map_data: DungeonMap, stages: Array[DungeonHeroForecastStag
 			if outcome != "victories":
 				result[outcome] += 1
 				break
-			_receive_rewards(session, stage.rewards_after, result.received)
+			_receive_rewards(session, stage.rewards_after, result.received, profile.auto_equip)
 			if profile.auto_equip:
 				_equip_upgrades(session)
 			result.completed += 1
@@ -169,7 +179,7 @@ static func forecast(map_data: DungeonMap, stages: Array[DungeonHeroForecastStag
 		"completion_probability": results.back().completion_probability}
 
 
-static func _receive_rewards(session: GameSession, rewards: Array[Dictionary], received: Dictionary) -> void:
+static func _receive_rewards(session: GameSession, rewards: Array[Dictionary], received: Dictionary, auto_equip: bool = false) -> void:
 	for reward in rewards:
 		var item := ItemCatalog.get_item(reward.item_id)
 		var entry := reward.duplicate(true)
@@ -183,11 +193,12 @@ static func _receive_rewards(session: GameSession, rewards: Array[Dictionary], r
 					records.append(record)
 				entry.instances = records
 			else:
-				entry.roll_magic = false
 				entry = session._materialize_reward(entry, session.trap_random)
 		var amount := session._receive_reward(entry, session.player_pos)
 		if amount > 0:
 			received[item.item_id] = int(received.get(item.item_id, 0)) + amount
+			if auto_equip:
+				_equip_upgrades(session)
 		session._ground_loot_containers.clear()
 		session._ground_by_cell.clear()
 		session._ground_by_id.clear()
@@ -229,6 +240,32 @@ static func _equip_upgrades(session: GameSession) -> void:
 	session.inventory_member = null
 
 
+static func _prepare_loadout(session: GameSession) -> void:
+	_equip_upgrades(session)
+	var maximum_capacity := 0
+	for member in session.party:
+		var slots := member.get_saved_action_slots()
+		for ability_id in member.definition.personal_ability_ids + member.learned_ability_ids:
+			var free := slots.find("")
+			if free < 0:
+				break
+			if member.can_select_action(ability_id) and not slots.has(ability_id):
+				slots[free] = ability_id
+		member.save_action_slots(slots)
+		maximum_capacity = maxi(maximum_capacity, member.potion_slot_capacity())
+	for index in range(maximum_capacity):
+		for member in session.party:
+			if index >= member.potion_slot_capacity() or not member.prepared_potion_id(index).is_empty():
+				continue
+			session.inventory_member = member
+			var item_id := _healing_potion(session, member.effective_max_health())
+			if item_id.is_empty():
+				item_id = _buff_potion(session, ItemDefinition.ConsumableEffect.ENERGY)
+			if not item_id.is_empty():
+				session.transfer_inventory_item("bag", session.inventory_slot_ids().find(item_id), "prepared_potion", index)
+	session.inventory_member = null
+
+
 static func _prepare_party(session: GameSession, profile: DungeonHeroForecastProfile, consumed: Dictionary) -> void:
 	for member in session.party:
 		var target := ceili(member.effective_max_health() * profile.heal_target_fraction)
@@ -241,6 +278,8 @@ static func _prepare_party(session: GameSession, profile: DungeonHeroForecastPro
 				_use_potion(session, member, _buff_potion(session, ItemDefinition.ConsumableEffect.ATTACK), consumed)
 			if member.vitality_phases <= 0:
 				_use_potion(session, member, _buff_potion(session, ItemDefinition.ConsumableEffect.RESIST), consumed)
+	if profile.auto_equip:
+		_prepare_loadout(session)
 
 
 static func _healing_potion(session: GameSession, deficit: int) -> String:
@@ -277,9 +316,18 @@ static func _use_potion(session: GameSession, member: HeroState, id: String, con
 	return true
 
 
+static func _prepared_counts(session: GameSession) -> Dictionary:
+	var counts := {}
+	for member in session.party:
+		for id in member.prepared_potions:
+			if not id.is_empty():
+				counts[id] = int(counts.get(id, 0)) + 1
+	return counts
+
+
 static func snapshot(session: GameSession) -> Dictionary:
 	var result := {"living_heroes": session.party.size(), "health": 0, "max_health": 0, "energy": 0, "max_energy": 0,
-		"durability": 0, "max_durability": 0, "healing_reserve": 0, "gold": 0, "equipment_utility": 0.0, "consumables": {}, "spare_equipment": {}, "heroes": {}}
+		"durability": 0, "max_durability": 0, "healing_reserve": 0, "gold": 0, "equipment_utility": 0.0, "consumables": {}, "prepared_potions": {}, "quick_healing_reserve": 0, "spare_equipment": {}, "heroes": {}}
 	for index in range(session.inventory_slot_ids().size()):
 		var instance := session.item_instance(session.inventory_instance_id(index))
 		if instance != null:
@@ -293,6 +341,15 @@ static func snapshot(session: GameSession) -> Dictionary:
 		if item.consumable_effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.NONE]:
 			result.healing_reserve += item.healing_amount * count
 	for member in session.party:
+		for index in range(member.potion_slot_capacity()):
+			var id := member.active_prepared_potion_id(index)
+			var item := ItemCatalog.get_item(id)
+			if item == null:
+				continue
+			result.prepared_potions[id] = int(result.prepared_potions.get(id, 0)) + 1
+			if item.consumable_effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.NONE]:
+				result.quick_healing_reserve += item.healing_amount
+				result.healing_reserve += item.healing_amount
 		var stats := CharacterStats.hero_values(member)
 		for field in CharacterStats.DAMAGE_FIELDS:
 			var damage := CharacterStats.attack_range(stats, field)

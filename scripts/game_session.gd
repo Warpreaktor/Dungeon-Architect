@@ -3999,6 +3999,30 @@ func use_prepared_combat_item(actor_id: String, index: int, item_id: String, bat
 	return _consume_combat_item(item_id, battle, index)
 
 
+static func apply_prepared_combat_item(battle: BattleState, member: HeroState, index: int, item_id: String) -> Dictionary:
+	if battle == null or member == null or not battle.round_combat_active:
+		return {"used": false, "message": "Сейчас предмет недоступен."}
+	var actor_id := battle.combat_item_actor_id()
+	var participant := battle.get_participant(actor_id)
+	if participant == null or participant._hero_snapshot == null or participant._hero_snapshot.instance_id != member.instance_id:
+		return {"used": false, "message": "Герой недоступен."}
+	var snapshot := participant._hero_snapshot
+	if item_id.is_empty() or snapshot.active_prepared_potion_id(index) != item_id or member.active_prepared_potion_id(index) != item_id:
+		return {"used": false, "message": "Подготовленное зелье недоступно."}
+	var item := ItemCatalog.get_item(item_id)
+	var reason := combat_item_unavailable_reason(item, participant)
+	if not reason.is_empty():
+		return {"used": false, "message": reason}
+	var outcome := participant.apply_consumable(item)
+	if outcome.get("used", false):
+		member.prepared_potions[index] = ""
+		snapshot.prepared_potions[index] = ""
+		HeroState.trim_prepared_potions(member.prepared_potions)
+		HeroState.trim_prepared_potions(snapshot.prepared_potions)
+		battle.record_combat_item(actor_id, item, str(outcome.get("message", "")), battle.round_turn_count + 1, true)
+	return outcome
+
+
 func use_combat_item(item_id: String, battle: BattleState) -> Dictionary:
 	return _consume_combat_item(item_id, battle)
 
@@ -4018,24 +4042,17 @@ func _consume_combat_item(item_id: String, battle: BattleState, prepared_index: 
 	var prepared := prepared_index >= 0
 	if not prepared and (int(carried_items.get(item_id, 0)) <= 0 or not inventory_slot_ids().has(item_id)):
 		return {"used": false, "message": "Этого предмета нет в рюкзаке."}
-	var outcome := participant.apply_consumable(definition)
+	var outcome := apply_prepared_combat_item(battle, member, prepared_index, item_id) if prepared else participant.apply_consumable(definition)
 	if not outcome.get("used", false):
 		return outcome
-	if prepared:
-		member.prepared_potions[prepared_index] = ""
-		participant._hero_snapshot.prepared_potions[prepared_index] = ""
-		HeroState.trim_prepared_potions(member.prepared_potions)
-		HeroState.trim_prepared_potions(participant._hero_snapshot.prepared_potions)
-	else:
+	if not prepared:
 		_remove_carried_item(item_id, 1)
 	AdventureRaidStatistics.add_hero(_active_raid_statistics(), member, "potions_used")
 	outcome["actor_id"] = actor_id
 	outcome["prepared"] = prepared
-	if prepared:
-		battle.record_combat_item(actor_id, definition, str(outcome.get("message", "")), battle.round_turn_count + 1, true)
-	elif battle.round_combat_active:
+	if not prepared and battle.round_combat_active:
 		outcome["turn_result"] = battle.complete_round_item_turn(actor_id, definition, str(outcome.get("message", "")))
-	else:
+	elif not prepared:
 		battle.record_combat_item(actor_id, definition, str(outcome.get("message", "")), battle.turn_index)
 	for instance_id in participant.commit_hero_result(member):
 		_on_combat_item_durability_changed(instance_id)

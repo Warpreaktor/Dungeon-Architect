@@ -1,6 +1,8 @@
 class_name HeroState
 extends RefCounted
 
+const EQUIPMENT_HEALTH_VERSION: int = 1
+
 ## Характеристики одного героя в рамках игрового прохождения.
 
 var definition: HeroDefinition
@@ -393,6 +395,7 @@ func to_snapshot() -> Dictionary:
 		"personal_armament": personal_armament.to_snapshot(),
 		"max_health": max_health,
 		"health": health,
+		"equipment_health_version": EQUIPMENT_HEALTH_VERSION,
 		"energy": energy,
 		"experience": str(experience),
 		"strength": strength,
@@ -416,8 +419,23 @@ func to_snapshot() -> Dictionary:
 	}
 
 
+static func can_clamp_legacy_equipment_health(data: Dictionary) -> bool:
+	if int(data.get("equipment_health_version", 0)) >= EQUIPMENT_HEALTH_VERSION:
+		return false
+	var equipment: Variant = data.get("equipped_accessories", {})
+	if not equipment is Dictionary:
+		return false
+	for slot in EquipmentSlotRules.SLOT_IDS:
+		var old_id: String = str(equipment.get(slot, ""))
+		if not old_id.is_empty() and (EquipmentSlotRules.accepts(slot, ItemCatalog.get_item(old_id)) or (slot == "head" and ItemCatalog.RETIRED_ITEM_IDS.has(old_id))):
+			return true
+	return false
+
+
 static func from_snapshot(data: Dictionary) -> HeroState:
 	data = ProgressSnapshotCodec.migrate_character_ids(data)
+	if data.has("equipment_health_version") and (not ProgressSnapshotCodec._is_integer(data.equipment_health_version) or int(data.equipment_health_version) not in [0, EQUIPMENT_HEALTH_VERSION]):
+		return null
 	for key in ["equipped_weapon_id", "equipped_shield_id"]:
 		var old_item: Variant = data.get(key, "")
 		if not old_item is String or (not old_item.is_empty() and not ItemCatalog.RETIRED_ARMAMENT_IDS.has(old_item)):
@@ -553,7 +571,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 	result._potion_phase_progress = int(data["potion_phase_progress"])
 	result._recalculate_equipment_stats()
 	if result.health > result.effective_max_health() and result.equipped_instance_ids.is_empty():
-		if str(data.equipped_accessories.get("head", "")).is_empty() and result.health > CharacterStats.legacy_equipment_health_limit(result):
+		if not can_clamp_legacy_equipment_health(data):
 			return null
 		result.health = result.effective_max_health()
 	return result

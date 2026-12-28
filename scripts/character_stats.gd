@@ -160,17 +160,6 @@ static func _health_limit(base_health: int, bonus: int, statuses: Dictionary) ->
 	return BattleStatusRules.health_limit(base_health + bonus, statuses)
 
 
-static func legacy_equipment_health_limit(hero: Variant) -> int:
-	var removed_bonus := 0
-	for slot_id in EquipmentSlotRules.SLOT_IDS:
-		if not is_slot_serviceable(hero, slot_id):
-			continue
-		var item := ItemCatalog.get_item(_slot_item_id(hero, slot_id))
-		if item != null and item.equipment_slot != ItemDefinition.EquipmentSlot.BELT:
-			removed_bonus += maxi(item.health_bonus, 0)
-	return _health_limit(hero.max_health, equipment_bonus(hero, "health_bonus") + removed_bonus, hero.overworld_statuses)
-
-
 static func hero_max_health(hero: Variant) -> int:
 	return _health_limit(hero.max_health, equipment_bonus(hero, "health_bonus"), hero.overworld_statuses)
 

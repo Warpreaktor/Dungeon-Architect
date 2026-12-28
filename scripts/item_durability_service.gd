@@ -34,6 +34,20 @@ static func initialize(instance: ItemInstance, item: ItemDefinition, current: in
 	instance.durability = limit if current < 0 else clampi(current, 0, limit)
 
 
+static func migrate_legacy_condition(instance: ItemInstance, item: ItemDefinition, current: int) -> int:
+	if not tracks(item):
+		return 0
+	var old_nominal := ItemMagicCatalog.scaled_quality_value(item, instance, "max_durability", item.durability_profile.default_maximum)
+	var new_nominal := nominal_maximum(item, instance)
+	if old_nominal <= 0 or old_nominal == new_nominal:
+		return current
+	if instance.durability_limit >= 0:
+		instance.durability_limit = roundi(float(instance.durability_limit) * new_nominal / old_nominal)
+		if current > 0:
+			instance.durability_limit = maxi(instance.durability_limit, 1)
+	return maxi(roundi(float(current) * new_nominal / old_nominal), 1) if current > 0 else 0
+
+
 static func set_current(instance: ItemInstance, item: ItemDefinition, current: int) -> void:
 	instance.durability = clampi(current, 0, maximum(item, instance))
 

@@ -16,4 +16,6 @@ trade_category = 3
 base_price = 8
 stackable = false
 equipment_slot = 9
+specialization_grade = 1
+max_durability = 22
 durability_profile = ExtResource("durability_profile")

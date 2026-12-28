@@ -1,27 +1,29 @@
-[gd_resource type="Resource" script_class="ItemDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/item_definition.gd" id="1_definition"]
 [ext_resource type="Texture2D" path="res://assets/icons/gloves/gloves_miner_mittens.png" id="2_icon"]
 
 [ext_resource type="Resource" path="res://data/durability/armor.tres" id="durability_profile"]
 
+[ext_resource type="Script" path="res://scripts/equipment_specialization_group.gd" id="specialization_group"]
+
+[sub_resource type="Resource" id="Specialization_1"]
+script = ExtResource("specialization_group")
+options = Dictionary[String, Vector2i]({"action_slot_bonus": Vector2i(1, 1)})
+
 [resource]
 script = ExtResource("1_definition")
 item_id = "gloves_miner_mittens"
 display_name = "Рукавицы рудокопа"
-description = "Грубые рабочие рукавицы: немного защиты и внимания к опасностям ценой ловкости."
+description = "Грубые рабочие рукавицы."
 icon = ExtResource("2_icon")
 category = 3
 trade_category = 3
 base_price = 15
 stackable = false
 equipment_slot = 8
+specialization_grade = 3
 armor_bonus = 1
-health_bonus = 1
-strength_bonus = 0
-agility_bonus = -1
-perception_bonus = 1
-dodge_bonus_percent = 0
-accuracy_bonus_percent = 0
-poison_resistance_percent = 0
+max_durability = 30
+specialization_groups = Array[ExtResource("specialization_group")]([SubResource("Specialization_1")])
 durability_profile = ExtResource("durability_profile")

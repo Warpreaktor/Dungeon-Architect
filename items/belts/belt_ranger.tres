@@ -1,9 +1,19 @@
-[gd_resource type="Resource" script_class="ItemDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/item_definition.gd" id="1_definition"]
 [ext_resource type="Texture2D" path="res://assets/icons/belts/belt_ranger.png" id="2_icon"]
 
 [ext_resource type="Resource" path="res://data/durability/armor.tres" id="durability_profile"]
+
+[ext_resource type="Script" path="res://scripts/equipment_specialization_group.gd" id="specialization_group"]
+
+[sub_resource type="Resource" id="Specialization_1"]
+script = ExtResource("specialization_group")
+options = Dictionary[String, Vector2i]({"energy_bonus": Vector2i(2, 3)})
+
+[sub_resource type="Resource" id="Specialization_2"]
+script = ExtResource("specialization_group")
+options = Dictionary[String, Vector2i]({"potion_slot_bonus": Vector2i(1, 1)})
 
 [resource]
 script = ExtResource("1_definition")
@@ -16,12 +26,7 @@ trade_category = 3
 base_price = 12
 stackable = false
 equipment_slot = 7
-armor_bonus = 0
-health_bonus = 0
-strength_bonus = 0
-agility_bonus = 0
-perception_bonus = 1
-dodge_bonus_percent = 2
-accuracy_bonus_percent = 0
-poison_resistance_percent = 0
+specialization_grade = 2
+max_durability = 28
+specialization_groups = Array[ExtResource("specialization_group")]([SubResource("Specialization_1"), SubResource("Specialization_2")])
 durability_profile = ExtResource("durability_profile")

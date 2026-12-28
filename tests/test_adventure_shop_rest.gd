@@ -42,8 +42,8 @@ func _test_rest() -> void:
 	assert(small_pair < price and price < medium_pair)
 	var member := session.party[0]
 	var other := session.party[1]
-	assert(session._receive_item("belt_canvas_sash", 1) == 1)
-	assert(session.equipment_item_id("belt") == "belt_canvas_sash")
+	assert(session._receive_item("belt_iron_guard", 1) == 1)
+	assert(session.equipment_item_id("belt") == "belt_iron_guard")
 	assert(member.effective_max_health() > member.max_health)
 	member.health = member.effective_max_health()
 	assert(not ShopTradeService.rest_quote(session, member.instance_id).available)

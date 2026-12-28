@@ -1561,7 +1561,7 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 		var member: HeroState = restored_party[member_index]
 		member.item_instances = restored_instances
 		if member.health > member.effective_max_health():
-			if str(active_data[member_index].equipped_accessories.get("head", "")).is_empty() and member.health > CharacterStats.legacy_equipment_health_limit(member):
+			if not HeroState.can_clamp_legacy_equipment_health(active_data[member_index]):
 				return false
 			member.health = member.effective_max_health()
 		if member.max_health != member.definition.max_health:

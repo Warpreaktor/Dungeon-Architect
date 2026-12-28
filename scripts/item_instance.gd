@@ -3,6 +3,8 @@ extends RefCounted
 
 enum Rarity { COMMON, MAGIC, RARE, UNIQUE }
 
+const DURABILITY_BALANCE_VERSION: int = 1
+
 var instance_id: String = ""
 var item_id: String = ""
 var durability: int = 0
@@ -40,7 +42,7 @@ func display_name() -> String:
 
 func to_dict() -> Dictionary:
 	var data := {"instance_id": instance_id, "item_id": item_id, "durability": durability, "durability_limit": durability_limit,
-		"rarity": int(rarity), "quality_id": quality_id, "affix_ids": affix_ids.duplicate(),
+		"durability_balance_version": DURABILITY_BALANCE_VERSION, "rarity": int(rarity), "quality_id": quality_id, "affix_ids": affix_ids.duplicate(),
 		"modifiers": modifiers.duplicate(true), "unique_id": unique_id}
 	if specialization_initialized:
 		data["specialization"] = specialization_values.duplicate()
@@ -49,6 +51,8 @@ func to_dict() -> Dictionary:
 
 static func from_dict(data: Variant) -> ItemInstance:
 	if not (data is Dictionary):
+		return null
+	if data.has("durability_balance_version") and (not _is_integer(data.durability_balance_version) or int(data.durability_balance_version) not in [0, DURABILITY_BALANCE_VERSION]):
 		return null
 	if typeof(data.get("instance_id")) != TYPE_STRING or typeof(data.get("item_id")) != TYPE_STRING:
 		return null
@@ -132,6 +136,8 @@ static func from_dict(data: Variant) -> ItemInstance:
 		result.durability_limit = int(data["durability_limit"])
 		if not ItemDurabilityService.tracks(item):
 			result.durability_limit = -1
+		if int(data.get("durability_balance_version", 0)) < DURABILITY_BALANCE_VERSION:
+			durability_value = ItemDurabilityService.migrate_legacy_condition(result, item, durability_value)
 		ItemDurabilityService.set_current(result, item, durability_value)
 	else:
 		ItemDurabilityService.initialize(result, item)

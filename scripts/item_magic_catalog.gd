@@ -57,6 +57,10 @@ static func quality_value(item: ItemDefinition, instance: ItemInstance, field: S
 		base = item.base_durability()
 	elif field in MODIFIER_FIELDS and (field != "health_bonus" or item.equipment_slot == ItemDefinition.EquipmentSlot.BELT):
 		base = int(item.get(field))
+	return scaled_quality_value(item, instance, field, base)
+
+
+static func scaled_quality_value(item: ItemDefinition, instance: ItemInstance, field: String, base: int) -> int:
 	if instance != null and field in SCALED_FIELDS:
 		var definition: ItemQualityDefinition = quality(instance.quality_id)
 		if definition != null and definition.accepts(item):

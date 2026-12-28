@@ -1,9 +1,15 @@
-[gd_resource type="Resource" script_class="ItemDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/item_definition.gd" id="1_definition"]
 [ext_resource type="Texture2D" path="res://assets/icons/gloves/gloves_quilted_mittens.png" id="2_icon"]
 
 [ext_resource type="Resource" path="res://data/durability/armor.tres" id="durability_profile"]
+
+[ext_resource type="Script" path="res://scripts/equipment_specialization_group.gd" id="specialization_group"]
+
+[sub_resource type="Resource" id="Specialization_1"]
+script = ExtResource("specialization_group")
+options = Dictionary[String, Vector2i]({"action_slot_bonus": Vector2i(1, 1)})
 
 [resource]
 script = ExtResource("1_definition")
@@ -16,12 +22,7 @@ trade_category = 3
 base_price = 14
 stackable = false
 equipment_slot = 8
-armor_bonus = 1
-health_bonus = 2
-strength_bonus = 0
-agility_bonus = 0
-perception_bonus = 0
-dodge_bonus_percent = 0
-accuracy_bonus_percent = 0
-poison_resistance_percent = 0
+specialization_grade = 2
+max_durability = 28
+specialization_groups = Array[ExtResource("specialization_group")]([SubResource("Specialization_1")])
 durability_profile = ExtResource("durability_profile")

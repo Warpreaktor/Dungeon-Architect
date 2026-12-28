@@ -180,6 +180,14 @@ func equipment_bonus(property_name: String) -> int:
 	return CharacterStats.equipment_bonus(self, property_name)
 
 
+func has_migrated_equipment_affix(field: String = "") -> bool:
+	for instance_id in equipped_instance_ids.values():
+		var instance := item_instances.get(instance_id) as ItemInstance
+		if instance != null and not instance.migrated_affix_fields.is_empty() and (field.is_empty() or field in instance.migrated_affix_fields):
+			return true
+	return false
+
+
 func effective_strength() -> int:
 	return int(CharacterStats.hero_values(self)["strength"])
 

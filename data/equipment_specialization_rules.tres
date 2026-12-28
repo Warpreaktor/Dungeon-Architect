@@ -8,7 +8,7 @@ grade_chances = PackedInt32Array(0, 35, 75, 100)
 slot_fields = Dictionary[int, PackedStringArray]({
 3: PackedStringArray("vision_bonus"),
 4: PackedStringArray("strength_bonus", "agility_bonus", "perception_bonus"),
-5: PackedStringArray("poison_resistance_percent"),
+5: PackedStringArray(),
 6: PackedStringArray(),
 7: PackedStringArray("health_bonus", "energy_bonus", "potion_slot_bonus"),
 8: PackedStringArray("action_slot_bonus"),

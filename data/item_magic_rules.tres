@@ -90,7 +90,7 @@ roll_weight = 20
 minimum_value = 2
 maximum_value = 5
 allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(4, 5, 6, 7, 8, 9)
+allowed_slots = PackedInt32Array(4, 7, 8, 9)
 
 
 [sub_resource type="Resource" id="affix_might"]
@@ -102,7 +102,7 @@ roll_weight = 12
 minimum_value = 1
 maximum_value = 3
 allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(5, 6, 7, 8)
+allowed_slots = PackedInt32Array(7, 8)
 
 
 [sub_resource type="Resource" id="affix_swiftness"]
@@ -114,7 +114,7 @@ roll_weight = 12
 minimum_value = 1
 maximum_value = 2
 allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(3, 5, 6, 8, 9)
+allowed_slots = PackedInt32Array(3, 8, 9)
 
 
 [sub_resource type="Resource" id="affix_insight"]
@@ -126,7 +126,7 @@ roll_weight = 10
 minimum_value = 1
 maximum_value = 3
 allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(3, 5, 6)
+allowed_slots = PackedInt32Array(3)
 
 
 [sub_resource type="Resource" id="affix_warding"]
@@ -150,7 +150,7 @@ roll_weight = 14
 minimum_value = 3
 maximum_value = 8
 allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(5, 6, 8)
+allowed_slots = PackedInt32Array(8)
 
 
 [sub_resource type="Resource" id="affix_evasion"]
@@ -162,7 +162,7 @@ roll_weight = 12
 minimum_value = 2
 maximum_value = 6
 allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(3, 5, 6, 9)
+allowed_slots = PackedInt32Array(3, 9)
 
 
 [sub_resource type="Resource" id="affix_venom_ward"]
@@ -174,7 +174,7 @@ roll_weight = 10
 minimum_value = 4
 maximum_value = 12
 allowed_categories = PackedInt32Array(3)
-allowed_slots = PackedInt32Array(3, 4, 5, 6, 7, 8, 9)
+allowed_slots = PackedInt32Array(3, 4, 7, 8, 9)
 
 
 [resource]

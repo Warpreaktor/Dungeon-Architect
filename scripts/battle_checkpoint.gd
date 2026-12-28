@@ -153,7 +153,10 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			copy.energy = actor.current_energy()
 			actor.action_chain = actor.action_chain.slice(0, BattleChainPlanner.MAX_HERO_ACTIONS)
 			actor.action_cursor = mini(actor.action_cursor, actor.action_chain.size())
-			if not str(entry.hero.equipped_accessories.get("head", "")).is_empty():
+			if copy.has_migrated_equipment_affix():
+				copy.health = actor.health
+				actor.refresh_from_hero()
+			elif not str(entry.hero.equipped_accessories.get("head", "")).is_empty():
 				var stats := CharacterStats.hero_values(copy, false)
 				actor._base_max_health = int(stats.max_health)
 				actor.max_health = BattleStatusRules.health_limit(actor._base_max_health, actor.statuses)

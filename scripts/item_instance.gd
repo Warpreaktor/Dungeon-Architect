@@ -4,6 +4,9 @@ extends RefCounted
 enum Rarity { COMMON, MAGIC, RARE, UNIQUE }
 
 const DURABILITY_BALANCE_VERSION: int = 1
+const LEGACY_JEWELRY_AFFIX_IDS: Array[String] = [
+	"vigor", "might", "swiftness", "insight", "keen", "evasion", "venom_ward"
+]
 
 var instance_id: String = ""
 var item_id: String = ""
@@ -16,6 +19,7 @@ var modifiers: Dictionary = {}
 var unique_id: String = ""
 var specialization_values: Dictionary[String, int] = {}
 var specialization_initialized: bool = false
+var migrated_affix_fields: Array[String] = []
 
 
 static func create(id: String, definition: ItemDefinition, current_durability: int = -1, generate_specialization: bool = true, specialization_seed: int = 0) -> ItemInstance:
@@ -87,13 +91,17 @@ static func from_dict(data: Variant) -> ItemInstance:
 	var saved_affixes: Variant = data.get("affix_ids", [])
 	if not (saved_affixes is Array):
 		return null
+	var retired_affixes: Array[String] = []
 	for saved_id in saved_affixes:
 		if typeof(saved_id) != TYPE_STRING or ItemMagicCatalog.affix(saved_id) == null or result.affix_ids.has(saved_id):
 			return null
 		var definition: ItemAffixDefinition = ItemMagicCatalog.affix(saved_id)
 		var retired_health_affix: bool = item.equipment_slot == ItemDefinition.EquipmentSlot.HEAD and definition.stat_id == "health_bonus"
-		if (not definition.accepts(item) and not retired_health_affix) or not ItemMagicCatalog.modifier_is_valid(item, definition.stat_id):
+		var retired_jewelry_affix: bool = item.equipment_slot in [ItemDefinition.EquipmentSlot.RING, ItemDefinition.EquipmentSlot.NECK] and saved_id in LEGACY_JEWELRY_AFFIX_IDS and not definition.accepts(item)
+		if (not definition.accepts(item) and not retired_health_affix and not retired_jewelry_affix) or not ItemMagicCatalog.modifier_is_valid(item, definition.stat_id):
 			return null
+		if retired_health_affix or retired_jewelry_affix:
+			retired_affixes.append(saved_id)
 		result.affix_ids.append(saved_id)
 	result.rarity = kind
 	result.unique_id = str(data["unique_id"])
@@ -123,13 +131,15 @@ static func from_dict(data: Variant) -> ItemInstance:
 			if value < bounds.x or value > bounds.y:
 				return null
 			result.modifiers[key] = value
-	if item.equipment_slot == ItemDefinition.EquipmentSlot.HEAD:
-		var retained: Array[String] = result.affix_ids.filter(func(id: String) -> bool: return ItemMagicCatalog.affix(id).stat_id != "health_bonus")
-		if retained.size() != result.affix_ids.size():
-			result.affix_ids = retained
-			result.modifiers.erase("health_bonus")
-			while result.rarity > Rarity.COMMON and retained.size() < ItemMagicCatalog.rarity(result.rarity).minimum_affixes:
-				result.rarity -= 1
+	if not retired_affixes.is_empty():
+		for id in retired_affixes:
+			var field := ItemMagicCatalog.affix(id).stat_id
+			result.affix_ids.erase(id)
+			result.modifiers.erase(field)
+			if not result.migrated_affix_fields.has(field):
+				result.migrated_affix_fields.append(field)
+		while result.rarity > Rarity.COMMON and result.affix_ids.size() < ItemMagicCatalog.rarity(result.rarity).minimum_affixes:
+			result.rarity -= 1
 	if data.has("durability_limit"):
 		if not _is_integer(data["durability_limit"]) or int(data["durability_limit"]) < -1 or int(data["durability_limit"]) > 100000000:
 			return null

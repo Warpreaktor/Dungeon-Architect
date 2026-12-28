@@ -18,6 +18,10 @@ equipment_stat_weights = Dictionary[String, float]({
 "dodge_bonus_percent": 0.2,
 "accuracy_bonus_percent": 0.2,
 "poison_resistance_percent": 0.15,
+"vision_bonus": 1.5,
+"energy_bonus": 1.0,
+"action_slot_bonus": 3.0,
+"potion_slot_bonus": 2.0,
 "max_durability": 0.05
 })
 consumable_effect_weights = Dictionary[int, float]({

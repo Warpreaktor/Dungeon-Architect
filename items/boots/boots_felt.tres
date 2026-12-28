@@ -9,7 +9,7 @@
 script = ExtResource("1_definition")
 item_id = "boots_felt"
 display_name = "Войлочные сапоги"
-description = "Плотная и мягкая защита ног: здоровье в обмен на небольшую потерю подвижности"
+description = "Плотная и мягкая защита ног"
 icon = ExtResource("2_icon")
 category = 3
 trade_category = 3

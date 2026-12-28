@@ -687,7 +687,7 @@ func equipment_instance_id(slot_id: String, member: HeroState = null) -> String:
 
 func _allocate_item_instance(item: ItemDefinition, durability: int = -1) -> ItemInstance:
 	_next_item_instance_number += 1
-	return ItemInstance.create("item_%d" % _next_item_instance_number, item, durability)
+	return ItemInstance.create("item_%d" % _next_item_instance_number, item, durability, true, trap_random.seed)
 
 
 func _create_item_instance(item_id: String, durability: int = -1) -> ItemInstance:
@@ -1561,7 +1561,7 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 		var member: HeroState = restored_party[member_index]
 		member.item_instances = restored_instances
 		if member.health > member.effective_max_health():
-			if str(active_data[member_index].equipped_accessories.get("head", "")).is_empty():
+			if str(active_data[member_index].equipped_accessories.get("head", "")).is_empty() and member.health > CharacterStats.legacy_equipment_health_limit(member):
 				return false
 			member.health = member.effective_max_health()
 		if member.max_health != member.definition.max_health:
@@ -4626,7 +4626,7 @@ func _developer_reset_equipment_plan() -> Dictionary:
 		var item_id := str(starting[slot_id])
 		if item_id.is_empty():
 			continue
-		var instance := ItemInstance.create("item_%d" % (_next_item_instance_number + created.size() + 1), ItemCatalog.get_item(item_id))
+		var instance := ItemInstance.create("item_%d" % (_next_item_instance_number + created.size() + 1), ItemCatalog.get_item(item_id), -1, true, trap_random.seed)
 		if instance == null:
 			return {}
 		created.append(instance)
@@ -4801,7 +4801,7 @@ func developer_create_at(item_id: String, options: Dictionary, quantity: int, ki
 		return developer_add_item(item_id, quantity)
 	var instance: ItemInstance = null
 	if item.category == ItemDefinition.Category.EQUIPMENT:
-		var draft := ItemInstance.create("item_%d" % (_next_item_instance_number + 1), item)
+		var draft := ItemInstance.create("item_%d" % (_next_item_instance_number + 1), item, -1, true, trap_random.seed)
 		if draft == null:
 			return {}
 		instance = draft.configured_copy(options, true)

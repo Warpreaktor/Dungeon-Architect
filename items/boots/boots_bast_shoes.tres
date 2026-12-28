@@ -9,7 +9,7 @@
 script = ExtResource("1_definition")
 item_id = "boots_bast_shoes"
 display_name = "Лыковые лапти"
-description = "Самая простая обувь: небольшой запас здоровья и свобода движения"
+description = "Самая простая обувь, не сковывающая движений"
 icon = ExtResource("2_icon")
 category = 3
 trade_category = 3

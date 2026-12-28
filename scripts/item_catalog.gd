@@ -80,6 +80,8 @@ static func get_item(item_id: String) -> ItemDefinition:
 	var item := ResourceCatalog.load_by_id(ITEM_DIRECTORY, str(LEGACY_IDS.get(item_id, item_id)), true) as ItemDefinition
 	if item != null and item.category == ItemDefinition.Category.EQUIPMENT and (item.equipment_slot == ItemDefinition.EquipmentSlot.NONE or not ItemDefinition.EquipmentSlot.values().has(item.equipment_slot)):
 		return null
+	if item != null and not item.specialization_groups.is_empty() and not EquipmentSpecialization.RULES.accepts(item):
+		return null
 	return item
 
 

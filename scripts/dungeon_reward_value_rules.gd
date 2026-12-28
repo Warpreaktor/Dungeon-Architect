@@ -12,7 +12,7 @@ func is_valid() -> bool:
 	for category in [ItemDefinition.Category.CURRENCY, ItemDefinition.Category.CONSUMABLE, ItemDefinition.Category.EQUIPMENT]:
 		if not category_values.has(category):
 			return false
-	for field in ItemMagicCatalog.MODIFIER_FIELDS + ["max_durability"]:
+	for field in ItemMagicCatalog.EQUIPMENT_FIELDS + ["max_durability"]:
 		if not equipment_stat_weights.has(field):
 			return false
 	for effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.ATTACK, ItemDefinition.ConsumableEffect.RESIST, ItemDefinition.ConsumableEffect.VISION, ItemDefinition.ConsumableEffect.ENERGY]:

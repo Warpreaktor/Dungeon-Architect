@@ -1,27 +1,29 @@
 class_name CharacterStats
 extends RefCounted
 
-const EQUIPMENT_FIELDS: Array[String] = [
-	"armor_bonus", "health_bonus", "strength_bonus", "agility_bonus", "perception_bonus",
-	"dodge_bonus_percent", "accuracy_bonus_percent", "poison_resistance_percent"
-]
+const EQUIPMENT_FIELDS: Array[String] = ItemMagicCatalog.EQUIPMENT_FIELDS
 const EQUIPMENT_LABELS: Dictionary = {
 	"armor_bonus": "Броня", "health_bonus": "HP", "strength_bonus": "Сила",
 	"agility_bonus": "Ловкость", "perception_bonus": "Чутьё",
 	"dodge_bonus_percent": "Уклонение", "accuracy_bonus_percent": "Меткость",
-	"poison_resistance_percent": "Сопротивление яду"
+	"poison_resistance_percent": "Сопротивление яду",
+	"vision_bonus": "Обзор", "energy_bonus": "Максимум энергии",
+	"action_slot_bonus": "Боевые слоты", "potion_slot_bonus": "Ячейки зелий"
 }
 const COMPARISON_FIELDS: Array[String] = [
 	"max_health", "strength", "agility", "perception", "defense",
 	"dodge_percent", "accuracy_percent", "poison_resistance_percent",
-	"melee_attack", "ranged_attack", "magical_attack", "block_rating"
+	"melee_attack", "ranged_attack", "magical_attack", "block_rating",
+	"vision_bonus", "energy_bonus", "action_slot_bonus", "potion_slot_bonus"
 ]
 const COMPARISON_LABELS: Dictionary = {
 	"max_health": "Максимум HP", "strength": "Сила", "agility": "Ловкость",
 	"perception": "Чутьё", "defense": "Броня", "dodge_percent": "Уклонение",
 	"accuracy_percent": "Меткость", "poison_resistance_percent": "Сопротивление яду",
 	"melee_attack": "Базовый ближний урон", "ranged_attack": "Базовый дальний урон",
-	"magical_attack": "Базовая магическая мощность", "block_rating": "Активный блок"
+	"magical_attack": "Базовая магическая мощность", "block_rating": "Активный блок",
+	"vision_bonus": EQUIPMENT_LABELS["vision_bonus"], "energy_bonus": EQUIPMENT_LABELS["energy_bonus"],
+	"action_slot_bonus": EQUIPMENT_LABELS["action_slot_bonus"], "potion_slot_bonus": EQUIPMENT_LABELS["potion_slot_bonus"]
 }
 const DAMAGE_FIELDS: Array[String] = ["melee_attack", "ranged_attack", "magical_attack"]
 const PERCENT_FIELDS: Array[String] = ["dodge_percent", "accuracy_percent", "poison_resistance_percent"]
@@ -65,7 +67,7 @@ static func slot_item_value(hero: Variant, slot_id: String, field: String) -> in
 	return ItemMagicCatalog.effective_value(definition, _slot_instance(hero, slot_id, item_id), field) if definition != null else 0
 
 
-static func _equipment_totals(hero: Variant, fields: Array[String]) -> Dictionary:
+static func _equipment_totals(hero: Variant, fields: Array) -> Dictionary:
 	var totals: Dictionary = {}
 	for field in fields:
 		totals[field] = 0
@@ -139,7 +141,11 @@ static func participant_values(participant: Variant) -> Dictionary:
 		"preferred_attack": "ranged_attack" if participant.has_ranged_armament() else "melee_attack",
 		"block_rating": participant.block_armor
 	}
-	return resolve(base, {}, participant.statuses)
+	var equipment: Dictionary = {}
+	if participant._hero_snapshot != null:
+		for field in ItemMagicCatalog.SPECIALIZATION_FIELDS:
+			equipment[field] = equipment_bonus(participant._hero_snapshot, field)
+	return resolve(base, equipment, participant.statuses)
 
 
 static func _defense_value(base_defense: int, armor_bonus: int) -> int:
@@ -152,6 +158,17 @@ static func hero_base_defense(hero: Variant) -> int:
 
 static func _health_limit(base_health: int, bonus: int, statuses: Dictionary) -> int:
 	return BattleStatusRules.health_limit(base_health + bonus, statuses)
+
+
+static func legacy_equipment_health_limit(hero: Variant) -> int:
+	var removed_bonus := 0
+	for slot_id in EquipmentSlotRules.SLOT_IDS:
+		if not is_slot_serviceable(hero, slot_id):
+			continue
+		var item := ItemCatalog.get_item(_slot_item_id(hero, slot_id))
+		if item != null and item.equipment_slot != ItemDefinition.EquipmentSlot.BELT:
+			removed_bonus += maxi(item.health_bonus, 0)
+	return _health_limit(hero.max_health, equipment_bonus(hero, "health_bonus") + removed_bonus, hero.overworld_statuses)
 
 
 static func hero_max_health(hero: Variant) -> int:
@@ -177,6 +194,10 @@ static func resolve(base: Dictionary, equipment: Dictionary, statuses: Dictionar
 	var ranged_range := DamageRange.between(floori(ranged_base + ranged_weapon.minimum) + attack_status, floori(ranged_base + ranged_weapon.maximum) + attack_status)
 	return {
 		"max_health": maximum,
+		"vision_bonus": maxi(int(equipment.get("vision_bonus", 0)), 0),
+		"energy_bonus": maxi(int(equipment.get("energy_bonus", 0)), 0),
+		"action_slot_bonus": maxi(int(equipment.get("action_slot_bonus", 0)), 0),
+		"potion_slot_bonus": maxi(int(equipment.get("potion_slot_bonus", 0)), 0),
 		"strength": strength, "agility": agility,
 		"perception": maxi(int(base.get("perception", 0)) + int(equipment.get("perception_bonus", 0)), 0),
 		"defense": defense,

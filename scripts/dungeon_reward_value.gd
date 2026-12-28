@@ -36,7 +36,7 @@ static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: 
 		if item.stackable:
 			return _invalid("invalid_equipment_variant")
 		if instance == null:
-			instance = ItemInstance.create("reward_value", item)
+			instance = ItemInstance.create("reward_value", item, -1, false)
 		var quality_id := instance.quality_id
 		var quality := ItemMagicCatalog.quality(quality_id)
 		var rarity := instance.rarity
@@ -45,9 +45,7 @@ static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: 
 			return _invalid("invalid_equipment_variant")
 		result.quality_id = quality_id
 		result.rarity = rarity
-		for field in ItemMagicCatalog.MODIFIER_FIELDS:
-			if not ItemMagicCatalog.modifier_is_valid(item, field):
-				continue
+		for field in ItemMagicCatalog.EQUIPMENT_FIELDS:
 			stats[field] = ItemMagicCatalog.effective_value(item, instance, field)
 			contributions[field] = stats[field] * rules.equipment_stat_weights[field]
 		var maximum := ItemDurabilityService.maximum(item, instance)
@@ -142,7 +140,7 @@ static func _evaluate_reward(reward: Dictionary, rules: DungeonRewardValueRules,
 		for durability in durabilities:
 			if not _nonnegative_integer(durability) and not (typeof(durability) in [TYPE_INT, TYPE_FLOAT] and durability == -1):
 				return _invalid("invalid_durability")
-			var instance := ItemInstance.create("reward_value", item, int(durability))
+			var instance := ItemInstance.create("reward_value", item, int(durability), false)
 			if instance == null or not _add_unit(result, _evaluate_item(item, instance, rules), 1):
 				return _invalid("invalid_item")
 		var remaining: int = quantity - durabilities.size()

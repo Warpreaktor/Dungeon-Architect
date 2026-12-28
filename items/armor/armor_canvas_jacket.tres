@@ -9,7 +9,7 @@
 script = ExtResource("1_definition")
 item_id = "armor_canvas_jacket"
 display_name = "Холщовая куртка"
-description = "Начальная лёгкая одежда: небольшой запас HP и свобода движений"
+description = "Начальная лёгкая одежда, не сковывающая движений"
 icon = ExtResource("2_icon")
 category = 3
 trade_category = 3

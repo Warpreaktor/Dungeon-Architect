@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EquipmentSpecializationRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/equipment_specialization_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+grade_chances = PackedInt32Array(0, 35, 75, 100)
+slot_fields = Dictionary[int, PackedStringArray]({
+3: PackedStringArray("vision_bonus"),
+4: PackedStringArray("strength_bonus", "agility_bonus", "perception_bonus"),
+5: PackedStringArray("poison_resistance_percent"),
+6: PackedStringArray(),
+7: PackedStringArray("health_bonus", "energy_bonus", "potion_slot_bonus"),
+8: PackedStringArray("action_slot_bonus"),
+9: PackedStringArray("agility_bonus")
+})
+slot_exclusive_fields = Dictionary[int, PackedStringArray]({
+4: PackedStringArray("strength_bonus", "agility_bonus", "perception_bonus"),
+7: PackedStringArray("health_bonus", "energy_bonus")
+})

@@ -26,7 +26,7 @@ static func quote(item: ItemDefinition, instance: ItemInstance = null, quantity:
 		if item.stackable or quantity != 1 or (instance != null and instance.item_id != item.item_id):
 			return _invalid("invalid_equipment_variant")
 		if instance == null:
-			instance = ItemInstance.create("price_preview", item)
+			instance = ItemInstance.create("price_preview", item, -1, false)
 			if instance == null:
 				return _invalid("invalid_equipment_variant")
 	elif instance != null:
@@ -39,9 +39,7 @@ static func quote(item: ItemDefinition, instance: ItemInstance = null, quantity:
 		if quality == null or not quality.accepts(item) or quality.trade_value_percent <= 0 or rarity == null or not rarity.accepts(item) or rarity.trade_value_percent <= 0:
 			return _invalid("invalid_equipment_variant")
 		value *= float(quality.trade_value_percent) / 100.0
-		for field in ItemMagicCatalog.MODIFIER_FIELDS:
-			if not ItemMagicCatalog.modifier_is_valid(item, field):
-				continue
+		for field in ItemMagicCatalog.EQUIPMENT_FIELDS:
 			var modifier := ItemMagicCatalog.effective_value(item, instance, field) - ItemMagicCatalog.quality_value(item, instance, field)
 			value += float(modifier) * rules.modifier_coin_weights[field]
 		value *= float(rarity.trade_value_percent) / 100.0

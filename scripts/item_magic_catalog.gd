@@ -13,6 +13,9 @@ const MODIFIER_FIELDS: Array[String] = [
 	"poison_resistance_percent"
 ]
 
+const SPECIALIZATION_FIELDS: Array[String] = ["vision_bonus", "energy_bonus", "action_slot_bonus", "potion_slot_bonus"]
+const EQUIPMENT_FIELDS: Array[String] = MODIFIER_FIELDS + SPECIALIZATION_FIELDS
+
 
 static func prepare() -> void:
 	if _rules == null:
@@ -47,9 +50,13 @@ static func modifier_is_valid(item: ItemDefinition, key: String) -> bool:
 
 
 static func quality_value(item: ItemDefinition, instance: ItemInstance, field: String) -> int:
-	if item == null or not (field in MODIFIER_FIELDS or field == "max_durability"):
+	if item == null or not (field in EQUIPMENT_FIELDS or field == "max_durability"):
 		return 0
-	var base: int = item.base_durability() if field == "max_durability" else int(item.get(field))
+	var base: int = 0
+	if field == "max_durability":
+		base = item.base_durability()
+	elif field in MODIFIER_FIELDS and (field != "health_bonus" or item.equipment_slot == ItemDefinition.EquipmentSlot.BELT):
+		base = int(item.get(field))
 	if instance != null and field in SCALED_FIELDS:
 		var definition: ItemQualityDefinition = quality(instance.quality_id)
 		if definition != null and definition.accepts(item):
@@ -60,7 +67,7 @@ static func quality_value(item: ItemDefinition, instance: ItemInstance, field: S
 static func effective_value(item: ItemDefinition, instance: ItemInstance, field: String) -> int:
 	if field == "max_durability":
 		return ItemDurabilityService.maximum(item, instance)
-	if item == null or not (field in MODIFIER_FIELDS or field == "max_durability"):
+	if item == null or not (field in EQUIPMENT_FIELDS or field == "max_durability"):
 		return 0
 	var base: int = quality_value(item, instance, field)
 	if instance == null:
@@ -77,7 +84,7 @@ static func effective_value(item: ItemDefinition, instance: ItemInstance, field:
 		var candidate: int = int(instance.modifiers[field])
 		if (minimum != 0 or maximum != 0) and candidate >= minimum and candidate <= maximum:
 			modifier = candidate
-	var value: int = base + modifier
+	var value: int = base + modifier + EquipmentSpecialization.value(item, instance, field)
 	return maxi(value, 0) if field in SCALED_FIELDS else value
 
 

@@ -553,7 +553,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 	result._potion_phase_progress = int(data["potion_phase_progress"])
 	result._recalculate_equipment_stats()
 	if result.health > result.effective_max_health() and result.equipped_instance_ids.is_empty():
-		if str(data.equipped_accessories.get("head", "")).is_empty():
+		if str(data.equipped_accessories.get("head", "")).is_empty() and result.health > CharacterStats.legacy_equipment_health_limit(result):
 			return null
 		result.health = result.effective_max_health()
 	return result

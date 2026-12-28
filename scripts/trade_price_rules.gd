@@ -16,7 +16,7 @@ func is_valid() -> bool:
 		return false
 	if repairable_condition_floor_percent < 0 or repairable_condition_floor_percent > 100:
 		return false
-	for field in ItemMagicCatalog.MODIFIER_FIELDS:
+	for field in ItemMagicCatalog.EQUIPMENT_FIELDS:
 		if not modifier_coin_weights.has(field):
 			return false
 		var weight: float = modifier_coin_weights[field]

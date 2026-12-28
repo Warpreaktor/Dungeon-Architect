@@ -17,5 +17,9 @@ modifier_coin_weights = Dictionary[String, float]({
 "perception_bonus": 2.0,
 "dodge_bonus_percent": 1.0,
 "accuracy_bonus_percent": 0.75,
-"poison_resistance_percent": 0.5
+"poison_resistance_percent": 0.5,
+"vision_bonus": 2.0,
+"energy_bonus": 1.5,
+"action_slot_bonus": 5.0,
+"potion_slot_bonus": 3.0
 })

@@ -21,6 +21,8 @@ enum ConsumableEffect { NONE, HEAL, ATTACK, RESIST, VISION, ENERGY }
 @export var stackable: bool = true
 @export_range(1, 9999, 1) var max_stack_size: int = 10
 @export var equipment_slot: int = EquipmentSlot.NONE
+@export_range(1, 99, 1) var specialization_grade: int = 1
+@export var specialization_groups: Array[EquipmentSpecializationGroup] = []
 @export var armor_bonus: int = 0
 @export var health_bonus: int = 0
 @export var strength_bonus: int = 0
@@ -53,9 +55,8 @@ func effective_consumable_value() -> int:
 
 func get_description(instance: ItemInstance = null, rich: bool = false) -> String:
 	var values: Dictionary = DescriptionTemplate.numeric_values(self)
-	if instance != null:
-		for field in ItemMagicCatalog.MODIFIER_FIELDS:
-			values[field] = ItemMagicCatalog.effective_value(self, instance, field)
+	for field in ItemMagicCatalog.EQUIPMENT_FIELDS:
+		values[field] = ItemMagicCatalog.effective_value(self, instance, field)
 	values["max_durability"] = ItemMagicCatalog.effective_value(self, instance, "max_durability")
 	values["duration_phases"] = DescriptionTemplate.phases(effect_duration_phases)
 	values["effect_value"] = effective_consumable_value()

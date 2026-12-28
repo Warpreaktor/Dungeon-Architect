@@ -12,15 +12,20 @@ var quality_id: String = ""
 var affix_ids: Array[String] = []
 var modifiers: Dictionary = {}
 var unique_id: String = ""
+var specialization_values: Dictionary[String, int] = {}
+var specialization_initialized: bool = false
 
 
-static func create(id: String, definition: ItemDefinition, current_durability: int = -1) -> ItemInstance:
+static func create(id: String, definition: ItemDefinition, current_durability: int = -1, generate_specialization: bool = true, specialization_seed: int = 0) -> ItemInstance:
 	if id.is_empty() or definition == null or definition.category != ItemDefinition.Category.EQUIPMENT or definition.stackable:
 		return null
 	var result := ItemInstance.new()
 	result.instance_id = id
 	result.item_id = definition.item_id
 	result.quality_id = ItemMagicCatalog.RULES.default_quality_id
+	if generate_specialization and not definition.specialization_groups.is_empty():
+		result.specialization_values = EquipmentSpecialization.roll(definition, id, specialization_seed)
+		result.specialization_initialized = true
 	ItemDurabilityService.initialize(result, definition, current_durability)
 	return result
 
@@ -34,9 +39,12 @@ func display_name() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"instance_id": instance_id, "item_id": item_id, "durability": durability, "durability_limit": durability_limit,
+	var data := {"instance_id": instance_id, "item_id": item_id, "durability": durability, "durability_limit": durability_limit,
 		"rarity": int(rarity), "quality_id": quality_id, "affix_ids": affix_ids.duplicate(),
 		"modifiers": modifiers.duplicate(true), "unique_id": unique_id}
+	if specialization_initialized:
+		data["specialization"] = specialization_values.duplicate()
+	return data
 
 
 static func from_dict(data: Variant) -> ItemInstance:
@@ -57,9 +65,17 @@ static func from_dict(data: Variant) -> ItemInstance:
 	var durability_value: int = int(data["durability"])
 	if durability_value < 0 or durability_value > 100000000:
 		return null
-	var result: ItemInstance = create(str(data["instance_id"]), item, durability_value)
+	var result: ItemInstance = create(str(data["instance_id"]), item, durability_value, not data.has("specialization"))
 	if result == null:
 		return null
+	if data.has("specialization"):
+		if not data.specialization is Dictionary:
+			return null
+		for field in data.specialization:
+			if not field is String or not _is_integer(data.specialization[field]) or int(data.specialization[field]) <= 0:
+				return null
+		result.specialization_values = EquipmentSpecialization.restored_values(item, data.specialization)
+		result.specialization_initialized = true
 	var saved_quality: Variant = data.get("quality_id", ItemMagicCatalog.RULES.default_quality_id)
 	if typeof(saved_quality) != TYPE_STRING or ItemMagicCatalog.quality(saved_quality) == null or not ItemMagicCatalog.quality(saved_quality).accepts(item):
 		return null

@@ -7,6 +7,10 @@ signal moved(from_index: int, to_index: int)
 signal transferred(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant)
 
 var slot_index: int = -1
+var cell_index: int = -1
+var _piece_offsets: Array[Vector2i] = []
+var _piece_cell := Vector2i.ZERO
+@onready var _piece_icon: TextureRect = $PieceLayer/PieceIcon
 var item_id: String = ""
 var session: GameSession
 var drop_validator: Callable
@@ -50,6 +54,11 @@ func _ready() -> void:
 func configure(index: int, definition: ItemDefinition, quantity: int, selected: bool, cell_size: float, next_session: GameSession = null, explicit_instance: ItemInstance = null) -> void:
 	session = next_session
 	slot_index = index
+	cell_index = index
+	_piece_offsets.clear()
+	_piece_icon.hide()
+	_icon.show()
+	_count.show()
 	item_id = definition.item_id if definition != null else ""
 	var instance: ItemInstance = explicit_instance if explicit_instance != null else (session.item_instance(session.inventory_instance_id(index)) if session != null and definition != null else null)
 	var rarity: Color = ItemMagicCatalog.display_color(instance) if instance != null and instance.rarity != ItemInstance.Rarity.COMMON else Color(0.3, 0.4, 0.46, 1)
@@ -66,8 +75,70 @@ func configure(index: int, definition: ItemDefinition, quantity: int, selected: 
 	if _count.text != count_text:
 		_count.text = count_text
 	set_drag_drop_state(0)
-	if style_changed:
+	if style_changed or _piece_offsets.is_empty():
 		_apply_style()
+
+
+func configure_bag_cell(index: int, owner: int, definition: ItemDefinition, quantity: int, selected: bool, cell_size: float, next_session: GameSession) -> void:
+	configure(owner if owner >= 0 else index, definition, quantity, selected, cell_size, next_session)
+	cell_index = index
+	if owner < 0:
+		_apply_style()
+		return
+	_piece_offsets = InventoryFootprint.offsets(definition)
+	_piece_cell = InventoryFootprint.coordinate(index) - InventoryFootprint.coordinate(owner)
+	if _piece_offsets.size() > 1:
+		_icon.hide()
+		if index != owner:
+			_count.hide()
+			_durability.hide()
+		else:
+			_piece_icon.texture = definition.icon
+			_piece_icon.modulate = _icon.modulate
+			_piece_icon.show()
+			_layout_piece()
+	_apply_style()
+
+
+func _layout_piece() -> void:
+	if not _piece_icon.visible or _piece_offsets.is_empty() or _piece_icon.texture == null:
+		return
+	configure_piece_texture(_piece_icon, _piece_offsets, _cell_size)
+
+
+static func configure_piece_texture(icon: TextureRect, offsets: Array[Vector2i], cell_size: float) -> void:
+	var low := Vector2i.ZERO
+	var high := Vector2i.ZERO
+	for offset in offsets:
+		low = low.min(offset)
+		high = high.max(offset)
+	var extent := high - low + Vector2i.ONE
+	var mask := 0
+	for offset in offsets:
+		var local_cell := offset - low
+		mask |= 1 << (local_cell.y * extent.x + local_cell.x)
+	var bounds := Vector2(extent) * cell_size
+	var texture_size := icon.texture.get_size()
+	var image_bounds := texture_size * minf(bounds.x / texture_size.x, bounds.y / texture_size.y)
+	var material := icon.material as ShaderMaterial
+	if material == null:
+		material = ShaderMaterial.new()
+		material.shader = preload("res://scripts/inventory_footprint_icon.gdshader")
+		icon.material = material
+	material.set_shader_parameter("grid_size", Vector2(extent))
+	material.set_shader_parameter("cell_mask", mask)
+	material.set_shader_parameter("image_scale", image_bounds / bounds * 0.94)
+	icon.position = Vector2(low) * cell_size
+	icon.size = bounds
+
+
+func drop_anchor(data: Dictionary) -> int:
+	if not data.has("grab_offset") or (_trade_card != null and _trade_card.visible):
+		return cell_index
+	var cell := InventoryFootprint.coordinate(cell_index) - Vector2i(data.grab_offset)
+	if cell.x < 0 or cell.x >= InventoryFootprint.COLUMNS or cell.y < 0:
+		return -1
+	return cell.y * InventoryFootprint.COLUMNS + cell.x
 
 
 func configure_trade(definition: ItemDefinition, instance: ItemInstance, quantity: int, quote: Dictionary, owner_name: String = "") -> void:
@@ -104,6 +175,7 @@ func set_cell_size(value: float) -> void:
 		_count.add_theme_font_size_override("font_size", clampi(roundi(13.0 * value / 44.0), 1, 13))
 		custom_minimum_size = minimum
 	_cell_size = value
+	_layout_piece()
 	if _durability != null:
 		_durability.add_theme_font_size_override("font_size", clampi(roundi(value * 0.22), 8, 13))
 
@@ -144,7 +216,15 @@ func _apply_style() -> void:
 		return
 	_panel_style.bg_color = Color(0.18, 0.24, 0.29, 1) if _selected else Color(0.055, 0.085, 0.12, 1)
 	_panel_style.border_color = Color(0.92, 0.73, 0.36) if _drag_drop_state == 1 else (Color(0.82, 0.28, 0.3) if _drag_drop_state == 2 else (Color(0.93, 0.73, 0.38, 1) if _selected else _rarity_color))
-	_panel_style.set_border_width_all(2 if (_selected or _drag_drop_state != 0) else 1)
+	var width := 2 if (_selected or _drag_drop_state != 0) else 1
+	_panel_style.set_border_width_all(width)
+	_panel_style.set_corner_radius_all(4 if _piece_offsets.size() <= 1 else 0)
+	if _piece_offsets.size() > 1:
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			var direction: Vector2i = [Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN][side]
+			if _piece_offsets.has(_piece_cell + direction):
+				_panel_style.set_border_width(side, 0)
+		_panel_style.bg_color = Color(0.20, 0.25, 0.29) if _selected else Color(0.10, 0.15, 0.20)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -177,18 +257,26 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	preview.custom_minimum_size = Vector2(_cell_size, _cell_size)
-	set_drag_preview(preview)
-	return {"kind": "owned_equipment", "slot": _owned_instance_id} if not _owned_instance_id.is_empty() else {"kind": "bag", "slot": slot_index}
+	if _piece_offsets.size() > 1 and preview.texture != null:
+		preview.stretch_mode = TextureRect.STRETCH_SCALE
+		configure_piece_texture(preview, _piece_offsets, _cell_size)
+		var wrapper := Control.new()
+		preview.position -= Vector2(_piece_cell) * _cell_size + _at_position
+		wrapper.add_child(preview)
+		set_drag_preview(wrapper)
+	else:
+		set_drag_preview(preview)
+	return {"kind": "owned_equipment", "slot": _owned_instance_id} if not _owned_instance_id.is_empty() else {"kind": "bag", "slot": slot_index, "grab_offset": _piece_cell if _piece_offsets.size() > 1 else Vector2i.ZERO}
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	if not _owned_instance_id.is_empty() or not data is Dictionary or not data.has("kind") or not data.has("slot") or session == null:
 		return false
 	if drop_validator.is_valid():
-		return bool(drop_validator.call(str(data["kind"]), data["slot"], "bag", slot_index))
+		return bool(drop_validator.call(str(data["kind"]), data["slot"], "bag", drop_anchor(data)))
 	if _drag_state_source == "mouse" and _mouse_drop_data == data:
 		return _drag_drop_state == 1
-	var valid: bool = session.can_transfer_inventory_item(str(data["kind"]), data["slot"], "bag", slot_index)
+	var valid: bool = session.can_transfer_inventory_item(str(data["kind"]), data["slot"], "bag", drop_anchor(data))
 	_mouse_drop_data = data.duplicate()
 	set_drag_drop_state(1 if valid else 2, "mouse")
 	return valid
@@ -219,4 +307,4 @@ func _notification(what: int) -> void:
 
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
-	transferred.emit(str(data["kind"]), data["slot"], "bag", slot_index)
+	transferred.emit(str(data["kind"]), data["slot"], "bag", drop_anchor(data))

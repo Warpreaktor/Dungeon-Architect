@@ -144,8 +144,19 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 0
 columns = 10
-theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 4
+theme_override_constants/h_separation = 0
+theme_override_constants/v_separation = 0
+
+[node name="BagOverflow" type="ScrollContainer" parent="Center/Card/Margins/Content/Columns/Bag"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
 
 [node name="EquipmentArea" type="Control" parent="Center/Card/Margins/Content/Columns"]
 unique_name_in_owner = true

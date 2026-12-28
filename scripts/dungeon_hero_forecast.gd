@@ -207,7 +207,7 @@ static func _slot_utility(member: HeroState, slot: String) -> float:
 
 
 static func _equip_upgrades(session: GameSession) -> void:
-	for index in range(GameSession.INVENTORY_SLOT_COUNT):
+	for index in range(session.inventory_slot_ids().size()):
 		var item := ItemCatalog.get_item(session.inventory_slot_ids()[index])
 		if item == null or item.category != ItemDefinition.Category.EQUIPMENT:
 			continue
@@ -280,7 +280,7 @@ static func _use_potion(session: GameSession, member: HeroState, id: String, con
 static func snapshot(session: GameSession) -> Dictionary:
 	var result := {"living_heroes": session.party.size(), "health": 0, "max_health": 0, "energy": 0, "max_energy": 0,
 		"durability": 0, "max_durability": 0, "healing_reserve": 0, "gold": 0, "equipment_utility": 0.0, "consumables": {}, "spare_equipment": {}, "heroes": {}}
-	for index in range(GameSession.INVENTORY_SLOT_COUNT):
+	for index in range(session.inventory_slot_ids().size()):
 		var instance := session.item_instance(session.inventory_instance_id(index))
 		if instance != null:
 			result.spare_equipment[instance.item_id] = int(result.spare_equipment.get(instance.item_id, 0)) + 1

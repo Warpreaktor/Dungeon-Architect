@@ -99,7 +99,7 @@ func _ready() -> void:
 		slot.drop_validator = _can_transfer_item
 	left.add_child(_caption("Общий рюкзак"))
 	_bag_grid = GridContainer.new()
-	_bag_grid.columns = 6
+	_bag_grid.columns = InventoryFootprint.COLUMNS
 	_bag_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	left.add_child(_bag_grid)
 	var actions := HFlowContainer.new()
@@ -253,8 +253,10 @@ func _layout_workshop() -> void:
 	_right.vertical = _workspace.vertical or available < column_width * 3.0 + 24.0
 	_right.size_flags_stretch_ratio = 2.0 if not _right.vertical else 1.0
 	var hero_width := available if _workspace.vertical else (available - 12.0) / (2.0 if _right.vertical else 3.0)
-	_bag_grid.columns = clampi(floori((hero_width + 4.0) / 46.0), 4, 10)
-	_bag_cell_size = clampf(floorf((hero_width - 4.0 * (_bag_grid.columns - 1)) / _bag_grid.columns), 24.0, 40.0)
+	_bag_grid.columns = InventoryFootprint.COLUMNS
+	_bag_grid.add_theme_constant_override("h_separation", 0)
+	_bag_grid.add_theme_constant_override("v_separation", 0)
+	_bag_cell_size = clampf(floorf(hero_width / _bag_grid.columns), 1.0, 40.0)
 	for slot in _bag_slots:
 		slot.set_cell_size(_bag_cell_size)
 
@@ -514,12 +516,14 @@ func _refresh_locations(preferred_id: String = "", preferred_bag_index: int = -1
 		slot.transferred.connect(_transfer_item)
 		slot.drop_validator = _can_transfer_item
 		_bag_slots.append(slot)
+	var owners := InventoryFootprint.occupancy(bag)
 	for index in bag.size():
-		var item := ItemCatalog.get_item(bag[index])
-		var instance_id := _session.inventory_instance_id(index)
-		_bag_slots[index].configure(index, item, _session.inventory_slot_quantity(index), false, _bag_cell_size, _session)
+		var owner: int = owners[index] if index < owners.size() else -1
+		var item := ItemCatalog.get_item(bag[owner]) if owner >= 0 else null
+		var instance_id := _session.inventory_instance_id(owner)
+		_bag_slots[index].configure_bag_cell(index, owner, item, _session.inventory_slot_quantity(owner), false, _bag_cell_size, _session)
 		_bag_slots[index].tooltip_text = item.display_name + "\n" + item.get_description(_session.item_instance(instance_id)) if item != null else ""
-		if (not preferred_id.is_empty() and instance_id == preferred_id) or (preferred_bag_index == index and not bag[index].is_empty()):
+		if (not preferred_id.is_empty() and instance_id == preferred_id and owner == index) or (preferred_bag_index == index and not bag[index].is_empty()):
 			_selection = {"kind": "bag", "slot": index}
 	_mannequin.show_hero(_session)
 	for id in EquipmentSlotRules.SLOT_IDS:
@@ -657,7 +661,7 @@ func _update_drag_highlights(data: Dictionary) -> void:
 	var valid := not data.is_empty() and _can_transfer_item(str(data["kind"]), data["slot"], "trash", "")
 	_trash.self_modulate = Color(1.0, 0.48, 0.48) if valid else Color.WHITE
 	for slot in _bag_slots:
-		slot.set_drag_drop_state(1 if not data.is_empty() and _can_transfer_item(str(data["kind"]), data["slot"], "bag", slot.slot_index) else 0, "workshop")
+		slot.set_drag_drop_state(1 if not data.is_empty() and _can_transfer_item(str(data["kind"]), data["slot"], "bag", slot.drop_anchor(data)) else 0, "workshop")
 	for id in EquipmentSlotRules.SLOT_IDS:
 		var slot: EquipmentSlotControl = _mannequin.slots[id]
 		slot.set_drag_drop_state(1 if not data.is_empty() and _can_transfer_item(str(data["kind"]), data["slot"], "equipment", id) else 0, "workshop")
@@ -679,7 +683,7 @@ func _slot_at(point: Vector2) -> Dictionary:
 		return {"kind": "trash", "slot": ""}
 	for slot in _bag_slots:
 		if _visible_at(slot, point):
-			return {"kind": "bag", "slot": slot.slot_index}
+			return {"kind": "bag", "slot": slot.drop_anchor(_touch_source)}
 	for id in EquipmentSlotRules.SLOT_IDS:
 		if _visible_at(_mannequin.slots[id], point):
 			return {"kind": "equipment", "slot": id}
@@ -687,8 +691,11 @@ func _slot_at(point: Vector2) -> Dictionary:
 
 
 func _touch_source_at(point: Vector2) -> Dictionary:
+	for slot in _bag_slots:
+		if _visible_at(slot, point) and not slot.item_id.is_empty():
+			return {"kind": "bag", "slot": slot.slot_index, "grab_offset": InventoryFootprint.coordinate(slot.cell_index) - InventoryFootprint.coordinate(slot.slot_index)}
 	var location := _slot_at(point)
-	if location.get("kind", "") == "trash":
+	if location.get("kind", "") in ["trash", "bag"]:
 		return {}
 	if not location.is_empty():
 		var id := _session.inventory_slot_ids()[int(location["slot"])] if location["kind"] == "bag" else _session.equipment_item_id(str(location["slot"]))
@@ -767,6 +774,11 @@ func _input(event: InputEvent) -> void:
 			_touch_dragging = true
 			_last_tap.clear()
 			_touch_preview = _make_drag_preview(item_id)
+			var offsets := InventoryFootprint.offsets(ItemCatalog.get_item(item_id))
+			if offsets.size() > 1 and _touch_preview.texture != null:
+				_touch_preview.custom_minimum_size = Vector2.ZERO
+				_touch_preview.stretch_mode = TextureRect.STRETCH_SCALE
+				InventoryGridSlot.configure_piece_texture(_touch_preview, offsets, _bag_cell_size)
 			add_child(_touch_preview)
 		if _touch_dragging:
 			_touch_preview.position = event.position + Vector2(20, -70)
@@ -804,7 +816,7 @@ func _update_selection_visuals() -> void:
 		slot.set_selected(kind == "bag" and slot.slot_index == int(location.get("slot", -1)))
 	_mannequin.set_selected_slot(str(location["slot"]) if kind == "equipment" else "")
 	_equip_button.disabled = kind != "bag" or _session.preferred_equipment_slot(int(location["slot"])).is_empty()
-	_unequip_button.disabled = kind != "equipment" or _session.inventory_slot_ids().find("") < 0
+	_unequip_button.disabled = kind != "equipment" or _session.inventory_first_fit(ItemCatalog.get_item(str(location.get("item_id", "")))) < 0
 	_remove_button.disabled = _session == null or not _session.developer_can_remove_item(kind, location.get("slot"))
 	_unequip_all_button.disabled = _session == null or not _session.developer_can_unequip_all()
 	_clear_bag_button.disabled = _session == null or not _session.developer_can_clear_bag()
@@ -1110,7 +1122,7 @@ func _unequip_selected() -> void:
 	var location: Dictionary = _selected_location()
 	if str(location.get("kind", "")) != "equipment":
 		return
-	var index: int = _session.inventory_slot_ids().find("")
+	var index: int = _session.inventory_first_fit(ItemCatalog.get_item(str(location["item_id"])))
 	if index < 0 or not _session.transfer_inventory_item("equipment", str(location["slot"]), "bag", index):
 		_feedback.text = "В рюкзаке нет свободного места"
 		return

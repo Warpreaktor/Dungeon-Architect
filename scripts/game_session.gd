@@ -15,7 +15,7 @@ const PLAYER_STEP_SECONDS := 0.5
 const MONSTER_TICK_SECONDS := 1.0 / 60.0
 ## Число одновременных портретов в походном интерфейсе.
 const MAX_PARTY_SIZE: int = HeroPartyRules.MAX_PARTY_SIZE
-const INVENTORY_SLOT_COUNT: int = 40
+const INVENTORY_SLOT_COUNT: int = InventoryFootprint.BASE_CELL_COUNT
 
 var map_data: DungeonMap
 var campaign_id: String = ""
@@ -616,22 +616,34 @@ func inventory_slot_ids() -> Array[String]:
 	return _inventory_order.duplicate()
 
 
+func inventory_first_fit(item: ItemDefinition) -> int:
+	return InventoryFootprint.first_fit(_inventory_order, item)
+
+
+func inventory_anchor_at(index: int) -> int:
+	var owners := InventoryFootprint.occupancy(_inventory_order)
+	return owners[index] if index >= 0 and index < owners.size() else -1
+
+
 func inventory_slot_quantity(index: int) -> int:
 	return _bag_quantities[index] if index >= 0 and index < _bag_quantities.size() else 0
 
 
 static func _stack_capacity(bag: Array[String], quantities: Array[int], item: ItemDefinition) -> int:
+	if not item.stackable:
+		return int(InventoryFootprint.first_fit(bag, item) >= 0)
+	var owners := InventoryFootprint.occupancy(bag)
 	var capacity: int = 0
 	var limit: int = item.stack_limit()
 	for index in range(bag.size()):
-		if bag[index].is_empty():
+		if index < owners.size() and owners[index] < 0:
 			capacity += limit
 		elif bag[index] == item.item_id and item.stackable:
 			capacity += maxi(0, limit - quantities[index])
 	return capacity
 
 
-static func _fill_stack_slots(bag: Array[String], quantities: Array[int], item: ItemDefinition, amount: int) -> int:
+static func _fill_stack_slots(bag: Array[String], quantities: Array[int], item: ItemDefinition, amount: int, spatial: bool = true) -> int:
 	var remaining: int = amount
 	var limit: int = item.stack_limit()
 	for index in range(bag.size()):
@@ -643,7 +655,7 @@ static func _fill_stack_slots(bag: Array[String], quantities: Array[int], item: 
 		if remaining == 0:
 			return amount
 	for index in range(bag.size()):
-		if not bag[index].is_empty():
+		if not bag[index].is_empty() or (spatial and not InventoryFootprint.fits(InventoryFootprint.occupancy(bag), item, index)):
 			continue
 		var added: int = mini(remaining, limit)
 		bag[index] = item.item_id
@@ -697,7 +709,7 @@ func _register_member_instances(member: HeroState) -> void:
 
 
 func _restore_legacy_item_instances() -> void:
-	_bag_instance_ids.resize(INVENTORY_SLOT_COUNT)
+	_bag_instance_ids.resize(_inventory_order.size())
 	_bag_instance_ids.fill("")
 	for member in party:
 		member.equipped_instance_ids.clear()
@@ -875,7 +887,7 @@ func _planned_inventory_transfer(from_kind: String, from_slot: Variant, to_kind:
 		quantities[target_index] = source_quantity
 	else:
 		equipped[target_slot] = source
-	if not _can_equip_layout(equipped):
+	if not _can_equip_layout(equipped) or InventoryFootprint.occupancy(bag).is_empty():
 		return {}
 	return {"bag": bag, "quantities": quantities, "equipment": equipped}
 
@@ -1090,7 +1102,7 @@ func _ground_loot_take_count(entry: Dictionary) -> int:
 		return quantity
 	if item.stackable:
 		return mini(quantity, _stack_capacity(_inventory_order, _bag_quantities, item))
-	return 1 if _inventory_order.has("") or not _free_equipment_slot(item, _equipment_snapshot(hero)).is_empty() else 0
+	return 1 if inventory_first_fit(item) >= 0 or not _free_equipment_slot(item, _equipment_snapshot(hero)).is_empty() else 0
 
 
 func can_take_ground_loot(container_id: String, entry_index: int) -> bool:
@@ -1333,6 +1345,7 @@ func party_state_snapshot() -> Dictionary:
 		"inventory_member_index": party.find(inventory_member),
 		"carried_items": carried_items.duplicate(true),
 		"inventory_slots": inventory_slot_ids(),
+		"bag_shape_version": 1,
 		"bag_quantities": _bag_quantities.duplicate(),
 		"item_instances": instances,
 		"bag_instance_ids": _bag_instance_ids.duplicate(),
@@ -1445,8 +1458,12 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 		})
 	var new_carried: Dictionary = snapshot["carried_items"].duplicate(true)
 	var new_slots: Array = snapshot["inventory_slots"].duplicate()
+	var shape_version: Variant = snapshot.get("bag_shape_version", 0)
+	if not ProgressSnapshotCodec._is_integer(shape_version) or int(shape_version) not in [0, 1]:
+		return false
+	var spatial := int(shape_version) == 1
 	var saved_quantities: Variant = snapshot.get("bag_quantities", [])
-	if snapshot.has("bag_quantities") and (not (saved_quantities is Array) or saved_quantities.size() != INVENTORY_SLOT_COUNT):
+	if snapshot.has("bag_quantities") and (not (saved_quantities is Array) or saved_quantities.size() != new_slots.size()):
 		return false
 	if saved_quantities is Array:
 		saved_quantities = saved_quantities.duplicate()
@@ -1455,7 +1472,10 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 		if not (snapshot["bag_instance_ids"] is Array):
 			return false
 		saved_bag_instance_ids = snapshot["bag_instance_ids"].duplicate()
-	if new_slots.size() != INVENTORY_SLOT_COUNT:
+	if spatial:
+		if new_slots.size() < INVENTORY_SLOT_COUNT or new_slots.size() > InventoryFootprint.MAX_CELL_COUNT or new_slots.size() % InventoryFootprint.COLUMNS != 0:
+			return false
+	elif new_slots.size() != INVENTORY_SLOT_COUNT:
 		return false
 	for item_id in ItemCatalog.RETIRED_ITEM_IDS:
 		new_carried.erase(item_id)
@@ -1463,9 +1483,9 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 		if not ItemCatalog.RETIRED_ITEM_IDS.has(new_slots[index]):
 			continue
 		new_slots[index] = ""
-		if saved_quantities.size() == INVENTORY_SLOT_COUNT:
+		if saved_quantities.size() == new_slots.size():
 			saved_quantities[index] = 0
-		if saved_bag_instance_ids.size() == INVENTORY_SLOT_COUNT:
+		if saved_bag_instance_ids.size() == new_slots.size():
 			saved_bag_instance_ids[index] = ""
 	if not _valid_snapshot_inventory(new_carried, new_slots, restored_party, saved_quantities):
 		return false
@@ -1508,10 +1528,10 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 			if instance == null:
 				return false
 			restored_instances[instance.instance_id] = instance
-		if saved_bag_instance_ids.size() != INVENTORY_SLOT_COUNT:
+		if saved_bag_instance_ids.size() != new_slots.size():
 			return false
 		var assigned: Dictionary = {}
-		for i in range(INVENTORY_SLOT_COUNT):
+		for i in range(new_slots.size()):
 			var bag_binding_id: Variant = saved_bag_instance_ids[i]
 			if typeof(bag_binding_id) != TYPE_STRING:
 				return false
@@ -1558,7 +1578,7 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 		for quantity in saved_quantities:
 			restored_quantities.append(int(quantity))
 	else:
-		restored_quantities.resize(INVENTORY_SLOT_COUNT)
+		restored_quantities.resize(new_slots.size())
 		restored_quantities.fill(0)
 		var remainder: Dictionary = {}
 		for index in range(restored_slots.size()):
@@ -1573,13 +1593,20 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 		new_carried = new_carried.duplicate(true)
 		for item_id in remainder:
 			var quantity: int = int(remainder[item_id])
-			var added: int = _fill_stack_slots(restored_slots, restored_quantities, ItemCatalog.get_item(item_id), quantity)
+			var added: int = _fill_stack_slots(restored_slots, restored_quantities, ItemCatalog.get_item(item_id), quantity, spatial)
 			if added < quantity:
 				var overflow: int = quantity - added
 				if map_data == null or not map_data.contains(player_pos.x, player_pos.y) or map_data.get_terrain(player_pos.x, player_pos.y) != "floor":
 					return false
 				legacy_overflow.append({"item_id": item_id, "quantity": overflow})
 				new_carried[item_id] = int(new_carried[item_id]) - overflow
+	if InventoryFootprint.occupancy(restored_slots).is_empty():
+		if spatial:
+			return false
+		var layout := InventoryFootprint.migrate(restored_slots, restored_quantities, restored_bag_instances)
+		restored_slots = layout.bag
+		restored_quantities = layout.quantities
+		restored_bag_instances = layout.ids
 	gold = restored_gold
 	party = restored_party
 	fallen_heroes = restored_fallen
@@ -3663,7 +3690,7 @@ func _store_received_unit(item: ItemDefinition, instance: ItemInstance, bag: Arr
 		if instance != null:
 			hero.equipped_instance_ids[slot_id] = instance.instance_id
 	else:
-		var free: int = bag.find("")
+		var free: int = InventoryFootprint.first_fit(bag, item)
 		if free < 0:
 			return ""
 		location = "bag:%d" % free
@@ -3860,7 +3887,7 @@ func unequip_item(item_id: String) -> bool:
 func unequip_equipment_slot(slot_id: String) -> bool:
 	if hero == null or not EquipmentSlotRules.is_slot(slot_id) or equipment_item_id(slot_id).is_empty():
 		return false
-	var free: int = inventory_slot_ids().find("")
+	var free: int = inventory_first_fit(ItemCatalog.get_item(equipment_item_id(slot_id)))
 	return free >= 0 and transfer_inventory_item("equipment", slot_id, "bag", free)
 
 
@@ -4520,7 +4547,7 @@ func _developer_unequip_plan() -> Dictionary:
 		var item_id := str(equipped[slot_id])
 		if item_id.is_empty():
 			continue
-		var index := bag.find("")
+		var index := InventoryFootprint.first_fit(bag, ItemCatalog.get_item(item_id))
 		var instance := item_instance(equipment_instance_id(slot_id, member))
 		if index < 0 or instance == null or instance.item_id != item_id:
 			return {}
@@ -4609,7 +4636,7 @@ func _developer_reset_equipment_plan() -> Dictionary:
 		if developer_can_remove_item("equipment", slot_id):
 			removed.append(instance)
 		else:
-			var index := bag.find("")
+			var index := InventoryFootprint.first_fit(bag, ItemCatalog.get_item(instance.item_id))
 			if index < 0:
 				return {}
 			bag[index] = instance.item_id
@@ -4661,7 +4688,7 @@ func developer_add_item(item_id: String, quantity: int = 1) -> Dictionary:
 	var created_ids: Array[String] = []
 	var added: int = 0
 	for _n in range(quantity):
-		var index: int = bag.find("")
+		var index: int = InventoryFootprint.first_fit(bag, item)
 		if index < 0:
 			break
 		bag[index] = item_id
@@ -4708,12 +4735,11 @@ func _planned_developer_creation(item: ItemDefinition, quantity: int, kind: Stri
 		if item.category == ItemDefinition.Category.CURRENCY:
 			return {"currency": true}
 		var index := int(slot)
+		var displaced_item := ""
+		var displaced_quantity := 0
 		if not bag[index].is_empty() and (not item.stackable or bag[index] != item.item_id):
-			displaced_bag = bag.find("")
-			if displaced_bag < 0:
-				return {}
-			bag[displaced_bag] = bag[index]
-			quantities[displaced_bag] = quantities[index]
+			displaced_item = bag[index]
+			displaced_quantity = quantities[index]
 			bag[index] = ""
 			quantities[index] = 0
 		var first := mini(quantity, item.stack_limit() - quantities[index])
@@ -4721,6 +4747,14 @@ func _planned_developer_creation(item: ItemDefinition, quantity: int, kind: Stri
 			return {}
 		bag[index] = item.item_id
 		quantities[index] += first
+		if InventoryFootprint.occupancy(bag).is_empty():
+			return {}
+		if not displaced_item.is_empty():
+			displaced_bag = InventoryFootprint.first_fit(bag, ItemCatalog.get_item(displaced_item))
+			if displaced_bag < 0:
+				return {}
+			bag[displaced_bag] = displaced_item
+			quantities[displaced_bag] = displaced_quantity
 		var remaining := quantity - first
 		if remaining > 0 and _fill_stack_slots(bag, quantities, item, remaining) != remaining:
 			return {}
@@ -4731,7 +4765,7 @@ func _planned_developer_creation(item: ItemDefinition, quantity: int, kind: Stri
 		var replaced := str(equipped[destination])
 		equipped[destination] = item.item_id
 		if not replaced.is_empty():
-			var index := bag.find("")
+			var index := InventoryFootprint.first_fit(bag, ItemCatalog.get_item(replaced))
 			if index < 0:
 				return {}
 			bag[index] = replaced
@@ -4740,6 +4774,8 @@ func _planned_developer_creation(item: ItemDefinition, quantity: int, kind: Stri
 		if not _can_equip_layout(equipped):
 			return {}
 	else:
+		return {}
+	if InventoryFootprint.occupancy(bag).is_empty():
 		return {}
 	return {"bag": bag, "quantities": quantities, "equipment": equipped, "displaced": displaced, "displaced_bag": displaced_bag}
 
@@ -4796,7 +4832,7 @@ func developer_create_equipment(item_id: String, options: Dictionary, equip: boo
 	var item := ItemCatalog.get_item(item_id)
 	if item == null or item.category != ItemDefinition.Category.EQUIPMENT or item.stackable:
 		return ""
-	var destination: Variant = developer_equipment_destination(item) if equip else _inventory_order.find("")
+	var destination: Variant = developer_equipment_destination(item) if equip else inventory_first_fit(item)
 	var result := developer_create_at(item_id, options, 1, "equipment" if equip else "bag", destination)
 	return str(result.get("instance_id", ""))
 

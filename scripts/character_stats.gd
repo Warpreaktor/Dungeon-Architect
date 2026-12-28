@@ -1,6 +1,7 @@
 class_name CharacterStats
 extends RefCounted
 
+const BASE_VISION_RADIUS := 1
 const EQUIPMENT_FIELDS: Array[String] = ItemMagicCatalog.EQUIPMENT_FIELDS
 const EQUIPMENT_LABELS: Dictionary = {
 	"armor_bonus": "Броня", "health_bonus": "HP", "strength_bonus": "Сила",
@@ -14,7 +15,7 @@ const COMPARISON_FIELDS: Array[String] = [
 	"max_health", "strength", "agility", "perception", "defense",
 	"dodge_percent", "accuracy_percent", "poison_resistance_percent",
 	"melee_attack", "ranged_attack", "magical_attack", "block_rating",
-	"vision_bonus", "max_energy", "action_slot_capacity", "potion_slot_bonus"
+	"vision_radius", "max_energy", "action_slot_capacity", "potion_slot_capacity"
 ]
 const COMPARISON_LABELS: Dictionary = {
 	"max_health": "Максимум HP", "strength": "Сила", "agility": "Ловкость",
@@ -22,8 +23,8 @@ const COMPARISON_LABELS: Dictionary = {
 	"accuracy_percent": "Меткость", "poison_resistance_percent": "Сопротивление яду",
 	"melee_attack": "Базовый ближний урон", "ranged_attack": "Базовый дальний урон",
 	"magical_attack": "Базовая магическая мощность", "block_rating": "Активный блок",
-	"vision_bonus": EQUIPMENT_LABELS["vision_bonus"], "max_energy": EQUIPMENT_LABELS["energy_bonus"],
-	"action_slot_capacity": EQUIPMENT_LABELS["action_slot_bonus"], "potion_slot_bonus": EQUIPMENT_LABELS["potion_slot_bonus"]
+	"vision_radius": EQUIPMENT_LABELS["vision_bonus"], "max_energy": EQUIPMENT_LABELS["energy_bonus"],
+	"action_slot_capacity": EQUIPMENT_LABELS["action_slot_bonus"], "potion_slot_capacity": EQUIPMENT_LABELS["potion_slot_bonus"]
 }
 const DAMAGE_FIELDS: Array[String] = ["melee_attack", "ranged_attack", "magical_attack"]
 const PERCENT_FIELDS: Array[String] = ["dodge_percent", "accuracy_percent", "poison_resistance_percent"]
@@ -124,9 +125,17 @@ static func hero_values(hero: Variant, include_temporary: bool = true) -> Dictio
 	}
 	var statuses: Dictionary = hero.overworld_statuses if include_temporary else {}
 	var values := resolve(base, equipment, statuses)
+	values["vision_radius"] = hero_vision_radius(hero, int(equipment["vision_bonus"]), include_temporary)
+	values["potion_slot_capacity"] = hero.potion_slot_capacity()
 	values["action_slot_capacity"] = hero_action_slot_capacity(hero, int(equipment["action_slot_bonus"]))
 	values["max_energy"] = _energy_limit(definition.max_energy, int(equipment["energy_bonus"]))
 	return values
+
+
+static func hero_vision_radius(hero: HeroState, equipment_vision: int, include_temporary: bool = true) -> int:
+	if hero == null or hero.health <= 0:
+		return BASE_VISION_RADIUS
+	return BASE_VISION_RADIUS + maxi(equipment_vision, 0) + (hero.vision_bonus if include_temporary and hero.has_vision_effect() else 0)
 
 
 static func hero_action_slot_capacity(hero: HeroState, equipment_slots: int) -> int:

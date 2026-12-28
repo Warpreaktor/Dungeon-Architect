@@ -208,6 +208,30 @@ layout_mode = 2
 mouse_filter = 2
 text = "Маг. 0"
 
+[node name="Specializations" type="HFlowContainer" parent="Layout/StatsPanel/Stats"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 4
+
+[node name="VisionValue" type="Label" parent="Layout/StatsPanel/Stats/Specializations"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "Обзор: 1"
+
+[node name="ActionSlotsValue" type="Label" parent="Layout/StatsPanel/Stats/Specializations"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "Боевые слоты: 3"
+
+[node name="PotionCapacityValue" type="Label" parent="Layout/StatsPanel/Stats/Specializations"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "Ячейки зелий: 0"
+
 [node name="Experience" type="HFlowContainer" parent="Layout/StatsPanel/Stats"]
 layout_mode = 2
 mouse_filter = 2

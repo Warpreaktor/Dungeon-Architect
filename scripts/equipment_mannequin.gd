@@ -36,6 +36,11 @@ var armament_interactive := true
 	"defense": %DefenseValue,
 	"experience": %ExperienceValue
 }
+@onready var _capacity_values: Dictionary = {
+	"vision_radius": %VisionValue,
+	"action_slot_capacity": %ActionSlotsValue,
+	"potion_slot_capacity": %PotionCapacityValue
+}
 var _selected_slot: String = ""
 
 
@@ -151,15 +156,17 @@ func _update_stats(member: HeroState) -> void:
 		_magical_damage.hide()
 		for label in _stat_values.values():
 			(label as Label).text = "-"
+		_update_capacity_values({})
 		return
 	var values: Dictionary = CharacterStats.hero_values(member)
+	_update_capacity_values(values)
 	var damage := CharacterStats.attack_range(values)
 	var magical := CharacterStats.attack_range(values, "magical_attack")
 	_magical_damage.visible = magical.maximum > 0 or (member.personal_armament != null and member.personal_armament.has_magical_upgrades())
 	_magical_damage_value.text = "Маг. " + DescriptionTemplate.damage_range(magical)
 	(_stat_values["strength"] as Label).text = str(int(values.get("strength", 0)))
 	(_stat_values["agility"] as Label).text = str(int(values.get("agility", 0)))
-	(_stat_values["energy"] as Label).text = DescriptionTemplate.resource_amount(member.energy, member.effective_max_energy())
+	(_stat_values["energy"] as Label).text = DescriptionTemplate.resource_amount(member.energy, int(values["max_energy"]))
 	(_stat_values["damage"] as Label).text = DescriptionTemplate.damage_range(damage)
 	(_stat_values["health"] as Label).text = "%d/%d" % [member.health, member.effective_max_health()]
 	(_stat_values["defense"] as Label).text = str(int(values.get("defense", 0)))
@@ -170,3 +177,9 @@ func _update_stats(member: HeroState) -> void:
 	var damage_hint := "\n".join(damage_lines)
 	(_stat_values["damage"] as Label).tooltip_text = damage_hint
 	_magical_damage_value.tooltip_text = damage_hint
+
+
+func _update_capacity_values(values: Dictionary) -> void:
+	for key in _capacity_values:
+		var label: Label = _capacity_values[key]
+		label.text = "%s: %s" % [CharacterStats.COMPARISON_LABELS[key], DescriptionTemplate.number(values[key]) if values.has(key) else "-"]

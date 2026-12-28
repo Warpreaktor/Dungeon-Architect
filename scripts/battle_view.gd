@@ -27,6 +27,9 @@ signal prepared_item_use_requested(actor_id: String, slot_index: int, item_id: S
 @onready var _enemy_defense_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyDefenseValue")
 @onready var _enemy_defense_icon: TextureRect = $OuterMargin/Main/Battlefield.get_node("%EnemyDefenseIcon")
 @onready var _enemy_portrait: TextureRect = $OuterMargin/Main/Battlefield.get_node("%EnemySlot/Figure")
+@onready var _prepared_potions: HFlowContainer = $OuterMargin/Main/BottomPanel.get_node("%PreparedPotions")
+@onready var _prepared_potion_template: Button = _prepared_potions.get_node("PotionSlot")
+const PREPARED_POTION_SLOT := preload("res://scenes/ui/battle/components/battle_prepared_potion_slot.tscn")
 @onready var _combat_items_button: Button = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/Actions/CombatItemsButton
 @onready var _result_text: Label = $OuterMargin/Main/BottomPanel/ActionsMargin/BottomLayout/ActionsColumn/Actions/ResultText
 @onready var _active_hero_card: BattleActiveHeroCard = $OuterMargin/Main/BottomPanel.get_node("%ActiveHeroCard")
@@ -173,6 +176,8 @@ func _ready() -> void:
 	($OuterMargin/Main/BottomPanel as Control).resized.connect(_refresh_bottom_layout)
 	_combat_items_button.pressed.connect(_on_combat_items_pressed)
 	_combat_items_button.disabled = true
+	_prepared_potion_template.hide()
+	_prepared_potions.hide()
 	_build_combat_item_picker()
 	_touch_info = TouchInfoOverlay.new()
 	add_child(_touch_info)
@@ -685,6 +690,7 @@ func _execute_round_turn(target_id: String = "", ability_id: String = "", volunt
 		return
 	_hide_combat_item_picker()
 	_combat_items_button.disabled = true
+	_prepared_potions.hide()
 	_round_skip_button.hide()
 	var action: GameAction = GameAction.battle_skip() if voluntary_skip else GameAction.battle_turn(target_id, ability_id)
 	var result: Dictionary = _run_session_action(action).battle_result if _action_session != null else (_combat.skip_round_turn() if voluntary_skip else _combat.play_round_turn(target_id, ability_id))
@@ -1202,16 +1208,47 @@ func _build_combat_item_picker() -> void:
 func _refresh_combat_items_button() -> void:
 	if _combat == null:
 		_combat_items_button.disabled = true
+		_prepared_potions.hide()
 		return
+	var prepared: Dictionary = {}
 	var count: int = 0
 	if _items_session != null:
-		count = _items_session.prepared_combat_items(_combat.battle_state).size()
+		prepared = _items_session.prepared_combat_items(_combat.battle_state)
+		count = prepared.size()
 		for item_id in _items_session.combat_item_ids():
 			count += int(_items_session.carried_items.get(item_id, 0))
 	_combat_items_button.text = "Зелья ×%d" % count
-	_combat_items_button.disabled = (_is_playing_back or (_round_mode and not _combat.battle_state.round_combat_active) or _combat.battle_state.combat_item_actor_id().is_empty() or count == 0)
+	var actor_id := _combat.battle_state.combat_item_actor_id()
+	var unavailable := _is_playing_back or (_round_mode and not _combat.battle_state.round_combat_active) or actor_id.is_empty()
+	_combat_items_button.disabled = unavailable or count == 0
+	_refresh_prepared_potions(prepared if not unavailable else {}, actor_id)
 	if _item_picker != null and _item_picker.visible and _combat_items_button.disabled:
 		_hide_combat_item_picker()
+
+
+func _refresh_prepared_potions(prepared: Dictionary, actor_id: String) -> void:
+	for child in _prepared_potions.get_children():
+		if child is Button and child != _prepared_potion_template:
+			_prepared_potions.remove_child(child)
+			child.queue_free()
+	_prepared_potions.hide()
+	var participant := _combat.battle_state.get_participant(actor_id)
+	for index: int in prepared:
+		var item_id: String = prepared[index]
+		var item := ItemCatalog.get_item(item_id)
+		if item == null:
+			continue
+		var button := PREPARED_POTION_SLOT.instantiate() as Button
+		button.icon = item.icon
+		var reason := GameSession.combat_item_unavailable_reason(item, participant)
+		button.disabled = not reason.is_empty()
+		button.tooltip_text = item.display_name + "\n" + item.get_description()
+		if not reason.is_empty():
+			button.tooltip_text += "\n" + reason
+		button.pressed.connect(_on_prepared_item_chosen.bind(actor_id, index, item_id))
+		_prepared_potions.add_child(button)
+		button.show()
+		_prepared_potions.show()
 
 
 func _on_combat_items_pressed() -> void:
@@ -1388,6 +1425,7 @@ func _play_selected_manual_action(target_id: String) -> void:
 	_is_playing_back = true
 	_selected_manual_slot = -2
 	_combat_items_button.disabled = true
+	_prepared_potions.hide()
 	_refresh_target_outlines()
 	_play_phase_events(result.get("events", []))
 

@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/potion.png" id="potion"]
+
+[node name="PotionSlot" type="Button"]
+custom_minimum_size = Vector2(44, 44)
+theme_override_constants/icon_max_width = 36
+icon = ExtResource("potion")
+expand_icon = true
+icon_alignment = 1

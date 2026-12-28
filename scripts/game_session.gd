@@ -11,7 +11,7 @@ var _checkpoint_after_arrival := false
 
 ## Состояние конкретного прохождения карты. Не изменяет саму карту.
 
-const VISION_RADIUS := 1
+const VISION_RADIUS := CharacterStats.BASE_VISION_RADIUS
 const PLAYER_STEP_SECONDS := 0.5
 const MONSTER_TICK_SECONDS := 1.0 / 60.0
 ## Число одновременных портретов в походном интерфейсе.
@@ -4158,9 +4158,7 @@ func set_debug_open_map(enabled: bool) -> void:
 
 
 func vision_radius() -> int:
-	if hero == null or hero.health <= 0:
-		return VISION_RADIUS
-	return VISION_RADIUS + maxi(hero.equipment_bonus("vision_bonus"), 0) + (hero.vision_bonus if hero.has_vision_effect() else 0)
+	return CharacterStats.hero_vision_radius(hero, hero.equipment_bonus("vision_bonus") if hero != null else 0)
 
 
 func has_extended_vision() -> bool:

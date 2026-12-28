@@ -64,7 +64,7 @@ static func create(session: GameSession, map_ref: DungeonMap, difficulty_id: Str
 			"boss_id": progression.boss_for_raid(job.raid_number, session.expedition._raid_seed("boss", job.raid_number)),
 			"heal_target_fraction": tier.forecast.heal_target_fraction, "use_combat_buffs": tier.forecast.use_combat_buffs,
 			"auto_equip": tier.forecast.auto_equip,
-			"reward_supply": session.adventure_profile.shop_profile.reward_supply_for_raid(progression, job.raid_number, session.expedition.has_defeated_boss())}
+			"reward_supply": session.adventure_profile.shop_profile.reward_supply_for_raid(progression, job.raid_number)}
 		if not str(job.progression.boss_id).is_empty() and AdventureBossEncounter.exit_cell(map_ref) == DungeonPopulationGeometry.NO_CELL:
 			return {}
 	else:

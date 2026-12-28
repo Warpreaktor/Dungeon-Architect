@@ -9,7 +9,6 @@ extends Resource
 @export_range(1, 999999, 1, "or_greater") var repair_minimum_price: int = 1
 @export var tiers: Array[AdventureShopTier] = []
 @export var equipment_first_raids: Dictionary[int, int] = {}
-@export var boss_required_slots: Array[int] = []
 @export var shop_hard_gate_slots: Array[int] = []
 @export var quality_first_raids: Dictionary[String, int] = {}
 @export var rarity_first_raids: Dictionary[int, int] = {}
@@ -50,17 +49,15 @@ func _slot_origins(progression: AdventureProgressionProfile) -> Dictionary:
 	return origins
 
 
-func _equipment_available(item: ItemDefinition, raid_number: int, first_boss_defeated: bool, lead: int) -> bool:
+func _equipment_available(item: ItemDefinition, raid_number: int, lead: int) -> bool:
 	var slot := item.equipment_slot
-	if slot in boss_required_slots and not first_boss_defeated:
-		return false
 	var minimum: int = equipment_first_raids.get(slot, 1)
-	if slot in boss_required_slots or slot in shop_hard_gate_slots:
+	if slot in shop_hard_gate_slots:
 		lead = 0
 	return raid_number >= maxi(1, minimum - lead)
 
 
-func _unlocked_items(progression: AdventureProgressionProfile, raid_number: int, first_boss_defeated: bool, merchant: bool, apply_gates: bool) -> Dictionary[String, int]:
+func _unlocked_items(progression: AdventureProgressionProfile, raid_number: int, merchant: bool, apply_gates: bool) -> Dictionary[String, int]:
 	var unlocked: Dictionary[String, int] = {}
 	if progression == null:
 		return unlocked
@@ -76,7 +73,7 @@ func _unlocked_items(progression: AdventureProgressionProfile, raid_number: int,
 				continue
 			var first := step.first_raid
 			if apply_gates and item.category == ItemDefinition.Category.EQUIPMENT:
-				if not _equipment_available(item, raid_number, first_boss_defeated, lead):
+				if not _equipment_available(item, raid_number, lead):
 					continue
 				var slot := item.equipment_slot
 				first = maxi(1, int(equipment_first_raids.get(slot, 1)) + step.first_raid - int(origins.get(slot, step.first_raid)) - lead)
@@ -108,11 +105,11 @@ func _rarity_weights(item: ItemDefinition, raid_number: int, lead: int) -> Dicti
 	return result
 
 
-func reward_supply_for_raid(progression: AdventureProgressionProfile, raid_number: int, first_boss_defeated: bool = false) -> Dictionary:
+func reward_supply_for_raid(progression: AdventureProgressionProfile, raid_number: int) -> Dictionary:
 	var selected := tier_for_raid(progression, raid_number)
 	if selected == null:
 		return {}
-	var ids := _unlocked_items(progression, raid_number, first_boss_defeated, false, true)
+	var ids := _unlocked_items(progression, raid_number, false, true)
 	for step in progression.tiers:
 		if step.first_raid > raid_number:
 			break
@@ -121,7 +118,7 @@ func reward_supply_for_raid(progression: AdventureProgressionProfile, raid_numbe
 			return {}
 		for id in tier.loot_only_ids:
 			var item := ItemCatalog.get_item(id)
-			if item != null and (item.category != ItemDefinition.Category.EQUIPMENT or _equipment_available(item, raid_number, first_boss_defeated, 0)):
+			if item != null and (item.category != ItemDefinition.Category.EQUIPMENT or _equipment_available(item, raid_number, 0)):
 				ids[id] = 1
 	for id in ItemCatalog.ids_by_category(ItemDefinition.Category.CURRENCY):
 		ids[id] = 1
@@ -138,11 +135,11 @@ func reward_supply_for_raid(progression: AdventureProgressionProfile, raid_numbe
 	return {"item_ids": sorted_ids, "loot_stage": stage, "rarity_ceiling": int(rarity_ceiling)}
 
 
-func assortment_for_raid(progression: AdventureProgressionProfile, raid_number: int, first_boss_defeated: bool = false, apply_gates: bool = true) -> Dictionary:
+func assortment_for_raid(progression: AdventureProgressionProfile, raid_number: int, apply_gates: bool = true) -> Dictionary:
 	var selected := tier_for_raid(progression, raid_number)
 	if selected == null:
 		return {}
-	var unlocked := _unlocked_items(progression, raid_number, first_boss_defeated, true, apply_gates)
+	var unlocked := _unlocked_items(progression, raid_number, true, apply_gates)
 	var item_weights: Dictionary[String, int] = {}
 	var variants := {}
 	var used_categories: Dictionary[int, int] = {}
@@ -196,7 +193,7 @@ func is_valid(progression: AdventureProgressionProfile) -> bool:
 	for slot in equipment_first_raids:
 		if slot == ItemDefinition.EquipmentSlot.NONE or slot not in ItemDefinition.EquipmentSlot.values() or equipment_first_raids[slot] < 1:
 			return false
-	for slot in boss_required_slots + shop_hard_gate_slots:
+	for slot in shop_hard_gate_slots:
 		if not equipment_first_raids.has(slot):
 			return false
 	for quality_id in quality_first_raids:
@@ -213,10 +210,9 @@ func is_valid(progression: AdventureProgressionProfile) -> bool:
 	for step in progression.tiers:
 		if step == null or not seen.has(step.assortment_tier_id):
 			return false
-		for boss_defeated in [false, true]:
-			var assortment := assortment_for_raid(progression, step.first_raid, boss_defeated)
-			if assortment.is_empty() or assortment.stock_slots < 1 or not AdventureShopGenerator.has_required_potions(assortment):
-				return false
+		var assortment := assortment_for_raid(progression, step.first_raid)
+		if assortment.is_empty() or assortment.stock_slots < 1 or not AdventureShopGenerator.has_required_potions(assortment):
+			return false
 	return true
 
 

@@ -25,7 +25,7 @@ func _test_progression(profile: AdventureProfile) -> void:
 	for index in range(starts.size()):
 		var raid: int = starts[index]
 		var tier := progression.tier_for_raid(raid)
-		var assortment := shop.assortment_for_raid(progression, raid, true)
+		var assortment := shop.assortment_for_raid(progression, raid)
 		assert(assortment.tier_id == tier.assortment_tier_id)
 		assert(assortment.stock_slots == mini(shop.tier_by_id(tier.assortment_tier_id).stock_slots, assortment.item_weights.size()))
 		assert(assortment.item_weights.size() >= assortment.stock_slots)
@@ -43,8 +43,6 @@ func _test_progression(profile: AdventureProfile) -> void:
 				var slot := item.equipment_slot
 				var first: int = shop.equipment_first_raids[slot]
 				assert(raid >= first if slot in shop.shop_hard_gate_slots else raid + shop.shop_lead_raids >= first)
-				if slot in shop.boss_required_slots:
-					assert(not shop.assortment_for_raid(progression, raid, false).item_weights.has(id))
 				var variants: Dictionary = assortment.equipment_variants[id]
 				assert(not variants.quality_weights.is_empty() and not variants.rarity_weights.is_empty())
 				for rarity_id in variants.rarity_weights:
@@ -75,7 +73,7 @@ func _test_progression(profile: AdventureProfile) -> void:
 				assert(assortment.item_weights.has(id))
 		print("Shop ", assortment.tier_id, ": candidates=", assortment.item_weights.size(), ", slots=", assortment.stock_slots)
 		previous = assortment
-	assert(shop.assortment_for_raid(progression, 1000000, true) == previous)
+	assert(shop.assortment_for_raid(progression, 1000000) == previous)
 	assert(ItemCatalog.possible_loot_ids(100).has("helmet_buried_king"))
 	assert(previous.equipment_variants.armor_canvas_jacket.rarity_weights.has(ItemInstance.Rarity.MAGIC))
 	assert(previous.equipment_variants.armor_canvas_jacket.quality_weights.has("masterwork"))

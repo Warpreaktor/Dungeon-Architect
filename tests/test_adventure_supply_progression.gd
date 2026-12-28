@@ -16,12 +16,12 @@ func _run() -> void:
 	var rng := RandomNumberGenerator.new()
 	for step in progression.tiers:
 		var raid := step.first_raid
-		var supply := shop.reward_supply_for_raid(progression, raid, true)
-		var assortment := shop.assortment_for_raid(progression, raid, true)
+		var supply := shop.reward_supply_for_raid(progression, raid)
+		var assortment := shop.assortment_for_raid(progression, raid)
 		for id in previous:
 			assert(id in supply.item_ids)
 		for id in assortment.item_weights:
-			assert(id in shop.reward_supply_for_raid(progression, raid + shop.shop_lead_raids, true).item_ids)
+			assert(id in shop.reward_supply_for_raid(progression, raid + shop.shop_lead_raids).item_ids)
 		for id in supply.item_ids:
 			var item := ItemCatalog.get_item(id)
 			if item.category == ItemDefinition.Category.EQUIPMENT:
@@ -35,7 +35,7 @@ func _run() -> void:
 			var stock := AdventureShopGenerator.generate(assortment, seed_value)
 			assert(not stock.is_empty())
 			for offer in stock.stock:
-				assert(offer.item_id in shop.reward_supply_for_raid(progression, raid + shop.shop_lead_raids, true).item_ids)
+				assert(offer.item_id in shop.reward_supply_for_raid(progression, raid + shop.shop_lead_raids).item_ids)
 			for id in LootProfileCatalog.list_ids():
 				var loot := LootProfileCatalog.get_profile(id)
 				rng.seed = seed_value

@@ -280,7 +280,7 @@ func adventure_back(expected_revision: int, target: String) -> bool:
 func adventure_shop_assortment() -> Dictionary:
 	if expedition == null or adventure_profile == null or expedition.needs_difficulty():
 		return {}
-	return adventure_profile.shop_profile.assortment_for_raid(adventure_profile.progression_profile, expedition.next_raid_number, expedition.has_defeated_boss())
+	return adventure_profile.shop_profile.assortment_for_raid(adventure_profile.progression_profile, expedition.next_raid_number)
 
 
 func adventure_generate_shop_stock() -> Dictionary:

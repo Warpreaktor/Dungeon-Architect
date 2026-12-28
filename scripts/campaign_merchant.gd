@@ -28,7 +28,7 @@ static func assortment_raid(session: GameSession, profile: AdventureProgressionP
 
 static func generate(session: GameSession, profile: AdventureProfile) -> Dictionary:
 	var seed_value := seed_for(session, session.map_data.map_id)
-	var assortment := profile.shop_profile.assortment_for_raid(profile.progression_profile, assortment_raid(session, profile.progression_profile), false, false)
+	var assortment := profile.shop_profile.assortment_for_raid(profile.progression_profile, assortment_raid(session, profile.progression_profile), false)
 	var shop := ExpeditionShopState.restore(AdventureShopGenerator.generate(assortment, seed_value, profile.shop_profile.price_context), seed_value)
 	if shop.is_empty():
 		return {}

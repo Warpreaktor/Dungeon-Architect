@@ -1,7 +1,7 @@
 class_name GameAction
 extends RefCounted
 
-enum Kind { MOVE, CHOOSE, ENTER_FLOOR, CANCEL_EXIT, USE_ITEM, TRANSFER_ITEM, TAKE_LOOT, SAVE_ARSENAL, BATTLE_PREPARE, BATTLE_NEXT, BATTLE_TURN, BATTLE_MANUAL_PREPARE, BATTLE_MANUAL_TICK, BATTLE_ITEM, INTERACT_TRAP, INTERACT_ENERGY_SOURCE, BATTLE_SKIP }
+enum Kind { MOVE, CHOOSE, ENTER_FLOOR, CANCEL_EXIT, USE_ITEM, TRANSFER_ITEM, TAKE_LOOT, SAVE_ARSENAL, BATTLE_PREPARE, BATTLE_NEXT, BATTLE_TURN, BATTLE_MANUAL_PREPARE, BATTLE_MANUAL_TICK, BATTLE_ITEM, INTERACT_TRAP, INTERACT_ENERGY_SOURCE, BATTLE_SKIP, BATTLE_PREPARED_ITEM }
 
 var kind: Kind
 var direction: Vector2i
@@ -114,6 +114,14 @@ static func battle_manual_tick(index: int, target: String) -> GameAction:
 
 static func battle_item(id: String) -> GameAction:
 	var action := GameAction.new(Kind.BATTLE_ITEM)
+	action.item_id = id
+	return action
+
+
+static func battle_prepared_item(actor_id: String, index: int, id: String) -> GameAction:
+	var action := GameAction.new(Kind.BATTLE_PREPARED_ITEM)
+	action.target_id = actor_id
+	action.slot_index = index
 	action.item_id = id
 	return action
 

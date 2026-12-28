@@ -406,12 +406,16 @@ func complete_round_item_turn(actor_id: String, item: ItemDefinition, message: S
 	var tick: int = round_turn_count + 1
 	round_turn_count = tick
 	round_cursor = round_order.find(actor_id) + 1
-	var actor := get_participant(actor_id)
 	events.append({"type": "turn", "round": round_number, "tick": tick, "actor_id": actor_id, "slot_index": -1})
+	record_combat_item(actor_id, item, message, tick)
+	return _complete_round_turn(actor_id, tick, start_event, item.consumable_effect)
+
+
+func record_combat_item(actor_id: String, item: ItemDefinition, message: String, tick: int, prepared: bool = false) -> void:
+	var actor := get_participant(actor_id)
 	events.append({"type": "item_used", "actor_id": actor_id, "target_id": actor_id, "tick": tick,
 		"item_id": item.item_id, "message": message, "hp_after": actor.health, "hp_max": actor.max_health,
-		"energy_after": actor.current_energy()})
-	return _complete_round_turn(actor_id, tick, start_event, item.consumable_effect)
+		"energy_after": actor.current_energy(), "prepared": prepared})
 
 
 func _complete_round_turn(actor_id: String, tick: int, start_event: int, applied_consumable: int = ItemDefinition.ConsumableEffect.NONE) -> Dictionary:

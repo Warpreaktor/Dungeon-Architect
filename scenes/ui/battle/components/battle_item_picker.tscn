@@ -1,7 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_item_picker.gd" id="script"]
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="theme"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_item_choice.tscn" id="choice"]
 
 [node name="BattleItemPicker" type="PanelContainer"]
 custom_minimum_size = Vector2(292, 0)
@@ -43,8 +45,34 @@ layout_mode = 2
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 1
 
-[node name="Items" type="VBoxContainer" parent="Margin/Column/Scroll"]
-unique_name_in_owner = true
+[node name="Sections" type="VBoxContainer" parent="Margin/Column/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="PreparedTitle" type="Label" parent="Margin/Column/Scroll/Sections"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.77, 0.54, 1)
+text = "На кушаке · без расхода хода"
+
+[node name="PreparedItems" type="VBoxContainer" parent="Margin/Column/Scroll/Sections"]
+unique_name_in_owner = true
+layout_mode = 2
 theme_override_constants/separation = 5
+
+[node name="Choice" parent="Margin/Column/Scroll/Sections/PreparedItems" instance=ExtResource("choice")]
+layout_mode = 2
+
+[node name="BagTitle" type="Label" parent="Margin/Column/Scroll/Sections"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "В рюкзаке · расходует ход"
+
+[node name="Items" type="VBoxContainer" parent="Margin/Column/Scroll/Sections"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Choice" parent="Margin/Column/Scroll/Sections/Items" instance=ExtResource("choice")]
+layout_mode = 2

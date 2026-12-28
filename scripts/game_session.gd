@@ -3961,42 +3961,82 @@ func has_usable_combat_item(battle: BattleState) -> bool:
 	if actor_id.is_empty():
 		return false
 	var actor := battle.get_participant(actor_id)
-	for item_id in combat_item_ids():
+	for item_id in combat_item_ids() + prepared_combat_items(battle).values():
 		if combat_item_unavailable_reason(ItemCatalog.get_item(item_id), actor).is_empty():
 			return true
 	return false
 
 
+func _combat_item_member(participant: BattleParticipant) -> HeroState:
+	if participant != null and participant._hero_snapshot != null:
+		for candidate in party:
+			if candidate.instance_id == participant._hero_snapshot.instance_id and candidate.health > 0:
+				return candidate
+	return null
+
+
+func prepared_combat_items(battle: BattleState) -> Dictionary:
+	var result := {}
+	if active_combat == null or active_combat.battle_state != battle or not battle.round_combat_active:
+		return result
+	var participant := battle.get_participant(battle.combat_item_actor_id())
+	var member := _combat_item_member(participant)
+	if member == null:
+		return result
+	var snapshot := participant._hero_snapshot
+	for index in range(mini(snapshot.potion_slot_capacity(), member.potion_slot_capacity())):
+		var item_id := snapshot.active_prepared_potion_id(index)
+		if not item_id.is_empty() and item_id == member.active_prepared_potion_id(index):
+			result[index] = item_id
+	return result
+
+
+func use_prepared_combat_item(actor_id: String, index: int, item_id: String, battle: BattleState) -> Dictionary:
+	if battle == null or actor_id.is_empty() or actor_id != battle.combat_item_actor_id():
+		return {"used": false, "message": "Сейчас предмет недоступен."}
+	if item_id.is_empty() or prepared_combat_items(battle).get(index, "") != item_id:
+		return {"used": false, "message": "Подготовленное зелье недоступно."}
+	return _consume_combat_item(item_id, battle, index)
+
+
 func use_combat_item(item_id: String, battle: BattleState) -> Dictionary:
+	return _consume_combat_item(item_id, battle)
+
+
+func _consume_combat_item(item_id: String, battle: BattleState, prepared_index: int = -1) -> Dictionary:
 	var actor_id: String = battle.combat_item_actor_id() if battle != null else ""
 	if actor_id.is_empty():
 		return {"used": false, "message": "Сейчас предмет недоступен."}
 	var participant := battle.get_participant(actor_id)
-	var member: HeroState
-	if participant._hero_snapshot != null:
-		for candidate in party:
-			if candidate.instance_id == participant._hero_snapshot.instance_id:
-				member = candidate
-				break
-	if member == null or member.health <= 0:
+	var member := _combat_item_member(participant)
+	if member == null:
 		return {"used": false, "message": "Герой недоступен."}
 	var definition: ItemDefinition = ItemCatalog.get_item(item_id)
 	var reason := combat_item_unavailable_reason(definition, participant)
 	if not reason.is_empty():
 		return {"used": false, "message": reason}
-	if int(carried_items.get(item_id, 0)) <= 0 or not inventory_slot_ids().has(item_id):
+	var prepared := prepared_index >= 0
+	if not prepared and (int(carried_items.get(item_id, 0)) <= 0 or not inventory_slot_ids().has(item_id)):
 		return {"used": false, "message": "Этого предмета нет в рюкзаке."}
 	var outcome := participant.apply_consumable(definition)
 	if not outcome.get("used", false):
 		return outcome
-	_remove_carried_item(item_id, 1)
+	if prepared:
+		member.prepared_potions[prepared_index] = ""
+		participant._hero_snapshot.prepared_potions[prepared_index] = ""
+		HeroState.trim_prepared_potions(member.prepared_potions)
+		HeroState.trim_prepared_potions(participant._hero_snapshot.prepared_potions)
+	else:
+		_remove_carried_item(item_id, 1)
 	AdventureRaidStatistics.add_hero(_active_raid_statistics(), member, "potions_used")
 	outcome["actor_id"] = actor_id
-	if battle.round_combat_active:
+	outcome["prepared"] = prepared
+	if prepared:
+		battle.record_combat_item(actor_id, definition, str(outcome.get("message", "")), battle.round_turn_count + 1, true)
+	elif battle.round_combat_active:
 		outcome["turn_result"] = battle.complete_round_item_turn(actor_id, definition, str(outcome.get("message", "")))
 	else:
-		battle.events.append({"type": "item_used", "actor_id": actor_id,
-			"item_id": item_id, "message": outcome.get("message", "")})
+		battle.record_combat_item(actor_id, definition, str(outcome.get("message", "")), battle.turn_index)
 	for instance_id in participant.commit_hero_result(member):
 		_on_combat_item_durability_changed(instance_id)
 	_refresh_visibility_if_vision_changed()

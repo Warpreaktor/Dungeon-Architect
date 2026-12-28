@@ -4321,6 +4321,7 @@ func _show_combat_view() -> void:
 	_battle_view.battle_lost.connect(_lose_combat)
 	_battle_view.combat_log_line.connect(_append_combat_log)
 	_battle_view.item_use_requested.connect(_on_battle_item_requested)
+	_battle_view.prepared_item_use_requested.connect(_on_prepared_battle_item_requested)
 	_battle_view.begin(game_session.active_combat, game_session.hero, game_session)
 	_battle_view.bind_combat_items(game_session)
 
@@ -4330,6 +4331,15 @@ func _on_battle_item_requested(item_id: String) -> void:
 	if game_session == null or _battle_view == null or not _combat_active:
 		return
 	var result: GameActionResult = game_session.execute(GameAction.battle_item(item_id))
+	_battle_view.show_combat_item_result(result.item_result, game_session, result)
+	if result.accepted:
+		_refresh_stats()
+
+
+func _on_prepared_battle_item_requested(actor_id: String, slot_index: int, item_id: String) -> void:
+	if game_session == null or _battle_view == null or not _combat_active:
+		return
+	var result := game_session.execute(GameAction.battle_prepared_item(actor_id, slot_index, item_id))
 	_battle_view.show_combat_item_result(result.item_result, game_session, result)
 	if result.accepted:
 		_refresh_stats()

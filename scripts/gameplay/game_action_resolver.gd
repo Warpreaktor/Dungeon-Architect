@@ -33,7 +33,7 @@ static func _resolve(session: GameSession, action: GameAction) -> GameActionResu
 		if session.expedition.stage != ExpeditionState.EXPLORATION:
 			if session.expedition.stage not in [ExpeditionState.HIRE, ExpeditionState.PREPARATION] or action.kind not in [GameAction.Kind.USE_ITEM, GameAction.Kind.TRANSFER_ITEM, GameAction.Kind.SAVE_ARSENAL]:
 				return result
-	if action.kind in [GameAction.Kind.BATTLE_PREPARE, GameAction.Kind.BATTLE_NEXT, GameAction.Kind.BATTLE_TURN, GameAction.Kind.BATTLE_MANUAL_PREPARE, GameAction.Kind.BATTLE_MANUAL_TICK, GameAction.Kind.BATTLE_ITEM, GameAction.Kind.BATTLE_SKIP]:
+	if action.kind in [GameAction.Kind.BATTLE_PREPARE, GameAction.Kind.BATTLE_NEXT, GameAction.Kind.BATTLE_TURN, GameAction.Kind.BATTLE_MANUAL_PREPARE, GameAction.Kind.BATTLE_MANUAL_TICK, GameAction.Kind.BATTLE_ITEM, GameAction.Kind.BATTLE_SKIP, GameAction.Kind.BATTLE_PREPARED_ITEM]:
 		return _execute_battle(session, action, result)
 	if session.is_party_defeated() or session.has_pending_encounter() or session.has_pending_arrival():
 		return result
@@ -208,6 +208,11 @@ static func _execute_battle(session: GameSession, action: GameAction, result: Ga
 			if not bool(result.item_result.get("used", false)):
 				return result
 			result.battle_result = result.item_result.get("turn_result", {"success": true})
+		GameAction.Kind.BATTLE_PREPARED_ITEM:
+			result.item_result = session.use_prepared_combat_item(action.target_id, action.slot_index, action.item_id, combat.battle_state)
+			if not bool(result.item_result.get("used", false)):
+				return result
+			result.battle_result = {"success": true}
 	result.accepted = bool(result.battle_result.get("success", false))
 	session.record_adventure_combat(combat)
 	if action.kind == GameAction.Kind.BATTLE_NEXT or combat.is_victory or combat.is_defeat:

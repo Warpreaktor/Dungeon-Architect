@@ -7,6 +7,7 @@ signal battle_won
 signal battle_lost
 signal combat_log_line(message: String)
 signal item_use_requested(item_id: String)
+signal prepared_item_use_requested(actor_id: String, slot_index: int, item_id: String)
 
 @onready var _hero_health_meter: HealthMeter = $OuterMargin/Main/Battlefield.get_node("%HeroSlot/ResourceMeter")
 @onready var _enemy_health_meter: HealthMeter = $OuterMargin/Main/Battlefield.get_node("%EnemySlot/ResourceMeter")
@@ -127,6 +128,7 @@ var _round_turn_label: Label
 var _round_skip_button: Button
 var _round_mode: bool = false
 var _round_event_cursor: int = 0
+var _prepared_item_playback: bool = false
 var _selected_round_ability_id: String = ""
 var _round_slots_refresh_pending: bool = false
 var _visible_support_hero_hp: int = 0
@@ -1194,6 +1196,7 @@ func _build_combat_item_picker() -> void:
 	_item_picker = $BattleItemPicker
 	_item_picker.closed.connect(_hide_combat_item_picker)
 	_item_picker.item_selected.connect(_on_combat_item_chosen)
+	_item_picker.prepared_item_selected.connect(_on_prepared_item_chosen)
 
 
 func _refresh_combat_items_button() -> void:
@@ -1202,6 +1205,7 @@ func _refresh_combat_items_button() -> void:
 		return
 	var count: int = 0
 	if _items_session != null:
+		count = _items_session.prepared_combat_items(_combat.battle_state).size()
 		for item_id in _items_session.combat_item_ids():
 			count += int(_items_session.carried_items.get(item_id, 0))
 	_combat_items_button.text = "Зелья ×%d" % count
@@ -1216,7 +1220,7 @@ func _on_combat_items_pressed() -> void:
 	if _item_picker.visible:
 		_hide_combat_item_picker()
 		return
-	_item_picker.refresh_items(_items_session, _combat.battle_state.get_participant(_combat.battle_state.combat_item_actor_id()), size.y - 16.0)
+	_item_picker.refresh_items(_items_session, _combat.battle_state, size.y - 16.0)
 	_item_picker.show()
 	_position_combat_item_picker()
 	call_deferred("_position_combat_item_picker")
@@ -1246,11 +1250,23 @@ func _on_combat_item_chosen(item_id: String) -> void:
 		item_use_requested.emit(item_id)
 
 
+func _on_prepared_item_chosen(actor_id: String, slot_index: int, item_id: String) -> void:
+	if _combat != null and not _is_playing_back and actor_id == _combat.battle_state.combat_item_actor_id():
+		prepared_item_use_requested.emit(actor_id, slot_index, item_id)
+
+
 ## Отображает подтверждённый GameSession результат, не рассчитывая эффекты.
 func show_combat_item_result(result: Dictionary, session: GameSession, action_result: GameActionResult = null) -> void:
 	if _combat == null or session == null:
 		return
 	if bool(result.get("used", false)):
+		if bool(result.get("prepared", false)):
+			_prepared_item_playback = true
+			_is_playing_back = true
+			_hide_combat_item_picker()
+			_refresh_round_controls()
+			_play_phase_events(_combat.battle_state.events.slice(_round_event_cursor))
+			return
 		var turn: Dictionary = result.get("turn_result", {})
 		if bool(turn.get("success", false)):
 			if action_result != null and action_result.battle_finished:
@@ -1287,7 +1303,7 @@ func show_combat_item_result(result: Dictionary, session: GameSession, action_re
 		if _combat_items_button.disabled:
 			_hide_combat_item_picker()
 		else:
-			_item_picker.refresh_items(session, _combat.battle_state.get_participant(_combat.battle_state.combat_item_actor_id()), size.y - 16.0)
+			_item_picker.refresh_items(session, _combat.battle_state, size.y - 16.0)
 			_position_combat_item_picker()
 
 
@@ -1545,7 +1561,7 @@ func _play_phase_events(phase_events: Array) -> void:
 	if _round_mode:
 		var actor_id: String = ""
 		for event in phase_events:
-			if event.get("type", "") == "turn":
+			if event.get("type", "") == "turn" or (event.get("type", "") == "item_used" and event.get("prepared", false)):
 				actor_id = str(event.get("actor_id", ""))
 				break
 		_show_turn_frame(actor_id)
@@ -2419,6 +2435,8 @@ func _after_round_playback() -> void:
 	_layout_party_cards()
 	_refresh_energy_labels()
 	_round_event_cursor = state.events.size()
+	var prepared_item := _prepared_item_playback
+	_prepared_item_playback = false
 	if _combat.is_victory:
 		_refresh_active_turn_frame()
 		_show_victory()
@@ -2429,7 +2447,8 @@ func _after_round_playback() -> void:
 		_refresh_enemy_slots()
 		_refresh_chain_slots()
 		_refresh_round_controls()
-		call_deferred("_continue_round_after_layout")
+		if not prepared_item:
+			call_deferred("_continue_round_after_layout")
 
 
 ## При проигрывании показываем снимок результата события, а не конечное

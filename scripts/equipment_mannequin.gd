@@ -117,7 +117,7 @@ func _update_stats(member: HeroState) -> void:
 	_magical_damage_value.text = "Маг. " + DescriptionTemplate.damage_range(magical)
 	(_stat_values["strength"] as Label).text = str(int(values.get("strength", 0)))
 	(_stat_values["agility"] as Label).text = str(int(values.get("agility", 0)))
-	(_stat_values["energy"] as Label).text = DescriptionTemplate.resource_amount(member.energy, member.definition.max_energy)
+	(_stat_values["energy"] as Label).text = DescriptionTemplate.resource_amount(member.energy, member.effective_max_energy())
 	(_stat_values["damage"] as Label).text = DescriptionTemplate.damage_range(damage)
 	(_stat_values["health"] as Label).text = "%d/%d" % [member.health, member.effective_max_health()]
 	(_stat_values["defense"] as Label).text = str(int(values.get("defense", 0)))

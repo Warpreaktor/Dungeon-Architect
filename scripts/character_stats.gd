@@ -14,7 +14,7 @@ const COMPARISON_FIELDS: Array[String] = [
 	"max_health", "strength", "agility", "perception", "defense",
 	"dodge_percent", "accuracy_percent", "poison_resistance_percent",
 	"melee_attack", "ranged_attack", "magical_attack", "block_rating",
-	"vision_bonus", "energy_bonus", "action_slot_capacity", "potion_slot_bonus"
+	"vision_bonus", "max_energy", "action_slot_capacity", "potion_slot_bonus"
 ]
 const COMPARISON_LABELS: Dictionary = {
 	"max_health": "Максимум HP", "strength": "Сила", "agility": "Ловкость",
@@ -22,7 +22,7 @@ const COMPARISON_LABELS: Dictionary = {
 	"accuracy_percent": "Меткость", "poison_resistance_percent": "Сопротивление яду",
 	"melee_attack": "Базовый ближний урон", "ranged_attack": "Базовый дальний урон",
 	"magical_attack": "Базовая магическая мощность", "block_rating": "Активный блок",
-	"vision_bonus": EQUIPMENT_LABELS["vision_bonus"], "energy_bonus": EQUIPMENT_LABELS["energy_bonus"],
+	"vision_bonus": EQUIPMENT_LABELS["vision_bonus"], "max_energy": EQUIPMENT_LABELS["energy_bonus"],
 	"action_slot_capacity": EQUIPMENT_LABELS["action_slot_bonus"], "potion_slot_bonus": EQUIPMENT_LABELS["potion_slot_bonus"]
 }
 const DAMAGE_FIELDS: Array[String] = ["melee_attack", "ranged_attack", "magical_attack"]
@@ -125,6 +125,7 @@ static func hero_values(hero: Variant, include_temporary: bool = true) -> Dictio
 	var statuses: Dictionary = hero.overworld_statuses if include_temporary else {}
 	var values := resolve(base, equipment, statuses)
 	values["action_slot_capacity"] = hero_action_slot_capacity(hero, int(equipment["action_slot_bonus"]))
+	values["max_energy"] = _energy_limit(definition.max_energy, int(equipment["energy_bonus"]))
 	return values
 
 
@@ -152,7 +153,9 @@ static func participant_values(participant: Variant) -> Dictionary:
 	if participant._hero_snapshot != null:
 		for field in ItemMagicCatalog.SPECIALIZATION_FIELDS:
 			equipment[field] = equipment_bonus(participant._hero_snapshot, field)
-	return resolve(base, equipment, participant.statuses)
+	var values := resolve(base, equipment, participant.statuses)
+	values["max_energy"] = participant.max_energy
+	return values
 
 
 static func _defense_value(base_defense: int, armor_bonus: int) -> int:
@@ -169,6 +172,14 @@ static func _health_limit(base_health: int, bonus: int, statuses: Dictionary) ->
 
 static func hero_max_health(hero: Variant) -> int:
 	return _health_limit(hero.max_health, equipment_bonus(hero, "health_bonus"), hero.overworld_statuses)
+
+
+static func _energy_limit(base_energy: int, bonus: int) -> int:
+	return maxi(base_energy + bonus, 0)
+
+
+static func hero_max_energy(hero: HeroState) -> int:
+	return _energy_limit(hero.definition.max_energy, equipment_bonus(hero, "energy_bonus")) if hero.definition != null else 0
 
 
 static func resolve(base: Dictionary, equipment: Dictionary, statuses: Dictionary = {}) -> Dictionary:

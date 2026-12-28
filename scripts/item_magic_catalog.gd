@@ -44,7 +44,7 @@ static func affix(affix_id: String) -> ItemAffixDefinition:
 
 
 static func modifier_is_valid(item: ItemDefinition, key: String) -> bool:
-	if item == null or not MODIFIER_FIELDS.has(key):
+	if item == null or not (MODIFIER_FIELDS.has(key) or key == "energy_bonus"):
 		return false
 	return true
 

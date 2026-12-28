@@ -85,7 +85,7 @@ func display_member(member: HeroState) -> void:
 	_portrait.texture = member.definition.portrait if member.definition != null else null
 	var name_text: String = member.definition.display_name if member.definition != null else "Герой"
 	var max_health: int = member.effective_max_health()
-	var energy := DescriptionTemplate.resource_amount(member.energy, member.definition.max_energy)
+	var energy := DescriptionTemplate.resource_amount(member.energy, member.effective_max_energy())
 	_energy.text = "Эн. " + energy
 	_portrait.tooltip_text = "%s: %d/%d HP · %s Энергия" % [name_text, member.health, max_health, energy]
 	_health_bar.max_value = float(max_health)

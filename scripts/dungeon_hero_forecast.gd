@@ -315,7 +315,7 @@ static func snapshot(session: GameSession) -> Dictionary:
 		result.health += member.health
 		result.max_health += member.effective_max_health()
 		result.energy += member.energy
-		result.max_energy += member.definition.max_energy
+		result.max_energy += member.effective_max_energy()
 		result.durability += record.durability
 		result.max_durability += record.max_durability
 	result.gold = session.gold

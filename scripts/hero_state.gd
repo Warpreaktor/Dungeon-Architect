@@ -14,9 +14,12 @@ var experience: int:
 var _experience: int = 0
 var max_health: int = 0
 var health: int = 0
-var energy: int = 0:
+var _energy: int = 0
+var energy: int:
+	get:
+		return _energy
 	set(value):
-		energy = clampi(value, 0, definition.max_energy) if definition != null else maxi(value, 0)
+		_energy = clampi(value, 0, effective_max_energy()) if definition != null else maxi(value, 0)
 var strength: int = 0
 var agility: int = 0
 var perception: int = 0
@@ -140,6 +143,7 @@ func save_action_slots(slots: Array[String]) -> bool:
 ## Постоянная защита складывается из базовой брони и снаряжения.
 func _recalculate_equipment_stats() -> void:
 	defense = CharacterStats.hero_base_defense(self)
+	energy = energy
 
 
 func critical_equipment() -> Array[Dictionary]:
@@ -168,6 +172,10 @@ func effective_poison_resistance_percent() -> int:
 
 func effective_max_health() -> int:
 	return CharacterStats.hero_max_health(self)
+
+
+func effective_max_energy() -> int:
+	return CharacterStats.hero_max_energy(self)
 
 
 ## Лечит не выше максимума, возвращает фактически восстановленное здоровье.
@@ -200,7 +208,7 @@ func apply_potion(item: ItemDefinition) -> Dictionary:
 			var healed := restore_health(item.healing_amount)
 			return {"used": healed > 0, "message": "+%d HP" % healed}
 		ItemDefinition.ConsumableEffect.ENERGY:
-			if definition == null or energy >= definition.max_energy:
+			if definition == null or energy >= effective_max_energy():
 				return {"used": false, "message": "Энергия уже полная."}
 			var previous := energy
 			energy += item.effective_consumable_value()
@@ -343,7 +351,6 @@ func copy_for_battle() -> HeroState:
 	var copy := HeroState.new(definition)
 	copy.max_health = max_health
 	copy.health = health
-	copy.energy = energy
 	copy._experience = _experience
 	copy.strength = strength
 	copy.agility = agility
@@ -359,6 +366,7 @@ func copy_for_battle() -> HeroState:
 	copy.equipped_accessories = equipped_accessories.duplicate(true)
 	copy.equipped_instance_ids = equipped_instance_ids.duplicate(true)
 	copy.item_instances = item_instances
+	copy.energy = energy
 	copy.strength_bonus = strength_bonus
 	copy.strength_phases = strength_phases
 	copy.vitality_percent = vitality_percent
@@ -384,9 +392,9 @@ func apply_battle_result(snapshot: HeroState) -> void:
 	if snapshot == null:
 		return
 	health = snapshot.health
-	energy = snapshot.energy
 	equipped_accessories = snapshot.equipped_accessories.duplicate(true)
 	equipped_instance_ids = snapshot.equipped_instance_ids.duplicate(true)
+	energy = snapshot.energy
 	strength_bonus = snapshot.strength_bonus
 	strength_phases = snapshot.strength_phases
 	vitality_percent = snapshot.vitality_percent
@@ -509,7 +517,6 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 	if data.has("energy"):
 		if typeof(data["energy"]) not in [TYPE_INT, TYPE_FLOAT] or float(data["energy"]) != float(int(data["energy"])):
 			return null
-		result.energy = int(data["energy"])
 	result.strength = int(data["strength"])
 	result.agility = int(data["agility"])
 	result.perception = int(data.get("perception", result.definition.perception))
@@ -582,6 +589,11 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 			status["clock"] = AbilityEffectDefinition.Clock.OWNER_PHASE
 	result._potion_phase_progress = int(data["potion_phase_progress"])
 	result._recalculate_equipment_stats()
+	if data.has("energy"):
+		if result.equipped_instance_ids.is_empty():
+			result.energy = int(data["energy"])
+		else:
+			result._energy = maxi(int(data["energy"]), 0)
 	if result.health > result.effective_max_health() and result.equipped_instance_ids.is_empty():
 		if not can_clamp_legacy_equipment_health(data):
 			return null

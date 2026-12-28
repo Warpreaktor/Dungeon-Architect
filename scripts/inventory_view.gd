@@ -2021,7 +2021,7 @@ func _shop_signature() -> Array:
 		instances.append(instance.to_dict())
 	var recovery: Array = []
 	for hero in _session.party:
-		recovery.append([hero.instance_id, hero.health, hero.effective_max_health(), hero.energy, hero.definition.max_energy, hero.personal_armament.upgrade_levels.duplicate(true) if hero.personal_armament != null else {}, hero.equipped_instance_ids.duplicate()])
+		recovery.append([hero.instance_id, hero.health, hero.effective_max_health(), hero.energy, hero.effective_max_energy(), hero.personal_armament.upgrade_levels.duplicate(true) if hero.personal_armament != null else {}, hero.equipped_instance_ids.duplicate()])
 	var profile := ShopTradeService.service_profile(_session)
 	return [profile.rest_price, profile.repair_value_percent, profile.repair_minimum_price, recovery, _session.gold, ShopTradeService._revision(_session), ShopTradeService._shop(_session), _session.inventory_slot_ids(), _session._bag_quantities.duplicate(), _session._bag_instance_ids.duplicate(), member.instance_id, member.equipped_instance_ids.duplicate(), instances]
 
@@ -2099,7 +2099,7 @@ func _inspect_shop_hero(index: int) -> void:
 	_clear_item_info()
 	_item_icon.texture = member.definition.portrait
 	_item_name.text = member.definition.display_name
-	_item_properties.text = "HP: %d / %d\nЭнергия: %d / %d" % [member.health, member.effective_max_health(), member.energy, member.definition.max_energy]
+	_item_properties.text = "HP: %d / %d\nЭнергия: %d / %d" % [member.health, member.effective_max_health(), member.energy, member.effective_max_energy()]
 	_item_properties.show()
 	_shop_hero_context = member
 	_shop_offer_source = _shop_services if _shop_mode else _hero_selector.get_child(index) as Control

@@ -211,7 +211,7 @@ static func rest_quote(session: GameSession, member_id: String) -> Dictionary:
 		return {}
 	var price := service_profile(session).rest_price
 	var max_health := member.effective_max_health()
-	var max_energy := member.definition.max_energy
+	var max_energy := member.effective_max_energy()
 	var reason := ""
 	if price <= 0 or price > ItemPriceService.MAX_AMOUNT or not ExpeditionShopState._can_advance(shop):
 		reason = "Отдых недоступен"

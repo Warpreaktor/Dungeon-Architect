@@ -246,7 +246,7 @@ func _shop(session: GameSession) -> void:
 			_expenses.sales += int(quote.price)
 	for member in session.party:
 		var rest := ShopTradeService.rest_quote(session, member.instance_id)
-		if rest.get("available", false) and (member.health < member.effective_max_health() * HEAL_TARGETS[_policy] or member.energy < member.definition.max_energy * 0.5):
+		if rest.get("available", false) and (member.health < member.effective_max_health() * HEAL_TARGETS[_policy] or member.energy < member.effective_max_energy() * 0.5):
 			if ShopTradeService.rest(session, rest):
 				_expenses.rest += int(rest.price)
 		var repair := ShopTradeService.repair_all_quote(session, member.instance_id)
@@ -311,7 +311,7 @@ func _heal(session: GameSession) -> void:
 			var id := DungeonHeroForecast._healing_potion(session, target - member.health)
 			if id.is_empty() or not session.execute(GameAction.use_item(id, member, -1)).accepted:
 				break
-		while member.energy < member.definition.max_energy * HEAL_TARGETS[_policy]:
+		while member.energy < member.effective_max_energy() * HEAL_TARGETS[_policy]:
 			var id := DungeonHeroForecast._buff_potion(session, ItemDefinition.ConsumableEffect.ENERGY)
 			if id.is_empty() or not session.execute(GameAction.use_item(id, member, -1)).accepted:
 				break

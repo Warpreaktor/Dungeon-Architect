@@ -148,6 +148,9 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			actor._hero_snapshot = copy
 			actor._equipment.set_snapshot(copy)
 			actor.action_slot_capacity = copy.action_slot_capacity()
+			actor.max_energy = copy.effective_max_energy()
+			actor.resource_amounts["energy"] = actor.current_energy()
+			copy.energy = actor.current_energy()
 			actor.action_chain = actor.action_chain.slice(0, BattleChainPlanner.MAX_HERO_ACTIONS)
 			actor.action_cursor = mini(actor.action_cursor, actor.action_chain.size())
 			if not str(entry.hero.equipped_accessories.get("head", "")).is_empty():

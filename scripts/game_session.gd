@@ -3478,7 +3478,7 @@ func _reachable_energy_source(id: String) -> Dictionary:
 
 
 func _energy_source_restore_amount(member: HeroState, amount: int) -> int:
-	return maxi(0, mini(amount, member.definition.max_energy - member.energy))
+	return maxi(0, mini(amount, member.effective_max_energy() - member.energy))
 
 
 func request_energy_source(id: String) -> bool:
@@ -3504,7 +3504,7 @@ func request_energy_source(id: String) -> bool:
 			selected = cards.size()
 			has_need = true
 		cards.append({"name": member.definition.display_name, "portrait": member.definition.portrait,
-			"summary": DescriptionTemplate.resource_amount(member.energy, member.definition.max_energy),
+			"summary": DescriptionTemplate.resource_amount(member.energy, member.effective_max_energy()),
 			"can_restore": preview > 0, "energy_preview": preview})
 	if remaining > 0 and has_need:
 		choices["restore_energy"] = "Восстановить Энергию"
@@ -3548,7 +3548,7 @@ func resolve_pending_energy_source(choice: String, actor_index: int) -> bool:
 			continue
 		member.energy += amount
 		restored.append({"hero_id": member.definition.hero_id, "amount": amount})
-		lines.append("%s: +%d Энергии (%s)" % [member.definition.display_name, amount, DescriptionTemplate.resource_amount(member.energy, member.definition.max_energy)])
+		lines.append("%s: +%d Энергии (%s)" % [member.definition.display_name, amount, DescriptionTemplate.resource_amount(member.energy, member.effective_max_energy())])
 	if restored.is_empty():
 		return false
 	var record: Dictionary = _energy_sources.get(id, {"capacity": remaining, "remaining": remaining, "applications": []})
@@ -3846,28 +3846,22 @@ func use_combat_item(item_id: String, battle: BattleState) -> Dictionary:
 	var reason := combat_item_unavailable_reason(definition, participant)
 	if not reason.is_empty():
 		return {"used": false, "message": reason}
-	var heals := definition.consumable_effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.NONE]
-	var previous_energy := member.energy
-	var previous_health := member.health
-	member.energy = participant.current_energy()
-	member.health = participant.health
-	var outcome: Dictionary = use_item(item_id, member)
+	if int(carried_items.get(item_id, 0)) <= 0 or not inventory_slot_ids().has(item_id):
+		return {"used": false, "message": "Этого предмета нет в рюкзаке."}
+	var outcome := participant.apply_consumable(definition)
 	if not outcome.get("used", false):
-		member.energy = previous_energy
-		member.health = previous_health
 		return outcome
-	member.health = mini(member.health, participant.max_health)
-	if heals:
-		outcome["message"] = "+%d HP" % (member.health - participant.health)
-	participant.change_energy(member.energy - participant.current_energy())
-	participant.sync_consumable_from_hero(member)
+	_remove_carried_item(item_id, 1)
+	AdventureRaidStatistics.add_hero(_active_raid_statistics(), member, "potions_used")
 	outcome["actor_id"] = actor_id
 	if battle.round_combat_active:
 		outcome["turn_result"] = battle.complete_round_item_turn(actor_id, definition, str(outcome.get("message", "")))
-		participant.commit_hero_result(member)
 	else:
 		battle.events.append({"type": "item_used", "actor_id": actor_id,
 			"item_id": item_id, "message": outcome.get("message", "")})
+	for instance_id in participant.commit_hero_result(member):
+		_on_combat_item_durability_changed(instance_id)
+	_refresh_visibility_if_vision_changed()
 	return outcome
 
 

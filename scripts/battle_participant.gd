@@ -78,7 +78,7 @@ static func from_hero(source: HeroState, id: String = "hero") -> BattleParticipa
 	participant.team_id = "heroes"
 	participant.definition_id = source.definition.hero_id if source.definition != null else ""
 	participant._hero_snapshot = source.copy_for_battle()
-	participant.max_energy = source.definition.max_energy
+	participant.max_energy = source.effective_max_energy()
 	participant.resource_amounts["energy"] = clampi(source.energy, 0, participant.max_energy)
 	participant.statuses = participant._hero_snapshot.overworld_statuses.duplicate(true)
 	participant._equipment.set_snapshot(participant._hero_snapshot)
@@ -131,6 +131,9 @@ func refresh_from_hero() -> void:
 	_equipment.set_snapshot(_hero_snapshot)
 	var stats: Dictionary = CharacterStats.hero_values(_hero_snapshot, false)
 	action_slot_capacity = int(stats["action_slot_capacity"])
+	max_energy = int(stats["max_energy"])
+	resource_amounts["energy"] = current_energy()
+	_hero_snapshot.energy = current_energy()
 	_base_max_health = int(stats["max_health"])
 	max_health = BattleStatusRules.health_limit(_base_max_health, statuses)
 	health = mini(_hero_snapshot.health, max_health)
@@ -187,14 +190,16 @@ func ranged_attack() -> int:
 	return int(CharacterStats.participant_values(self)["ranged_attack"])
 
 
-func sync_consumable_from_hero(source: HeroState) -> void:
-	## Сохраняет боевые статусы и блок при обновлении расходуемых ресурсов.
-	if source == null or _hero_snapshot == null:
-		return
-	_hero_snapshot = source.copy_for_battle()
-	_equipment.set_snapshot(_hero_snapshot)
-	refresh_from_hero()
-	_sync_status_health_limit(false)
+func apply_consumable(item: ItemDefinition) -> Dictionary:
+	if _hero_snapshot == null:
+		return {"used": false, "message": "Герой недоступен."}
+	_hero_snapshot.energy = current_energy()
+	_hero_snapshot.health = health
+	var result := _hero_snapshot.apply_potion(item)
+	if result.get("used", false):
+		resource_amounts["energy"] = _hero_snapshot.energy
+		refresh_from_hero()
+	return result
 
 
 func prepare_block(base_armor: int, attack_bonus_percent: int = -1, duration_turns: int = 0) -> void:
@@ -348,8 +353,10 @@ func change_energy(delta: int) -> int:
 	var previous: int = current_energy()
 	var next: int = clampi(previous + delta, 0, max_energy)
 	resource_amounts["energy"] = next
-	if next != previous and _hero_snapshot != null:
-		hero_state_refreshed.emit()
+	if _hero_snapshot != null:
+		_hero_snapshot.energy = next
+		if next != previous:
+			hero_state_refreshed.emit()
 	return next - previous
 
 

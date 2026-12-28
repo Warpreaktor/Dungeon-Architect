@@ -4003,6 +4003,44 @@ func _refresh_visibility_if_vision_changed() -> void:
 		_refresh_visibility(false)
 
 
+func _blocks_sight(cell: Vector2i) -> bool:
+	if not contains(cell.x, cell.y) or visible_terrain(cell) == "wall":
+		return true
+	for entity in map_data.entities_at(cell.x, cell.y):
+		if entity.get("type") == "door" and not is_entity_removed(entity):
+			return true
+	return false
+
+
+func _has_line_of_sight(target: Vector2i) -> bool:
+	var cell := player_pos
+	var delta := target - cell
+	var distance := delta.abs()
+	var step := delta.sign()
+	var traversed := Vector2i.ZERO
+	while cell != target:
+		var cross_x := (2 * traversed.x + 1) * distance.y
+		var cross_y := (2 * traversed.y + 1) * distance.x
+		if cross_x == cross_y:
+			if _blocks_sight(cell + Vector2i(step.x, 0)) and _blocks_sight(cell + Vector2i(0, step.y)):
+				return false
+			cell += step
+			traversed += Vector2i.ONE
+		elif cross_x < cross_y:
+			cell.x += step.x
+			traversed.x += 1
+		else:
+			cell.y += step.y
+			traversed.y += 1
+		if cell != target and _blocks_sight(cell):
+			return false
+	return true
+
+
+func _can_see_cell(cell: Vector2i) -> bool:
+	return not _is_secret_region_hidden(cell) and _has_line_of_sight(cell)
+
+
 func _refresh_visibility(discover_secrets: bool = true) -> void:
 	if discover_secrets:
 		_discover_adjacent_secret_doors()
@@ -4021,7 +4059,7 @@ func _refresh_visibility(discover_secrets: bool = true) -> void:
 			_debug_visibility_applied = true
 		for y in range(bounds.position.y, bounds.end.y):
 			for x in range(bounds.position.x, bounds.end.x):
-				if not _is_secret_region_hidden(Vector2i(x, y)):
+				if _can_see_cell(Vector2i(x, y)):
 					_revealed_before_debug_open_map[y][x] = true
 		visibility_changed.emit()
 		return
@@ -4036,7 +4074,7 @@ func _refresh_visibility(discover_secrets: bool = true) -> void:
 	_visible_bounds = bounds
 	for y in range(bounds.position.y, bounds.end.y):
 		for x in range(bounds.position.x, bounds.end.x):
-			if not _is_secret_region_hidden(Vector2i(x, y)):
+			if _can_see_cell(Vector2i(x, y)):
 				visible[y][x] = true
 				revealed[y][x] = true
 	visibility_changed.emit()

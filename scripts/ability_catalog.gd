@@ -44,7 +44,7 @@ static func round_hero_ability_ids(participant: BattleParticipant) -> Array[Stri
 	if participant == null:
 		return ids
 	var known: Array[String] = known_ability_ids(participant)
-	for index in range(mini(participant.action_slot_capacity, participant.action_chain.size())):
+	for index in range(mini(BattleChainPlanner.capacity(participant), participant.action_chain.size())):
 		var id: String = participant.action_chain[index]
 		if id in known and not is_personal_ability_locked(participant, id) and uses_hero_action_slot(id) and not ids.has(id):
 			ids.append(id)

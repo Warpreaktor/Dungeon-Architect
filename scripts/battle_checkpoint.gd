@@ -147,6 +147,9 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			copy._recalculate_equipment_stats()
 			actor._hero_snapshot = copy
 			actor._equipment.set_snapshot(copy)
+			actor.action_slot_capacity = copy.action_slot_capacity()
+			actor.action_chain = actor.action_chain.slice(0, BattleChainPlanner.MAX_HERO_ACTIONS)
+			actor.action_cursor = mini(actor.action_cursor, actor.action_chain.size())
 			if not str(entry.hero.equipped_accessories.get("head", "")).is_empty():
 				var stats := CharacterStats.hero_values(copy, false)
 				actor._base_max_health = int(stats.max_health)
@@ -201,6 +204,7 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 					runtime.initial_chain = _current_monster_cards(runtime.initial_chain, basic, actor)
 				actor.learned_ability_ids = _current_monster_cards(actor.learned_ability_ids, "", actor)
 				actor.action_cursor = mini(actor.action_cursor, actor.action_chain.size())
+	state.locked_hero_arsenal = state.locked_hero_arsenal.slice(0, BattleChainPlanner.MAX_HERO_ACTIONS)
 	var cursor: Variant = data.get("raid_event_cursor", 0)
 	if not cursor is int or cursor < 0 or cursor > state.events.size():
 		return null

@@ -94,7 +94,7 @@ func ranged_attack() -> int:
 
 
 func action_slot_capacity() -> int:
-	return clampi(definition.base_action_slots + bonus_action_slots, 1, BattleChainPlanner.MAX_ACTIONS)
+	return CharacterStats.hero_action_slot_capacity(self, equipment_bonus("action_slot_bonus"))
 
 
 func can_select_action(ability_id: String) -> bool:
@@ -103,11 +103,20 @@ func can_select_action(ability_id: String) -> bool:
 	return ability_id in definition.personal_ability_ids or ability_id in learned_ability_ids
 
 
-func get_saved_action_slots() -> Array[String]:
+func _normalized_saved_action_slots() -> Array[String]:
 	var result: Array[String] = []
-	for index in range(action_slot_capacity()):
-		var id: String = saved_action_slots[index] if index < saved_action_slots.size() else ""
+	for index in range(mini(saved_action_slots.size(), BattleChainPlanner.MAX_HERO_ACTIONS)):
+		var id: String = saved_action_slots[index]
 		result.append(id if can_select_action(id) and not result.has(id) else "")
+	return result
+
+
+func get_saved_action_slots() -> Array[String]:
+	var result := _normalized_saved_action_slots()
+	var capacity := action_slot_capacity()
+	result = result.slice(0, capacity)
+	while result.size() < capacity:
+		result.append("")
 	return result
 
 
@@ -121,7 +130,10 @@ func save_action_slots(slots: Array[String]) -> bool:
 		if not can_select_action(ability_id) or seen.has(ability_id):
 			return false
 		seen.append(ability_id)
-	saved_action_slots = slots.duplicate()
+	var saved := slots.duplicate()
+	for id in _normalized_saved_action_slots().slice(slots.size()):
+		saved.append(id if not saved.has(id) else "")
+	saved_action_slots = saved
 	return true
 
 
@@ -342,7 +354,7 @@ func copy_for_battle() -> HeroState:
 	copy.formation_slot = formation_slot
 	copy._personal_armament = personal_armament.copy()
 	copy.learned_ability_ids = learned_ability_ids.duplicate()
-	copy.saved_action_slots = get_saved_action_slots()
+	copy.saved_action_slots = _normalized_saved_action_slots()
 	copy.bonus_action_slots = bonus_action_slots
 	copy.equipped_accessories = equipped_accessories.duplicate(true)
 	copy.equipped_instance_ids = equipped_instance_ids.duplicate(true)
@@ -404,7 +416,7 @@ func to_snapshot() -> Dictionary:
 		"known_traps_by_map": known_traps_by_map.duplicate(true),
 		"base_defense": base_defense,
 		"learned_ability_ids": learned_ability_ids.duplicate(),
-		"saved_action_slots": get_saved_action_slots(),
+		"saved_action_slots": _normalized_saved_action_slots(),
 		"bonus_action_slots": bonus_action_slots,
 		"equipped_accessories": equipped_accessories.duplicate(true),
 		"equipped_instance_ids": equipped_instance_ids.duplicate(true),
@@ -521,7 +533,7 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 			return null
 		prepared.append(str(action_id_raw))
 	result.saved_action_slots = prepared
-	result.saved_action_slots = result.get_saved_action_slots()
+	result.saved_action_slots = result._normalized_saved_action_slots()
 	var accessories: Dictionary = data["equipped_accessories"].duplicate(true)
 	for slot in ["main_hand", "off_hand"]:
 		if accessories.has(slot):

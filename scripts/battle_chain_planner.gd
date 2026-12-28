@@ -4,6 +4,13 @@ extends RefCounted
 ## Планировщик не зависит от боевой сцены и длительности анимаций.
 ## Верхняя граница защищает от случайной бесконечной фазы в редакторе цепочки.
 const MAX_ACTIONS: int = 8
+const MAX_HERO_ACTIONS: int = 6
+
+
+static func capacity(participant: BattleParticipant) -> int:
+	if participant == null:
+		return 0
+	return clampi(participant.action_slot_capacity, 0, MAX_HERO_ACTIONS if participant.team_id == "heroes" else MAX_ACTIONS)
 
 
 static func validate(chain: Array[String], participant: BattleParticipant, check_requirements: bool = true) -> String:
@@ -11,10 +18,9 @@ static func validate(chain: Array[String], participant: BattleParticipant, check
 		return "Участник боя недоступен"
 	if chain.is_empty():
 		return "Добавьте хотя бы один приём"
-	if chain.size() > MAX_ACTIONS:
-		return "Слишком длинная цепочка (максимум %d действий)" % MAX_ACTIONS
-	if chain.size() > participant.action_slot_capacity:
-		return "Участнику доступно только %d слота" % participant.action_slot_capacity
+	var limit := capacity(participant)
+	if chain.size() > limit:
+		return "Доступно боевых слотов: %d" % limit
 	var chosen: Dictionary = {}
 	for action_id in chain:
 		if participant.team_id == "heroes":

@@ -14,7 +14,7 @@ const COMPARISON_FIELDS: Array[String] = [
 	"max_health", "strength", "agility", "perception", "defense",
 	"dodge_percent", "accuracy_percent", "poison_resistance_percent",
 	"melee_attack", "ranged_attack", "magical_attack", "block_rating",
-	"vision_bonus", "energy_bonus", "action_slot_bonus", "potion_slot_bonus"
+	"vision_bonus", "energy_bonus", "action_slot_capacity", "potion_slot_bonus"
 ]
 const COMPARISON_LABELS: Dictionary = {
 	"max_health": "Максимум HP", "strength": "Сила", "agility": "Ловкость",
@@ -23,7 +23,7 @@ const COMPARISON_LABELS: Dictionary = {
 	"melee_attack": "Базовый ближний урон", "ranged_attack": "Базовый дальний урон",
 	"magical_attack": "Базовая магическая мощность", "block_rating": "Активный блок",
 	"vision_bonus": EQUIPMENT_LABELS["vision_bonus"], "energy_bonus": EQUIPMENT_LABELS["energy_bonus"],
-	"action_slot_bonus": EQUIPMENT_LABELS["action_slot_bonus"], "potion_slot_bonus": EQUIPMENT_LABELS["potion_slot_bonus"]
+	"action_slot_capacity": EQUIPMENT_LABELS["action_slot_bonus"], "potion_slot_bonus": EQUIPMENT_LABELS["potion_slot_bonus"]
 }
 const DAMAGE_FIELDS: Array[String] = ["melee_attack", "ranged_attack", "magical_attack"]
 const PERCENT_FIELDS: Array[String] = ["dodge_percent", "accuracy_percent", "poison_resistance_percent"]
@@ -123,7 +123,14 @@ static func hero_values(hero: Variant, include_temporary: bool = true) -> Dictio
 		"block_rating": 0
 	}
 	var statuses: Dictionary = hero.overworld_statuses if include_temporary else {}
-	return resolve(base, equipment, statuses)
+	var values := resolve(base, equipment, statuses)
+	values["action_slot_capacity"] = hero_action_slot_capacity(hero, int(equipment["action_slot_bonus"]))
+	return values
+
+
+static func hero_action_slot_capacity(hero: HeroState, equipment_slots: int) -> int:
+	var limit := BattleChainPlanner.MAX_HERO_ACTIONS
+	return clampi(clampi(hero.definition.base_action_slots, 1, limit) + clampi(hero.bonus_action_slots, 0, limit) + clampi(equipment_slots, 0, limit), 1, limit)
 
 
 static func participant_values(participant: Variant) -> Dictionary:

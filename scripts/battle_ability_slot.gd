@@ -118,6 +118,14 @@ func flash_empty() -> void:
 		_invalid_tween.tween_property(self, "modulate", Color.WHITE, 0.14)
 
 
+func configure_empty(index: int, actor: BattleParticipant) -> void:
+	configure(index, null, false, actor)
+	_slot_name.text = ""
+	_empty_icon.text = "—"
+	tooltip_text = ""
+	_info_button.hide()
+
+
 ## Вражеские приёмы скрыты до момента исполнения, но сам слот виден.
 func configure_hidden(index: int) -> void:
 	configure(index, null, false)

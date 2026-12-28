@@ -107,10 +107,9 @@ func _refresh_profile() -> void:
 		{"stat": "evasion", "text": "Уклонение  %d%%" % int(totals["dodge_percent"])},
 		{"stat": "accuracy", "text": "Меткость  %d%%" % int(totals["accuracy_percent"])}
 	]
-	if not _read_only:
-		values.append({"stat": "combat_slots", "text": "Боевые слоты  %d" % _hero.action_slot_capacity()})
-		if _session != null:
-			values.append({"stat": "gold", "text": "Золото  %d" % _session.gold})
+	values.append({"stat": "combat_slots", "text": "Боевые слоты  %d" % (BattleChainPlanner.capacity(_actor) if _read_only else _hero.action_slot_capacity())})
+	if not _read_only and _session != null:
+		values.append({"stat": "gold", "text": "Золото  %d" % _session.gold})
 	var stats := GridContainer.new()
 	_profile_stats = stats
 	stats.columns = 1 if size.x < 440.0 else 2

@@ -30,7 +30,9 @@ var action_chain: Array[String] = []
 var action_cursor: int = 0
 var ai_memory: MonsterAiMemory
 ## Ограничение участника, независимое от глобального защитного MAX_ACTIONS.
-var action_slot_capacity: int = 3
+var action_slot_capacity: int = 3:
+	set(value):
+		action_slot_capacity = clampi(value, 1, BattleChainPlanner.MAX_HERO_ACTIONS) if team_id == "heroes" else value
 var tactic_changes_remaining: int = 0
 # Броня блока действует только на следующее попадание.
 var block_armor: int = 0
@@ -84,7 +86,6 @@ static func from_hero(source: HeroState, id: String = "hero") -> BattleParticipa
 	participant.base_dodge_percent = source.definition.base_dodge_percent if source.definition != null else 0
 	participant.accuracy_bonus = source.definition.accuracy_bonus if source.definition != null else 0
 	participant.learned_ability_ids = source.learned_ability_ids.duplicate()
-	participant.action_slot_capacity = source.action_slot_capacity()
 	participant.refresh_from_hero()
 	participant._sync_status_health_limit(false)
 	return participant
@@ -129,6 +130,7 @@ func refresh_from_hero() -> void:
 		return
 	_equipment.set_snapshot(_hero_snapshot)
 	var stats: Dictionary = CharacterStats.hero_values(_hero_snapshot, false)
+	action_slot_capacity = int(stats["action_slot_capacity"])
 	_base_max_health = int(stats["max_health"])
 	max_health = BattleStatusRules.health_limit(_base_max_health, statuses)
 	health = mini(_hero_snapshot.health, max_health)

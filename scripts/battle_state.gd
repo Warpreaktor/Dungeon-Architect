@@ -822,7 +822,7 @@ func configure_hero_chain(actions: Array[String]) -> Dictionary:
 		return {"success": false, "reason": "Арсенал зафиксирован на весь бой"}
 	if not (flow.stage in [BattleFlow.Stage.PREPARATION, BattleFlow.Stage.BETWEEN_PHASES]):
 		return {"success": false, "reason": "Сейчас нельзя изменить тактику"}
-	if get_hero() != null and actions.size() > get_hero().action_slot_capacity:
+	if get_hero() != null and actions.size() > BattleChainPlanner.capacity(get_hero()):
 		return {"success": false, "reason": "Превышено число боевых слотов"}
 	if flow.phase_number > 0 and not same_arsenal(actions, locked_hero_arsenal):
 		return {"success": false, "reason": "Арсенал зафиксирован на весь бой. Можно менять только порядок приёмов."}
@@ -847,7 +847,7 @@ func prepare_manual_combat(actions: Array[String]) -> Dictionary:
 		var actor: BattleParticipant = get_participant(actor_id)
 		if actor == null or not actor.is_alive():
 			continue
-		if actor.action_chain.is_empty() or actor.action_chain.size() > actor.action_slot_capacity or actor.action_chain.size() > BattleChainPlanner.MAX_ACTIONS:
+		if actor.action_chain.is_empty() or actor.action_chain.size() > BattleChainPlanner.capacity(actor):
 			return {"success": false, "reason": "Некорректная цепочка противника"}
 	var configured: Dictionary = configure_hero_chain(actions)
 	if not bool(configured.get("success", false)):
@@ -864,7 +864,7 @@ func manual_available_slots() -> Array[int]:
 	var hero: BattleParticipant = get_hero()
 	if hero == null:
 		return available
-	for slot in range(hero.action_chain.size()):
+	for slot in range(mini(hero.action_chain.size(), BattleChainPlanner.capacity(hero))):
 		if not manual_used_slots.has(slot):
 			available.append(slot)
 	return available
@@ -900,7 +900,7 @@ func run_manual_tick(slot_index: int, target_id: String = "") -> Dictionary:
 	var enemy: BattleParticipant = get_enemy()
 	if hero == null or enemy == null or not hero.is_alive() or is_defeat:
 		return {"success": false, "reason": "Герой недоступен", "events": []}
-	if is_victory or slot_index < 0 or slot_index >= hero.action_chain.size() or manual_used_slots.has(slot_index):
+	if is_victory or not manual_available_slots().has(slot_index):
 		return {"success": false, "reason": "Карта уже использована или отсутствует", "events": []}
 	var ability: AbilityDefinition = AbilityCatalog.get_ability(hero.action_chain[slot_index])
 	var invalid_target: String = create_context().target_error(hero_id, target_id, ability)
@@ -931,7 +931,7 @@ func run_manual_tick(slot_index: int, target_id: String = "") -> Dictionary:
 	var tick: int = flow.completed_ticks + 1
 	_resolve_tick(steps, opponent_id, tick, target_id)
 	flow.mark_tick()
-	if not is_victory and not is_defeat and manual_used_slots.size() == hero.action_chain.size():
+	if not is_victory and not is_defeat and manual_available_slots().is_empty():
 		hero.action_cursor = 0
 		_complete_cycle(hero_id, tick)
 	if hero.completed_phases > _manual_phase_start:

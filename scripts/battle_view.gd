@@ -1074,17 +1074,19 @@ func _refresh_chain_slots() -> void:
 	var available: Array[int] = []
 	if _manual_started:
 		available = _combat.battle_state.manual_available_slots()
-	_sequence_slots.prepare_slots(_hero_chain.size())
-	for index in range(_hero_chain.size()):
-		var ability_id: String = _hero_chain[index]
+	var capacity := BattleChainPlanner.capacity(actor) if _round_mode else _hero_chain.size()
+	_sequence_slots.prepare_slots(capacity)
+	for index in range(capacity):
+		var ability_id: String = _hero_chain[index] if index < _hero_chain.size() else ""
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
 		var slot: BattleAbilitySlot = _sequence_slots.slot_at(index)
 		slot.modulate = Color.WHITE
 		slot.set_slot_number_visible(true)
 		var can_use: bool = _round_mode and actor != null and actor.is_alive() and AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty()
-		slot.configure(index, ability, can_use if _round_mode else available.has(index), actor, not _round_mode)
-		if _round_mode and not AbilityCatalog.uses_hero_action_slot(ability_id):
-			slot.set_slot_number_visible(false)
+		if _round_mode and ability_id.is_empty():
+			slot.configure_empty(index, actor)
+		else:
+			slot.configure(index, ability, can_use if _round_mode else available.has(index), actor, not _round_mode)
 		if _round_mode and not can_use and (ability == null or not ability.passive):
 			slot.modulate = Color(0.48, 0.48, 0.48)
 		elif _manual_started and not available.has(index):
@@ -1107,7 +1109,7 @@ func _highlight_round_action() -> void:
 	if _sequence_slots == null:
 		return
 	for index in range(_sequence_slots.slot_count()):
-		var selected: bool = _hero_chain[index] == _selected_round_ability_id
+		var selected: bool = index < _hero_chain.size() and _hero_chain[index] == _selected_round_ability_id
 		(_sequence_slots.slot_at(index) as BattleAbilitySlot).set_current(selected)
 
 

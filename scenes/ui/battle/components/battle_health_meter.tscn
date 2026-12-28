@@ -1,9 +1,10 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://vsnp6oekb3eo"]
 
-[ext_resource type="PackedScene" path="res://scenes/ui/common/health_meter.tscn" id="base"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_resource_bar.tscn" id="bar"]
+[ext_resource type="PackedScene" path="res://scenes/ui/common/health_meter.tscn" id="base"]
 
-[node name="BattleHealthMeter" instance=ExtResource("base")]
+[node name="BattleHealthMeter" unique_id=736277625 instance=ExtResource("base")]
+scale = Vector2(1.5, 1.5)
 
 [node name="HeartIcon" parent="." index="0"]
 visible = false
@@ -19,10 +20,12 @@ custom_minimum_size = Vector2(0, 52)
 texture_under = null
 texture_progress = null
 
-[node name="BattleResourceBar" parent="HealthColumn/HealthBar" index="0" instance=ExtResource("bar")]
+[node name="BattleResourceBar" parent="HealthColumn/HealthBar" index="0" unique_id=897307708 instance=ExtResource("bar")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_right = 0.0
 offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2

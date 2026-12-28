@@ -1,26 +1,24 @@
 [gd_scene format=3]
 
-[ext_resource type="Theme" path="res://themes/menu/stone_button.tres" id="stone_theme"]
-[ext_resource type="Theme" path="res://themes/menu/selection.tres" id="selection_theme"]
+[ext_resource type="Theme" uid="uid://brhw35xpxj6ri" path="res://themes/menu/stone_button.tres" id="stone_theme"]
+[ext_resource type="Theme" uid="uid://by1f2n7sbljy6" path="res://themes/menu/selection.tres" id="selection_theme"]
 [ext_resource type="Font" path="res://themes/menu/title_font.tres" id="title_font"]
-[ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/main_menu_camp_clean.png" id="2_back"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/adventure/route_selection.png" id="route_back"]
-
+[ext_resource type="Script" uid="uid://cupej45r2p15a" path="res://scripts/main_menu.gd" id="1_menu"]
+[ext_resource type="Texture2D" uid="uid://dfotrwvsjac2c" path="res://assets/backgrounds/main_menu_camp_clean.png" id="2_back"]
+[ext_resource type="Texture2D" uid="uid://cuw0re1o88pi3" path="res://assets/backgrounds/adventure/route_selection.png" id="route_back"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/hero_selection.tscn" id="5_heroes"]
 [ext_resource type="PackedScene" path="res://scenes/effects/fire_effect.tscn" id="6_fire"]
 [ext_resource type="PackedScene" path="res://scenes/effects/ground_fog.tscn" id="7_fog"]
 [ext_resource type="PackedScene" path="res://scenes/effects/campfire_particles.tscn" id="8_campfire_particles"]
-[ext_resource type="Script" path="res://scripts/ui/stone_menu_button.gd" id="9_stone_button"]
-[ext_resource type="Texture2D" path="res://assets/ui/main_menu_logo.png" id="10_logo"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/main_menu_campaign_tunnel.png" id="11_campaign_back"]
-
+[ext_resource type="Script" uid="uid://bl2wllqccis4r" path="res://scripts/ui/stone_menu_button.gd" id="9_stone_button"]
+[ext_resource type="Texture2D" uid="uid://cgs5u3cbhmnx6" path="res://assets/ui/main_menu_logo.png" id="10_logo"]
+[ext_resource type="Texture2D" uid="uid://di03cal0ccdpk" path="res://assets/backgrounds/main_menu_campaign_tunnel.png" id="11_campaign_back"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/playthrough_slots.tscn" id="slots"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/adventure_stage.tscn" id="stage"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/components/audio_settings_dialog.tscn" id="audio"]
-
 [ext_resource type="StyleBox" path="res://themes/menu/panel.tres" id="panel"]
 [ext_resource type="StyleBox" path="res://themes/menu/preview.tres" id="preview"]
+
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_card"]
 

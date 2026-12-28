@@ -5,6 +5,7 @@ extends RefCounted
 static func execute(session: GameSession, action: GameAction) -> GameActionResult:
 	var before := _event_state(session) if session._autosave != null else []
 	var result := _resolve(session, action)
+	session._refresh_visibility_if_vision_changed()
 	if session._autosave != null and action != null:
 		var significant := (result.accepted and action.kind != GameAction.Kind.MOVE) or _event_state(session) != before or not result.damage.is_empty() or not result.trap_visuals.is_empty() or not result.terrain_changes.is_empty()
 		if significant:

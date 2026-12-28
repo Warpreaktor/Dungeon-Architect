@@ -98,7 +98,11 @@ func _ready() -> void:
 
 
 func show_session(value: GameSession) -> void:
+	if session != null and session.visibility_changed.is_connected(refresh):
+		session.visibility_changed.disconnect(refresh)
 	session = value
+	if session != null:
+		session.visibility_changed.connect(refresh)
 	_zoom_factor = 1.0
 	_pan = Vector2.ZERO
 	queue_redraw()

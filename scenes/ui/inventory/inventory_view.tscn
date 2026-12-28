@@ -178,21 +178,25 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="ItemTooltip" type="PanelContainer" parent="."]
+[node name="ItemTooltipLayer" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 99
+
+[node name="ItemTooltip" type="PanelContainer" parent="ItemTooltipLayer"]
 unique_name_in_owner = true
 visible = false
 mouse_filter = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_tooltip")
 
-[node name="Content" type="VBoxContainer" parent="ItemTooltip"]
+[node name="Content" type="VBoxContainer" parent="ItemTooltipLayer/ItemTooltip"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Header" type="HBoxContainer" parent="ItemTooltip/Content"]
+[node name="Header" type="HBoxContainer" parent="ItemTooltipLayer/ItemTooltip/Content"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="ItemIcon" type="TextureRect" parent="ItemTooltip/Content/Header"]
+[node name="ItemIcon" type="TextureRect" parent="ItemTooltipLayer/ItemTooltip/Content/Header"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
@@ -200,7 +204,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ItemName" type="Label" parent="ItemTooltip/Content/Header"]
+[node name="ItemName" type="Label" parent="ItemTooltipLayer/ItemTooltip/Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -208,27 +212,27 @@ size_flags_vertical = 4
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 18
 
-[node name="TooltipClose" type="Button" parent="ItemTooltip/Content/Header"]
+[node name="TooltipClose" type="Button" parent="ItemTooltipLayer/ItemTooltip/Content/Header"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 0
 text = "×"
 
-[node name="DetailScroll" type="ScrollContainer" parent="ItemTooltip/Content"]
+[node name="DetailScroll" type="ScrollContainer" parent="ItemTooltipLayer/ItemTooltip/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 scroll_deadzone = 12
 
-[node name="Details" type="VBoxContainer" parent="ItemTooltip/Content/DetailScroll"]
+[node name="Details" type="VBoxContainer" parent="ItemTooltipLayer/ItemTooltip/Content/DetailScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="ItemDescription" type="RichTextLabel" parent="ItemTooltip/Content/DetailScroll/Details"]
+[node name="ItemDescription" type="RichTextLabel" parent="ItemTooltipLayer/ItemTooltip/Content/DetailScroll/Details"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -237,24 +241,24 @@ scroll_active = false
 bbcode_enabled = true
 mouse_filter = 2
 
-[node name="ItemProperties" type="Label" parent="ItemTooltip/Content/DetailScroll/Details"]
+[node name="ItemProperties" type="Label" parent="ItemTooltipLayer/ItemTooltip/Content/DetailScroll/Details"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="PersonalArmamentUpgrades" type="VBoxContainer" parent="ItemTooltip/Content/DetailScroll/Details"]
+[node name="PersonalArmamentUpgrades" type="VBoxContainer" parent="ItemTooltipLayer/ItemTooltip/Content/DetailScroll/Details"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 5
 
-[node name="ComparisonSeparator" type="HSeparator" parent="ItemTooltip/Content/DetailScroll/Details"]
+[node name="ComparisonSeparator" type="HSeparator" parent="ItemTooltipLayer/ItemTooltip/Content/DetailScroll/Details"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="ItemComparison" type="RichTextLabel" parent="ItemTooltip/Content/DetailScroll/Details"]
+[node name="ItemComparison" type="RichTextLabel" parent="ItemTooltipLayer/ItemTooltip/Content/DetailScroll/Details"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -263,37 +267,37 @@ scroll_active = false
 bbcode_enabled = true
 mouse_filter = 2
 
-[node name="UseFeedback" type="Label" parent="ItemTooltip/Content/DetailScroll/Details"]
+[node name="UseFeedback" type="Label" parent="ItemTooltipLayer/ItemTooltip/Content/DetailScroll/Details"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="EquipmentActions" type="HFlowContainer" parent="ItemTooltip/Content"]
+[node name="EquipmentActions" type="HFlowContainer" parent="ItemTooltipLayer/ItemTooltip/Content"]
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 6
 
-[node name="EquipTarget" type="OptionButton" parent="ItemTooltip/Content/EquipmentActions"]
+[node name="EquipTarget" type="OptionButton" parent="ItemTooltipLayer/ItemTooltip/Content/EquipmentActions"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(120, 40)
 
-[node name="EquipButton" type="Button" parent="ItemTooltip/Content/EquipmentActions"]
+[node name="EquipButton" type="Button" parent="ItemTooltipLayer/ItemTooltip/Content/EquipmentActions"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(98, 40)
 text = "Надеть"
 
-[node name="UnequipButton" type="Button" parent="ItemTooltip/Content/EquipmentActions"]
+[node name="UnequipButton" type="Button" parent="ItemTooltipLayer/ItemTooltip/Content/EquipmentActions"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(98, 40)
 text = "Снять"
 
-[node name="UseButton" type="Button" parent="ItemTooltip/Content/EquipmentActions"]
+[node name="UseButton" type="Button" parent="ItemTooltipLayer/ItemTooltip/Content/EquipmentActions"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -301,7 +305,7 @@ custom_minimum_size = Vector2(120, 40)
 text = "Использовать"
 
 
-[node name="RestButton" type="Button" parent="ItemTooltip/Content/EquipmentActions"]
+[node name="RestButton" type="Button" parent="ItemTooltipLayer/ItemTooltip/Content/EquipmentActions"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -309,31 +313,31 @@ custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 
 
-[node name="RepairButton" type="Button" parent="ItemTooltip/Content/EquipmentActions"]
+[node name="RepairButton" type="Button" parent="ItemTooltipLayer/ItemTooltip/Content/EquipmentActions"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 
-[node name="PriceFooter" type="VBoxContainer" parent="ItemTooltip/Content"]
+[node name="PriceFooter" type="VBoxContainer" parent="ItemTooltipLayer/ItemTooltip/Content"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 4
 mouse_filter = 2
 
-[node name="PriceSeparator" type="HSeparator" parent="ItemTooltip/Content/PriceFooter"]
+[node name="PriceSeparator" type="HSeparator" parent="ItemTooltipLayer/ItemTooltip/Content/PriceFooter"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="PriceRow" type="HBoxContainer" parent="ItemTooltip/Content/PriceFooter"]
+[node name="PriceRow" type="HBoxContainer" parent="ItemTooltipLayer/ItemTooltip/Content/PriceFooter"]
 layout_mode = 2
 alignment = 2
 theme_override_constants/separation = 6
 mouse_filter = 2
 
-[node name="PriceGold" type="TextureRect" parent="ItemTooltip/Content/PriceFooter/PriceRow"]
+[node name="PriceGold" type="TextureRect" parent="ItemTooltipLayer/ItemTooltip/Content/PriceFooter/PriceRow"]
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 mouse_filter = 2
@@ -341,7 +345,7 @@ texture = ExtResource("stat_gold")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TradePrice" type="Label" parent="ItemTooltip/Content/PriceFooter/PriceRow"]
+[node name="TradePrice" type="Label" parent="ItemTooltipLayer/ItemTooltip/Content/PriceFooter/PriceRow"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -349,7 +353,7 @@ theme_override_colors/font_color = Color(0.97, 0.81, 0.44, 1)
 theme_override_font_sizes/font_size = 20
 
 
-[node name="TradeAction" type="Button" parent="ItemTooltip/Content/PriceFooter"]
+[node name="TradeAction" type="Button" parent="ItemTooltipLayer/ItemTooltip/Content/PriceFooter"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 40)

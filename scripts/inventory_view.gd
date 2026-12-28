@@ -10,6 +10,7 @@ signal shop_start_requested
 @onready var _columns: Control = %Columns
 @onready var _bag: Control = %Bag
 @onready var _equipment_area: Control = %EquipmentArea
+@onready var _item_tooltip_layer: CanvasLayer = %ItemTooltipLayer
 @onready var _item_tooltip: PanelContainer = %ItemTooltip
 @onready var _detail_scroll: ScrollContainer = %DetailScroll
 @onready var _details: VBoxContainer = %Details
@@ -166,7 +167,9 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_resize_card)
 	_resize_card()
 	visibility_changed.connect(_update_shop_music)
+	visibility_changed.connect(_sync_tooltip_layer)
 	hide()
+	_sync_tooltip_layer()
 	set_process_input(false)
 
 
@@ -977,6 +980,12 @@ func _layout_body() -> void:
 	_queue_tooltip_layout()
 
 
+func _sync_tooltip_layer() -> void:
+	_item_tooltip_layer.visible = visible
+	if not visible:
+		_item_tooltip.hide()
+
+
 func _show_item_tooltip() -> void:
 	_item_tooltip.show()
 	_reposition_item_tooltip()
@@ -1153,6 +1162,8 @@ func _input(event: InputEvent) -> void:
 	if _shop_mode and _item_tooltip.visible and event.is_action_pressed("ui_cancel"):
 		_close_item_tooltip()
 		get_viewport().set_input_as_handled()
+		return
+	if not _shop_mode and event is InputEventScreenTouch and event.pressed and _item_tooltip.visible and _item_tooltip.get_global_rect().has_point(event.position):
 		return
 	if not _shop_mode and (event is InputEventScreenTouch or event is InputEventScreenDrag) and _handle_formation_touch(event):
 		return

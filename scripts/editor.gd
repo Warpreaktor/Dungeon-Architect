@@ -3863,7 +3863,7 @@ func _start_play_mode() -> void:
 	if audio != null:
 		audio.play_dungeon_audio()
 	_canvas.set_game_session(session)
-	_canvas.zoom = DungeonCanvas.PLAY_START_ZOOM
+	_canvas.zoom = _canvas.play_start_zoom()
 	_canvas.center_on_cell(session.player_pos)
 	_mini_overview.show_session(session)
 	_canvas.grab_focus()
@@ -3910,6 +3910,8 @@ func _center_game_camera_after_layout() -> void:
 	if not is_inside_tree():
 		return
 	if is_play_mode and game_session != null:
+		if game_session.has_extended_vision():
+			_canvas.zoom = _canvas.play_start_zoom()
 		_canvas.center_on_cell(game_session.player_pos)
 
 
@@ -4095,18 +4097,11 @@ func _on_inventory_closed() -> void:
 func _on_inventory_use_requested(item_id: String, bag_index: int) -> void:
 	if not is_play_mode or game_session == null or not (is_instance_valid(_inventory_view) and _inventory_view.visible):
 		return
-	var previous_vision: int = game_session.hero.vision_bonus if game_session.hero != null and game_session.hero.has_vision_effect() else 0
 	var result: Dictionary = game_session.execute(GameAction.use_item(item_id, game_session._inventory_equipment_member(), bag_index)).item_result
 	_inventory_view.show_use_result(item_id, str(result.get("message", "")))
 	if bool(result.get("used", false)):
 		_refresh_stats()
-		var current_vision: int = game_session.hero.vision_bonus if game_session.hero != null and game_session.hero.has_vision_effect() else 0
-		if current_vision > 0 and _canvas.zoom != DungeonCanvas.PLAY_VISION_MIN_ZOOM:
-			_canvas.zoom = DungeonCanvas.PLAY_VISION_MIN_ZOOM
-			_canvas.center_on_cell(game_session.player_pos)
-		if previous_vision != current_vision:
-			_canvas.queue_redraw()
-			_refresh_map_overlays()
+
 
 
 func _show_game_event(message: String) -> void:
@@ -4203,8 +4198,8 @@ func _present_action_result(moving_session: GameSession, result: GameActionResul
 			if not _trap_playback_active or not is_play_mode or game_session != moving_session:
 				return
 			_trap_playback_active = false
-		if (moving_session.hero == null or not moving_session.hero.has_vision_effect()) and _canvas.zoom < DungeonCanvas.PLAY_MIN_ZOOM:
-			_canvas.zoom = DungeonCanvas.PLAY_MIN_ZOOM
+		if _canvas.zoom < _canvas.play_min_zoom():
+			_canvas.zoom = _canvas.play_min_zoom()
 		_canvas.animate_player_step(result.previous_position, moving_session.pending_arrival_cell())
 		await _canvas.player_step_finished
 		if not is_play_mode or game_session != moving_session:
@@ -4246,8 +4241,8 @@ func _present_action_result(moving_session: GameSession, result: GameActionResul
 			return
 		_trap_playback_active = false
 	elif result.moved and result.previous_position != result.position:
-		if (moving_session.hero == null or not moving_session.hero.has_vision_effect()) and _canvas.zoom < DungeonCanvas.PLAY_MIN_ZOOM:
-			_canvas.zoom = DungeonCanvas.PLAY_MIN_ZOOM
+		if _canvas.zoom < _canvas.play_min_zoom():
+			_canvas.zoom = _canvas.play_min_zoom()
 		_canvas.animate_player_step(result.previous_position, result.position)
 		await _canvas.player_step_finished
 		if not is_play_mode or game_session != moving_session:
@@ -4528,7 +4523,7 @@ func _enter_next_floor() -> void:
 	_remove_victory_view()
 	_canvas.set_map(game_session.map_data)
 	_canvas.set_game_session(game_session)
-	_canvas.zoom = DungeonCanvas.PLAY_START_ZOOM
+	_canvas.zoom = _canvas.play_start_zoom()
 	_canvas.center_on_cell(game_session.player_pos)
 	_mini_overview.show_session(game_session)
 	_dpad.visible = true

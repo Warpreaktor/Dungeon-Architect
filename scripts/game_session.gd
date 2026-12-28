@@ -4,6 +4,7 @@ extends RefCounted
 signal item_durability_changed(instance_id: String)
 signal autosave_failed(message: String)
 signal monster_map_presentation_changed
+signal visibility_changed
 
 var _autosave: ProgressAutosave
 var _checkpoint_after_arrival := false
@@ -32,7 +33,12 @@ var gold: int = 0:
 var _campaign_map_ids: Dictionary = {}
 var _party_rules := HeroPartyRules.new()
 var _party_start_map_id: String = ""
-var hero: HeroState
+var hero: HeroState:
+	set(value):
+		if hero == value:
+			return
+		hero = value
+		_refresh_visibility_if_vision_changed()
 var inventory_member: HeroState
 var party: Array[HeroState] = []
 var fallen_heroes: Array[HeroState] = []
@@ -83,10 +89,10 @@ var active_combat: CombatSession:
 		if active_combat == value:
 			return
 		if active_combat != null:
-			active_combat.item_durability_changed.disconnect(item_durability_changed.emit)
+			active_combat.item_durability_changed.disconnect(_on_combat_item_durability_changed)
 		active_combat = value
 		if active_combat != null:
-			active_combat.item_durability_changed.connect(item_durability_changed.emit)
+			active_combat.item_durability_changed.connect(_on_combat_item_durability_changed)
 var encounter_monster_id: String = ""
 var encounter_target := Vector2i(-1, -1)
 var debug_open_map: bool = false # Только для теста редактора, никогда не сериализуется.
@@ -105,6 +111,8 @@ var _ground_loot_containers: Array[Dictionary] = []
 var _ground_by_cell: Dictionary = {}
 var _ground_by_id: Dictionary = {}
 var _visible_bounds := Rect2i()
+var _last_vision_radius: int = -1
+var _last_magic_vision: bool = false
 var _debug_visibility_applied: bool = false
 var ground_loot_containers: Array[Dictionary]:
 	get:
@@ -397,6 +405,8 @@ func _clear_adventure_world() -> void:
 	_encounter_arrival.clear()
 	_revealed_before_debug_open_map.clear()
 	_visible_bounds = Rect2i()
+	_last_vision_radius = -1
+	_last_magic_vision = false
 	_debug_visibility_applied = false
 	_secret_discovered_this_action = false
 	last_move_detected_trap = false
@@ -821,8 +831,7 @@ func transfer_inventory_item(from_kind: String, from_slot: Variant, to_kind: Str
 	_bag_quantities = plan["quantities"]
 	var equipped: Dictionary = plan["equipment"]
 	_apply_equipment_snapshot(member, equipped)
-	member._recalculate_equipment_stats()
-	member.health = mini(member.health, member.effective_max_health())
+	_refresh_inventory_equipment(member)
 	return true
 
 
@@ -1153,7 +1162,7 @@ func take_ground_loot(container_id: String, entry_index: int) -> int:
 		carried_items[item_id] = int(carried_items.get(item_id, 0)) + amount
 		_apply_equipment_snapshot(hero, equipped)
 		if location.begins_with("equipment:"):
-			hero._recalculate_equipment_stats()
+			_refresh_inventory_equipment(hero)
 		keys = int(carried_items.get("key", 0))
 		potions = int(carried_items.get("potion", 0))
 	entry["quantity"] = int(entry["quantity"]) - amount
@@ -1632,6 +1641,7 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 	_casualty_events.clear()
 	_party_damage_events.clear()
 	_append_ground_loot(player_pos, legacy_overflow)
+	_refresh_visibility_if_vision_changed()
 	return true
 
 
@@ -1902,6 +1912,8 @@ func _init_masks() -> void:
 	_secret_regions.clear()
 	_secret_discovered_this_action = false
 	_visible_bounds = Rect2i()
+	_last_vision_radius = -1
+	_last_magic_vision = false
 	_debug_visibility_applied = false
 	_revealed_before_debug_open_map.clear()
 	revealed.clear()
@@ -3758,7 +3770,7 @@ func _receive_reward(reward: Dictionary, drop_cell: Vector2i) -> int:
 		_inventory_order = bag
 		_apply_equipment_snapshot(hero, equipped)
 		if equipment_changed:
-			hero._recalculate_equipment_stats()
+			_refresh_inventory_equipment(hero)
 		keys = int(carried_items.get("key", 0))
 		potions = int(carried_items.get("potion", 0))
 	var overflow: int = quantity - received
@@ -3973,10 +3985,31 @@ func set_debug_open_map(enabled: bool) -> void:
 	_refresh_visibility()
 
 
-func _refresh_visibility() -> void:
-	_discover_adjacent_secret_doors()
+func vision_radius() -> int:
+	if hero == null or hero.health <= 0:
+		return VISION_RADIUS
+	return VISION_RADIUS + maxi(hero.equipment_bonus("vision_bonus"), 0) + (hero.vision_bonus if hero.has_vision_effect() else 0)
+
+
+func has_extended_vision() -> bool:
+	return vision_radius() > VISION_RADIUS
+
+
+func _refresh_visibility_if_vision_changed() -> void:
+	if _last_vision_radius < 0 or map_data == null or not contains(player_pos.x, player_pos.y):
+		return
+	var magic_vision := hero != null and hero.has_vision_effect()
+	if vision_radius() != _last_vision_radius or magic_vision != _last_magic_vision:
+		_refresh_visibility(false)
+
+
+func _refresh_visibility(discover_secrets: bool = true) -> void:
+	if discover_secrets:
+		_discover_adjacent_secret_doors()
 	_refresh_secret_regions()
-	var radius: int = VISION_RADIUS + (hero.vision_bonus if hero != null and hero.has_vision_effect() else 0)
+	var radius := vision_radius()
+	_last_vision_radius = radius
+	_last_magic_vision = hero != null and hero.has_vision_effect()
 	var bounds := Rect2i(player_pos - Vector2i(radius, radius), Vector2i.ONE * (2 * radius + 1))
 	bounds = bounds.intersection(Rect2i(0, 0, map_data.width, map_data.height))
 	if debug_open_map:
@@ -3990,6 +4023,7 @@ func _refresh_visibility() -> void:
 			for x in range(bounds.position.x, bounds.end.x):
 				if not _is_secret_region_hidden(Vector2i(x, y)):
 					_revealed_before_debug_open_map[y][x] = true
+		visibility_changed.emit()
 		return
 	if _debug_visibility_applied:
 		for y in range(map_data.height):
@@ -4005,6 +4039,7 @@ func _refresh_visibility() -> void:
 			if not _is_secret_region_hidden(Vector2i(x, y)):
 				visible[y][x] = true
 				revealed[y][x] = true
+	visibility_changed.emit()
 
 
 func _claim_exit_reward(stairs: Dictionary) -> void:
@@ -4534,6 +4569,8 @@ func developer_remove_item(kind: String, slot: Variant) -> bool:
 func _refresh_inventory_equipment(member: HeroState) -> void:
 	member._recalculate_equipment_stats()
 	member.health = mini(member.health, member.effective_max_health())
+	if member == hero:
+		_refresh_visibility_if_vision_changed()
 
 
 func _developer_unequip_plan() -> Dictionary:
@@ -4825,8 +4862,7 @@ func developer_create_at(item_id: String, options: Dictionary, quantity: int, ki
 	var equipped: Dictionary = plan["equipment"]
 	_apply_equipment_snapshot(member, equipped)
 	_update_carried_count(item_id, quantity)
-	member._recalculate_equipment_stats()
-	member.health = mini(member.health, member.effective_max_health())
+	_refresh_inventory_equipment(member)
 	return {"received": quantity, "instance_id": instance.instance_id if instance != null else ""}
 
 
@@ -4857,8 +4893,7 @@ func developer_update_equipment(instance_id: String, options: Dictionary) -> boo
 	instance.modifiers = candidate.modifiers
 	instance.durability = candidate.durability
 	instance.durability_limit = candidate.durability_limit
-	member._recalculate_equipment_stats()
-	member.health = mini(member.health, member.effective_max_health())
+	_refresh_inventory_equipment(member)
 	return true
 
 
@@ -4898,8 +4933,12 @@ func repair_item_durability(instance_id: String) -> int:
 	return repaired
 
 
+func _on_combat_item_durability_changed(instance_id: String) -> void:
+	_refresh_visibility_if_vision_changed()
+	item_durability_changed.emit(instance_id)
+
+
 func _refresh_equipped_durability(instance_id: String) -> void:
 	for member in party:
 		if instance_id in member.equipped_instance_ids.values():
-			member._recalculate_equipment_stats()
-			member.health = mini(member.health, member.effective_max_health())
+			_refresh_inventory_equipment(member)

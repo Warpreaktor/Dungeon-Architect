@@ -37,6 +37,7 @@ var _fog_material: ShaderMaterial
 var _fog_texture: ImageTexture
 var _fog_mask: PackedByteArray = PackedByteArray()
 var _fog_mask_size := Vector2i.ZERO
+var _displayed_vision_radius: int = -1
 
 const MERCHANT_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/merchant.png")
 const CHEST_TEXTURE: Texture2D = preload("res://assets/icons/map_objects/chest.png")
@@ -319,6 +320,8 @@ func set_game_session(value: GameSession) -> void:
 		_player_visual_cell = Vector2(value.player_pos)
 		mode = "play"
 		value.monster_map_presentation_changed.connect(_sync_monster_rigs)
+		value.visibility_changed.connect(_on_session_visibility_changed)
+		_displayed_vision_radius = value.vision_radius()
 		_sync_monster_rigs()
 	else:
 		mode = "edit"
@@ -453,8 +456,23 @@ func _sync_player_animation() -> bool:
 
 
 func _disconnect_monster_presentation() -> void:
-	if game_session != null and game_session.monster_map_presentation_changed.is_connected(_sync_monster_rigs):
-		game_session.monster_map_presentation_changed.disconnect(_sync_monster_rigs)
+	if game_session != null:
+		if game_session.monster_map_presentation_changed.is_connected(_sync_monster_rigs):
+			game_session.monster_map_presentation_changed.disconnect(_sync_monster_rigs)
+		if game_session.visibility_changed.is_connected(_on_session_visibility_changed):
+			game_session.visibility_changed.disconnect(_on_session_visibility_changed)
+	_displayed_vision_radius = -1
+
+
+func _on_session_visibility_changed() -> void:
+	if game_session == null:
+		return
+	var radius := game_session.vision_radius()
+	if radius != _displayed_vision_radius:
+		zoom = play_min_zoom() if radius > _displayed_vision_radius else maxf(zoom, play_min_zoom())
+		_displayed_vision_radius = radius
+		_update_player_visual_cell(_player_visual_cell)
+	queue_redraw()
 
 
 func _monster_map_definition(entity: Dictionary) -> MonsterDefinition:
@@ -858,13 +876,22 @@ func center_on_cell(cell: Vector2i) -> void:
 	queue_redraw()
 
 
+func play_min_zoom() -> float:
+	if game_session == null or not game_session.has_extended_vision():
+		return PLAY_MIN_ZOOM
+	var diameter := 2 * game_session.vision_radius() + 1
+	var viewport_fit := minf(size.x, size.y) / (TILE_SIZE * diameter)
+	return minf(PLAY_VISION_MIN_ZOOM, viewport_fit) if viewport_fit > 0.0 else PLAY_VISION_MIN_ZOOM
+
+
+func play_start_zoom() -> float:
+	return play_min_zoom() if game_session != null and game_session.has_extended_vision() else PLAY_START_ZOOM
+
+
 func zoom_at(screen_point: Vector2, factor: float) -> void:
 	if not is_finite(factor) or factor <= 0.0:
 		return
-	var min_play_zoom := PLAY_MIN_ZOOM
-	if game_session != null and game_session.hero != null and game_session.hero.has_vision_effect():
-		min_play_zoom = PLAY_VISION_MIN_ZOOM
-	var new_zoom := clampf(zoom * factor, min_play_zoom if mode == "play" else _minimum_edit_zoom(), PLAY_MAX_ZOOM if mode == "play" else 3.5)
+	var new_zoom := clampf(zoom * factor, play_min_zoom() if mode == "play" else _minimum_edit_zoom(), PLAY_MAX_ZOOM if mode == "play" else 3.5)
 	if mode == "play" and game_session != null:
 		zoom = new_zoom
 		center_on_cell(game_session.player_pos)

@@ -165,6 +165,7 @@ func _ready() -> void:
 	_columns.resized.connect(_layout_body)
 	get_viewport().size_changed.connect(_resize_card)
 	_resize_card()
+	visibility_changed.connect(_update_shop_music)
 	hide()
 	set_process_input(false)
 
@@ -220,6 +221,7 @@ func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 	_resize_card()
 	_refresh_contents()
 	show()
+	_update_shop_music()
 	_layout_body()
 	set_process_input(true)
 	set_process(_shop_mode)
@@ -228,6 +230,22 @@ func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 	else:
 		_close_button.grab_focus()
 
+
+
+func _update_shop_music() -> void:
+	var audio := GameAudioManager.instance(get_tree())
+	if audio == null:
+		return
+	if visible and _shop_mode:
+		audio.begin_shop_music(self)
+	else:
+		audio.end_shop_music(self)
+
+
+func _exit_tree() -> void:
+	var audio := GameAudioManager.instance(get_tree())
+	if audio != null:
+		audio.end_shop_music(self)
 
 
 func _rebuild_hero_selector() -> void:

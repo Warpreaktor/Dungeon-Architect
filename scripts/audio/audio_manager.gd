@@ -8,6 +8,7 @@ const MENU_MUSIC := "res://assets/audio/music/main_menu.mp3"
 const ADVENTURE_PREPARATION_MUSIC := "res://assets/audio/music/adventure_preparation.mp3"
 const EXPLORATION_MUSIC := "res://assets/audio/music/exploration.ogg"
 const BATTLE_MUSIC := "res://assets/audio/music/battle.ogg"
+const SHOP_MUSIC := "res://assets/audio/music/shop.mp3"
 const DUNGEON_AMBIENCE := "res://assets/audio/ambience/dungeon.ogg"
 const DUNGEON_AMBIENCE_GAIN := 0.5
 const SETTINGS_PATH := "user://audio_settings.cfg"
@@ -22,6 +23,9 @@ var _battle_music_path := ""
 var _last_music_paths: Dictionary[String, String] = {}
 var _music_rng := RandomNumberGenerator.new()
 var _pre_battle_music_path := ""
+var _shop_owner_id: int = 0
+var _shop_music_path := ""
+var _pre_shop_music_path := ""
 var _fade: Tween
 var _ambience_player: AudioStreamPlayer
 var _ambience_path := ""
@@ -184,14 +188,46 @@ func play_adventure_preparation_music(fade_seconds: float = FADE_SECONDS) -> boo
 
 func play_music_category(preferred: String, fade_seconds: float = FADE_SECONDS, fade_transition: Tween.TransitionType = Tween.TRANS_SINE) -> bool:
 	var paths := _music_candidates(preferred)
-	if paths.has(_target_path) and _playing_index(_target_path) >= 0:
+	var shop_active := _shop_owner_id != 0 and _target_path == _shop_music_path
+	var current_path := _pre_shop_music_path if shop_active else _target_path
+	if paths.has(current_path) and (shop_active or _playing_index(current_path) >= 0):
 		return true
 	var path := _choose_music(preferred, paths)
-	if not play_music(path, fade_seconds, fade_transition):
+	if shop_active:
+		_pre_shop_music_path = path
+	elif not play_music(path, fade_seconds, fade_transition):
 		return false
 	if not path.is_empty():
 		_last_music_paths[preferred] = path
 	return true
+
+
+func begin_shop_music(owner: Node) -> void:
+	var path := _optional_audio_path(SHOP_MUSIC)
+	if path.is_empty():
+		return
+	if _shop_owner_id != 0 and _target_path == _shop_music_path:
+		_shop_owner_id = owner.get_instance_id()
+		return
+	var previous_path := _target_path
+	if not play_music(path, FADE_SECONDS, Tween.TRANS_SINE):
+		play_music(previous_path, FADE_SECONDS, Tween.TRANS_SINE)
+		return
+	_shop_owner_id = owner.get_instance_id()
+	_shop_music_path = path
+	_pre_shop_music_path = previous_path
+
+
+func end_shop_music(owner: Node) -> void:
+	if _shop_owner_id != owner.get_instance_id():
+		return
+	var restore_music := _target_path == _shop_music_path
+	var previous_path := _pre_shop_music_path
+	_shop_owner_id = 0
+	_shop_music_path = ""
+	_pre_shop_music_path = ""
+	if restore_music:
+		play_music(previous_path, FADE_SECONDS, Tween.TRANS_SINE)
 
 
 func end_battle_music(owner: Node) -> void:

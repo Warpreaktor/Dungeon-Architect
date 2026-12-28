@@ -172,6 +172,7 @@ anchor_bottom = 1.0
 offset_right = 0.0
 offset_bottom = 0.0
 mouse_filter = 2
+prepared_potions_enabled = true
 
 [node name="ShopTradingAreas" parent="Center/Card/Margins/Content" instance=ExtResource("6_areas")]
 unique_name_in_owner = true

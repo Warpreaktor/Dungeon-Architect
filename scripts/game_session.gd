@@ -810,11 +810,129 @@ func preferred_equipment_slot(bag_index: int, preferred: String = "") -> String:
 	return ""
 
 
+static func is_preparable_potion(item: ItemDefinition) -> bool:
+	return is_combat_item(item)
+
+
+func _prepared_transfer_allowed(member: HeroState) -> bool:
+	return member != null and party.has(member) and member.health > 0 and active_combat == null and not has_pending_encounter() and not has_pending_arrival() and pending_interaction == null
+
+
+func first_free_prepared_potion_slot(bag_index: int) -> int:
+	var member := _inventory_equipment_member()
+	if not _prepared_transfer_allowed(member):
+		return -1
+	for index in range(member.potion_slot_capacity()):
+		if can_transfer_inventory_item("bag", bag_index, "prepared_potion", index):
+			return index
+	return -1
+
+
+func _planned_prepared_transfer(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> Dictionary:
+	var member := _inventory_equipment_member()
+	if not _prepared_transfer_allowed(member) or typeof(from_slot) != TYPE_INT or typeof(to_slot) != TYPE_INT:
+		return {}
+	var bag := inventory_slot_ids()
+	var quantities := _bag_quantities.duplicate()
+	var slots: Array[String] = member.prepared_potions.duplicate()
+	var item_id := ""
+	var delta := 0
+	if from_kind == "bag" and to_kind == "prepared_potion":
+		if from_slot < 0 or from_slot >= bag.size() or to_slot < 0 or to_slot >= member.potion_slot_capacity() or not member.prepared_potion_id(to_slot).is_empty():
+			return {}
+		item_id = bag[from_slot]
+		if not is_preparable_potion(ItemCatalog.get_item(item_id)) or quantities[from_slot] <= 0 or int(carried_items.get(item_id, 0)) <= 0:
+			return {}
+		while slots.size() <= to_slot:
+			slots.append("")
+		slots[to_slot] = item_id
+		quantities[from_slot] -= 1
+		if quantities[from_slot] == 0:
+			bag[from_slot] = ""
+		delta = -1
+	elif from_kind == "prepared_potion" and to_kind == "bag":
+		item_id = member.prepared_potion_id(from_slot)
+		var item := ItemCatalog.get_item(item_id)
+		if not is_preparable_potion(item):
+			return {}
+		if to_slot == -1:
+			if _fill_stack_slots(bag, quantities, item, 1) != 1:
+				return {}
+		elif to_slot < 0 or to_slot >= bag.size():
+			return {}
+		elif bag[to_slot].is_empty():
+			if not InventoryFootprint.fits(InventoryFootprint.occupancy(bag), item, to_slot):
+				return {}
+			bag[to_slot] = item_id
+			quantities[to_slot] = 1
+		elif bag[to_slot] == item_id and quantities[to_slot] < item.stack_limit():
+			quantities[to_slot] += 1
+		else:
+			return {}
+		slots[from_slot] = ""
+		delta = 1
+	else:
+		return {}
+	HeroState.trim_prepared_potions(slots)
+	return {"bag": bag, "quantities": quantities, "slots": slots, "item_id": item_id, "delta": delta}
+
+
+func _plan_prepared_returns(member: HeroState, capacity: int, bag: Array[String], quantities: Array[int], require_all: bool = true) -> Dictionary:
+	var slots: Array[String] = member.prepared_potions.duplicate()
+	var returned: Array[String] = []
+	for index in range(capacity, slots.size()):
+		var item_id := slots[index]
+		if item_id.is_empty():
+			continue
+		if _fill_stack_slots(bag, quantities, ItemCatalog.get_item(item_id), 1) != 1:
+			if require_all:
+				return {}
+			continue
+		slots[index] = ""
+		returned.append(item_id)
+	HeroState.trim_prepared_potions(slots)
+	return {"slots": slots, "returned": returned}
+
+
+func _commit_prepared_returns(member: HeroState, plan: Dictionary) -> void:
+	if plan.is_empty():
+		return
+	member.prepared_potions = plan.slots
+	for item_id in plan.returned:
+		_update_carried_count(item_id, 1)
+
+
+func _return_inactive_prepared_potions(member: HeroState) -> void:
+	if member.health <= 0 or member.prepared_potions.size() <= member.potion_slot_capacity():
+		return
+	var bag := inventory_slot_ids()
+	var quantities := _bag_quantities.duplicate()
+	var plan := _plan_prepared_returns(member, member.potion_slot_capacity(), bag, quantities, false)
+	_inventory_order = bag
+	_bag_quantities = quantities
+	_commit_prepared_returns(member, plan)
+
+
+func can_remove_prepared_belt(member: HeroState) -> bool:
+	return not _plan_prepared_returns(member, 0, inventory_slot_ids(), _bag_quantities.duplicate()).is_empty()
+
+
 func can_transfer_inventory_item(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> bool:
+	if from_kind == "prepared_potion" or to_kind == "prepared_potion":
+		return not _planned_prepared_transfer(from_kind, from_slot, to_kind, to_slot).is_empty()
 	return _planned_inventory_transfer(from_kind, from_slot, to_kind, to_slot).size() > 0
 
 
 func transfer_inventory_item(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant) -> bool:
+	if from_kind == "prepared_potion" or to_kind == "prepared_potion":
+		var potion_plan := _planned_prepared_transfer(from_kind, from_slot, to_kind, to_slot)
+		if potion_plan.is_empty():
+			return false
+		_inventory_order = potion_plan.bag
+		_bag_quantities = potion_plan.quantities
+		_inventory_equipment_member().prepared_potions = potion_plan.slots
+		_update_carried_count(potion_plan.item_id, potion_plan.delta)
+		return true
 	var plan: Dictionary = _planned_inventory_transfer(from_kind, from_slot, to_kind, to_slot)
 	if plan.is_empty():
 		return false
@@ -831,6 +949,7 @@ func transfer_inventory_item(from_kind: String, from_slot: Variant, to_kind: Str
 	_bag_quantities = plan["quantities"]
 	var equipped: Dictionary = plan["equipment"]
 	_apply_equipment_snapshot(member, equipped)
+	_commit_prepared_returns(member, plan.get("potion_returns", {}))
 	_refresh_inventory_equipment(member)
 	return true
 
@@ -898,7 +1017,18 @@ func _planned_inventory_transfer(from_kind: String, from_slot: Variant, to_kind:
 		equipped[target_slot] = source
 	if not _can_equip_layout(equipped) or InventoryFootprint.occupancy(bag).is_empty():
 		return {}
-	return {"bag": bag, "quantities": quantities, "equipment": equipped}
+	var potion_returns := {}
+	if source_slot == "belt" or target_slot == "belt":
+		var member := _inventory_equipment_member()
+		if not _prepared_transfer_allowed(member):
+			return {}
+		var incoming_id := _instance_at(from_kind, from_slot, member) if target_slot == "belt" else _instance_at(to_kind, to_slot, member)
+		var incoming := item_instance(incoming_id)
+		var capacity := HeroState.potion_capacity_for_belt(ItemCatalog.get_item(str(equipped["belt"])), incoming)
+		potion_returns = _plan_prepared_returns(member, capacity, bag, quantities)
+		if potion_returns.is_empty():
+			return {}
+	return {"bag": bag, "quantities": quantities, "equipment": equipped, "potion_returns": potion_returns}
 
 
 func map_party_representative() -> HeroState:
@@ -1053,6 +1183,10 @@ func record_casualties() -> Array[HeroState]:
 				_item_instances.erase(instance_id)
 			carried_items[item_id] = maxi(int(carried_items.get(item_id, 0)) - 1, 0)
 			dropped.append(entry)
+		for item_id in member.prepared_potions:
+			if not item_id.is_empty():
+				dropped.append({"item_id": item_id, "quantity": 1})
+		member.prepared_potions.clear()
 		_append_ground_loot(player_pos, dropped, member)
 		_clear_member_equipment(member)
 		fallen_heroes.append(member)
@@ -1191,6 +1325,8 @@ func abandon_pending_encounter() -> void:
 	active_combat = null
 	encounter_monster_id = ""
 	encounter_target = Vector2i(-1, -1)
+	for member in party:
+		_return_inactive_prepared_potions(member)
 
 
 func add_party_member(hero_id: String) -> bool:
@@ -1408,7 +1544,7 @@ func restore_party_state(snapshot: Dictionary, allow_combat_casualties: bool = f
 		if not (fallen_snapshot is Dictionary):
 			return false
 		var fallen_member: HeroState = HeroState.from_snapshot(fallen_snapshot)
-		if fallen_member == null or fallen_member.health != 0 or int(fallen_snapshot.get("gold", 0)) != 0 or not fallen_member.equipped_instance_ids.is_empty() or seen_member_ids.has(fallen_member.instance_id):
+		if fallen_member == null or fallen_member.health != 0 or int(fallen_snapshot.get("gold", 0)) != 0 or not fallen_member.equipped_instance_ids.is_empty() or not fallen_member.prepared_potions.is_empty() or seen_member_ids.has(fallen_member.instance_id):
 			return false
 		for slot_id in EquipmentSlotRules.SLOT_IDS:
 			if not _member_equipment_id(fallen_member, slot_id).is_empty():
@@ -2787,6 +2923,8 @@ func win_pending_encounter(battle: BattleState = null) -> bool:
 	active_combat = null
 	encounter_monster_id = ""
 	encounter_target = Vector2i(-1, -1)
+	for member in party:
+		_return_inactive_prepared_potions(member)
 	if defeated.is_empty() or is_entity_removed(defeated):
 		return false
 	var defeated_spawn := Vector2i(int(defeated["x"]), int(defeated["y"]))
@@ -4574,7 +4712,7 @@ func developer_can_remove_item(kind: String, slot: Variant) -> bool:
 	else:
 		item_id = equipment_item_id(str(slot))
 	var item := ItemCatalog.get_item(item_id)
-	return item != null and item.category != ItemDefinition.Category.QUEST
+	return item != null and item.category != ItemDefinition.Category.QUEST and (kind != "equipment" or slot != "belt" or can_remove_prepared_belt(_inventory_equipment_member()))
 
 
 func developer_remove_bag_slot(index: int) -> bool:
@@ -4601,6 +4739,8 @@ func developer_remove_item(kind: String, slot: Variant) -> bool:
 func _refresh_inventory_equipment(member: HeroState) -> void:
 	member._recalculate_equipment_stats()
 	member.health = mini(member.health, member.effective_max_health())
+	if active_combat == null and not has_pending_encounter():
+		_return_inactive_prepared_potions(member)
 	if member == hero:
 		_refresh_visibility_if_vision_changed()
 
@@ -4627,7 +4767,12 @@ func _developer_unequip_plan() -> Dictionary:
 		ids[index] = instance.instance_id
 		equipped[slot_id] = ""
 		moved = true
-	return {"bag": bag, "quantities": quantities, "ids": ids, "equipment": equipped} if moved else {}
+	if not moved:
+		return {}
+	var returns := _plan_prepared_returns(member, 0, bag, quantities)
+	if returns.is_empty():
+		return {}
+	return {"bag": bag, "quantities": quantities, "ids": ids, "equipment": equipped, "potion_returns": returns}
 
 
 func developer_can_unequip_all() -> bool:
@@ -4644,6 +4789,7 @@ func developer_unequip_all() -> bool:
 	_bag_instance_ids = plan["ids"]
 	member.equipped_instance_ids.clear()
 	_apply_equipment_snapshot(member, plan["equipment"])
+	_commit_prepared_returns(member, plan.potion_returns)
 	_refresh_inventory_equipment(member)
 	return true
 
@@ -4713,7 +4859,10 @@ func _developer_reset_equipment_plan() -> Dictionary:
 			bag[index] = instance.item_id
 			bag_ids[index] = instance.instance_id
 			quantities[index] = 1
-	return {"starting": starting, "bag": bag, "quantities": quantities, "bag_ids": bag_ids, "equipped_ids": equipped_ids, "created": created, "removed": removed}
+	var returns := _plan_prepared_returns(member, 0, bag, quantities)
+	if returns.is_empty():
+		return {}
+	return {"starting": starting, "bag": bag, "quantities": quantities, "bag_ids": bag_ids, "equipped_ids": equipped_ids, "created": created, "removed": removed, "potion_returns": returns}
 
 
 func developer_can_reset_equipment() -> bool:
@@ -4737,6 +4886,7 @@ func developer_reset_equipment() -> bool:
 	_bag_instance_ids = plan["bag_ids"]
 	member.equipped_instance_ids = plan["equipped_ids"]
 	_apply_equipment_snapshot(member, plan["starting"])
+	_commit_prepared_returns(member, plan.potion_returns)
 	_refresh_inventory_equipment(member)
 	return true
 
@@ -4848,7 +4998,12 @@ func _planned_developer_creation(item: ItemDefinition, quantity: int, kind: Stri
 		return {}
 	if InventoryFootprint.occupancy(bag).is_empty():
 		return {}
-	return {"bag": bag, "quantities": quantities, "equipment": equipped, "displaced": displaced, "displaced_bag": displaced_bag}
+	var returns := {}
+	if kind == "equipment" and slot == "belt":
+		returns = _plan_prepared_returns(_inventory_equipment_member(), 0, bag, quantities)
+		if returns.is_empty():
+			return {}
+	return {"bag": bag, "quantities": quantities, "equipment": equipped, "displaced": displaced, "displaced_bag": displaced_bag, "potion_returns": returns}
 
 
 func developer_can_create_at(item_id: String, options: Dictionary, quantity: int, kind: String, slot: Variant) -> bool:
@@ -4894,6 +5049,7 @@ func developer_create_at(item_id: String, options: Dictionary, quantity: int, ki
 	var equipped: Dictionary = plan["equipment"]
 	_apply_equipment_snapshot(member, equipped)
 	_update_carried_count(item_id, quantity)
+	_commit_prepared_returns(member, plan.potion_returns)
 	_refresh_inventory_equipment(member)
 	return {"received": quantity, "instance_id": instance.instance_id if instance != null else ""}
 
@@ -4919,12 +5075,22 @@ func developer_update_equipment(instance_id: String, options: Dictionary) -> boo
 	var candidate := instance.configured_copy(options)
 	if candidate == null:
 		return false
+	var returns := {}
+	var bag := inventory_slot_ids()
+	var quantities := _bag_quantities.duplicate()
+	if member.equipped_instance_ids.get("belt", "") == instance_id:
+		returns = _plan_prepared_returns(member, HeroState.potion_capacity_for_belt(ItemCatalog.get_item(candidate.item_id), candidate), bag, quantities)
+		if returns.is_empty():
+			return false
 	instance.quality_id = candidate.quality_id
 	instance.rarity = candidate.rarity
 	instance.affix_ids = candidate.affix_ids
 	instance.modifiers = candidate.modifiers
 	instance.durability = candidate.durability
 	instance.durability_limit = candidate.durability_limit
+	_inventory_order = bag
+	_bag_quantities = quantities
+	_commit_prepared_returns(member, returns)
 	_refresh_inventory_equipment(member)
 	return true
 

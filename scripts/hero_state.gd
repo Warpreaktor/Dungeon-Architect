@@ -40,6 +40,7 @@ var _personal_armament: PersonalArmamentState
 var equipped_accessories: Dictionary = {}
 var equipped_instance_ids: Dictionary = {}
 var item_instances: Dictionary = {}
+var prepared_potions: Array[String] = []
 
 # Временные эффекты принадлежат прохождению, а не карте или ресурсам предметов.
 var strength_bonus: int = 0
@@ -98,6 +99,31 @@ func ranged_attack() -> int:
 
 func action_slot_capacity() -> int:
 	return CharacterStats.hero_action_slot_capacity(self, equipment_bonus("action_slot_bonus"))
+
+
+static func potion_capacity_for_belt(item: ItemDefinition, instance: ItemInstance) -> int:
+	if not EquipmentSlotRules.accepts("belt", item) or instance == null or instance.item_id != item.item_id or ItemDurabilityService.is_broken(instance, item):
+		return 0
+	return maxi(ItemMagicCatalog.effective_value(item, instance, "potion_slot_bonus"), 0)
+
+
+func potion_slot_capacity() -> int:
+	var item := ItemCatalog.get_item(EquipmentSlotRules.equipped_item_id(self, "belt"))
+	var instance := item_instances.get(EquipmentSlotRules.equipped_instance_id(self, "belt")) as ItemInstance
+	return potion_capacity_for_belt(item, instance)
+
+
+func prepared_potion_id(index: int) -> String:
+	return prepared_potions[index] if index >= 0 and index < prepared_potions.size() else ""
+
+
+func active_prepared_potion_id(index: int) -> String:
+	return prepared_potion_id(index) if index >= 0 and index < potion_slot_capacity() else ""
+
+
+static func trim_prepared_potions(slots: Array[String]) -> void:
+	while not slots.is_empty() and slots[-1].is_empty():
+		slots.pop_back()
 
 
 func can_select_action(ability_id: String) -> bool:
@@ -366,6 +392,7 @@ func copy_for_battle() -> HeroState:
 	copy.equipped_accessories = equipped_accessories.duplicate(true)
 	copy.equipped_instance_ids = equipped_instance_ids.duplicate(true)
 	copy.item_instances = item_instances
+	copy.prepared_potions = prepared_potions.duplicate()
 	copy.energy = energy
 	copy.strength_bonus = strength_bonus
 	copy.strength_phases = strength_phases
@@ -428,6 +455,7 @@ func to_snapshot() -> Dictionary:
 		"bonus_action_slots": bonus_action_slots,
 		"equipped_accessories": equipped_accessories.duplicate(true),
 		"equipped_instance_ids": equipped_instance_ids.duplicate(true),
+		"prepared_potions": prepared_potions.duplicate(),
 		"strength_bonus": strength_bonus,
 		"strength_phases": strength_phases,
 		"vitality_percent": vitality_percent,
@@ -573,6 +601,14 @@ static func from_snapshot(data: Dictionary) -> HeroState:
 			if not EquipmentSlotRules.SLOT_IDS.has(slot):
 				return null
 			result.equipped_instance_ids[slot] = data["equipped_instance_ids"][slot]
+	var saved_potions: Variant = data.get("prepared_potions", [])
+	if not saved_potions is Array:
+		return null
+	for item_id in saved_potions:
+		if not item_id is String or (not item_id.is_empty() and not GameSession.is_preparable_potion(ItemCatalog.get_item(item_id))):
+			return null
+		result.prepared_potions.append(item_id)
+	trim_prepared_potions(result.prepared_potions)
 	result.strength_bonus = int(data["strength_bonus"])
 	result.strength_phases = int(data["strength_phases"])
 	result.vitality_percent = int(data["vitality_percent"])

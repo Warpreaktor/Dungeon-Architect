@@ -120,6 +120,7 @@ var _selected_instance_id: String = ""
 var _selected_item_id: String = ""
 var _selected_index: int = -1
 var _selected_equipped_slot: String = ""
+var _selected_potion_slot := -1
 var _selected_armament := false
 var _comparison_target: String = ""
 var _comparison_text: String = ""
@@ -155,6 +156,8 @@ func _ready() -> void:
 	_equip_target.item_selected.connect(_on_comparison_target_changed)
 	_mannequin.item_transferred.connect(_transfer_item)
 	_mannequin.slot_selected.connect(_select_equipped)
+	_mannequin.prepared_potion_selected.connect(_select_prepared_potion)
+	_mannequin.prepared_potion_double_selected.connect(_return_prepared_potion)
 	_mannequin.personal_armament_selected.connect(_select_personal_armament)
 	for slot: EquipmentSlotControl in _mannequin.slots.values():
 		slot.drag_started.connect(_hide_item_tooltip)
@@ -449,6 +452,7 @@ func _apply_hero_selector_button_theme(button: Button, selected: bool) -> void:
 
 
 func _reset_selection() -> void:
+	_selected_potion_slot = -1
 	_selected_armament = false
 	_mannequin.armament_control.set_selected(false)
 	_selected_index = -1
@@ -524,6 +528,10 @@ func _update_gold_displays() -> void:
 
 
 func _restore_selection() -> void:
+	if _selected_potion_slot >= 0:
+		if _selected_member != null and not _selected_member.prepared_potion_id(_selected_potion_slot).is_empty():
+			return
+		_reset_selection()
 	if _selected_armament:
 		if _selected_member != null and _selected_member.personal_armament != null:
 			return
@@ -561,12 +569,21 @@ func _update_selection() -> void:
 		slot.set_selected(_selected_index >= 0 and slot.slot_index == _selected_index)
 	_highlighted_index = _selected_index
 	_mannequin.set_selected_slot(_selected_equipped_slot)
+	_mannequin.set_selected_potion(_selected_potion_slot)
 	_mannequin.armament_control.set_selected(_selected_armament)
 	if _selected_armament and _selected_member != null and _selected_member.personal_armament != null:
 		var was_open := _item_tooltip.visible
 		_show_personal_armament(_selected_member)
 		if was_open:
 			_show_item_tooltip()
+	elif _selected_potion_slot >= 0 and _selected_member != null:
+		_selected_item_id = _selected_member.prepared_potion_id(_selected_potion_slot)
+		_show_item_definition(_selected_item_id)
+		_unequip_button.text = "В рюкзак"
+		_unequip_button.show()
+		_unequip_button.disabled = not _session.can_transfer_inventory_item("prepared_potion", _selected_potion_slot, "bag", -1)
+		_item_properties.text = "Недоступно" if _selected_potion_slot >= _selected_member.potion_slot_capacity() else "На кушаке"
+		_item_properties.show()
 	elif not _selected_equipped_slot.is_empty():
 		_selected_instance_id = _session.equipment_instance_id(_selected_equipped_slot)
 		_selected_item_id = _session.equipment_item_id(_selected_equipped_slot)
@@ -604,6 +621,7 @@ func _transfer_item(from_kind: String, from_slot: Variant, to_kind: String, to_s
 	_reset_selection()
 	_selected_index = int(to_slot) if to_kind == "bag" else -1
 	_selected_equipped_slot = str(to_slot) if to_kind == "equipment" else ""
+	_selected_potion_slot = int(to_slot) if to_kind == "prepared_potion" else -1
 	_refresh_contents()
 	if _shop_mode:
 		_session.checkpoint()
@@ -614,6 +632,28 @@ func _transfer_item(from_kind: String, from_slot: Variant, to_kind: String, to_s
 			if changed_slot != null:
 				changed_slot.modulate = Color(1.35, 1.2, 0.82)
 				create_tween().tween_property(changed_slot, "modulate", Color.WHITE, 0.25)
+
+
+func _select_prepared_potion(index: int) -> void:
+	if _session == null or _selected_member == null:
+		return
+	if _selected_member.prepared_potion_id(index).is_empty():
+		if _selected_index >= 0 and _session.can_transfer_inventory_item("bag", _selected_index, "prepared_potion", index):
+			_hide_item_tooltip()
+			_transfer_item("bag", _selected_index, "prepared_potion", index)
+		return
+	_hide_item_tooltip()
+	_reset_selection()
+	_selected_potion_slot = index
+	_update_selection()
+	_show_item_tooltip()
+
+
+func _return_prepared_potion(index: int) -> void:
+	if _session == null or not _session.can_transfer_inventory_item("prepared_potion", index, "bag", -1):
+		return
+	_hide_item_tooltip()
+	_transfer_item("prepared_potion", index, "bag", -1)
 
 
 func _select_equipped(slot_id: String) -> void:
@@ -723,6 +763,7 @@ func _show_item(index: int) -> void:
 	var item_id := _entries[index]
 	if item_id.is_empty():
 		return
+	_selected_potion_slot = -1
 	_selected_armament = false
 	if index != _selected_index or not _selected_equipped_slot.is_empty():
 		_comparison_target = ""
@@ -792,9 +833,17 @@ func _update_equipment_actions(item: ItemDefinition, instance: ItemInstance, bag
 	_equip_target.hide()
 	_equip_button.hide()
 	_unequip_button.hide()
+	_unequip_button.text = "Снять"
+	_equip_button.tooltip_text = ""
+	if _session != null and not _shop_mode and bag_index >= 0 and GameSession.is_preparable_potion(item):
+		var capacity := _selected_member.potion_slot_capacity() if _selected_member != null else 0
+		if capacity > 0:
+			_equip_button.text = "На кушак"
+			_equip_button.disabled = _session.first_free_prepared_potion_slot(bag_index) < 0
+			_equip_button.show()
+		return
 	if _session == null or item.category != ItemDefinition.Category.EQUIPMENT:
 		return
-	_equip_button.tooltip_text = ""
 	if _shop_mode and equipped_slot.is_empty() and _shop_filter_member == null:
 		_equip_button.show()
 		_equip_button.text = "Надеть"
@@ -805,7 +854,8 @@ func _update_equipment_actions(item: ItemDefinition, instance: ItemInstance, bag
 		return
 	if not equipped_slot.is_empty():
 		_unequip_button.show()
-		_unequip_button.disabled = _entries.find("") < 0
+		var destination := _session.inventory_first_fit(item)
+		_unequip_button.disabled = destination < 0 or not _session.can_transfer_inventory_item("equipment", equipped_slot, "bag", destination)
 		return
 	if bag_index < 0:
 		return
@@ -857,12 +907,21 @@ func _equip_selected() -> void:
 	var item: ItemDefinition = ItemCatalog.get_item(_entries[_selected_index])
 	if item == null:
 		return
+	if not _shop_mode and GameSession.is_preparable_potion(item):
+		var potion_slot := _session.first_free_prepared_potion_slot(_selected_index)
+		if potion_slot >= 0:
+			_hide_item_tooltip()
+			_transfer_item("bag", _selected_index, "prepared_potion", potion_slot)
+		return
 	var slot_id: String = _comparison_slot(item)
 	if not slot_id.is_empty():
 		_transfer_item("bag", _selected_index, "equipment", slot_id)
 
 
 func _unequip_selected() -> void:
+	if _selected_potion_slot >= 0:
+		_return_prepared_potion(_selected_potion_slot)
+		return
 	if _session == null or _selected_equipped_slot.is_empty():
 		return
 	var empty_index: int = _session.inventory_first_fit(ItemCatalog.get_item(_session.equipment_item_id(_selected_equipped_slot)))
@@ -1062,6 +1121,8 @@ func _tooltip_source() -> Control:
 		source = _shop_offer_source
 	elif _selected_armament:
 		source = _shop_services if _shop_mode else _mannequin.armament_control
+	elif _selected_potion_slot >= 0 and _selected_potion_slot < _mannequin.potion_slots.size():
+		source = _mannequin.potion_slots[_selected_potion_slot]
 	elif _selected_index >= 0 and _selected_index < _bag_slots.size():
 		source = _bag_slots[_selected_index]
 	elif not _selected_equipped_slot.is_empty():
@@ -1118,6 +1179,9 @@ func _source_at(point: Vector2) -> Dictionary:
 		if child.visible and not child.item_id.is_empty() and child.get_global_rect().has_point(point) and (not _bag_overflow.visible or _bag_overflow.get_global_rect().has_point(point)):
 			return {"kind": "bag", "slot": child.slot_index} if _shop_mode else {"kind": "bag", "slot": child.slot_index, "grab_offset": InventoryFootprint.coordinate(child.cell_index) - InventoryFootprint.coordinate(child.slot_index)}
 	if not _shop_mode:
+		for potion_slot in _mannequin.potion_slots:
+			if potion_slot.is_visible_in_tree() and potion_slot.get_global_rect().has_point(point):
+				return {"kind": "prepared_potion", "slot": potion_slot.slot_index}
 		for slot_id in EquipmentSlotRules.SLOT_IDS:
 			var slot: EquipmentSlotControl = _mannequin.slots[slot_id]
 			if not slot.item_id.is_empty() and slot.get_global_rect().has_point(point):
@@ -1138,6 +1202,9 @@ func _target_at(point: Vector2) -> Dictionary:
 		if child.visible and child.get_global_rect().has_point(point) and (not _bag_overflow.visible or _bag_overflow.get_global_rect().has_point(point)):
 			return {"kind": "bag", "slot": child.slot_index if _shop_mode else child.drop_anchor(_touch_source)}
 	if not _shop_mode:
+		for potion_slot in _mannequin.potion_slots:
+			if potion_slot.is_visible_in_tree() and potion_slot.get_global_rect().has_point(point):
+				return {"kind": "prepared_potion", "slot": potion_slot.slot_index}
 		for slot_id in EquipmentSlotRules.SLOT_IDS:
 			var slot: EquipmentSlotControl = _mannequin.slots[slot_id]
 			if slot.get_global_rect().has_point(point):
@@ -1200,10 +1267,14 @@ func _input(event: InputEvent) -> void:
 				if destination == _touch_source:
 					if destination["kind"] == "bag":
 						_on_bag_slot_activated(int(destination["slot"]))
+					elif destination["kind"] == "prepared_potion":
+						_select_prepared_potion(int(destination["slot"]))
 					else:
 						_select_equipped(str(destination["slot"]))
 			_cancel_touch_drag()
 	elif event is InputEventScreenDrag and event.index == _touch_index:
+		if _touch_source.get("kind") == "prepared_potion" and (_selected_member == null or _selected_member.prepared_potion_id(int(_touch_source["slot"])).is_empty()):
+			return
 		if not _touch_dragging and event.position.distance_to(_touch_origin) > 16.0 and Time.get_ticks_msec() - _touch_started_at >= 180:
 			_touch_dragging = true
 			_hide_item_tooltip()
@@ -1211,6 +1282,8 @@ func _input(event: InputEvent) -> void:
 			var item_id: String = ""
 			if str(_touch_source["kind"]) == "bag":
 				item_id = _entries[int(_touch_source["slot"])]
+			elif _touch_source["kind"] == "prepared_potion":
+				item_id = _selected_member.prepared_potion_id(int(_touch_source["slot"]))
 			else:
 				item_id = _session.equipment_item_id(str(_touch_source["slot"]))
 			var item: ItemDefinition = ItemCatalog.get_item(item_id)
@@ -1230,12 +1303,16 @@ func _input(event: InputEvent) -> void:
 
 
 func _set_touch_target_state(destination: Dictionary, state: int) -> void:
-	if destination.is_empty() or destination["kind"] not in ["bag", "equipment"]:
+	if destination.is_empty() or destination["kind"] not in ["bag", "equipment", "prepared_potion"]:
 		return
 	if destination["kind"] == "bag":
 		var index: int = int(destination["slot"])
 		if index >= 0 and index < _bag_slots.size():
 			_bag_slots[index].set_drag_drop_state(state, "touch")
+	elif destination["kind"] == "prepared_potion":
+		var index: int = int(destination["slot"])
+		if index >= 0 and index < _mannequin.potion_slots.size():
+			_mannequin.potion_slots[index].set_drag_drop_state(state, "touch")
 	else:
 		var slot: EquipmentSlotControl = _mannequin.slots.get(destination["slot"]) as EquipmentSlotControl
 		if slot != null:

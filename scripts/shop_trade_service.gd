@@ -98,6 +98,9 @@ static func sell_quote(session: GameSession, kind: String, slot: Variant, owner:
 	if item.category == ItemDefinition.Category.EQUIPMENT and (instance == null or instance.item_id != item_id or quantity != 1):
 		return result
 	if kind == "equipment":
+		if slot == "belt" and not session.can_remove_prepared_belt(member):
+			result.reason = "Нет места для зелий с кушака"
+			return result
 		var layout := session._equipment_snapshot(member)
 		layout[str(slot)] = ""
 		if not session._can_equip_layout(layout):

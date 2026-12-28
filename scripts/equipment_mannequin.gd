@@ -3,6 +3,8 @@ extends Control
 
 signal slot_selected(slot_id: String)
 signal personal_armament_selected
+signal prepared_potion_selected(index: int)
+signal prepared_potion_double_selected(index: int)
 signal item_transferred(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant)
 
 const POSITIONS: Dictionary = {
@@ -14,6 +16,11 @@ const POSITIONS: Dictionary = {
 }
 
 var slots: Dictionary = {}
+var potion_slots: Array[InventoryGridSlot] = []
+@export var prepared_potions_enabled := false
+@onready var _prepared_potions: VBoxContainer = %PreparedPotions
+@onready var _potion_slots: HFlowContainer = %PotionSlots
+@onready var _prepared_potion_cell_size: float = (_potion_slots.get_child(0) as Control).custom_minimum_size.x
 @onready var armament_control: PersonalArmamentControl = %PersonalArmament
 var armament_interactive := true
 @onready var _body: Control = %Body
@@ -35,6 +42,9 @@ var _selected_slot: String = ""
 func _ready() -> void:
 	_portrait.texture = null
 	_update_stats(null)
+	_prepared_potions.hide()
+	for slot: InventoryGridSlot in _potion_slots.get_children():
+		_register_potion_slot(slot)
 	for slot_id in EquipmentSlotRules.SLOT_IDS:
 		var slot := EquipmentSlotControl.new()
 		_body.add_child(slot)
@@ -52,6 +62,7 @@ func show_hero(session: GameSession) -> void:
 	if _portrait.texture != portrait:
 		_portrait.texture = portrait
 	_update_stats(member)
+	_show_prepared_potions(session, member)
 	for slot_id in slots:
 		var slot: EquipmentSlotControl = slots[slot_id]
 		slot.configure(str(slot_id), session)
@@ -62,12 +73,43 @@ func show_hero(session: GameSession) -> void:
 
 
 func clear_session() -> void:
+	_show_prepared_potions(null, null)
 	_portrait.texture = null
 	_update_stats(null)
 	for slot in slots.values():
 		slot.session = null
 	armament_control.configure(null)
 	armament_control.set_selected(false)
+
+
+func _register_potion_slot(slot: InventoryGridSlot) -> void:
+	potion_slots.append(slot)
+	slot.activated.connect(func(index: int) -> void: prepared_potion_selected.emit(index))
+	slot.double_activated.connect(func(index: int) -> void: prepared_potion_double_selected.emit(index))
+	slot.transferred.connect(func(kind: String, origin: Variant, dest_kind: String, dest: Variant) -> void: item_transferred.emit(kind, origin, dest_kind, dest))
+
+
+func _show_prepared_potions(session: GameSession, member: HeroState) -> void:
+	var capacity := member.potion_slot_capacity() if member != null and prepared_potions_enabled else 0
+	var count := maxi(capacity, member.prepared_potions.size()) if member != null and prepared_potions_enabled else 0
+	_prepared_potions.visible = count > 0
+	while potion_slots.size() < count:
+		var slot := preload("res://scenes/ui/inventory/components/inventory_grid_slot.tscn").instantiate() as InventoryGridSlot
+		_potion_slots.add_child(slot)
+		_register_potion_slot(slot)
+	for index in range(potion_slots.size()):
+		var slot := potion_slots[index]
+		slot.visible = index < count
+		if index < count:
+			slot.configure_prepared(index, ItemCatalog.get_item(member.prepared_potion_id(index)), index >= capacity, false, _prepared_potion_cell_size, session)
+		else:
+			slot.session = null
+			slot.cancel_gesture()
+
+
+func set_selected_potion(index: int) -> void:
+	for slot in potion_slots:
+		slot.set_selected(slot.visible and slot.slot_index == index)
 
 
 func set_selected_slot(slot_id: String) -> void:

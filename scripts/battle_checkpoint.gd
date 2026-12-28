@@ -122,7 +122,7 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 				return null
 			var member: HeroState = combat.hero_sources[id]
 			var copy := HeroState.from_snapshot(entry.hero)
-			if copy == null or copy.instance_id != member.instance_id or copy.definition != member.definition or mini(actor.health, member.effective_max_health()) != member.health:
+			if copy == null or copy.instance_id != member.instance_id or copy.definition != member.definition or copy.prepared_potions != member.prepared_potions or mini(actor.health, member.effective_max_health()) != member.health:
 				return null
 			var retained_items: Array = []
 			var retired_instances := {}

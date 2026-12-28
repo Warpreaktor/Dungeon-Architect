@@ -6,6 +6,7 @@ signal double_activated(index: int)
 signal moved(from_index: int, to_index: int)
 signal transferred(from_kind: String, from_slot: Variant, to_kind: String, to_slot: Variant)
 
+var location_kind := "bag"
 var slot_index: int = -1
 var cell_index: int = -1
 var _piece_offsets: Array[Vector2i] = []
@@ -53,6 +54,8 @@ func _ready() -> void:
 
 func configure(index: int, definition: ItemDefinition, quantity: int, selected: bool, cell_size: float, next_session: GameSession = null, explicit_instance: ItemInstance = null) -> void:
 	session = next_session
+	location_kind = "bag"
+	tooltip_text = ""
 	slot_index = index
 	cell_index = index
 	_piece_offsets.clear()
@@ -77,6 +80,15 @@ func configure(index: int, definition: ItemDefinition, quantity: int, selected: 
 	set_drag_drop_state(0)
 	if style_changed or _piece_offsets.is_empty():
 		_apply_style()
+
+
+func configure_prepared(index: int, definition: ItemDefinition, locked: bool, selected: bool, cell_size: float, next_session: GameSession) -> void:
+	configure(index, definition, 1, selected, cell_size)
+	location_kind = "prepared_potion"
+	session = next_session
+	_icon.modulate = Color(0.55, 0.55, 0.55) if locked else Color.WHITE
+	_count.text = "×" if locked and definition != null else ""
+	tooltip_text = definition.display_name + (" · Недоступно" if locked else "") if definition != null else ""
 
 
 func configure_bag_cell(index: int, owner: int, definition: ItemDefinition, quantity: int, selected: bool, cell_size: float, next_session: GameSession) -> void:
@@ -133,7 +145,7 @@ static func configure_piece_texture(icon: TextureRect, offsets: Array[Vector2i],
 
 
 func drop_anchor(data: Dictionary) -> int:
-	if not data.has("grab_offset") or (_trade_card != null and _trade_card.visible):
+	if location_kind != "bag" or not data.has("grab_offset") or (_trade_card != null and _trade_card.visible):
 		return cell_index
 	var cell := InventoryFootprint.coordinate(cell_index) - Vector2i(data.grab_offset)
 	if cell.x < 0 or cell.x >= InventoryFootprint.COLUMNS or cell.y < 0:
@@ -266,6 +278,8 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 		set_drag_preview(wrapper)
 	else:
 		set_drag_preview(preview)
+	if location_kind == "prepared_potion":
+		return {"kind": location_kind, "slot": slot_index}
 	return {"kind": "owned_equipment", "slot": _owned_instance_id} if not _owned_instance_id.is_empty() else {"kind": "bag", "slot": slot_index, "grab_offset": _piece_cell if _piece_offsets.size() > 1 else Vector2i.ZERO}
 
 
@@ -273,10 +287,10 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	if not _owned_instance_id.is_empty() or not data is Dictionary or not data.has("kind") or not data.has("slot") or session == null:
 		return false
 	if drop_validator.is_valid():
-		return bool(drop_validator.call(str(data["kind"]), data["slot"], "bag", drop_anchor(data)))
+		return bool(drop_validator.call(str(data["kind"]), data["slot"], location_kind, drop_anchor(data)))
 	if _drag_state_source == "mouse" and _mouse_drop_data == data:
 		return _drag_drop_state == 1
-	var valid: bool = session.can_transfer_inventory_item(str(data["kind"]), data["slot"], "bag", drop_anchor(data))
+	var valid: bool = session.can_transfer_inventory_item(str(data["kind"]), data["slot"], location_kind, drop_anchor(data))
 	_mouse_drop_data = data.duplicate()
 	set_drag_drop_state(1 if valid else 2, "mouse")
 	return valid
@@ -307,4 +321,4 @@ func _notification(what: int) -> void:
 
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
-	transferred.emit(str(data["kind"]), data["slot"], "bag", drop_anchor(data))
+	transferred.emit(str(data["kind"]), data["slot"], location_kind, drop_anchor(data))

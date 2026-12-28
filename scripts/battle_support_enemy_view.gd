@@ -118,8 +118,7 @@ func refresh_stats(participant: BattleParticipant) -> void:
 		_durability.tooltip_text = "\n".join(participant.durability_details())
 		_durability.add_theme_color_override("font_color", Color("#ef8a81") if participant.has_broken_equipment() else Color("#d9bc86"))
 	var values := CharacterStats.participant_values(participant)
-	_attack.text = DescriptionTemplate.damage_range(CharacterStats.attack_range(values))
-	_attack.tooltip_text = CharacterStats.COMPARISON_LABELS[values["preferred_attack"]] + ": " + _attack.text
+	BattleAttributeTooltip.set_attack_value(_attack, CharacterStats.attack_range(values), str(values["preferred_attack"]))
 	_strength.text = "%d" % participant.effective_strength()
 	_agility.text = "%d" % participant.effective_agility()
 	set_block(participant.block_armor)
@@ -144,9 +143,8 @@ func set_block(amount: int) -> void:
 	_defense_icon.modulate = Color.WHITE if armor > 0 or amount > 0 else DEFENSE_IDLE_COLOR
 
 
-func set_precision(dodge: int, accuracy: int) -> void:
-	_dodge.text = "%d%%" % dodge
-	_accuracy.text = "%d%%" % (BattleParticipant.PERCENT_SCALE + accuracy)
+func apply_event_stats(event: Dictionary) -> void:
+	BattleAttributeTooltip.apply_event_stats(event, _agility, _dodge, _accuracy, _attack)
 
 
 func reveal(index: int, ability_id: String) -> void:

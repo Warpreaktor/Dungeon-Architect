@@ -212,6 +212,19 @@ static func attack_range(values: Dictionary, key: String = "") -> DamageRange:
 	return DamageRange.resolve(values.get(field + "_range") as DamageRange, int(values.get(field, 0)))
 
 
+static func battle_event_stats(participant: BattleParticipant) -> Dictionary:
+	var values := participant_values(participant)
+	var damage := attack_range(values)
+	return {
+		"agility_after": int(values["agility"]),
+		"dodge_after": int(values["dodge_percent"]),
+		"accuracy_after": int(values["accuracy_percent"]) - BattleMath.PERCENT_SCALE,
+		"attack_min_after": damage.minimum,
+		"attack_max_after": damage.maximum,
+		"attack_kind_after": str(values["preferred_attack"])
+	}
+
+
 static func preview_equipment(hero: Variant, slot_id: String, item: ItemDefinition, instance: ItemInstance = null) -> Dictionary:
 	if hero == null or not EquipmentSlotRules.accepts(slot_id, item):
 		return {}

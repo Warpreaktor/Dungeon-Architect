@@ -919,8 +919,7 @@ func _on_status_info_requested(actor_id: String, status_id: String) -> void:
 
 func _refresh_attack_value(label: Label, actor: BattleParticipant) -> void:
 	var values := CharacterStats.participant_values(actor)
-	label.text = DescriptionTemplate.damage_range(CharacterStats.attack_range(values))
-	label.tooltip_text = CharacterStats.COMPARISON_LABELS[values.get("preferred_attack", "melee_attack")] + ": " + label.text
+	BattleAttributeTooltip.set_attack_value(label, CharacterStats.attack_range(values), str(values["preferred_attack"]))
 
 
 func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) -> void:
@@ -2134,10 +2133,11 @@ func _display_phase_event(event: Dictionary) -> void:
 			_mark_displayed_defeat(target_id)
 		"status_applied":
 			_update_impact_status_pose(event, true)
-			_set_accuracy_and_dodge_from_event(event)
+			_apply_combat_stats_from_event(event)
 			_status_presenter.flash(str(event.get("target_id", "")), str(event.get("status_id", "")))
 		"status_removed":
 			_update_impact_status_pose(event, false)
+			_apply_combat_stats_from_event(event)
 			_status_presenter.set_visible(str(event.get("target_id", "")), str(event.get("status_id", "")), false)
 		"status_tick", "health_spent":
 			var target_id: String = str(event.get("target_id", actor_id))
@@ -2271,7 +2271,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 			target.modulate = Color("#81c9ff")
 		else:
 			target.modulate = Color("#d0d5de")
-	_set_accuracy_and_dodge_from_event(event)
+	_apply_combat_stats_from_event(event)
 	_set_block_display(target_id, int(event.get("active_block_after", 0)))
 
 
@@ -2453,20 +2453,18 @@ func _set_extra_enemy_health(actor_id: String, health: int, maximum: int) -> voi
 	_refresh_mounted_details()
 
 
-func _set_accuracy_and_dodge_from_event(event: Dictionary) -> void:
+func _apply_combat_stats_from_event(event: Dictionary) -> void:
 	if not event.has("dodge_after"):
 		return
 	var target_id: String = str(event.get("target_id", ""))
 	if _extra_hero_views.has(target_id):
-		(_extra_hero_views[target_id] as BattleSupportEnemyView).set_precision(int(event.get("dodge_after", 0)), int(event.get("accuracy_after", 0)))
-		return
-	if _extra_enemy_views.has(target_id):
-		(_extra_enemy_views[target_id] as BattleSupportEnemyView).set_precision(int(event.get("dodge_after", 0)), int(event.get("accuracy_after", 0)))
-		return
-	var dodge_label: Label = _hero_dodge_value if target_id == "hero" else _enemy_dodge_value
-	var accuracy_label: Label = _hero_accuracy_value if target_id == "hero" else _enemy_accuracy_value
-	dodge_label.text = "%d%%" % int(event.get("dodge_after", 0))
-	accuracy_label.text = "%d%%" % (BattleParticipant.PERCENT_SCALE + int(event.get("accuracy_after", 0)))
+		(_extra_hero_views[target_id] as BattleSupportEnemyView).apply_event_stats(event)
+	elif _extra_enemy_views.has(target_id):
+		(_extra_enemy_views[target_id] as BattleSupportEnemyView).apply_event_stats(event)
+	elif target_id == "hero":
+		BattleAttributeTooltip.apply_event_stats(event, _hero_agility_value, _hero_dodge_value, _hero_accuracy_value, _hero_attack_value)
+	elif target_id == "enemy":
+		BattleAttributeTooltip.apply_event_stats(event, _enemy_agility_value, _enemy_dodge_value, _enemy_accuracy_value, _enemy_attack_value)
 
 
 func _refresh_accuracy_and_dodge() -> void:

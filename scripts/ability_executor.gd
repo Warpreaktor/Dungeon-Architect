@@ -238,13 +238,12 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 					event_list.back()["status_applied"] = true
 				if effect.immobilizes or effect.hold_combat_pose:
 					recipient.statuses[effect.status_id]["ability_id"] = ability_id
-				event_list.append({"type": "status_applied", "actor_id": actor_id,
+				var status_event := CharacterStats.battle_event_stats(recipient)
+				status_event.merge({"type": "status_applied", "actor_id": actor_id,
 					"target_id": recipient.participant_id, "ability_id": ability_id, "status_id": effect.status_id,
 					"duration_ticks": effect.duration_ticks, "hp_after": recipient.health, "hp_max": recipient.max_health,
-					"dodge_after": recipient.dodge_percent(),
-					"effective_dodge_after": recipient.dodge_chance_against(
-						context.opponent_for(recipient.participant_id)),
-					"accuracy_after": recipient.accuracy_percent()})
+					"effective_dodge_after": recipient.dodge_chance_against(context.opponent_for(recipient.participant_id))})
+				event_list.append(status_event)
 				if recipient.max_health != before_max_health:
 					event_list.append({"type": "hp_limit_changed", "actor_id": actor_id,
 						"target_id": recipient.participant_id, "status_id": effect.status_id,
@@ -254,9 +253,11 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 				var before_health: int = recipient.health
 				var before_max_health: int = recipient.max_health
 				var removed: bool = recipient.remove_status(effect.status_id)
-				event_list.append({"type": "status_removed", "actor_id": actor_id,
+				var status_event := CharacterStats.battle_event_stats(recipient) if removed else {}
+				status_event.merge({"type": "status_removed", "actor_id": actor_id,
 					"target_id": recipient.participant_id, "ability_id": ability_id, "status_id": effect.status_id,
 					"removed": removed})
+				event_list.append(status_event)
 				if recipient.max_health != before_max_health:
 					event_list.append({"type": "hp_limit_changed", "actor_id": actor_id,
 						"target_id": recipient.participant_id, "hp_after": recipient.health,
@@ -285,12 +286,13 @@ static func _energy_strike(context: BattleContext, actor: BattleParticipant, tar
 	if ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE:
 		target.advance_status_clock(AbilityEffectDefinition.Clock.MELEE_INCOMING_ATTACK)
 	var loss: int = 0 if dodged or blocked else -target.change_energy(-effect.effective_base_damage_range().roll(context.rng))
-	return {"type": "attack", "actor_id": actor.participant_id, "target_id": target.participant_id,
+	var result := CharacterStats.battle_event_stats(target)
+	result.merge({"type": "attack", "actor_id": actor.participant_id, "target_id": target.participant_id,
 		"ability_id": ability.ability_id, "energy_loss": loss, "energy_after": target.current_energy(),
 		"energy_strike_blocked": blocked, "dodged": dodged, "dodge_chance": dodge,
 		"damage": 0, "hp_damage": 0, "hp_after": target.health, "hp_max": target.max_health,
-		"active_block_after": target.block_armor, "dodge_after": target.dodge_percent(),
-		"effective_dodge_after": target.dodge_chance_against(actor), "accuracy_after": target.accuracy_percent()}
+		"active_block_after": target.block_armor, "effective_dodge_after": target.dodge_chance_against(actor)})
+	return result
 
 
 static func preview_damage(actor: BattleParticipant, ability: AbilityDefinition, effect: AbilityEffectDefinition, target: BattleParticipant = null, slot_index: int = -1, energy_before: int = -999999, ignore_target_block: bool = false, target_power_percent: int = BattleMath.PERCENT_SCALE) -> int:
@@ -420,9 +422,6 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		"hp_damage": 0 if equipment_only else maxi(hp_before - target.health, 0), "fury_guard_triggered": guard_triggered,
 		"dodged": dodged, "dodge_chance": dodge_percent,
 		"attacker_accuracy": actor.accuracy_percent(), "target_dodge": target.dodge_percent(),
-		"dodge_after": target.dodge_percent(),
-		"effective_dodge_after": target.dodge_chance_against(actor),
-		"accuracy_after": target.accuracy_percent(),
 		"physical_contact": physical_contact,
 		"armor_contact": physical_contact and target.last_armor_contact,
 		"armor_absorbed": 0 if dodged else target.last_armor_absorbed,
@@ -453,9 +452,8 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 				result["hp_after"] = target.health
 				result["hp_max"] = target.max_health
 				result["armor_after"] = target.effective_defense()
-				result["dodge_after"] = target.dodge_percent()
-				result["effective_dodge_after"] = target.dodge_chance_against(actor)
-				result["accuracy_after"] = target.accuracy_percent()
+	result.merge(CharacterStats.battle_event_stats(target))
+	result["effective_dodge_after"] = target.dodge_chance_against(actor)
 	if equipment_only:
 		result["equipment_damage_only"] = true
 		result["armor_damaged"] = int(result.get("armor_wear", {}).get("amount", 0)) > 0

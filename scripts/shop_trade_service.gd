@@ -137,8 +137,8 @@ static func buy(session: GameSession, expected: Dictionary, target_index: int = 
 		instance = ItemInstance.from_dict(quote.instance)
 		if instance == null or session.item_instance(instance.instance_id) != null:
 			return false
-		var index := target_index if target_index >= 0 else InventoryFootprint.first_fit(bag, item)
-		if index < 0 or index >= bag.size() or not InventoryFootprint.fits(InventoryFootprint.occupancy(bag), item, index):
+		var index := target_index if target_index >= 0 else bag.find("")
+		if index < 0 or index >= bag.size() or not bag[index].is_empty():
 			return false
 		if quote.section == "stock" and not instance.instance_id.begins_with("item_"):
 			session._next_item_instance_number += 1
@@ -147,7 +147,7 @@ static func buy(session: GameSession, expected: Dictionary, target_index: int = 
 		quantities[index] = 1
 		ids[index] = instance.instance_id
 	elif target_index >= 0:
-		if target_index >= bag.size() or (bag[target_index].is_empty() and not InventoryFootprint.fits(InventoryFootprint.occupancy(bag), item, target_index)) or (not bag[target_index].is_empty() and (bag[target_index] != item.item_id or not item.stackable or quantities[target_index] >= item.stack_limit())):
+		if target_index >= bag.size() or (not bag[target_index].is_empty() and (bag[target_index] != item.item_id or not item.stackable or quantities[target_index] >= item.stack_limit())):
 			return false
 		bag[target_index] = item.item_id
 		quantities[target_index] += 1

@@ -144,8 +144,8 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 0
 columns = 10
-theme_override_constants/h_separation = 0
-theme_override_constants/v_separation = 0
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
 
 [node name="BagOverflow" type="ScrollContainer" parent="Center/Card/Margins/Content/Columns/Bag"]
 unique_name_in_owner = true

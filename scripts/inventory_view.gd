@@ -144,6 +144,7 @@ const HERO_SELECTOR_STYLE_SELECTED_BORDER := Color(0.86, 0.7, 0.4, 1.0)
 
 
 func _ready() -> void:
+	_inventory_grid_spacing = Vector2i(_bag_grid.get_theme_constant("h_separation"), _bag_grid.get_theme_constant("v_separation"))
 	_tooltip_close.pressed.connect(_close_item_tooltip)
 	_details.minimum_size_changed.connect(_queue_tooltip_layout)
 	_item_tooltip.resized.connect(_reposition_item_tooltip)
@@ -490,17 +491,11 @@ func _refresh_contents() -> void:
 	if not _shop_mode:
 		_mannequin.show_hero(_session)
 	_restore_selection()
-	var owners := InventoryFootprint.occupancy(_entries)
 	for index in range(_entries.size()):
 		var item_id: String = _entries[index]
 		var definition: ItemDefinition = ItemCatalog.get_item(item_id) if not item_id.is_empty() else null
 		var quantity: int = _session.inventory_slot_quantity(index)
-		if _shop_mode:
-			_bag_slots[index].configure(index, definition, quantity, index == _selected_index, _bag_cell_size, _session)
-		else:
-			var owner: int = owners[index] if index < owners.size() else -1
-			var anchor_item := ItemCatalog.get_item(_entries[owner]) if owner >= 0 else null
-			_bag_slots[index].configure_bag_cell(index, owner, anchor_item, _session.inventory_slot_quantity(owner), owner >= 0 and owner == _selected_index, _bag_cell_size, _session)
+		_bag_slots[index].configure(index, definition, quantity, index == _selected_index, _bag_cell_size, _session)
 		_bag_slots[index].drop_validator = _can_transfer if _shop_mode else Callable()
 	_update_selection()
 	if _shop_mode:
@@ -854,7 +849,7 @@ func _update_equipment_actions(item: ItemDefinition, instance: ItemInstance, bag
 		return
 	if not equipped_slot.is_empty():
 		_unequip_button.show()
-		var destination := _session.inventory_first_fit(item)
+		var destination := _session.inventory_first_empty_slot()
 		_unequip_button.disabled = destination < 0 or not _session.can_transfer_inventory_item("equipment", equipped_slot, "bag", destination)
 		return
 	if bag_index < 0:
@@ -924,7 +919,7 @@ func _unequip_selected() -> void:
 		return
 	if _session == null or _selected_equipped_slot.is_empty():
 		return
-	var empty_index: int = _session.inventory_first_fit(ItemCatalog.get_item(_session.equipment_item_id(_selected_equipped_slot)))
+	var empty_index: int = _session.inventory_first_empty_slot()
 	if empty_index >= 0:
 		_transfer_item("equipment", _selected_equipped_slot, "bag", empty_index)
 
@@ -992,7 +987,7 @@ func _layout_body() -> void:
 	if available.x <= 0.0 or available.y <= 0.0:
 		return
 	_bag.position = Vector2.ZERO
-	_bag_grid.columns = InventoryFootprint.COLUMNS
+	_bag_grid.columns = GameSession.INVENTORY_COLUMNS
 	var gap: float = 14.0
 	var stacked: bool = available.x < available.y * 1.5
 	var bag_size: Vector2
@@ -1014,7 +1009,7 @@ func _layout_body() -> void:
 	_equipment_area.size = equipment_size
 	var columns: int = _bag_grid.columns
 	var rows: int = maxi(1, ceili(float(_bag_slots.size()) / float(columns)))
-	var normal_rows := ceili(float(InventoryFootprint.BASE_CELL_COUNT) / InventoryFootprint.COLUMNS)
+	var normal_rows := ceili(float(GameSession.INVENTORY_SLOT_COUNT) / GameSession.INVENTORY_COLUMNS)
 	var overflow := rows > normal_rows
 	var grid_parent: Control = _bag_overflow if overflow else _bag
 	if _bag_grid.get_parent() != grid_parent:
@@ -1177,7 +1172,7 @@ func _source_at(point: Vector2) -> Dictionary:
 				return {"kind": "owned_equipment", "slot": id}
 	for child in _bag_slots:
 		if child.visible and not child.item_id.is_empty() and child.get_global_rect().has_point(point) and (not _bag_overflow.visible or _bag_overflow.get_global_rect().has_point(point)):
-			return {"kind": "bag", "slot": child.slot_index} if _shop_mode else {"kind": "bag", "slot": child.slot_index, "grab_offset": InventoryFootprint.coordinate(child.cell_index) - InventoryFootprint.coordinate(child.slot_index)}
+			return {"kind": "bag", "slot": child.slot_index}
 	if not _shop_mode:
 		for potion_slot in _mannequin.potion_slots:
 			if potion_slot.is_visible_in_tree() and potion_slot.get_global_rect().has_point(point):
@@ -1200,7 +1195,7 @@ func _target_at(point: Vector2) -> Dictionary:
 		return {}
 	for child in _bag_slots:
 		if child.visible and child.get_global_rect().has_point(point) and (not _bag_overflow.visible or _bag_overflow.get_global_rect().has_point(point)):
-			return {"kind": "bag", "slot": child.slot_index if _shop_mode else child.drop_anchor(_touch_source)}
+			return {"kind": "bag", "slot": child.slot_index}
 	if not _shop_mode:
 		for potion_slot in _mannequin.potion_slots:
 			if potion_slot.is_visible_in_tree() and potion_slot.get_global_rect().has_point(point):
@@ -1292,10 +1287,6 @@ func _input(event: InputEvent) -> void:
 			_touch_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			_touch_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			_touch_preview.size = Vector2(56, 56)
-			var offsets := InventoryFootprint.offsets(item)
-			if offsets.size() > 1 and _touch_preview.texture != null:
-				_touch_preview.stretch_mode = TextureRect.STRETCH_SCALE
-				InventoryGridSlot.configure_piece_texture(_touch_preview, offsets, _bag_cell_size)
 			add_child(_touch_preview)
 		if _touch_dragging and _touch_preview != null:
 			_touch_preview.global_position = event.position + Vector2(25, -75)
@@ -1989,7 +1980,7 @@ func _refresh_shop_owned() -> void:
 	_clear_shop_equipped()
 	for slot in _bag_slots:
 		var item := ItemCatalog.get_item(slot.item_id)
-		slot.visible = _matches_shop_category(item) and (_session.inventory_anchor_at(slot.cell_index) in [-1, slot.cell_index])
+		slot.visible = _matches_shop_category(item)
 		slot.configure_trade(item, _session.item_instance(_session.inventory_instance_id(slot.slot_index)), _session.inventory_slot_quantity(slot.slot_index), _shop_sale_quotes.get("bag:%d" % slot.slot_index, {}))
 	for member in _session.party:
 		if _shop_filter_member != null and member != _shop_filter_member:
@@ -2162,7 +2153,7 @@ func _can_transfer(from_kind: String, from_slot: Variant, to_kind: String, to_sl
 		if not quote.get("available", false) or to_slot < 0 or to_slot >= _entries.size():
 			return false
 		var item := ItemCatalog.get_item(quote.item_id)
-		return (_entries[to_slot].is_empty() and InventoryFootprint.fits(InventoryFootprint.occupancy(_entries), item, to_slot)) or (item.stackable and _entries[to_slot] == item.item_id and _session.inventory_slot_quantity(to_slot) < item.stack_limit())
+		return _entries[to_slot].is_empty() or (item.stackable and _entries[to_slot] == item.item_id and _session.inventory_slot_quantity(to_slot) < item.stack_limit())
 	if _shop_mode and to_kind == "shop":
 		return _owned_sale_quote(str(from_slot)).get("available", false) if from_kind == "owned_equipment" else ShopTradeService.sell_quote(_session, from_kind, from_slot).get("available", false)
 	if from_kind == "owned_equipment":

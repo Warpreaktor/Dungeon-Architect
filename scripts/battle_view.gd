@@ -1505,7 +1505,7 @@ func _create_impact_layer() -> void:
 
 	for actor_id in _impact_animators:
 		var animator: BattleFigureAnimator = _impact_animators[actor_id]
-		if animator.has_death_pose() and animator.state != BattleFigureAnimator.DEAD and _figure_visual_defeated(actor_id):
+		if animator.state != BattleFigureAnimator.DEAD and _figure_visual_defeated(actor_id):
 			_mark_displayed_defeat(actor_id)
 
 
@@ -1889,6 +1889,10 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 		config = beam.impact_profile
 	var is_melee: bool = not uses_beam and (ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE)
 	var allow_slash: bool = not uses_beam and (is_melee or (ability != null and ability.impact_profile != null))
+	if area_hits.is_empty() and _uses_close_up(event):
+		_queue_close_up_attack(event, config, allow_slash)
+		return
+	_playback.tween_callback(_begin_environment_windup.bind(event, config))
 	var source_hits: Array[Dictionary] = []
 	var target_hits: Array[Dictionary] = []
 	var extra_targets: Array[BattleFigureAnimator] = []
@@ -1935,6 +1939,72 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 	animator.queue_attack(_playback, target_animator, event, contact, windup, clash_windup_seconds,
 		approach, clash_hold_seconds, clash_recover_seconds, clash_hurt_recoil_fraction, clash_strike_scale, impact, clash_impact_seconds, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil, 0.0, 0.0, false, windup_impact, extra_targets)
 	_queue_attack_defeat(event, target_animator)
+
+
+func _queue_close_up_attack(event: Dictionary, config: BattleImpactProfile, allow_slash: bool) -> void:
+	_playback.tween_callback(_open_close_up.bind(event))
+	_playback.tween_interval(clash_impact_seconds)
+	_playback.tween_callback(_begin_close_up_impact.bind(event, config, allow_slash))
+	var pause := config.contact_pause(event) if config != null else 0.0
+	if pause > 0.0:
+		_playback.tween_method(_advance_close_up_effect, 0.0, pause, pause).set_trans(Tween.TRANS_LINEAR)
+	_playback.tween_method(_advance_close_up_attack.bind(event, pause, clash_hold_seconds), 0.0, 1.0, clash_hold_seconds).set_trans(Tween.TRANS_LINEAR)
+	_playback.tween_callback(_resolve_close_up_outcome.bind(event))
+	var recovery := maxf(clash_recover_seconds, clash_hold_seconds) if BattleImpactProfile.is_lethal(event) else clash_recover_seconds
+	_playback.tween_method(_advance_close_up_effect, pause + clash_hold_seconds, pause + clash_hold_seconds + recovery, recovery).set_trans(Tween.TRANS_LINEAR)
+	_playback.tween_callback(_finish_close_up)
+
+
+func _open_close_up(event: Dictionary) -> void:
+	var source: BattleFigureAnimator = _impact_animators[str(event.get("actor_id", ""))]
+	var target: BattleFigureAnimator = _impact_animators[str(event.get("target_id", ""))]
+	_close_up_target_id = str(event.get("target_id", ""))
+	_close_up.begin_attack(source, target, event, _is_enemy_action(event))
+
+
+func _begin_close_up_impact(event: Dictionary, config: BattleImpactProfile, allow_slash: bool) -> void:
+	_end_attack_impact()
+	_close_up.strike(event)
+	_impact(event, config)
+	if config == null:
+		return
+	var actor := _close_up.attacker_animator
+	var target := _close_up.target_animator
+	var attack_pose := actor.current_pose
+	var point := _close_up.effect_point(target, actor.target_contact_point(target.current_pose, attack_pose))
+	if BattleImpactProfile.is_miss(event):
+		point = _close_up.effect_point(actor, attack_pose.contact_anchor if attack_pose != null and attack_pose.has_contact_anchor() else Vector2(0.5, 0.5))
+	_impact_reference_height = target.reference_height if target.reference_height > 0.0 else target.figure.size.y
+	_active_impact_effect = BattleImpactEffect.new()
+	_close_up.effects.add_child(_active_impact_effect)
+	_active_impact_effect.configure(config, event, point, 1.0, _impact_reference_height,
+		allow_slash and (attack_pose == null or not attack_pose.embedded_slash), attack_pose == null or not attack_pose.suppress_impact_visual)
+
+
+func _advance_close_up_attack(progress: float, event: Dictionary, pause: float, duration: float) -> void:
+	_close_up.advance_attack(progress, event)
+	_advance_close_up_effect(pause + progress * duration)
+
+
+func _advance_close_up_effect(seconds: float) -> void:
+	if is_instance_valid(_active_impact_effect):
+		_active_impact_effect.advance(seconds)
+
+
+func _resolve_close_up_outcome(event: Dictionary) -> void:
+	var target_id := str(event.get("target_id", ""))
+	var defeated := BattleImpactProfile.is_lethal(event) and _figure_visual_defeated(target_id)
+	_close_up.finish_reaction(event, defeated)
+	if defeated:
+		_mark_displayed_defeat(target_id)
+
+
+func _finish_close_up() -> void:
+	if not is_instance_valid(_close_up) or not _close_up.visible:
+		return
+	_end_attack_impact()
+	_close_up.dismiss()
+	_close_up_target_id = ""
 
 
 func _impact_area_without_figure(event: Dictionary, others: Array[Dictionary]) -> void:
@@ -2242,12 +2312,15 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 	_emit_combat_event_log(event)
 	var target_id: String = str(event.get("target_id", ""))
 	var target: TextureRect = _impact_portraits.get(target_id) as TextureRect
+	var in_close_up := _close_up.visible and target_id == _close_up_target_id
+	if in_close_up:
+		target = _close_up.target_figure
 	var status_animator: BattleFigureAnimator = _impact_animators.get(target_id)
 	if status_animator != null:
 		status_animator.react_to_status_hit(event)
 	var hp_damage: int = BattleImpactProfile.hp_damage(event)
 	var equipment_only := bool(event.get("equipment_damage_only", false))
-	var block_damage: int = 0 if equipment_only else BattleImpactProfile.block_damage(event)
+	var defense_damage: int = 0 if equipment_only else BattleImpactProfile.defense_damage(event)
 	var numbers: Array[Dictionary] = []
 	if event.has("energy_loss"):
 		_set_display_energy(target_id, int(event.get("energy_after", 0)))
@@ -2255,9 +2328,9 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 			var energy_loss: int = int(event.energy_loss)
 			var blocked: bool = bool(event.get("energy_strike_blocked", false))
 			numbers.append({"text": "БЛОК" if blocked else "−%d Эн." % energy_loss, "ink": FloatingDamageNumbers.ARMOR_COLOR})
-	if block_damage > 0:
-		numbers.append({"text": "−%d" % block_damage, "ink": FloatingDamageNumbers.ARMOR_COLOR})
-	if equipment_only and int(event.get("armor_wear", {}).get("amount", 0)) > 0:
+	if defense_damage > 0:
+		numbers.append({"text": "−%d" % defense_damage, "ink": FloatingDamageNumbers.ARMOR_COLOR})
+	if equipment_only and not BattleImpactProfile.is_miss(event) and int(event.get("armor_wear", {}).get("amount", 0)) > 0:
 		numbers.append({"text": "−%d" % int(event.armor_wear.amount), "ink": Color("#d9b17a")})
 	if hp_damage > 0:
 		var critical: bool = BattleImpactProfile.is_critical(event)
@@ -2269,6 +2342,8 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 			numbers.append({"text": "УКЛОНЕНИЕ", "ink": Color("#83e7bb")})
 		elif bool(event.get("missed", false)):
 			numbers.append({"text": "ПРОМАХ", "ink": Color("#c1cad2")})
+		elif BattleImpactProfile.is_block(event):
+			numbers.append({"text": "БЛОК", "ink": FloatingDamageNumbers.ARMOR_COLOR})
 		else:
 			numbers.append({"text": "0", "ink": Color("#c1cad2")})
 	var previous: Variant = _attack_numbers.get(target_id)
@@ -2307,15 +2382,18 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 		var beam_visual: BattleBeamVisual = actor.profile.resolve_beam_visual(str(event.get("ability_id", ""))) if actor != null and actor.profile != null else null
 		var magical := (ability != null and ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC) or (beam_visual != null and beam_visual.applies_to(ability) and (beam_visual.magic_only or beam_visual.motion == BattleBeamVisual.Motion.EXTEND))
 		_environment.contact_reaction(event, visual_profile, contact, ground, magical)
-	if not BattleImpactProfile.is_miss(event):
+	if not in_close_up and not BattleImpactProfile.is_miss(event):
 		if hp_damage > 0:
 			target.modulate = Color("#ff6464")
-		elif block_damage > 0:
+		elif defense_damage > 0 or BattleImpactProfile.is_block(event):
 			target.modulate = Color("#81c9ff")
 		else:
 			target.modulate = Color("#d0d5de")
 	_apply_combat_stats_from_event(event)
-	_set_block_display(target_id, int(event.get("active_block_after", 0)))
+	if event.has("active_block_after"):
+		var remaining_block := int(event["active_block_after"])
+		_set_block_display(target_id, remaining_block)
+		_update_impact_block_stance(target_id, remaining_block > 0)
 
 
 func _flash_shield(actor_id: String) -> void:

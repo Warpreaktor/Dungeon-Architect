@@ -63,6 +63,9 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 			var absorbed: int = BattleImpactProfile.block_damage(event)
 			if absorbed > 0:
 				parts.append("блок −%d" % absorbed)
+			var armor_absorbed := BattleImpactProfile.armor_damage(event)
+			if armor_absorbed > 0 and not bool(event.get("equipment_damage_only", false)):
+				parts.append("броня поглотила %d" % armor_absorbed)
 			var armor: int = int(event.get("armor_after", 0))
 			if armor > 0:
 				parts.append("броня %d" % armor)

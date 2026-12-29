@@ -10,6 +10,7 @@ var show_visual: bool = true
 var missed: bool
 var blocked: bool
 var penetrated: bool
+var armor_absorbed: bool
 var critical: bool
 var intensity: float
 var _sound: AudioStreamPlayer
@@ -27,6 +28,7 @@ func configure(config: BattleImpactProfile, event: Dictionary, point: Vector2, s
 	missed = BattleImpactProfile.is_miss(event)
 	blocked = BattleImpactProfile.is_block(event)
 	penetrated = blocked and BattleImpactProfile.hp_damage(event) > 0
+	armor_absorbed = BattleImpactProfile.armor_damage(event) > 0 and BattleImpactProfile.hp_damage(event) == 0
 	critical = BattleImpactProfile.is_critical(event)
 	show_slash = allow_slash and profile.slash_enabled
 	var stream: AudioStream = profile.sound_for(event)
@@ -73,7 +75,7 @@ func _draw() -> void:
 	if blocked:
 		_draw_guard(t)
 	var ink: Color = profile.critical_color if critical else profile.hit_color
-	if blocked and not penetrated:
+	if (blocked and not penetrated) or armor_absorbed:
 		ink = profile.block_color
 	var flash: float = pow(1.0 - t, 3.0)
 	var center_size: float = radius * (0.12 + 0.22 * t)

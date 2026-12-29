@@ -219,12 +219,19 @@ layout_mode = 2
 custom_minimum_size = Vector2(68, 68)
 mouse_filter = 2
 [node name="HeroHUD" instance=ExtResource("hud") parent="EditorLayout/EditorWorkspace/MapViewport"]
+layout_mode = 1
 visible = false
 [node name="GameCommandBar" instance=ExtResource("commands") parent="EditorLayout/EditorWorkspace/MapViewport"]
+layout_mode = 1
 visible = false
 [node name="MiniMap" instance=ExtResource("mini") parent="EditorLayout/EditorWorkspace/MapViewport"]
+layout_mode = 1
 visible = false
 [node name="GameNotice" instance=ExtResource("notice") parent="EditorLayout/EditorWorkspace/MapViewport"]
+layout_mode = 1
+anchors_preset = 10
+offset_top = 120.0
+offset_bottom = 172.0
 visible = false
 [node name="PalettePanel" type="PanelContainer" parent="EditorLayout/EditorWorkspace"]
 layout_mode = 2

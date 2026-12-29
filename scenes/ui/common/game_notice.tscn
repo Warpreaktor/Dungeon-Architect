@@ -4,9 +4,9 @@
 [ext_resource type="Theme" path="res://themes/hero_hud.tres" id="2_theme"]
 
 [node name="GameNotice" type="CenterContainer"]
+layout_mode = 1
+anchors_preset = 10
 anchor_right = 1.0
-offset_top = 120.0
-offset_bottom = 172.0
 mouse_filter = 2
 script = ExtResource("1_script")
 

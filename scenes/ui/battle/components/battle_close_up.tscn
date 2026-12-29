@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/battle_close_up.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/idle.png" id="2_attacker"]
+[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/idle.png" id="3_target"]
+
+[node name="BattleCloseUp" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+z_index = 20
+mouse_filter = 0
+script = ExtResource("1_script")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.012, 0.015, 0.022, 0.84)
+
+[node name="Stage" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.12
+anchor_top = 0.08
+anchor_right = 0.88
+anchor_bottom = 0.92
+mouse_filter = 2
+
+[node name="AttackerSlot" type="Control" parent="Stage"]
+layout_mode = 1
+anchor_right = 0.5
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="AttackerFigure" type="TextureRect" parent="Stage/AttackerSlot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_attacker")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TargetSlot" type="Control" parent="Stage"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="TargetFigure" type="TextureRect" parent="Stage/TargetSlot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_target")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Effects" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

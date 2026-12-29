@@ -90,7 +90,6 @@ fallback_pose = SubResource("Pose_idle_fallback")
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(1086, 1448)
-rig_horizontal_padding = 460.0
 straight_melee_advance = true
 ability_poses = Dictionary[String, ExtResource("8_pose_set")]({
 "burolom_control_pass": SubResource("control_pass_poses"),

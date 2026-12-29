@@ -5,19 +5,19 @@ extends Node2D
 const REFERENCE_HEIGHT: float = 1000.0
 
 
-func _relative_transform(node: Node2D) -> Transform2D:
+static func relative_transform(root: Node2D, node: Node2D) -> Transform2D:
 	var result := Transform2D.IDENTITY
 	var current: Node = node
-	while current != self:
+	while current != root:
 		if current is Node2D:
 			result = (current as Node2D).transform * result
 		current = current.get_parent()
 	return result
 
 
-func _visible_sprite(sprite: Sprite2D) -> bool:
+static func visible_sprite(root: Node2D, sprite: Sprite2D) -> bool:
 	var current: Node = sprite
-	while current != self:
+	while current != root:
 		if current is CanvasItem and not (current as CanvasItem).visible:
 			return false
 		current = current.get_parent()
@@ -46,33 +46,39 @@ static func visible_rect(sprite: Sprite2D) -> Rect2:
 	return Rect2(rect.position + used.position, used.size)
 
 
-func artwork_bounds(visible_only: bool = false) -> Rect2:
+static func bounds_of(root: Node2D, visible_only: bool = true) -> Rect2:
 	var bounds := Rect2()
-	for node in find_children("*", "Sprite2D", true, false):
+	for node in root.find_children("*", "Sprite2D", true, false):
 		var sprite := node as Sprite2D
-		if sprite.texture == null or not _visible_sprite(sprite):
+		if sprite.texture == null or not visible_sprite(root, sprite):
 			continue
 		var rect := visible_rect(sprite) if visible_only else sprite.get_rect()
 		if not rect.has_area():
 			continue
-		var transformed := _relative_transform(sprite) * rect
+		var transformed := relative_transform(root, sprite) * rect
 		bounds = bounds.merge(transformed) if bounds.has_area() else transformed
 	return bounds
 
 
+func artwork_bounds(visible_only: bool = false) -> Rect2:
+	return bounds_of(self, visible_only)
+
+
 func marker_position(marker_name: StringName, fallback: Vector2 = Vector2.ZERO) -> Vector2:
 	var marker := get_node_or_null(NodePath("%" + String(marker_name))) as Marker2D
-	return _relative_transform(marker).origin if marker != null else fallback
+	return relative_transform(self, marker).origin if marker != null else fallback
 
 
 func geometry() -> Dictionary:
 	var bounds := artwork_bounds()
+	if bounds.has_area():
+		bounds = Rect2(bounds.position.floor(), bounds.end.ceil() - bounds.position.floor())
 	if not bounds.has_area():
 		return {}
 	var texture: Texture2D
 	for node in find_children("*", "Sprite2D", true, false):
 		var sprite := node as Sprite2D
-		if sprite.texture != null and _visible_sprite(sprite):
+		if sprite.texture != null and visible_sprite(self, sprite):
 			texture = sprite.texture
 			break
 	var result := {"bounds": bounds, "texture": texture,
@@ -107,10 +113,8 @@ static func viewport_for(parent: Node, packed: PackedScene, bounds: Rect2) -> Su
 	viewport.transparent_bg = true
 	viewport.world_2d = World2D.new()
 	viewport.gui_disable_input = true
-	viewport.size = Vector2i(bounds.size.ceil())
-	var factor := Vector2(viewport.size) / bounds.size
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if instance.get_node_or_null("AnimationPlayer") != null else SubViewport.UPDATE_ONCE
 	parent.add_child(viewport)
 	viewport.add_child(instance)
-	viewport.canvas_transform = Transform2D(0.0, factor, 0.0, -bounds.position * factor)
+	BattleRigCanvas.configure_viewport(viewport, instance, bounds)
 	return viewport

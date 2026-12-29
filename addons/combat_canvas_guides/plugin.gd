@@ -25,6 +25,8 @@ var _preview: Control
 var _catalog: Array[Dictionary] = []
 var _entries: Array[Dictionary] = []
 var _selected_character := 0
+var _live_scene: PackedScene
+var _refresh_pending := false
 
 
 func _enter_tree() -> void:
@@ -42,6 +44,7 @@ func _enter_tree() -> void:
 	_ghost.toggled.connect(_toggle_ghost)
 	scene_changed.connect(_on_scene_changed)
 	scene_saved.connect(_on_scene_saved)
+	get_undo_redo().version_changed.connect(_schedule_geometry_refresh)
 	get_editor_interface().get_resource_filesystem().resources_reload.connect(_on_resources_reload)
 	set_force_draw_over_forwarding_enabled()
 	_create_preview_panel()
@@ -58,6 +61,7 @@ func _exit_tree() -> void:
 	_ghost.queue_free()
 	scene_changed.disconnect(_on_scene_changed)
 	scene_saved.disconnect(_on_scene_saved)
+	get_undo_redo().version_changed.disconnect(_schedule_geometry_refresh)
 	get_editor_interface().get_resource_filesystem().resources_reload.disconnect(_on_resources_reload)
 	get_editor_interface().get_file_system_dock().selection_changed.disconnect(_on_files_selected)
 	get_editor_interface().get_inspector().edited_object_changed.disconnect(_on_inspector_changed)
@@ -158,7 +162,9 @@ func _on_pose_selected(index: int) -> void:
 	_poses.select(index)
 	var profile: CombatVisualProfile = _catalog[_selected_character]["profile"]
 	_open_scene.disabled = BattleRigCanvas.entry_scene(profile, _entries[index]) == null
-	_preview.call("set_character", 0, profile, _entries[index])
+	var scene := BattleRigCanvas.entry_scene(profile, _entries[index])
+	var live := _live_scene if scene != null and scene.resource_path == _scene_path else null
+	_preview.call("set_character", 0, profile, _entries[index], live)
 
 
 func _edit_selected_canvas() -> void:
@@ -189,7 +195,9 @@ func _on_compare_selected(index: int) -> void:
 	var idle_entries: Array[Dictionary] = item["entries"]
 	for entry in idle_entries:
 		if entry["state"] == &"idle":
-			_preview.call("set_character", 1, item["profile"], entry)
+			var scene := BattleRigCanvas.entry_scene(item["profile"], entry)
+			var live := _live_scene if scene != null and scene.resource_path == _scene_path else null
+			_preview.call("set_character", 1, item["profile"], entry, live)
 			return
 
 
@@ -215,10 +223,34 @@ func _on_inspector_changed() -> void:
 
 func _on_property_edited(_property: String) -> void:
 	var object := get_editor_interface().get_inspector().get_edited_object()
-	if object is CombatVisualProfile or object is CombatVisualPose:
-		_refresh_profile()
-		_on_pose_selected(_poses.selected)
-		_on_compare_selected(_compare.selected)
+	if object is CombatVisualProfile or object is CombatVisualPose or object is Animation or object is AnimationLibrary or (object is Node2D and _profile != null):
+		_schedule_geometry_refresh()
+
+
+func _schedule_geometry_refresh() -> void:
+	if _refresh_pending:
+		return
+	var object := get_editor_interface().get_inspector().get_edited_object()
+	if _profile == null and not (object is CombatVisualProfile or object is CombatVisualPose or object is Animation or object is AnimationLibrary):
+		return
+	_refresh_pending = true
+	_refresh_edited_geometry.call_deferred()
+
+
+func _refresh_edited_geometry() -> void:
+	_refresh_pending = false
+	if not is_inside_tree():
+		return
+	_live_scene = null
+	var root := get_editor_interface().get_edited_scene_root() as Node2D
+	if root != null and _profile != null:
+		var snapshot := PackedScene.new()
+		if snapshot.pack(root) == OK:
+			_live_scene = snapshot
+	_invalidate_geometry()
+	_refresh_profile()
+	_on_pose_selected(_poses.selected)
+	_on_compare_selected(_compare.selected)
 
 
 func _select_for_path(path: String) -> void:
@@ -272,29 +304,31 @@ func _release_space() -> void:
 
 
 func _on_scene_changed(root: Node) -> void:
+	_live_scene = null
 	_release_space()
 	_scene_path = root.scene_file_path if root != null else ""
 	_refresh_profile()
 	_select_for_path(_scene_path)
 
 
-func _on_scene_saved(path: String) -> void:
+func _invalidate_geometry() -> void:
 	for item in _catalog:
-		var profile: CombatVisualProfile = item["profile"]
-		for entry in item["entries"]:
-			var scene := BattleRigCanvas.entry_scene(profile, entry)
-			if scene != null and scene.resource_path == path:
-				ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE)
-				for catalog_entry in item["entries"]:
-					var pose: CombatVisualPose = catalog_entry["pose"]
-					pose.invalidate_scene_geometry()
-				_refresh_profile()
-				_on_pose_selected(_poses.selected)
-				_on_compare_selected(_compare.selected)
-				return
+		(item["profile"] as CombatVisualProfile).invalidate_geometry()
+
+
+func _on_scene_saved(path: String) -> void:
+	if _profile == null:
+		return
+	_live_scene = null
+	ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE)
+	_invalidate_geometry()
+	_refresh_profile()
+	_on_pose_selected(_poses.selected)
+	_on_compare_selected(_compare.selected)
 
 
 func _on_resources_reload(_paths: PackedStringArray) -> void:
+	_invalidate_geometry()
 	_refresh_catalog()
 	_refresh_profile()
 
@@ -305,7 +339,7 @@ func _refresh_profile() -> void:
 	if not _scene_path.is_empty():
 		for item in _catalog:
 			var candidate: CombatVisualProfile = item["profile"]
-			var match := BattleRigCanvas.scene_guide(candidate, _scene_path)
+			var match := BattleRigCanvas.scene_guide(candidate, _scene_path, _live_scene)
 			if not match.is_empty():
 				profile = candidate
 				guide = match
@@ -356,8 +390,8 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 	SlotOverlay.draw_slot(overlay, transform, slot)
 	var artwork := BattleRigCanvas.artwork_bounds(scene)
 	SlotOverlay.draw_artwork(overlay, transform, artwork, slot)
-	var frame := BattleRigCanvas.reference_frame(ground, side)
-	SlotOverlay.draw_canvas(overlay, transform, frame, artwork, BattleRigCanvas.REFERENCE_CANVAS)
+	var frame: Rect2 = _guide["render_frame"]
+	SlotOverlay.draw_canvas(overlay, transform, frame, artwork, frame.size)
 	if artwork.has_area():
 		SlotOverlay.label(overlay, transform * artwork.position + Vector2(5, -9), "Габариты: " + SlotOverlay.artwork_label(artwork, slot), SlotOverlay.artwork_color(artwork, slot))
 	var marker := BattleFigureLayout.marker_rect_for_body_height(side * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * _profile.display_scale, _profile.stance_width_fraction)

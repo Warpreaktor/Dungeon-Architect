@@ -16,61 +16,44 @@ const FORMATION_HEADROOM_FRACTION: float = 0.04
 
 
 static func idle_texture(profile: CombatVisualProfile) -> AtlasTexture:
-	if profile == null:
+	var geometry := BattleRigCanvas.idle_geometry(profile)
+	if geometry.is_empty():
 		return null
-	var pose: CombatVisualPose = profile.resolve_pose(&"idle")
-	if pose == null:
-		return null
-	var source_size: Vector2 = pose.texture.get_size() if pose.texture != null else Vector2.ZERO
-	if profile.uses_idle_rig():
-		source_size = profile.idle_rig_canvas_size
-	elif pose.has_scene_layout():
-		source_size = (pose.scene_geometry()["bounds"] as Rect2).size.ceil()
-	if source_size.x <= 0.0 or source_size.y <= 0.0:
-		return null
-	var anchor: Vector2 = profile.activity_center_anchor() * source_size
-	var logical_height: float = _idle_body_height(profile, source_size) / (FIGURE_HEIGHT_FRACTION * profile.idle_reference_scale() * profile.display_scale)
-	logical_height = maxf(logical_height, anchor.y / GROUND_POINT.y)
-	logical_height = maxf(logical_height, (source_size.y - anchor.y) / (1.0 - GROUND_POINT.y))
-	var logical_width: float = maxf(logical_height, maxf(anchor.x / GROUND_POINT.x, (source_size.x - anchor.x) / (1.0 - GROUND_POINT.x)))
+	var pose := profile.resolve_pose(&"idle")
+	var frame: Rect2 = geometry["frame"]
+	var anchor := BattleRigCanvas.normalized_anchor(geometry) * frame.size
+	var nominal := 1.0 / float(geometry["scale"])
+	var logical_size := Vector2.ONE * nominal / float(geometry["reference_scale"])
+	logical_size = logical_size.max(anchor / GROUND_POINT).max((frame.size - anchor) / (Vector2.ONE - GROUND_POINT))
 	if not profile.fit_idle_height:
-		logical_height = logical_width
-	var logical_size := Vector2(ceilf(logical_width), ceilf(logical_height))
+		logical_size = Vector2.ONE * maxf(logical_size.x, logical_size.y)
+	logical_size = logical_size.ceil()
 	var texture := AtlasTexture.new()
 	texture.atlas = pose.texture
-	texture.region = Rect2(Vector2.ZERO, source_size)
-	texture.margin = Rect2(logical_size * GROUND_POINT - anchor, logical_size - source_size)
-	if profile.uses_idle_rig():
-		var frame := profile.idle_render_frame()
-		var render_anchor := anchor - frame.position
-		var expanded := logical_size.max(render_anchor / GROUND_POINT).max((frame.size - render_anchor) / (Vector2.ONE - GROUND_POINT)).ceil()
-		texture.region = Rect2(Vector2.ZERO, frame.size)
-		texture.margin = Rect2(expanded * GROUND_POINT - anchor + frame.position, expanded - frame.size)
+	texture.region = Rect2(Vector2.ZERO, frame.size)
+	texture.margin = Rect2(logical_size * GROUND_POINT - anchor, logical_size - frame.size)
 	texture.filter_clip = true
 	return texture
 
 
-static func _idle_body_height(profile: CombatVisualProfile, source_size: Vector2) -> float:
-	var pose := profile.resolve_pose(&"idle")
-	if not profile.uses_idle_rig() and pose != null and pose.has_scene_layout():
-		var bounds: Rect2 = pose.scene_geometry()["bounds"]
-		return source_size.y * CombatPoseScene.REFERENCE_HEIGHT / bounds.size.y
-	if profile.uses_idle_rig():
-		return source_size.y * profile.idle_rig_canvas_size.y / profile.idle_render_frame().size.y * profile.idle_body_height_fraction
-	return source_size.y * profile.idle_body_height_fraction
+static func _idle_body_height(profile: CombatVisualProfile, render_size: Vector2) -> float:
+	var geometry := BattleRigCanvas.idle_geometry(profile)
+	if geometry.is_empty():
+		return 0.0
+	return float(geometry["body_height"]) * render_size.y / float(geometry["frame"].size.y)
 
 
 static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, texture: AtlasTexture) -> void:
 	var previous := portrait.get_node_or_null("CombatIdleViewport") as SubViewport
 	var enabled := texture != null and profile != null and profile.uses_idle_rig()
 	var static_pose: CombatVisualPose = profile.resolve_pose(&"idle") if profile != null and texture != null and not enabled else null
-	if static_pose != null and static_pose.has_scene_layout() and previous != null and previous.get_meta(&"rig_scene", null) == static_pose.rig_scene:
+	if static_pose != null and static_pose.has_scene_layout() and previous != null and previous.get_meta(&"rig_scene", null) == static_pose.rig_scene and previous.get_meta(&"render_frame", Rect2()) == static_pose.scene_geometry()["bounds"]:
 		texture.atlas = previous.get_texture()
 		return
 	if enabled:
 		var rig_scale: Vector2 = texture.region.size / profile.idle_render_frame().size
 		var viewport_size := Vector2i(texture.region.size)
-		if previous != null and previous.get_meta(&"rig_scene", null) == profile.idle_rig and previous.size == viewport_size and previous.get_meta(&"rig_scale", Vector2.ZERO) == rig_scale:
+		if previous != null and previous.get_meta(&"rig_scene", null) == profile.idle_rig and previous.size == viewport_size and previous.get_meta(&"rig_scale", Vector2.ZERO) == rig_scale and previous.get_meta(&"render_frame", Rect2()) == profile.idle_render_frame():
 			texture.atlas = previous.get_texture()
 			var player := rig_playback(portrait)
 			if player != null:
@@ -86,6 +69,7 @@ static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, te
 			if static_viewport != null:
 				static_viewport.name = "CombatIdleViewport"
 				static_viewport.set_meta(&"rig_scene", static_pose.rig_scene)
+				static_viewport.set_meta(&"render_frame", static_bounds)
 				texture.atlas = static_viewport.get_texture()
 		return
 	var instance := profile.idle_rig.instantiate()
@@ -93,27 +77,21 @@ static func set_idle_rig(portrait: TextureRect, profile: CombatVisualProfile, te
 		instance.free()
 		return
 	var rig := instance as Node2D
-	var animation_player := rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
-	if animation_player != null:
-		for library_name in profile.rig_animation_libraries:
-			var library: AnimationLibrary = profile.rig_animation_libraries[library_name]
-			if library != null and not animation_player.has_animation_library(library_name):
-				animation_player.add_animation_library(library_name, library)
 	var viewport := SubViewport.new()
 	viewport.name = "CombatIdleViewport"
 	var rig_scale: Vector2 = texture.region.size / profile.idle_render_frame().size
 	viewport.size = Vector2i(texture.region.size)
 	viewport.set_meta(&"rig_scene", profile.idle_rig)
 	viewport.set_meta(&"rig_scale", rig_scale)
+	viewport.set_meta(&"render_frame", profile.idle_render_frame())
 	viewport.disable_3d = true
 	viewport.transparent_bg = true
 	viewport.world_2d = World2D.new()
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	portrait.add_child(viewport)
 	viewport.add_child(rig)
-	rig.scale = rig_scale
-	rig.position = -profile.idle_render_frame().position * rig_scale
-	var player := rig_playback(portrait)
+	BattleRigCanvas.configure_viewport(viewport, rig, profile.idle_render_frame())
+	var player := BattleRigCanvas.rig_playback(rig, profile.rig_animation_libraries)
 	if player != null:
 		player.speed_scale = profile.idle_rig_speed
 	texture.atlas = viewport.get_texture()
@@ -174,9 +152,9 @@ static func portrait_size(portrait: TextureRect, side: float) -> Vector2:
 			var atlas := portrait.texture as AtlasTexture
 			var profile := combat_profile(portrait)
 			if atlas != null and profile != null:
-				var body_height := _idle_body_height(profile, atlas.region.size)
-				if body_height > 0.0:
-					return canvas_size * (side * FIGURE_HEIGHT_FRACTION * profile.display_scale / body_height)
+				var geometry := BattleRigCanvas.idle_geometry(profile)
+				if not geometry.is_empty():
+					return canvas_size * (side * float(geometry["scale"]))
 			return Vector2(side * canvas_size.x / canvas_size.y, side)
 	return Vector2.ONE * side
 
@@ -201,10 +179,8 @@ static func visual_rect(portrait: TextureRect, layout_size: Vector2 = Vector2.ZE
 
 
 static func _render_anchor(profile: CombatVisualProfile) -> Vector2:
-	if not profile.uses_idle_rig():
-		return profile.activity_center_anchor()
-	var frame := profile.idle_render_frame()
-	return (profile.activity_center_anchor() * profile.idle_rig_canvas_size - frame.position) / frame.size
+	var geometry := BattleRigCanvas.idle_geometry(profile)
+	return BattleRigCanvas.normalized_anchor(geometry) if not geometry.is_empty() else GROUND_POINT
 
 
 static func ground_point(portrait: TextureRect, layout_size: Vector2 = Vector2.ZERO) -> Vector2:

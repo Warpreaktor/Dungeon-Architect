@@ -2,11 +2,21 @@
 class_name CombatVisualProfile
 extends CombatVisualPoseSet
 
-@export var idle_rig: PackedScene
+@export var idle_rig: PackedScene:
+	set(value):
+		if idle_rig != null and idle_rig.changed.is_connected(_invalidate_idle_frame):
+			idle_rig.changed.disconnect(_invalidate_idle_frame)
+		idle_rig = value
+		if idle_rig != null:
+			idle_rig.changed.connect(_invalidate_idle_frame)
+		_invalidate_idle_frame()
 @export var rig_animation_libraries: Dictionary[StringName, AnimationLibrary] = {}
 @export var idle_rig_enabled: bool = true
 @export_range(0.1, 4.0, 0.05) var idle_rig_speed: float = 1.0
-@export var idle_rig_canvas_size: Vector2 = Vector2.ZERO
+@export var idle_rig_canvas_size: Vector2 = Vector2.ZERO:
+	set(value):
+		idle_rig_canvas_size = value
+		_invalidate_idle_frame()
 @export var idle_rig_ground_anchor: Vector2 = Vector2(-1.0, -1.0)
 @export_range(0.1, 1.0, 0.01) var idle_body_height_fraction: float = 1.0
 @export_range(0.1, 1.5, 0.01) var stance_width_fraction: float = 0.50
@@ -38,13 +48,23 @@ func idle_reference_scale() -> float:
 	return maxf(pose.height_scale, 0.01)
 
 
-@export_range(0.0, 2048.0, 1.0) var rig_horizontal_padding: float = 0.0
-@export_range(0.0, 2048.0, 1.0) var rig_vertical_padding: float = 0.0
+var _idle_frame := Rect2()
+
+
+func _invalidate_idle_frame() -> void:
+	_idle_frame = Rect2()
+
+
+func invalidate_geometry() -> void:
+	_invalidate_idle_frame()
+	for entry in BattleRigCanvas.pose_entries(self):
+		(entry["pose"] as CombatVisualPose).invalidate_scene_geometry()
 
 
 func idle_render_frame() -> Rect2:
-	var padding := Vector2(roundf(rig_horizontal_padding), roundf(rig_vertical_padding))
-	return Rect2(-padding, idle_rig_canvas_size + padding * 2.0)
+	if not _idle_frame.has_area():
+		_idle_frame = BattleRigCanvas.rig_render_frame(idle_rig, idle_rig_canvas_size, rig_animation_libraries)
+	return _idle_frame
 
 
 @export var straight_melee_advance: bool = false

@@ -1,3 +1,4 @@
+@tool
 class_name BattleCloseUp
 extends Control
 
@@ -28,12 +29,20 @@ var _preview_resources: Array[Resource] = []
 
 
 func _ready() -> void:
-	dismiss()
+	for node in [_attacker_slot, _target_slot, _ground_line]:
+		node.item_rect_changed.connect(_queue_layout)
+	if Engine.is_editor_hint():
+		_queue_preview()
+	else:
+		dismiss()
 
 
-func present(attacker_texture: Texture2D, target_texture: Texture2D) -> void:
-	attacker_figure.texture = attacker_texture
-	target_figure.texture = target_texture
+func present(attacker_profile: CombatVisualProfile, target_profile: CombatVisualProfile,
+		attacker_fallback: Texture2D = null, target_fallback: Texture2D = null,
+		attacker_fallback_flip_h: bool = false, target_fallback_flip_h: bool = false) -> void:
+	attacker_figure.configure(attacker_profile, true, attacker_fallback, attacker_fallback_flip_h)
+	target_figure.configure(target_profile, false, target_fallback, target_fallback_flip_h)
+	_layout_pair()
 	show()
 
 

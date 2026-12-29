@@ -1,0 +1,80 @@
+@tool
+class_name BattleCloseUpFigure
+extends TextureRect
+
+var _geometry: Dictionary = {}
+var _reserved_frames: Array[Rect2] = []
+
+
+func configure(profile: CombatVisualProfile, faces_right: bool, fallback: Texture2D = null, fallback_flip_h: bool = false) -> void:
+	clear_figure()
+	if BattleFigureLayout.set_idle_rig(self, profile):
+		_geometry = BattleRigCanvas.idle_geometry(profile)
+		flip_h = profile.should_flip(faces_right)
+		if not Engine.is_editor_hint():
+			set_meta(&"combat_figure", true)
+			set_meta(&"combat_profile", profile)
+		BattleFigureLayout.set_idle_rig_playing(self, true)
+	elif fallback != null and fallback.get_height() > 0:
+		texture = fallback
+		flip_h = profile.should_flip(faces_right) if profile != null else fallback_flip_h
+		var canvas := fallback.get_size()
+		_geometry = {
+			"frame": Rect2(Vector2.ZERO, canvas),
+			"ground": canvas * Vector2(0.5, 1.0),
+			"scale": BattleFigureLayout.FIGURE_HEIGHT_FRACTION / canvas.y,
+		}
+
+
+func clear_figure() -> void:
+	modulate = Color.WHITE
+	self_modulate = Color.WHITE
+	texture = null
+	flip_h = false
+	_geometry.clear()
+	_reserved_frames.clear()
+	remove_meta(&"combat_figure")
+	remove_meta(&"combat_profile")
+	var viewport := get_node_or_null("CombatIdleViewport") as SubViewport
+	if viewport != null:
+		remove_child(viewport)
+		viewport.queue_free()
+
+
+func reserve_pose(profile: CombatVisualProfile, pose: CombatVisualPose) -> void:
+	if pose == null or pose == profile.resolve_pose(&"idle"):
+		return
+	var frame := BattleRigCanvas.frame_on_slot(BattleRigCanvas.pose_geometry(profile, pose), Vector2.ZERO, 1.0, flip_h)
+	if frame.has_area():
+		_reserved_frames.append(frame)
+
+
+func fit_unit(bounds: Rect2, ground: Vector2, maximum: float) -> float:
+	var frame := BattleRigCanvas.frame_on_slot(_geometry, Vector2.ZERO, 1.0, flip_h)
+	for reserved in _reserved_frames:
+		frame = frame.merge(reserved) if frame.has_area() else reserved
+	if not frame.has_area():
+		return maximum
+	var limit := maximum
+	if frame.position.x < 0.0:
+		limit = minf(limit, (ground.x - bounds.position.x) / -frame.position.x)
+	if frame.position.y < 0.0:
+		limit = minf(limit, (ground.y - bounds.position.y) / -frame.position.y)
+	if frame.end.x > 0.0:
+		limit = minf(limit, (bounds.end.x - ground.x) / frame.end.x)
+	if frame.end.y > 0.0:
+		limit = minf(limit, (bounds.end.y - ground.y) / frame.end.y)
+	return maxf(limit, 0.0)
+
+
+func place(ground: Vector2, unit: float) -> void:
+	if _geometry.is_empty():
+		return
+	var frame := BattleRigCanvas.frame_on_slot(_geometry, ground, unit, flip_h)
+	position = frame.position
+	size = frame.size
+
+
+func _validate_property(property: Dictionary) -> void:
+	if property.name in [&"texture", &"flip_h", &"offset_left", &"offset_top", &"offset_right", &"offset_bottom"]:
+		property.usage &= ~PROPERTY_USAGE_STORAGE

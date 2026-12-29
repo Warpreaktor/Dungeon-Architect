@@ -1,8 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_close_up.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/varg/idle.png" id="2_attacker"]
-[ext_resource type="Texture2D" path="res://assets/combat_poses/skeleton/idle.png" id="3_target"]
+[ext_resource type="Resource" path="res://combat_visuals/heroes/varg/varg.tres" id="2_attacker"]
+[ext_resource type="Resource" path="res://combat_visuals/monsters/skeleton/skeleton.tres" id="3_target"]
+[ext_resource type="Script" path="res://scripts/battle_close_up_figure.gd" id="4_figure"]
 
 [node name="BattleCloseUp" type="Control"]
 layout_mode = 3
@@ -14,6 +15,8 @@ grow_vertical = 2
 z_index = 20
 mouse_filter = 0
 script = ExtResource("1_script")
+preview_attacker = ExtResource("2_attacker")
+preview_target = ExtResource("3_target")
 
 [node name="Dimmer" type="ColorRect" parent="."]
 layout_mode = 1
@@ -27,13 +30,26 @@ color = Color(0.012, 0.015, 0.022, 0.84)
 
 [node name="Stage" type="Control" parent="."]
 layout_mode = 1
-anchor_left = 0.12
+anchor_left = 0.06
 anchor_top = 0.08
-anchor_right = 0.88
+anchor_right = 0.94
 anchor_bottom = 0.92
 mouse_filter = 2
 
+[node name="GroundLine" type="ReferenceRect" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 0.82
+anchor_right = 1.0
+anchor_bottom = 0.82
+offset_bottom = 1.0
+mouse_filter = 2
+border_color = Color(0.36, 0.85, 0.53, 0.85)
+border_width = 1.0
+editor_only = true
+
 [node name="AttackerSlot" type="Control" parent="Stage"]
+unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 0.5
 anchor_bottom = 1.0
@@ -41,18 +57,14 @@ mouse_filter = 2
 
 [node name="AttackerFigure" type="TextureRect" parent="Stage/AttackerSlot"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 0
 mouse_filter = 2
-texture = ExtResource("2_attacker")
 expand_mode = 1
 stretch_mode = 5
+script = ExtResource("4_figure")
 
 [node name="TargetSlot" type="Control" parent="Stage"]
+unique_name_in_owner = true
 layout_mode = 1
 anchor_left = 0.5
 anchor_right = 1.0
@@ -61,16 +73,11 @@ mouse_filter = 2
 
 [node name="TargetFigure" type="TextureRect" parent="Stage/TargetSlot"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 0
 mouse_filter = 2
-texture = ExtResource("3_target")
 expand_mode = 1
 stretch_mode = 5
+script = ExtResource("4_figure")
 
 [node name="Effects" type="Control" parent="."]
 unique_name_in_owner = true

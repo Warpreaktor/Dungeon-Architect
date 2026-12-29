@@ -40,6 +40,7 @@ const PREPARED_POTION_SLOT := preload("res://scenes/ui/battle/components/battle_
 @onready var _active_enemy_card: BattleActiveHeroCard = $OuterMargin/Main/BottomPanel.get_node("%ActiveEnemyCard")
 @onready var _enemy_abilities: HBoxContainer = $OuterMargin/Main/BottomPanel.get_node("%EnemyAbilities")
 @onready var _screen_layout: BattleScreenLayout = $ScreenLayout
+@onready var _close_up: BattleCloseUp = $BattleCloseUp
 @onready var _environment: BattleEnvironment = $BattleEnvironment
 @onready var _battlefield: Control = $OuterMargin/Main/Battlefield
 @onready var _hero_party: Control = $OuterMargin/Main/Battlefield/HeroParty
@@ -68,6 +69,7 @@ var _action_session: GameSession
 var _completion_result: GameActionResult
 var _item_picker: BattleItemPicker
 ## Временные портреты поверх поля: движение не меняет настоящие UI-узлы.
+var _close_up_target_id: String = ""
 var _impact_layer: Control
 var _environment_id: String = BattleEnvironmentCatalog.DEFAULT_ID
 var _active_impact_effect: BattleImpactEffect
@@ -1519,6 +1521,7 @@ func _fit_impact_layer() -> void:
 
 
 func _clear_impact_layer() -> void:
+	_finish_close_up()
 	_end_attack_impact()
 	if is_instance_valid(_environment):
 		_environment.reset_reactions()
@@ -1782,7 +1785,7 @@ func _queue_action_preparation(event: Dictionary, group_events: Array[Dictionary
 		for result in group_events:
 			if str(result.get("actor_id", "")) != actor_id or str(result.get("ability_id", "")) != ability_id:
 				continue
-			if _has_attack_playback(result, actor):
+			if _has_attack_playback(result, actor) and not _uses_close_up(result):
 				_playback.tween_callback(actor.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
 				prepares_attack = true
 				break
@@ -1852,6 +1855,20 @@ func _display_grip(event: Dictionary) -> void:
 		_spawn_number(str(event.get("target_id", "")), "УКЛОНЕНИЕ", Color("#83e7bb"))
 
 
+func _uses_close_up(event: Dictionary) -> bool:
+	if str(event.get("type", "")) != "attack" or event.has("sweep_source_side") or bool(event.get("simultaneous_area", false)):
+		return false
+	var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
+	if ability == null:
+		return true
+	if ability.affects_all_enemies or _is_adjacent_area_attack(ability):
+		return false
+	for effect in ability.effects:
+		if effect != null and (effect.distinct_targets > 1 or effect.hold_combat_pose):
+			return false
+	return true
+
+
 func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) -> void:
 	var actor_id: String = str(event.get("actor_id", ""))
 	var target_id: String = str(event.get("target_id", ""))
@@ -1870,7 +1887,6 @@ func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) 
 	var uses_beam: bool = beam != null and beam.applies_to(ability)
 	if uses_beam and beam.impact_profile != null:
 		config = beam.impact_profile
-	_playback.tween_callback(_begin_environment_windup.bind(event, config))
 	var is_melee: bool = not uses_beam and (ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE)
 	var allow_slash: bool = not uses_beam and (is_melee or (ability != null and ability.impact_profile != null))
 	var source_hits: Array[Dictionary] = []
@@ -2278,7 +2294,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 		return
 	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
 	var attack_pose := actor.current_pose if actor != null else null
-	if is_instance_valid(_environment) and (attack_pose == null or not attack_pose.suppress_impact_visual):
+	if not in_close_up and is_instance_valid(_environment) and (attack_pose == null or not attack_pose.suppress_impact_visual):
 		var visual_profile := config if config != null else impact_profile
 		var target_animator: BattleFigureAnimator = _impact_animators.get(target_id)
 		var contact := target.get_global_transform() * (target.size * Vector2(0.5, 0.5))
@@ -2343,6 +2359,9 @@ func _spawn_number(actor_id: String, number: String, ink: Color, x_offset: float
 
 
 func _spawn_numbers(actor_id: String, numbers: Array[Dictionary], x_offset: float = 0) -> Control:
+	if _close_up.visible and actor_id == _close_up_target_id:
+		var point := _close_up.effect_point(_close_up.target_animator, Vector2(0.5, 0.0))
+		return FloatingDamageNumbers.spawn(_close_up.effects, numbers, point.x + x_offset, point.y, Rect2(Vector2.ZERO, _close_up.effects.size))
 	var portrait: TextureRect = _impact_portraits.get(actor_id) as TextureRect
 	if portrait == null or _impact_layer == null:
 		return null

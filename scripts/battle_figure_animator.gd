@@ -485,6 +485,40 @@ func strike(target: BattleFigureAnimator, event: Dictionary, strike_scale: float
 		target.set_pose(HURT)
 
 
+func stationary_strike(target: BattleFigureAnimator, event: Dictionary) -> void:
+	var pose := _attack_pose(event) if profile != null else null
+	set_pose(STRIKE, str(event.get("ability_id", "")), _attack_rig_animation(pose, event), pose)
+	if not BattleImpactProfile.is_miss(event) and receives_hurt(event):
+		target.set_pose(HURT)
+
+
+func advance_stationary_strike(progress: float, event: Dictionary) -> void:
+	if state == STRIKE and _can_sample_rig(current_pose):
+		_sample_rig(lerpf(current_pose.rig_progress, 1.0, progress), _attack_rig_animation(current_pose, event))
+
+
+func advance_stationary_hurt(progress: float) -> void:
+	_advance_hurt(progress, 1.0)
+
+
+func refresh_stationary_layout() -> void:
+	home = figure.position
+	if profile == null:
+		return
+	ground = BattleFigureLayout.ground_point(figure)
+	reference_height = BattleFigureLayout.reference_height(figure, profile)
+	figure.pivot_offset = ground
+	if current_pose != null and is_instance_valid(_pose_sprite) and _pose_sprite.visible:
+		var pose := current_pose
+		if state == IDLE or state == HURT:
+			var status_pose := profile.resolve_status_pose(active_status_poses)
+			if status_pose != null and (state == IDLE or status_pose.preserve_on_hurt):
+				pose = status_pose
+		var rect := _pose_rect(pose)
+		_pose_sprite.position = rect.position
+		_pose_sprite.size = rect.size
+
+
 func has_death_pose() -> bool:
 	return profile != null and profile.has_death_pose()
 

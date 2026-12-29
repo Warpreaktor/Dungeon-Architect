@@ -554,9 +554,11 @@ layout_mode = 1
 visible = false
 
 [node name="PlaythroughSlots" instance=ExtResource("slots") parent="."]
+layout_mode = 1
 visible = false
 
 [node name="AdventureStage" instance=ExtResource("stage") parent="."]
+layout_mode = 1
 visible = false
 
 [node name="AudioSettingsDialog" instance=ExtResource("audio") parent="."]

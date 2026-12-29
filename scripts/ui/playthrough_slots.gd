@@ -37,6 +37,8 @@ var _creation_focus_by_category: Dictionary = {}
 var _unavailable_cards: Dictionary = {}
 var _category := ""
 var _pending: Dictionary = {}
+var _gallery_window: Window
+var _previous_scale_mode: Window.ContentScaleMode
 var _focus_reveal_pending := false
 var _actions: HFlowContainer
 
@@ -68,6 +70,8 @@ func _ready() -> void:
 	_confirm.canceled.connect(_cancel_delete)
 	add_child(_confirm)
 	visibility_changed.connect(_close_hidden_dialogs)
+	visibility_changed.connect(_sync_window_scale)
+	_sync_window_scale()
 	resized.connect(_layout_footer)
 	_layout_footer()
 
@@ -329,6 +333,28 @@ func _reveal_focus_after_layout() -> void:
 	var focused := get_viewport().gui_get_focus_owner()
 	if is_instance_valid(focused) and _list.is_ancestor_of(focused):
 		_scroll.ensure_control_visible(focused)
+
+
+func _sync_window_scale() -> void:
+	if is_visible_in_tree():
+		if _gallery_window == null:
+			_gallery_window = get_window()
+			_previous_scale_mode = _gallery_window.content_scale_mode
+			_gallery_window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	else:
+		_restore_window_scale()
+
+
+func _restore_window_scale() -> void:
+	if is_instance_valid(_gallery_window):
+		_gallery_window.content_scale_mode = _previous_scale_mode
+	_gallery_window = null
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_gallery_window):
+		_gallery_window.set_deferred("content_scale_mode", _previous_scale_mode)
+	_gallery_window = null
 
 
 func _focus_group(card: Button) -> Array[Control]:

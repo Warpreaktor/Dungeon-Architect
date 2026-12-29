@@ -69,7 +69,9 @@ func _optional_texture(path: String) -> Texture2D:
 func setup(portraits: Dictionary) -> void:
 	for actor_id in portraits:
 		var portrait: TextureRect = portraits[actor_id] as TextureRect
-		if portrait != null:
+		if portrait != null and _status_markers.has(actor_id):
+			move_markers(actor_id, portrait, false)
+		elif portrait != null:
 			_status_markers[str(actor_id)] = _make_status_markers(portrait, str(actor_id))
 			portrait.resized.connect(_layout_status_markers.bind(str(actor_id)))
 

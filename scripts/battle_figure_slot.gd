@@ -1,57 +1,44 @@
+@tool
 class_name BattleFigureSlot
 extends Control
 
-@export_range(0.1, 2.0) var figure_scale: float = 1.0
-@export_range(-0.5, 0.5) var horizontal_offset_fraction: float = 0.0
-@export_range(-0.5, 0.5) var vertical_offset_fraction: float = 0.0
-
 var portrait: TextureRect
-var _side: float
-var _depth: float
-var _horizontal_offset: float
-var _figure_frame: Rect2
+
+@onready var _bounds: ReferenceRect = $FigureFrame/Bounds
+@onready var _hit_area: Control = $HitArea
 
 
 func attach(value: TextureRect) -> void:
 	if portrait == value:
 		return
 	portrait = value
-	var reference_side := maxf(custom_minimum_size.y, 1.0)
-	var top_left := Vector2(portrait.anchor_left, portrait.anchor_top) * reference_side + Vector2(portrait.offset_left, portrait.offset_top)
-	var bottom_right := Vector2(portrait.anchor_right, portrait.anchor_bottom) * reference_side + Vector2(portrait.offset_right, portrait.offset_bottom)
-	_figure_frame = Rect2(top_left / reference_side, (bottom_right - top_left) / reference_side)
-	portrait.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	resized.connect(_place_portrait)
-	gui_input.connect(func(event: InputEvent) -> void: portrait.gui_input.emit(event))
-
-
-func fit(side: float, lane_span: float, depth: float, grouped: bool, horizontal_offset: float = 0.0) -> void:
-	_side = side
-	_depth = depth
-	_horizontal_offset = horizontal_offset
-	custom_minimum_size = Vector2(0.0, side + lane_span)
-	portrait.custom_minimum_size = Vector2.ZERO
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE if grouped else Control.MOUSE_FILTER_STOP
+	_bounds.item_rect_changed.connect(_place_portrait)
 	_place_portrait()
+	if not Engine.is_editor_hint():
+		gui_input.connect(func(event: InputEvent) -> void: portrait.gui_input.emit(event))
 
 
 func _has_point(point: Vector2) -> bool:
-	if not is_instance_valid(portrait):
-		return false
-	var top := minf(0.0, portrait.position.y)
-	return Rect2(0.0, top, size.x, size.y - top).has_point(point)
+	return is_instance_valid(_hit_area) and _hit_area.get_rect().has_point(point)
 
 
 func _place_portrait() -> void:
-	if not is_instance_valid(portrait) or _side <= 0.0:
+	if not is_instance_valid(portrait) or not is_instance_valid(_bounds) or _bounds.size.x <= 0.0:
 		return
-	var frame_size := _figure_frame.size * _side * figure_scale
-	var side := minf(frame_size.x, frame_size.y)
-	portrait.size = BattleFigureLayout.portrait_size(portrait, side) if BattleFigureLayout.is_combat_figure(portrait) else frame_size
-	var ground := BattleFigureLayout.ground_point(portrait)
-	var frame_ground := _figure_frame.position + _figure_frame.size * BattleFigureLayout.GROUND_POINT
-	portrait.position = Vector2(size.x * 0.5, _depth) + _side * (frame_ground - Vector2(0.5, 0.0) + Vector2(horizontal_offset_fraction, vertical_offset_fraction)) + Vector2(_horizontal_offset, 0.0) - ground
+	var frame := Rect2(_bounds.get_parent().position + _bounds.position, _bounds.size)
+	var side := minf(frame.size.x, frame.size.y)
+	var ground := frame.position + frame.size * BattleFigureLayout.GROUND_POINT
+	portrait.size = BattleFigureLayout.portrait_size(portrait, side) if BattleFigureLayout.is_combat_figure(portrait) else frame.size
+	portrait.position = ground - BattleFigureLayout.ground_point(portrait)
+	if Engine.is_editor_hint():
+		queue_redraw()
 
 
-func ground_fraction() -> float:
-	return _figure_frame.position.y + _figure_frame.size.y * BattleFigureLayout.GROUND_POINT.y + vertical_offset_fraction
+func _draw() -> void:
+	if not Engine.is_editor_hint() or not is_instance_valid(_bounds):
+		return
+	var frame := Rect2(_bounds.get_parent().position + _bounds.position, _bounds.size)
+	var ground := frame.position + frame.size * BattleFigureLayout.GROUND_POINT
+	var color := Color(0.36, 0.85, 0.53, 0.85)
+	draw_line(Vector2(frame.position.x, ground.y), Vector2(frame.end.x, ground.y), color, 1.0)
+	draw_circle(ground, 3.0, color)

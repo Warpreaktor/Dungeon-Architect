@@ -9,24 +9,24 @@ signal combat_log_line(message: String)
 signal item_use_requested(item_id: String)
 signal prepared_item_use_requested(actor_id: String, slot_index: int, item_id: String)
 
-@onready var _hero_health_meter: HealthMeter = $OuterMargin/Main/Battlefield.get_node("%HeroSlot/ResourceMeter")
-@onready var _enemy_health_meter: HealthMeter = $OuterMargin/Main/Battlefield.get_node("%EnemySlot/ResourceMeter")
-@onready var _hero_portrait: TextureRect = $OuterMargin/Main/Battlefield.get_node("%HeroSlot/Figure")
-@onready var _hero_attack_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroAttackValue")
-@onready var _hero_strength_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroStrengthValue")
-@onready var _hero_agility_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroAgilityValue")
-@onready var _hero_dodge_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroDodgeValue")
-@onready var _hero_accuracy_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroAccuracyValue")
-@onready var _hero_defense_icon: TextureRect = $OuterMargin/Main/Battlefield.get_node("%HeroDefenseIcon")
-@onready var _hero_defense_value: Label = $OuterMargin/Main/Battlefield.get_node("%HeroDefenseValue")
-@onready var _enemy_attack_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyAttackValue")
-@onready var _enemy_strength_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyStrengthValue")
-@onready var _enemy_agility_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyAgilityValue")
-@onready var _enemy_dodge_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyDodgeValue")
-@onready var _enemy_accuracy_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyAccuracyValue")
-@onready var _enemy_defense_value: Label = $OuterMargin/Main/Battlefield.get_node("%EnemyDefenseValue")
-@onready var _enemy_defense_icon: TextureRect = $OuterMargin/Main/Battlefield.get_node("%EnemyDefenseIcon")
-@onready var _enemy_portrait: TextureRect = $OuterMargin/Main/Battlefield.get_node("%EnemySlot/Figure")
+var _hero_health_meter: HealthMeter
+var _enemy_health_meter: HealthMeter
+var _hero_portrait: TextureRect
+var _hero_attack_value: Label
+var _hero_strength_value: Label
+var _hero_agility_value: Label
+var _hero_dodge_value: Label
+var _hero_accuracy_value: Label
+var _hero_defense_icon: TextureRect
+var _hero_defense_value: Label
+var _enemy_attack_value: Label
+var _enemy_strength_value: Label
+var _enemy_agility_value: Label
+var _enemy_dodge_value: Label
+var _enemy_accuracy_value: Label
+var _enemy_defense_value: Label
+var _enemy_defense_icon: TextureRect
+var _enemy_portrait: TextureRect
 @onready var _prepared_potions: HFlowContainer = $OuterMargin/Main/BottomPanel.get_node("%PreparedPotions")
 @onready var _prepared_potion_template: Button = _prepared_potions.get_node("PotionSlot")
 const PREPARED_POTION_SLOT := preload("res://scenes/ui/battle/components/battle_prepared_potion_slot.tscn")
@@ -41,10 +41,11 @@ const PREPARED_POTION_SLOT := preload("res://scenes/ui/battle/components/battle_
 @onready var _enemy_abilities: HBoxContainer = $OuterMargin/Main/BottomPanel.get_node("%EnemyAbilities")
 @onready var _screen_layout: BattleScreenLayout = $ScreenLayout
 @onready var _environment: BattleEnvironment = $BattleEnvironment
-@onready var _battlefield: HBoxContainer = $OuterMargin/Main/Battlefield
-@onready var _hero_party: HBoxContainer = $OuterMargin/Main/Battlefield/HeroSide/HeroParty
-@onready var _enemy_party: HBoxContainer = $OuterMargin/Main/Battlefield/EnemySide/EnemyParty
-@onready var _main_enemy_card: PanelContainer = $OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard
+@onready var _battlefield: Control = $OuterMargin/Main/Battlefield
+@onready var _hero_party: Control = $OuterMargin/Main/Battlefield/HeroParty
+@onready var _enemy_party: Control = $OuterMargin/Main/Battlefield/EnemyParty
+var _main_enemy_card: BattleActorCard
+var _main_hero_card: BattleActorCard
 
 const ENEMY_ABILITY_SCENE := preload("res://scenes/ui/battle/components/battle_enemy_ability.tscn")
 const ABILITY_SLOT_SCENE: PackedScene = preload("res://scenes/ui/battle/components/battle_ability_slot.tscn")
@@ -82,7 +83,7 @@ var _impact_shields: Dictionary = {}
 var _attack_numbers: Dictionary = {}
 var _shield_flash_tweens: Dictionary = {}
 var _status_presenter: BattleStatusPresenter
-var _support_enemy_view: BattleSupportEnemyView
+var _support_enemy_view: BattleActorCard
 var _extra_enemy_views: Dictionary = {}
 var _extra_enemy_hp: Dictionary = {}
 var _extra_enemy_max: Dictionary = {}
@@ -108,7 +109,7 @@ var _manual_started: bool = false
 var _selected_manual_slot: int = -2
 var _target_portraits: Dictionary = {}
 var _target_outlines: Dictionary = {}
-var _support_hero_view: BattleSupportEnemyView
+var _support_hero_view: BattleActorCard
 var _extra_hero_views: Dictionary = {}
 var _turn_frame_overlays: Dictionary = {}
 var _extra_hero_hp: Dictionary = {}
@@ -170,8 +171,6 @@ func _ready() -> void:
 	($OuterMargin/Main/BottomPanel as Control).item_rect_changed.connect(_layout_environment)
 	resized.connect(_layout_environment)
 	_layout_environment()
-	_hero_health_meter.set_battle_style(BattleResourceBar.Kind.HERO_HEALTH)
-	_enemy_health_meter.set_battle_style(BattleResourceBar.Kind.MONSTER_HEALTH)
 	_sequence_scroll.resized.connect(_resize_chain_slots)
 	($OuterMargin/Main/BottomPanel as Control).resized.connect(_refresh_bottom_layout)
 	_combat_items_button.pressed.connect(_on_combat_items_pressed)
@@ -185,41 +184,14 @@ func _ready() -> void:
 	_active_hero_card.stat_info_requested.connect(_touch_info.show_text)
 	_active_enemy_card.stat_info_requested.connect(_touch_info.show_text)
 	_active_enemy_card.reserve_stat_space()
-	for label in [_hero_strength_value, _enemy_strength_value]:
-		label.tooltip_text = BattleAttributeTooltip.strength_description()
-	for label in [_hero_agility_value, _enemy_agility_value]:
-		label.tooltip_text = BattleAttributeTooltip.agility_description()
-	for label in [_hero_accuracy_value, _enemy_accuracy_value]:
-		label.tooltip_text = BattleAttributeTooltip.accuracy_description()
-	_touch_info.attach_tap(_hero_attack_value, func() -> String: return _hero_attack_value.tooltip_text)
-	_touch_info.attach_tap(_enemy_attack_value, func() -> String: return _enemy_attack_value.tooltip_text)
-	_touch_info.attach_tap(_hero_strength_value, func() -> String: return _hero_strength_value.tooltip_text)
-	_touch_info.attach_tap(_enemy_strength_value, func() -> String: return _enemy_strength_value.tooltip_text)
-	_touch_info.attach_tap(_hero_agility_value, func() -> String: return _hero_agility_value.tooltip_text)
-	_touch_info.attach_tap(_enemy_agility_value, func() -> String: return _enemy_agility_value.tooltip_text)
-	_touch_info.attach_tap(_hero_dodge_value, func() -> String: return _hero_dodge_value.tooltip_text)
-	_touch_info.attach_tap(_enemy_dodge_value, func() -> String: return _enemy_dodge_value.tooltip_text)
-	_touch_info.attach_tap(_hero_accuracy_value, func() -> String: return "Меткость\n" + _hero_accuracy_value.text + " — итоговая меткость героя\n" + _hero_accuracy_value.tooltip_text)
-	_touch_info.attach_tap(_enemy_accuracy_value, func() -> String: return "Меткость\n" + _enemy_accuracy_value.text + " — итоговая меткость противника\n" + _enemy_accuracy_value.tooltip_text)
 	_status_presenter = BattleStatusPresenter.new(self)
 	_status_presenter.info_requested.connect(_on_status_info_requested)
-	_status_presenter.setup({"hero": _hero_portrait, "enemy": _enemy_portrait})
-	_support_enemy_view = _enemy_party.get_node("SupportEnemy")
-	_support_enemy_view.info_requested.connect(_touch_info.show_text)
-	_support_enemy_view.name = "SupportEnemy"
-	_support_enemy_view.theme = _main_enemy_card.theme
-	_support_enemy_view.hide()
-	_extra_enemy_views[BattleState.SUPPORT_ENEMY_ID] = _support_enemy_view
-	for index in range(3, MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS + 1):
-		var view := _enemy_party.get_node("Enemy%d" % index) as BattleSupportEnemyView
-		view.name = "Enemy%d" % index
-		view.theme = _main_enemy_card.theme
-		view.info_requested.connect(_touch_info.show_text)
-		view.hide()
-		_extra_enemy_views["enemy_%d" % index] = view
-	_build_hero_party()
-	for card in _extra_hero_views.values():
-		(card as BattleSupportEnemyView).attach_durability_info(_touch_info)
+	for party in [_hero_party, _enemy_party]:
+		for child in party.get_children():
+			var card := child as BattleActorCard
+			_setup_slot_input(card, party == _hero_party)
+			card.hide()
+	_assign_formation_slots()
 	_screen_layout.setup()
 	_layout_environment()
 	_build_round_controls()
@@ -229,28 +201,14 @@ func _ready() -> void:
 	_inspection_timer.wait_time = LONG_PRESS_SECONDS
 	_inspection_timer.timeout.connect(_on_inspection_long_press)
 	add_child(_inspection_timer)
-	_bind_target_portrait(_hero_portrait, "hero")
-	_bind_target_portrait(_enemy_portrait, "enemy")
-	_register_turn_frame("hero", _hero_portrait)
-	_register_turn_frame("enemy", _enemy_portrait)
-	for actor_id in _extra_enemy_views:
-		var view: BattleSupportEnemyView = _extra_enemy_views[actor_id]
-		_bind_target_portrait(view.portrait_node(), actor_id)
-		_register_turn_frame(actor_id, view.portrait_node())
-		_status_presenter.setup({actor_id: view.portrait_node()})
-	for actor_id in _extra_hero_views.keys():
-		var extra_view: BattleSupportEnemyView = _extra_hero_views[actor_id] as BattleSupportEnemyView
-		_register_turn_frame(actor_id, extra_view.portrait_node())
-		_bind_target_portrait(extra_view.portrait_node(), actor_id)
-		_status_presenter.setup({actor_id: extra_view.portrait_node()})
-	_battlefield.resized.connect(_layout_party_cards)
-	($OuterMargin/Main/BottomPanel as Control).resized.connect(_layout_party_cards)
+	_battlefield.resized.connect(_refresh_formation_visuals)
+	($OuterMargin/Main/BottomPanel as Control).resized.connect(_refresh_formation_visuals)
 	resized.connect(_refresh_bottom_layout)
 	resized.connect(_resize_chain_slots)
-	resized.connect(_layout_party_cards)
-	visibility_changed.connect(_layout_party_cards)
+	resized.connect(_refresh_formation_visuals)
+	visibility_changed.connect(_refresh_formation_visuals)
 	_refresh_bottom_layout()
-	_layout_party_cards()
+	_refresh_formation_visuals()
 	_result_text.text = ""
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.24)
@@ -293,7 +251,7 @@ func _set_display_energy(actor_id: String, amount: int) -> void:
 		_enemy_energy_label.text = extra
 		_enemy_energy_label.visible = not _enemy_energy_label.text.is_empty()
 	else:
-		var view: BattleSupportEnemyView = _extra_hero_views.get(actor_id, _extra_enemy_views.get(actor_id)) as BattleSupportEnemyView
+		var view: BattleActorCard = _extra_hero_views.get(actor_id, _extra_enemy_views.get(actor_id)) as BattleActorCard
 		if view != null:
 			view.set_energy_text(caption, amount)
 	if _mounted_display and actor_id == _combat.battle_state.bond_commander_id:
@@ -301,39 +259,105 @@ func _set_display_energy(actor_id: String, amount: int) -> void:
 		_refresh_mounted_details()
 
 
-func _build_hero_party() -> void:
-	var hero_card: PanelContainer = $OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard
-	hero_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero_card.mouse_filter = Control.MOUSE_FILTER_PASS
-	hero_card.gui_input.connect(_on_target_portrait_input.bind("hero"))
-	_support_hero_view = _hero_party.get_node("SecondHero")
-	_support_hero_view.show_equipment_durability = true
-	_support_hero_view.name = "SecondHero"
-	_support_hero_view.theme = hero_card.theme
-	_support_hero_view.info_requested.connect(_touch_info.show_text)
-	_support_hero_view.mouse_filter = Control.MOUSE_FILTER_PASS
-	_support_hero_view.gui_input.connect(_on_target_portrait_input.bind("hero_2"))
-	_support_hero_view.hide()
-	_extra_hero_views["hero_2"] = _support_hero_view
-	for index in [3, 4]:
-		var extra_view := _hero_party.get_node("Hero%d" % index) as BattleSupportEnemyView
-		extra_view.show_equipment_durability = true
-		extra_view.name = "Hero%d" % index
-		extra_view.theme = hero_card.theme
-		extra_view.info_requested.connect(_touch_info.show_text)
-		extra_view.mouse_filter = Control.MOUSE_FILTER_PASS
-		extra_view.gui_input.connect(_on_target_portrait_input.bind("hero_%d" % index))
-		extra_view.hide()
-		_extra_hero_views["hero_%d" % index] = extra_view
-	_hero_energy_label = _hero_health_meter.get_parent().get_parent().get_node("HeroEnergy")
-	_hero_durability_label = _hero_health_meter.get_parent().get_parent().get_node("HeroDurability")
-	_touch_info.attach_tap(_hero_durability_label, func() -> String: return "Прочность\n" + _hero_durability_label.tooltip_text if _hero_durability_label.visible else "", true)
-	_enemy_energy_label = _enemy_health_meter.get_parent().get_parent().get_node("EnemyColumn/EnemyEnergy")
-	_mounted_details = _enemy_health_meter.get_parent().get_parent().get_node("EnemyColumn/MountedDetails")
+func _setup_slot_input(card: BattleActorCard, hero_side: bool) -> void:
+	card.info_requested.connect(_touch_info.show_text)
+	if hero_side:
+		card.attach_durability_info(_touch_info)
+	var portrait := card.portrait_node()
+	var slot := portrait.get_parent() as BattleActorView
+	portrait.gui_input.connect(func(event: InputEvent) -> void: _on_target_portrait_input(event, card.actor_id))
+	if not hero_side:
+		for control in [portrait, slot]:
+			control.mouse_entered.connect(func() -> void: _on_enemy_hover_entered(card.actor_id))
+			control.mouse_exited.connect(func() -> void: _on_enemy_hover_exited(card.actor_id))
+	for node_name in ["AttackValue", "StrengthValue", "AgilityValue", "EvasionValue", "AccuracyValue"]:
+		var label := card.get_node("%" + node_name) as Label
+		_touch_info.attach_tap(label, func() -> String: return label.tooltip_text)
 
 
-func _equalize_hero_cards() -> void:
-	_screen_layout.fit_party_cards(_hero_party)
+func _assign_party(party: Control, ids: Array[String], positions: Dictionary) -> Dictionary:
+	var slots: Array = party.get_children()
+	var assigned: Dictionary = {}
+	var remaining: Array[String] = []
+	for actor_id in ids:
+		var index := int(positions.get(actor_id, -1))
+		if index >= 0 and index < slots.size() and slots[index] != null:
+			assigned[actor_id] = slots[index]
+			slots[index] = null
+		else:
+			remaining.append(actor_id)
+	for actor_id in remaining:
+		for index in range(slots.size()):
+			if slots[index] != null:
+				assigned[actor_id] = slots[index]
+				slots[index] = null
+				break
+	return assigned
+
+
+func _assign_formation_slots() -> void:
+	var hero_ids: Array[String] = []
+	var enemy_ids: Array[String] = []
+	var positions: Dictionary = {}
+	if _combat != null:
+		hero_ids.assign(_combat.battle_state.hero_ids())
+		enemy_ids.assign(_combat.battle_state.enemy_ids())
+		positions = _combat.battle_state.formation_slots
+	for index in range(1, HeroPartyRules.MAX_PARTY_SIZE + 1):
+		var id := "hero" if index == 1 else "hero_%d" % index
+		if not id in hero_ids:
+			hero_ids.append(id)
+	for index in range(1, MonsterCatalog.MAX_ENCOUNTER_PARTICIPANTS + 1):
+		var id := "enemy" if index == 1 else ("enemy_%d" % index if index > 2 else BattleState.SUPPORT_ENEMY_ID)
+		if not id in enemy_ids:
+			enemy_ids.append(id)
+	var heroes := _assign_party(_hero_party, hero_ids, positions)
+	var enemies := _assign_party(_enemy_party, enemy_ids, positions)
+	_main_hero_card = heroes["hero"]
+	_main_enemy_card = enemies["enemy"]
+	_extra_hero_views = heroes.duplicate()
+	_extra_hero_views.erase("hero")
+	_extra_enemy_views = enemies.duplicate()
+	_extra_enemy_views.erase("enemy")
+	_support_hero_view = _extra_hero_views.get("hero_2")
+	_support_enemy_view = _extra_enemy_views.get(BattleState.SUPPORT_ENEMY_ID)
+	_hero_portrait = _main_hero_card.portrait_node()
+	_enemy_portrait = _main_enemy_card.portrait_node()
+	_hero_health_meter = _main_hero_card.resource_meter()
+	_enemy_health_meter = _main_enemy_card.resource_meter()
+	_hero_energy_label = _main_hero_card.get_node("%Energy")
+	_enemy_energy_label = _main_enemy_card.get_node("%Energy")
+	_hero_durability_label = _main_hero_card.get_node("%Durability")
+	_mounted_details = _main_enemy_card.get_node("%MountedDetails")
+	_hero_attack_value = _main_hero_card.get_node("%AttackValue")
+	_enemy_attack_value = _main_enemy_card.get_node("%AttackValue")
+	_hero_strength_value = _main_hero_card.get_node("%StrengthValue")
+	_enemy_strength_value = _main_enemy_card.get_node("%StrengthValue")
+	_hero_agility_value = _main_hero_card.get_node("%AgilityValue")
+	_enemy_agility_value = _main_enemy_card.get_node("%AgilityValue")
+	_hero_dodge_value = _main_hero_card.get_node("%EvasionValue")
+	_enemy_dodge_value = _main_enemy_card.get_node("%EvasionValue")
+	_hero_accuracy_value = _main_hero_card.get_node("%AccuracyValue")
+	_enemy_accuracy_value = _main_enemy_card.get_node("%AccuracyValue")
+	_hero_defense_icon = _main_hero_card.get_node("%DefenseIcon")
+	_enemy_defense_icon = _main_enemy_card.get_node("%DefenseIcon")
+	_hero_defense_value = _main_hero_card.get_node("%DefenseValue")
+	_enemy_defense_value = _main_enemy_card.get_node("%DefenseValue")
+	_target_portraits.clear()
+	_target_outlines.clear()
+	_turn_frame_overlays.clear()
+	_figure_slots.clear()
+	var portraits: Dictionary = {}
+	for actor_id in heroes.keys() + enemies.keys():
+		var card: BattleActorCard = heroes.get(actor_id, enemies.get(actor_id))
+		card.actor_id = actor_id
+		card.hide()
+		card.get_node("%MountedDetails").hide()
+		var portrait := card.portrait_node()
+		_bind_target_portrait(portrait, actor_id)
+		_register_turn_frame(actor_id, portrait)
+		portraits[actor_id] = portrait
+	_status_presenter.setup(portraits)
 
 
 func set_environment_id(id: String) -> void:
@@ -361,11 +385,8 @@ func _sync_figure_shadows() -> void:
 	floor.add_child(_figure_shadows)
 
 
-func _layout_party_cards() -> void:
+func _refresh_formation_visuals() -> void:
 	_clear_grip_visuals()
-	_equalize_hero_cards()
-	_equalize_enemy_cards()
-	_screen_layout.place_parties_on_ground()
 	if is_instance_valid(_impact_layer):
 		_fit_impact_layer()
 	elif not _is_playing_back:
@@ -720,7 +741,7 @@ func _continue_round() -> void:
 	for event in _combat.battle_state.events.slice(preparation_event_start):
 		if str(event.get("type", "")) != "status_removed":
 			continue
-		_layout_party_cards()
+		_refresh_formation_visuals()
 		_status_presenter.sync(_combat.battle_state.participants)
 		_refresh_accuracy_and_dodge()
 		_refresh_active_hero_card()
@@ -811,7 +832,7 @@ func _configure_enemy_cards() -> void:
 	_extra_enemy_hp.clear()
 	_extra_enemy_max.clear()
 	for actor_id in _extra_enemy_views:
-		var view: BattleSupportEnemyView = _extra_enemy_views[actor_id]
+		var view: BattleActorCard = _extra_enemy_views[actor_id]
 		var actor: BattleParticipant = state.get_participant(actor_id)
 		var definition: MonsterDefinition = state.enemy_definition_for(actor_id)
 		view.configure(actor, _enemy_texture(definition) if definition != null else null,
@@ -841,13 +862,13 @@ func _sync_enemy_formation(mounted_override: int = -1) -> void:
 	_enemy_health_meter.set_battle_style(BattleResourceBar.health_kind(primary_actor, primary))
 	BattleFigureLayout.set_idle_rig_playing(_enemy_portrait, primary_actor != null and primary_actor.is_alive())
 	for actor_id in _extra_enemy_views:
-		var card: BattleSupportEnemyView = _extra_enemy_views[actor_id]
+		var card: BattleActorCard = _extra_enemy_views[actor_id]
 		var actor: BattleParticipant = state.get_participant(actor_id)
 		card.visible = actor != null and not (_mounted_display and actor_id == state.bond_commander_id)
 		BattleFigureLayout.set_idle_rig_playing(card.portrait_node(), card.visible and actor.is_alive())
 	if state.battle_bond != null:
 		var commander: BattleParticipant = state.get_participant(state.bond_commander_id)
-		var card: BattleSupportEnemyView = _extra_enemy_views[state.bond_commander_id]
+		var card: BattleActorCard = _extra_enemy_views[state.bond_commander_id]
 		if commander != null:
 			if state.battle_bond.commander_separated_portrait != null:
 				card.portrait_node().texture = state.battle_bond.commander_separated_portrait
@@ -863,44 +884,8 @@ func _sync_enemy_formation(mounted_override: int = -1) -> void:
 			(_extra_enemy_views[state.bond_commander_id] as Control).visible = _actor_visual_alive(state.bond_commander_id) or not _actor_visual_alive(state.bond_guardian_id) or _has_death_pose(_extra_enemy_views[state.bond_commander_id].portrait_node())
 	_mounted_details.visible = _mounted_display
 	_refresh_mounted_details()
-	_order_enemy_formation()
-	_layout_party_cards()
+	_refresh_formation_visuals()
 
-
-func _order_hero_formation() -> void:
-	var cards: Dictionary = {"hero": _hero_party.get_node("HeroCard")}
-	var positions: Dictionary = {}
-	for actor_id in _extra_hero_views:
-		cards[actor_id] = _extra_hero_views[actor_id]
-	for actor_id in cards:
-		var source: HeroState = _combat.hero_sources.get(actor_id) as HeroState
-		if source != null:
-			positions[actor_id] = source.formation_slot
-	_order_party_formation(_hero_party, cards, positions)
-
-
-func _order_enemy_formation() -> void:
-	var cards: Dictionary = {"enemy": _main_enemy_card}
-	for actor_id in _extra_enemy_views:
-		cards[actor_id] = _extra_enemy_views[actor_id]
-	_order_party_formation(_enemy_party, cards, _combat.enemy_formation_positions)
-
-
-func _order_party_formation(party: HBoxContainer, cards: Dictionary, positions: Dictionary) -> void:
-	var order: Array[Control] = []
-	order.resize(HeroPartyRules.MAX_PARTY_SIZE)
-	var unused: Array[Control] = []
-	for actor_id in cards:
-		var card: Control = cards[actor_id]
-		var slot: int = int(positions.get(actor_id, -1))
-		if slot >= 0 and slot < order.size() and order[slot] == null:
-			order[slot] = card
-		else:
-			unused.append(card)
-	for index in range(order.size()):
-		if order[index] == null:
-			order[index] = unused.pop_front()
-	_screen_layout.order_party_formation(party, order)
 
 func _refresh_mounted_details() -> void:
 	if not _mounted_display:
@@ -951,6 +936,12 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 		if is_instance_valid(portrait):
 			BattleFigureLayout.set_idle_rig(portrait, null)
 	_figure_profiles.clear()
+	_assign_formation_slots()
+	_main_hero_card.show()
+	_main_hero_card.configure(combat.battle_state.get_hero(), hero.definition.portrait if hero.definition != null else null)
+	_main_hero_card.hide_action_slots()
+	_main_enemy_card.configure(combat.battle_state.get_enemy(), null)
+	_main_enemy_card.hide_action_slots()
 	_manual_started = false
 	_selected_manual_slot = -2
 	_round_mode = true
@@ -963,7 +954,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_extra_hero_hp.clear()
 	_extra_hero_max.clear()
 	for card in _extra_hero_views.values():
-		var extra: BattleSupportEnemyView = card as BattleSupportEnemyView
+		var extra: BattleActorCard = card as BattleActorCard
 		extra.hide()
 		_set_combat_figure(extra.portrait_node(), null, true)
 	for extra_id in combat.battle_state.hero_ids():
@@ -971,15 +962,14 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 			continue
 		var extra_actor: BattleParticipant = combat.battle_state.get_participant(extra_id)
 		var extra_member: HeroState = combat.hero_sources.get(extra_id) as HeroState
-		var extra_view: BattleSupportEnemyView = _extra_hero_views[extra_id] as BattleSupportEnemyView
+		var extra_view: BattleActorCard = _extra_hero_views[extra_id] as BattleActorCard
 		var texture: Texture2D = extra_member.definition.portrait if extra_member != null and extra_member.definition != null else null
 		extra_view.configure(extra_actor, texture)
 		_set_combat_figure(extra_view.portrait_node(), extra_member.definition.combat_visual_profile if extra_member != null and extra_member.definition != null else null, true)
 		extra_view.reveal_all()
 		_extra_hero_hp[extra_id] = extra_actor.health
 		_extra_hero_max[extra_id] = extra_actor.max_health
-	_order_hero_formation()
-	call_deferred("_layout_party_cards")
+	call_deferred("_refresh_formation_visuals")
 	if hero.definition != null:
 		_hero_portrait.texture = hero.definition.portrait
 		_hero_portrait.flip_h = false
@@ -1027,7 +1017,7 @@ func _start_round_combat() -> void:
 	_manual_started = false
 	_select_hero_view("hero")
 	for extra_id in _extra_hero_views:
-		var extra_view: BattleSupportEnemyView = _extra_hero_views[extra_id] as BattleSupportEnemyView
+		var extra_view: BattleActorCard = _extra_hero_views[extra_id] as BattleActorCard
 		if extra_view.visible:
 			extra_view.hide_action_slots()
 	_refresh_chain_slots()
@@ -1039,10 +1029,6 @@ func _continue_round_after_layout() -> void:
 	await get_tree().process_frame
 	if is_inside_tree():
 		_continue_round()
-
-
-func _equalize_enemy_cards() -> void:
-	_screen_layout.fit_party_cards(_enemy_party)
 
 
 func _disconnect_hero_refresh() -> void:
@@ -1436,7 +1422,7 @@ func _portrait_for_id(actor_id: String) -> TextureRect:
 		return _hero_portrait
 	if actor_id == "enemy":
 		return _enemy_portrait if _main_enemy_card.visible else null
-	var view: BattleSupportEnemyView = _extra_hero_views.get(actor_id, _extra_enemy_views.get(actor_id)) as BattleSupportEnemyView
+	var view: BattleActorCard = _extra_hero_views.get(actor_id, _extra_enemy_views.get(actor_id)) as BattleActorCard
 	return view.portrait_node() if view != null and view.visible else null
 
 
@@ -2092,7 +2078,7 @@ func _display_phase_event(event: Dictionary) -> void:
 				_enemy_played.clear()
 				_refresh_enemy_slots()
 			elif _extra_enemy_views.has(actor_id):
-				(_extra_enemy_views[actor_id] as BattleSupportEnemyView).set_chain(_combat.battle_state.get_participant(actor_id))
+				(_extra_enemy_views[actor_id] as BattleActorCard).set_chain(_combat.battle_state.get_participant(actor_id))
 		"tick":
 			_conceal_enemy_actions()
 			if _manual_started:
@@ -2116,7 +2102,7 @@ func _display_phase_event(event: Dictionary) -> void:
 					for i in range(_enemy_sequence_slots.get_child_count()):
 						(_enemy_sequence_slots.get_child(i) as BattleAbilitySlot).set_current(i == slot_index)
 				elif _extra_enemy_views.has(actor_id):
-					(_extra_enemy_views[actor_id] as BattleSupportEnemyView).highlight_cursor(slot_index)
+					(_extra_enemy_views[actor_id] as BattleActorCard).highlight_cursor(slot_index)
 				_round_turn_label.text = "Раунд %d" % int(event.get("round", 0))
 		"action_start":
 			# Враг показывает только исполняемый сейчас приём, не будущие.
@@ -2130,7 +2116,7 @@ func _display_phase_event(event: Dictionary) -> void:
 						_combat.battle_state.get_enemy())
 					slot.modulate = BattleAbilitySlot.SPENT_MODULATE
 			elif _extra_enemy_views.has(actor_id):
-				(_extra_enemy_views[actor_id] as BattleSupportEnemyView).reveal(int(event.get("slot_index", -1)), str(event.get("ability_id", "")))
+				(_extra_enemy_views[actor_id] as BattleActorCard).reveal(int(event.get("slot_index", -1)), str(event.get("ability_id", "")))
 		"block":
 			var target_id: String = str(event.get("target_id", ""))
 			var armor: int = int(event.get("armor", 0))
@@ -2219,7 +2205,7 @@ func _display_phase_event(event: Dictionary) -> void:
 				for slot in _enemy_sequence_slots.get_children():
 					(slot as BattleAbilitySlot).modulate = Color.WHITE
 			elif _extra_enemy_views.has(actor_id):
-				(_extra_enemy_views[actor_id] as BattleSupportEnemyView).reset_played()
+				(_extra_enemy_views[actor_id] as BattleActorCard).reset_played()
 		"failed":
 			# Текущий слот коротко вспыхивает красным, без текстовых предупреждений.
 			var slot_index: int = int(event.get("slot_index", -1))
@@ -2353,10 +2339,10 @@ func _flash_shield(actor_id: String) -> void:
 
 func _set_block_display(actor_id: String, amount: int) -> void:
 	if _extra_hero_views.has(actor_id):
-		(_extra_hero_views[actor_id] as BattleSupportEnemyView).set_block(amount)
+		(_extra_hero_views[actor_id] as BattleActorCard).set_block(amount)
 		return
 	if _extra_enemy_views.has(actor_id):
-		(_extra_enemy_views[actor_id] as BattleSupportEnemyView).set_block(amount)
+		(_extra_enemy_views[actor_id] as BattleActorCard).set_block(amount)
 		return
 	var value: Label = _hero_defense_value if actor_id == "hero" else _enemy_defense_value
 	var icon: TextureRect = _hero_defense_icon if actor_id == "hero" else _enemy_defense_icon
@@ -2406,7 +2392,7 @@ func _after_phase_playback() -> void:
 	if _round_mode:
 		_after_round_playback()
 		return
-	_layout_party_cards()
+	_refresh_formation_visuals()
 	_refresh_accuracy_and_dodge()
 	_refresh_energy_labels()
 	_status_presenter.sync(_combat.battle_state.participants)
@@ -2450,12 +2436,12 @@ func _after_round_playback() -> void:
 		_set_block_display(actor_id, actor.block_armor)
 		if _extra_hero_views.has(actor_id):
 			_set_extra_hero_health(actor_id, actor.health, actor.max_health)
-			var view: BattleSupportEnemyView = _extra_hero_views[actor_id] as BattleSupportEnemyView
+			var view: BattleActorCard = _extra_hero_views[actor_id] as BattleActorCard
 			view.refresh_health(actor)
 			view.refresh_stats(actor)
 		elif _extra_enemy_views.has(actor_id):
 			_set_extra_enemy_health(actor_id, actor.health, actor.max_health)
-			var view: BattleSupportEnemyView = _extra_enemy_views[actor_id]
+			var view: BattleActorCard = _extra_enemy_views[actor_id]
 			view.refresh_health(actor)
 			view.refresh_stats(actor)
 			view.highlight_cursor(actor.action_cursor)
@@ -2470,7 +2456,7 @@ func _after_round_playback() -> void:
 			_enemy_health_meter.set_health(actor.health, actor.max_health, true)
 			_enemy_portrait.modulate = Color.WHITE if actor.is_alive() else BattleFigureAnimator.DEFEATED_MODULATE
 	_sync_enemy_formation()
-	_layout_party_cards()
+	_refresh_formation_visuals()
 	_refresh_energy_labels()
 	_round_event_cursor = state.events.size()
 	var prepared_item := _prepared_item_playback
@@ -2494,7 +2480,7 @@ func _after_round_playback() -> void:
 func _set_extra_hero_health(actor_id: String, health: int, maximum: int) -> void:
 	_extra_hero_hp[actor_id] = health
 	_extra_hero_max[actor_id] = maximum
-	var view: BattleSupportEnemyView = _extra_hero_views.get(actor_id) as BattleSupportEnemyView
+	var view: BattleActorCard = _extra_hero_views.get(actor_id) as BattleActorCard
 	if view != null:
 		view.set_health(health, maximum)
 
@@ -2506,7 +2492,7 @@ func _set_extra_enemy_health(actor_id: String, health: int, maximum: int) -> voi
 	if actor_id == BattleState.SUPPORT_ENEMY_ID:
 		_visible_support_hp = health
 		_visible_support_max = maximum
-	var view: BattleSupportEnemyView = _extra_enemy_views.get(actor_id) as BattleSupportEnemyView
+	var view: BattleActorCard = _extra_enemy_views.get(actor_id) as BattleActorCard
 	if view != null:
 		view.set_health(health, maximum)
 	_refresh_mounted_details()
@@ -2517,9 +2503,9 @@ func _apply_combat_stats_from_event(event: Dictionary) -> void:
 		return
 	var target_id: String = str(event.get("target_id", ""))
 	if _extra_hero_views.has(target_id):
-		(_extra_hero_views[target_id] as BattleSupportEnemyView).apply_event_stats(event)
+		(_extra_hero_views[target_id] as BattleActorCard).apply_event_stats(event)
 	elif _extra_enemy_views.has(target_id):
-		(_extra_enemy_views[target_id] as BattleSupportEnemyView).apply_event_stats(event)
+		(_extra_enemy_views[target_id] as BattleActorCard).apply_event_stats(event)
 	elif target_id == "hero":
 		BattleAttributeTooltip.apply_event_stats(event, _hero_agility_value, _hero_dodge_value, _hero_accuracy_value, _hero_attack_value)
 	elif target_id == "enemy":
@@ -2549,11 +2535,11 @@ func _refresh_accuracy_and_dodge() -> void:
 	_set_block_display("hero", hero.block_armor)
 	_set_block_display("enemy", enemy.block_armor)
 	for hero_id in _extra_hero_views:
-		var view: BattleSupportEnemyView = _extra_hero_views[hero_id] as BattleSupportEnemyView
+		var view: BattleActorCard = _extra_hero_views[hero_id] as BattleActorCard
 		if view.visible:
 			view.refresh_stats(_combat.battle_state.get_participant(hero_id))
 	for actor_id in _extra_enemy_views:
-		(_extra_enemy_views[actor_id] as BattleSupportEnemyView).refresh_stats(_combat.battle_state.get_participant(actor_id))
+		(_extra_enemy_views[actor_id] as BattleActorCard).refresh_stats(_combat.battle_state.get_participant(actor_id))
 	_touch_info.refresh_live_text()
 	_hero_dodge_value.tooltip_text = "Собственное уклонение, без учёта меткости противника"
 	_enemy_dodge_value.tooltip_text = "Собственное уклонение, без учёта меткости противника"
@@ -2580,35 +2566,12 @@ func _highlight_manual_selection() -> void:
 
 func _bind_target_portrait(portrait: TextureRect, actor_id: String) -> void:
 	var slot := portrait.get_parent() as BattleActorView
-	slot.attach(portrait)
 	_figure_slots[portrait] = slot
-	var meter: HealthMeter
-	if actor_id == "hero":
-		meter = _hero_health_meter
-	elif actor_id == "enemy":
-		meter = _enemy_health_meter
-	elif _extra_hero_views.has(actor_id):
-		meter = (_extra_hero_views[actor_id] as BattleSupportEnemyView).resource_meter()
-	elif _extra_enemy_views.has(actor_id):
-		meter = (_extra_enemy_views[actor_id] as BattleSupportEnemyView).resource_meter()
-	if meter != null:
-		var space: Control = slot.get_parent().get_node_or_null("ResourceSpace")
-		if space == null:
-			space = slot.get_parent().get_node("EnemyColumn/ResourceSpace" if actor_id == "enemy" else "Column/ResourceSpace")
-		slot.attach_resources(meter, space)
-	var existing_marker := _turn_frame_overlays.get(actor_id) as Panel
-	if existing_marker != null:
-		slot.set_turn_marker(existing_marker)
-	portrait.gui_input.connect(_on_target_portrait_input.bind(actor_id))
 	_target_portraits[actor_id] = portrait
-	if actor_id == "enemy" or _extra_enemy_views.has(actor_id):
-		for control in [portrait, slot]:
-			control.mouse_entered.connect(_on_enemy_hover_entered.bind(actor_id))
-			control.mouse_exited.connect(_on_enemy_hover_exited.bind(actor_id))
-		return
 	var outline: Panel = portrait.get_node("TargetOutline")
-	_target_outlines[actor_id] = outline
 	outline.hide()
+	if actor_id.begins_with("hero"):
+		_target_outlines[actor_id] = outline
 
 
 func _open_hero_profile(actor_id: String) -> void:

@@ -1,3 +1,4 @@
+@tool
 class_name BattleEnvironment
 extends Control
 
@@ -35,6 +36,9 @@ var _reaction_ground := Vector2.ZERO
 
 func _ready() -> void:
 	set_process(false)
+	if Engine.is_editor_hint():
+		_setup_editor_preview()
+		return
 	if not resized.is_connected(_layout_layers):
 		resized.connect(_layout_layers)
 	if profile == null or _planes.is_empty():
@@ -42,6 +46,28 @@ func _ready() -> void:
 	else:
 		_layout_layers()
 		_update_motion_processing()
+
+
+func _setup_editor_preview() -> void:
+	profile = BattleEnvironmentCatalog.DEFAULT_PROFILE
+	$Backdrop.color = profile.backdrop_color
+	var image := $Background/Content/Image as TextureRect
+	image.texture = profile.background
+	image.modulate = profile.background_tint * profile.ambient_tint
+	_register_plane(BattleEnvironmentLayer.LayerPlane.BACKGROUND, $Background)
+	resized.connect(_layout_editor_preview)
+	var bottom := get_parent().get_node_or_null("OuterMargin/Main/BottomPanel") as Control
+	if bottom != null:
+		bottom.item_rect_changed.connect(_layout_editor_preview)
+	_layout_editor_preview.call_deferred()
+
+
+func _layout_editor_preview() -> void:
+	if not is_inside_tree():
+		return
+	var bottom := get_parent().get_node_or_null("OuterMargin/Main/BottomPanel") as Control
+	var stage_bottom := (get_global_transform().affine_inverse() * bottom.global_position).y if bottom != null and bottom.visible else size.y
+	set_stage_rect(Rect2(Vector2.ZERO, Vector2(size.x, clampf(stage_bottom, 0.0, size.y))))
 
 
 func set_profile(value: BattleEnvironmentProfile) -> void:

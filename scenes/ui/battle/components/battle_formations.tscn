@@ -1,492 +1,128 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Theme" path="res://themes/hero_hud.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_actor_slot.tscn" id="actor_slot"]
-[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="7_attack"]
-[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/defense.png" id="8_shield"]
-[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/attack.png" id="9_attack"]
-[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/strength.png" id="stat_strength"]
-[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/agility.png" id="stat_agility"]
-[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/evasion.png" id="stat_evasion"]
-[ext_resource type="Texture2D" path="res://assets/icons/stats/24x24/accuracy.png" id="stat_accuracy"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_actor_card.tscn" id="actor"]
+[ext_resource type="Resource" path="res://combat_visuals/heroes/varg/varg.tres" id="preview_1"]
+[ext_resource type="Resource" path="res://combat_visuals/heroes/greb/greb.tres" id="preview_2"]
+[ext_resource type="Resource" path="res://combat_visuals/heroes/luma/luma.tres" id="preview_3"]
+[ext_resource type="Resource" path="res://combat_visuals/heroes/burolom/burolom.tres" id="preview_4"]
+[ext_resource type="Resource" path="res://combat_visuals/monsters/fallen_hero/fallen_hero.tres" id="preview_5"]
+[ext_resource type="Resource" path="res://combat_visuals/monsters/skeleton/skeleton.tres" id="preview_6"]
+[ext_resource type="Resource" path="res://combat_visuals/monsters/lost_spirit/lost_spirit.tres" id="preview_7"]
+[ext_resource type="Resource" path="res://combat_visuals/monsters/rabbit_symbiont/rabbit_symbiont.tres" id="preview_8"]
 
-[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_actor_card.tscn" id="extra_actor"]
-
-[node name="Battlefield" type="HBoxContainer"]
+[node name="Battlefield" type="Control"]
 layout_mode = 2
 size_flags_vertical = 3
-mouse_filter = 2
-theme_override_constants/separation = 58
-
-[node name="HeroSide" type="VBoxContainer" parent="."]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-alignment = 0
-theme_override_constants/separation = 10
-
-[node name="HeroTeamLabel" type="Label" parent="HeroSide"]
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.47, 0.77, 0.99, 1)
-theme_override_font_sizes/font_size = 19
-text = "ОТРЯД"
-horizontal_alignment = 1
-
-[node name="GroundOffset" type="Control" parent="HeroSide"]
-custom_minimum_size = Vector2(0, 100)
-layout_mode = 2
+offset_right = 1232.0
+offset_bottom = 486.0
 mouse_filter = 2
 
-[node name="HeroParty" type="HBoxContainer" parent="HeroSide"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 12
-
-[node name="FormationInset" type="Control" parent="HeroSide/HeroParty"]
-visible = false
-layout_mode = 2
+[node name="HeroParty" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_right = 0.5
+anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="HeroCard" type="PanelContainer" parent="HeroSide/HeroParty"]
-theme_type_variation = &"BattleCard"
-custom_minimum_size = Vector2(202, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-theme = ExtResource("2_theme")
-
-[node name="HeroMargin" type="MarginContainer" parent="HeroSide/HeroParty/HeroCard"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 4
-theme_override_constants/margin_bottom = 4
-
-[node name="HeroColumn" type="VBoxContainer" parent="HeroSide/HeroParty/HeroCard/HeroMargin"]
-layout_mode = 2
-mouse_filter = 2
-alignment = 0
-theme_override_constants/separation = 2
-
-[node name="HeroSlot" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn" instance=ExtResource("actor_slot")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="ResourceSpace" type="Control" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn"]
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="HeroStats" type="HBoxContainer" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn"]
-layout_mode = 2
-visible = false
-size_flags_horizontal = 4
-mouse_filter = 2
-alignment = 1
-theme_type_variation = &"BattleStatRow"
-
-[node name="HeroAttackIcon" type="TextureRect" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroStats"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("7_attack")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HeroAttackValue" type="Label" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 18
-text = "1"
-
-[node name="HeroStrengthIcon" type="TextureRect" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroStats"]
-custom_minimum_size = Vector2(18, 18)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("stat_strength")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HeroStrengthValue" type="Label" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"BattleAttribute"
-text = "СИЛ 0"
-
-[node name="HeroAgilityIcon" type="TextureRect" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroStats"]
-custom_minimum_size = Vector2(18, 18)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("stat_agility")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HeroAgilityValue" type="Label" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"BattleAttribute"
-text = "ЛОВ 0"
-
-[node name="HeroDefenseIcon" type="TextureRect" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroStats"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("8_shield")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HeroDefenseValue" type="Label" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 18
-text = "0"
-
-[node name="HeroPrecisionStats" type="HBoxContainer" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn"]
-layout_mode = 2
-visible = false
-size_flags_horizontal = 4
-mouse_filter = 2
-alignment = 1
-theme_type_variation = &"BattleStatRow"
-
-[node name="HeroEvasionIcon" type="TextureRect" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroPrecisionStats"]
-custom_minimum_size = Vector2(18, 18)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("stat_evasion")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HeroDodgeValue" type="Label" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroPrecisionStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"BattleEvasion"
-text = "УКЛ 0%"
-tooltip_text = "Уклонение: Ловкость + эффекты, минус меткость атакующего"
-
-[node name="HeroAccuracyIcon" type="TextureRect" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroPrecisionStats"]
-custom_minimum_size = Vector2(18, 18)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("stat_accuracy")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HeroAccuracyValue" type="Label" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroPrecisionStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"BattleAccuracy"
-text = "МЕТ"
-
-[node name="HeroCardSpace" type="Control" parent="HeroSide/HeroParty"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 4
-
-[node name="SecondHero" parent="HeroSide/HeroParty" instance=ExtResource("extra_actor")]
-visible = false
-layout_mode = 2
-theme = ExtResource("2_theme")
+[node name="HeroSlot1" parent="HeroParty" instance=ExtResource("actor")]
+layout_mode = 1
+anchor_left = 0.02
+anchor_top = 0.025
+anchor_right = 0.63
+anchor_bottom = 0.855
 show_equipment_durability = true
+preview_profile = ExtResource("preview_1")
 
-[node name="SecondHeroSpace" type="Control" parent="HeroSide/HeroParty"]
-visible = true
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 4
-
-[node name="Hero3" parent="HeroSide/HeroParty" instance=ExtResource("extra_actor")]
-visible = false
-layout_mode = 2
-theme = ExtResource("2_theme")
+[node name="HeroSlot2" parent="HeroParty" instance=ExtResource("actor")]
+layout_mode = 1
+anchor_left = 0.155
+anchor_top = 0.071
+anchor_right = 0.765
+anchor_bottom = 0.901
 show_equipment_durability = true
+preview_profile = ExtResource("preview_2")
 
-[node name="Hero3Space" type="Control" parent="HeroSide/HeroParty"]
-visible = true
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 4
-
-[node name="Hero4" parent="HeroSide/HeroParty" instance=ExtResource("extra_actor")]
-visible = false
-layout_mode = 2
-theme = ExtResource("2_theme")
+[node name="HeroSlot3" parent="HeroParty" instance=ExtResource("actor")]
+layout_mode = 1
+anchor_left = 0.29
+anchor_top = 0.117
+anchor_right = 0.9
+anchor_bottom = 0.947
 show_equipment_durability = true
+preview_profile = ExtResource("preview_3")
 
-[node name="Hero4Space" type="Control" parent="HeroSide/HeroParty"]
-visible = true
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 4
+[node name="HeroSlot4" parent="HeroParty" instance=ExtResource("actor")]
+layout_mode = 1
+anchor_left = 0.425
+anchor_top = 0.163
+anchor_right = 1.035
+anchor_bottom = 0.993
+show_equipment_durability = true
+preview_profile = ExtResource("preview_4")
 
-[node name="EnemySide" type="VBoxContainer" parent="."]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-alignment = 0
-theme_override_constants/separation = 10
-
-[node name="EnemyTeamLabel" type="Label" parent="EnemySide"]
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.58, 0.49, 1)
-theme_override_font_sizes/font_size = 19
-text = "ПРОТИВНИКИ"
-horizontal_alignment = 1
-
-[node name="GroundOffset" type="Control" parent="EnemySide"]
-custom_minimum_size = Vector2(0, 100)
-layout_mode = 2
+[node name="EnemyParty" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="EnemyParty" type="HBoxContainer" parent="EnemySide"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 14
+[node name="EnemySlot1" parent="EnemyParty" instance=ExtResource("actor")]
+layout_mode = 1
+anchor_left = -0.09
+anchor_top = 0.025
+anchor_right = 0.52
+anchor_bottom = 0.855
+show_equipment_durability = false
+preview_profile = ExtResource("preview_5")
 
-[node name="EnemyCard" type="PanelContainer" parent="EnemySide/EnemyParty"]
-theme_type_variation = &"BattleCard"
-custom_minimum_size = Vector2(202, 0)
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
-mouse_filter = 2
-theme = ExtResource("2_theme")
+[node name="EnemySlot2" parent="EnemyParty" instance=ExtResource("actor")]
+layout_mode = 1
+anchor_left = 0.045
+anchor_top = 0.071
+anchor_right = 0.655
+anchor_bottom = 0.901
+show_equipment_durability = false
+preview_profile = ExtResource("preview_6")
 
-[node name="EnemyMargin" type="MarginContainer" parent="EnemySide/EnemyParty/EnemyCard"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 4
-theme_override_constants/margin_bottom = 4
+[node name="EnemySlot3" parent="EnemyParty" instance=ExtResource("actor")]
+layout_mode = 1
+anchor_left = 0.18
+anchor_top = 0.117
+anchor_right = 0.79
+anchor_bottom = 0.947
+show_equipment_durability = false
+preview_profile = ExtResource("preview_7")
 
-[node name="EnemyStack" type="VBoxContainer" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 3
+[node name="EnemySlot4" parent="EnemyParty" instance=ExtResource("actor")]
+layout_mode = 1
+anchor_left = 0.315
+anchor_top = 0.163
+anchor_right = 0.925
+anchor_bottom = 0.993
+show_equipment_durability = false
+preview_profile = ExtResource("preview_8")
 
-[node name="EnemySlot" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack" instance=ExtResource("actor_slot")]
-unique_name_in_owner = true
-layout_mode = 2
+[editable path="HeroParty/HeroSlot1"]
+[editable path="HeroParty/HeroSlot1/ActorSlot"]
 
-[node name="BattleResourceBar" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/ResourceMeter/HealthColumn/HealthBar" index="0"]
-kind = 1
+[editable path="HeroParty/HeroSlot2"]
+[editable path="HeroParty/HeroSlot2/ActorSlot"]
 
-[node name="HeroArt" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/ResourceMeter/HealthColumn/HealthBar/BattleResourceBar" index="0"]
-visible = false
+[editable path="HeroParty/HeroSlot3"]
+[editable path="HeroParty/HeroSlot3/ActorSlot"]
 
-[node name="MonsterArt" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/ResourceMeter/HealthColumn/HealthBar/BattleResourceBar" index="1"]
-visible = true
+[editable path="HeroParty/HeroSlot4"]
+[editable path="HeroParty/HeroSlot4/ActorSlot"]
 
-[node name="EnemyColumn" type="VBoxContainer" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 2
+[editable path="EnemyParty/EnemySlot1"]
+[editable path="EnemyParty/EnemySlot1/ActorSlot"]
 
-[node name="ResourceSpace" type="Control" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn"]
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
-mouse_filter = 2
+[editable path="EnemyParty/EnemySlot2"]
+[editable path="EnemyParty/EnemySlot2/ActorSlot"]
 
-[node name="EnemyStats" type="HBoxContainer" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn"]
-layout_mode = 2
-visible = false
-size_flags_horizontal = 4
-mouse_filter = 2
-alignment = 1
-theme_type_variation = &"BattleStatRow"
+[editable path="EnemyParty/EnemySlot3"]
+[editable path="EnemyParty/EnemySlot3/ActorSlot"]
 
-[node name="EnemyAttackIcon" type="TextureRect" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyStats"]
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("9_attack")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="EnemyAttackValue" type="Label" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 18
-text = "0"
-
-[node name="EnemyStrengthIcon" type="TextureRect" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyStats"]
-custom_minimum_size = Vector2(18, 18)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("stat_strength")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="EnemyStrengthValue" type="Label" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"BattleAttribute"
-text = "СИЛ 0"
-
-[node name="EnemyAgilityIcon" type="TextureRect" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyStats"]
-custom_minimum_size = Vector2(18, 18)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("stat_agility")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="EnemyAgilityValue" type="Label" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"BattleAttribute"
-text = "ЛОВ 0"
-
-[node name="EnemyDefenseIcon" type="TextureRect" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyStats"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("8_shield")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="EnemyDefenseValue" type="Label" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 18
-text = "0"
-
-[node name="EnemyPrecisionStats" type="HBoxContainer" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn"]
-layout_mode = 2
-visible = false
-size_flags_horizontal = 4
-mouse_filter = 2
-alignment = 1
-theme_type_variation = &"BattleStatRow"
-
-[node name="EnemyEvasionIcon" type="TextureRect" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyPrecisionStats"]
-custom_minimum_size = Vector2(18, 18)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("stat_evasion")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="EnemyDodgeValue" type="Label" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyPrecisionStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"BattleEvasion"
-text = "УКЛ 0%"
-tooltip_text = "Уклонение: Ловкость + эффекты, минус меткость атакующего"
-
-[node name="EnemyAccuracyIcon" type="TextureRect" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyPrecisionStats"]
-custom_minimum_size = Vector2(18, 18)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("stat_accuracy")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="EnemyAccuracyValue" type="Label" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn/EnemyPrecisionStats"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"BattleAccuracy"
-text = "МЕТ"
-
-[node name="HeroEnergy" type="Label" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn"]
-layout_mode = 2
-horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.4, 0.78824, 0.9098, 1)
-
-[node name="HeroDurability" type="Label" parent="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn"]
-layout_mode = 2
-horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.85098, 0.73725, 0.52549, 1)
-visible = false
-clip_text = true
-
-[node name="EnemyEnergy" type="Label" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn"]
-layout_mode = 2
-horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.4, 0.78824, 0.9098, 1)
-
-[node name="MountedDetails" type="Label" parent="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemyColumn"]
-layout_mode = 2
-horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.85098, 0.73725, 0.52549, 1)
-visible = false
-clip_text = true
-
-[node name="EnemyCardSpace" type="Control" parent="EnemySide/EnemyParty"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 4
-
-[node name="SupportEnemy" parent="EnemySide/EnemyParty" instance=ExtResource("extra_actor")]
-visible = false
-layout_mode = 2
-theme = ExtResource("2_theme")
-
-[node name="SupportEnemySpace" type="Control" parent="EnemySide/EnemyParty"]
-visible = true
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 4
-
-[node name="Enemy3" parent="EnemySide/EnemyParty" instance=ExtResource("extra_actor")]
-visible = false
-layout_mode = 2
-theme = ExtResource("2_theme")
-
-[node name="Enemy3Space" type="Control" parent="EnemySide/EnemyParty"]
-visible = true
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 4
-
-[node name="Enemy4" parent="EnemySide/EnemyParty" instance=ExtResource("extra_actor")]
-visible = false
-layout_mode = 2
-theme = ExtResource("2_theme")
-
-[node name="Enemy4Space" type="Control" parent="EnemySide/EnemyParty"]
-visible = true
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 4
-
-[node name="FormationInset" type="Control" parent="EnemySide/EnemyParty"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-
-[editable path="HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot"]
-[editable path="EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot"]
+[editable path="EnemyParty/EnemySlot4"]
+[editable path="EnemyParty/EnemySlot4/ActorSlot"]

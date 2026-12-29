@@ -415,7 +415,7 @@ _data = {
 [node name="VargIdleRig" type="Node2D" unique_id=1836635406]
 
 [node name="Skeleton2D" type="Skeleton2D" parent="." unique_id=713720492]
-position = Vector2(0, -30)
+position = Vector2(37.49199, 0.27998734)
 
 [node name="Pelvis" type="Bone2D" parent="Skeleton2D" unique_id=1195953385]
 position = Vector2(235, 300)
@@ -488,7 +488,7 @@ position = Vector2(40, -125)
 rest = Transform2D(1, 0, 0, 1, 40, -125)
 auto_calculate_length_and_angle = false
 length = 110.0
-bone_angle = 39.469997
+bone_angle = 39.469994
 
 [node name="left_arm" type="Sprite2D" parent="Skeleton2D/Pelvis/Torso/FarArm" unique_id=2031466108]
 position = Vector2(-45, -46)
@@ -575,7 +575,7 @@ position = Vector2(35, 69)
 rest = Transform2D(1, 0, 0, 1, 62, 80)
 auto_calculate_length_and_angle = false
 length = 100.0
-bone_angle = 105.945366
+bone_angle = 105.94536
 
 [node name="FarFoot" type="Bone2D" parent="Skeleton2D/Pelvis/FarThigh/FarShin" unique_id=1776909430]
 position = Vector2(-30, 147)

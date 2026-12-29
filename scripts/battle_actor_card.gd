@@ -1,5 +1,6 @@
-class_name BattleSupportEnemyView
-extends PanelContainer
+@tool
+class_name BattleActorCard
+extends Control
 
 signal info_requested(content: String)
 
@@ -8,7 +9,12 @@ const ABILITY_ICON_SCENE: PackedScene = preload("res://scenes/ui/common/ability_
 const MUTED_COLOR: Color = Color("#8d9ba9")
 const DEFENSE_IDLE_COLOR: Color = Color(0.55, 0.60, 0.67, 0.65)
 
-var _margin: MarginContainer
+var actor_id: String = ""
+@export var preview_profile: CombatVisualProfile:
+	set(value):
+		preview_profile = value
+		if Engine.is_editor_hint() and is_node_ready():
+			_show_preview.call_deferred()
 var _portrait: TextureRect
 var _energy: Label
 @export var show_equipment_durability: bool = false
@@ -28,7 +34,10 @@ var _participant: BattleParticipant
 
 
 func _ready() -> void:
-	_margin = $Margin
+	if Engine.is_editor_hint():
+		_show_preview.call_deferred()
+		return
+	%ActorSlot.setup_visual_nodes()
 	_portrait = %ActorSlot/Figure
 	_health = %ActorSlot/ResourceMeter
 	_energy = %Energy
@@ -41,25 +50,25 @@ func _ready() -> void:
 	_dodge = %EvasionValue
 	_accuracy = %AccuracyValue
 	_slots = %Slots
-	_health.set_battle_style(BattleResourceBar.Kind.MONSTER_HEALTH)
+	_health.set_battle_style(BattleResourceBar.Kind.HERO_HEALTH if show_equipment_durability else BattleResourceBar.Kind.MONSTER_HEALTH)
+	%ActorSlot._fit_resources()
 	_strength.tooltip_text = BattleAttributeTooltip.strength_description()
 	_agility.tooltip_text = BattleAttributeTooltip.agility_description()
 	_accuracy.tooltip_text = BattleAttributeTooltip.accuracy_description()
 
 
-func fit_card(font_size: int, width: float = 150.0, height_limit: float = BattleResourceBar.MAX_HEIGHT) -> void:
-	for label in [_energy, _durability]:
-		if label == null:
-			continue
-		label.clip_text = true
-		label.add_theme_font_size_override("font_size", font_size)
-	_health.get_node("HeartIcon").hide()
-	_health.get_node("HealthColumn/HealthCaption/HealthTitle").hide()
-	var value: Label = _health.get_node("HealthColumn/HealthCaption/HealthValue")
-	value.add_theme_font_size_override("font_size", font_size)
-	value.clip_text = true
-	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+func _show_preview() -> void:
+	if not Engine.is_editor_hint() or not is_inside_tree():
+		return
+	var slot := %ActorSlot as BattleActorView
+	slot.setup_visual_nodes()
+	if preview_profile == null:
+		slot.portrait.texture = null
+	if slot.apply_figure(preview_profile, show_equipment_durability):
+		BattleFigureLayout.set_idle_rig_playing(slot.portrait, true)
+		BattleFigureLayout.set_idle_rig_playing(slot.portrait, false)
+	slot.resource_meter.set_battle_style(BattleResourceBar.Kind.HERO_HEALTH if show_equipment_durability else BattleResourceBar.Kind.MONSTER_HEALTH)
+	slot._fit_resources()
 
 
 func set_energy_text(value: String, amount: int = -1) -> void:

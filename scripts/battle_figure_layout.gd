@@ -1,18 +1,10 @@
+@tool
 class_name BattleFigureLayout
 extends RefCounted
 
 const ACTIVE_TURN_INDICATOR := preload("res://scenes/ui/battle/components/active_turn_indicator.tscn")
 const GROUND_POINT := Vector2(0.5, 0.88)
 const FIGURE_HEIGHT_FRACTION: float = 0.78
-const SINGLE_SLOT_WIDTH_FRACTION: float = 0.78
-const FIELD_HEIGHT_FRACTION: float = 0.90
-const CARD_INSET: float = 12.0
-const DEPTH_FRACTION: float = 0.22
-const HUD_RESERVE: float = 112.0
-const FORMATION_WIDTH_FRACTION: float = 0.92
-const FORMATION_EDGE_CLEARANCE: float = 0.60
-const FORMATION_INNER_CLEARANCE: float = 0.22
-const FORMATION_HEADROOM_FRACTION: float = 0.04
 
 
 static func _idle_body_height(profile: CombatVisualProfile, render_size: Vector2) -> float:
@@ -108,14 +100,6 @@ static func set_idle_rig_playing(portrait: TextureRect, playing: bool) -> void:
 		player.pause()
 
 
-static func hud_reserve(field_height: float) -> float:
-	return clampf(field_height * 0.23, 80.0, HUD_RESERVE)
-
-
-static func slot_side(half_width: float, field_height: float) -> float:
-	return maxf(1.0, floorf(minf(half_width * SINGLE_SLOT_WIDTH_FRACTION - CARD_INSET, field_height * FIELD_HEIGHT_FRACTION)))
-
-
 static func combat_profile(portrait: TextureRect) -> CombatVisualProfile:
 	return portrait.get_meta(&"combat_profile") as CombatVisualProfile if portrait.has_meta(&"combat_profile") else null
 
@@ -130,10 +114,6 @@ static func portrait_size(portrait: TextureRect, side: float) -> Vector2:
 		if not geometry.is_empty():
 			return BattleRigCanvas.frame_on_slot(geometry, Vector2.ZERO, side, portrait.flip_h).size
 	return Vector2.ONE * side
-
-
-static func lane_offset(index: int, count: int, span: float) -> float:
-	return span if count <= 1 else span * float(index) / float(count - 1)
 
 
 static func visual_rect(portrait: TextureRect, layout_size: Vector2 = Vector2.ZERO) -> Rect2:

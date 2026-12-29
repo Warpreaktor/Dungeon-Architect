@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://c2hfg5ek2dlpj"]
 
 [ext_resource type="Script" uid="uid://cpo5osfnm8yxr" path="res://scripts/battle_view.gd" id="1_battle_script"]
+[ext_resource type="Texture2D" uid="uid://d0nsq1anqdq5v" path="res://assets/battle_environments/crypt_base.png" id="3_7ckvb"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_environment.tscn" id="3_environment"]
-[ext_resource type="Texture2D" uid="uid://cit31f1tycrr7" path="res://assets/hud/battle/active_turn_indicator.webp" id="4_7ckvb"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_arsenal_view.tscn" id="arsenal"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_formations.tscn" id="battle_formations"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_hud.tscn" id="battle_hud"]
@@ -28,19 +28,32 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Background" parent="BattleEnvironment" index="1"]
-anchors_preset = 15
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_right = 1280.0
+offset_bottom = 522.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Content" parent="BattleEnvironment/Background" index="0"]
-anchors_preset = 15
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = -102.39996
+offset_top = -136.73987
+offset_right = 1569.6001
+offset_bottom = 804.26013
 grow_horizontal = 2
 grow_vertical = 2
+scale = Vector2(0.8880382, 0.8880383)
 
 [node name="Image" parent="BattleEnvironment/Background/Content" index="0"]
+modulate = Color(0.6308, 0.6622, 0.7708, 1)
 anchors_preset = 15
 grow_horizontal = 2
 grow_vertical = 2
+texture = ExtResource("3_7ckvb")
 
 [node name="Bounds" parent="BattleEnvironment/Background/Content/Image" index="0"]
 grow_horizontal = 2
@@ -87,73 +100,293 @@ theme_override_constants/separation = 18
 
 [node name="Battlefield" parent="OuterMargin/Main" unique_id=1750459303 instance=ExtResource("battle_formations")]
 
-[node name="Figure" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot" index="0"]
-anchors_preset = 5
+[node name="HeroSlot1" parent="OuterMargin/Main/Battlefield/HeroParty" index="0"]
+anchors_preset = -1
+offset_left = 24.679985
+offset_top = 31.9
+offset_right = 24.680023
+offset_bottom = 31.899994
 grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.8, 0.8)
 
-[node name="Bounds" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot/Figure" index="0"]
+[node name="ActorSlot" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot1" index="0"]
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot/Figure" index="1"]
+[node name="FigureFrame" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot1/ActorSlot" index="0"]
+anchors_preset = -1
+
+[node name="Figure" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot1/ActorSlot" index="2"]
+metadata/_editor_preview = true
+
+[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot1/ActorSlot/Figure" index="0"]
 anchors_preset = 15
-grow_horizontal = 2
-grow_vertical = 2
 
-[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot/Figure/TurnFrame/MarkerOrigin" index="0"]
+[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot1/ActorSlot/Figure/TurnFrame" index="0"]
 layout_mode = 0
-offset_left = -69.5
-offset_top = -63.0
-offset_right = 240.0
-offset_bottom = 62.4
-texture = ExtResource("4_7ckvb")
-marker_texture = null
 
-[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot/Figure" index="2"]
+[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot1/ActorSlot/Figure" index="1"]
 anchors_preset = 15
+
+[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot1/ActorSlot" index="3"]
+anchors_preset = -1
+offset_left = -20.288773
+offset_top = -2.8931885
+offset_right = -20.288773
+offset_bottom = -2.8931885
+
+[node name="Details" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot1" index="1"]
+anchors_preset = -1
+
+[node name="HeroSlot2" parent="OuterMargin/Main/Battlefield/HeroParty" index="1"]
+anchors_preset = -1
+offset_left = 175.52002
+offset_top = 65.636
+offset_right = 175.52008
+offset_bottom = 65.63602
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.8, 0.8)
+
+[node name="ActorSlot" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot2" index="0"]
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot" index="1"]
-anchors_preset = 12
-offset_top = -52.0
-offset_bottom = 0.0
-grow_horizontal = 2
-grow_vertical = 0
+[node name="FigureFrame" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot2/ActorSlot" index="0"]
+anchors_preset = -1
 
-[node name="Figure" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot" index="0"]
-anchors_preset = 5
-grow_horizontal = 2
+[node name="Figure" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot2/ActorSlot" index="2"]
+metadata/_editor_preview = true
 
-[node name="Bounds" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/Figure" index="0"]
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/Figure" index="1"]
+[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot2/ActorSlot/Figure" index="0"]
 anchors_preset = 15
-grow_horizontal = 2
-grow_vertical = 2
 
-[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/Figure/TurnFrame/MarkerOrigin" index="0"]
+[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot2/ActorSlot/Figure/TurnFrame" index="0"]
 layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 240.0
-offset_bottom = 62.4
-texture = ExtResource("4_7ckvb")
-marker_texture = null
 
-[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot/Figure" index="2"]
+[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot2/ActorSlot/Figure" index="1"]
 anchors_preset = 15
+
+[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot2/ActorSlot" index="3"]
+anchors_preset = -1
+
+[node name="Details" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot2" index="1"]
+anchors_preset = -1
+
+[node name="HeroSlot3" parent="OuterMargin/Main/Battlefield/HeroParty" index="2"]
+anchors_preset = -1
+offset_left = -150.63998
+offset_top = 91.372
+offset_right = -150.64001
+offset_bottom = 91.37207
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.8, 0.8)
+
+[node name="ActorSlot" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot3" index="0"]
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot" index="1"]
-anchors_preset = 12
-offset_top = -52.0
-offset_bottom = 0.0
+[node name="FigureFrame" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot3/ActorSlot" index="0"]
+anchors_preset = -1
+
+[node name="Figure" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot3/ActorSlot" index="2"]
+metadata/_editor_preview = true
+
+[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot3/ActorSlot/Figure" index="0"]
+anchors_preset = 15
+
+[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot3/ActorSlot/Figure/TurnFrame" index="0"]
+layout_mode = 0
+
+[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot3/ActorSlot/Figure" index="1"]
+anchors_preset = 15
+
+[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot3/ActorSlot" index="3"]
+anchors_preset = -1
+
+[node name="Details" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot3" index="1"]
+anchors_preset = -1
+
+[node name="HeroSlot4" parent="OuterMargin/Main/Battlefield/HeroParty" index="3"]
+anchors_preset = -1
+offset_left = 44.19998
+offset_top = 123.108
+offset_right = 44.200012
+offset_bottom = 123.10797
 grow_horizontal = 2
-grow_vertical = 0
+grow_vertical = 2
+scale = Vector2(0.8, 0.8)
+
+[node name="ActorSlot" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot4" index="0"]
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FigureFrame" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot4/ActorSlot" index="0"]
+anchors_preset = -1
+
+[node name="Figure" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot4/ActorSlot" index="2"]
+metadata/_editor_preview = true
+
+[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot4/ActorSlot/Figure" index="0"]
+anchors_preset = 15
+
+[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot4/ActorSlot/Figure/TurnFrame" index="0"]
+layout_mode = 0
+
+[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot4/ActorSlot/Figure" index="1"]
+anchors_preset = 15
+
+[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot4/ActorSlot" index="3"]
+anchors_preset = -1
+offset_left = -21.53881
+offset_top = -9.143188
+offset_right = -21.538803
+offset_bottom = -9.143188
+
+[node name="Details" parent="OuterMargin/Main/Battlefield/HeroParty/HeroSlot4" index="1"]
+anchors_preset = -1
+
+[node name="EnemySlot1" parent="OuterMargin/Main/Battlefield/EnemyParty" index="0"]
+anchors_preset = -1
+offset_left = 53.679996
+offset_top = 71.899994
+offset_right = 53.679993
+offset_bottom = 71.899994
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.8, 0.8)
+
+[node name="ActorSlot" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot1" index="0"]
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FigureFrame" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot1/ActorSlot" index="0"]
+anchors_preset = -1
+
+[node name="Figure" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot1/ActorSlot" index="2"]
+metadata/_editor_preview = true
+
+[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot1/ActorSlot/Figure" index="0"]
+anchors_preset = 15
+
+[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot1/ActorSlot/Figure/TurnFrame" index="0"]
+layout_mode = 0
+
+[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot1/ActorSlot/Figure" index="1"]
+anchors_preset = 15
+
+[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot1/ActorSlot" index="3"]
+anchors_preset = -1
+
+[node name="Details" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot1" index="1"]
+anchors_preset = -1
+
+[node name="EnemySlot2" parent="OuterMargin/Main/Battlefield/EnemyParty" index="1"]
+anchors_preset = -1
+offset_left = 53.679993
+offset_top = 71.899994
+offset_right = 53.679993
+offset_bottom = 71.899994
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.8, 0.8)
+
+[node name="ActorSlot" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot2" index="0"]
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FigureFrame" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot2/ActorSlot" index="0"]
+anchors_preset = -1
+
+[node name="Figure" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot2/ActorSlot" index="2"]
+metadata/_editor_preview = true
+
+[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot2/ActorSlot/Figure" index="0"]
+anchors_preset = 15
+
+[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot2/ActorSlot/Figure/TurnFrame" index="0"]
+layout_mode = 0
+
+[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot2/ActorSlot/Figure" index="1"]
+anchors_preset = 15
+
+[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot2/ActorSlot" index="3"]
+anchors_preset = -1
+
+[node name="Details" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot2" index="1"]
+anchors_preset = -1
+
+[node name="EnemySlot3" parent="OuterMargin/Main/Battlefield/EnemyParty" index="2"]
+anchors_preset = -1
+offset_left = 53.679993
+offset_top = 71.89999
+offset_right = 53.679993
+offset_bottom = 71.900024
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.8, 0.8)
+
+[node name="ActorSlot" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot3" index="0"]
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FigureFrame" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot3/ActorSlot" index="0"]
+anchors_preset = -1
+
+[node name="Figure" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot3/ActorSlot" index="2"]
+metadata/_editor_preview = true
+
+[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot3/ActorSlot/Figure" index="0"]
+anchors_preset = 15
+
+[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot3/ActorSlot/Figure/TurnFrame" index="0"]
+layout_mode = 0
+
+[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot3/ActorSlot/Figure" index="1"]
+anchors_preset = 15
+
+[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot3/ActorSlot" index="3"]
+anchors_preset = -1
+
+[node name="Details" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot3" index="1"]
+anchors_preset = -1
+
+[node name="EnemySlot4" parent="OuterMargin/Main/Battlefield/EnemyParty" index="3"]
+anchors_preset = -1
+offset_left = 53.679993
+offset_top = 71.899994
+offset_right = 53.679993
+offset_bottom = 71.89996
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.8, 0.8)
+
+[node name="ActorSlot" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot4" index="0"]
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FigureFrame" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot4/ActorSlot" index="0"]
+anchors_preset = -1
+
+[node name="Figure" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot4/ActorSlot" index="2"]
+metadata/_editor_preview = true
+
+[node name="TurnFrame" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot4/ActorSlot/Figure" index="0"]
+anchors_preset = 15
+
+[node name="ActiveTurnIndicator" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot4/ActorSlot/Figure/TurnFrame" index="0"]
+layout_mode = 0
+
+[node name="TargetOutline" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot4/ActorSlot/Figure" index="1"]
+anchors_preset = 15
+
+[node name="ResourceMeter" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot4/ActorSlot" index="3"]
+anchors_preset = -1
+
+[node name="Details" parent="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot4" index="1"]
+anchors_preset = -1
 
 [node name="BottomPanel" parent="OuterMargin/Main" unique_id=128032583 instance=ExtResource("battle_hud")]
 
@@ -188,6 +421,20 @@ script = ExtResource("layout")
 
 [editable path="BattleEnvironment"]
 [editable path="OuterMargin/Main/Battlefield"]
-[editable path="OuterMargin/Main/Battlefield/HeroSide/HeroParty/HeroCard/HeroMargin/HeroColumn/HeroSlot"]
-[editable path="OuterMargin/Main/Battlefield/EnemySide/EnemyParty/EnemyCard/EnemyMargin/EnemyStack/EnemySlot"]
+[editable path="OuterMargin/Main/Battlefield/HeroParty/HeroSlot1"]
+[editable path="OuterMargin/Main/Battlefield/HeroParty/HeroSlot1/ActorSlot"]
+[editable path="OuterMargin/Main/Battlefield/HeroParty/HeroSlot2"]
+[editable path="OuterMargin/Main/Battlefield/HeroParty/HeroSlot2/ActorSlot"]
+[editable path="OuterMargin/Main/Battlefield/HeroParty/HeroSlot3"]
+[editable path="OuterMargin/Main/Battlefield/HeroParty/HeroSlot3/ActorSlot"]
+[editable path="OuterMargin/Main/Battlefield/HeroParty/HeroSlot4"]
+[editable path="OuterMargin/Main/Battlefield/HeroParty/HeroSlot4/ActorSlot"]
+[editable path="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot1"]
+[editable path="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot1/ActorSlot"]
+[editable path="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot2"]
+[editable path="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot2/ActorSlot"]
+[editable path="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot3"]
+[editable path="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot3/ActorSlot"]
+[editable path="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot4"]
+[editable path="OuterMargin/Main/Battlefield/EnemyParty/EnemySlot4/ActorSlot"]
 [editable path="OuterMargin/Main/BottomPanel"]

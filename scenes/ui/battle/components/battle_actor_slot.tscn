@@ -1,7 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle_actor_view.gd" id="script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_health_meter.tscn" id="meter"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/active_turn_indicator.tscn" id="indicator"]
+[ext_resource type="Script" path="res://scripts/battle_figure_texture.gd" id="figure_script"]
 
 [sub_resource type="StyleBoxFlat" id="turn_style"]
 bg_color = Color(1, 1, 1, 0)
@@ -30,42 +33,54 @@ corner_radius_bottom_left = 8
 corner_radius_bottom_right = 8
 
 [node name="ActorSlot" type="Control"]
-custom_minimum_size = Vector2(0, 300)
-offset_right = 240.0
-offset_bottom = 300.0
-layout_mode = 2
-mouse_filter = 0
-script = ExtResource("script")
-
-[node name="Figure" type="TextureRect" parent="."]
-layout_mode = 1
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -150.0
-offset_right = 150.0
-offset_bottom = 300.0
-mouse_filter = 0
-expand_mode = 1
-stretch_mode = 5
-z_index = -7
-
-[node name="Bounds" type="ReferenceRect" parent="Figure"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 0
+script = ExtResource("script")
+
+[node name="FigureFrame" type="AspectRatioContainer" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 0.86
+mouse_filter = 2
+ratio = 1.0
+stretch_mode = 2
+alignment_vertical = 2
+
+[node name="Bounds" type="ReferenceRect" parent="FigureFrame"]
+layout_mode = 2
 mouse_filter = 2
 border_color = Color(0.45, 0.65, 0.85, 0.85)
 border_width = 1.0
 editor_only = true
 
+[node name="HitArea" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.39
+anchor_right = 0.61
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Figure" type="TextureRect" parent="."]
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+z_index = -7
+script = ExtResource("figure_script")
+
 [node name="TurnFrame" type="Panel" parent="Figure"]
+visible = false
 layout_mode = 1
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("turn_style")
 self_modulate = Color(1, 1, 1, 0)
+
+[node name="ActiveTurnIndicator" parent="Figure/TurnFrame" instance=ExtResource("indicator")]
 
 [node name="TargetOutline" type="Panel" parent="Figure"]
 visible = false
@@ -77,8 +92,9 @@ theme_override_styles/panel = SubResource("target_style")
 
 [node name="ResourceMeter" parent="." instance=ExtResource("meter")]
 layout_mode = 1
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_bottom = 52.0
+anchor_left = 0.38
+anchor_top = 0.81
+anchor_right = 0.62
+anchor_bottom = 0.91
+mouse_filter = 2
 z_index = 1

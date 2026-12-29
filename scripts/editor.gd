@@ -634,15 +634,16 @@ func _add_tool_button(grid: GridContainer, tool: Dictionary) -> void:
 		button.text = str(tool["label"])
 	button.expand_icon = true
 	button.custom_minimum_size = Vector2(66, 66)
-	button.tooltip_text = str(tool["label"])
-	if not str(tool.get("hint", "")).is_empty():
-		button.tooltip_text += "\n" + str(tool["hint"])
 	button.pressed.connect(_on_tool_button_pressed.bind(button, key))
 	grid.add_child(button)
-	_touch_info.attach_long_press(button, func() -> String: return button.get_tooltip(Vector2.ZERO))
 	_palette_buttons[key] = button
 	if TerrainStyleCatalog.DEFAULT_IDS.has(key):
 		_refresh_terrain_brush_button(key)
+	else:
+		button.tooltip_text = str(tool["label"])
+		if not str(tool.get("hint", "")).is_empty():
+			button.tooltip_text += "\n" + str(tool["hint"])
+		_touch_info.attach_long_press(button, func() -> String: return button.get_tooltip(Vector2.ZERO))
 	_register_editor_control(button)
 
 
@@ -670,7 +671,6 @@ func _refresh_terrain_brush_button(kind: String) -> void:
 	var style := TerrainStyleCatalog.definition(_canvas.terrain_brush_style(kind))
 	if style != null:
 		button.icon = TerrainStyleCatalog.icon(style.style_id)
-		button.tooltip_text = style.display_name
 
 
 func _on_terrain_style_selected(id: int, kind: String) -> void:
@@ -2148,16 +2148,20 @@ func _on_monster_configuration_changed(monster_entity_id: String, party: Array[S
 
 
 func _on_tool_button_pressed(button: Button, kind: String) -> void:
-	if _touch_info.consume_long_press(button):
-		return
 	if TerrainStyleCatalog.DEFAULT_IDS.has(kind):
-		if not is_play_mode:
-			var menu := _ensure_terrain_style_menu(kind)
-			for index in range(menu.item_count):
-				menu.set_item_checked(index, menu.get_item_metadata(index) == _canvas.terrain_brush_style(kind))
-			menu.reset_size()
-			menu.position = Vector2i(button.get_screen_position() + Vector2(0, button.size.y))
-			menu.popup()
+		if is_play_mode:
+			return
+		if selected_tool != kind:
+			_set_tool(kind)
+			return
+		var menu := _ensure_terrain_style_menu(kind)
+		for index in range(menu.item_count):
+			menu.set_item_checked(index, menu.get_item_metadata(index) == _canvas.terrain_brush_style(kind))
+		menu.reset_size()
+		menu.position = Vector2i(button.get_screen_position() + Vector2(0, button.size.y))
+		menu.popup()
+		return
+	if _touch_info.consume_long_press(button):
 		return
 	if _trap_tool_menus.has(kind):
 		if not is_play_mode:

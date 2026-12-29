@@ -949,7 +949,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_capture_active_hero_baselines()
 	for portrait in _figure_profiles.keys():
 		if is_instance_valid(portrait):
-			BattleFigureLayout.set_idle_rig(portrait, null, null)
+			BattleFigureLayout.set_idle_rig(portrait, null)
 	_figure_profiles.clear()
 	_manual_started = false
 	_selected_manual_slot = -2
@@ -2315,7 +2315,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 		if target_animator != null and is_instance_valid(_impact_layer):
 			var pose := target_animator.current_pose
 			contact = _impact_layer.get_global_transform() * target_animator.visible_point(pose.hit_anchor if pose != null else Vector2(0.5, 0.5))
-			ground = _impact_layer.get_global_transform() * target_animator.visible_point(pose.ground_anchor if pose != null else Vector2(0.5, 0.75))
+			ground = _impact_layer.get_global_transform() * target_animator.visible_ground()
 		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
 		var beam_visual: BattleBeamVisual = actor.profile.resolve_beam_visual(str(event.get("ability_id", ""))) if actor != null and actor.profile != null else null
 		var magical := (ability != null and ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC) or (beam_visual != null and beam_visual.applies_to(ability) and (beam_visual.magic_only or beam_visual.motion == BattleBeamVisual.Motion.EXTEND))

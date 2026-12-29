@@ -234,20 +234,11 @@ static func rig_scale_for_reference(reference_height: float, profile: CombatVisu
 	return reference_height * pose.height_scale / baseline if baseline > 0.0 else 0.0
 
 
-static func display_size(reference_height: float, profile: CombatVisualProfile, pose: CombatVisualPose, render_rect: Rect2) -> Vector2:
-	return render_rect.size * rig_scale_for_reference(reference_height, profile, pose)
-
-
 static func configure_viewport(viewport: SubViewport, rig: Node2D, frame: Rect2) -> void:
 	viewport.size = Vector2i(frame.size.ceil())
 	var factor := Vector2(viewport.size) / frame.size
 	rig.transform = Transform2D.IDENTITY
 	viewport.canvas_transform = Transform2D(0.0, factor, 0.0, -frame.position * factor)
-
-
-static func display_anchor(pose: CombatVisualPose, canvas: Vector2, render_rect: Rect2, flip_h: bool) -> Vector2:
-	var relative := canvas_point(pose.ground_anchor, canvas, render_rect)
-	return Vector2(1.0 - relative.x if flip_h else relative.x, relative.y)
 
 
 static func entry_scene(profile: CombatVisualProfile, entry: Dictionary) -> PackedScene:

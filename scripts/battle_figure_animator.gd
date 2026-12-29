@@ -18,6 +18,7 @@ var reference_height: float
 var visual_lift: float = 0.0
 var _pose_sprite: TextureRect
 var _scene_viewports: Dictionary = {}
+var _pose_geometries: Dictionary = {}
 var _beam: Sprite2D
 var _motion_trail: BattleMotionTrail
 var _soul_absorption: BattleSoulAbsorption
@@ -36,7 +37,6 @@ var _status_viewport: SubViewport
 var _status_player: AnimationPlayer
 var _status_rig_scene: PackedScene
 var _status_bounds: Rect2
-var _status_canvas_size: Vector2
 var _shader_pose: CombatVisualPose
 var _pose_effect_material: ShaderMaterial
 var _pose_effect_tween: Tween
@@ -77,12 +77,12 @@ func _init(node: TextureRect, visual_profile: CombatVisualProfile = null, rig_vi
 
 
 func _can_sample_rig(pose: CombatVisualPose) -> bool:
-	return pose != null and not pose.rig_animation.is_empty() and is_instance_valid(_rig_player) and _rig_player.has_animation(pose.rig_animation)
+	return pose != null and not pose.rig_animation.is_empty() and (pose.rig_scene == null or pose.rig_scene == profile.idle_rig) and is_instance_valid(_rig_player) and _rig_player.has_animation(pose.rig_animation)
 
 
 func _resolve_pose(next_state: StringName, ability_id: String = "") -> CombatVisualPose:
 	var pose: CombatVisualPose = profile.resolve_pose(next_state, ability_id)
-	if pose != null and not pose.rig_animation.is_empty() and not _can_sample_rig(pose):
+	if pose != null and not pose.rig_animation.is_empty() and not _can_sample_rig(pose) and (pose.rig_scene == null or pose.rig_canvas_size == Vector2.ZERO):
 		return profile.resolve_pose(next_state, ability_id, false)
 	return pose
 
@@ -123,10 +123,33 @@ func is_rendering_pose(pose: CombatVisualPose) -> bool:
 	return pose.texture != null and _pose_sprite.texture == pose.texture
 
 
+func _pose_geometry(pose: CombatVisualPose) -> Dictionary:
+	if not _pose_geometries.has(pose):
+		_pose_geometries[pose] = BattleRigCanvas.pose_geometry(profile, pose)
+	return _pose_geometries[pose]
+
+
+func _pose_rect(pose: CombatVisualPose) -> Rect2:
+	if _can_sample_rig(pose) or pose == profile.resolve_pose(IDLE):
+		return BattleFigureLayout.visual_rect(figure)
+	var geometry := _pose_geometry(pose)
+	return BattleRigCanvas.frame_on_slot(geometry, ground, reference_height / BattleRigCanvas.reference_height_for_slot(profile, 1.0), figure.flip_h)
+
+
 func _pose_size(pose: CombatVisualPose) -> Vector2:
-	if _can_sample_rig(pose):
-		return BattleFigureLayout.visual_rect(figure).size
-	return pose.rendered_size(reference_height)
+	return _pose_rect(pose).size
+
+
+func _pose_local_point(pose: CombatVisualPose, point: Vector2) -> Vector2:
+	var rect := _pose_rect(pose)
+	var render_point := point
+	if (_can_sample_rig(pose) or pose == profile.resolve_pose(IDLE)) and profile.uses_idle_rig():
+		render_point = BattleRigCanvas.canvas_point(point, profile.idle_rig_canvas_size, profile.idle_render_frame())
+	elif pose.rig_scene != null and pose.rig_canvas_size != Vector2.ZERO:
+		var frame: Rect2 = _pose_geometry(pose).get("frame", Rect2())
+		if frame.has_area():
+			render_point = BattleRigCanvas.canvas_point(point, pose.rig_canvas_size, frame)
+	return rect.position + CombatVisualPose.point_offset(render_point, rect.size, figure.flip_h)
 
 
 func _sample_rig(progress: float, animation: StringName) -> void:
@@ -243,8 +266,9 @@ func _show_status_pose() -> bool:
 	current_pose = pose
 	_apply_pose_shader(pose)
 	_pose_sprite.texture = texture
-	_pose_sprite.size = pose.rendered_size(reference_height)
-	_pose_sprite.position = ground - CombatVisualPose.point_offset(pose.ground_anchor, _pose_sprite.size, figure.flip_h)
+	var rect := _pose_rect(pose)
+	_pose_sprite.size = rect.size
+	_pose_sprite.position = rect.position
 	_pose_sprite.self_modulate = _idle_self_modulate
 	figure.self_modulate.a = 0.0
 	_pose_sprite.show()
@@ -254,7 +278,10 @@ func _show_status_pose() -> bool:
 func _show_status_rig(pose: CombatVisualPose) -> bool:
 	if pose.rig_canvas_size.x <= 0.0 or pose.rig_canvas_size.y <= 0.0:
 		return false
-	if _status_rig_scene != pose.rig_scene or _status_canvas_size != pose.rig_canvas_size or not is_instance_valid(_status_viewport):
+	var geometry := _pose_geometry(pose)
+	if geometry.is_empty():
+		return false
+	if _status_rig_scene != pose.rig_scene or _status_bounds != geometry["frame"] or not is_instance_valid(_status_viewport):
 		_clear_status_rig()
 		var instance := pose.rig_scene.instantiate()
 		if not instance is Node2D:
@@ -270,10 +297,8 @@ func _show_status_rig(pose: CombatVisualPose) -> bool:
 		figure.add_child(viewport)
 		viewport.add_child(instance)
 		_status_player = instance.get_node_or_null("AnimationPlayer") as AnimationPlayer
-		var geometry := BattleRigCanvas.pose_geometry(profile, pose)
 		_status_bounds = geometry["frame"]
 		BattleRigCanvas.configure_viewport(viewport, instance as Node2D, _status_bounds)
-		_status_canvas_size = pose.rig_canvas_size
 		_status_viewport = viewport
 		_status_rig_scene = pose.rig_scene
 	if not is_instance_valid(_status_player) or not _status_player.has_animation(pose.rig_animation):
@@ -285,9 +310,9 @@ func _show_status_rig(pose: CombatVisualPose) -> bool:
 		_status_player.play(pose.rig_animation)
 		_status_player.advance(0.0)
 	_pose_sprite.texture = _status_viewport.get_texture()
-	_pose_sprite.size = BattleRigCanvas.display_size(reference_height, profile, pose, _status_bounds)
-	var offset := BattleRigCanvas.display_anchor(pose, pose.rig_canvas_size, _status_bounds, figure.flip_h)
-	_pose_sprite.position = ground - CombatVisualPose.point_offset(offset, _pose_sprite.size, false)
+	var rect := _pose_rect(pose)
+	_pose_sprite.size = rect.size
+	_pose_sprite.position = rect.position
 	_pose_sprite.self_modulate = _idle_self_modulate
 	figure.self_modulate.a = 0.0
 	_pose_sprite.show()
@@ -301,22 +326,16 @@ func _clear_status_rig() -> void:
 	_status_player = null
 	_status_rig_scene = null
 	_status_bounds = Rect2()
-	_status_canvas_size = Vector2.ZERO
 
 
 func _show_live_canvas(animation: StringName) -> bool:
-	var atlas := figure.texture as AtlasTexture
-	if atlas == null or not is_instance_valid(_rig_viewport) or not is_instance_valid(_rig_player) or not _rig_player.has_animation(animation):
+	if not is_instance_valid(_rig_viewport) or not is_instance_valid(_rig_player) or not _rig_player.has_animation(animation):
 		return false
 	var rect := BattleFigureLayout.visual_rect(figure)
-	var factor := rect.size / atlas.region.size
-	var padding := atlas.region.position
-	if figure.flip_h:
-		padding.x = float(_rig_viewport.size.x) - atlas.region.end.x
 	_play_live_rig(animation)
 	_pose_sprite.texture = _rig_viewport.get_texture()
-	_pose_sprite.size = Vector2(_rig_viewport.size) * factor
-	_pose_sprite.position = rect.position - padding * factor
+	_pose_sprite.size = rect.size
+	_pose_sprite.position = rect.position
 	_pose_sprite.self_modulate = _idle_self_modulate
 	figure.self_modulate.a = 0.0
 	_pose_sprite.show()
@@ -350,6 +369,8 @@ func set_pose(next_state: StringName, ability_id: String = "", animation_overrid
 		figure.self_modulate = _idle_self_modulate
 		return
 	_apply_pose_shader(current_pose)
+	if current_pose.rig_scene != null and current_pose.rig_canvas_size != Vector2.ZERO and not _can_sample_rig(current_pose) and _show_status_rig(current_pose):
+		return
 	_pose_sprite.size = _pose_size(current_pose)
 	if _can_sample_rig(current_pose):
 		if state == HURT and _rig_player.has_animation(IDLE):
@@ -362,7 +383,7 @@ func set_pose(next_state: StringName, ability_id: String = "", animation_overrid
 		if is_instance_valid(_rig_player):
 			_rig_player.pause()
 		_pose_sprite.texture = _texture_for_pose(current_pose)
-		_pose_sprite.position = ground - CombatVisualPose.point_offset(current_pose.ground_anchor, _pose_sprite.size, figure.flip_h)
+		_pose_sprite.position = _pose_rect(current_pose).position
 	_pose_sprite.self_modulate = _idle_self_modulate
 	figure.self_modulate.a = 0.0
 	_pose_sprite.show()
@@ -499,18 +520,7 @@ func _advance_hurt(elapsed: float, duration: float) -> void:
 func pose_point_at_home(pose: CombatVisualPose, point: Vector2, scale_multiplier: float = 1.0) -> Vector2:
 	if profile == null or pose == null:
 		return home + figure.pivot_offset + (figure.size * point - figure.pivot_offset) * _idle_scale * scale_multiplier
-	if _can_sample_rig(pose) or pose == profile.resolve_pose(IDLE):
-		var rect := BattleFigureLayout.visual_rect(figure)
-		var render_point := BattleRigCanvas.canvas_point(point, profile.idle_rig_canvas_size, profile.idle_render_frame()) if profile.uses_idle_rig() else point
-		var status_offset := rect.position + CombatVisualPose.point_offset(render_point, rect.size, figure.flip_h) - ground
-		return home + ground + status_offset * _idle_scale * scale_multiplier
-	if pose.rig_scene == _status_rig_scene and is_instance_valid(_status_viewport) and _status_bounds.has_area():
-		var size := BattleRigCanvas.display_size(reference_height, profile, pose, _status_bounds)
-		var anchor := BattleRigCanvas.display_anchor(pose, pose.rig_canvas_size, _status_bounds, figure.flip_h)
-		var local_point := BattleRigCanvas.canvas_point(point, pose.rig_canvas_size, _status_bounds)
-		return home + ground + (CombatVisualPose.point_offset(local_point, size, figure.flip_h) - anchor * size) * _idle_scale * scale_multiplier
-	var pose_size: Vector2 = _pose_size(pose)
-	var offset: Vector2 = CombatVisualPose.point_offset(point, pose_size, figure.flip_h) - CombatVisualPose.point_offset(pose.ground_anchor, pose_size, figure.flip_h)
+	var offset := _pose_local_point(pose, point) - ground
 	return home + ground + offset * _idle_scale * scale_multiplier
 
 
@@ -895,22 +905,10 @@ func _approach_with_lift(progress: float, start: Vector2, destination: Vector2, 
 	figure.position = start.lerp(destination, progress) - Vector2(0.0, visual_lift)
 
 
+func visible_ground() -> Vector2:
+	return figure.get_transform() * (ground if profile != null else figure.size * BattleFigureLayout.GROUND_POINT)
+
+
 func visible_point(point: Vector2) -> Vector2:
-	var local: Vector2
-	if profile == null or current_pose == null:
-		local = figure.size * point
-	else:
-		if _can_sample_rig(current_pose):
-			var render_point := BattleRigCanvas.canvas_point(point, profile.idle_rig_canvas_size, profile.idle_render_frame())
-			local = _pose_sprite.position + CombatVisualPose.point_offset(render_point, _pose_sprite.size, figure.flip_h)
-		elif current_pose == profile.resolve_pose(IDLE):
-			var rect := BattleFigureLayout.visual_rect(figure)
-			var render_point := BattleRigCanvas.canvas_point(point, profile.idle_rig_canvas_size, profile.idle_render_frame()) if profile.uses_idle_rig() else point
-			local = rect.position + CombatVisualPose.point_offset(render_point, rect.size, figure.flip_h)
-		elif current_pose.rig_scene == _status_rig_scene and is_instance_valid(_status_viewport) and _status_bounds.has_area():
-			var local_point := BattleRigCanvas.canvas_point(point, current_pose.rig_canvas_size, _status_bounds)
-			local = _pose_sprite.position + CombatVisualPose.point_offset(local_point, _pose_sprite.size, figure.flip_h)
-		else:
-			var pose_size: Vector2 = _pose_size(current_pose)
-			local = ground + CombatVisualPose.point_offset(point, pose_size, figure.flip_h) - CombatVisualPose.point_offset(current_pose.ground_anchor, pose_size, figure.flip_h)
+	var local := figure.size * point if profile == null or current_pose == null else _pose_local_point(current_pose, point)
 	return figure.get_transform() * local

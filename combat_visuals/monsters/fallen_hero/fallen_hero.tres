@@ -123,7 +123,6 @@ script = ExtResource("1_profile")
 idle_rig = ExtResource("rig")
 idle_rig_canvas_size = Vector2(800, 584)
 faces_right = false
-fit_idle_height = true
 ability_poses = Dictionary[String, ExtResource("1_kcqle")]({
 "fallen_hero_battle_memory": SubResource("Battle_memory_poses"),
 "fallen_hero_dead_strike": SubResource("Dead_strike_poses"),

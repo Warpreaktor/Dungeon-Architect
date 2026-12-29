@@ -292,8 +292,7 @@ func _toggle_ghost(enabled: bool) -> void:
 	_portrait.set_meta(&"combat_figure", true)
 	_portrait.set_meta(&"combat_profile", hero)
 	add_child(_portrait)
-	_portrait.texture = BattleFigureLayout.idle_texture(hero)
-	BattleFigureLayout.set_idle_rig(_portrait, hero, _portrait.texture as AtlasTexture)
+	BattleFigureLayout.set_idle_rig(_portrait, hero)
 	BattleFigureLayout.set_idle_rig_playing(_portrait, true)
 
 
@@ -381,12 +380,11 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 		return
 	var transform := get_editor_interface().get_editor_viewport_2d().global_canvas_transform * scene.global_transform
 	var slot := BattleRigCanvas.slot_frame(ground, side)
-	if is_instance_valid(_portrait):
-		var atlas := _portrait.texture as AtlasTexture
+	if is_instance_valid(_portrait) and _portrait.texture != null:
 		var size := BattleFigureLayout.portrait_size(_portrait, side)
 		var rect := BattleFigureLayout.visual_rect(_portrait, size)
 		rect.position += ground - BattleFigureLayout.ground_point(_portrait, size)
-		overlay.draw_texture_rect(atlas.atlas, transform * rect, false, Color(0.08, 0.12, 0.18, 0.38))
+		overlay.draw_texture_rect(_portrait.texture, transform * rect, false, Color(0.08, 0.12, 0.18, 0.38))
 	SlotOverlay.draw_slot(overlay, transform, slot)
 	var artwork := BattleRigCanvas.artwork_bounds(scene)
 	SlotOverlay.draw_artwork(overlay, transform, artwork, slot)

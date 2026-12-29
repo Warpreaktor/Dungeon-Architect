@@ -30,11 +30,8 @@ func setup_visual_nodes() -> void:
 func apply_figure(profile: CombatVisualProfile, faces_right: bool) -> bool:
 	portrait.remove_meta(&"combat_figure")
 	portrait.remove_meta(&"combat_profile")
-	var texture := BattleFigureLayout.idle_texture(profile)
-	BattleFigureLayout.set_idle_rig(portrait, profile, texture)
-	if texture == null:
+	if not BattleFigureLayout.set_idle_rig(portrait, profile):
 		return false
-	portrait.texture = texture
 	portrait.flip_h = profile.should_flip(faces_right)
 	portrait.set_meta(&"combat_figure", true)
 	portrait.set_meta(&"combat_profile", profile)

@@ -199,12 +199,6 @@ func visible_enemy_ids() -> Array[String]:
 func start_round_combat() -> Dictionary:
 	if round_combat_active or manual_combat_active or flow.stage == BattleFlow.Stage.FINISHED or is_victory or is_defeat:
 		return {"success": false, "reason": "Бой уже запущен или завершён"}
-	for actor_id in enemy_ids():
-		var actor: BattleParticipant = get_participant(actor_id)
-		if actor == null or not actor.is_alive():
-			continue
-		if actor.action_chain.is_empty() and not MonsterAiPlanner.uses_round_selection(enemy_definition_for(actor_id)):
-			return {"success": false, "reason": "Нет приёмов противника"}
 	round_combat_active = true
 	round_number = 0
 	round_cursor = 0
@@ -340,30 +334,20 @@ func run_round_turn(selected_target_id: String = "", selected_ability_id: String
 		ability_id = str(decision.get("ability_id", ""))
 		enemy_target_id = str(decision.get("target_id", ""))
 	else:
-		if actor.action_chain.is_empty():
-			return {"success": false, "reason": "Нет приёмов противника", "events": []}
 		if actor.action_cursor >= actor.action_chain.size():
 			actor.action_cursor = 0
 		if actor.action_cursor == 0:
 			_prepare_round_enemy(actor_id)
-		slot_index = actor.action_cursor
-		ability_id = actor.action_chain[slot_index]
-		actor.action_cursor = (actor.action_cursor + 1) % actor.action_chain.size()
-		var enemy_ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)
-		if enemy_ability == null or not AbilityCatalog.can_prepare(actor, ability_id) or create_context().target_ids(actor_id, enemy_ability).is_empty():
-			var available: Array[String] = []
-			var attacks: Array[String] = []
-			for known_id in AbilityCatalog.known_ability_ids(actor):
-				var candidate: AbilityDefinition = AbilityCatalog.get_ability(known_id)
-				if candidate != null and not candidate.passive and candidate.unavailable_reason(actor).is_empty() and not create_context().target_ids(actor_id, candidate).is_empty():
-					available.append(known_id)
-					if candidate.category == AbilityDefinition.Category.ATTACK:
-						attacks.append(known_id)
-			if available.is_empty():
-				skipped = true
-				slot_index = -1
-			else:
-				ability_id = attacks[0] if not attacks.is_empty() else available[0]
+		if not actor.action_chain.is_empty():
+			slot_index = actor.action_cursor
+			ability_id = actor.action_chain[slot_index]
+			actor.action_cursor = (actor.action_cursor + 1) % actor.action_chain.size()
+		else:
+			ability_id = ""
+		ability_id = _available_enemy_action(actor, ability_id, create_context())
+		if ability_id.is_empty():
+			skipped = true
+			slot_index = -1
 	var start_event: int = _prepared_turn_event_start
 	var tick: int = round_turn_count + 1
 	round_turn_count = tick
@@ -463,6 +447,23 @@ func _advance_round_owner_clocks(actor_id: String, tick: int, applied_consumable
 		events.append({"type": "block_expired", "actor_id": actor_id, "target_id": actor_id, "tick": tick})
 	events.append_array(EnergyAbilityResolver.at_turn_end(actor))
 	update_outcome()
+
+
+func _available_enemy_action(actor: BattleParticipant, preferred_id: String, context: BattleContext) -> String:
+	if AbilityCatalog.can_prepare(actor, preferred_id) and not context.target_ids(actor.participant_id, AbilityCatalog.get_ability(preferred_id)).is_empty():
+		return preferred_id
+	var available := ""
+	for known_id in AbilityCatalog.known_ability_ids(actor):
+		if not AbilityCatalog.can_prepare(actor, known_id):
+			continue
+		var candidate := AbilityCatalog.get_ability(known_id)
+		if context.target_ids(actor.participant_id, candidate).is_empty():
+			continue
+		if candidate.category == AbilityDefinition.Category.ATTACK:
+			return known_id
+		if available.is_empty():
+			available = known_id
+	return available
 
 
 func _prepare_round_enemy(actor_id: String) -> void:
@@ -851,7 +852,7 @@ func prepare_manual_combat(actions: Array[String]) -> Dictionary:
 		var actor: BattleParticipant = get_participant(actor_id)
 		if actor == null or not actor.is_alive():
 			continue
-		if actor.action_chain.is_empty() or actor.action_chain.size() > BattleChainPlanner.capacity(actor):
+		if actor.action_chain.size() > BattleChainPlanner.capacity(actor):
 			return {"success": false, "reason": "Некорректная цепочка противника"}
 	var configured: Dictionary = configure_hero_chain(actions)
 	if not bool(configured.get("success", false)):
@@ -975,10 +976,17 @@ func _resolve_tick(steps: Dictionary, opponent_id: String, tick: int, selected_t
 			continue
 		var step: Dictionary = steps[actor_id]
 		var action_id: String = str(step["action_id"])
+		var context: BattleContext = create_context()
+		if actor_id != hero_id:
+			action_id = _available_enemy_action(get_participant(actor_id), action_id, context)
+			if action_id.is_empty():
+				events.append({"type": "turn_skipped", "actor_id": actor_id, "tick": tick})
+				if get_participant(actor_id).action_cursor == 0:
+					_complete_cycle(actor_id, tick)
+				continue
+		var ability: AbilityDefinition = AbilityCatalog.get_ability(action_id)
 		events.append({"type": "action_start", "actor_id": actor_id,
 			"ability_id": action_id, "slot_index": int(step["slot_index"]), "tick": tick})
-		var ability: AbilityDefinition = AbilityCatalog.get_ability(action_id)
-		var context: BattleContext = create_context()
 		var target_id: String = ""
 		if actor_id == hero_id and not selected_target_id.is_empty():
 			target_id = selected_target_id
@@ -1020,8 +1028,6 @@ func default_chain(participant_id: String) -> Array[String]:
 			defense_id = action_id
 		if definition.category == AbilityDefinition.Category.ATTACK:
 			attack_id = action_id
-	if attack_id.is_empty():
-		attack_id = "basic_strike" if AbilityCatalog.can_prepare(participant, "basic_strike") else ""
 	if defense_id.is_empty():
 		defense_id = attack_id
 	if attack_id.is_empty():

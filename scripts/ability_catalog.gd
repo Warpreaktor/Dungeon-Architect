@@ -11,19 +11,11 @@ static func known_ability_ids(participant: BattleParticipant) -> Array[String]:
 		return ids
 	for stored_id in participant.personal_ability_ids + participant.learned_ability_ids:
 		var id: String = stored_id
-		if participant.team_id == "heroes" and id == UNARMED_ABILITY_ID:
+		if id == UNARMED_ABILITY_ID:
 			continue
 		if get_ability(id) != null and not ids.has(id):
 			ids.append(id)
-	if participant.monster_loadout_selected:
-		return ids
-	if participant.team_id != "heroes" and not participant.variant_loadout and not ids.has(UNARMED_ABILITY_ID):
-		ids.append(UNARMED_ABILITY_ID)
 	return ids
-
-
-static func is_monster_basic_ability(ability_id: String) -> bool:
-	return ability_id == UNARMED_ABILITY_ID
 
 
 static func is_personal_ability_locked(participant: BattleParticipant, ability_id: String) -> bool:
@@ -33,7 +25,7 @@ static func is_personal_ability_locked(participant: BattleParticipant, ability_i
 
 
 static func uses_hero_action_slot(ability_id: String) -> bool:
-	if ability_id.is_empty() or is_monster_basic_ability(ability_id):
+	if ability_id.is_empty():
 		return false
 	var ability: AbilityDefinition = get_ability(ability_id)
 	return ability != null and not ability.passive and ability.validation_error().is_empty()

@@ -21,9 +21,9 @@ max_health = 17
 strength = 8
 agility = 2
 defense = 1
-basic_ability_id = "basic_strike"
-personal_ability_ids = Array[String](["basic_strike", "guard", "lobar_charge", "lobar_brace"])
-guaranteed_card_ids = Array[String](["basic_strike"])
+basic_ability_id = "lobar_charge"
+personal_ability_ids = Array[String](["guard", "lobar_charge", "lobar_brace"])
+guaranteed_card_ids = Array[String](["lobar_charge"])
 random_card_count = 1
 
 max_energy = 19

@@ -3,22 +3,14 @@
 [ext_resource type="Script" path="res://scripts/monster_definition.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/icons/monsters/rabbit_symbiont.png" id="3_icon"]
 [ext_resource type="Script" path="res://scripts/monster_ai_policy.gd" id="ai_policy"]
-[ext_resource type="Script" path="res://scripts/monster_ai_ability_rule.gd" id="ai_rule"]
 [ext_resource type="Script" path="res://scripts/monster_ai_modifier.gd" id="ai_modifier"]
 [ext_resource type="Script" path="res://scripts/monster_ai_bond_modifier.gd" id="mod_bond"]
-
-[sub_resource type="Resource" id="AiBasicRule"]
-script = ExtResource("ai_rule")
-ability_id = "basic_strike"
-weight = 0.0
 
 [sub_resource type="Resource" id="Mod_bond"]
 script = ExtResource("mod_bond")
 
 [sub_resource type="Resource" id="AiPolicy"]
 script = ExtResource("ai_policy")
-fallback_ability_id = "basic_strike"
-ability_rules = Array[ExtResource("ai_rule")]([SubResource("AiBasicRule")])
 modifiers = Array[ExtResource("ai_modifier")]([SubResource("Mod_bond")])
 
 [resource]
@@ -33,8 +25,8 @@ portrait_path = "res://assets/monsters/rabbit_cadaver_portrait.png"
 portrait_flip_h = true
 icon = ExtResource("3_icon")
 basic_ability_id = "rabbit_cadaver_bone_crusher"
-personal_ability_ids = Array[String](["rabbit_cadaver_bone_crusher", "rabbit_cadaver_protect", "basic_strike"])
-guaranteed_card_ids = Array[String](["rabbit_cadaver_bone_crusher", "rabbit_cadaver_protect", "basic_strike"])
+personal_ability_ids = Array[String](["rabbit_cadaver_bone_crusher", "rabbit_cadaver_protect"])
+guaranteed_card_ids = Array[String](["rabbit_cadaver_bone_crusher", "rabbit_cadaver_protect"])
 random_card_count = 0
 base_action_slots = 3
 max_health = 42

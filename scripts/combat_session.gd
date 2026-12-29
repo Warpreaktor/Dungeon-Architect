@@ -26,8 +26,14 @@ var enemy_max_health: int:
 var enemy_damage: int:
 	get:
 		var enemy: BattleParticipant = battle_state.get_enemy()
-		var strike: AbilityDefinition = AbilityCatalog.get_ability("basic_strike")
-		return AbilityExecutor.preview_damage(enemy, strike, strike.effects[0])
+		for ability_id in AbilityCatalog.known_ability_ids(enemy):
+			var ability := AbilityCatalog.get_ability(ability_id)
+			if ability.passive:
+				continue
+			for effect in ability.effects:
+				if effect.kind == AbilityEffectDefinition.Kind.DAMAGE and effect.recipient == AbilityEffectDefinition.Recipient.TARGET and not effect.equipment_damage_only:
+					return AbilityExecutor.preview_damage(enemy, ability, effect)
+		return 0
 var enemy_defense: int:
 	get:
 		return battle_state.get_enemy().defense

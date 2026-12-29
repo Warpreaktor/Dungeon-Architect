@@ -10,7 +10,7 @@ static func draw(definition: MonsterDefinition, participant: BattleParticipant, 
 		return _draw_tiered(definition, rng)
 	for id in definition.base_ability_ids():
 		var ability := AbilityCatalog.get_ability(id)
-		if ability != null and ability.validation_error().is_empty() and not result.has(id):
+		if definition.personal_ability_ids.has(id) and ability != null and ability.validation_error().is_empty() and not result.has(id):
 			result.append(id)
 	var candidates: Array[String] = []
 	for id in definition.random_ability_ids():
@@ -20,15 +20,13 @@ static func draw(definition: MonsterDefinition, participant: BattleParticipant, 
 	_shuffle(candidates, rng)
 	var count := clampi(definition.random_card_count, 0, candidates.size())
 	result.append_array(candidates.slice(0, count))
-	if result.is_empty() and definition.personal_ability_ids.is_empty():
-		result.append(AbilityCatalog.UNARMED_ABILITY_ID)
 	return result
 
 
 static func _draw_tiered(definition: MonsterDefinition, rng: RandomNumberGenerator) -> Array[String]:
 	var result: Array[String] = []
 	var base := definition.base_ability_ids()
-	if base.is_empty() or not _is_active_card(base[0]):
+	if base.is_empty() or not definition.personal_ability_ids.has(base[0]) or not _is_active_card(base[0]):
 		return result
 	result.append(base[0])
 	var candidates := _tiered_candidates(definition, result)
@@ -61,7 +59,7 @@ static func _shuffle(cards: Array[String], rng: RandomNumberGenerator) -> void:
 static func migrate_tiered(definition: MonsterDefinition, saved: Array[String], rng: RandomNumberGenerator) -> Array[String]:
 	var result: Array[String] = []
 	var base := definition.base_ability_ids()
-	if base.is_empty() or not _is_active_card(base[0]):
+	if base.is_empty() or not definition.personal_ability_ids.has(base[0]) or not _is_active_card(base[0]):
 		return result
 	result.append(base[0])
 	var candidates := _tiered_candidates(definition, result)

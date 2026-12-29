@@ -210,6 +210,21 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 					runtime.initial_chain = _current_monster_cards(runtime.initial_chain, basic, actor)
 				actor.learned_ability_ids = _current_monster_cards(actor.learned_ability_ids, "", actor)
 				actor.action_cursor = mini(actor.action_cursor, actor.action_chain.size())
+		while actor.personal_ability_ids.has(AbilityCatalog.UNARMED_ABILITY_ID):
+			actor.personal_ability_ids.erase(AbilityCatalog.UNARMED_ABILITY_ID)
+		while actor.learned_ability_ids.has(AbilityCatalog.UNARMED_ABILITY_ID):
+			actor.learned_ability_ids.erase(AbilityCatalog.UNARMED_ABILITY_ID)
+		var retained_cursor := actor.action_cursor
+		for index in range(actor.action_chain.size() - 1, -1, -1):
+			if actor.action_chain[index] == AbilityCatalog.UNARMED_ABILITY_ID:
+				if index < actor.action_cursor:
+					retained_cursor -= 1
+				actor.action_chain.remove_at(index)
+		actor.action_cursor = mini(retained_cursor, actor.action_chain.size())
+		if definition != null:
+			var runtime = state._runtime_for(id)
+			while runtime.initial_chain.has(AbilityCatalog.UNARMED_ABILITY_ID):
+				runtime.initial_chain.erase(AbilityCatalog.UNARMED_ABILITY_ID)
 	state.locked_hero_arsenal = state.locked_hero_arsenal.slice(0, BattleChainPlanner.MAX_HERO_ACTIONS)
 	var cursor: Variant = data.get("raid_event_cursor", 0)
 	if not cursor is int or cursor < 0 or cursor > state.events.size():

@@ -87,7 +87,7 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 	if not uses_round_selection(definition) or context == null or context.rng == null:
 		return {}
 	var actor: BattleParticipant = context.get_participant(actor_id)
-	if actor == null or not actor.is_alive():
+	if actor == null or not actor.is_alive() or context.action_blocked(actor_id):
 		return {}
 	var ai := MonsterAiContext.new(context, actor_id, round_number, context.current_tick + 1, definition)
 	var modifiers := _modifiers(definition)
@@ -113,6 +113,19 @@ static func choose_round_action(definition: MonsterDefinition, context: BattleCo
 		if not ability_id.is_empty() and not attempted.has(ability_id):
 			attempted.append(ability_id)
 	for ability_id in attempted:
+		var candidate_index := candidates.find(ability_id)
+		if candidate_index >= 0:
+			candidates.remove_at(candidate_index)
+			weights.remove_at(candidate_index)
+	while not attempted.is_empty() or not candidates.is_empty():
+		var ability_id: String
+		if not attempted.is_empty():
+			ability_id = attempted.pop_front()
+		else:
+			ability_id = _weighted_ability(candidates, weights, context.rng)
+			var candidate_index := candidates.find(ability_id)
+			candidates.remove_at(candidate_index)
+			weights.remove_at(candidate_index)
 		if not AbilityCatalog.can_prepare(actor, ability_id):
 			continue
 		var ability: AbilityDefinition = AbilityCatalog.get_ability(ability_id)

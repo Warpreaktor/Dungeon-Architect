@@ -21,8 +21,8 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 		return _failure("Участник связан захватом")
 	if ability == null:
 		return _failure("Неизвестный приём")
-	if actor.team_id == "heroes" and ability_id == AbilityCatalog.UNARMED_ABILITY_ID:
-		return _failure("Приём недоступен герою")
+	if ability_id == AbilityCatalog.UNARMED_ABILITY_ID:
+		return _failure("Приём удалён")
 	var known := AbilityCatalog.knows_ability(actor, ability_id) or ability_id in actor.personal_ability_ids or ability_id in actor.learned_ability_ids
 	if not known:
 		return _failure("Приём не изучен")

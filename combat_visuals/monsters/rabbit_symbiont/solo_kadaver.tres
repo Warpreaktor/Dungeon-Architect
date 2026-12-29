@@ -83,7 +83,6 @@ idle_body_height_fraction = 0.92
 faces_right = false
 display_scale = 1.2
 ability_poses = Dictionary[String, ExtResource("poses")]({
-"basic_strike": SubResource("BonePoses"),
 "rabbit_cadaver_protect": SubResource("ProtectPoses"),
 "solo_cadaver_bone_crusher": SubResource("BonePoses")
 })

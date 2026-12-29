@@ -21,9 +21,9 @@ max_health = 14
 strength = 6
 agility = 2
 defense = 1
-basic_ability_id = "basic_strike"
-personal_ability_ids = Array[String](["basic_strike", "guard", "crab_pincer"])
-guaranteed_card_ids = Array[String](["basic_strike"])
+basic_ability_id = "crab_pincer"
+personal_ability_ids = Array[String](["guard", "crab_pincer"])
+guaranteed_card_ids = Array[String](["crab_pincer"])
 random_card_count = 1
 
 max_energy = 14

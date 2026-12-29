@@ -416,6 +416,9 @@ func _clear_grip_visuals() -> void:
 	for animator in _grip_visuals.values():
 		if is_instance_valid(animator.figure):
 			animator.dispose()
+			var slot := animator.figure.get_parent() as BattleActorView
+			if slot != null:
+				slot._place_portrait()
 	_grip_visuals.clear()
 
 
@@ -433,16 +436,19 @@ func _sync_grip_visuals() -> void:
 			continue
 		var animator := BattleFigureAnimator.new(source, _figure_profiles.get(source), source.get_node_or_null("CombatIdleViewport") as SubViewport)
 		var target_animator := BattleFigureAnimator.new(target, _figure_profiles.get(target), target.get_node_or_null("CombatIdleViewport") as SubViewport)
+		var target_home := target_animator.home
 		target_animator.home = source.position + target.global_position - source.global_position
 		var pose_set: CombatVisualPoseSet = animator.profile.ability_poses.get(grip.ability_id)
 		if pose_set == null or pose_set.melee_choreography == null:
 			animator.dispose()
+			target_animator.home = target_home
 			target_animator.dispose()
 			continue
 		var return_home := animator.home
 		source.position = animator.melee_contact(target_animator, {"ability_id": grip.ability_id}, pose_set.melee_choreography)
 		animator.hold_grip(grip.ability_id, return_home)
 		_grip_visuals[actor_id] = animator
+		target_animator.home = target_home
 		target_animator.dispose()
 	var defeated_portraits: Dictionary = {}
 	for actor_id in context.participants:
@@ -489,23 +495,14 @@ func _set_combat_figure(portrait: TextureRect, profile: CombatVisualProfile, fac
 	var has_figure := slot.apply_figure(profile, faces_right)
 	if has_figure:
 		_figure_profiles[portrait] = profile
-	for collection in [_turn_frame_overlays, _target_outlines]:
-		for marker in collection.values():
-			var panel: Panel = marker as Panel
-			if panel != null and panel.get_parent() == portrait:
-				BattleFigureLayout.configure_marker(panel, has_figure, collection == _turn_frame_overlays, profile)
 
 
 func _register_turn_frame(actor_id: String, portrait: TextureRect) -> void:
 	if portrait == null or actor_id.is_empty():
 		return
-	var frame: Panel = portrait.get_node("TurnFrame")
-	frame.self_modulate = Color.WHITE
-	frame.hide()
-	_turn_frame_overlays[actor_id] = frame
-	var actor_view := _figure_slots.get(portrait) as BattleActorView
-	if actor_view != null:
-		actor_view.set_turn_marker(frame)
+	var slot := portrait.get_parent() as BattleActorView
+	slot.turn_marker.hide()
+	_turn_frame_overlays[actor_id] = slot.turn_marker
 
 
 func _refresh_active_turn_frame() -> void:
@@ -517,17 +514,8 @@ func _show_turn_frame(actor_id: String) -> void:
 	for frame in _turn_frame_overlays.values():
 		(frame as Control).visible = false
 	var frame: Control = _turn_frame_overlays.get(_display_actor_id(actor_id)) as Control
-	if frame != null:
+	if frame != null and not _is_playing_back:
 		frame.visible = true
-	for impact in _impact_portraits.values():
-		var marker := (impact as TextureRect).get_node_or_null("TurnFrame") as Control
-		if marker != null:
-			marker.visible = false
-	var active_impact := _impact_portraits.get(actor_id) as TextureRect
-	if active_impact != null:
-		var marker := active_impact.get_node_or_null("TurnFrame") as Control
-		if marker != null:
-			marker.visible = true
 
 
 func _build_round_controls() -> void:
@@ -1427,6 +1415,7 @@ func _portrait_for_id(actor_id: String) -> TextureRect:
 
 
 func _create_impact_layer() -> void:
+	_show_turn_frame("")
 	_impact_layer = Control.new()
 	_impact_layer.name = "CombatImpacts"
 	_impact_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1481,10 +1470,6 @@ func _create_impact_layer() -> void:
 		_impact_layer.add_child(portrait)
 		_impact_portraits[actor_id] = portrait
 		_impact_animators[actor_id] = BattleFigureAnimator.new(portrait, _figure_profiles.get(original) as CombatVisualProfile, original.get_node_or_null("CombatIdleViewport") as SubViewport)
-		var turn_frame: Control = _turn_frame_overlays.get(visual_id) as Control
-		if turn_frame != null:
-			var frame: Control = turn_frame.duplicate() as Control
-			portrait.add_child(frame)
 		var shield_icon := TextureRect.new()
 		shield_icon.texture = BattleAbilitySlot.DEFENSE_ICON
 		shield_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -2568,7 +2553,7 @@ func _bind_target_portrait(portrait: TextureRect, actor_id: String) -> void:
 	var slot := portrait.get_parent() as BattleActorView
 	_figure_slots[portrait] = slot
 	_target_portraits[actor_id] = portrait
-	var outline: Panel = portrait.get_node("TargetOutline")
+	var outline: Panel = slot.target_outline
 	outline.hide()
 	if actor_id.begins_with("hero"):
 		_target_outlines[actor_id] = outline

@@ -1,14 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_actor_card.tscn" id="actor"]
-[ext_resource type="Resource" path="res://combat_visuals/heroes/varg/varg.tres" id="preview_1"]
-[ext_resource type="Resource" path="res://combat_visuals/heroes/greb/greb.tres" id="preview_2"]
-[ext_resource type="Resource" path="res://combat_visuals/heroes/luma/luma.tres" id="preview_3"]
-[ext_resource type="Resource" path="res://combat_visuals/heroes/burolom/burolom.tres" id="preview_4"]
-[ext_resource type="Resource" path="res://combat_visuals/monsters/fallen_hero/fallen_hero.tres" id="preview_5"]
-[ext_resource type="Resource" path="res://combat_visuals/monsters/skeleton/skeleton.tres" id="preview_6"]
-[ext_resource type="Resource" path="res://combat_visuals/monsters/lost_spirit/lost_spirit.tres" id="preview_7"]
-[ext_resource type="Resource" path="res://combat_visuals/monsters/rabbit_symbiont/rabbit_symbiont.tres" id="preview_8"]
 
 [node name="Battlefield" type="Control"]
 layout_mode = 2
@@ -31,7 +23,6 @@ anchor_top = 0.025
 anchor_right = 0.63
 anchor_bottom = 0.855
 show_equipment_durability = true
-preview_profile = ExtResource("preview_1")
 
 [node name="HeroSlot2" parent="HeroParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -40,7 +31,6 @@ anchor_top = 0.071
 anchor_right = 0.765
 anchor_bottom = 0.901
 show_equipment_durability = true
-preview_profile = ExtResource("preview_2")
 
 [node name="HeroSlot3" parent="HeroParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -49,7 +39,6 @@ anchor_top = 0.117
 anchor_right = 0.9
 anchor_bottom = 0.947
 show_equipment_durability = true
-preview_profile = ExtResource("preview_3")
 
 [node name="HeroSlot4" parent="HeroParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -58,7 +47,6 @@ anchor_top = 0.163
 anchor_right = 1.035
 anchor_bottom = 0.993
 show_equipment_durability = true
-preview_profile = ExtResource("preview_4")
 
 [node name="EnemyParty" type="Control" parent="."]
 layout_mode = 1
@@ -74,7 +62,6 @@ anchor_top = 0.025
 anchor_right = 0.52
 anchor_bottom = 0.855
 show_equipment_durability = false
-preview_profile = ExtResource("preview_5")
 
 [node name="EnemySlot2" parent="EnemyParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -83,7 +70,6 @@ anchor_top = 0.071
 anchor_right = 0.655
 anchor_bottom = 0.901
 show_equipment_durability = false
-preview_profile = ExtResource("preview_6")
 
 [node name="EnemySlot3" parent="EnemyParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -92,7 +78,6 @@ anchor_top = 0.117
 anchor_right = 0.79
 anchor_bottom = 0.947
 show_equipment_durability = false
-preview_profile = ExtResource("preview_7")
 
 [node name="EnemySlot4" parent="EnemyParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -101,7 +86,6 @@ anchor_top = 0.163
 anchor_right = 0.925
 anchor_bottom = 0.993
 show_equipment_durability = false
-preview_profile = ExtResource("preview_8")
 
 [editable path="HeroParty/HeroSlot1"]
 [editable path="HeroParty/HeroSlot1/ActorSlot"]

@@ -906,7 +906,7 @@ func _approach_with_lift(progress: float, start: Vector2, destination: Vector2, 
 
 
 func visible_ground() -> Vector2:
-	return figure.get_transform() * (ground if profile != null else figure.size * BattleFigureLayout.GROUND_POINT)
+	return figure.get_transform() * (ground if profile != null else BattleFigureLayout.ground_point(figure))
 
 
 func visible_point(point: Vector2) -> Vector2:

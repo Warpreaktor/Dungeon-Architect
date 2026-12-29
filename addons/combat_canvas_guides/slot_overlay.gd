@@ -51,7 +51,7 @@ static func map_artwork(artwork: Rect2, source: Rect2, display: Rect2) -> Rect2:
 
 
 static func draw_slot(target: Control, transform: Transform2D, slot: Rect2) -> void:
-	var ground := slot.position + slot.size * BattleFigureLayout.GROUND_POINT
+	var ground := slot.position + BattleFigureLayout.slot_marker_rect(slot.size.x).get_center()
 	outline(target, transform, slot, FRAME, false)
 	for step in range(5):
 		var y := lerpf(slot.end.y, slot.position.y, float(step) / 4.0)

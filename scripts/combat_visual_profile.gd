@@ -19,7 +19,6 @@ extends CombatVisualPoseSet
 		_invalidate_idle_frame()
 @export var idle_rig_ground_anchor: Vector2 = Vector2(-1.0, -1.0)
 @export_range(0.1, 1.0, 0.01) var idle_body_height_fraction: float = 1.0
-@export_range(0.1, 1.5, 0.01) var stance_width_fraction: float = 0.50
 
 
 func idle_ground_anchor() -> Vector2:
@@ -49,10 +48,21 @@ func idle_reference_scale() -> float:
 
 
 var _idle_frame := Rect2()
+var _idle_markers: Dictionary = {}
+var _idle_markers_cached := false
 
 
 func _invalidate_idle_frame() -> void:
 	_idle_frame = Rect2()
+	_idle_markers.clear()
+	_idle_markers_cached = false
+
+
+func idle_marker_geometry() -> Dictionary:
+	if not _idle_markers_cached:
+		_idle_markers = BattleRigCanvas.rig_ground_geometry(idle_rig)
+		_idle_markers_cached = true
+	return _idle_markers
 
 
 func invalidate_geometry() -> void:
@@ -119,7 +129,7 @@ func resolve_beam_visual(ability_id: String = "") -> BattleBeamVisual:
 
 
 func _has_pose(pose: CombatVisualPose, allow_rig: bool) -> bool:
-	return pose != null and (pose.texture != null or (allow_rig and not pose.rig_animation.is_empty() and ((idle_rig_enabled and idle_rig != null) or (pose.rig_scene != null and pose.rig_canvas_size.x > 0.0 and pose.rig_canvas_size.y > 0.0))))
+	return pose != null and ((pose == idle and uses_idle_rig()) or pose.texture != null or (allow_rig and not pose.rig_animation.is_empty() and ((idle_rig_enabled and idle_rig != null) or (pose.rig_scene != null and pose.rig_canvas_size.x > 0.0 and pose.rig_canvas_size.y > 0.0))))
 
 
 func should_flip(face_right: bool) -> bool:
@@ -130,6 +140,6 @@ static func texture_for(profile: CombatVisualProfile, portrait: Texture2D,
 		state: StringName = &"idle", ability_id: String = "") -> Texture2D:
 	if profile != null:
 		var pose: CombatVisualPose = profile.resolve_pose(state, ability_id, false)
-		if pose != null:
+		if pose != null and pose.texture != null:
 			return pose.texture
 	return portrait

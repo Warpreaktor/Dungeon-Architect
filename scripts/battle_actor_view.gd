@@ -3,16 +3,15 @@ class_name BattleActorView
 extends BattleFigureSlot
 
 var resource_meter: HealthMeter
-var turn_marker: Panel
+var turn_marker: Control
+var target_outline: Panel
 
 
 func setup_visual_nodes() -> void:
-	if Engine.is_editor_hint():
-		$Figure.set_meta(&"_editor_preview", true)
-		$Figure.notify_property_list_changed()
+	resource_meter = $FigureFrame/Bounds/ResourceMeter
+	turn_marker = $FigureFrame/Bounds/ActiveTurnIndicator
+	target_outline = $FigureFrame/Bounds/TargetOutline
 	attach($Figure)
-	resource_meter = $ResourceMeter
-	turn_marker = $Figure/TurnFrame
 	if not resource_meter.resized.is_connected(_fit_resources):
 		resource_meter.resized.connect(_fit_resources)
 		_fit_resources()
@@ -30,9 +29,6 @@ func apply_figure(profile: CombatVisualProfile, faces_right: bool) -> bool:
 	_place_portrait()
 	return true
 
-
-func set_turn_marker(value: Panel) -> void:
-	turn_marker = value
 
 
 func _fit_resources() -> void:

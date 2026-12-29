@@ -2,13 +2,11 @@
 
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
-[ext_resource type="PackedScene" uid="uid://bhdqdufxjkf6p" path="res://scenes/characters/varg/varg_combat_rig.tscn" id="7_rig"]
+[ext_resource type="PackedScene" uid="uid://bhdqdufxjkf6p" path="res://scenes/characters/varg/combat/rig.tscn" id="7_rig"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 [ext_resource type="PackedScene" path="res://scenes/effects/battle_motion_trail.tscn" id="13_motion_trail"]
 [ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/hurt.tscn" id="scene_Pose_hurt"]
-[ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/idle_fallback.tscn" id="scene_Pose_idle"]
-[ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/strike.tscn" id="scene_Pose_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/wind_up.tscn" id="scene_Pose_wind_up"]
+[ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/common/strike.tscn" id="scene_Pose_strike"]
 [ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/strike_and_rebound/strike.tscn" id="scene_Rig_rebound_strike"]
 [ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/strike_and_rebound/wind_up.tscn" id="scene_Rig_rebound_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/wolf_lunge/strike.tscn" id="scene_Wolf_lunge_strike"]
@@ -52,18 +50,13 @@ script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_hurt")
 mouth_anchor = Vector2(0.9000001, 0.30000004)
 
-[sub_resource type="Resource" id="Pose_idle_fallback"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Pose_idle")
-mouth_anchor = Vector2(0.96000004, 0.34999996)
-
 [sub_resource type="Resource" id="Pose_idle"]
 script = ExtResource("2_pose")
 ground_anchor = Vector2(0.55, 0.965)
 hit_anchor = Vector2(0.55, 0.44)
 effect_anchor = Vector2(0.96, 0.35)
 mouth_anchor = Vector2(0.96, 0.35)
-fallback_pose = SubResource("Pose_idle_fallback")
+rig_animation = &"idle"
 
 [sub_resource type="Resource" id="Resource_3cwyo"]
 script = ExtResource("2_pose")
@@ -77,18 +70,10 @@ rig_scene = ExtResource("scene_Pose_strike")
 mouth_anchor = Vector2(0.96999997, 0.42999995)
 embedded_slash = true
 
-[sub_resource type="Resource" id="Pose_wind_up"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Pose_wind_up")
-mouth_anchor = Vector2(0.96000004, 0.34999996)
-
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(525, 700)
-idle_rig_ground_anchor = Vector2(0.4, 0.845)
-idle_body_height_fraction = 0.82
-stance_width_fraction = 0.52
 ability_poses = Dictionary[String, ExtResource("8_pose_set")]({
 "varg_strike_and_rebound": SubResource("Strike_and_rebound_poses"),
 "varg_wolf_lunge": SubResource("Wolf_lunge_poses")
@@ -97,6 +82,5 @@ status_poses = Dictionary[String, ExtResource("2_pose")]({
 "varg_rebound_dodge": SubResource("Resource_3cwyo")
 })
 idle = SubResource("Pose_idle")
-wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")
 hurt = SubResource("Pose_hurt")

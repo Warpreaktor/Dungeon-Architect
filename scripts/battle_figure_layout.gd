@@ -3,7 +3,6 @@ class_name BattleFigureLayout
 extends RefCounted
 
 const ACTIVE_TURN_INDICATOR := preload("res://scenes/ui/battle/components/active_turn_indicator.tscn")
-const GROUND_POINT := Vector2(0.5, 0.88)
 const FIGURE_HEIGHT_FRACTION: float = 0.78
 
 
@@ -130,18 +129,18 @@ static func visual_rect(portrait: TextureRect, layout_size: Vector2 = Vector2.ZE
 
 static func _render_anchor(profile: CombatVisualProfile) -> Vector2:
 	var geometry := BattleRigCanvas.idle_geometry(profile)
-	return BattleRigCanvas.normalized_anchor(geometry) if not geometry.is_empty() else GROUND_POINT
+	return BattleRigCanvas.normalized_anchor(geometry) if not geometry.is_empty() else slot_ground_point()
 
 
 static func ground_point(portrait: TextureRect, layout_size: Vector2 = Vector2.ZERO) -> Vector2:
 	if layout_size == Vector2.ZERO:
 		layout_size = portrait.size
 	if not is_combat_figure(portrait):
-		return layout_size * GROUND_POINT
+		return layout_size * slot_ground_point(minf(layout_size.x, layout_size.y))
 	var rect := visual_rect(portrait, layout_size)
 	var profile := combat_profile(portrait)
 	if profile == null:
-		return layout_size * GROUND_POINT
+		return layout_size * slot_ground_point(minf(layout_size.x, layout_size.y))
 	return rect.position + CombatVisualPose.point_offset(_render_anchor(profile), rect.size, portrait.flip_h)
 
 
@@ -149,66 +148,26 @@ static func reference_height(portrait: TextureRect, profile: CombatVisualProfile
 	return _idle_body_height(profile, visual_rect(portrait).size) / profile.idle_reference_scale()
 
 
-static func marker_rect_for_body_height(body_height: float, stance_width_fraction: float, indicator: ActiveTurnIndicator = null) -> Rect2:
-	if indicator != null:
-		return indicator.marker_rect(body_height, stance_width_fraction)
-	var template := ACTIVE_TURN_INDICATOR.instantiate() as ActiveTurnIndicator
-	var rect := template.marker_rect(body_height, stance_width_fraction)
-	template.free()
-	return rect
+static func slot_marker_rect(side: float) -> Rect2:
+	var state := ACTIVE_TURN_INDICATOR.get_state()
+	var top_left := Vector2.ZERO
+	var bottom_right := Vector2.ZERO
+	var top_left_offset := Vector2.ZERO
+	var bottom_right_offset := Vector2.ZERO
+	for index in state.get_node_property_count(0):
+		var value: Variant = state.get_node_property_value(0, index)
+		match state.get_node_property_name(0, index):
+			&"anchor_left": top_left.x = float(value)
+			&"anchor_top": top_left.y = float(value)
+			&"anchor_right": bottom_right.x = float(value)
+			&"anchor_bottom": bottom_right.y = float(value)
+			&"offset_left": top_left_offset.x = float(value)
+			&"offset_top": top_left_offset.y = float(value)
+			&"offset_right": bottom_right_offset.x = float(value)
+			&"offset_bottom": bottom_right_offset.y = float(value)
+	var start := top_left * side + top_left_offset
+	return Rect2(start, bottom_right * side + bottom_right_offset - start)
 
 
-static func marker_rect(portrait: TextureRect, profile: CombatVisualProfile, indicator: ActiveTurnIndicator = null) -> Rect2:
-	return marker_rect_for_body_height(_idle_body_height(profile, visual_rect(portrait).size), profile.stance_width_fraction, indicator)
-
-
-static func configure_marker(panel: Panel, figure: bool, active_turn: bool, profile: CombatVisualProfile = null) -> void:
-	if not panel.has_meta(&"portrait_style"):
-		panel.set_meta(&"portrait_style", panel.get_theme_stylebox("panel"))
-	var indicator := panel.get_node_or_null("ActiveTurnIndicator") as ActiveTurnIndicator
-	if indicator != null:
-		indicator.hide()
-	panel.show_behind_parent = false
-	panel.z_index = 1
-	if not figure:
-		panel.add_theme_stylebox_override("panel", panel.get_meta(&"portrait_style") as StyleBox)
-		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		return
-	if active_turn:
-		panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		panel.z_index = 0
-		if indicator == null:
-			indicator = ACTIVE_TURN_INDICATOR.instantiate() as ActiveTurnIndicator
-			panel.add_child(indicator)
-		fit_active_marker(panel, indicator, profile)
-		indicator.show()
-		return
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#f5c568")
-	style.set_corner_radius_all(3)
-	panel.add_theme_stylebox_override("panel", style)
-	panel.anchor_left = 0.36 if active_turn else 0.28
-	panel.anchor_right = 0.64 if active_turn else 0.72
-	panel.anchor_top = 0.967 if active_turn else 0.981
-	panel.anchor_bottom = 0.979 if active_turn else 0.993
-	panel.offset_left = 0.0
-	panel.offset_right = 0.0
-	panel.offset_top = 0.0
-	panel.offset_bottom = 0.0
-
-
-static func fit_active_marker(panel: Panel, indicator: ActiveTurnIndicator, profile: CombatVisualProfile) -> void:
-	var portrait := panel.get_parent() as TextureRect
-	var canvas := Vector2.ONE
-	var center := GROUND_POINT
-	var body_height := 1.0
-	var stance_width_fraction := 0.5
-	if profile != null and portrait != null:
-		var geometry := BattleRigCanvas.idle_geometry(profile)
-		if not geometry.is_empty():
-			canvas = geometry["frame"].size
-			center = CombatVisualPose.point_offset(BattleRigCanvas.normalized_anchor(geometry), canvas, portrait.flip_h)
-			body_height = float(geometry["body_height"])
-			stance_width_fraction = profile.stance_width_fraction
-	indicator.fit_to_canvas(center, canvas, body_height, stance_width_fraction)
+static func slot_ground_point(side: float = 1.0) -> Vector2:
+	return slot_marker_rect(maxf(side, 1.0)).get_center() / maxf(side, 1.0)

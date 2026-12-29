@@ -95,7 +95,7 @@ func _draw() -> void:
 		SlotOverlay.draw_artwork(self, Transform2D.IDENTITY, artwork, slot)
 		if not data.is_empty():
 			var geometry: Dictionary = data.geometry
-			var ground := slot.position + slot.size * BattleFigureLayout.GROUND_POINT
+			var ground := slot.position + BattleFigureLayout.slot_marker_rect(slot.size.x).get_center()
 			var frame := BattleRigCanvas.frame_on_slot(geometry, ground, slot.size.y)
 			SlotOverlay.draw_canvas(self, Transform2D.IDENTITY, frame, artwork, geometry["frame"].size)
 			var label_point := Vector2(slot.position.x, slot.end.y + 16.0)
@@ -113,7 +113,7 @@ func _draw_figure(index: int, data: Dictionary, slot: Rect2) -> Rect2:
 	var artwork: Rect2 = data.artwork
 	if is_instance_valid(_viewports[index]) and _viewports[index].get_child_count() > 0:
 		artwork = BattleRigCanvas.artwork_bounds(_viewports[index].get_child(0) as Node2D)
-	var ground := slot.position + slot.size * BattleFigureLayout.GROUND_POINT
+	var ground := slot.position + BattleFigureLayout.slot_marker_rect(slot.size.x).get_center()
 	var display := BattleRigCanvas.frame_on_slot(geometry, ground, slot.size.y)
 	draw_texture_rect(texture, display, false, Color.WHITE if index == 0 else Color(0.53, 0.82, 1.0, 0.66))
 	return SlotOverlay.map_artwork(artwork, source, display)

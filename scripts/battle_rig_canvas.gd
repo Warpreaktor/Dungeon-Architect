@@ -28,6 +28,11 @@ static func idle_geometry(profile: CombatVisualProfile, scene_override: PackedSc
 		frame = profile.idle_render_frame() if scene_override == null else rig_render_frame(scene_override, source, profile.rig_animation_libraries)
 		ground = profile.activity_center_anchor() * source
 		body_height = source.y * profile.idle_body_height_fraction
+		var authored := rig_ground_geometry(scene_override) if scene_override != null else profile.idle_marker_geometry()
+		if authored.has("ground"):
+			ground = authored["ground"]
+		if authored.has("body_height"):
+			body_height = authored["body_height"]
 	elif pose.has_scene_layout():
 		var geometry := _scene_geometry(pose, scene_override)
 		frame = geometry["bounds"]
@@ -44,6 +49,28 @@ static func idle_geometry(profile: CombatVisualProfile, scene_override: PackedSc
 	return {"frame": frame, "source": source, "ground": ground,
 		"body_height": body_height, "scale": BattleFigureLayout.FIGURE_HEIGHT_FRACTION * profile.display_scale / body_height,
 		"reference_scale": profile.idle_reference_scale()}
+
+
+static func rig_ground_geometry(scene: PackedScene) -> Dictionary:
+	if scene == null:
+		return {}
+	var instance := scene.instantiate()
+	if not instance is Node2D:
+		instance.free()
+		return {}
+	var rig := instance as Node2D
+	var result := {}
+	var ground := rig.find_child("Ground", true, false) as Marker2D
+	var top := rig.find_child("BodyTop", true, false) as Marker2D
+	if ground != null:
+		var point := CombatPoseScene.relative_transform(rig, ground).origin
+		result["ground"] = point
+		if top != null:
+			var height := point.y - CombatPoseScene.relative_transform(rig, top).origin.y
+			if height > 0.0:
+				result["body_height"] = height
+	rig.free()
+	return result
 
 
 static func pose_geometry(profile: CombatVisualProfile, pose: CombatVisualPose, idle_pose: bool = false, scene_override: PackedScene = null) -> Dictionary:
@@ -107,7 +134,13 @@ static func scene_guide(profile: CombatVisualProfile, scene_path: String, scene_
 	if profile == null or scene_path.is_empty():
 		return {}
 	if profile.idle_rig != null and _matches_rig(profile.idle_rig, scene_path):
-		return _guide_from_geometry(idle_geometry(profile, scene_override if profile.idle_rig.resource_path == scene_path else null))
+		var direct := profile.idle_rig.resource_path == scene_path
+		var state := profile.idle_rig.get_state()
+		for index in state.get_node_count():
+			var nested := state.get_node_instance(index)
+			if index > 0 and nested != null and nested.resource_path == scene_path:
+				direct = true
+		return _guide_from_geometry(idle_geometry(profile, scene_override if direct else null))
 	for entry in pose_entries(profile):
 		var pose: CombatVisualPose = entry.pose
 		var scene := entry_scene(profile, entry)
@@ -147,7 +180,7 @@ static func slot_side(body_height: float) -> float:
 static func slot_frame(ground: Vector2, side: float) -> Rect2:
 	if side <= 0.0:
 		return Rect2()
-	return Rect2(ground - BattleFigureLayout.GROUND_POINT * side, Vector2.ONE * side)
+	return Rect2(ground - BattleFigureLayout.slot_marker_rect(side).get_center(), Vector2.ONE * side)
 
 
 static func artwork_bounds(rig: Node2D) -> Rect2:
@@ -239,6 +272,27 @@ static func configure_viewport(viewport: SubViewport, rig: Node2D, frame: Rect2)
 	var factor := Vector2(viewport.size) / frame.size
 	rig.transform = Transform2D.IDENTITY
 	viewport.canvas_transform = Transform2D(0.0, factor, 0.0, -frame.position * factor)
+
+
+static func editable_entry_scene(profile: CombatVisualProfile, entry: Dictionary) -> PackedScene:
+	var scene := entry_scene(profile, entry)
+	if scene == null or scene != profile.idle_rig:
+		return scene
+	var state := scene.get_state()
+	for index in state.get_node_property_count(0):
+		if state.get_node_property_name(0, index) != &"rig_scenes":
+			continue
+		var pose: CombatVisualPose = entry["pose"]
+		var animation := &"idle" if pose == profile.idle else pose.rig_animation
+		var instance := scene.instantiate()
+		if instance is CombatRigController:
+			instance.initialize_playback()
+			var player: AnimationPlayer = instance.player_for(animation)
+			var path := player.get_parent().scene_file_path if player != null else ""
+			instance.free()
+			return load(path) as PackedScene if not path.is_empty() else scene
+		instance.free()
+	return scene
 
 
 static func entry_scene(profile: CombatVisualProfile, entry: Dictionary) -> PackedScene:

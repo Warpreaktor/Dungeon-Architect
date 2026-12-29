@@ -10,11 +10,6 @@ const MUTED_COLOR: Color = Color("#8d9ba9")
 const DEFENSE_IDLE_COLOR: Color = Color(0.55, 0.60, 0.67, 0.65)
 
 var actor_id: String = ""
-@export var preview_profile: CombatVisualProfile:
-	set(value):
-		preview_profile = value
-		if Engine.is_editor_hint() and is_node_ready():
-			_show_preview.call_deferred()
 var _portrait: TextureRect
 var _energy: Label
 @export var show_equipment_durability: bool = false
@@ -34,12 +29,13 @@ var _participant: BattleParticipant
 
 
 func _ready() -> void:
-	if Engine.is_editor_hint():
-		_show_preview.call_deferred()
-		return
 	%ActorSlot.setup_visual_nodes()
 	_portrait = %ActorSlot/Figure
-	_health = %ActorSlot/ResourceMeter
+	_health = %ActorSlot.resource_meter
+	_health.set_battle_style(BattleResourceBar.Kind.HERO_HEALTH if show_equipment_durability else BattleResourceBar.Kind.MONSTER_HEALTH)
+	%ActorSlot._fit_resources()
+	if Engine.is_editor_hint():
+		return
 	_energy = %Energy
 	_durability = %Durability if show_equipment_durability else null
 	_attack = %AttackValue
@@ -50,25 +46,9 @@ func _ready() -> void:
 	_dodge = %EvasionValue
 	_accuracy = %AccuracyValue
 	_slots = %Slots
-	_health.set_battle_style(BattleResourceBar.Kind.HERO_HEALTH if show_equipment_durability else BattleResourceBar.Kind.MONSTER_HEALTH)
-	%ActorSlot._fit_resources()
 	_strength.tooltip_text = BattleAttributeTooltip.strength_description()
 	_agility.tooltip_text = BattleAttributeTooltip.agility_description()
 	_accuracy.tooltip_text = BattleAttributeTooltip.accuracy_description()
-
-
-func _show_preview() -> void:
-	if not Engine.is_editor_hint() or not is_inside_tree():
-		return
-	var slot := %ActorSlot as BattleActorView
-	slot.setup_visual_nodes()
-	if preview_profile == null:
-		slot.portrait.texture = null
-	if slot.apply_figure(preview_profile, show_equipment_durability):
-		BattleFigureLayout.set_idle_rig_playing(slot.portrait, true)
-		BattleFigureLayout.set_idle_rig_playing(slot.portrait, false)
-	slot.resource_meter.set_battle_style(BattleResourceBar.Kind.HERO_HEALTH if show_equipment_durability else BattleResourceBar.Kind.MONSTER_HEALTH)
-	slot._fit_resources()
 
 
 func set_energy_text(value: String, amount: int = -1) -> void:

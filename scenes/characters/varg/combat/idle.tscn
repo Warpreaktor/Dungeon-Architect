@@ -414,6 +414,12 @@ _data = {
 
 [node name="VargIdleRig" type="Node2D" unique_id=1836635406]
 
+[node name="Ground" type="Marker2D" parent="."]
+position = Vector2(262.5, 591.5)
+
+[node name="BodyTop" type="Marker2D" parent="."]
+position = Vector2(262.5, 17.5)
+
 [node name="Skeleton2D" type="Skeleton2D" parent="." unique_id=713720492]
 position = Vector2(37.49199, 0.27998734)
 

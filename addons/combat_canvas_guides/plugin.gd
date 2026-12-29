@@ -163,8 +163,9 @@ func _on_pose_selected(index: int) -> void:
 	var profile: CombatVisualProfile = _catalog[_selected_character]["profile"]
 	_open_scene.disabled = BattleRigCanvas.entry_scene(profile, _entries[index]) == null
 	var scene := BattleRigCanvas.entry_scene(profile, _entries[index])
-	var live := _live_scene if scene != null and scene.resource_path == _scene_path else null
-	_preview.call("set_character", 0, profile, _entries[index], live)
+	var editable := BattleRigCanvas.editable_entry_scene(profile, _entries[index])
+	var live := _live_scene if scene != null and (scene.resource_path == _scene_path or (editable != null and editable.resource_path == _scene_path)) else null
+	_preview.call("set_character", 0, profile, _entries[index], live, BattleRigCanvas.scene_guide(profile, _scene_path, live).get("geometry", {}) if live != null else {})
 
 
 func _edit_selected_canvas() -> void:
@@ -180,7 +181,7 @@ func _open_selected_scene() -> void:
 	if index < 0 or index >= _entries.size():
 		return
 	var profile: CombatVisualProfile = _catalog[_selected_character]["profile"]
-	var scene := BattleRigCanvas.entry_scene(profile, _entries[index])
+	var scene := BattleRigCanvas.editable_entry_scene(profile, _entries[index])
 	if scene != null and not scene.resource_path.is_empty():
 		get_editor_interface().open_scene_from_path(scene.resource_path)
 
@@ -269,7 +270,8 @@ func _select_for_path(path: String) -> void:
 			var texture_path := pose.texture.resource_path if pose.texture != null and pose.fallback_pose == null else ""
 			var scene := BattleRigCanvas.entry_scene(profile, entry)
 			var rig_path := scene.resource_path if scene != null else ""
-			if texture_path == path or rig_path == path:
+			var editable := BattleRigCanvas.editable_entry_scene(profile, entry)
+			if texture_path == path or rig_path == path or (editable != null and editable.resource_path == path):
 				_on_character_selected(index)
 				_on_pose_selected(entry_index)
 				return
@@ -392,11 +394,11 @@ func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
 	SlotOverlay.draw_canvas(overlay, transform, frame, artwork, frame.size)
 	if artwork.has_area():
 		SlotOverlay.label(overlay, transform * artwork.position + Vector2(5, -9), "Габариты: " + SlotOverlay.artwork_label(artwork, slot), SlotOverlay.artwork_color(artwork, slot))
-	var marker := BattleFigureLayout.marker_rect_for_body_height(side * BattleFigureLayout.FIGURE_HEIGHT_FRACTION * _profile.display_scale, _profile.stance_width_fraction)
+	var marker := BattleFigureLayout.slot_marker_rect(side)
 	var ellipse := PackedVector2Array()
 	for index in range(65):
 		var angle := TAU * float(index) / 64.0
-		ellipse.append(transform * (ground + marker.get_center() + Vector2(cos(angle), sin(angle)) * marker.size * 0.5))
+		ellipse.append(transform * (slot.position + marker.get_center() + Vector2(cos(angle), sin(angle)) * marker.size * 0.5))
 	overlay.draw_polyline(ellipse, SlotOverlay.FLOOR, 1.5, true)
 	var foot := transform * ground
 	overlay.draw_line(foot - Vector2(8, 0), foot + Vector2(8, 0), SlotOverlay.FLOOR, 2.0, true)

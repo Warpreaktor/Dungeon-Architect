@@ -1964,7 +1964,7 @@ func _present_close_up(events: Array[Dictionary]) -> void:
 
 func _open_close_up(events: Array[Dictionary]) -> void:
 	var actor_id := str(events[0].get("actor_id", ""))
-	_close_up.begin_action(actor_id, _impact_animators, events, _is_enemy_action(events[0]))
+	_close_up.begin_action(actor_id, _impact_animators, events, _combat.battle_state.hero_ids())
 
 
 func _contact_close_up(events: Array[Dictionary]) -> void:

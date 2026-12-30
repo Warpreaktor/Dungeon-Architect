@@ -21,13 +21,14 @@ extends Control
 		preview_reaction = value
 		_queue_preview()
 
-@onready var attacker_figure: BattleCloseUpFigure = %AttackerFigure
-@onready var target_figure: BattleCloseUpFigure = %TargetFigure
+@onready var _hero_figure: BattleCloseUpFigure = %AttackerFigure
+@onready var _enemy_figure: BattleCloseUpFigure = %TargetFigure
 @onready var effects: BattleCloseUpEffects = %Effects
-@onready var _attacker_slot: Control = %AttackerSlot
-@onready var _target_slot: Control = %TargetSlot
+@onready var _hero_slot: Control = %AttackerSlot
+@onready var _enemy_slot: Control = %TargetSlot
 @onready var _ground_line: ReferenceRect = %GroundLine
 
+var attacker_figure: BattleCloseUpFigure
 var attacker_animator: BattleFigureAnimator
 var target_animator: BattleFigureAnimator
 
@@ -45,7 +46,7 @@ var _preview_resources: Array[Resource] = []
 
 
 func _ready() -> void:
-	for node in [_attacker_slot, _target_slot, _ground_line]:
+	for node in [_hero_slot, _enemy_slot, _ground_line]:
 		node.item_rect_changed.connect(_queue_layout)
 	if Engine.is_editor_hint():
 		_queue_preview()
@@ -61,13 +62,13 @@ func _present_preview() -> void:
 		if pose != null:
 			_watch_preview(pose)
 			_watch_preview(pose.rig_scene)
-	attacker_figure.configure_preview_pose(preview_attacker, true, attack_pose)
-	target_figure.configure_preview_pose(preview_target, false, reaction_pose)
+	_hero_figure.configure_preview_pose(preview_attacker, true, attack_pose)
+	_enemy_figure.configure_preview_pose(preview_target, false, reaction_pose)
 	_layout_pair()
 	show()
 
 
-func begin_action(actor_id: String, sources: Dictionary, events: Array[Dictionary], reverse_fallbacks: bool) -> void:
+func begin_action(actor_id: String, sources: Dictionary, events: Array[Dictionary], hero_ids: Array[String]) -> void:
 	dismiss()
 	var source: BattleFigureAnimator = sources.get(actor_id)
 	if source == null:
@@ -76,7 +77,8 @@ func begin_action(actor_id: String, sources: Dictionary, events: Array[Dictionar
 	_attack_poses_locked = events.any(func(event: Dictionary) -> bool:
 		return event.get("type") in ["attack", "counter", "grip", "status_attempt", "miss"])
 	var by_source: Dictionary = {}
-	_configure_actor(actor_id, source, attacker_figure, true, source.figure.flip_h != reverse_fallbacks)
+	attacker_figure = _figure_for_team(actor_id in hero_ids)
+	_configure_actor(actor_id, source, attacker_figure, actor_id in hero_ids, source.figure.flip_h)
 	by_source[source] = attacker_figure
 	for event in events:
 		var target_id := str(event.get("target_id", actor_id))
@@ -84,10 +86,8 @@ func begin_action(actor_id: String, sources: Dictionary, events: Array[Dictionar
 		if target == null:
 			continue
 		if not by_source.has(target):
-			var figure := target_figure if _figures.size() == 1 else FIGURE_SCENE.instantiate() as BattleCloseUpFigure
-			if figure != target_figure:
-				_target_slot.add_child(figure)
-			_configure_actor(target_id, target, figure, false, target.figure.flip_h != reverse_fallbacks)
+			var figure := _figure_for_team(target_id in hero_ids)
+			_configure_actor(target_id, target, figure, target_id in hero_ids, target.figure.flip_h)
 			by_source[target] = figure
 		else:
 			_actors[target_id] = by_source[target]
@@ -142,6 +142,16 @@ func _action_event(events: Array[Dictionary]) -> Dictionary:
 
 func attack_poses_locked() -> bool:
 	return _attack_poses_locked
+
+
+func _figure_for_team(is_hero: bool) -> BattleCloseUpFigure:
+	var figure := _hero_figure if is_hero else _enemy_figure
+	if not _figures.has(figure):
+		return figure
+	var slot := _hero_slot if is_hero else _enemy_slot
+	var extra := FIGURE_SCENE.instantiate() as BattleCloseUpFigure
+	slot.add_child(extra)
+	return extra
 
 
 func _configure_actor(id: String, source: BattleFigureAnimator, figure: BattleCloseUpFigure, faces_right: bool, fallback_flip: bool) -> void:
@@ -200,12 +210,12 @@ func react(event: Dictionary) -> void:
 func advance_attack(progress: float, event: Dictionary) -> void:
 	if attacker_animator != null:
 		if _attack_poses_locked:
-			attacker_figure.set_motion_offset(effects.catalog.attack_offset(progress, attacker_animator.visual_height(), true))
+			attacker_figure.set_motion_offset(effects.catalog.attack_offset(progress, attacker_animator.visual_height(), attacker_figure.get_parent() == _hero_slot))
 		else:
 			attacker_animator.advance_stationary_strike(progress, event)
 	for animator: BattleFigureAnimator in _dodge_profiles:
 		var profile: BattleImpactProfile = _dodge_profiles[animator]
-		(animator.figure as BattleCloseUpFigure).set_motion_offset(profile.dodge_offset(progress, animator.visual_height(), true))
+		(animator.figure as BattleCloseUpFigure).set_motion_offset(profile.dodge_offset(progress, animator.visual_height(), animator.figure.get_parent() == _enemy_slot))
 	for animator in _contact_tints:
 		if not _attack_poses_locked:
 			animator.advance_stationary_hurt(progress)
@@ -260,13 +270,14 @@ func dismiss() -> void:
 	target_animator = null
 	effects.clear_effects()
 	for figure in _figures:
-		if figure != attacker_figure and figure != target_figure:
+		if figure != _hero_figure and figure != _enemy_figure:
 			figure.clear_figure()
 			figure.get_parent().remove_child(figure)
 			figure.queue_free()
 	_figures.clear()
-	attacker_figure.clear_figure()
-	target_figure.clear_figure()
+	_hero_figure.clear_figure()
+	_enemy_figure.clear_figure()
+	attacker_figure = null
 
 
 func _queue_preview() -> void:
@@ -313,32 +324,30 @@ func _layout_pair() -> void:
 	_layout_queued = false
 	if not is_node_ready() or not is_inside_tree():
 		return
-	var left := _attacker_slot.get_rect()
-	var right := _target_slot.get_rect()
+	var left := _hero_slot.get_rect()
+	var right := _enemy_slot.get_rect()
 	if not left.has_area() or not right.has_area():
 		return
 	var figures: Array[BattleCloseUpFigure] = _figures
 	if figures.is_empty():
-		figures = [attacker_figure, target_figure]
-	var bounds: Array[Rect2] = []
-	if figures.size() == 2:
-		bounds.assign([left, right])
-	else:
-		var stage_bounds := left.merge(right)
-		var width := stage_bounds.size.x / figures.size()
-		for i in figures.size():
-			bounds.append(Rect2(stage_bounds.position + Vector2(width * i, 0), Vector2(width, stage_bounds.size.y)))
+		figures = [_hero_figure, _enemy_figure]
 	var ground_y := _ground_line.get_rect().get_center().y
 	var unit := minf(left.size.y, right.size.y)
-	var grounds: Array[Vector2] = []
-	for i in figures.size():
-		var parent := figures[i].get_parent() as Control
-		var field := Rect2(bounds[i].position - parent.position, bounds[i].size)
-		var ground := Vector2(field.get_center().x, ground_y - parent.position.y)
-		grounds.append(ground)
-		unit = figures[i].fit_unit(field, ground, unit)
-	for i in figures.size():
-		figures[i].place(grounds[i], unit)
+	var grounds: Dictionary = {}
+	for slot: Control in [_hero_slot, _enemy_slot]:
+		var side_figures := figures.filter(func(figure: BattleCloseUpFigure) -> bool:
+			return figure.get_parent() == slot)
+		if side_figures.is_empty():
+			continue
+		var width := slot.size.x / side_figures.size()
+		for i in side_figures.size():
+			var figure: BattleCloseUpFigure = side_figures[i]
+			var field := Rect2(Vector2(width * i, 0), Vector2(width, slot.size.y))
+			var ground := Vector2(field.get_center().x, ground_y - slot.position.y)
+			grounds[figure] = ground
+			unit = figure.fit_unit(field, ground, unit)
+	for figure in figures:
+		figure.place(grounds[figure], unit)
 	for animator in _animators:
 		animator.refresh_stationary_layout()
 

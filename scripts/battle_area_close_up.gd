@@ -2,6 +2,12 @@
 class_name BattleAreaCloseUp
 extends Control
 
+@export_range(0.1, 2.0, 0.05, "or_greater") var figure_scale: float = 1.0:
+	set(value):
+		figure_scale = maxf(value, 0.1)
+		if is_node_ready():
+			_layout_figure()
+
 @export var preview_enabled: bool = true
 @export var preview_attacker: CombatVisualProfile:
 	set(value):
@@ -68,7 +74,8 @@ func _layout_figure() -> void:
 	if not field.has_area():
 		return
 	var ground := Vector2(field.get_center().x, _ground_line.get_rect().get_center().y - _attacker_slot.position.y)
-	attacker_figure.place(ground, attacker_figure.fit_unit(field, ground, field.size.y))
+	var unit := attacker_figure.fit_unit(field, ground, field.size.y)
+	attacker_figure.place(ground, unit * figure_scale)
 	if attacker_animator != null:
 		attacker_animator.refresh_stationary_layout()
 

@@ -2,6 +2,12 @@
 class_name BattleCloseUp
 extends Control
 
+@export_range(0.1, 2.0, 0.05, "or_greater") var figure_scale: float = 1.0:
+	set(value):
+		figure_scale = maxf(value, 0.1)
+		if is_node_ready():
+			_queue_layout()
+
 @export var preview_enabled: bool = true
 @export var preview_attacker: CombatVisualProfile:
 	set(value):
@@ -347,7 +353,7 @@ func _layout_pair() -> void:
 			grounds[figure] = ground
 			unit = figure.fit_unit(field, ground, unit)
 	for figure in figures:
-		figure.place(grounds[figure], unit)
+		figure.place(grounds[figure], unit * figure_scale)
 	for animator in _animators:
 		animator.refresh_stationary_layout()
 

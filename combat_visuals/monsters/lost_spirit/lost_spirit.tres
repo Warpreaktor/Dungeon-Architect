@@ -37,11 +37,6 @@ hit_color = Color(0.35, 0.95, 0.94, 1)
 critical_color = Color(0.72, 1, 0.97, 1)
 block_sound = ExtResource("block")
 
-[sub_resource type="Resource" id="Pose_final"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Pose_final")
-mouth_anchor = Vector2(0, 0)
-
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_strike")
@@ -56,7 +51,7 @@ impact_profile = SubResource("Impact_beam")
 [sub_resource type="Resource" id="Memory_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Memory_strike")
-mouth_anchor = Vector2(0.64710367, 0.35112593)
+mouth_anchor = Vector2(0.6469669, 0.35112593)
 
 [sub_resource type="Resource" id="Memory_poses"]
 script = ExtResource("1_4id7i")
@@ -65,11 +60,16 @@ strike = SubResource("Memory_strike")
 [sub_resource type="Resource" id="Wail_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Wail_strike")
-mouth_anchor = Vector2(0.7533274, 0.23584229)
+mouth_anchor = Vector2(0.75252867, 0.23584229)
 
 [sub_resource type="Resource" id="Wail_poses"]
 script = ExtResource("1_4id7i")
 strike = SubResource("Wail_strike")
+
+[sub_resource type="Resource" id="Pose_final"]
+script = ExtResource("2_pose")
+rig_scene = ExtResource("scene_Pose_final")
+mouth_anchor = Vector2(0, 0)
 
 [sub_resource type="Resource" id="Pose_idle_fallback"]
 script = ExtResource("2_pose")

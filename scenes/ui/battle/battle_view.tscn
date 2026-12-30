@@ -3,15 +3,14 @@
 [ext_resource type="Script" uid="uid://cpo5osfnm8yxr" path="res://scripts/battle_view.gd" id="1_battle_script"]
 [ext_resource type="Texture2D" uid="uid://d0nsq1anqdq5v" path="res://assets/battle_environments/crypt_base.png" id="3_7ckvb"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_environment.tscn" id="3_environment"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_area_close_up.tscn" id="area_close_up"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_arsenal_view.tscn" id="arsenal"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_formations.tscn" id="battle_formations"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_hud.tscn" id="battle_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_close_up.tscn" id="close_up"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_item_picker.tscn" id="items"]
 [ext_resource type="Script" uid="uid://dg85ggucywy7w" path="res://scripts/battle_screen_layout.gd" id="layout"]
 [ext_resource type="Texture2D" uid="uid://bicxwv1h5lvne" path="res://assets/hud/menu.png" id="menu"]
-
-[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_close_up.tscn" id="close_up"]
-[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_area_close_up.tscn" id="area_close_up"]
 
 [node name="BattleView" type="Control" unique_id=548781867]
 layout_mode = 3
@@ -21,6 +20,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_battle_script")
+close_up_seconds = 2.0
 
 [node name="BattleEnvironment" parent="." unique_id=1100177693 instance=ExtResource("3_environment")]
 grow_horizontal = 2
@@ -460,12 +460,14 @@ anchors_preset = 0
 [node name="ScreenLayout" type="Node" parent="." unique_id=1367940198]
 script = ExtResource("layout")
 
-[node name="BattleCloseUp" parent="." instance=ExtResource("close_up")]
+[node name="BattleCloseUp" parent="." unique_id=262449458 instance=ExtResource("close_up")]
 visible = false
+layout_mode = 1
 preview_enabled = false
 
-[node name="BattleAreaCloseUp" parent="." instance=ExtResource("area_close_up")]
+[node name="BattleAreaCloseUp" parent="." unique_id=890765399 instance=ExtResource("area_close_up")]
 visible = false
+layout_mode = 1
 preview_enabled = false
 
 [editable path="BattleEnvironment"]

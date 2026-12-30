@@ -28,13 +28,6 @@ script = ExtResource("pose_set")
 strike = SubResource("Pose_star_spear_strike")
 impact_profile = SubResource("Impact_star_spear")
 
-[sub_resource type="Resource" id="Impact_light"]
-script = ExtResource("4_impact")
-slash_enabled = false
-hit_color = Color(1, 0.78, 0.27, 1)
-critical_color = Color(1, 0.96, 0.65, 1)
-block_sound = ExtResource("block")
-
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_hurt")
@@ -53,6 +46,13 @@ effect_anchor = Vector2(0.906, 0.3955)
 mouth_anchor = Vector2(0.906, 0.3955)
 fallback_pose = SubResource("Pose_idle_fallback")
 
+[sub_resource type="Resource" id="Impact_light"]
+script = ExtResource("4_impact")
+slash_enabled = false
+hit_color = Color(1, 0.78, 0.27, 1)
+critical_color = Color(1, 0.96, 0.65, 1)
+block_sound = ExtResource("block")
+
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_strike")
@@ -62,11 +62,11 @@ mouth_anchor = Vector2(0.82650006, 0.2112)
 script = ExtResource("1_profile")
 idle_rig = ExtResource("rig")
 idle_rig_canvas_size = Vector2(1024, 880)
+support_pose = SubResource("Pose_strike")
 ability_poses = Dictionary[String, ExtResource("pose_set")]({
 "luma_star_spear": SubResource("Star_spear_poses")
 })
 idle = SubResource("Pose_idle")
-support_pose = SubResource("Pose_strike")
 strike = SubResource("Pose_strike")
 hurt = SubResource("Pose_hurt")
 impact_profile = SubResource("Impact_light")

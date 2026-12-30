@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fgky1rq2cpvl"
-path="res://.godot/imported/rabbit_solo_axe_throw_axe_strike.png-2c0de6b6a4b7696d973a48753665756a.ctex"
+path="res://.godot/imported/rabbit_solo_axe_throw_axe_strike.png-40db83acc134dc025f4590b4e943cd0d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/axe_throw/rabbit_solo_axe_throw_axe_strike.png"
-dest_files=["res://.godot/imported/rabbit_solo_axe_throw_axe_strike.png-2c0de6b6a4b7696d973a48753665756a.ctex"]
+source_file="res://for_deleting/assets/combat_poses/rabbit_symbiont/solo_rabbit/axe_throw/rabbit_solo_axe_throw_axe_strike.png"
+dest_files=["res://.godot/imported/rabbit_solo_axe_throw_axe_strike.png-40db83acc134dc025f4590b4e943cd0d.ctex"]
 
 [params]
 

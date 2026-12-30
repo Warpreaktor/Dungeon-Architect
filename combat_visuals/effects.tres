@@ -2,24 +2,6 @@
 
 [ext_resource type="Script" uid="uid://clilxon8t51ds" path="res://scripts/battle_effect_catalog.gd" id="1"]
 [ext_resource type="Resource" path="res://combat_visuals/impact.tres" id="2"]
-[ext_resource type="Script" uid="uid://bp5dlnidy45am" path="res://scripts/battle_beam_visual.gd" id="3"]
-
-[sub_resource type="Resource" id="Magic"]
-script = ExtResource("3")
-motion = 1
-procedural = true
-tint = Color(0.55, 0.78, 1, 1)
-travel_seconds = 0.24
-height_fraction = 0.12
-
-[sub_resource type="Resource" id="Ranged"]
-script = ExtResource("3")
-motion = 1
-procedural = true
-tint = Color(1, 0.79, 0.48, 1)
-height_fraction = 0.075
 
 [resource]
 script = ExtResource("1")
-ranged_delivery = SubResource("Ranged")
-magic_delivery = SubResource("Magic")

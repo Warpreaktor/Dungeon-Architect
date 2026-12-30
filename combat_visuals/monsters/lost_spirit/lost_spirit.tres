@@ -3,9 +3,7 @@
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="1_4id7i"]
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
-[ext_resource type="Script" uid="uid://bp5dlnidy45am" path="res://scripts/battle_beam_visual.gd" id="3_beam"]
 [ext_resource type="Script" uid="uid://bumwbdcfu6sjr" path="res://scripts/battle_impact_profile.gd" id="4_impact"]
-[ext_resource type="Texture2D" uid="uid://blfqxgk103oiq" path="res://assets/combat_poses/lost_spirit/death_beam/death_beam_beam.png" id="beam"]
 [ext_resource type="AudioStream" uid="uid://ydu2uuc3ign8" path="res://assets/audio/sfx/battle_block.wav" id="block"]
 [ext_resource type="Shader" uid="uid://gksj6j0onexl" path="res://shaders/combat_dispersion.gdshader" id="dispersion_shader"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/lost_spirit_combat_rig.tscn" id="idle_rig"]
@@ -16,7 +14,6 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/idle_fallback.tscn" id="scene_Pose_idle"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/energy_beam/strike.tscn" id="scene_Pose_strike"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lost_spirit/combat/otherworldly_wail/strike.tscn" id="scene_Wail_strike"]
-[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_soul_absorption.tscn" id="soul_absorption"]
 
 [sub_resource type="Resource" id="Dispersion_strike"]
 script = ExtResource("2_pose")
@@ -40,11 +37,6 @@ hit_color = Color(0.35, 0.95, 0.94, 1)
 critical_color = Color(0.72, 1, 0.97, 1)
 block_sound = ExtResource("block")
 
-[sub_resource type="Resource" id="Beam"]
-script = ExtResource("3_beam")
-texture = ExtResource("beam")
-impact_profile = SubResource("Impact_beam")
-
 [sub_resource type="Resource" id="Pose_final"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_final")
@@ -59,7 +51,7 @@ embedded_slash = true
 [sub_resource type="Resource" id="Energy_beam_poses"]
 script = ExtResource("1_4id7i")
 strike = SubResource("Pose_strike")
-beam_visual = SubResource("Beam")
+impact_profile = SubResource("Impact_beam")
 
 [sub_resource type="Resource" id="Memory_strike"]
 script = ExtResource("2_pose")
@@ -69,7 +61,6 @@ mouth_anchor = Vector2(0.64710367, 0.35112593)
 [sub_resource type="Resource" id="Memory_poses"]
 script = ExtResource("1_4id7i")
 strike = SubResource("Memory_strike")
-soul_absorption = ExtResource("soul_absorption")
 
 [sub_resource type="Resource" id="Wail_strike"]
 script = ExtResource("2_pose")

@@ -131,7 +131,7 @@ func _has_action_pose(event: Dictionary) -> bool:
 
 func strike(event: Dictionary) -> void:
 	if attacker_animator != null and _has_action_pose(event):
-		attacker_animator.stationary_strike(null, event)
+		attacker_animator.stationary_strike(event)
 
 
 func react(event: Dictionary) -> void:
@@ -302,12 +302,6 @@ func _layout_pair() -> void:
 		figures[i].place(grounds[i], unit)
 	for animator in _animators:
 		animator.refresh_stationary_layout()
-
-
-func begin_delivery(events: Array[Dictionary]) -> void:
-	if attacker_animator != null:
-		strike(events[0])
-		effects.begin_delivery(attacker_animator, _actors, events)
 
 
 func advance_effects(seconds: float) -> void:

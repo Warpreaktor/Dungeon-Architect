@@ -1714,8 +1714,6 @@ func _queue_close_up_action(events: Array[Dictionary]) -> void:
 	var pause := 0.0
 	var effect_duration := 0.0
 	var lethal := false
-	var actor: BattleFigureAnimator = _impact_animators.get(str(events[0].get("actor_id", "")))
-	var travel := _close_up.effects.travel_seconds(actor.profile if actor != null else null, events)
 	for event in events:
 		if event.get("type") in ["attack", "counter"]:
 			var config := _impact_config(event)
@@ -1727,10 +1725,7 @@ func _queue_close_up_action(events: Array[Dictionary]) -> void:
 			effect_duration = maxf(effect_duration, _close_up.effects.catalog.support_seconds)
 	_playback.tween_callback(_open_close_up.bind(events))
 	_playback.tween_interval(clash_impact_seconds)
-	if travel > 0.0:
-		_playback.tween_callback(_begin_close_up_delivery.bind(events))
-		_playback.tween_method(_advance_close_up_delivery, 0.0, travel, travel).set_trans(Tween.TRANS_LINEAR)
-	_playback.tween_callback(_contact_close_up.bind(events, travel > 0.0))
+	_playback.tween_callback(_contact_close_up.bind(events))
 	if pause > 0.0:
 		_playback.tween_method(_advance_close_up_effect, 0.0, pause, pause).set_trans(Tween.TRANS_LINEAR)
 	_playback.tween_method(_advance_close_up_action.bind(events[0], pause, clash_hold_seconds), 0.0, 1.0, clash_hold_seconds).set_trans(Tween.TRANS_LINEAR)
@@ -1746,21 +1741,9 @@ func _open_close_up(events: Array[Dictionary]) -> void:
 	_close_up.begin_action(actor_id, _impact_animators, events, _is_enemy_action(events[0]))
 
 
-func _begin_close_up_delivery(events: Array[Dictionary]) -> void:
+func _contact_close_up(events: Array[Dictionary]) -> void:
 	if _close_up.visible:
-		_close_up.begin_delivery(events)
-
-
-func _advance_close_up_delivery(seconds: float) -> void:
-	if _close_up.visible:
-		_close_up.effects.advance_delivery(seconds)
-
-
-func _contact_close_up(events: Array[Dictionary], has_delivery: bool = false) -> void:
-	if _close_up.visible:
-		if not has_delivery:
-			_close_up.strike(events[0])
-		_close_up.effects.contact()
+		_close_up.strike(events[0])
 	var sound_played := false
 	for event in events:
 		var kind := str(event.get("type", ""))
@@ -2141,8 +2124,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 			contact = _impact_layer.get_global_transform() * target_animator.visible_point(pose.hit_anchor if pose != null else Vector2(0.5, 0.5))
 			ground = _impact_layer.get_global_transform() * target_animator.visible_ground()
 		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
-		var beam_visual: BattleBeamVisual = actor.profile.resolve_beam_visual(str(event.get("ability_id", ""))) if actor != null and actor.profile != null else null
-		var magical := (ability != null and ability.damage_delivery == AbilityDefinition.DamageDelivery.MAGIC) or (beam_visual != null and beam_visual.applies_to(ability) and (beam_visual.magic_only or beam_visual.motion == BattleBeamVisual.Motion.EXTEND))
+		var magical := int(event.get("damage_delivery", ability.damage_delivery if ability != null else AbilityDefinition.DamageDelivery.MELEE)) == AbilityDefinition.DamageDelivery.MAGIC
 		_environment.contact_reaction(event, visual_profile, contact, ground, magical)
 	if not in_close_up and not BattleImpactProfile.is_miss(event):
 		if hp_damage > 0:

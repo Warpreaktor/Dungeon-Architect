@@ -7,8 +7,7 @@ extends Resource
 @export var counter_strike: CombatVisualPose
 @export var hurt: CombatVisualPose
 @export var dead: CombatVisualPose
-@export var beam_visual: BattleBeamVisual
-@export var soul_absorption: PackedScene
+@export var impact_profile: BattleImpactProfile
 
 
 func pose_for(state: StringName) -> CombatVisualPose:

@@ -405,14 +405,12 @@ func dispose() -> void:
 	_scene_viewports.clear()
 
 
-func stationary_strike(target: BattleFigureAnimator, event: Dictionary) -> void:
+func stationary_strike(event: Dictionary) -> void:
 	var pose := action_pose(event)
 	if profile != null and pose == profile.resolve_pose(IDLE):
 		set_pose(IDLE)
 	else:
 		set_pose(STRIKE, str(event.get("ability_id", "")), _attack_rig_animation(pose, event), pose)
-	if target != null and not BattleImpactProfile.is_miss(event) and receives_hurt(event):
-		target.set_pose(HURT)
 
 
 func advance_stationary_strike(progress: float, event: Dictionary) -> void:
@@ -490,7 +488,3 @@ func visible_ground() -> Vector2:
 
 func visible_point(point: Vector2) -> Vector2:
 	return pose_point(current_pose, point)
-
-
-func visible_texture_node() -> TextureRect:
-	return _pose_sprite if is_instance_valid(_pose_sprite) and _pose_sprite.visible else figure

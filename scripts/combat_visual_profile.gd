@@ -141,11 +141,11 @@ func has_death_pose() -> bool:
 	return dead != null and resolve_pose(&"dead") != resolve_pose(&"idle")
 
 
-func resolve_beam_visual(ability_id: String = "") -> BattleBeamVisual:
+func resolve_impact_profile(ability_id: String = "") -> BattleImpactProfile:
 	var override_set: CombatVisualPoseSet = ability_poses.get(ability_id)
-	if override_set != null and override_set.beam_visual != null:
-		return override_set.beam_visual
-	return beam_visual
+	if override_set != null and override_set.impact_profile != null:
+		return override_set.impact_profile
+	return impact_profile
 
 
 func _has_pose(pose: CombatVisualPose, allow_rig: bool) -> bool:

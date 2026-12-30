@@ -27,6 +27,7 @@ creature_type = 1
 rank = 2
 display_name = "Одинокий Кадавр"
 icon = ExtResource("2_icon")
+combat_visual_profile_path = "res://combat_visuals/monsters/kadavr/kadavr.tres"
 portrait_path = "res://assets/monsters/kadavr_portrait.png"
 fury_rules = ExtResource("4_fury")
 max_health = 73

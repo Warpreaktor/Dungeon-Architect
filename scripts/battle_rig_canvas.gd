@@ -325,6 +325,7 @@ static func pose_entries(profile: CombatVisualProfile) -> Array[Dictionary]:
 		entries.append({"label": "idle / риг", "state": &"idle", "pose": profile.idle, "rig_idle": true})
 	for state in [&"idle", &"wind_up", &"strike", &"hurt", &"recovery", &"dead"]:
 		_append_pose_entry(entries, profile.pose_for(state), state, String(state))
+	_append_pose_entry(entries, profile.support_pose, &"support", "support")
 	var ability_ids := profile.ability_poses.keys()
 	ability_ids.sort()
 	for ability_id in ability_ids:

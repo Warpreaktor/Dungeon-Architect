@@ -14,6 +14,7 @@ ai_policy = SubResource("AiPolicy")
 monster_id = "lobar"
 display_name = "Лобарь"
 icon = ExtResource("2_icon")
+combat_visual_profile_path = "res://combat_visuals/monsters/lobar/lobar.tres"
 variant_base_donor_ids = Array[String](["skeleton", "fallen_hero", "lost_spirit"])
 variant_health_multiplier = 2.4
 variant_attack_multiplier = 1.5

@@ -14,6 +14,7 @@ ai_policy = SubResource("AiPolicy")
 monster_id = "giant_crab"
 display_name = "Гигантский рак"
 icon = ExtResource("2_icon")
+combat_visual_profile_path = "res://combat_visuals/monsters/giant_crab/giant_crab.tres"
 variant_base_donor_ids = Array[String](["skeleton", "fallen_hero", "lost_spirit"])
 variant_health_multiplier = 1.6
 variant_attack_multiplier = 1.1

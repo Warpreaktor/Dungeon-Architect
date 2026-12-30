@@ -96,6 +96,15 @@ func _attack_pose(event: Dictionary) -> CombatVisualPose:
 	return _resolve_pose(STRIKE, ability_id)
 
 
+func action_pose(event: Dictionary) -> CombatVisualPose:
+	if profile == null:
+		return null
+	var pose := profile.resolve_action_pose(event)
+	if pose != null and pose != profile.resolve_pose(IDLE) and not pose.rig_animation.is_empty() and not _can_sample_rig(pose) and (pose.rig_scene == null or pose.rig_canvas_size == Vector2.ZERO):
+		return profile.resolve_action_pose(event, false)
+	return pose
+
+
 func _texture_for_pose(pose: CombatVisualPose) -> Texture2D:
 	if pose == null:
 		return null

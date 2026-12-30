@@ -103,6 +103,7 @@ ability_poses = Dictionary[String, ExtResource("pose_set")]({
 })
 idle = SubResource("Pose_idle")
 wind_up = SubResource("Pose_wind_up")
+support_pose = SubResource("Pose_strike")
 strike = SubResource("Pose_strike")
 hurt = SubResource("Pose_hurt")
 beam_visual = SubResource("Projectile")

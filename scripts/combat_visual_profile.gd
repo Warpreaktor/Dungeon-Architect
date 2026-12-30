@@ -83,6 +83,7 @@ func idle_render_frame() -> Rect2:
 @export_range(0.05, 1.5, 0.01) var shadow_width_fraction: float = 0.52
 @export_range(0.0, 1.0, 0.01) var shadow_hover_fraction: float = 0.0
 @export_range(0.0, 1.0, 0.01) var shadow_opacity: float = 1.0
+@export var support_pose: CombatVisualPose
 @export var ability_poses: Dictionary[String, CombatVisualPoseSet] = {}
 @export var status_poses: Dictionary[String, CombatVisualPose] = {}
 
@@ -115,6 +116,26 @@ func resolve_pose(state: StringName, ability_id: String = "", allow_rig: bool = 
 	if _has_pose(pose, use_rig):
 		return pose
 	return idle_pose if _has_pose(idle_pose, false) else null
+
+
+func resolve_action_pose(event: Dictionary, allow_rig: bool = true) -> CombatVisualPose:
+	var ability_id := str(event.get("ability_id", ""))
+	var kind := str(event.get("type", ""))
+	var poses: CombatVisualPoseSet = ability_poses.get(ability_id)
+	if poses != null:
+		if kind == "counter":
+			var counter := _visual_variant(poses.counter_strike, allow_rig)
+			if _has_pose(counter, allow_rig):
+				return counter
+		var specific := _visual_variant(poses.strike, allow_rig)
+		if _has_pose(specific, allow_rig):
+			return specific
+	if kind in ["attack", "counter", "grip"]:
+		return resolve_pose(&"strike", ability_id, allow_rig)
+	var support := _visual_variant(support_pose, allow_rig)
+	if _has_pose(support, allow_rig):
+		return support
+	return resolve_pose(&"idle", "", allow_rig)
 
 
 func has_death_pose() -> bool:

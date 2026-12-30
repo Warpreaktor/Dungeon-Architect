@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CombatVisualProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_visual_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
+[ext_resource type="Texture2D" path="res://assets/icons/monsters/hunter.png" id="3_art"]
+
+[sub_resource type="Resource" id="Pose_idle"]
+script = ExtResource("2_pose")
+texture = ExtResource("3_art")
+
+[resource]
+script = ExtResource("1_profile")
+idle = SubResource("Pose_idle")
+faces_right = false

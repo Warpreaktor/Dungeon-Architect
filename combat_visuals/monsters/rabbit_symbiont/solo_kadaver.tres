@@ -84,6 +84,7 @@ faces_right = false
 display_scale = 1.2
 ability_poses = Dictionary[String, ExtResource("poses")]({
 "rabbit_cadaver_protect": SubResource("ProtectPoses"),
+"rabbit_cadaver_bone_crusher": SubResource("BonePoses"),
 "solo_cadaver_bone_crusher": SubResource("BonePoses")
 })
 status_poses = Dictionary[String, ExtResource("pose")]({

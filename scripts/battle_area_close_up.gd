@@ -17,6 +17,7 @@ extends Control
 @onready var _ground_line: ReferenceRect = %GroundLine
 
 var attacker_animator: BattleFigureAnimator
+var _faces_right: bool = true
 var _preview_queued := false
 var _preview_resources: Array[Resource] = []
 
@@ -34,6 +35,7 @@ func begin_action(source: BattleFigureAnimator, event: Dictionary, faces_right: 
 	dismiss()
 	if source == null:
 		return
+	_faces_right = faces_right
 	attacker_figure.configure(source.profile, faces_right, source.figure.texture, source.figure.flip_h)
 	if source.profile != null:
 		attacker_figure.reserve_pose(source.profile, source.action_pose(event))
@@ -44,6 +46,11 @@ func begin_action(source: BattleFigureAnimator, event: Dictionary, faces_right: 
 	attacker_animator.stationary_strike(event)
 	attacker_animator.freeze_pose()
 	show()
+
+
+func advance_attack(progress: float, catalog: BattleEffectCatalog) -> void:
+	if attacker_animator != null:
+		attacker_figure.set_motion_offset(catalog.attack_offset(progress, attacker_animator.visual_height(), _faces_right))
 
 
 func dismiss() -> void:

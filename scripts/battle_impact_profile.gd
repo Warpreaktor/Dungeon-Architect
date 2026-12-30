@@ -7,7 +7,7 @@ extends Resource
 @export var block_color: Color = Color("80d9ff")
 @export var critical_color: Color = Color("ffe0a0")
 @export_range(1.0, 3.0, 0.05) var critical_intensity: float = 1.5
-@export_range(0.0, 0.5, 0.01) var dodge_recoil_fraction: float = 0.16
+@export_range(0.0, 0.5, 0.01) var dodge_recoil_fraction: float = 0.08
 @export_range(0.0, 0.5, 0.005) var hit_stop_seconds: float = 0.055
 @export_range(0.01, 1.0, 0.01) var effect_seconds: float = 0.24
 @export_range(0.0, 0.5, 0.01) var radius_fraction: float = 0.23
@@ -57,6 +57,11 @@ func intensity_for(event: Dictionary) -> float:
 
 func contact_pause(event: Dictionary) -> float:
 	return 0.0 if is_miss(event) else hit_stop_seconds * intensity_for(event)
+
+
+func dodge_offset(progress: float, reference_height: float, moves_right: bool) -> Vector2:
+	var direction := Vector2(1.0 if moves_right else -1.0, -1.0).normalized()
+	return direction * reference_height * dodge_recoil_fraction * smoothstep(0.0, 1.0, progress)
 
 
 func sound_for(event: Dictionary) -> AudioStream:

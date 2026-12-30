@@ -24,7 +24,6 @@ extends Control
 @onready var attacker_figure: BattleCloseUpFigure = %AttackerFigure
 @onready var target_figure: BattleCloseUpFigure = %TargetFigure
 @onready var effects: BattleCloseUpEffects = %Effects
-@onready var _stage: Control = $Stage
 @onready var _attacker_slot: Control = %AttackerSlot
 @onready var _target_slot: Control = %TargetSlot
 @onready var _ground_line: ReferenceRect = %GroundLine
@@ -38,6 +37,7 @@ var _actors: Dictionary = {}
 var _figures: Array[BattleCloseUpFigure] = []
 var _animators: Array[BattleFigureAnimator] = []
 var _contact_tints: Dictionary = {}
+var _dodge_profiles: Dictionary = {}
 var _attack_poses_locked := false
 var _layout_queued := false
 var _preview_queued := false
@@ -121,6 +121,10 @@ func begin_action(actor_id: String, sources: Dictionary, events: Array[Dictionar
 			var reaction := BattleFigureAnimator.reaction_state(event)
 			if not reaction.is_empty():
 				target.set_pose(reaction)
+				if reaction == BattleFigureAnimator.DODGE:
+					_dodge_profiles[target] = effects.catalog.impact_for(source.profile, event)
+				else:
+					_dodge_profiles.erase(target)
 		if event.get("type") in ["attack", "counter"]:
 			react(event)
 	if _attack_poses_locked:
@@ -194,8 +198,14 @@ func react(event: Dictionary) -> void:
 
 
 func advance_attack(progress: float, event: Dictionary) -> void:
-	if not _attack_poses_locked and attacker_animator != null:
-		attacker_animator.advance_stationary_strike(progress, event)
+	if attacker_animator != null:
+		if _attack_poses_locked:
+			attacker_figure.set_motion_offset(effects.catalog.attack_offset(progress, attacker_animator.visual_height(), true))
+		else:
+			attacker_animator.advance_stationary_strike(progress, event)
+	for animator: BattleFigureAnimator in _dodge_profiles:
+		var profile: BattleImpactProfile = _dodge_profiles[animator]
+		(animator.figure as BattleCloseUpFigure).set_motion_offset(profile.dodge_offset(progress, animator.visual_height(), true))
 	for animator in _contact_tints:
 		if not _attack_poses_locked:
 			animator.advance_stationary_hurt(progress)
@@ -240,6 +250,7 @@ func effect_point(animator: BattleFigureAnimator, point: Vector2) -> Vector2:
 func dismiss() -> void:
 	hide()
 	_contact_tints.clear()
+	_dodge_profiles.clear()
 	_attack_poses_locked = false
 	for animator in _animators:
 		animator.dispose()
@@ -247,7 +258,7 @@ func dismiss() -> void:
 	_actors.clear()
 	attacker_animator = null
 	target_animator = null
-	effects.clear_effects(_stage)
+	effects.clear_effects()
 	for figure in _figures:
 		if figure != attacker_figure and figure != target_figure:
 			figure.clear_figure()
@@ -333,7 +344,10 @@ func _layout_pair() -> void:
 
 
 func advance_effects(seconds: float) -> void:
-	effects.apply_shake(_stage, effects.advance_contact(seconds))
+	effects.advance_contact(seconds)
+	for animator: BattleFigureAnimator in _animators:
+		if animator != attacker_animator and animator.state != BattleFigureAnimator.DODGE:
+			(animator.figure as BattleCloseUpFigure).set_motion_offset(effects.shake_for(animator))
 
 
 func add_support(event: Dictionary) -> void:

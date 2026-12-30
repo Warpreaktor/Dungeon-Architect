@@ -1769,7 +1769,7 @@ func _queue_area_action(events: Array[Dictionary]) -> void:
 		elif _close_up.effects.catalog.support_color(event).a > 0.0:
 			reaction_duration = maxf(reaction_duration, _close_up.effects.catalog.support_seconds)
 	_playback.tween_callback(_open_area_close_up.bind(events))
-	_playback.tween_interval(close_up_seconds)
+	_playback.tween_method(_advance_area_close_up, 0.0, 1.0, close_up_seconds).set_trans(Tween.TRANS_LINEAR)
 	_playback.tween_callback(_present_area_reactions.bind(events))
 	_playback.tween_method(_advance_area_reactions.bind(reaction_duration), 0.0, 1.0, reaction_duration).set_trans(Tween.TRANS_LINEAR)
 	_playback.tween_callback(_finish_area_reactions)
@@ -1786,6 +1786,11 @@ func _open_area_close_up(events: Array[Dictionary]) -> void:
 	_area_close_up.begin_action(actor, action, not _is_enemy_action(action))
 
 
+func _advance_area_close_up(progress: float) -> void:
+	if _area_close_up.visible:
+		_area_close_up.advance_attack(progress, _close_up.effects.catalog)
+
+
 func _present_area_reactions(events: Array[Dictionary]) -> void:
 	_area_close_up.dismiss()
 	if not is_instance_valid(_impact_layer):
@@ -1795,6 +1800,7 @@ func _present_area_reactions(events: Array[Dictionary]) -> void:
 	_area_effects.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_impact_layer.add_child(_area_effects)
 	var poses: Dictionary = {}
+	var dodge_events: Dictionary = {}
 	for event in events:
 		var reaction := BattleFigureAnimator.reaction_state(event)
 		if event.get("type") == "status_applied" and _is_area_result(event) and event.get("target_id") != event.get("actor_id"):
@@ -1802,12 +1808,20 @@ func _present_area_reactions(events: Array[Dictionary]) -> void:
 		var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
 		if target != null and not reaction.is_empty() and poses.get(target) != BattleFigureAnimator.HURT:
 			poses[target] = reaction
+			if reaction == BattleFigureAnimator.DODGE:
+				dodge_events[target] = event
 	for target in poses:
 		target.set_pose(poses[target])
 	_contact_close_up(events)
 	for target in poses:
 		target.freeze_pose()
-		_area_reactions[target] = target.figure.modulate
+		var reaction := {"tint": target.figure.modulate, "position": target.figure.position}
+		if poses[target] == BattleFigureAnimator.DODGE:
+			var event: Dictionary = dodge_events[target]
+			var source: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
+			reaction["dodge_profile"] = _impact_config(event)
+			reaction["moves_right"] = source == null or target.figure.position.x >= source.figure.position.x
+		_area_reactions[target] = reaction
 	for target_id in _area_damage_numbers:
 		_show_attack_numbers(target_id, _area_damage_numbers[target_id])
 	_area_damage_numbers.clear()
@@ -1816,17 +1830,26 @@ func _present_area_reactions(events: Array[Dictionary]) -> void:
 func _advance_area_reactions(progress: float, duration: float) -> void:
 	if is_instance_valid(_area_effects):
 		_area_effects.advance_contact(progress * duration)
-	for target in _area_reactions:
-		target.figure.modulate = (_area_reactions[target] as Color).lerp(target._idle_modulate, progress)
+	for target: BattleFigureAnimator in _area_reactions:
+		var reaction: Dictionary = _area_reactions[target]
+		target.figure.modulate = (reaction.tint as Color).lerp(target._idle_modulate, progress)
+		var offset := Vector2.ZERO
+		var dodge_profile := reaction.get("dodge_profile") as BattleImpactProfile
+		if dodge_profile != null:
+			offset = dodge_profile.dodge_offset(sin(progress * PI), target.visual_height(), bool(reaction.moves_right))
+		elif is_instance_valid(_area_effects):
+			offset = _area_effects.shake_for(target)
+		target.figure.position = (reaction.position as Vector2) + offset
 
 
 func _finish_area_reactions() -> void:
-	for target in _area_reactions:
+	for target: BattleFigureAnimator in _area_reactions:
+		target.figure.position = _area_reactions[target].position
 		target.reset()
 	_area_reactions.clear()
 	_area_damage_numbers.clear()
 	if is_instance_valid(_area_effects):
-		_area_effects.clear_effects(_impact_layer)
+		_area_effects.clear_effects()
 		_area_effects.hide()
 		_area_effects.queue_free()
 	_area_effects = null

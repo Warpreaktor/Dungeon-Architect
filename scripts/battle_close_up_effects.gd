@@ -5,7 +5,6 @@ extends Control
 
 var _impacts: Array[Dictionary] = []
 var _supports: Array[BattleSupportEffect] = []
-var _shake := Vector2.ZERO
 
 
 func add_impact(actor: BattleFigureAnimator, target: BattleFigureAnimator, event: Dictionary, profile: BattleImpactProfile, play_sound: bool, field_reaction: bool = false) -> bool:
@@ -15,12 +14,12 @@ func add_impact(actor: BattleFigureAnimator, target: BattleFigureAnimator, event
 	var source := point(actor, pose.contact_anchor if pose != null and pose.has_contact_anchor() else Vector2(0.5, 0.5))
 	var destination := point(target, actor.target_contact_point(target.current_pose, pose))
 	var contact_point := source if not field_reaction and BattleImpactProfile.is_miss(event) else destination
-	var reference_height := height(target)
+	var reference_height := target.visual_height()
 	var effect := BattleImpactEffect.new()
 	add_child(effect)
 	effect.configure(profile, event, contact_point, signf(point(target, Vector2(0.5, 0.5)).x - point(actor, Vector2(0.5, 0.5)).x), reference_height,
 		not field_reaction and allow_slash and (pose == null or not pose.embedded_slash), pose == null or not pose.suppress_impact_visual, play_sound)
-	_impacts.append({"effect": effect, "height": reference_height})
+	_impacts.append({"effect": effect, "target": target})
 	return play_sound and profile.sound_for(event) != null
 
 
@@ -31,34 +30,30 @@ func add_support(target: BattleFigureAnimator, event: Dictionary) -> void:
 	var effect := BattleSupportEffect.new()
 	add_child(effect)
 	effect.position = point(target, Vector2(0.5, 0.5))
-	effect.configure(catalog, color, height(target))
+	effect.configure(catalog, color, target.visual_height())
 	_supports.append(effect)
 
 
-func advance_contact(seconds: float) -> Vector2:
-	var shake := Vector2.ZERO
+func advance_contact(seconds: float) -> void:
 	for entry in _impacts:
-		var effect: BattleImpactEffect = entry.effect
-		effect.advance(seconds)
-		var offset := effect.shake_offset(float(entry.height))
-		if offset.length_squared() > shake.length_squared():
-			shake = offset
+		(entry.effect as BattleImpactEffect).advance(seconds)
 	for effect in _supports:
 		effect.advance(seconds)
+
+
+func shake_for(target: BattleFigureAnimator) -> Vector2:
+	var shake := Vector2.ZERO
+	for entry in _impacts:
+		if entry.target != target:
+			continue
+		var effect: BattleImpactEffect = entry.effect
+		var offset := effect.shake_offset(target.visual_height())
+		if offset.length_squared() > shake.length_squared():
+			shake = offset
 	return shake
 
 
-func apply_shake(stage: Control, offset: Vector2) -> void:
-	var delta := offset - _shake
-	if delta.is_zero_approx():
-		return
-	stage.position += delta
-	position += delta
-	_shake = offset
-
-
-func clear_effects(stage: Control) -> void:
-	apply_shake(stage, Vector2.ZERO)
+func clear_effects() -> void:
 	for entry in _impacts:
 		(entry.effect as BattleImpactEffect).stop_sound()
 	_impacts.clear()
@@ -70,7 +65,3 @@ func clear_effects(stage: Control) -> void:
 
 func point(actor: BattleFigureAnimator, anchor: Vector2) -> Vector2:
 	return get_global_transform().affine_inverse() * (actor.figure.get_parent().get_global_transform() * actor.visible_point(anchor))
-
-
-func height(actor: BattleFigureAnimator) -> float:
-	return actor.reference_height if actor.reference_height > 0.0 else actor.figure.size.y

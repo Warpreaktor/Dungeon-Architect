@@ -499,6 +499,10 @@ func target_contact_point(target_pose: CombatVisualPose, attack_pose: CombatVisu
 	return target_pose.hit_anchor if target_pose != null else Vector2(0.5, 0.5)
 
 
+func visual_height() -> float:
+	return reference_height if reference_height > 0.0 else figure.size.y
+
+
 func visible_ground() -> Vector2:
 	return figure.get_transform() * (ground if profile != null else BattleFigureLayout.ground_point(figure))
 

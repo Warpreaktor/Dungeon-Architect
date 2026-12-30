@@ -4,6 +4,8 @@ extends TextureRect
 
 var _geometry: Dictionary = {}
 var _reserved_frames: Array[Rect2] = []
+var _layout_position := Vector2.ZERO
+var _motion_offset := Vector2.ZERO
 
 
 func configure(profile: CombatVisualProfile, faces_right: bool, fallback: Texture2D = null, fallback_flip_h: bool = false) -> void:
@@ -54,6 +56,7 @@ func configure_preview_pose(profile: CombatVisualProfile, faces_right: bool, pos
 
 
 func clear_figure() -> void:
+	set_motion_offset(Vector2.ZERO)
 	modulate = Color.WHITE
 	self_modulate = Color.WHITE
 	texture = null
@@ -98,8 +101,14 @@ func place(ground: Vector2, unit: float) -> void:
 	if _geometry.is_empty():
 		return
 	var frame := BattleRigCanvas.frame_on_slot(_geometry, ground, unit, flip_h)
-	position = frame.position
+	_layout_position = frame.position
+	position = _layout_position + _motion_offset
 	size = frame.size
+
+
+func set_motion_offset(offset: Vector2) -> void:
+	_motion_offset = offset
+	position = _layout_position + _motion_offset
 
 
 func _validate_property(property: Dictionary) -> void:

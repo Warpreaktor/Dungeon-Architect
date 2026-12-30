@@ -15,7 +15,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
-figure_scale = null
 preview_attacker = ExtResource("2_attacker")
 preview_target = ExtResource("3_target")
 
@@ -57,7 +56,8 @@ mouse_filter = 2
 
 [node name="AttackerFigure" parent="Stage/AttackerSlot" unique_id=1389406827 instance=ExtResource("4_figure")]
 unique_name_in_owner = true
-scale = Vector2(1.04, 1)
+z_index = 2
+scale = Vector2(1.4, 1.347)
 
 [node name="TargetSlot" type="Control" parent="Stage" unique_id=110929250]
 unique_name_in_owner = true
@@ -69,6 +69,8 @@ mouse_filter = 2
 
 [node name="TargetFigure" parent="Stage/TargetSlot" unique_id=1339680230 instance=ExtResource("4_figure")]
 unique_name_in_owner = true
+z_index = 1
+scale = Vector2(1.1, 1.1)
 
 [node name="Effects" type="Control" parent="." unique_id=825155495]
 unique_name_in_owner = true

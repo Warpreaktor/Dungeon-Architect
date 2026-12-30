@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_arsenal_view.tscn" id="arsenal"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_formations.tscn" id="battle_formations"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_hud.tscn" id="battle_hud"]
-[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_close_up.tscn" id="close_up"]
+[ext_resource type="PackedScene" uid="uid://b1i48lw41hq72" path="res://scenes/ui/battle/components/battle_close_up.tscn" id="close_up"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_item_picker.tscn" id="items"]
 [ext_resource type="Script" uid="uid://dg85ggucywy7w" path="res://scripts/battle_screen_layout.gd" id="layout"]
 [ext_resource type="Texture2D" uid="uid://bicxwv1h5lvne" path="res://assets/hud/menu.png" id="menu"]
@@ -20,7 +20,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_battle_script")
-close_up_seconds = 2.0
+close_up_seconds = 1.8
 
 [node name="BattleEnvironment" parent="." unique_id=1100177693 instance=ExtResource("3_environment")]
 grow_horizontal = 2

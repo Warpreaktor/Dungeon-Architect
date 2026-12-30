@@ -1,26 +1,25 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b1i48lw41hq72"]
 
-[ext_resource type="Script" path="res://scripts/battle_close_up.gd" id="1_script"]
-[ext_resource type="Resource" path="res://combat_visuals/heroes/varg/varg.tres" id="2_attacker"]
-[ext_resource type="Resource" path="res://combat_visuals/monsters/skeleton/skeleton.tres" id="3_target"]
+[ext_resource type="Script" uid="uid://do8t0jc8ixjw8" path="res://scripts/battle_close_up.gd" id="1_script"]
+[ext_resource type="Resource" uid="uid://ccupyr40pxg0k" path="res://combat_visuals/heroes/varg/varg.tres" id="2_attacker"]
+[ext_resource type="Resource" uid="uid://dx1aim0fobr5g" path="res://combat_visuals/monsters/skeleton/skeleton.tres" id="3_target"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_close_up_figure.tscn" id="4_figure"]
+[ext_resource type="Script" uid="uid://cfjio50asn7k0" path="res://scripts/battle_close_up_effects.gd" id="5_effects"]
 
-[ext_resource type="Script" path="res://scripts/battle_close_up_effects.gd" id="5_effects"]
-
-[node name="BattleCloseUp" type="Control"]
+[node name="BattleCloseUp" type="Control" unique_id=567307256]
+z_index = 20
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-z_index = 20
-mouse_filter = 0
 script = ExtResource("1_script")
+figure_scale = null
 preview_attacker = ExtResource("2_attacker")
 preview_target = ExtResource("3_target")
 
-[node name="Dimmer" type="ColorRect" parent="."]
+[node name="Dimmer" type="ColorRect" parent="." unique_id=734386363]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -30,7 +29,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.012, 0.015, 0.022, 0.84)
 
-[node name="Stage" type="Control" parent="."]
+[node name="Stage" type="Control" parent="." unique_id=1266746784]
 layout_mode = 1
 anchor_left = 0.06
 anchor_top = 0.08
@@ -38,29 +37,29 @@ anchor_right = 0.94
 anchor_bottom = 0.92
 mouse_filter = 2
 
-[node name="GroundLine" type="ReferenceRect" parent="Stage"]
+[node name="GroundLine" type="ReferenceRect" parent="Stage" unique_id=1923109512]
 unique_name_in_owner = true
 layout_mode = 1
+anchors_preset = -1
 anchor_top = 0.82
 anchor_right = 1.0
 anchor_bottom = 0.82
 offset_bottom = 1.0
 mouse_filter = 2
 border_color = Color(0.36, 0.85, 0.53, 0.85)
-border_width = 1.0
-editor_only = true
 
-[node name="AttackerSlot" type="Control" parent="Stage"]
+[node name="AttackerSlot" type="Control" parent="Stage" unique_id=832521444]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 0.5
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="AttackerFigure" parent="Stage/AttackerSlot" instance=ExtResource("4_figure")]
+[node name="AttackerFigure" parent="Stage/AttackerSlot" unique_id=1389406827 instance=ExtResource("4_figure")]
 unique_name_in_owner = true
+scale = Vector2(1.04, 1)
 
-[node name="TargetSlot" type="Control" parent="Stage"]
+[node name="TargetSlot" type="Control" parent="Stage" unique_id=110929250]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_left = 0.5
@@ -68,10 +67,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="TargetFigure" parent="Stage/TargetSlot" instance=ExtResource("4_figure")]
+[node name="TargetFigure" parent="Stage/TargetSlot" unique_id=1339680230 instance=ExtResource("4_figure")]
 unique_name_in_owner = true
 
-[node name="Effects" type="Control" parent="."]
+[node name="Effects" type="Control" parent="." unique_id=825155495]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15

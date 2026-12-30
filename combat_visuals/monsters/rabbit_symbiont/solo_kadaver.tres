@@ -12,6 +12,17 @@
 [ext_resource type="Texture2D" uid="uid://crkbgbwx3oua1" path="res://assets/combat_poses/rabbit_symbiont/solo_kadaver/protect/kadaver_solo_protect_stance.png" id="protect_stance"]
 [ext_resource type="PackedScene" uid="uid://dvvkjc6ydpeo7" path="res://scenes/characters/rabbit_symbiont/solo_kadaver_combat_rig.tscn" id="rig"]
 
+[sub_resource type="Resource" id="BoneStrike"]
+script = ExtResource("pose")
+texture = ExtResource("BoneStrikeTexture")
+ground_anchor = Vector2(0.5, 0.982456)
+mouth_anchor = Vector2(0.5, 0.4)
+height_scale = 0.7
+
+[sub_resource type="Resource" id="BonePoses"]
+script = ExtResource("poses")
+strike = SubResource("BoneStrike")
+
 [sub_resource type="Resource" id="ProtectCounter"]
 script = ExtResource("pose")
 texture = ExtResource("ProtectCounterTexture")
@@ -36,17 +47,6 @@ rig_animation = &"guard"
 script = ExtResource("poses")
 strike = SubResource("ProtectStance")
 counter_strike = SubResource("ProtectCounter")
-
-[sub_resource type="Resource" id="BoneStrike"]
-script = ExtResource("pose")
-texture = ExtResource("BoneStrikeTexture")
-ground_anchor = Vector2(0.5, 0.982456)
-mouth_anchor = Vector2(0.5, 0.4)
-height_scale = 0.7
-
-[sub_resource type="Resource" id="BonePoses"]
-script = ExtResource("poses")
-strike = SubResource("BoneStrike")
 
 [sub_resource type="Resource" id="Dead"]
 script = ExtResource("pose")

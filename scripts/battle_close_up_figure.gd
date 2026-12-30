@@ -26,6 +26,33 @@ func configure(profile: CombatVisualProfile, faces_right: bool, fallback: Textur
 		}
 
 
+func configure_preview_pose(profile: CombatVisualProfile, faces_right: bool, pose: CombatVisualPose) -> void:
+	configure(profile, faces_right)
+	BattleFigureLayout.set_idle_rig_playing(self, false)
+	if profile == null or pose == null or pose == profile.resolve_pose(&"idle", "", false):
+		return
+	var geometry := BattleRigCanvas.pose_geometry(profile, pose)
+	if geometry.is_empty():
+		return
+	var idle_frame := BattleRigCanvas.frame_on_slot(_geometry, Vector2.ZERO, 1.0, flip_h)
+	if idle_frame.has_area():
+		_reserved_frames.append(idle_frame)
+	var previous := get_node_or_null("CombatIdleViewport") as SubViewport
+	if previous != null:
+		remove_child(previous)
+		previous.queue_free()
+	if pose.has_scene_layout():
+		var viewport := CombatPoseScene.viewport_for(self, pose.rig_scene, geometry["frame"])
+		if viewport != null:
+			viewport.name = "CombatIdleViewport"
+			texture = viewport.get_texture()
+		else:
+			texture = pose.texture
+	else:
+		texture = pose.texture
+	_geometry = geometry
+
+
 func clear_figure() -> void:
 	modulate = Color.WHITE
 	self_modulate = Color.WHITE

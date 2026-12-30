@@ -1576,8 +1576,6 @@ func _show_bond_form(event: Dictionary, ability_id: String) -> void:
 	var transition: Dictionary = {"type": "bond_form_changed", "actor_id": actor_id, "target_id": guardian_id,
 		"ability_id": ability_id}
 	_open_close_up([transition])
-	if not ability_id.is_empty() and _close_up.visible:
-		_close_up.strike(transition)
 
 
 func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
@@ -1723,13 +1721,10 @@ func _queue_close_up_action(events: Array[Dictionary]) -> void:
 			lethal = lethal or BattleImpactProfile.is_lethal(event)
 		elif _close_up.effects.catalog.support_color(event).a > 0.0:
 			effect_duration = maxf(effect_duration, _close_up.effects.catalog.support_seconds)
-	_playback.tween_callback(_open_close_up.bind(events))
-	_playback.tween_interval(clash_impact_seconds)
-	_playback.tween_callback(_contact_close_up.bind(events))
+	_playback.tween_callback(_present_close_up.bind(events))
 	if pause > 0.0:
 		_playback.tween_method(_advance_close_up_effect, 0.0, pause, pause).set_trans(Tween.TRANS_LINEAR)
 	_playback.tween_method(_advance_close_up_action.bind(events[0], pause, clash_hold_seconds), 0.0, 1.0, clash_hold_seconds).set_trans(Tween.TRANS_LINEAR)
-	_playback.tween_callback(_resolve_close_up_outcomes.bind(events))
 	var recovery := maxf(clash_recover_seconds, clash_hold_seconds) if lethal else clash_recover_seconds
 	recovery = maxf(recovery, effect_duration - pause - clash_hold_seconds)
 	_playback.tween_method(_advance_close_up_effect, pause + clash_hold_seconds, pause + clash_hold_seconds + recovery, recovery).set_trans(Tween.TRANS_LINEAR)
@@ -1742,15 +1737,11 @@ func _open_close_up(events: Array[Dictionary]) -> void:
 
 
 func _contact_close_up(events: Array[Dictionary]) -> void:
-	if _close_up.visible:
-		_close_up.strike(events[0])
 	var sound_played := false
 	for event in events:
 		var kind := str(event.get("type", ""))
 		if kind in ["attack", "counter"]:
 			var config := _impact_config(event)
-			if _close_up.visible:
-				_close_up.react(event)
 			_impact(event, config)
 			if _close_up.visible and config != null:
 				var target := _close_up.animator_for(str(event.get("target_id", "")))
@@ -1801,8 +1792,6 @@ func _resolve_close_up_outcomes(events: Array[Dictionary]) -> void:
 			continue
 		var target_id := str(event.get("target_id", ""))
 		var defeated := BattleImpactProfile.is_lethal(event) and _figure_visual_defeated(target_id)
-		if _close_up.visible:
-			_close_up.finish_reaction(event, defeated)
 		if defeated:
 			_mark_displayed_defeat(target_id)
 
@@ -1855,7 +1844,7 @@ func _update_impact_block_stance(actor_id: String, active: bool) -> void:
 		animator.update_status_pose("block", active)
 	if _close_up.visible:
 		var close_up_actor := _close_up.animator_for(actor_id)
-		if close_up_actor != null:
+		if close_up_actor != null and not _close_up.attack_poses_locked():
 			close_up_actor.update_status_pose("block", active)
 
 
@@ -1930,7 +1919,7 @@ func _display_phase_event(event: Dictionary) -> void:
 			if _close_up.visible:
 				var close_up_actor := _close_up.animator_for(target_id)
 				if close_up_actor != null:
-					if close_up_actor.profile != null and close_up_actor.profile.status_poses.has("block"):
+					if not _close_up.attack_poses_locked() and close_up_actor.profile != null and close_up_actor.profile.status_poses.has("block"):
 						close_up_actor.set_pose(BattleFigureAnimator.IDLE)
 					_close_up.flash_status(close_up_actor, BattleAbilitySlot.DEFENSE_ICON)
 					_spawn_number(target_id, "+%d" % armor, FloatingDamageNumbers.ARMOR_COLOR)

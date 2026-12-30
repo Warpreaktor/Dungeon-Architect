@@ -4,6 +4,7 @@ extends RefCounted
 const IDLE: StringName = &"idle"
 const STRIKE: StringName = &"strike"
 const HURT: StringName = &"hurt"
+const DODGE: StringName = &"dodge"
 const DEAD: StringName = &"dead"
 const DEFEATED_MODULATE: Color = Color("#87909c")
 
@@ -329,7 +330,7 @@ func set_pose(next_state: StringName, ability_id: String = "", animation_overrid
 	if state != IDLE and is_instance_valid(_status_player):
 		_status_player.pause()
 	if current_pose == profile.resolve_pose(IDLE):
-		if _show_status_pose():
+		if state != DODGE and _show_status_pose():
 			return
 		_apply_pose_shader(null)
 		_restore_rig_idle()
@@ -411,6 +412,13 @@ func stationary_strike(event: Dictionary) -> void:
 		set_pose(IDLE)
 	else:
 		set_pose(STRIKE, str(event.get("ability_id", "")), _attack_rig_animation(pose, event), pose)
+
+
+func freeze_pose() -> void:
+	if is_instance_valid(_rig_player):
+		_rig_player.pause()
+	if is_instance_valid(_status_player):
+		_status_player.pause()
 
 
 func advance_stationary_strike(progress: float, event: Dictionary) -> void:

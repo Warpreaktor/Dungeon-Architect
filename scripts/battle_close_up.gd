@@ -12,6 +12,15 @@ extends Control
 		preview_target = value
 		_queue_preview()
 
+@export var preview_ability_id: String = "":
+	set(value):
+		preview_ability_id = value
+		_queue_preview()
+@export_enum("Hit", "Dodge") var preview_reaction: int = 0:
+	set(value):
+		preview_reaction = value
+		_queue_preview()
+
 @onready var attacker_figure: BattleCloseUpFigure = %AttackerFigure
 @onready var target_figure: BattleCloseUpFigure = %TargetFigure
 @onready var effects: BattleCloseUpEffects = %Effects
@@ -29,6 +38,7 @@ var _actors: Dictionary = {}
 var _figures: Array[BattleCloseUpFigure] = []
 var _animators: Array[BattleFigureAnimator] = []
 var _contact_tints: Dictionary = {}
+var _attack_poses_locked := false
 var _layout_queued := false
 var _preview_queued := false
 var _preview_resources: Array[Resource] = []
@@ -43,11 +53,16 @@ func _ready() -> void:
 		dismiss()
 
 
-func present(attacker_profile: CombatVisualProfile, target_profile: CombatVisualProfile,
-		attacker_fallback: Texture2D = null, target_fallback: Texture2D = null,
-		attacker_fallback_flip_h: bool = false, target_fallback_flip_h: bool = false) -> void:
-	attacker_figure.configure(attacker_profile, true, attacker_fallback, attacker_fallback_flip_h)
-	target_figure.configure(target_profile, false, target_fallback, target_fallback_flip_h)
+func _present_preview() -> void:
+	var attack_pose := preview_attacker.resolve_action_pose({"type": "attack", "ability_id": preview_ability_id}, false) if preview_attacker != null else null
+	var reaction_state: StringName = &"dodge" if preview_reaction == 1 else &"hurt"
+	var reaction_pose := preview_target.resolve_pose(reaction_state, "", false) if preview_target != null else null
+	for pose in [attack_pose, reaction_pose]:
+		if pose != null:
+			_watch_preview(pose)
+			_watch_preview(pose.rig_scene)
+	attacker_figure.configure_preview_pose(preview_attacker, true, attack_pose)
+	target_figure.configure_preview_pose(preview_target, false, reaction_pose)
 	_layout_pair()
 	show()
 
@@ -57,6 +72,9 @@ func begin_action(actor_id: String, sources: Dictionary, events: Array[Dictionar
 	var source: BattleFigureAnimator = sources.get(actor_id)
 	if source == null:
 		return
+	var action := _action_event(events)
+	_attack_poses_locked = events.any(func(event: Dictionary) -> bool:
+		return event.get("type") in ["attack", "counter", "grip", "status_attempt", "miss"])
 	var by_source: Dictionary = {}
 	_configure_actor(actor_id, source, attacker_figure, true, source.figure.flip_h != reverse_fallbacks)
 	by_source[source] = attacker_figure
@@ -79,12 +97,10 @@ func begin_action(actor_id: String, sources: Dictionary, events: Array[Dictionar
 				figure.reserve_pose(target.profile, target._resolve_pose(BattleFigureAnimator.HURT))
 			if BattleImpactProfile.is_block(event) or event.get("type") == "block":
 				figure.reserve_pose(target.profile, target.profile.resolve_status_pose({"block": true}))
-			if BattleImpactProfile.is_lethal(event) and target.has_death_pose():
-				figure.reserve_pose(target.profile, target._resolve_pose(BattleFigureAnimator.DEAD))
 			if event.get("type") == "status_applied":
 				figure.reserve_pose(target.profile, target.profile.resolve_status_pose({str(event.get("status_id", "")): true}))
-	if source.profile != null and _has_action_pose(events[0]):
-		attacker_figure.reserve_pose(source.profile, source.action_pose(events[0]))
+	if source.profile != null and _has_action_pose(action):
+		attacker_figure.reserve_pose(source.profile, source.action_pose(action))
 	_layout_pair()
 	var animators_by_figure: Dictionary = {}
 	for id in _actors:
@@ -138,10 +154,8 @@ func react(event: Dictionary) -> void:
 	var target := animator_for(str(event.get("target_id", "")))
 	if target == null:
 		return
-	if BattleImpactProfile.is_block(event):
+	if BattleImpactProfile.is_block(event) and not _attack_poses_locked:
 		target.update_status_pose("block", true)
-	if not BattleImpactProfile.is_miss(event) and BattleFigureAnimator.receives_hurt(event) and target != attacker_animator and target.held_ability_id.is_empty():
-		target.set_pose(BattleFigureAnimator.HURT)
 	target.react_to_status_hit(event)
 	var tint := Color.WHITE
 	if not BattleImpactProfile.is_miss(event):
@@ -156,24 +170,12 @@ func react(event: Dictionary) -> void:
 
 
 func advance_attack(progress: float, event: Dictionary) -> void:
-	if attacker_animator != null:
+	if not _attack_poses_locked and attacker_animator != null:
 		attacker_animator.advance_stationary_strike(progress, event)
 	for animator in _contact_tints:
-		animator.advance_stationary_hurt(progress)
+		if not _attack_poses_locked:
+			animator.advance_stationary_hurt(progress)
 		animator.figure.modulate = (_contact_tints[animator] as Color).lerp(Color.WHITE, progress)
-
-
-func finish_reaction(event: Dictionary, defeated: bool) -> void:
-	var target := animator_for(str(event.get("target_id", "")))
-	if target == null:
-		return
-	target.figure.modulate = Color.WHITE
-	if event.has("active_block_after"):
-		target.update_status_pose("block", int(event["active_block_after"]) > 0)
-	if defeated:
-		target.mark_defeated()
-	elif target.state == BattleFigureAnimator.HURT:
-		target.set_pose(BattleFigureAnimator.IDLE)
 
 
 func apply_status(event: Dictionary, active: bool) -> void:
@@ -181,9 +183,10 @@ func apply_status(event: Dictionary, active: bool) -> void:
 	if target == null:
 		return
 	var status_id := str(event.get("status_id", ""))
-	target.update_status_pose(status_id, active)
-	if target == attacker_animator and target.profile != null and target.profile.status_poses.has(status_id):
-		target.set_pose(BattleFigureAnimator.IDLE)
+	if not _attack_poses_locked:
+		target.update_status_pose(status_id, active)
+		if target == attacker_animator and target.profile != null and target.profile.status_poses.has(status_id):
+			target.set_pose(BattleFigureAnimator.IDLE)
 	if active:
 		var icon: Texture2D = BattleStatusPresenter.STATUS_ICONS.get(status_id)
 		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
@@ -213,6 +216,7 @@ func effect_point(animator: BattleFigureAnimator, point: Vector2) -> Vector2:
 func dismiss() -> void:
 	hide()
 	_contact_tints.clear()
+	_attack_poses_locked = false
 	for animator in _animators:
 		animator.dispose()
 	_animators.clear()
@@ -254,7 +258,7 @@ func _refresh_preview() -> void:
 		_watch_preview(profile.idle)
 		if profile.idle != null:
 			_watch_preview(profile.idle.rig_scene)
-	present(preview_attacker, preview_target)
+	_present_preview()
 
 
 func _watch_preview(resource: Resource) -> void:

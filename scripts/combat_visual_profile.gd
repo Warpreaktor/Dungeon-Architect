@@ -114,7 +114,40 @@ func resolve_pose(state: StringName, ability_id: String = "", allow_rig: bool = 
 	var pose := _visual_variant(pose_for(state), allow_rig)
 	if _has_pose(pose, use_rig):
 		return pose
+	if state == &"dodge":
+		var artwork := dodge_artwork_pose()
+		if artwork != null:
+			return artwork
 	return idle_pose if _has_pose(idle_pose, false) else null
+
+
+var _dodge_artwork: CombatVisualPose
+
+
+func dodge_artwork_path() -> String:
+	const PROFILE_ROOT := "res://combat_visuals/"
+	if not resource_path.begins_with(PROFILE_ROOT):
+		return ""
+	var relative := resource_path.trim_prefix(PROFILE_ROOT)
+	var category := relative.get_slice("/", 0)
+	var subject := relative.trim_prefix(category + "/").get_basename()
+	if subject.get_file() == subject.get_base_dir().get_file():
+		subject = subject.get_base_dir()
+	return "res://assets/combat_poses".path_join(subject).path_join("dodge.png")
+
+
+func dodge_artwork_pose() -> CombatVisualPose:
+	var path := dodge_artwork_path()
+	if path.is_empty() or not ResourceLoader.exists(path, "Texture2D"):
+		_dodge_artwork = null
+		return null
+	if _dodge_artwork == null or _dodge_artwork.texture.resource_path != path:
+		var artwork := ResourceLoader.load(path, "Texture2D") as Texture2D
+		if artwork == null:
+			return null
+		_dodge_artwork = CombatVisualPose.new()
+		_dodge_artwork.texture = artwork
+	return _dodge_artwork
 
 
 func resolve_action_pose(event: Dictionary, allow_rig: bool = true) -> CombatVisualPose:

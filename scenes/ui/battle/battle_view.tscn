@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" uid="uid://bicxwv1h5lvne" path="res://assets/hud/menu.png" id="menu"]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_close_up.tscn" id="close_up"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_area_close_up.tscn" id="area_close_up"]
 
 [node name="BattleView" type="Control" unique_id=548781867]
 layout_mode = 3
@@ -460,6 +461,10 @@ anchors_preset = 0
 script = ExtResource("layout")
 
 [node name="BattleCloseUp" parent="." instance=ExtResource("close_up")]
+visible = false
+preview_enabled = false
+
+[node name="BattleAreaCloseUp" parent="." instance=ExtResource("area_close_up")]
 visible = false
 preview_enabled = false
 

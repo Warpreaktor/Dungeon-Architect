@@ -8,18 +8,18 @@ var _supports: Array[BattleSupportEffect] = []
 var _shake := Vector2.ZERO
 
 
-func add_impact(actor: BattleFigureAnimator, target: BattleFigureAnimator, event: Dictionary, profile: BattleImpactProfile, play_sound: bool) -> bool:
+func add_impact(actor: BattleFigureAnimator, target: BattleFigureAnimator, event: Dictionary, profile: BattleImpactProfile, play_sound: bool, field_reaction: bool = false) -> bool:
 	var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
 	var allow_slash := ability == null or int(event.get("damage_delivery", ability.damage_delivery)) == AbilityDefinition.DamageDelivery.MELEE or ability.impact_profile != null
-	var pose := actor.current_pose
+	var pose := actor.action_pose(event) if field_reaction else actor.current_pose
 	var source := point(actor, pose.contact_anchor if pose != null and pose.has_contact_anchor() else Vector2(0.5, 0.5))
 	var destination := point(target, actor.target_contact_point(target.current_pose, pose))
-	var contact_point := source if BattleImpactProfile.is_miss(event) else destination
+	var contact_point := source if not field_reaction and BattleImpactProfile.is_miss(event) else destination
 	var reference_height := height(target)
 	var effect := BattleImpactEffect.new()
 	add_child(effect)
 	effect.configure(profile, event, contact_point, signf(point(target, Vector2(0.5, 0.5)).x - point(actor, Vector2(0.5, 0.5)).x), reference_height,
-		allow_slash and (pose == null or not pose.embedded_slash), pose == null or not pose.suppress_impact_visual, play_sound)
+		not field_reaction and allow_slash and (pose == null or not pose.embedded_slash), pose == null or not pose.suppress_impact_visual, play_sound)
 	_impacts.append({"effect": effect, "height": reference_height})
 	return play_sound and profile.sound_for(event) != null
 

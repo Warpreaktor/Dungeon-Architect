@@ -93,8 +93,9 @@ func begin_action(actor_id: String, sources: Dictionary, events: Array[Dictionar
 			_actors[target_id] = by_source[target]
 		var figure: BattleCloseUpFigure = by_source[target]
 		if target.profile != null:
-			if event.get("type") in ["attack", "counter"] and not BattleImpactProfile.is_miss(event) and BattleFigureAnimator.receives_hurt(event):
-				figure.reserve_pose(target.profile, target._resolve_pose(BattleFigureAnimator.HURT))
+			var reaction := BattleFigureAnimator.reaction_state(event)
+			if not reaction.is_empty() and target != source:
+				figure.reserve_pose(target.profile, target._resolve_pose(reaction))
 			if BattleImpactProfile.is_block(event) or event.get("type") == "block":
 				figure.reserve_pose(target.profile, target.profile.resolve_status_pose({"block": true}))
 			if event.get("type") == "status_applied":
@@ -113,7 +114,30 @@ func begin_action(actor_id: String, sources: Dictionary, events: Array[Dictionar
 		_actors[id] = animators_by_figure[figure]
 	attacker_animator = _actors[actor_id]
 	target_animator = _animators[1] if _animators.size() > 1 else attacker_animator
+	strike(action)
+	for event in events:
+		var target := animator_for(str(event.get("target_id", "")))
+		if target != null and target != attacker_animator:
+			var reaction := BattleFigureAnimator.reaction_state(event)
+			if not reaction.is_empty():
+				target.set_pose(reaction)
+		if event.get("type") in ["attack", "counter"]:
+			react(event)
+	if _attack_poses_locked:
+		for animator in _animators:
+			animator.freeze_pose()
 	show()
+
+
+func _action_event(events: Array[Dictionary]) -> Dictionary:
+	for event in events:
+		if event.get("type") in ["attack", "counter"]:
+			return event
+	return events[0]
+
+
+func attack_poses_locked() -> bool:
+	return _attack_poses_locked
 
 
 func _configure_actor(id: String, source: BattleFigureAnimator, figure: BattleCloseUpFigure, faces_right: bool, fallback_flip: bool) -> void:

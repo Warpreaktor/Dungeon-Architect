@@ -41,6 +41,7 @@ const PREPARED_POTION_SLOT := preload("res://scenes/ui/battle/components/battle_
 @onready var _enemy_abilities: HBoxContainer = $OuterMargin/Main/BottomPanel.get_node("%EnemyAbilities")
 @onready var _screen_layout: BattleScreenLayout = $ScreenLayout
 @onready var _close_up: BattleCloseUp = $BattleCloseUp
+@onready var _area_close_up: BattleAreaCloseUp = $BattleAreaCloseUp
 @onready var _environment: BattleEnvironment = $BattleEnvironment
 @onready var _battlefield: Control = $OuterMargin/Main/Battlefield
 @onready var _hero_party: Control = $OuterMargin/Main/Battlefield/HeroParty
@@ -78,6 +79,9 @@ var _impact_animators: Dictionary = {}
 var _grip_visuals: Dictionary = {}
 var _impact_shields: Dictionary = {}
 var _attack_numbers: Dictionary = {}
+var _area_effects: BattleCloseUpEffects
+var _area_reactions: Dictionary = {}
+var _area_damage_numbers: Dictionary = {}
 var _shield_flash_tweens: Dictionary = {}
 var _status_presenter: BattleStatusPresenter
 var _support_enemy_view: BattleActorCard
@@ -1481,6 +1485,7 @@ func _fit_impact_layer() -> void:
 
 func _clear_impact_layer() -> void:
 	_finish_close_up()
+	_finish_area_reactions()
 	if is_instance_valid(_environment):
 		_environment.reset_reactions()
 	_clear_action_emblem()
@@ -1605,22 +1610,18 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 				_queue_action_emblem(event)
 				announced[actor_id] = ability_id
 			var shot: Array[Dictionary] = [event]
-			var simultaneous := _is_simultaneous_attack(event)
-			var hit_targets: Dictionary = {}
-			if kind in ["attack", "counter"]:
-				hit_targets[str(event.get("target_id", ""))] = true
-			while index + 1 < group_events.size():
-				var next := group_events[index + 1]
-				if not _belongs_to_shot(event, next):
-					break
-				var next_kind := str(next.get("type", ""))
-				if next_kind in ["attack", "counter"]:
-					var target_id := str(next.get("target_id", ""))
-					if not simultaneous or not _is_simultaneous_attack(next) or hit_targets.has(target_id):
+			if _is_area_result(event):
+				var end := _area_shot_end(group_events, index)
+				while index < end:
+					index += 1
+					shot.append(group_events[index])
+			else:
+				while index + 1 < group_events.size():
+					var next := group_events[index + 1]
+					if not _belongs_to_shot(event, next) or next.get("type") in ["attack", "counter"]:
 						break
-					hit_targets[target_id] = true
-				shot.append(next)
-				index += 1
+					shot.append(next)
+					index += 1
 			_queue_close_up_action(shot)
 			has_action = true
 		else:
@@ -1671,8 +1672,8 @@ func _belongs_to_shot(first: Dictionary, next: Dictionary) -> bool:
 	return next.get("type") in ["hp_limit_changed", "block_consumed"] and str(next.get("ability_id", "")) in ["", str(first.get("ability_id", ""))]
 
 
-func _is_simultaneous_attack(event: Dictionary) -> bool:
-	if event.get("type") != "attack":
+func _is_area_result(event: Dictionary) -> bool:
+	if event.get("type") not in ["attack", "status_attempt", "status_applied", "miss"]:
 		return false
 	if event.has("sweep_source_side") or bool(event.get("simultaneous_area", false)):
 		return true
@@ -1682,9 +1683,37 @@ func _is_simultaneous_attack(event: Dictionary) -> bool:
 	if ability.affects_all_enemies:
 		return true
 	for effect in ability.effects:
-		if effect != null and effect.kind == AbilityEffectDefinition.Kind.DAMAGE and effect.adjacent_targets_each_side > 0:
-			return true
+		if effect != null and effect.kind == AbilityEffectDefinition.Kind.DAMAGE:
+			if effect.adjacent_targets_each_side > 0 or (effect.distinct_targets > 1 and not effect.repeat_targets):
+				return true
 	return false
+
+
+func _area_shot_end(events: Array[Dictionary], start: int) -> int:
+	var first := events[start]
+	var end := start
+	for index in range(start + 1, events.size()):
+		var event := events[index]
+		if event.get("type") in ["action_start", "turn", "tick", "counter", "bond_form_changed", "turn_skipped", "round_started", "round_finished", "cycle_completed"]:
+			break
+		if _belongs_to_shot(first, event):
+			end = index
+		elif _is_close_up_result(event):
+			break
+		elif event.get("actor_id") == first.get("actor_id") and event.get("type") in ["status_removed", "energy_restored", "energy_drained"]:
+			end = index
+	return end
+
+
+func _area_target_count(events: Array[Dictionary]) -> int:
+	var targets: Dictionary = {}
+	for event in events:
+		if not _is_area_result(event):
+			continue
+		var target := str(event.get("target_id", ""))
+		if not target.is_empty() and target != event.get("actor_id"):
+			targets[_display_actor_id(target)] = true
+	return targets.size()
 
 
 func _is_enemy_action(event: Dictionary) -> bool:
@@ -1709,6 +1738,9 @@ func _impact_config(event: Dictionary) -> BattleImpactProfile:
 
 
 func _queue_close_up_action(events: Array[Dictionary]) -> void:
+	if _is_area_result(events[0]) and _area_target_count(events) > 1:
+		_queue_area_action(events)
+		return
 	var pause := 0.0
 	var effect_duration := 0.0
 	var lethal := false
@@ -1729,6 +1761,85 @@ func _queue_close_up_action(events: Array[Dictionary]) -> void:
 	recovery = maxf(recovery, effect_duration - pause - clash_hold_seconds)
 	_playback.tween_method(_advance_close_up_effect, pause + clash_hold_seconds, pause + clash_hold_seconds + recovery, recovery).set_trans(Tween.TRANS_LINEAR)
 	_playback.tween_callback(_finish_close_up)
+	_playback.tween_callback(_resolve_close_up_outcomes.bind(events))
+
+
+func _queue_area_action(events: Array[Dictionary]) -> void:
+	var reaction_duration := clash_hold_seconds + clash_recover_seconds
+	for event in events:
+		if event.get("type") == "attack":
+			var config := _impact_config(event)
+			if config != null:
+				reaction_duration = maxf(reaction_duration, config.effect_seconds)
+		elif _close_up.effects.catalog.support_color(event).a > 0.0:
+			reaction_duration = maxf(reaction_duration, _close_up.effects.catalog.support_seconds)
+	_playback.tween_callback(_open_area_close_up.bind(events))
+	_playback.tween_interval(clash_hold_seconds + clash_recover_seconds)
+	_playback.tween_callback(_present_area_reactions.bind(events))
+	_playback.tween_method(_advance_area_reactions.bind(reaction_duration), 0.0, 1.0, reaction_duration).set_trans(Tween.TRANS_LINEAR)
+	_playback.tween_callback(_finish_area_reactions)
+	_playback.tween_callback(_resolve_close_up_outcomes.bind(events))
+
+
+func _open_area_close_up(events: Array[Dictionary]) -> void:
+	var action := events[0]
+	for event in events:
+		if event.get("type") == "attack":
+			action = event
+			break
+	var actor: BattleFigureAnimator = _impact_animators.get(str(action.get("actor_id", "")))
+	_area_close_up.begin_action(actor, action, not _is_enemy_action(action))
+
+
+func _present_area_reactions(events: Array[Dictionary]) -> void:
+	_area_close_up.dismiss()
+	if not is_instance_valid(_impact_layer):
+		return
+	_area_effects = BattleCloseUpEffects.new()
+	_area_effects.catalog = _close_up.effects.catalog
+	_area_effects.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_impact_layer.add_child(_area_effects)
+	var poses: Dictionary = {}
+	for event in events:
+		var reaction := BattleFigureAnimator.reaction_state(event)
+		if event.get("type") == "status_applied" and _is_area_result(event) and event.get("target_id") != event.get("actor_id"):
+			reaction = BattleFigureAnimator.HURT
+		var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
+		if target != null and not reaction.is_empty() and poses.get(target) != BattleFigureAnimator.HURT:
+			poses[target] = reaction
+	for target in poses:
+		target.set_pose(poses[target])
+	_contact_close_up(events)
+	for target in poses:
+		target.freeze_pose()
+		_area_reactions[target] = target.figure.modulate
+	for target_id in _area_damage_numbers:
+		_show_attack_numbers(target_id, _area_damage_numbers[target_id])
+	_area_damage_numbers.clear()
+
+
+func _advance_area_reactions(progress: float, duration: float) -> void:
+	if is_instance_valid(_area_effects):
+		_area_effects.advance_contact(progress * duration)
+	for target in _area_reactions:
+		target.figure.modulate = (_area_reactions[target] as Color).lerp(target._idle_modulate, progress)
+
+
+func _finish_area_reactions() -> void:
+	for target in _area_reactions:
+		target.reset()
+	_area_reactions.clear()
+	_area_damage_numbers.clear()
+	if is_instance_valid(_area_effects):
+		_area_effects.clear_effects(_impact_layer)
+		_area_effects.hide()
+		_area_effects.queue_free()
+	_area_effects = null
+
+
+func _present_close_up(events: Array[Dictionary]) -> void:
+	_open_close_up(events)
+	_contact_close_up(events)
 
 
 func _open_close_up(events: Array[Dictionary]) -> void:
@@ -1747,10 +1858,19 @@ func _contact_close_up(events: Array[Dictionary]) -> void:
 				var target := _close_up.animator_for(str(event.get("target_id", "")))
 				if _close_up.attacker_animator != null and target != null:
 					sound_played = _close_up.effects.add_impact(_close_up.attacker_animator, target, event, config, not sound_played) or sound_played
+			elif is_instance_valid(_area_effects) and config != null:
+				var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
+				var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
+				if actor != null and target != null:
+					sound_played = _area_effects.add_impact(actor, target, event, config, not sound_played, true) or sound_played
 		else:
 			_display_phase_event(event)
 			if _close_up.visible:
 				_close_up.add_support(event)
+			elif is_instance_valid(_area_effects):
+				var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", event.get("actor_id", ""))))
+				if target != null:
+					_area_effects.add_support(target, event)
 			if kind in ["energy_restored", "energy_drained", "energy_barrier", "delayed_attack_prepared", "meditation_started", "resonance_applied"] and _close_up.visible:
 				var recipient_id := str(event.get("target_id", event.get("actor_id", "")))
 				var recipient := _close_up.animator_for(recipient_id)
@@ -1797,9 +1917,10 @@ func _resolve_close_up_outcomes(events: Array[Dictionary]) -> void:
 
 
 func _finish_close_up() -> void:
-	if not is_instance_valid(_close_up) or not _close_up.visible:
-		return
-	_close_up.dismiss()
+	if is_instance_valid(_close_up) and _close_up.visible:
+		_close_up.dismiss()
+	if is_instance_valid(_area_close_up) and _area_close_up.visible:
+		_area_close_up.dismiss()
 
 
 func _show_clash_ability(event: Dictionary) -> void:
@@ -2080,11 +2201,15 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 			numbers.append({"text": "БЛОК", "ink": FloatingDamageNumbers.ARMOR_COLOR})
 		else:
 			numbers.append({"text": "0", "ink": Color("#c1cad2")})
-	var previous: Variant = _attack_numbers.get(target_id)
-	if is_instance_valid(previous):
-		previous.hide()
-		previous.queue_free()
-	_attack_numbers[target_id] = _spawn_numbers(target_id, numbers)
+	if is_instance_valid(_area_effects):
+		var visual_id := _display_actor_id(target_id)
+		var combined: Array[Dictionary] = []
+		if _area_damage_numbers.has(visual_id):
+			combined = _area_damage_numbers[visual_id]
+		combined.append_array(numbers)
+		_area_damage_numbers[visual_id] = combined
+	else:
+		_show_attack_numbers(target_id, numbers)
 	if target_id == "hero":
 		_visible_hero_hp = int(event.get("hp_after", _visible_hero_hp - hp_damage))
 		_visible_hero_max = int(event.get("hp_max", _visible_hero_max))
@@ -2102,7 +2227,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 	if target == null:
 		return
 	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
-	var attack_pose := actor.current_pose if actor != null else null
+	var attack_pose := actor.action_pose(event) if actor != null else null
 	if not in_close_up and is_instance_valid(_environment) and (attack_pose == null or not attack_pose.suppress_impact_visual):
 		var visual_profile := config if config != null else _close_up.effects.catalog.impact
 		var target_animator: BattleFigureAnimator = _impact_animators.get(target_id)
@@ -2128,6 +2253,14 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 		_set_block_display(target_id, remaining_block)
 		if status_animator != null:
 			status_animator.update_status_pose("block", remaining_block > 0)
+
+
+func _show_attack_numbers(target_id: String, numbers: Array[Dictionary]) -> void:
+	var previous: Variant = _attack_numbers.get(target_id)
+	if is_instance_valid(previous):
+		previous.hide()
+		previous.queue_free()
+	_attack_numbers[target_id] = _spawn_numbers(target_id, numbers)
 
 
 func _flash_shield(actor_id: String) -> void:

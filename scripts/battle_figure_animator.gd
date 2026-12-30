@@ -459,6 +459,15 @@ func mark_defeated() -> void:
 	reset()
 
 
+static func reaction_state(event: Dictionary) -> StringName:
+	var kind := str(event.get("type", ""))
+	if kind == "miss" or (kind in ["attack", "counter", "grip", "status_attempt"] and BattleImpactProfile.is_miss(event)):
+		return BattleFigureAnimator.DODGE
+	if kind in ["attack", "counter"]:
+		return BattleFigureAnimator.HURT
+	return &""
+
+
 static func receives_hurt(event: Dictionary) -> bool:
 	return BattleImpactProfile.hp_damage(event) > 0 or int(event.get("energy_loss", 0)) > 0 or (not BattleImpactProfile.is_miss(event) and bool(event.get("equipment_damage_only", false)) and bool(event.get("armor_damaged", false)))
 

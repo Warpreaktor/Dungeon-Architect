@@ -123,9 +123,13 @@ var _hero_energy_label: Label
 var _hero_durability_label: Label
 var _hero_profile: BattleArsenalView
 var _inspection_timer: Timer
-var _inspection_touch_index: int = -1
-var _inspection_actor_id: String = ""
-var _inspection_touch_position: Vector2 = Vector2.ZERO
+var _target_touch_index: int = -1
+var _target_touch_actor_id: String = ""
+var _target_touch_selection: Dictionary = {}
+var _active_touch_indices: Dictionary = {}
+var _touch_press_position: Vector2 = Vector2.ZERO
+var _touch_press_serial: int = 0
+var _claimed_touch_press_serial: int = -1
 var _inspection_triggered: bool = false
 const LONG_PRESS_SECONDS: float = 0.55
 const LONG_PRESS_MOVE_TOLERANCE: float = 24.0
@@ -199,6 +203,7 @@ func _ready() -> void:
 	_layout_environment()
 	_build_round_controls()
 	_hero_profile = $HeroProfile
+	_hero_profile.visibility_changed.connect(_refresh_target_outlines)
 	_inspection_timer = Timer.new()
 	_inspection_timer.one_shot = true
 	_inspection_timer.wait_time = LONG_PRESS_SECONDS
@@ -210,6 +215,7 @@ func _ready() -> void:
 	resized.connect(_resize_chain_slots)
 	resized.connect(_refresh_formation_visuals)
 	visibility_changed.connect(_refresh_formation_visuals)
+	visibility_changed.connect(_on_battle_visibility_changed)
 	_refresh_bottom_layout()
 	_refresh_formation_visuals()
 	_result_text.text = ""
@@ -268,7 +274,7 @@ func _setup_slot_input(card: BattleActorCard, hero_side: bool) -> void:
 		card.attach_durability_info(_touch_info)
 	var portrait := card.portrait_node()
 	var slot := portrait.get_parent() as BattleActorView
-	portrait.gui_input.connect(func(event: InputEvent) -> void: _on_target_portrait_input(event, card.actor_id))
+	slot.gui_input.connect(func(event: InputEvent) -> void: _on_actor_slot_input(event, card.actor_id, slot))
 	slot.mouse_entered.connect(_queue_target_preview_refresh)
 	slot.mouse_exited.connect(_queue_target_preview_refresh)
 	if not hero_side:
@@ -932,7 +938,7 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_round_event_cursor = combat.battle_state.events.size() if combat.battle_state.round_combat_active else 0
 	_selected_hero_id = "hero"
 	_selected_round_ability_id = ""
-	_touch_target_preview.clear()
+	_reset_touch_targeting()
 	_selected_enemy_id = ""
 	_hovered_enemy_id = ""
 	_combat_items_button.show()
@@ -1353,18 +1359,23 @@ func _on_slot_selected(_index: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or _combat == null:
+		return
 	if event is InputEventScreenTouch:
 		if not _touch_targeting:
 			_touch_targeting = true
 			_queue_target_preview_refresh()
+		_track_target_touch(event)
+	elif event is InputEventScreenDrag:
+		if event.index == _target_touch_index and event.position.distance_to(_touch_press_position) > LONG_PRESS_MOVE_TOLERANCE:
+			_cancel_target_touch()
 	elif (event is InputEventMouseMotion or event is InputEventMouseButton) and event.device != InputEvent.DEVICE_ID_EMULATION:
 		if _touch_targeting:
 			_touch_targeting = false
-			_touch_target_preview.clear()
+			_reset_touch_targeting()
 			_queue_target_preview_refresh()
-	if event.is_action_pressed("ui_cancel") and not _touch_target_preview.is_empty():
-		_touch_target_preview.clear()
-		_refresh_target_outlines()
+	if event.is_action_pressed("ui_cancel"):
+		_cancel_target_touch()
 	if _item_picker == null or not _item_picker.visible:
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -1372,7 +1383,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	var point: Vector2
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseButton and event.pressed and event.device != InputEvent.DEVICE_ID_EMULATION:
 		point = event.position
 	elif event is InputEventScreenTouch and event.pressed:
 		point = event.position
@@ -1380,6 +1391,64 @@ func _input(event: InputEvent) -> void:
 		return
 	if not _item_picker.get_global_rect().has_point(point) and not _combat_items_button.get_global_rect().has_point(point):
 		_hide_combat_item_picker()
+		if event is InputEventScreenTouch:
+			_cancel_target_touch()
+			get_viewport().set_input_as_handled()
+
+
+func _track_target_touch(touch: InputEventScreenTouch) -> void:
+	if touch.pressed:
+		_active_touch_indices[touch.index] = true
+		_touch_press_serial += 1
+		if _active_touch_indices.size() != 1:
+			_cancel_target_touch()
+			return
+		_touch_press_position = touch.position
+		_cancel_unclaimed_touch.call_deferred(_touch_press_serial)
+	else:
+		_active_touch_indices.erase(touch.index)
+		if touch.canceled:
+			_cancel_target_touch()
+		elif touch.index == _target_touch_index:
+			if touch.position.distance_to(_touch_press_position) > LONG_PRESS_MOVE_TOLERANCE:
+				_cancel_target_touch()
+			else:
+				_cancel_unreleased_touch.call_deferred(touch.index, _touch_press_serial)
+
+
+func _cancel_unclaimed_touch(serial: int) -> void:
+	if serial == _touch_press_serial and serial != _claimed_touch_press_serial:
+		_cancel_target_touch()
+
+
+func _cancel_unreleased_touch(index: int, serial: int) -> void:
+	if serial == _touch_press_serial and index == _target_touch_index:
+		_cancel_target_touch()
+
+
+func _cancel_target_touch() -> void:
+	_clear_target_touch()
+	_touch_target_preview.clear()
+	_refresh_target_outlines()
+
+
+func _reset_touch_targeting() -> void:
+	_active_touch_indices.clear()
+	_touch_press_serial += 1
+	_clear_target_touch()
+	_touch_target_preview.clear()
+
+
+func _on_battle_visibility_changed() -> void:
+	if not is_visible_in_tree():
+		_reset_touch_targeting()
+	_refresh_target_outlines()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and is_instance_valid(_inspection_timer):
+		_reset_touch_targeting()
+		_refresh_target_outlines()
 
 
 func _start_prepared_combat() -> void:
@@ -1573,6 +1642,7 @@ func _cancel_playback() -> void:
 
 
 func _play_phase_events(phase_events: Array) -> void:
+	_clear_target_touch()
 	_touch_target_preview.clear()
 	_refresh_target_outlines()
 	if _round_mode:
@@ -2587,22 +2657,23 @@ func _open_hero_profile(actor_id: String) -> void:
 
 
 func _on_inspection_long_press() -> void:
-	if _inspection_touch_index < 0 or _inspection_actor_id.is_empty():
+	if _target_touch_index < 0 or _target_touch_actor_id.is_empty():
 		return
 	_inspection_triggered = true
-	_open_hero_profile(_inspection_actor_id)
+	_open_hero_profile(_target_touch_actor_id)
 
 
-func _clear_inspection_touch() -> void:
-	_inspection_timer.stop()
-	_inspection_touch_index = -1
-	_inspection_actor_id = ""
-	_inspection_touch_position = Vector2.ZERO
+func _clear_target_touch() -> void:
+	if is_instance_valid(_inspection_timer):
+		_inspection_timer.stop()
+	_target_touch_index = -1
+	_target_touch_actor_id = ""
+	_target_touch_selection.clear()
 	_inspection_triggered = false
 
 
-func _on_target_portrait_input(event: InputEvent, actor_id: String) -> void:
-	if _combat == null:
+func _on_actor_slot_input(event: InputEvent, actor_id: String, slot: BattleFigureSlot) -> void:
+	if _combat == null or _hero_profile.visible or _item_picker.visible or _touch_info.is_open():
 		return
 	var pressed: bool = false
 	if event is InputEventMouseButton:
@@ -2614,31 +2685,29 @@ func _on_target_portrait_input(event: InputEvent, actor_id: String) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		pressed = mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed
-	elif event is InputEventScreenDrag:
-		var drag := event as InputEventScreenDrag
-		if drag.index == _inspection_touch_index and drag.position.distance_to(_inspection_touch_position) > LONG_PRESS_MOVE_TOLERANCE:
-			_clear_inspection_touch()
-		return
 	elif event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
-		if actor_id in _combat.battle_state.hero_ids():
-			if touch.pressed:
-				_clear_inspection_touch()
-				_inspection_touch_index = touch.index
-				_inspection_actor_id = actor_id
-				_inspection_touch_position = touch.position
+		if touch.pressed:
+			_claimed_touch_press_serial = _touch_press_serial
+			get_viewport().set_input_as_handled()
+			if _active_touch_indices.size() != 1 or not _active_touch_indices.has(touch.index):
+				return
+			_clear_target_touch()
+			_target_touch_index = touch.index
+			_target_touch_actor_id = actor_id
+			_target_touch_selection = _targeting_selection()
+			if actor_id in _combat.battle_state.hero_ids():
 				_inspection_timer.start()
-				return
-			if touch.index != _inspection_touch_index or actor_id != _inspection_actor_id:
-				return
-			var was_long_press: bool = _inspection_triggered
-			_clear_inspection_touch()
-			if was_long_press:
-				get_viewport().set_input_as_handled()
-				return
-			pressed = true
-		else:
-			pressed = touch.pressed
+			return
+		if touch.index != _target_touch_index or actor_id != _target_touch_actor_id:
+			return
+		get_viewport().set_input_as_handled()
+		var accepted := not touch.canceled and not _inspection_triggered and slot.has_hit_point(touch.position) and _target_touch_selection == _targeting_selection()
+		_clear_target_touch()
+		if not accepted:
+			_cancel_target_touch()
+			return
+		pressed = true
 	else:
 		return
 	if pressed and actor_id in _combat.battle_state.enemy_ids():
@@ -2697,18 +2766,12 @@ func _confirm_target_selection(source_id: String, ability: AbilityDefinition, ta
 	return false
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.pressed and not _touch_target_preview.is_empty():
-		_touch_target_preview.clear()
-		_refresh_target_outlines()
-
-
 func _queue_target_preview_refresh() -> void:
 	_refresh_target_outlines.call_deferred()
 
 
 func _targeting_selection() -> Dictionary:
-	if _combat == null or _is_playing_back or _combat.is_victory or _combat.is_defeat or (is_instance_valid(_item_picker) and _item_picker.visible):
+	if _combat == null or not is_visible_in_tree() or _is_playing_back or _combat.is_victory or _combat.is_defeat or (is_instance_valid(_item_picker) and _item_picker.visible) or (is_instance_valid(_hero_profile) and _hero_profile.visible) or (is_instance_valid(_touch_info) and _touch_info.is_open()):
 		return {}
 	if _round_mode:
 		var actor_id := _round_next_actor()
@@ -2754,6 +2817,9 @@ func _refresh_target_outlines() -> void:
 		var target_id := str(_touch_target_preview.get("target", "")) if _touch_targeting else _hovered_target(valid_targets)
 		if not target_id.is_empty():
 			var affected := context.preview_affected_targets(source_id, target_id, ability)
+			if _touch_targeting and _touch_target_preview.get("affected") != affected:
+				_touch_target_preview.clear()
+				affected.clear()
 			for id in affected:
 				var visual_id := _display_actor_id(id)
 				var tint := attack_target_tint if ability.target == AbilityDefinition.Target.ENEMY else Color.WHITE

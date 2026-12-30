@@ -16,11 +16,13 @@ func attach(value: TextureRect) -> void:
 	_bounds.item_rect_changed.connect(_place_portrait)
 	_ground_marker.item_rect_changed.connect(_place_portrait)
 	_place_portrait()
-	if not Engine.is_editor_hint():
-		gui_input.connect(func(event: InputEvent) -> void: portrait.gui_input.emit(event))
 
 
 func _has_point(point: Vector2) -> bool:
+	return has_hit_point(point)
+
+
+func has_hit_point(point: Vector2) -> bool:
 	return is_instance_valid(_hit_area) and _hit_area.get_rect().has_point(point)
 
 

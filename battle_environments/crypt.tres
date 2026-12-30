@@ -181,7 +181,6 @@ polygon = PackedVector2Array(0.846, 0.854, 1, 0.854, 1, 1, 0.824, 1)
 
 [sub_resource type="Resource" id="Reactions"]
 script = ExtResource("reaction_profile")
-windup_dim = 0.27
 flash_energy = 2.1
 cloth_gust = 4.5
 flame_gust = 0.8

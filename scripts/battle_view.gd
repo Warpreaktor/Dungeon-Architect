@@ -109,9 +109,14 @@ var _manual_started: bool = false
 var _selected_manual_slot: int = -2
 var _target_portraits: Dictionary = {}
 var _target_outlines: Dictionary = {}
+var _target_preview_marks: Dictionary = {}
+var _touch_target_preview: Dictionary = {}
+var _touch_targeting: bool = false
+var _turn_frame_actor_id: String = ""
 var _support_hero_view: BattleActorCard
 var _extra_hero_views: Dictionary = {}
 var _turn_frame_overlays: Dictionary = {}
+var _turn_frame_base_colors: Dictionary = {}
 var _extra_hero_hp: Dictionary = {}
 var _extra_hero_max: Dictionary = {}
 var _hero_energy_label: Label
@@ -147,6 +152,10 @@ const SHIELD_FLASH_OUT_SECONDS: float = 1.00
 const SHIELD_FLASH_START_SCALE: float = 0.25
 const SHIELD_FLASH_PEAK_SCALE: float = 1.08
 const SHIELD_FLASH_COLOR: Color = Color(0.40, 0.78, 1.0, 1.0)
+
+@export_group("Target preview")
+@export var attack_target_tint: Color = Color("#ff4545")
+@export_range(0.0, 1.0, 0.05) var possible_target_alpha: float = 0.45
 
 @export_group("Combat animation")
 @export_range(0.0, 2.0, 0.01) var clash_tick_seconds: float = 0.20
@@ -260,6 +269,8 @@ func _setup_slot_input(card: BattleActorCard, hero_side: bool) -> void:
 	var portrait := card.portrait_node()
 	var slot := portrait.get_parent() as BattleActorView
 	portrait.gui_input.connect(func(event: InputEvent) -> void: _on_target_portrait_input(event, card.actor_id))
+	slot.mouse_entered.connect(_queue_target_preview_refresh)
+	slot.mouse_exited.connect(_queue_target_preview_refresh)
 	if not hero_side:
 		for control in [portrait, slot]:
 			control.mouse_entered.connect(func() -> void: _on_enemy_hover_entered(card.actor_id))
@@ -339,6 +350,8 @@ func _assign_formation_slots() -> void:
 	_enemy_defense_value = _main_enemy_card.get_node("%DefenseValue")
 	_target_portraits.clear()
 	_target_outlines.clear()
+	_target_preview_marks.clear()
+	_touch_target_preview.clear()
 	_turn_frame_overlays.clear()
 	_figure_slots.clear()
 	var portraits: Dictionary = {}
@@ -476,6 +489,8 @@ func _register_turn_frame(actor_id: String, portrait: TextureRect) -> void:
 		return
 	var slot := portrait.get_parent() as BattleActorView
 	slot.turn_marker.hide()
+	if not _turn_frame_base_colors.has(slot.turn_marker):
+		_turn_frame_base_colors[slot.turn_marker] = slot.turn_marker.self_modulate
 	_turn_frame_overlays[actor_id] = slot.turn_marker
 
 
@@ -485,11 +500,17 @@ func _refresh_active_turn_frame() -> void:
 
 
 func _show_turn_frame(actor_id: String) -> void:
-	for frame in _turn_frame_overlays.values():
-		(frame as Control).visible = false
-	var frame: Control = _turn_frame_overlays.get(_display_actor_id(actor_id)) as Control
-	if frame != null and not _is_playing_back:
-		frame.visible = true
+	_turn_frame_actor_id = actor_id
+	_refresh_turn_markers()
+
+
+func _refresh_turn_markers() -> void:
+	var active_id := _display_actor_id(_turn_frame_actor_id)
+	for actor_id in _turn_frame_overlays:
+		var frame: Control = _turn_frame_overlays[actor_id]
+		var preview := _target_preview_marks.has(actor_id)
+		frame.self_modulate = (_turn_frame_base_colors[frame] as Color) * (_target_preview_marks.get(actor_id, Color.WHITE) as Color)
+		frame.visible = not _is_playing_back and (actor_id == active_id or preview)
 
 
 func _build_round_controls() -> void:
@@ -638,6 +659,7 @@ func _select_hero_view(actor_id: String) -> void:
 	if actor == null or not actor.is_alive():
 		return
 	_selected_hero_id = actor_id
+	_touch_target_preview.clear()
 	_hero_chain = AbilityCatalog.round_hero_ability_ids(actor)
 	_selected_round_ability_id = ""
 	_refresh_chain_slots()
@@ -909,6 +931,8 @@ func begin(combat: CombatSession, hero: HeroState, session: GameSession = null) 
 	_round_mode = true
 	_round_event_cursor = combat.battle_state.events.size() if combat.battle_state.round_combat_active else 0
 	_selected_hero_id = "hero"
+	_selected_round_ability_id = ""
+	_touch_target_preview.clear()
 	_selected_enemy_id = ""
 	_hovered_enemy_id = ""
 	_combat_items_button.show()
@@ -1207,6 +1231,8 @@ func _on_combat_items_pressed() -> void:
 		return
 	_item_picker.refresh_items(_items_session, _combat.battle_state, size.y - 16.0)
 	_item_picker.show()
+	_touch_target_preview.clear()
+	_refresh_target_outlines()
 	_position_combat_item_picker()
 	call_deferred("_position_combat_item_picker")
 
@@ -1309,6 +1335,7 @@ func _on_slot_selected(_index: int) -> void:
 		if not AbilityCatalog.round_hero_unavailable_reason(actor, ability_id).is_empty():
 			return
 		_selected_round_ability_id = ability_id
+		_touch_target_preview.clear()
 		_highlight_round_action()
 		_refresh_round_controls()
 		return
@@ -1319,12 +1346,25 @@ func _on_slot_selected(_index: int) -> void:
 			return
 		var requested_slot: int = _index
 		_selected_manual_slot = -2 if _selected_manual_slot == requested_slot else requested_slot
+		_touch_target_preview.clear()
 		_result_text.text = ""
 		_refresh_phase_controls()
 		return
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if not _touch_targeting:
+			_touch_targeting = true
+			_queue_target_preview_refresh()
+	elif (event is InputEventMouseMotion or event is InputEventMouseButton) and event.device != InputEvent.DEVICE_ID_EMULATION:
+		if _touch_targeting:
+			_touch_targeting = false
+			_touch_target_preview.clear()
+			_queue_target_preview_refresh()
+	if event.is_action_pressed("ui_cancel") and not _touch_target_preview.is_empty():
+		_touch_target_preview.clear()
+		_refresh_target_outlines()
 	if _item_picker == null or not _item_picker.visible:
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -1533,6 +1573,8 @@ func _cancel_playback() -> void:
 
 
 func _play_phase_events(phase_events: Array) -> void:
+	_touch_target_preview.clear()
+	_refresh_target_outlines()
 	if _round_mode:
 		var actor_id: String = ""
 		for event in phase_events:
@@ -1679,15 +1721,7 @@ func _is_area_result(event: Dictionary) -> bool:
 	if event.has("sweep_source_side") or bool(event.get("simultaneous_area", false)):
 		return true
 	var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
-	if ability == null:
-		return false
-	if ability.affects_all_enemies:
-		return true
-	for effect in ability.effects:
-		if effect != null and effect.kind == AbilityEffectDefinition.Kind.DAMAGE:
-			if effect.adjacent_targets_each_side > 0 or (effect.distinct_targets > 1 and not effect.repeat_targets):
-				return true
-	return false
+	return ability != null and ability.is_area_attack()
 
 
 func _area_shot_end(events: Array[Dictionary], start: int) -> int:
@@ -2546,6 +2580,8 @@ func _open_hero_profile(actor_id: String) -> void:
 	var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
 	if source == null or actor == null:
 		return
+	_touch_target_preview.clear()
+	_refresh_target_outlines()
 	_hero_profile.open_for(source, actor, true)
 	_hero_profile.move_to_front()
 
@@ -2620,8 +2656,11 @@ func _on_target_portrait_input(event: InputEvent, actor_id: String) -> void:
 			return
 		if ability != null and _combat.battle_state.create_context().target_ids(current_id, ability).has(actor_id):
 			get_viewport().set_input_as_handled()
-			_execute_round_turn(actor_id, _selected_round_ability_id)
+			if _confirm_target_selection(current_id, ability, actor_id, event is InputEventScreenTouch):
+				_execute_round_turn(actor_id, _selected_round_ability_id)
 			return
+		_touch_target_preview.clear()
+		_refresh_target_outlines()
 		if _selected_round_ability_id.is_empty() and actor_id in _combat.battle_state.hero_ids():
 			_select_hero_view(actor_id)
 		return
@@ -2629,22 +2668,99 @@ func _on_target_portrait_input(event: InputEvent, actor_id: String) -> void:
 		return
 	var ability: AbilityDefinition = AbilityCatalog.get_ability(_hero_chain[_selected_manual_slot])
 	if not _combat.battle_state.create_context().target_ids("hero", ability).has(actor_id):
+		_touch_target_preview.clear()
+		_refresh_target_outlines()
 		return
 	get_viewport().set_input_as_handled()
-	_play_selected_manual_action(actor_id)
+	if _confirm_target_selection("hero", ability, actor_id, event is InputEventScreenTouch):
+		_play_selected_manual_action(actor_id)
+
+
+func _confirm_target_selection(source_id: String, ability: AbilityDefinition, target_id: String, touch: bool) -> bool:
+	if not touch or not ability.is_area_attack():
+		_touch_target_preview.clear()
+		return true
+	var affected := _combat.battle_state.create_context().preview_affected_targets(source_id, target_id, ability)
+	var visual_targets: Dictionary = {}
+	for id in affected:
+		visual_targets[_display_actor_id(id)] = true
+	if visual_targets.size() <= 1:
+		_touch_target_preview.clear()
+		return true
+	var selection := {"source": source_id, "ability": ability.ability_id, "target": target_id, "affected": affected}
+	if _touch_target_preview == selection:
+		_touch_target_preview.clear()
+		_refresh_target_outlines()
+		return true
+	_touch_target_preview = selection
+	_refresh_target_outlines()
+	return false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed and not _touch_target_preview.is_empty():
+		_touch_target_preview.clear()
+		_refresh_target_outlines()
+
+
+func _queue_target_preview_refresh() -> void:
+	_refresh_target_outlines.call_deferred()
+
+
+func _targeting_selection() -> Dictionary:
+	if _combat == null or _is_playing_back or _combat.is_victory or _combat.is_defeat or (is_instance_valid(_item_picker) and _item_picker.visible):
+		return {}
+	if _round_mode:
+		var actor_id := _round_next_actor()
+		var ability := _selected_round_ability()
+		if ability != null and actor_id == _selected_hero_id and actor_id in _combat.battle_state.hero_ids() and AbilityCatalog.round_hero_unavailable_reason(_combat.battle_state.get_participant(actor_id), ability.ability_id).is_empty():
+			return {"source": actor_id, "ability": ability}
+	elif _manual_started and _selected_manual_slot >= 0 and _selected_manual_slot < _hero_chain.size() and _combat.battle_state.flow.stage != BattleFlow.Stage.FINISHED:
+		var ability := AbilityCatalog.get_ability(_hero_chain[_selected_manual_slot])
+		if ability != null:
+			return {"source": "hero", "ability": ability}
+	return {}
+
+
+func _hovered_target(valid_targets: Array[String]) -> String:
+	var hovered := get_viewport().gui_get_hovered_control()
+	if not is_instance_valid(hovered):
+		return ""
+	for id in valid_targets:
+		var portrait := _target_portraits.get(id) as TextureRect
+		if portrait == null or not portrait.is_visible_in_tree():
+			continue
+		var slot := _figure_slots.get(portrait) as Control
+		if is_instance_valid(slot) and (hovered == slot or slot.is_ancestor_of(hovered)):
+			return id
+	return ""
 
 
 func _refresh_target_outlines() -> void:
+	if not is_inside_tree():
+		return
 	var valid_targets: Array[String] = []
-	if _round_mode and not _is_playing_back:
-		var actor_id: String = _round_next_actor()
-		if actor_id in _combat.battle_state.hero_ids():
-			var ability: AbilityDefinition = _selected_round_ability()
-			if ability != null and actor_id == _selected_hero_id and AbilityCatalog.round_hero_unavailable_reason(_combat.battle_state.get_participant(actor_id), ability.ability_id).is_empty():
-				valid_targets = _combat.battle_state.create_context().target_ids(actor_id, ability)
-	elif _manual_started and not _is_playing_back and _selected_manual_slot >= 0 and _combat.battle_state.flow.stage != BattleFlow.Stage.FINISHED:
-		var ability: AbilityDefinition = AbilityCatalog.get_ability(_hero_chain[_selected_manual_slot])
-		valid_targets = _combat.battle_state.create_context().target_ids("hero", ability)
+	_target_preview_marks.clear()
+	var selection := _targeting_selection()
+	if selection.is_empty():
+		_touch_target_preview.clear()
+	else:
+		var context := _combat.battle_state.create_context()
+		var source_id: String = selection.source
+		var ability: AbilityDefinition = selection.ability
+		valid_targets = context.target_ids(source_id, ability)
+		if _touch_target_preview.get("source") != source_id or _touch_target_preview.get("ability") != ability.ability_id or not valid_targets.has(str(_touch_target_preview.get("target", ""))):
+			_touch_target_preview.clear()
+		var target_id := str(_touch_target_preview.get("target", "")) if _touch_targeting else _hovered_target(valid_targets)
+		if not target_id.is_empty():
+			var affected := context.preview_affected_targets(source_id, target_id, ability)
+			for id in affected:
+				var visual_id := _display_actor_id(id)
+				var tint := attack_target_tint if ability.target == AbilityDefinition.Target.ENEMY else Color.WHITE
+				if not bool(affected[id]):
+					tint.a *= possible_target_alpha
+				if not _target_preview_marks.has(visual_id) or tint.a > (_target_preview_marks[visual_id] as Color).a:
+					_target_preview_marks[visual_id] = tint
 	for actor_id in _target_portraits:
 		var valid := valid_targets.has(str(actor_id))
 		var outline := _target_outlines.get(actor_id) as Panel
@@ -2654,6 +2770,7 @@ func _refresh_target_outlines() -> void:
 		var cursor := Control.CURSOR_POINTING_HAND if valid else Control.CURSOR_ARROW
 		portrait.mouse_default_cursor_shape = cursor
 		(_figure_slots[portrait] as BattleFigureSlot).mouse_default_cursor_shape = cursor
+	_refresh_turn_markers()
 
 
 func _show_victory() -> void:

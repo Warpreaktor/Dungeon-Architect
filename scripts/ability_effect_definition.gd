@@ -119,6 +119,10 @@ func effective_damage_multiplier() -> float:
 	return float(damage_scale_percent) / 100.0 if damage_scale_percent > 0 else damage_multiplier
 
 
+func is_area_damage() -> bool:
+	return kind == Kind.DAMAGE and (adjacent_targets_each_side > 0 or (distinct_targets > 1 and not repeat_targets))
+
+
 func maximum_adjacent_targets() -> int:
 	return 1 + adjacent_targets_each_side * 2 * (2 if include_source_neighbors else 1)
 

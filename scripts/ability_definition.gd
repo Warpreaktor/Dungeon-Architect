@@ -46,6 +46,11 @@ const UNLIMITED_RANGE: int = -1
 @export_range(-1, 100, 1) var energy_at_most_percent: int = -1
 
 
+func is_area_attack() -> bool:
+	return affects_all_enemies or effects.any(func(effect: AbilityEffectDefinition) -> bool:
+		return effect != null and effect.is_area_damage())
+
+
 func validation_error() -> String:
 	if ability_id.strip_edges().is_empty() or ability_id != ability_id.strip_edges():
 		return "Некорректный ID способности"

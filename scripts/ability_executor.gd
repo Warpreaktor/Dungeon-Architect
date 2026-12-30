@@ -509,16 +509,15 @@ static func counter_damage_range(actor: BattleParticipant, base: DamageRange, mu
 static func _attack_targets(context: BattleContext, actor: BattleParticipant, target: BattleParticipant,
 		ability: AbilityDefinition, effect: AbilityEffectDefinition, hit_count: int) -> Array[String]:
 	var result: Array[String] = []
-	if effect.include_source_neighbors:
-		return context.sweep_target_ids(actor.participant_id, target.participant_id, ability, effect.adjacent_targets_each_side)
-	if effect.adjacent_targets_each_side > 0:
-		return context.adjacent_target_ids(actor.participant_id, target.participant_id, ability, effect.adjacent_targets_each_side)
+	var candidates := context.damage_target_candidates(actor.participant_id, target.participant_id, ability, effect)
+	if effect.include_source_neighbors or effect.adjacent_targets_each_side > 0:
+		return candidates
 	var distinct_targets := effect.distinct_targets
 	if distinct_targets <= 0:
 		for _index in range(hit_count):
 			result.append(target.participant_id)
 		return result
-	var remaining: Array[String] = context.target_ids(actor.participant_id, ability)
+	var remaining: Array[String] = candidates
 	remaining.erase(target.participant_id)
 	result.append(target.participant_id)
 	var unique_count: int = mini(distinct_targets, hit_count) if effect.repeat_targets else distinct_targets
@@ -526,10 +525,10 @@ static func _attack_targets(context: BattleContext, actor: BattleParticipant, ta
 		var index: int = context.rng.randi_range(0, remaining.size() - 1) if context.rng != null and remaining.size() > 1 else 0
 		result.append(remaining.pop_at(index))
 	if effect.repeat_targets:
-		var candidates: Array[String] = result.duplicate()
+		var repeat_candidates: Array[String] = result.duplicate()
 		while result.size() < hit_count:
-			var index: int = context.rng.randi_range(0, candidates.size() - 1) if context.rng != null and candidates.size() > 1 else 0
-			result.append(candidates[index])
+			var index: int = context.rng.randi_range(0, repeat_candidates.size() - 1) if context.rng != null and repeat_candidates.size() > 1 else 0
+			result.append(repeat_candidates[index])
 	return result
 
 

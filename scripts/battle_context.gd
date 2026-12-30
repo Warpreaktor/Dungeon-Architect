@@ -172,6 +172,37 @@ func sweep_target_ids(source_id: String, target_id: String, ability: AbilityDefi
 	return result
 
 
+func damage_target_candidates(source_id: String, target_id: String, ability: AbilityDefinition, effect: AbilityEffectDefinition) -> Array[String]:
+	if effect.include_source_neighbors:
+		return sweep_target_ids(source_id, target_id, ability, effect.adjacent_targets_each_side)
+	if effect.adjacent_targets_each_side > 0:
+		return adjacent_target_ids(source_id, target_id, ability, effect.adjacent_targets_each_side)
+	var candidates: Array[String] = [target_id]
+	if effect.distinct_targets > 0:
+		for id in target_ids(source_id, ability):
+			if id != target_id:
+				candidates.append(id)
+	return candidates
+
+
+func preview_affected_targets(source_id: String, target_id: String, ability: AbilityDefinition) -> Dictionary:
+	if not target_error(source_id, target_id, ability).is_empty():
+		return {}
+	var targets: Dictionary = {target_id: true}
+	if ability.affects_all_enemies:
+		for id in target_ids(source_id, ability):
+			targets[id] = true
+		return targets
+	for effect in ability.effects:
+		if effect == null or not effect.is_area_damage():
+			continue
+		var candidates := damage_target_candidates(source_id, target_id, ability, effect)
+		var guaranteed := effect.adjacent_targets_each_side > 0 or effect.distinct_targets >= candidates.size()
+		for id in candidates:
+			targets[id] = bool(targets.get(id, false)) or guaranteed or id == target_id
+	return targets
+
+
 func _formation_neighbors(center_id: String, each_side: int) -> Array[String]:
 	var center := get_participant(center_id)
 	var result: Array[String] = []

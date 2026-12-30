@@ -153,8 +153,9 @@ const SHIELD_FLASH_COLOR: Color = Color(0.40, 0.78, 1.0, 1.0)
 @export_range(0.0, 2.0, 0.01) var clash_action_start_seconds: float = 0.08
 @export_range(0.1, 2.0, 0.01) var action_emblem_seconds: float = 0.65
 @export_range(0.0, 2.0, 0.01) var clash_impact_seconds: float = 0.13
-@export_range(0.0, 2.0, 0.01) var clash_hold_seconds: float = 0.46
-@export_range(0.0, 2.0, 0.01) var clash_recover_seconds: float = 0.27
+@export_range(0.1, 3.0, 0.01, "or_greater") var close_up_seconds: float = 1.2
+@export_range(0.0, 2.0, 0.01) var area_reaction_seconds: float = 0.73
+@export_range(0.0, 2.0, 0.01) var bond_form_hold_seconds: float = 0.73
 @export_range(0.0, 2.0, 0.01) var clash_idle_seconds: float = 0.40
 
 
@@ -1602,7 +1603,7 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 			_playback.tween_callback(_change_bond_visual.bind(bool(event.get("mounted", false))))
 			_playback.tween_interval(0.05)
 			_playback.tween_callback(_show_bond_form.bind(event, transition_ability if actor_id == transition_actor else ""))
-			_playback.tween_interval(clash_hold_seconds + clash_recover_seconds)
+			_playback.tween_interval(bond_form_hold_seconds)
 			_playback.tween_callback(_finish_close_up)
 			has_action = true
 		elif _is_close_up_result(event):
@@ -1742,30 +1743,24 @@ func _queue_close_up_action(events: Array[Dictionary]) -> void:
 		_queue_area_action(events)
 		return
 	var pause := 0.0
-	var effect_duration := 0.0
-	var lethal := false
 	for event in events:
 		if event.get("type") in ["attack", "counter"]:
 			var config := _impact_config(event)
 			if config != null:
 				pause = maxf(pause, config.contact_pause(event))
-				effect_duration = maxf(effect_duration, config.effect_seconds)
-			lethal = lethal or BattleImpactProfile.is_lethal(event)
-		elif _close_up.effects.catalog.support_color(event).a > 0.0:
-			effect_duration = maxf(effect_duration, _close_up.effects.catalog.support_seconds)
+	pause = minf(pause, close_up_seconds)
+	var active_seconds := close_up_seconds - pause
 	_playback.tween_callback(_present_close_up.bind(events))
 	if pause > 0.0:
 		_playback.tween_method(_advance_close_up_effect, 0.0, pause, pause).set_trans(Tween.TRANS_LINEAR)
-	_playback.tween_method(_advance_close_up_action.bind(events[0], pause, clash_hold_seconds), 0.0, 1.0, clash_hold_seconds).set_trans(Tween.TRANS_LINEAR)
-	var recovery := maxf(clash_recover_seconds, clash_hold_seconds) if lethal else clash_recover_seconds
-	recovery = maxf(recovery, effect_duration - pause - clash_hold_seconds)
-	_playback.tween_method(_advance_close_up_effect, pause + clash_hold_seconds, pause + clash_hold_seconds + recovery, recovery).set_trans(Tween.TRANS_LINEAR)
+	if active_seconds > 0.0:
+		_playback.tween_method(_advance_close_up_action.bind(events[0], pause, active_seconds), 0.0, 1.0, active_seconds).set_trans(Tween.TRANS_LINEAR)
 	_playback.tween_callback(_finish_close_up)
 	_playback.tween_callback(_resolve_close_up_outcomes.bind(events))
 
 
 func _queue_area_action(events: Array[Dictionary]) -> void:
-	var reaction_duration := clash_hold_seconds + clash_recover_seconds
+	var reaction_duration := area_reaction_seconds
 	for event in events:
 		if event.get("type") == "attack":
 			var config := _impact_config(event)
@@ -1774,7 +1769,7 @@ func _queue_area_action(events: Array[Dictionary]) -> void:
 		elif _close_up.effects.catalog.support_color(event).a > 0.0:
 			reaction_duration = maxf(reaction_duration, _close_up.effects.catalog.support_seconds)
 	_playback.tween_callback(_open_area_close_up.bind(events))
-	_playback.tween_interval(clash_hold_seconds + clash_recover_seconds)
+	_playback.tween_interval(close_up_seconds)
 	_playback.tween_callback(_present_area_reactions.bind(events))
 	_playback.tween_method(_advance_area_reactions.bind(reaction_duration), 0.0, 1.0, reaction_duration).set_trans(Tween.TRANS_LINEAR)
 	_playback.tween_callback(_finish_area_reactions)

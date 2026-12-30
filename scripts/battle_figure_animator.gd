@@ -720,7 +720,7 @@ func queue_beam(tween: Tween, target: BattleFigureAnimator, event: Dictionary,
 		effect_advance: Callable, effect_finish: Callable, dodge_recoil: float) -> bool:
 	var ability_id: String = str(event.get("ability_id", ""))
 	var config: BattleBeamVisual = profile.resolve_beam_visual(ability_id) if profile != null else null
-	if profile == null or config == null or not config.applies_to(AbilityCatalog.get_ability(ability_id)) or choreography == null:
+	if profile == null or config == null or config.texture == null or not config.applies_to(AbilityCatalog.get_ability(ability_id)) or choreography == null:
 		return false
 	var direction: Vector2 = (target.home - home).normalized()
 	tween.tween_callback(prepare_attack.bind(target, ability_id))
@@ -949,3 +949,7 @@ func visible_ground() -> Vector2:
 func visible_point(point: Vector2) -> Vector2:
 	var local := figure.size * point if profile == null or current_pose == null else _pose_local_point(current_pose, point)
 	return figure.get_transform() * local
+
+
+func visible_texture_node() -> TextureRect:
+	return _pose_sprite if is_instance_valid(_pose_sprite) and _pose_sprite.visible else figure

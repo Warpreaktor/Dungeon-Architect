@@ -5,6 +5,8 @@
 [ext_resource type="Resource" path="res://combat_visuals/monsters/skeleton/skeleton.tres" id="3_target"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_close_up_figure.tscn" id="4_figure"]
 
+[ext_resource type="Script" path="res://scripts/battle_close_up_effects.gd" id="5_effects"]
+
 [node name="BattleCloseUp" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -78,3 +80,4 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+script = ExtResource("5_effects")

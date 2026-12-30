@@ -14,7 +14,8 @@ extends Control
 
 @onready var attacker_figure: BattleCloseUpFigure = %AttackerFigure
 @onready var target_figure: BattleCloseUpFigure = %TargetFigure
-@onready var effects: Control = %Effects
+@onready var effects: BattleCloseUpEffects = %Effects
+@onready var _stage: Control = $Stage
 @onready var _attacker_slot: Control = %AttackerSlot
 @onready var _target_slot: Control = %TargetSlot
 @onready var _ground_line: ReferenceRect = %GroundLine
@@ -206,7 +207,7 @@ func flash_status(target: BattleFigureAnimator, icon: Texture2D) -> void:
 
 
 func effect_point(animator: BattleFigureAnimator, point: Vector2) -> Vector2:
-	return effects.get_global_transform().affine_inverse() * (animator.figure.get_parent().get_global_transform() * animator.visible_point(point))
+	return effects.point(animator, point)
 
 
 func dismiss() -> void:
@@ -218,9 +219,13 @@ func dismiss() -> void:
 	_actors.clear()
 	attacker_animator = null
 	target_animator = null
-	for child in effects.get_children():
-		effects.remove_child(child)
-		child.queue_free()
+	effects.clear_effects(_stage)
+	for figure in _figures:
+		if figure != attacker_figure and figure != target_figure:
+			figure.clear_figure()
+			figure.get_parent().remove_child(figure)
+			figure.queue_free()
+	_figures.clear()
 	attacker_figure.clear_figure()
 	target_figure.clear_figure()
 
@@ -285,13 +290,31 @@ func _layout_pair() -> void:
 		for i in figures.size():
 			bounds.append(Rect2(stage_bounds.position + Vector2(width * i, 0), Vector2(width, stage_bounds.size.y)))
 	var ground_y := _ground_line.get_rect().get_center().y
-	var attacker_ground := Vector2(attacker_bounds.get_center().x, ground_y - _attacker_slot.position.y)
-	var target_ground := Vector2(target_bounds.get_center().x, ground_y - _target_slot.position.y)
-	var unit := minf(attacker_bounds.size.y, target_bounds.size.y)
-	unit = attacker_figure.fit_unit(attacker_bounds, attacker_ground, unit)
-	unit = target_figure.fit_unit(target_bounds, target_ground, unit)
-	attacker_figure.place(attacker_ground, unit)
-	target_figure.place(target_ground, unit)
-	for animator in [attacker_animator, target_animator]:
-		if animator != null:
-			animator.refresh_stationary_layout()
+	var unit := minf(left.size.y, right.size.y)
+	var grounds: Array[Vector2] = []
+	for i in figures.size():
+		var parent := figures[i].get_parent() as Control
+		var field := Rect2(bounds[i].position - parent.position, bounds[i].size)
+		var ground := Vector2(field.get_center().x, ground_y - parent.position.y)
+		grounds.append(ground)
+		unit = figures[i].fit_unit(field, ground, unit)
+	for i in figures.size():
+		figures[i].place(grounds[i], unit)
+	for animator in _animators:
+		animator.refresh_stationary_layout()
+
+
+func begin_delivery(events: Array[Dictionary]) -> void:
+	if attacker_animator != null:
+		strike(events[0])
+		effects.begin_delivery(attacker_animator, _actors, events)
+
+
+func advance_effects(seconds: float) -> void:
+	effects.apply_shake(_stage, effects.advance_contact(seconds))
+
+
+func add_support(event: Dictionary) -> void:
+	var target := animator_for(str(event.get("target_id", event.get("actor_id", ""))))
+	if target != null:
+		effects.add_support(target, event)

@@ -71,8 +71,6 @@ var _item_picker: BattleItemPicker
 ## Временные портреты поверх поля: движение не меняет настоящие UI-узлы.
 var _impact_layer: Control
 var _environment_id: String = BattleEnvironmentCatalog.DEFAULT_ID
-var _active_impact_effect: BattleImpactEffect
-var _impact_shake: Vector2 = Vector2.ZERO
 var _impact_reference_height: float = 0.0
 var _action_emblem: BattleActionEmblem
 var _impact_portraits: Dictionary = {}
@@ -149,7 +147,6 @@ const SHIELD_FLASH_PEAK_SCALE: float = 1.08
 const SHIELD_FLASH_COLOR: Color = Color(0.40, 0.78, 1.0, 1.0)
 
 @export_group("Combat animation")
-@export var impact_profile: BattleImpactProfile = preload("res://combat_visuals/impact.tres")
 @export var melee_choreography: BattleMeleeChoreography = preload("res://combat_visuals/melee_choreography.tres")
 @export_range(0.0, 2.0, 0.01) var clash_tick_seconds: float = 0.20
 @export_range(0.0, 2.0, 0.01) var clash_action_start_seconds: float = 0.08
@@ -1500,14 +1497,11 @@ func _fit_impact_layer() -> void:
 	var field: Rect2 = Rect2(_battlefield.global_position - global_position, _battlefield.size)
 	var factor: float = minf(field.size.x / _impact_field_rect.size.x, field.size.y / _impact_field_rect.size.y)
 	_impact_layer.scale = Vector2.ONE * factor
-	_impact_layer.position = field.position + Vector2((field.size.x - _impact_field_rect.size.x * factor) * 0.5, 0.0) - _impact_field_rect.position * factor + _impact_shake * factor
-	if is_instance_valid(_environment):
-		_environment.set_camera_motion(_impact_shake * factor)
+	_impact_layer.position = field.position + Vector2((field.size.x - _impact_field_rect.size.x * factor) * 0.5, 0.0) - _impact_field_rect.position * factor
 
 
 func _clear_impact_layer() -> void:
 	_finish_close_up()
-	_end_attack_impact()
 	if is_instance_valid(_environment):
 		_environment.reset_reactions()
 	_clear_action_emblem()
@@ -1732,137 +1726,38 @@ func _queue_action_emblem(event: Dictionary) -> void:
 	_playback.tween_callback(_clear_action_emblem)
 
 
-func _queue_status_attempt(event: Dictionary) -> void:
+func _impact_config(event: Dictionary) -> BattleImpactProfile:
 	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
-	var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
-	var contact := _display_status_attempt.bind(event)
-	if actor != null and target != null and actor != target:
-		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
-		if actor.queue_soul_absorption(_playback, target, event, contact):
-			return
-		if ability != null and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE:
-			actor.queue_ranged(_playback, target, event, melee_choreography, contact)
-			return
-	_playback.tween_callback(contact)
+	return _close_up.effects.catalog.impact_for(actor.profile if actor != null else null, event)
 
 
-func _display_status_attempt(event: Dictionary) -> void:
-	_emit_combat_event_log(event)
-	if bool(event.get("dodged", false)):
-		_spawn_number(str(event.get("target_id", "")), "ПРОМАХ", Color("#83e7bb"))
-
-
-func _queue_grip_animation(event: Dictionary) -> void:
-	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
-	var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
-	var contact := _display_grip.bind(event)
-	if actor != null and target != null and actor != target and actor.queue_melee(_playback, target, event, melee_choreography, contact):
-		return
-	_playback.tween_callback(contact)
-
-
-func _display_grip(event: Dictionary) -> void:
-	_emit_combat_event_log(event)
-	if bool(event.get("dodged", false)):
-		_spawn_number(str(event.get("target_id", "")), "УКЛОНЕНИЕ", Color("#83e7bb"))
-
-
-func _uses_close_up(event: Dictionary) -> bool:
-	if str(event.get("type", "")) != "attack" or event.has("sweep_source_side") or bool(event.get("simultaneous_area", false)):
-		return false
-	var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
-	if ability == null:
-		return true
-	if ability.affects_all_enemies or _is_adjacent_area_attack(ability):
-		return false
-	for effect in ability.effects:
-		if effect != null and (effect.distinct_targets > 1 or effect.hold_combat_pose):
-			return false
-	return true
-
-
-func _queue_single_attack(event: Dictionary, area_hits: Array[Dictionary] = []) -> void:
-	var actor_id: String = str(event.get("actor_id", ""))
-	var target_id: String = str(event.get("target_id", ""))
-	var attacker: TextureRect = _impact_portraits.get(actor_id) as TextureRect
-	var target: TextureRect = _impact_portraits.get(target_id) as TextureRect
-	if attacker == null or target == null or attacker == target:
-		_playback.tween_callback(_impact_area_without_figure.bind(event, area_hits))
-		_playback.tween_interval(clash_hold_seconds)
-		_playback.tween_callback(_mark_displayed_defeat.bind(target_id))
-		return
-	var animator: BattleFigureAnimator = _impact_animators[actor_id]
-	var target_animator: BattleFigureAnimator = _impact_animators[target_id]
-	var ability: AbilityDefinition = AbilityCatalog.get_ability(str(event.get("ability_id", "")))
-	var config: BattleImpactProfile = ability.impact_profile if ability != null and ability.impact_profile != null else impact_profile
-	var beam: BattleBeamVisual = animator.profile.resolve_beam_visual(str(event.get("ability_id", ""))) if animator.profile != null else null
-	var uses_beam: bool = beam != null and beam.applies_to(ability)
-	if uses_beam and beam.impact_profile != null:
-		config = beam.impact_profile
-	var is_melee: bool = not uses_beam and (ability == null or ability.damage_delivery == AbilityDefinition.DamageDelivery.MELEE)
-	var allow_slash: bool = not uses_beam and (is_melee or (ability != null and ability.impact_profile != null))
-	if area_hits.is_empty() and _uses_close_up(event):
-		_queue_close_up_attack(event, config, allow_slash)
-		return
-	_playback.tween_callback(_begin_environment_windup.bind(event, config))
-	var source_hits: Array[Dictionary] = []
-	var target_hits: Array[Dictionary] = []
-	var extra_targets: Array[BattleFigureAnimator] = []
-	var sweep: bool = event.has("sweep_source_side") or bool(event.get("simultaneous_area", false))
-	for extra in area_hits:
-		if sweep and bool(extra.get("sweep_source_side", false)):
-			source_hits.append(extra)
-		else:
-			target_hits.append(extra)
-		if sweep:
-			var extra_animator: BattleFigureAnimator = _impact_animators.get(str(extra.get("target_id", "")))
-			if extra_animator != null and extra_animator != animator and extra_animator != target_animator and not extra_targets.has(extra_animator):
-				extra_targets.append(extra_animator)
-	var windup_impact: Callable = Callable()
-	if not source_hits.is_empty():
-		windup_impact = _sweep_group_impact.bind(source_hits, config, animator, target_animator)
-	var impact: Callable = _begin_attack_impact.bind(event, config, allow_slash) if target_hits.is_empty() else _begin_area_attack_impact.bind(event, config, allow_slash, target_hits)
-	var pause: float = config.contact_pause(event) if config != null else 0.0
-	var dodge_recoil: float = config.dodge_recoil_fraction if config != null else 0.0
-	if not is_melee:
-		animator.queue_ranged(_playback, target_animator, event, melee_choreography, impact, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil)
-		_queue_attack_defeat(event, target_animator)
-		return
-	if is_melee:
-		var choreography: BattleMeleeChoreography = ability.melee_choreography if ability != null and ability.melee_choreography != null else melee_choreography
-		if animator.queue_melee(_playback, target_animator, event, choreography, impact, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil, windup_impact, extra_targets):
-			_queue_attack_defeat(event, target_animator)
-			return
-	var origin: Vector2 = _impact_origin[actor_id]
-	var target_origin: Vector2 = _impact_origin[target_id]
-	var delta: Vector2 = target_origin + target.size * 0.5 - origin - attacker.size * 0.5
-	var windup: Vector2 = origin - delta.normalized() * attacker.size.x * clash_recoil_fraction
-	var attacker_rect: Rect2 = BattleFigureLayout.visual_rect(attacker)
-	var target_rect: Rect2 = BattleFigureLayout.visual_rect(target)
-	var contact: Vector2 = BattleClashGeometry.contact_positions(
-		{actor_id: origin + attacker_rect.position, target_id: target_origin + target_rect.position},
-		{actor_id: attacker_rect.size, target_id: target_rect.size}, {actor_id: target_id}, clash_contact_overlap_fraction)[actor_id] - attacker_rect.position
-	if attacker.has_meta(&"combat_figure") and target.has_meta(&"combat_figure"):
-		contact.y = origin.y
-	if BattleImpactProfile.is_miss(event) and melee_choreography != null:
-		contact -= Vector2(signf(delta.x), 0.0) * attacker_rect.size.x * melee_choreography.dodge_gap_fraction
-	var approach: float = clampf(BattleClashGeometry.approach_seconds(clash_impact_seconds,
-		{actor_id: windup}, {actor_id: contact}, {actor_id: attacker.size}), clash_impact_seconds, maxf(clash_impact_seconds, 0.48))
-	animator.queue_attack(_playback, target_animator, event, contact, windup, clash_windup_seconds,
-		approach, clash_hold_seconds, clash_recover_seconds, clash_hurt_recoil_fraction, clash_strike_scale, impact, clash_impact_seconds, pause, _advance_attack_impact, _end_attack_impact, dodge_recoil, 0.0, 0.0, false, windup_impact, extra_targets)
-	_queue_attack_defeat(event, target_animator)
-
-
-func _queue_close_up_attack(event: Dictionary, config: BattleImpactProfile, allow_slash: bool) -> void:
-	_playback.tween_callback(_open_close_up.bind(event))
+func _queue_close_up_action(events: Array[Dictionary]) -> void:
+	var pause := 0.0
+	var effect_duration := 0.0
+	var lethal := false
+	var actor: BattleFigureAnimator = _impact_animators.get(str(events[0].get("actor_id", "")))
+	var travel := _close_up.effects.travel_seconds(actor.profile if actor != null else null, events)
+	for event in events:
+		if event.get("type") in ["attack", "counter"]:
+			var config := _impact_config(event)
+			if config != null:
+				pause = maxf(pause, config.contact_pause(event))
+				effect_duration = maxf(effect_duration, config.effect_seconds)
+			lethal = lethal or BattleImpactProfile.is_lethal(event)
+		elif _close_up.effects.catalog.support_color(event).a > 0.0:
+			effect_duration = maxf(effect_duration, _close_up.effects.catalog.support_seconds)
+	_playback.tween_callback(_open_close_up.bind(events))
 	_playback.tween_interval(clash_impact_seconds)
-	_playback.tween_callback(_begin_close_up_impact.bind(event, config, allow_slash))
-	var pause := config.contact_pause(event) if config != null else 0.0
+	if travel > 0.0:
+		_playback.tween_callback(_begin_close_up_delivery.bind(events))
+		_playback.tween_method(_advance_close_up_delivery, 0.0, travel, travel).set_trans(Tween.TRANS_LINEAR)
+	_playback.tween_callback(_contact_close_up.bind(events, travel > 0.0))
 	if pause > 0.0:
 		_playback.tween_method(_advance_close_up_effect, 0.0, pause, pause).set_trans(Tween.TRANS_LINEAR)
-	_playback.tween_method(_advance_close_up_attack.bind(event, pause, clash_hold_seconds), 0.0, 1.0, clash_hold_seconds).set_trans(Tween.TRANS_LINEAR)
-	_playback.tween_callback(_resolve_close_up_outcome.bind(event))
-	var recovery := maxf(clash_recover_seconds, clash_hold_seconds) if BattleImpactProfile.is_lethal(event) else clash_recover_seconds
+	_playback.tween_method(_advance_close_up_action.bind(events[0], pause, clash_hold_seconds), 0.0, 1.0, clash_hold_seconds).set_trans(Tween.TRANS_LINEAR)
+	_playback.tween_callback(_resolve_close_up_outcomes.bind(events))
+	var recovery := maxf(clash_recover_seconds, clash_hold_seconds) if lethal else clash_recover_seconds
+	recovery = maxf(recovery, effect_duration - pause - clash_hold_seconds)
 	_playback.tween_method(_advance_close_up_effect, pause + clash_hold_seconds, pause + clash_hold_seconds + recovery, recovery).set_trans(Tween.TRANS_LINEAR)
 	_playback.tween_callback(_finish_close_up)
 
@@ -1872,33 +1767,70 @@ func _open_close_up(events: Array[Dictionary]) -> void:
 	_close_up.begin_action(actor_id, _impact_animators, events, _is_enemy_action(events[0]))
 
 
-func _begin_close_up_impact(event: Dictionary, config: BattleImpactProfile, allow_slash: bool) -> void:
-	_end_attack_impact()
-	_close_up.strike(event)
-	_impact(event, config)
-	if config == null:
-		return
-	var actor := _close_up.attacker_animator
-	var target := _close_up.target_animator
-	var attack_pose := actor.current_pose
-	var point := _close_up.effect_point(target, actor.target_contact_point(target.current_pose, attack_pose))
-	if BattleImpactProfile.is_miss(event):
-		point = _close_up.effect_point(actor, attack_pose.contact_anchor if attack_pose != null and attack_pose.has_contact_anchor() else Vector2(0.5, 0.5))
-	_impact_reference_height = target.reference_height if target.reference_height > 0.0 else target.figure.size.y
-	_active_impact_effect = BattleImpactEffect.new()
-	_close_up.effects.add_child(_active_impact_effect)
-	_active_impact_effect.configure(config, event, point, 1.0, _impact_reference_height,
-		allow_slash and (attack_pose == null or not attack_pose.embedded_slash), attack_pose == null or not attack_pose.suppress_impact_visual)
+func _begin_close_up_delivery(events: Array[Dictionary]) -> void:
+	if _close_up.visible:
+		_close_up.begin_delivery(events)
 
 
-func _advance_close_up_attack(progress: float, event: Dictionary, pause: float, duration: float) -> void:
-	_close_up.advance_attack(progress, event)
+func _advance_close_up_delivery(seconds: float) -> void:
+	if _close_up.visible:
+		_close_up.effects.advance_delivery(seconds)
+
+
+func _contact_close_up(events: Array[Dictionary], has_delivery: bool = false) -> void:
+	if _close_up.visible:
+		if not has_delivery:
+			_close_up.strike(events[0])
+		_close_up.effects.contact()
+	var sound_played := false
+	for event in events:
+		var kind := str(event.get("type", ""))
+		if kind in ["attack", "counter"]:
+			var config := _impact_config(event)
+			if _close_up.visible:
+				_close_up.react(event)
+			_impact(event, config)
+			if _close_up.visible and config != null:
+				var target := _close_up.animator_for(str(event.get("target_id", "")))
+				if _close_up.attacker_animator != null and target != null:
+					sound_played = _close_up.effects.add_impact(_close_up.attacker_animator, target, event, config, not sound_played) or sound_played
+		else:
+			_display_phase_event(event)
+			if _close_up.visible:
+				_close_up.add_support(event)
+			if kind in ["energy_restored", "energy_drained", "energy_barrier", "delayed_attack_prepared", "meditation_started", "resonance_applied"] and _close_up.visible:
+				var recipient_id := str(event.get("target_id", event.get("actor_id", "")))
+				var recipient := _close_up.animator_for(recipient_id)
+				var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
+				if recipient != null and ability != null and ability.icon != null:
+					_close_up.flash_status(recipient, ability.icon)
+				var amount := int(event.get("amount", 0))
+				if amount > 0 and kind == "energy_restored":
+					_spawn_number(recipient_id, "+%d Эн." % amount, FloatingDamageNumbers.ARMOR_COLOR)
+				elif amount > 0 and kind == "energy_drained":
+					_spawn_number(recipient_id, "−%d Эн." % amount, FloatingDamageNumbers.ARMOR_COLOR)
+					var restored := int(event.get("restored", 0))
+					if restored > 0:
+						_spawn_number(str(event.get("actor_id", "")), "+%d Эн." % restored, FloatingDamageNumbers.ARMOR_COLOR)
+			if kind in ["grip", "status_attempt", "miss"]:
+				if kind == "miss" or BattleImpactProfile.is_miss(event):
+					_spawn_number(str(event.get("target_id", "")), "ПРОМАХ" if kind != "grip" else "УКЛОНЕНИЕ", Color("#83e7bb"))
+			if kind == "grip" and not BattleImpactProfile.is_miss(event) and events.any(func(result: Dictionary) -> bool:
+				return result.get("type") == "status_applied" and result.get("status_id") == event.get("status_id") and result.get("target_id") == event.get("target_id")):
+				var holder: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
+				if holder != null:
+					holder.hold_grip(str(event.get("ability_id", "")), holder.home)
+
+
+func _advance_close_up_action(progress: float, event: Dictionary, pause: float, duration: float) -> void:
+	if _close_up.visible:
+		_close_up.advance_attack(progress, event)
 	_advance_close_up_effect(pause + progress * duration)
 
 
 func _advance_close_up_effect(seconds: float) -> void:
-	if is_instance_valid(_active_impact_effect):
-		_active_impact_effect.advance(seconds)
+	if _close_up.visible:
+		_close_up.advance_effects(seconds)
 
 
 func _resolve_close_up_outcomes(events: Array[Dictionary]) -> void:
@@ -1916,18 +1848,7 @@ func _resolve_close_up_outcomes(events: Array[Dictionary]) -> void:
 func _finish_close_up() -> void:
 	if not is_instance_valid(_close_up) or not _close_up.visible:
 		return
-	_end_attack_impact()
 	_close_up.dismiss()
-
-
-func _end_attack_impact() -> void:
-	if is_instance_valid(_active_impact_effect):
-		_active_impact_effect.stop_sound()
-		_active_impact_effect.hide()
-		_active_impact_effect.queue_free()
-	_active_impact_effect = null
-	_impact_shake = Vector2.ZERO
-	_fit_impact_layer()
 
 
 func _show_clash_ability(event: Dictionary) -> void:
@@ -2232,7 +2153,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
 	var attack_pose := actor.current_pose if actor != null else null
 	if not in_close_up and is_instance_valid(_environment) and (attack_pose == null or not attack_pose.suppress_impact_visual):
-		var visual_profile := config if config != null else impact_profile
+		var visual_profile := config if config != null else _close_up.effects.catalog.impact
 		var target_animator: BattleFigureAnimator = _impact_animators.get(target_id)
 		var contact := target.get_global_transform() * (target.size * Vector2(0.5, 0.5))
 		var ground := target.get_global_transform() * (target.size * Vector2(0.5, 0.75))
@@ -2315,9 +2236,6 @@ func _exit_tree() -> void:
 	var audio := GameAudioManager.instance(get_tree())
 	if is_instance_valid(audio):
 		audio.end_battle_audio(self)
-	if is_instance_valid(_active_impact_effect):
-		_active_impact_effect.stop_sound()
-	_active_impact_effect = null
 	if _playback != null and _playback.is_valid():
 		_playback.kill()
 	_impact_animators.clear()

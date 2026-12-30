@@ -4,28 +4,11 @@
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/skeleton_combat_rig.tscn" id="7_rig"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
-[ext_resource type="Script" uid="uid://sxi05maf1qfu" path="res://scripts/battle_melee_choreography.gd" id="9_choreography"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/grave_stare/strike.tscn" id="scene_Grave_stare_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/grave_stare/wind_up.tscn" id="scene_Grave_stare_windup"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/bone_kick/strike.tscn" id="scene_Kick_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/bone_kick/wind_up.tscn" id="scene_Kick_windup"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/hurt.tscn" id="scene_Pose_hurt"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/idle_fallback.tscn" id="scene_Pose_idle"]
 [ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/rusty_slash/strike.tscn" id="scene_Pose_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/skeleton/combat/rusty_slash/wind_up.tscn" id="scene_Pose_wind_up"]
-
-[sub_resource type="Resource" id="Kick_choreography"]
-script = ExtResource("9_choreography")
-windup_seconds = 0.46
-approach_seconds = 0.14
-contact_seconds = 0.06
-hold_seconds = 0.06
-recover_seconds = 0.34
-recovery_move_delay_fraction = 0.04
-windup_fraction = 0.035
-hurt_recoil_fraction = 0.11
-strike_scale = 1.0
-dodge_gap_fraction = 0.22
 
 [sub_resource type="Resource" id="Kick_strike"]
 script = ExtResource("2_pose")
@@ -33,58 +16,18 @@ rig_scene = ExtResource("scene_Kick_strike")
 mouth_anchor = Vector2(0.105, 0.395)
 target_contact_height_fraction = 0.56
 
-[sub_resource type="Resource" id="Kick_windup"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Kick_windup")
-mouth_anchor = Vector2(0.5, 0.39999998)
-
 [sub_resource type="Resource" id="Kick_poses"]
 script = ExtResource("8_pose_set")
-wind_up = SubResource("Kick_windup")
 strike = SubResource("Kick_strike")
-melee_choreography = SubResource("Kick_choreography")
-
-[sub_resource type="Resource" id="Grave_stare_choreography"]
-script = ExtResource("9_choreography")
-windup_seconds = 0.34
-approach_seconds = 0.0
-contact_seconds = 0.06
-hold_seconds = 0.14
-recover_seconds = 0.28
-windup_fraction = 0.0
-hurt_recoil_fraction = 0.0
-strike_scale = 1.0
-dodge_gap_fraction = 0.0
 
 [sub_resource type="Resource" id="Grave_stare_strike"]
 script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Grave_stare_strike")
 mouth_anchor = Vector2(0.35, 0.2)
 
-[sub_resource type="Resource" id="Grave_stare_windup"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Grave_stare_windup")
-mouth_anchor = Vector2(0.65, 0.24)
-
 [sub_resource type="Resource" id="Grave_stare_poses"]
 script = ExtResource("8_pose_set")
-wind_up = SubResource("Grave_stare_windup")
 strike = SubResource("Grave_stare_strike")
-melee_choreography = SubResource("Grave_stare_choreography")
-
-[sub_resource type="Resource" id="Rusty_choreography"]
-script = ExtResource("9_choreography")
-windup_seconds = 0.5
-approach_seconds = 0.19
-max_approach_seconds = 0.29
-contact_seconds = 0.06
-hold_seconds = 0.09
-recover_seconds = 0.4
-recovery_move_delay_fraction = 0.15
-windup_fraction = 0.03
-hurt_recoil_fraction = 0.07
-strike_scale = 1.0
-dodge_gap_fraction = 0.22
 
 [sub_resource type="Resource" id="Pose_strike"]
 script = ExtResource("2_pose")
@@ -93,16 +36,9 @@ mouth_anchor = Vector2(0.23999998, 0.90999997)
 embedded_slash = true
 target_contact_height_fraction = 0.0352
 
-[sub_resource type="Resource" id="Pose_wind_up"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Pose_wind_up")
-mouth_anchor = Vector2(0.5, 0.4)
-
 [sub_resource type="Resource" id="Rusty_poses"]
 script = ExtResource("8_pose_set")
-wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")
-melee_choreography = SubResource("Rusty_choreography")
 
 [sub_resource type="Resource" id="Pose_hurt"]
 script = ExtResource("2_pose")
@@ -133,6 +69,5 @@ ability_poses = Dictionary[String, ExtResource("8_pose_set")]({
 "skeleton_rusty_slash": SubResource("Rusty_poses")
 })
 idle = SubResource("Pose_idle")
-wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")
 hurt = SubResource("Pose_hurt")

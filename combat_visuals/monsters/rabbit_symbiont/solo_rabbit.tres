@@ -2,15 +2,12 @@
 
 [ext_resource type="Texture2D" uid="uid://fgky1rq2cpvl" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/axe_throw/rabbit_solo_axe_throw_axe_strike.png" id="axe_projectile"]
 [ext_resource type="Texture2D" uid="uid://6e33r8tprege" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/axe_throw/rabbit_solo_axe_throw_strike.png" id="axe_strike"]
-[ext_resource type="Texture2D" uid="uid://btt6r0lfh15ab" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/axe_throw/rabbit_solo_axe_throw_wind_up.png" id="axe_wind"]
 [ext_resource type="Script" uid="uid://bp5dlnidy45am" path="res://scripts/battle_beam_visual.gd" id="beam"]
 [ext_resource type="Texture2D" uid="uid://ckxfqbxjcckjr" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/command_strike/solo_rabbit_command_strike_strike.png" id="command_strike"]
-[ext_resource type="Texture2D" uid="uid://dl374w3typq1i" path="res://assets/combat_poses/rabbit_symbiont/solo_rabbit/command_strike/solo_rabbit_command_strike_wind_up.png" id="command_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/solo_rabbit/dead.tscn" id="dead_scene"]
 [ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/solo_rabbit/hurt.tscn" id="hurt_scene"]
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="pose"]
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="profile"]
-[ext_resource type="Texture2D" uid="uid://ddn5ekfdedqrc" path="res://assets/combat_poses/rabbit_symbiont/rejoin/rabbit_solo_rejoin.png" id="RejoinTexture"]
 [ext_resource type="PackedScene" uid="uid://c1d763iv2hx6p" path="res://scenes/characters/rabbit_symbiont/solo_rabbit_combat_rig.tscn" id="rig"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="set"]
 [ext_resource type="Texture2D" uid="uid://x126wbds5a2a" path="res://assets/combat_poses/rabbit_symbiont/split/rabbit_symbiont_split_strike.png" id="strike"]
@@ -30,15 +27,8 @@ texture = ExtResource("axe_strike")
 effect_anchor = Vector2(0.15, 0.52)
 mouth_anchor = Vector2(0.15, 0.52)
 
-[sub_resource type="Resource" id="AxeWindUp"]
-script = ExtResource("pose")
-texture = ExtResource("axe_wind")
-ground_anchor = Vector2(0.5, 0.98)
-mouth_anchor = Vector2(0.5, 0.4)
-
 [sub_resource type="Resource" id="AxePoses"]
 script = ExtResource("set")
-wind_up = SubResource("AxeWindUp")
 strike = SubResource("AxeStrike")
 beam_visual = SubResource("AxeProjectile")
 
@@ -48,25 +38,9 @@ texture = ExtResource("command_strike")
 ground_anchor = Vector2(0.5, 0.98)
 mouth_anchor = Vector2(0.5, 0.4)
 
-[sub_resource type="Resource" id="CommandWindUp"]
-script = ExtResource("pose")
-texture = ExtResource("command_wind_up")
-ground_anchor = Vector2(0.5, 0.98)
-mouth_anchor = Vector2(0.5, 0.4)
-
 [sub_resource type="Resource" id="CommandPoses"]
 script = ExtResource("set")
-wind_up = SubResource("CommandWindUp")
 strike = SubResource("CommandStrike")
-
-[sub_resource type="Resource" id="RejoinPose"]
-script = ExtResource("pose")
-texture = ExtResource("RejoinTexture")
-mouth_anchor = Vector2(0.5, 0.4)
-
-[sub_resource type="Resource" id="RejoinPoses"]
-script = ExtResource("set")
-wind_up = SubResource("RejoinPose")
 
 [sub_resource type="Resource" id="Landing"]
 script = ExtResource("pose")
@@ -105,7 +79,6 @@ display_scale = 0.5
 ability_poses = Dictionary[String, ExtResource("set")]({
 "rabbit_axe_throw": SubResource("AxePoses"),
 "rabbit_command_strike": SubResource("CommandPoses"),
-"rabbit_rejoin": SubResource("RejoinPoses"),
 "rabbit_split": SubResource("Split")
 })
 idle = SubResource("Idle")

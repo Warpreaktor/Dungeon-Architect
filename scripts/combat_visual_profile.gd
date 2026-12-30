@@ -77,7 +77,6 @@ func idle_render_frame() -> Rect2:
 	return _idle_frame
 
 
-@export var straight_melee_advance: bool = false
 @export var faces_right: bool = true
 @export_range(0.1, 4.0, 0.01) var display_scale: float = 1.0
 @export_range(0.05, 1.5, 0.01) var shadow_width_fraction: float = 0.52

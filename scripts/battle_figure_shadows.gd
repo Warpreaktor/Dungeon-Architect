@@ -51,11 +51,6 @@ func _append_sample(result: Array[Dictionary], figure: TextureRect, visual: Comb
 		return
 	var elevation := visual.shadow_hover_fraction
 	var ground := transform * anchor + Vector2(0.0, elevation * height)
-	if animator != null and animator.visual_lift > 0.0:
-		var parent_transform := get_global_transform().affine_inverse() * (figure.get_parent() as CanvasItem).get_global_transform()
-		var offset := parent_transform.basis_xform(Vector2(0.0, animator.visual_lift))
-		ground += offset
-		elevation += offset.length() / height
 	result.append({"figure": figure, "ground": ground, "height": height, "elevation": elevation,
 		"width": visual.shadow_width_fraction, "opacity": figure.modulate.a * visual.shadow_opacity})
 

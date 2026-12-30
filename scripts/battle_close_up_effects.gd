@@ -61,7 +61,7 @@ func advance_delivery(seconds: float) -> void:
 		var origin := point(actor, actor.current_pose.effect_anchor if actor.current_pose != null else Vector2(0.5, 0.5))
 		var pose := target._resolve_pose(BattleFigureAnimator.HURT) if target.profile != null and BattleFigureAnimator.receives_hurt(event) else target.current_pose
 		var anchor := actor.target_contact_point(pose, actor.current_pose)
-		var destination: Vector2 = get_global_transform().affine_inverse() * (target.figure.get_parent().get_global_transform() * target.pose_point_at_home(pose, anchor))
+		var destination: Vector2 = get_global_transform().affine_inverse() * (target.figure.get_parent().get_global_transform() * target.pose_point(pose, anchor))
 		if BattleImpactProfile.is_miss(event):
 			destination.y -= target.figure.size.y * effect.config.miss_offset_fraction
 		effect.advance(seconds / effect.config.travel_seconds, origin, destination, height(actor))

@@ -3,10 +3,7 @@ extends Node2D
 
 const PEARL_SHADER := preload("res://shaders/battle_soul_absorption.gdshader")
 
-@export_range(0.01, 2.0, 0.01) var windup_seconds: float = 0.3
 @export_range(0.01, 3.0, 0.01) var travel_seconds: float = 0.85
-@export_range(0.0, 2.0, 0.01) var hold_seconds: float = 0.2
-@export_range(0.0, 2.0, 0.01) var recover_seconds: float = 0.25
 @export_range(1, 8, 1) var echo_count: int = 4
 @export_range(0.01, 0.25, 0.01) var echo_delay: float = 0.09
 @export_range(0.0, 1.0, 0.01) var opacity: float = 0.85

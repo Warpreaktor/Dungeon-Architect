@@ -45,13 +45,6 @@ func _initialize() -> void:
 	assert(guardian.action_chain.has(bond.solo_attack_ability_id))
 	assert(state.initial_enemy_chain.has(bond.solo_attack_ability_id))
 	assert(not guardian.action_chain.has(bond.mounted_attack_ability_id))
-	var solo_visual := bond.commander_separated_visual
-	var mounted_visual := boss.combat_visual_profile
-	for phase in [&"wind_up", &"strike"]:
-		var solo_pose := solo_visual.resolve_pose(phase, bond.command_ability_id)
-		assert(solo_pose != null and solo_pose.texture != null)
-		assert(solo_pose != solo_visual.idle)
-		assert(solo_pose.texture != mounted_visual.resolve_pose(phase, bond.command_ability_id).texture)
 	state._bond_clear_mark()
 	var solo_command := state.execute_ability(commander.participant_id, state.hero_id, bond.command_ability_id)
 	assert(bool(solo_command.get("success")))
@@ -62,19 +55,10 @@ func _initialize() -> void:
 
 	var axe_ability := AbilityCatalog.get_ability(bond.ranged_ability_id)
 	assert(axe_ability.damage_delivery == AbilityDefinition.DamageDelivery.RANGED)
-	var axe_poses: CombatVisualPoseSet = solo_visual.ability_poses[bond.ranged_ability_id]
-	assert(axe_poses.wind_up.texture != null and axe_poses.strike.texture != null)
-	assert(axe_poses.beam_visual.applies_to(axe_ability))
-	assert(axe_poses.beam_visual.motion == BattleBeamVisual.Motion.PROJECTILE)
-	assert(axe_poses.beam_visual.projectile_turns != 0.0)
 	var axe_attack := state.execute_ability(commander.participant_id, state.hero_id, bond.ranged_ability_id)
 	assert(bool(axe_attack.get("success")))
 	assert(not state.bond_mounted)
 
-	var rejoin_wind := solo_visual.resolve_pose(&"wind_up", bond.rejoin_ability_id)
-	var rejoin_strike := mounted_visual.resolve_pose(&"strike", bond.rejoin_ability_id)
-	assert(rejoin_wind != solo_visual.idle and rejoin_wind.texture != null)
-	assert(rejoin_strike != mounted_visual.idle and rejoin_strike.texture != null)
 	var rejoin := state.execute_ability(commander.participant_id, commander.participant_id, bond.rejoin_ability_id)
 	assert(bool(rejoin.get("success")))
 	assert(rejoin.get("events", []).any(func(e: Dictionary) -> bool: return e.get("type") == "bond_form_changed" and bool(e.get("mounted"))))

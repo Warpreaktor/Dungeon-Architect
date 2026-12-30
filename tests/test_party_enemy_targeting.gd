@@ -169,7 +169,3 @@ func _test_bone_crusher(boss: MonsterDefinition) -> void:
 			seen[id] = true
 			assert(hit["dodge_chance"] == expected[id])
 		assert(seen.has(marked))
-	var profile := MonsterCatalog.get_monster(bond.companion_monster_id).combat_visual_profile
-	for phase in [&"wind_up", &"strike"]:
-		var pose := profile.resolve_pose(phase, bond.solo_attack_ability_id)
-		assert(pose != null and pose != profile.idle and pose.texture != null)

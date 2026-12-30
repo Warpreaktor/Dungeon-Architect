@@ -76,8 +76,6 @@ var _action_emblem: BattleActionEmblem
 var _impact_portraits: Dictionary = {}
 var _impact_animators: Dictionary = {}
 var _grip_visuals: Dictionary = {}
-var _impact_idle: Dictionary = {}
-var _impact_origin: Dictionary = {}
 var _impact_shields: Dictionary = {}
 var _attack_numbers: Dictionary = {}
 var _shield_flash_tweens: Dictionary = {}
@@ -147,19 +145,13 @@ const SHIELD_FLASH_PEAK_SCALE: float = 1.08
 const SHIELD_FLASH_COLOR: Color = Color(0.40, 0.78, 1.0, 1.0)
 
 @export_group("Combat animation")
-@export var melee_choreography: BattleMeleeChoreography = preload("res://combat_visuals/melee_choreography.tres")
 @export_range(0.0, 2.0, 0.01) var clash_tick_seconds: float = 0.20
 @export_range(0.0, 2.0, 0.01) var clash_action_start_seconds: float = 0.08
 @export_range(0.1, 2.0, 0.01) var action_emblem_seconds: float = 0.65
-@export_range(0.0, 2.0, 0.01) var clash_windup_seconds: float = 0.20
 @export_range(0.0, 2.0, 0.01) var clash_impact_seconds: float = 0.13
 @export_range(0.0, 2.0, 0.01) var clash_hold_seconds: float = 0.46
 @export_range(0.0, 2.0, 0.01) var clash_recover_seconds: float = 0.27
 @export_range(0.0, 2.0, 0.01) var clash_idle_seconds: float = 0.40
-@export_range(0.0, 1.0, 0.01) var clash_recoil_fraction: float = 0.18
-@export_range(0.0, 1.0, 0.01) var clash_contact_overlap_fraction: float = 0.14
-@export_range(0.0, 0.5, 0.01) var clash_hurt_recoil_fraction: float = 0.06
-@export_range(1.0, 1.2, 0.01) var clash_strike_scale: float = 1.03
 
 
 
@@ -432,7 +424,7 @@ func _sync_grip_visuals() -> void:
 		if source == null or target == null or source == target or not _figure_profiles.has(source):
 			continue
 		var animator := BattleFigureAnimator.new(source, _figure_profiles.get(source), source.get_node_or_null("CombatIdleViewport") as SubViewport)
-		animator.hold_grip(grip.ability_id, animator.home)
+		animator.hold_grip(grip.ability_id)
 		_grip_visuals[actor_id] = animator
 	var defeated_portraits: Dictionary = {}
 	for actor_id in context.participants:
@@ -462,15 +454,8 @@ func _sync_grip_visuals() -> void:
 			animator = BattleFigureAnimator.new(source, profile, source.get_node_or_null("CombatIdleViewport") as SubViewport)
 			_grip_visuals[actor_id] = animator
 			if not held_ability_id.is_empty() and not has_status_pose:
-				animator.hold_grip(held_ability_id, animator.home)
+				animator.hold_grip(held_ability_id)
 		animator.set_status_poses(visual_statuses)
-
-
-func _has_combat_figures() -> bool:
-	for portrait in _figure_profiles:
-		if is_instance_valid(portrait) and (portrait as TextureRect).is_visible_in_tree():
-			return true
-	return false
 
 
 func _set_combat_figure(portrait: TextureRect, profile: CombatVisualProfile, faces_right: bool) -> void:
@@ -1410,8 +1395,6 @@ func _create_impact_layer() -> void:
 	_impact_field_rect = Rect2(_battlefield.global_position - global_position, _battlefield.size)
 	_impact_portraits.clear()
 	_impact_animators.clear()
-	_impact_origin.clear()
-	_impact_idle.clear()
 	_impact_shields.clear()
 	_attack_numbers.clear()
 	_shield_flash_tweens.clear()
@@ -1427,8 +1410,6 @@ func _create_impact_layer() -> void:
 			var existing: TextureRect = _impact_portraits[visual_id]
 			_impact_portraits[actor_id] = existing
 			_impact_animators[actor_id] = _impact_animators[visual_id]
-			_impact_origin[actor_id] = existing.position
-			_impact_idle[actor_id] = existing.position
 			_impact_shields[actor_id] = _impact_shields[visual_id]
 			_status_presenter.attach_impact(actor_id, existing)
 			continue
@@ -1447,8 +1428,6 @@ func _create_impact_layer() -> void:
 		portrait.size = original.size
 		portrait.pivot_offset = portrait.size * 0.5
 		portrait.position = original.global_position - global_position
-		_impact_origin[actor_id] = portrait.position
-		_impact_idle[actor_id] = portrait.position
 		portrait.modulate = original.modulate
 		_impact_originals[original] = original.modulate
 		_impact_layer.add_child(portrait)
@@ -1474,7 +1453,7 @@ func _create_impact_layer() -> void:
 	var previous_grips: Dictionary = {}
 	for actor_id in _grip_visuals:
 		var held: BattleFigureAnimator = _grip_visuals[actor_id]
-		previous_grips[actor_id] = {"ability_id": held.held_ability_id, "offset": held.grip_return_home - held.home, "statuses": held.active_status_poses.duplicate()}
+		previous_grips[actor_id] = {"ability_id": held.held_ability_id, "statuses": held.active_status_poses.duplicate()}
 	_clear_grip_visuals()
 	for original in _impact_originals:
 		original.modulate.a = 0.0
@@ -1483,7 +1462,7 @@ func _create_impact_layer() -> void:
 		if animator != null:
 			animator.set_status_poses(previous_grips[actor_id].statuses)
 			if not str(previous_grips[actor_id].ability_id).is_empty():
-				animator.hold_grip(previous_grips[actor_id].ability_id, animator.home + previous_grips[actor_id].offset)
+				animator.hold_grip(previous_grips[actor_id].ability_id)
 
 	for actor_id in _impact_animators:
 		var animator: BattleFigureAnimator = _impact_animators[actor_id]
@@ -1819,7 +1798,7 @@ func _contact_close_up(events: Array[Dictionary], has_delivery: bool = false) ->
 				return result.get("type") == "status_applied" and result.get("status_id") == event.get("status_id") and result.get("target_id") == event.get("target_id")):
 				var holder: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
 				if holder != null:
-					holder.hold_grip(str(event.get("ability_id", "")), holder.home)
+					holder.hold_grip(str(event.get("ability_id", "")))
 
 
 func _advance_close_up_action(progress: float, event: Dictionary, pause: float, duration: float) -> void:

@@ -117,7 +117,7 @@ func _create_animator(figure: BattleCloseUpFigure, source: BattleFigureAnimator)
 	if source._rig_defeated:
 		animator.mark_defeated()
 	elif not source.held_ability_id.is_empty() and not figure == attacker_figure:
-		animator.hold_grip(source.held_ability_id, animator.home)
+		animator.hold_grip(source.held_ability_id)
 	return animator
 
 

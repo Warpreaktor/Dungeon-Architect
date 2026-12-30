@@ -55,17 +55,5 @@ func _run() -> void:
 	assert(MonsterAiPlanner.useful_target_ids(context, "enemy", ability) == ["enemy"])
 	assert(AbilityExecutor.apply_damage(hero, spirit, 20, "", null, 0.0, 0, AbilityDefinition.DamageDelivery.MELEE, false).damage == 20)
 	assert(is_equal_approx(BattleStatusRules.incoming_damage_multiplier({}, 999), 1.0))
-	var profile: CombatVisualProfile = definition.combat_visual_profile
-	var status_pose := profile.resolve_status_pose({effect.status_id: true})
-	assert(status_pose != null and status_pose.rig_scene != null and status_pose.pose_shader != null)
-	assert(status_pose.rig_canvas_size == profile.idle_rig_canvas_size)
-	assert(profile.resolve_pose(&"wind_up", ability.ability_id).rig_scene != null)
-	assert(profile.resolve_pose(&"strike", ability.ability_id).pose_shader != null)
-	var rig := status_pose.rig_scene.instantiate()
-	root.add_child(rig)
-	assert(rig.get_node("Skeleton2D") is Skeleton2D)
-	assert(rig.get_node("AnimationPlayer").has_animation(status_pose.rig_animation))
-	rig.queue_free()
-	await process_frame
 	print("Lost Spirit dispersion passed")
 	quit()

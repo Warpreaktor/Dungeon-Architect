@@ -1,8 +1,6 @@
 class_name BattleEnvironmentReactionProfile
 extends Resource
 
-@export_range(0.0, 0.8) var windup_dim: float = 0.2
-@export_range(0.01, 0.5) var windup_seconds: float = 0.16
 @export_range(0.0, 4.0) var flash_energy: float = 1.65
 @export_range(0.0, 1.0) var flash_radius: float = 0.32
 @export_range(0.1, 5.0) var recovery_seconds: float = 0.85

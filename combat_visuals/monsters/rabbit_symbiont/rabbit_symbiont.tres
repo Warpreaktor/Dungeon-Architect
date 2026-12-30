@@ -2,19 +2,15 @@
 
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="1_euuw7"]
 [ext_resource type="Texture2D" uid="uid://b155ws8ra4gfu" path="res://assets/combat_poses/rabbit_symbiont/bone_crusher/rabbit_symbiont_bone_crusher_strike.png" id="BoneCrusherStrikeTexture"]
-[ext_resource type="Texture2D" uid="uid://bjfxt5jsjf5vk" path="res://assets/combat_poses/rabbit_symbiont/bone_crusher/rabbit_symbiont_bone_crusher_wind_up.png" id="BoneCrusherWindUpTexture"]
 [ext_resource type="Texture2D" uid="uid://bl0o3y606x7gw" path="res://assets/combat_poses/rabbit_symbiont/command_strike/rabbit_symbiont_command_strike_strike.png" id="CommandStrikeTexture"]
-[ext_resource type="Texture2D" uid="uid://bwrmox3hipn8k" path="res://assets/combat_poses/rabbit_symbiont/command_strike/rabbit_symbiont_command_strike_wind_up.png" id="CommandWindUpTexture"]
 [ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/dead.tscn" id="dead_scene"]
 [ext_resource type="Texture2D" uid="uid://c0eamncf3if82" path="res://assets/combat_poses/rabbit_symbiont/heal/heal_strike.png" id="HealStrikeTexture"]
-[ext_resource type="Texture2D" uid="uid://xgj2tsi725uu" path="res://assets/combat_poses/rabbit_symbiont/heal/heal_wind_up.png" id="HealWindUpTexture"]
 [ext_resource type="PackedScene" path="res://scenes/characters/rabbit_symbiont/combat/hurt.tscn" id="hurt_scene"]
 [ext_resource type="Texture2D" uid="uid://bcd8b86whu8vw" path="res://assets/monsters/rabbit_symbiont_portrait.png" id="portrait"]
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="pose"]
 [ext_resource type="Script" uid="uid://cwr7p4uwpn641" path="res://scripts/combat_visual_profile.gd" id="profile"]
 [ext_resource type="Texture2D" uid="uid://5rfsf77rrwne" path="res://assets/combat_poses/rabbit_symbiont/rejoin/rabbit_symbiont_rejoin.png" id="RejoinTexture"]
 [ext_resource type="PackedScene" uid="uid://cfh8dxoximsdl" path="res://scenes/characters/rabbit_symbiont/rabbit_symbiont_combat_rig.tscn" id="rig"]
-[ext_resource type="Texture2D" uid="uid://ni0vycqa188l" path="res://assets/combat_poses/rabbit_symbiont/split/rabbit_symbiont_split_wind_up.png" id="SplitWindUpTexture"]
 
 [sub_resource type="Resource" id="BoneCrusherStrike"]
 script = ExtResource("pose")
@@ -23,16 +19,8 @@ ground_anchor = Vector2(0.5, 0.985)
 mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 0.87
 
-[sub_resource type="Resource" id="BoneCrusherWindUp"]
-script = ExtResource("pose")
-texture = ExtResource("BoneCrusherWindUpTexture")
-ground_anchor = Vector2(0.5, 0.988)
-mouth_anchor = Vector2(0.5, 0.4)
-height_scale = 1.111111
-
 [sub_resource type="Resource" id="BoneCrusherPoses"]
 script = ExtResource("1_euuw7")
-wind_up = SubResource("BoneCrusherWindUp")
 strike = SubResource("BoneCrusherStrike")
 
 [sub_resource type="Resource" id="CommandStrike"]
@@ -42,16 +30,8 @@ ground_anchor = Vector2(0.5, 0.988)
 mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 1.111111
 
-[sub_resource type="Resource" id="CommandWindUp"]
-script = ExtResource("pose")
-texture = ExtResource("CommandWindUpTexture")
-ground_anchor = Vector2(0.5, 0.988)
-mouth_anchor = Vector2(0.5, 0.4)
-height_scale = 1.111111
-
 [sub_resource type="Resource" id="CommandPoses"]
 script = ExtResource("1_euuw7")
-wind_up = SubResource("CommandWindUp")
 strike = SubResource("CommandStrike")
 
 [sub_resource type="Resource" id="HealStrike"]
@@ -61,16 +41,8 @@ ground_anchor = Vector2(0.5, 0.988)
 mouth_anchor = Vector2(0.5, 0.4)
 height_scale = 1.111111
 
-[sub_resource type="Resource" id="HealWindUp"]
-script = ExtResource("pose")
-texture = ExtResource("HealWindUpTexture")
-ground_anchor = Vector2(0.5, 0.988)
-mouth_anchor = Vector2(0.5, 0.4)
-height_scale = 1.111111
-
 [sub_resource type="Resource" id="HealPoses"]
 script = ExtResource("1_euuw7")
-wind_up = SubResource("HealWindUp")
 strike = SubResource("HealStrike")
 
 [sub_resource type="Resource" id="RejoinPose"]
@@ -83,17 +55,6 @@ height_scale = 1.111111
 [sub_resource type="Resource" id="RejoinPoses"]
 script = ExtResource("1_euuw7")
 strike = SubResource("RejoinPose")
-
-[sub_resource type="Resource" id="SplitWindUp"]
-script = ExtResource("pose")
-texture = ExtResource("SplitWindUpTexture")
-ground_anchor = Vector2(0.5, 0.988)
-mouth_anchor = Vector2(0.5, 0.4)
-height_scale = 1.111111
-
-[sub_resource type="Resource" id="SplitPoses"]
-script = ExtResource("1_euuw7")
-wind_up = SubResource("SplitWindUp")
 
 [sub_resource type="Resource" id="Dead"]
 script = ExtResource("pose")
@@ -124,8 +85,7 @@ ability_poses = Dictionary[String, ExtResource("1_euuw7")]({
 "rabbit_cadaver_bone_crusher": SubResource("BoneCrusherPoses"),
 "rabbit_command_strike": SubResource("CommandPoses"),
 "rabbit_heal": SubResource("HealPoses"),
-"rabbit_rejoin": SubResource("RejoinPoses"),
-"rabbit_split": SubResource("SplitPoses")
+"rabbit_rejoin": SubResource("RejoinPoses")
 })
 idle = SubResource("Idle")
 hurt = SubResource("Hurt")

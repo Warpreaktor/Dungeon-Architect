@@ -193,21 +193,6 @@ func reset_fog_dispersion() -> void:
 		fog.reset_dispersion()
 
 
-func begin_reaction(event: Dictionary, impact: BattleImpactProfile) -> void:
-	if profile == null or profile.reactions == null:
-		return
-	_stop_reaction_tween()
-	var intensity := impact.intensity_for(event) if impact != null else 1.0
-	var dim := 1.0 - minf(0.65, profile.reactions.windup_dim * intensity)
-	if BattleImpactProfile.is_miss(event):
-		dim = lerpf(1.0, dim, profile.reactions.miss_multiplier)
-	_reaction_tween = create_tween().set_trans(Tween.TRANS_SINE)
-	_reaction_tween.tween_method(_set_reaction_dim, _reaction_dim, dim, profile.reactions.windup_seconds)
-	_reaction_tween.parallel().tween_method(_set_reaction_strength, _reaction_strength, 0.0, profile.reactions.windup_seconds)
-	if is_instance_valid(_reaction_flash) and _reaction_flash.enabled:
-		_reaction_tween.parallel().tween_property(_reaction_flash, "energy", 0.0, profile.reactions.windup_seconds)
-
-
 func contact_reaction(event: Dictionary, impact: BattleImpactProfile, global_point: Vector2, global_ground: Vector2, magical: bool = false) -> void:
 	var intensity := impact.intensity_for(event) if impact != null else 1.0
 	if profile == null or profile.reactions == null:

@@ -11,9 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/hurt.tscn" id="scene_Pose_hurt"]
 [ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/idle_fallback.tscn" id="scene_Pose_idle"]
 [ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/star_spear/strike.tscn" id="scene_Pose_star_spear_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/star_spear/wind_up.tscn" id="scene_Pose_star_spear_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/strike.tscn" id="scene_Pose_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/luma/combat/wind_up.tscn" id="scene_Pose_wind_up"]
 [ext_resource type="Texture2D" uid="uid://c50dhwu7vk780" path="res://assets/combat_poses/luma/star_spear/projectile.png" id="star_projectile"]
 
 [sub_resource type="Resource" id="Impact_star_spear"]
@@ -38,14 +36,8 @@ script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_star_spear_strike")
 mouth_anchor = Vector2(0.9759999, 0.15900001)
 
-[sub_resource type="Resource" id="Pose_star_spear_wind_up"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Pose_star_spear_wind_up")
-mouth_anchor = Vector2(0.9179999, 0.27400002)
-
 [sub_resource type="Resource" id="Star_spear_poses"]
 script = ExtResource("pose_set")
-wind_up = SubResource("Pose_star_spear_wind_up")
 strike = SubResource("Pose_star_spear_strike")
 beam_visual = SubResource("Projectile_star_spear")
 
@@ -89,11 +81,6 @@ script = ExtResource("2_pose")
 rig_scene = ExtResource("scene_Pose_strike")
 mouth_anchor = Vector2(0.82650006, 0.2112)
 
-[sub_resource type="Resource" id="Pose_wind_up"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Pose_wind_up")
-mouth_anchor = Vector2(0.6491, 0.17719997)
-
 [resource]
 script = ExtResource("1_profile")
 idle_rig = ExtResource("rig")
@@ -102,7 +89,6 @@ ability_poses = Dictionary[String, ExtResource("pose_set")]({
 "luma_star_spear": SubResource("Star_spear_poses")
 })
 idle = SubResource("Pose_idle")
-wind_up = SubResource("Pose_wind_up")
 support_pose = SubResource("Pose_strike")
 strike = SubResource("Pose_strike")
 hurt = SubResource("Pose_hurt")

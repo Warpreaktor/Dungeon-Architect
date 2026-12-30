@@ -5,11 +5,9 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/burolom_combat_rig.tscn" id="7_rig"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/deep_drill/strike.tscn" id="scene_deep_drill_strike_pose"]
-[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/deep_drill/wind_up.tscn" id="scene_deep_drill_wind_up_pose"]
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/hurt.tscn" id="scene_Pose_hurt"]
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/idle_fallback.tscn" id="scene_Pose_idle"]
 [ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/strike_fallback.tscn" id="scene_Pose_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/burolom/combat/wind_up_fallback.tscn" id="scene_Pose_wind_up"]
 
 [sub_resource type="Resource" id="Pose_strike_fallback"]
 script = ExtResource("2_pose")
@@ -31,24 +29,8 @@ rig_miss_animation = &"action/drill_attack_miss"
 rig_hold_progress = 0.690909
 rig_progress = 0.636364
 
-[sub_resource type="Resource" id="Pose_wind_up_fallback"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Pose_wind_up")
-mouth_anchor = Vector2(0.698152, 0.54388696)
-
-[sub_resource type="Resource" id="Pose_wind_up"]
-script = ExtResource("2_pose")
-ground_anchor = Vector2(0.496012, 0.94268)
-hit_anchor = Vector2(0.5, 0.36)
-effect_anchor = Vector2(0.698152, 0.543887)
-mouth_anchor = Vector2(0.698152, 0.543887)
-fallback_pose = SubResource("Pose_wind_up_fallback")
-rig_animation = &"action/drill_attack"
-rig_progress = 0.454545
-
 [sub_resource type="Resource" id="control_pass_poses"]
 script = ExtResource("8_pose_set")
-wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")
 
 [sub_resource type="Resource" id="deep_drill_strike_pose"]
@@ -57,15 +39,8 @@ rig_scene = ExtResource("scene_deep_drill_strike_pose")
 mouth_anchor = Vector2(0.51, 0.94)
 embedded_slash = true
 
-[sub_resource type="Resource" id="deep_drill_wind_up_pose"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_deep_drill_wind_up_pose")
-mouth_anchor = Vector2(0.8999999, 0.27)
-embedded_slash = true
-
 [sub_resource type="Resource" id="deep_drill_poses"]
 script = ExtResource("8_pose_set")
-wind_up = SubResource("deep_drill_wind_up_pose")
 strike = SubResource("deep_drill_strike_pose")
 
 [sub_resource type="Resource" id="Pose_hurt"]
@@ -90,12 +65,10 @@ fallback_pose = SubResource("Pose_idle_fallback")
 script = ExtResource("1_profile")
 idle_rig = ExtResource("7_rig")
 idle_rig_canvas_size = Vector2(1086, 1448)
-straight_melee_advance = true
 ability_poses = Dictionary[String, ExtResource("8_pose_set")]({
 "burolom_control_pass": SubResource("control_pass_poses"),
 "burolom_deep_drill": SubResource("deep_drill_poses")
 })
 idle = SubResource("Pose_idle")
-wind_up = SubResource("Pose_wind_up")
 strike = SubResource("Pose_strike")
 hurt = SubResource("Pose_hurt")

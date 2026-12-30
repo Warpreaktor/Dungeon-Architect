@@ -4,13 +4,10 @@
 [ext_resource type="Script" uid="uid://rv457fg0l5oc" path="res://scripts/combat_visual_pose.gd" id="2_pose"]
 [ext_resource type="PackedScene" uid="uid://bhdqdufxjkf6p" path="res://scenes/characters/varg/combat/rig.tscn" id="7_rig"]
 [ext_resource type="Script" uid="uid://bb4ci110syrt5" path="res://scripts/combat_visual_pose_set.gd" id="8_pose_set"]
-[ext_resource type="PackedScene" path="res://scenes/effects/battle_motion_trail.tscn" id="13_motion_trail"]
 [ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/hurt.tscn" id="scene_Pose_hurt"]
 [ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/common/strike.tscn" id="scene_Pose_strike"]
 [ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/strike_and_rebound/strike.tscn" id="scene_Rig_rebound_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/strike_and_rebound/wind_up.tscn" id="scene_Rig_rebound_wind_up"]
 [ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/wolf_lunge/strike.tscn" id="scene_Wolf_lunge_strike"]
-[ext_resource type="PackedScene" path="res://scenes/characters/varg/combat/wolf_lunge/wind_up.tscn" id="scene_Wolf_lunge_wind_up"]
 
 [sub_resource type="Resource" id="Rig_rebound_strike"]
 script = ExtResource("2_pose")
@@ -18,16 +15,9 @@ rig_scene = ExtResource("scene_Rig_rebound_strike")
 mouth_anchor = Vector2(0.98, 0.45000005)
 embedded_slash = true
 
-[sub_resource type="Resource" id="Rig_rebound_wind_up"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Rig_rebound_wind_up")
-mouth_anchor = Vector2(0.49999997, 0.4)
-
 [sub_resource type="Resource" id="Strike_and_rebound_poses"]
 script = ExtResource("8_pose_set")
-wind_up = SubResource("Rig_rebound_wind_up")
 strike = SubResource("Rig_rebound_strike")
-motion_trail = ExtResource("13_motion_trail")
 
 [sub_resource type="Resource" id="Wolf_lunge_strike"]
 script = ExtResource("2_pose")
@@ -35,14 +25,8 @@ rig_scene = ExtResource("scene_Wolf_lunge_strike")
 mouth_anchor = Vector2(0.9800001, 0.44)
 embedded_slash = true
 
-[sub_resource type="Resource" id="Wolf_lunge_wind_up"]
-script = ExtResource("2_pose")
-rig_scene = ExtResource("scene_Wolf_lunge_wind_up")
-mouth_anchor = Vector2(0.5, 0.4)
-
 [sub_resource type="Resource" id="Wolf_lunge_poses"]
 script = ExtResource("8_pose_set")
-wind_up = SubResource("Wolf_lunge_wind_up")
 strike = SubResource("Wolf_lunge_strike")
 
 [sub_resource type="Resource" id="Pose_hurt"]

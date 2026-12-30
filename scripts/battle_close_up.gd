@@ -22,7 +22,12 @@ extends Control
 var attacker_animator: BattleFigureAnimator
 var target_animator: BattleFigureAnimator
 
-var _contact_tint := Color.WHITE
+const FIGURE_SCENE := preload("res://scenes/ui/battle/components/battle_close_up_figure.tscn")
+
+var _actors: Dictionary = {}
+var _figures: Array[BattleCloseUpFigure] = []
+var _animators: Array[BattleFigureAnimator] = []
+var _contact_tints: Dictionary = {}
 var _layout_queued := false
 var _preview_queued := false
 var _preview_resources: Array[Resource] = []
@@ -46,61 +51,158 @@ func present(attacker_profile: CombatVisualProfile, target_profile: CombatVisual
 	show()
 
 
-func begin_attack(source: BattleFigureAnimator, target: BattleFigureAnimator, event: Dictionary, reverse_fallbacks: bool) -> void:
+func begin_action(actor_id: String, sources: Dictionary, events: Array[Dictionary], reverse_fallbacks: bool) -> void:
 	dismiss()
-	present(source.profile, target.profile, source.figure.texture, target.figure.texture,
-		source.figure.flip_h != reverse_fallbacks, target.figure.flip_h != reverse_fallbacks)
-	if source.profile != null:
-		attacker_figure.reserve_pose(source.profile, source._attack_pose(event))
-	if target.profile != null:
-		if not BattleImpactProfile.is_miss(event) and BattleFigureAnimator.receives_hurt(event):
-			target_figure.reserve_pose(target.profile, target._resolve_pose(BattleFigureAnimator.HURT))
-		if BattleImpactProfile.is_block(event):
-			target_figure.reserve_pose(target.profile, target.profile.resolve_status_pose({"block": true}))
-		if BattleImpactProfile.is_lethal(event) and target.has_death_pose():
-			target_figure.reserve_pose(target.profile, target._resolve_pose(BattleFigureAnimator.DEAD))
+	var source: BattleFigureAnimator = sources.get(actor_id)
+	if source == null:
+		return
+	var by_source: Dictionary = {}
+	_configure_actor(actor_id, source, attacker_figure, true, source.figure.flip_h != reverse_fallbacks)
+	by_source[source] = attacker_figure
+	for event in events:
+		var target_id := str(event.get("target_id", actor_id))
+		var target: BattleFigureAnimator = sources.get(target_id)
+		if target == null:
+			continue
+		if not by_source.has(target):
+			var figure := target_figure if _figures.size() == 1 else FIGURE_SCENE.instantiate() as BattleCloseUpFigure
+			if figure != target_figure:
+				_target_slot.add_child(figure)
+			_configure_actor(target_id, target, figure, false, target.figure.flip_h != reverse_fallbacks)
+			by_source[target] = figure
+		else:
+			_actors[target_id] = by_source[target]
+		var figure: BattleCloseUpFigure = by_source[target]
+		if target.profile != null:
+			if event.get("type") in ["attack", "counter"] and not BattleImpactProfile.is_miss(event) and BattleFigureAnimator.receives_hurt(event):
+				figure.reserve_pose(target.profile, target._resolve_pose(BattleFigureAnimator.HURT))
+			if BattleImpactProfile.is_block(event) or event.get("type") == "block":
+				figure.reserve_pose(target.profile, target.profile.resolve_status_pose({"block": true}))
+			if BattleImpactProfile.is_lethal(event) and target.has_death_pose():
+				figure.reserve_pose(target.profile, target._resolve_pose(BattleFigureAnimator.DEAD))
+			if event.get("type") == "status_applied":
+				figure.reserve_pose(target.profile, target.profile.resolve_status_pose({str(event.get("status_id", "")): true}))
+	if source.profile != null and _has_action_pose(events[0]):
+		attacker_figure.reserve_pose(source.profile, source.action_pose(events[0]))
 	_layout_pair()
-	attacker_animator = _create_animator(attacker_figure, source)
-	target_animator = _create_animator(target_figure, target)
+	var animators_by_figure: Dictionary = {}
+	for id in _actors:
+		var figure: BattleCloseUpFigure = _actors[id]
+		if not animators_by_figure.has(figure):
+			var original: BattleFigureAnimator = sources[id]
+			var animator := _create_animator(figure, original)
+			_animators.append(animator)
+			animators_by_figure[figure] = animator
+		_actors[id] = animators_by_figure[figure]
+	attacker_animator = _actors[actor_id]
+	target_animator = _animators[1] if _animators.size() > 1 else attacker_animator
+	show()
+
+
+func _configure_actor(id: String, source: BattleFigureAnimator, figure: BattleCloseUpFigure, faces_right: bool, fallback_flip: bool) -> void:
+	figure.configure(source.profile, faces_right, source.figure.texture, fallback_flip)
+	_figures.append(figure)
+	_actors[id] = figure
+	if source.profile != null:
+		figure.reserve_pose(source.profile, source.profile.resolve_status_pose(source.active_status_poses))
+		if not source.held_ability_id.is_empty():
+			figure.reserve_pose(source.profile, source._resolve_pose(BattleFigureAnimator.STRIKE, source.held_ability_id))
 
 
 func _create_animator(figure: BattleCloseUpFigure, source: BattleFigureAnimator) -> BattleFigureAnimator:
 	var animator := BattleFigureAnimator.new(figure, BattleFigureLayout.combat_profile(figure),
 		figure.get_node_or_null("CombatIdleViewport") as SubViewport)
 	animator.set_status_poses(source.active_status_poses)
+	if source._rig_defeated:
+		animator.mark_defeated()
+	elif not source.held_ability_id.is_empty() and not figure == attacker_figure:
+		animator.hold_grip(source.held_ability_id, animator.home)
 	return animator
 
 
+func animator_for(actor_id: String) -> BattleFigureAnimator:
+	return _actors.get(actor_id) as BattleFigureAnimator
+
+
+func _has_action_pose(event: Dictionary) -> bool:
+	return not str(event.get("ability_id", "")).is_empty() or event.get("type") in ["attack", "counter", "grip"]
+
+
 func strike(event: Dictionary) -> void:
+	if attacker_animator != null and _has_action_pose(event):
+		attacker_animator.stationary_strike(null, event)
+
+
+func react(event: Dictionary) -> void:
+	var target := animator_for(str(event.get("target_id", "")))
+	if target == null:
+		return
 	if BattleImpactProfile.is_block(event):
-		target_animator.update_status_pose("block", true)
-	attacker_animator.stationary_strike(target_animator, event)
-	target_animator.react_to_status_hit(event)
-	_contact_tint = Color.WHITE
+		target.update_status_pose("block", true)
+	if not BattleImpactProfile.is_miss(event) and BattleFigureAnimator.receives_hurt(event) and target != attacker_animator and target.held_ability_id.is_empty():
+		target.set_pose(BattleFigureAnimator.HURT)
+	target.react_to_status_hit(event)
+	var tint := Color.WHITE
 	if not BattleImpactProfile.is_miss(event):
 		if BattleImpactProfile.hp_damage(event) > 0:
-			_contact_tint = Color("#ff6464")
+			tint = Color("#ff6464")
 		elif BattleImpactProfile.is_block(event) or BattleImpactProfile.armor_damage(event) > 0:
-			_contact_tint = Color("#81c9ff")
+			tint = Color("#81c9ff")
 		elif BattleFigureAnimator.receives_hurt(event):
-			_contact_tint = Color("#d0d5de")
-	target_figure.modulate = _contact_tint
+			tint = Color("#d0d5de")
+	_contact_tints[target] = tint
+	target.figure.modulate = tint
 
 
 func advance_attack(progress: float, event: Dictionary) -> void:
-	attacker_animator.advance_stationary_strike(progress, event)
-	target_animator.advance_stationary_hurt(progress)
-	target_figure.modulate = _contact_tint.lerp(Color.WHITE, progress)
+	if attacker_animator != null:
+		attacker_animator.advance_stationary_strike(progress, event)
+	for animator in _contact_tints:
+		animator.advance_stationary_hurt(progress)
+		animator.figure.modulate = (_contact_tints[animator] as Color).lerp(Color.WHITE, progress)
 
 
 func finish_reaction(event: Dictionary, defeated: bool) -> void:
-	target_figure.modulate = Color.WHITE
+	var target := animator_for(str(event.get("target_id", "")))
+	if target == null:
+		return
+	target.figure.modulate = Color.WHITE
 	if event.has("active_block_after"):
-		target_animator.update_status_pose("block", int(event["active_block_after"]) > 0)
+		target.update_status_pose("block", int(event["active_block_after"]) > 0)
 	if defeated:
-		target_animator.mark_defeated()
-	elif target_animator.state == BattleFigureAnimator.HURT:
-		target_animator.set_pose(BattleFigureAnimator.IDLE)
+		target.mark_defeated()
+	elif target.state == BattleFigureAnimator.HURT:
+		target.set_pose(BattleFigureAnimator.IDLE)
+
+
+func apply_status(event: Dictionary, active: bool) -> void:
+	var target := animator_for(str(event.get("target_id", event.get("actor_id", ""))))
+	if target == null:
+		return
+	var status_id := str(event.get("status_id", ""))
+	target.update_status_pose(status_id, active)
+	if target == attacker_animator and target.profile != null and target.profile.status_poses.has(status_id):
+		target.set_pose(BattleFigureAnimator.IDLE)
+	if active:
+		var icon: Texture2D = BattleStatusPresenter.STATUS_ICONS.get(status_id)
+		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
+		if icon == null and ability != null:
+			icon = ability.icon
+		if icon != null:
+			flash_status(target, icon)
+
+
+func flash_status(target: BattleFigureAnimator, icon: Texture2D) -> void:
+	var marker := preload("res://scenes/ui/battle/components/battle_status_marker.tscn").instantiate() as TextureRect
+	marker.texture = icon
+	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	effects.add_child(marker)
+	var side := minf(target.figure.size.x, target.figure.size.y) * BattleStatusPresenter.BLEED_MARKER_SCALE
+	marker.size = Vector2.ONE * side
+	marker.position = effect_point(target, Vector2(0.5, 0.35)) - marker.size * 0.5
+	var fade := marker.create_tween()
+	fade.tween_property(marker, "modulate:a", 0.0, BattleStatusPresenter.BLEED_FLASH_OUT_SECONDS)
+	fade.tween_callback(marker.queue_free)
 
 
 func effect_point(animator: BattleFigureAnimator, point: Vector2) -> Vector2:
@@ -109,10 +211,11 @@ func effect_point(animator: BattleFigureAnimator, point: Vector2) -> Vector2:
 
 func dismiss() -> void:
 	hide()
-	_contact_tint = Color.WHITE
-	for animator in [attacker_animator, target_animator]:
-		if animator != null:
-			animator.dispose()
+	_contact_tints.clear()
+	for animator in _animators:
+		animator.dispose()
+	_animators.clear()
+	_actors.clear()
 	attacker_animator = null
 	target_animator = null
 	for child in effects.get_children():
@@ -166,10 +269,21 @@ func _layout_pair() -> void:
 	_layout_queued = false
 	if not is_node_ready() or not is_inside_tree():
 		return
-	var attacker_bounds := Rect2(Vector2.ZERO, _attacker_slot.size)
-	var target_bounds := Rect2(Vector2.ZERO, _target_slot.size)
-	if not attacker_bounds.has_area() or not target_bounds.has_area():
+	var left := _attacker_slot.get_rect()
+	var right := _target_slot.get_rect()
+	if not left.has_area() or not right.has_area():
 		return
+	var figures: Array[BattleCloseUpFigure] = _figures
+	if figures.is_empty():
+		figures = [attacker_figure, target_figure]
+	var bounds: Array[Rect2] = []
+	if figures.size() == 2:
+		bounds.assign([left, right])
+	else:
+		var stage_bounds := left.merge(right)
+		var width := stage_bounds.size.x / figures.size()
+		for i in figures.size():
+			bounds.append(Rect2(stage_bounds.position + Vector2(width * i, 0), Vector2(width, stage_bounds.size.y)))
 	var ground_y := _ground_line.get_rect().get_center().y
 	var attacker_ground := Vector2(attacker_bounds.get_center().x, ground_y - _attacker_slot.position.y)
 	var target_ground := Vector2(target_bounds.get_center().x, ground_y - _target_slot.position.y)

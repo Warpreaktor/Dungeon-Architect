@@ -486,9 +486,12 @@ func strike(target: BattleFigureAnimator, event: Dictionary, strike_scale: float
 
 
 func stationary_strike(target: BattleFigureAnimator, event: Dictionary) -> void:
-	var pose := _attack_pose(event) if profile != null else null
-	set_pose(STRIKE, str(event.get("ability_id", "")), _attack_rig_animation(pose, event), pose)
-	if not BattleImpactProfile.is_miss(event) and receives_hurt(event):
+	var pose := action_pose(event)
+	if profile != null and pose == profile.resolve_pose(IDLE):
+		set_pose(IDLE)
+	else:
+		set_pose(STRIKE, str(event.get("ability_id", "")), _attack_rig_animation(pose, event), pose)
+	if target != null and not BattleImpactProfile.is_miss(event) and receives_hurt(event):
 		target.set_pose(HURT)
 
 

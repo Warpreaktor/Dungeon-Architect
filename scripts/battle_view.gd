@@ -69,7 +69,6 @@ var _action_session: GameSession
 var _completion_result: GameActionResult
 var _item_picker: BattleItemPicker
 ## Временные портреты поверх поля: движение не меняет настоящие UI-узлы.
-var _close_up_target_id: String = ""
 var _impact_layer: Control
 var _environment_id: String = BattleEnvironmentCatalog.DEFAULT_ID
 var _active_impact_effect: BattleImpactEffect
@@ -89,7 +88,6 @@ var _support_enemy_view: BattleActorCard
 var _extra_enemy_views: Dictionary = {}
 var _extra_enemy_hp: Dictionary = {}
 var _extra_enemy_max: Dictionary = {}
-var _bond_landing_preview: BattleFigureAnimator
 var _mounted_display: bool = false
 var _mounted_defeated_display: bool = false
 var _mounted_details: Label
@@ -437,21 +435,8 @@ func _sync_grip_visuals() -> void:
 		if source == null or target == null or source == target or not _figure_profiles.has(source):
 			continue
 		var animator := BattleFigureAnimator.new(source, _figure_profiles.get(source), source.get_node_or_null("CombatIdleViewport") as SubViewport)
-		var target_animator := BattleFigureAnimator.new(target, _figure_profiles.get(target), target.get_node_or_null("CombatIdleViewport") as SubViewport)
-		var target_home := target_animator.home
-		target_animator.home = source.position + target.global_position - source.global_position
-		var pose_set: CombatVisualPoseSet = animator.profile.ability_poses.get(grip.ability_id)
-		if pose_set == null or pose_set.melee_choreography == null:
-			animator.dispose()
-			target_animator.home = target_home
-			target_animator.dispose()
-			continue
-		var return_home := animator.home
-		source.position = animator.melee_contact(target_animator, {"ability_id": grip.ability_id}, pose_set.melee_choreography)
-		animator.hold_grip(grip.ability_id, return_home)
+		animator.hold_grip(grip.ability_id, animator.home)
 		_grip_visuals[actor_id] = animator
-		target_animator.home = target_home
-		target_animator.dispose()
 	var defeated_portraits: Dictionary = {}
 	for actor_id in context.participants:
 		var actor: BattleParticipant = context.get_participant(actor_id)
@@ -1558,7 +1543,6 @@ func _restore_impact_originals() -> void:
 
 
 func _cancel_playback() -> void:
-	_clear_bond_landing_preview()
 	if is_instance_valid(_environment):
 		_environment.reset_reactions()
 	if _playback != null and _playback.is_valid():
@@ -1606,166 +1590,130 @@ func _continue_playback_groups(groups: Array[Dictionary], index: int) -> void:
 	_queue_playback_group(groups, index)
 
 
-func _change_bond_visual(mounted: bool, actor_id: String, ability_id: String) -> void:
+func _change_bond_visual(mounted: bool) -> void:
 	_clear_impact_layer()
 	_sync_enemy_formation(int(mounted))
-	var portrait := _portrait_for_id(actor_id)
-	if portrait != null and not ability_id.is_empty():
-		_bond_landing_preview = BattleFigureAnimator.new(portrait, BattleFigureLayout.combat_profile(portrait))
-		_bond_landing_preview.set_pose(BattleFigureAnimator.STRIKE, ability_id)
 
 
-func _clear_bond_landing_preview() -> void:
-	if _bond_landing_preview != null:
-		_bond_landing_preview.home = _bond_landing_preview.figure.position
-		_bond_landing_preview.dispose()
-		_bond_landing_preview = null
-
-
-func _show_bond_landing(actor_id: String, ability_id: String) -> void:
-	_clear_bond_landing_preview()
-	_create_impact_layer()
-	var caster: BattleFigureAnimator = _impact_animators.get(actor_id)
-	if caster != null and not ability_id.is_empty():
-		caster.set_pose(BattleFigureAnimator.STRIKE, ability_id)
-
-
-func _reset_bond_landing(actor_id: String) -> void:
-	var caster: BattleFigureAnimator = _impact_animators.get(actor_id)
-	if caster != null:
-		caster.reset()
+func _show_bond_form(event: Dictionary, ability_id: String) -> void:
+	if not is_instance_valid(_impact_layer):
+		_create_impact_layer()
+	var actor_id := str(event.get("actor_id", ""))
+	var guardian_id := _combat.battle_state.bond_guardian_id
+	var transition: Dictionary = {"type": "bond_form_changed", "actor_id": actor_id, "target_id": guardian_id,
+		"ability_id": ability_id}
+	_open_close_up([transition])
+	if not ability_id.is_empty() and _close_up.visible:
+		_close_up.strike(transition)
 
 
 func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
-	var has_attack: bool = false
+	var has_action := false
 	var announced: Dictionary = {}
-	var casters: Array[BattleFigureAnimator] = []
-	var area_actions: Dictionary = {}
-	var bond := _combat.battle_state.battle_bond
-	var transition_actor := ""
 	var transition_ability := ""
-	for event in group_events:
-		var kind: String = str(event.get("type", ""))
-		var actor_id: String = str(event.get("actor_id", ""))
-		var ability_id: String = str(event.get("ability_id", ""))
-		var announces: bool = _is_enemy_action(event)
+	var transition_actor := ""
+	var bond := _combat.battle_state.battle_bond
+	var index := 0
+	while index < group_events.size():
+		var event := group_events[index]
+		var kind := str(event.get("type", ""))
+		var actor_id := str(event.get("actor_id", ""))
+		var ability_id := str(event.get("ability_id", ""))
 		if kind == "bond_form_changed":
-			var mounted := bool(event.get("mounted", false))
-			var landing_ability := transition_ability if actor_id == transition_actor else ""
+			_playback.tween_callback(_show_bond_form.bind(event, ""))
+			_playback.tween_interval(clash_impact_seconds)
 			_playback.tween_callback(_display_phase_event.bind(event))
-			_playback.tween_callback(_change_bond_visual.bind(mounted, actor_id, landing_ability))
+			_playback.tween_callback(_change_bond_visual.bind(bool(event.get("mounted", false))))
 			_playback.tween_interval(0.05)
-			_playback.tween_callback(_show_bond_landing.bind(actor_id, landing_ability))
-			if not landing_ability.is_empty():
-				_playback.tween_interval(clash_hold_seconds)
-				_playback.tween_callback(_reset_bond_landing.bind(actor_id))
-			has_attack = true
-		elif kind == "status_removed" and bool(event.get("immobilizes", false)):
-			_playback.tween_callback(_display_phase_event.bind(event))
-			var holder: BattleFigureAnimator = _impact_animators.get(actor_id)
-			if holder != null and holder.profile != null:
-				var pose_set: CombatVisualPoseSet = holder.profile.ability_poses.get(ability_id)
-				if pose_set != null and pose_set.melee_choreography != null:
-					holder.queue_grip_release(_playback, pose_set.melee_choreography.recover_seconds)
-		elif kind == "status_attempt":
+			_playback.tween_callback(_show_bond_form.bind(event, transition_ability if actor_id == transition_actor else ""))
+			_playback.tween_interval(clash_hold_seconds + clash_recover_seconds)
+			_playback.tween_callback(_finish_close_up)
+			has_action = true
+		elif _is_close_up_result(event):
 			if not announced.has(actor_id) or announced[actor_id] != ability_id:
-				_queue_action_preparation(event, group_events)
+				_queue_action_emblem(event)
 				announced[actor_id] = ability_id
-			var status_ability := AbilityCatalog.get_ability(ability_id)
-			if status_ability != null and status_ability.affects_all_enemies:
-				_playback.tween_callback(_display_status_attempt.bind(event))
-			else:
-				_queue_status_attempt(event)
-			has_attack = true
-		elif kind == "grip":
-			if not announced.has(actor_id) or announced[actor_id] != ability_id:
-				_queue_action_preparation(event, group_events)
-				announced[actor_id] = ability_id
-			_queue_grip_animation(event)
-			has_attack = true
-		elif kind in ["attack", "counter"]:
-			var area_hits: Array[Dictionary] = []
-			var area_ability := AbilityCatalog.get_ability(ability_id) if kind == "attack" else null
-			if area_ability != null and (_is_adjacent_area_attack(area_ability) or bool(event.get("simultaneous_area", false))):
-				var area_key := "%s:%s" % [actor_id, ability_id]
-				if area_actions.has(area_key):
-					continue
-				area_actions[area_key] = true
-				for other in group_events:
-					if other != event and str(other.get("type", "")) == "attack" and str(other.get("actor_id", "")) == actor_id and str(other.get("ability_id", "")) == ability_id:
-						area_hits.append(other)
-			if not announced.has(actor_id) or announced[actor_id] != ability_id:
-				_queue_action_preparation(event, group_events)
-				announced[actor_id] = ability_id
-			_queue_single_attack(event, area_hits)
-			for extra in area_hits:
-				var extra_target: BattleFigureAnimator = _impact_animators.get(str(extra.get("target_id", "")))
-				if extra_target != null:
-					_queue_attack_defeat(extra, extra_target)
-			has_attack = true
+			var shot: Array[Dictionary] = [event]
+			var simultaneous := _is_simultaneous_attack(event)
+			var hit_targets: Dictionary = {}
+			if kind in ["attack", "counter"]:
+				hit_targets[str(event.get("target_id", ""))] = true
+			while index + 1 < group_events.size():
+				var next := group_events[index + 1]
+				if not _belongs_to_shot(event, next):
+					break
+				var next_kind := str(next.get("type", ""))
+				if next_kind in ["attack", "counter"]:
+					var target_id := str(next.get("target_id", ""))
+					if not simultaneous or not _is_simultaneous_attack(next) or hit_targets.has(target_id):
+						break
+					hit_targets[target_id] = true
+				shot.append(next)
+				index += 1
+			_queue_close_up_action(shot)
+			has_action = true
 		else:
 			_playback.tween_callback(_display_phase_event.bind(event))
-			if kind in ["tick", "turn"]:
-				if kind == "tick" or announces:
+			if kind in ["turn", "tick"]:
+				if kind == "tick" or _is_enemy_action(event):
 					_playback.tween_interval(clash_tick_seconds)
 			elif kind == "action_start":
 				var failed: bool = group_events.any(func(result: Dictionary) -> bool:
 					return result.get("type") == "failed" and result.get("actor_id") == actor_id and result.get("ability_id") == ability_id)
-				if not failed:
-					_queue_action_preparation(event, group_events)
+				if failed:
+					if _is_enemy_action(event):
+						_playback.tween_interval(clash_action_start_seconds)
+				else:
+					_queue_action_emblem(event)
 					announced[actor_id] = ability_id
-					if bond != null and ability_id in [bond.split_ability_id, bond.rejoin_ability_id] and group_events.any(func(result: Dictionary) -> bool: return result.get("type") == "bond_form_changed" and result.get("actor_id") == actor_id and bool(result.get("mounted", false)) == (ability_id == bond.rejoin_ability_id)):
+					if bond != null and ability_id in [bond.split_ability_id, bond.rejoin_ability_id]:
 						transition_actor = actor_id
 						transition_ability = ability_id
-						var transition_caster: BattleFigureAnimator = _impact_animators.get(actor_id)
-						if transition_caster != null:
-							_playback.tween_callback(transition_caster.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
-							_playback.tween_interval(clash_windup_seconds)
-						continue
-					var caster: BattleFigureAnimator = _queue_ability_without_attack(event, group_events)
-					if caster != null:
-						casters.append(caster)
-						has_attack = true
-				elif announces:
-					_playback.tween_interval(clash_action_start_seconds)
-	if not casters.is_empty() and not group_events.any(func(result: Dictionary) -> bool: return result.get("type") == "bond_form_changed"):
-		_playback.tween_interval(clash_hold_seconds)
-		for caster in casters:
-			_playback.tween_callback(caster.reset)
-	if not has_attack and group_events.any(func(event: Dictionary) -> bool:
-		return event.get("type", "") not in ["round_started", "round_finished", "turn", "tick", "cycle_completed", "enemy_chain_changed"]):
+		index += 1
+	if not has_action and group_events.any(func(result: Dictionary) -> bool:
+		return result.get("type", "") not in ["round_started", "round_finished", "turn", "tick", "cycle_completed", "enemy_chain_changed"]):
 		_playback.tween_interval(clash_idle_seconds)
 
 
-func _is_adjacent_area_attack(ability: AbilityDefinition) -> bool:
+func _release_grip(actor_id: String) -> void:
+	var animator: BattleFigureAnimator = _impact_animators.get(actor_id)
+	if animator != null:
+		animator.clear_grip()
+
+
+func _is_close_up_result(event: Dictionary) -> bool:
+	var kind := str(event.get("type", ""))
+	if kind == "status_removed" and bool(event.get("immobilizes", false)):
+		return false
+	if kind in ["attack", "counter", "grip", "status_attempt"]:
+		return true
+	return not str(event.get("ability_id", "")).is_empty() and kind in [
+		"heal", "block", "status_applied", "status_removed", "miss", "energy_restored",
+		"energy_drained", "energy_barrier", "delayed_attack_prepared", "meditation_started", "resonance_applied"]
+
+
+func _belongs_to_shot(first: Dictionary, next: Dictionary) -> bool:
+	if next.get("actor_id") != first.get("actor_id"):
+		return false
+	if next.get("ability_id", "") == first.get("ability_id", "") and _is_close_up_result(next):
+		return true
+	return next.get("type") in ["hp_limit_changed", "block_consumed"] and str(next.get("ability_id", "")) in ["", str(first.get("ability_id", ""))]
+
+
+func _is_simultaneous_attack(event: Dictionary) -> bool:
+	if event.get("type") != "attack":
+		return false
+	if event.has("sweep_source_side") or bool(event.get("simultaneous_area", false)):
+		return true
+	var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
+	if ability == null:
+		return false
+	if ability.affects_all_enemies:
+		return true
 	for effect in ability.effects:
 		if effect != null and effect.kind == AbilityEffectDefinition.Kind.DAMAGE and effect.adjacent_targets_each_side > 0:
 			return true
 	return false
-
-
-func _queue_ability_without_attack(event: Dictionary, group_events: Array[Dictionary]) -> BattleFigureAnimator:
-	var actor_id: String = str(event.get("actor_id", ""))
-	var ability_id: String = str(event.get("ability_id", ""))
-	if ability_id.is_empty():
-		return null
-	var caster: BattleFigureAnimator = _impact_animators.get(actor_id)
-	if caster == null or caster.profile == null:
-		return null
-	for result in group_events:
-		if str(result.get("actor_id", "")) != actor_id or str(result.get("ability_id", "")) != ability_id:
-			continue
-		var kind: String = str(result.get("type", ""))
-		if kind in ["attack", "counter", "grip"]:
-			return null
-		if kind == "status_attempt":
-			var ability := AbilityCatalog.get_ability(ability_id)
-			if ability != null and not ability.affects_all_enemies and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE:
-				return null
-	_playback.tween_callback(caster.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
-	_playback.tween_interval(clash_windup_seconds)
-	_playback.tween_callback(caster.set_pose.bind(BattleFigureAnimator.STRIKE, ability_id))
-	return caster
 
 
 func _is_enemy_action(event: Dictionary) -> bool:
@@ -1774,42 +1722,6 @@ func _is_enemy_action(event: Dictionary) -> bool:
 	var actor_id: String = str(event.get("actor_id", ""))
 	var actor: BattleParticipant = _combat.battle_state.get_participant(actor_id)
 	return actor != null and actor.team_id == "enemies" and actor_id not in _combat.battle_state.hero_ids()
-
-
-func _queue_action_preparation(event: Dictionary, group_events: Array[Dictionary]) -> void:
-	var actor_id: String = str(event.get("actor_id", ""))
-	var ability_id: String = str(event.get("ability_id", ""))
-	var actor: BattleFigureAnimator = _impact_animators.get(actor_id)
-	var prepares_attack: bool = false
-	if actor != null:
-		for result in group_events:
-			if str(result.get("actor_id", "")) != actor_id or str(result.get("ability_id", "")) != ability_id:
-				continue
-			if _has_attack_playback(result, actor) and not _uses_close_up(result):
-				_playback.tween_callback(actor.set_pose.bind(BattleFigureAnimator.WIND_UP, ability_id))
-				prepares_attack = true
-				break
-	if _is_enemy_action(event):
-		_queue_action_emblem(event)
-	elif prepares_attack:
-		_playback.tween_interval(action_emblem_seconds)
-
-
-func _has_attack_playback(event: Dictionary, actor: BattleFigureAnimator) -> bool:
-	var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
-	if target == null or target == actor:
-		return false
-	var kind: String = str(event.get("type", ""))
-	if kind in ["attack", "counter"]:
-		return true
-	var ability_id: String = str(event.get("ability_id", ""))
-	if kind == "grip" and actor.profile != null:
-		var pose := actor.profile.resolve_pose(BattleFigureAnimator.STRIKE, ability_id)
-		return melee_choreography != null and pose != null and pose.has_contact_anchor()
-	if kind == "status_attempt":
-		var ability := AbilityCatalog.get_ability(ability_id)
-		return ability != null and not ability.affects_all_enemies and ability.damage_delivery != AbilityDefinition.DamageDelivery.MELEE
-	return false
 
 
 func _queue_action_emblem(event: Dictionary) -> void:
@@ -1955,11 +1867,9 @@ func _queue_close_up_attack(event: Dictionary, config: BattleImpactProfile, allo
 	_playback.tween_callback(_finish_close_up)
 
 
-func _open_close_up(event: Dictionary) -> void:
-	var source: BattleFigureAnimator = _impact_animators[str(event.get("actor_id", ""))]
-	var target: BattleFigureAnimator = _impact_animators[str(event.get("target_id", ""))]
-	_close_up_target_id = str(event.get("target_id", ""))
-	_close_up.begin_attack(source, target, event, _is_enemy_action(event))
+func _open_close_up(events: Array[Dictionary]) -> void:
+	var actor_id := str(events[0].get("actor_id", ""))
+	_close_up.begin_action(actor_id, _impact_animators, events, _is_enemy_action(events[0]))
 
 
 func _begin_close_up_impact(event: Dictionary, config: BattleImpactProfile, allow_slash: bool) -> void:
@@ -1991,12 +1901,16 @@ func _advance_close_up_effect(seconds: float) -> void:
 		_active_impact_effect.advance(seconds)
 
 
-func _resolve_close_up_outcome(event: Dictionary) -> void:
-	var target_id := str(event.get("target_id", ""))
-	var defeated := BattleImpactProfile.is_lethal(event) and _figure_visual_defeated(target_id)
-	_close_up.finish_reaction(event, defeated)
-	if defeated:
-		_mark_displayed_defeat(target_id)
+func _resolve_close_up_outcomes(events: Array[Dictionary]) -> void:
+	for event in events:
+		if event.get("type") not in ["attack", "counter"]:
+			continue
+		var target_id := str(event.get("target_id", ""))
+		var defeated := BattleImpactProfile.is_lethal(event) and _figure_visual_defeated(target_id)
+		if _close_up.visible:
+			_close_up.finish_reaction(event, defeated)
+		if defeated:
+			_mark_displayed_defeat(target_id)
 
 
 func _finish_close_up() -> void:
@@ -2004,76 +1918,6 @@ func _finish_close_up() -> void:
 		return
 	_end_attack_impact()
 	_close_up.dismiss()
-	_close_up_target_id = ""
-
-
-func _impact_area_without_figure(event: Dictionary, others: Array[Dictionary]) -> void:
-	_impact(event)
-	for other in others:
-		_impact(other)
-
-
-func _begin_area_attack_impact(event: Dictionary, config: BattleImpactProfile, allow_slash: bool, others: Array[Dictionary]) -> void:
-	_begin_attack_impact(event, config, allow_slash)
-	if event.has("sweep_source_side") or bool(event.get("simultaneous_area", false)):
-		var source: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
-		var primary: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
-		_sweep_group_impact(others, config, source, primary)
-	else:
-		for other in others:
-			_impact(other, config)
-
-
-func _sweep_group_impact(hits: Array[Dictionary], config: BattleImpactProfile, source: BattleFigureAnimator, primary: BattleFigureAnimator) -> void:
-	for hit in hits:
-		var target: BattleFigureAnimator = _impact_animators.get(str(hit.get("target_id", "")))
-		if target != null and source != null and target != source and target != primary:
-			var recoil := melee_choreography.hurt_recoil_fraction if melee_choreography != null else clash_hurt_recoil_fraction
-			target.react_to_area_hit(hit, source, recoil, config.dodge_recoil_fraction if config != null else 0.0)
-		_impact(hit, config)
-
-
-func _begin_environment_windup(event: Dictionary, config: BattleImpactProfile) -> void:
-	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
-	var pose := actor._resolve_pose(BattleFigureAnimator.STRIKE, str(event.get("ability_id", ""))) if actor != null and actor.profile != null else null
-	if is_instance_valid(_environment) and (pose == null or not pose.suppress_impact_visual):
-		_environment.begin_reaction(event, config)
-
-
-func _queue_attack_defeat(event: Dictionary, target: BattleFigureAnimator) -> void:
-	if not BattleImpactProfile.is_lethal(event):
-		return
-	if target != null:
-		_playback.tween_callback(_mark_displayed_defeat.bind(str(event.get("target_id", ""))))
-
-
-func _begin_attack_impact(event: Dictionary, config: BattleImpactProfile, allow_slash: bool) -> void:
-	_end_attack_impact()
-	_impact(event, config)
-	if config == null or not is_instance_valid(_impact_layer):
-		return
-	var actor: BattleFigureAnimator = _impact_animators.get(str(event.get("actor_id", "")))
-	var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
-	if actor == null or target == null:
-		return
-	var target_pose: CombatVisualPose = target.current_pose
-	var attack_pose: CombatVisualPose = actor.current_pose
-	var point: Vector2 = target.visible_point(actor.target_contact_point(target_pose, attack_pose))
-	if BattleImpactProfile.is_miss(event):
-		point = actor.visible_point(attack_pose.contact_anchor if attack_pose != null and attack_pose.has_contact_anchor() else Vector2(0.5, 0.5))
-	_impact_reference_height = target.reference_height if target.reference_height > 0.0 else target.figure.size.y
-	_active_impact_effect = BattleImpactEffect.new()
-	_impact_layer.add_child(_active_impact_effect)
-	_active_impact_effect.configure(config, event, point, signf(target.home.x - actor.home.x), _impact_reference_height,
-		allow_slash and (attack_pose == null or not attack_pose.embedded_slash), attack_pose == null or not attack_pose.suppress_impact_visual)
-
-
-func _advance_attack_impact(seconds: float) -> void:
-	if not is_instance_valid(_active_impact_effect):
-		return
-	_active_impact_effect.advance(seconds)
-	_impact_shake = _active_impact_effect.shake_offset(_impact_reference_height)
-	_fit_impact_layer()
 
 
 func _end_attack_impact() -> void:
@@ -2126,6 +1970,10 @@ func _update_impact_block_stance(actor_id: String, active: bool) -> void:
 	var animator: BattleFigureAnimator = _impact_animators.get(actor_id)
 	if animator != null:
 		animator.update_status_pose("block", active)
+	if _close_up.visible:
+		var close_up_actor := _close_up.animator_for(actor_id)
+		if close_up_actor != null:
+			close_up_actor.update_status_pose("block", active)
 
 
 func _update_impact_status_pose(event: Dictionary, active: bool) -> void:
@@ -2133,6 +1981,8 @@ func _update_impact_status_pose(event: Dictionary, active: bool) -> void:
 	var animator: BattleFigureAnimator = _impact_animators.get(target_id)
 	if animator != null:
 		animator.update_status_pose(str(event.get("status_id", "")), active)
+	if _close_up.visible:
+		_close_up.apply_status(event, active)
 
 
 func _display_phase_event(event: Dictionary) -> void:
@@ -2194,6 +2044,13 @@ func _display_phase_event(event: Dictionary) -> void:
 			_set_block_display(target_id, armor)
 			_update_impact_block_stance(target_id, armor > 0)
 			_flash_shield(target_id)
+			if _close_up.visible:
+				var close_up_actor := _close_up.animator_for(target_id)
+				if close_up_actor != null:
+					if close_up_actor.profile != null and close_up_actor.profile.status_poses.has("block"):
+						close_up_actor.set_pose(BattleFigureAnimator.IDLE)
+					_close_up.flash_status(close_up_actor, BattleAbilitySlot.DEFENSE_ICON)
+					_spawn_number(target_id, "+%d" % armor, FloatingDamageNumbers.ARMOR_COLOR)
 		"block_consumed", "block_expired":
 			var target_id: String = str(event.get("target_id", ""))
 			var armor: int = int(event.get("armor", 0))
@@ -2211,21 +2068,23 @@ func _display_phase_event(event: Dictionary) -> void:
 			_set_display_energy(actor_id, int(event.get("energy_after", 0)))
 			_result_text.text = str(event.get("message", ""))
 		"heal":
-			var healed: int = int(event.get("healed", 0))
-			var healed_id: String = str(event.get("target_id", actor_id))
+			var healed := int(event.get("healed", 0))
+			var healed_id := str(event.get("target_id", actor_id))
 			if healed_id == "hero":
-				_visible_hero_hp += healed
+				_visible_hero_hp = int(event.get("hp_after", _visible_hero_hp + healed))
+				_visible_hero_max = int(event.get("hp_max", _visible_hero_max))
 				_hero_health_meter.set_health(_visible_hero_hp, _visible_hero_max, true)
 			elif _extra_hero_views.has(healed_id):
-				_set_extra_hero_health(healed_id, int(_extra_hero_hp.get(healed_id, 0)) + healed,
-					int(_extra_hero_max.get(healed_id, 0)))
+				_set_extra_hero_health(healed_id, int(event.get("hp_after", int(_extra_hero_hp.get(healed_id, 0)) + healed)),
+					int(event.get("hp_max", _extra_hero_max.get(healed_id, 0))))
 			elif healed_id == "enemy":
-				_visible_enemy_hp += healed
+				_visible_enemy_hp = int(event.get("hp_after", _visible_enemy_hp + healed))
+				_visible_enemy_max = int(event.get("hp_max", _visible_enemy_max))
 				_enemy_health_meter.set_health(_visible_enemy_hp, _visible_enemy_max, true)
 			elif _extra_enemy_views.has(healed_id):
-				_set_extra_enemy_health(healed_id, int(_extra_enemy_hp.get(healed_id, 0)) + healed, int(_extra_enemy_max.get(healed_id, 0)))
+				_set_extra_enemy_health(healed_id, int(event.get("hp_after", int(_extra_enemy_hp.get(healed_id, 0)) + healed)), int(event.get("hp_max", _extra_enemy_max.get(healed_id, 0))))
 			if healed > 0:
-				_spawn_number(str(event.get("target_id", "")), "+%d" % healed, Color("#70d994"))
+				_spawn_number(healed_id, "+%d" % healed, Color("#70d994"))
 		"hp_limit_changed":
 			var target_id: String = str(event.get("target_id", ""))
 			var actual_hp: int = int(event.get("hp_after", 0))
@@ -2252,6 +2111,8 @@ func _display_phase_event(event: Dictionary) -> void:
 			_update_impact_status_pose(event, false)
 			_apply_combat_stats_from_event(event)
 			_status_presenter.set_visible(str(event.get("target_id", "")), str(event.get("status_id", "")), false)
+			if bool(event.get("immobilizes", false)):
+				_release_grip(actor_id)
 		"status_tick", "health_spent":
 			var target_id: String = str(event.get("target_id", actor_id))
 			var amount: int = int(event.get("damage", 0))
@@ -2312,9 +2173,10 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 	_emit_combat_event_log(event)
 	var target_id: String = str(event.get("target_id", ""))
 	var target: TextureRect = _impact_portraits.get(target_id) as TextureRect
-	var in_close_up := _close_up.visible and target_id == _close_up_target_id
+	var close_up_actor := _close_up.animator_for(target_id) if _close_up.visible else null
+	var in_close_up := close_up_actor != null
 	if in_close_up:
-		target = _close_up.target_figure
+		target = close_up_actor.figure
 	var status_animator: BattleFigureAnimator = _impact_animators.get(target_id)
 	if status_animator != null:
 		status_animator.react_to_status_hit(event)
@@ -2393,7 +2255,8 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 	if event.has("active_block_after"):
 		var remaining_block := int(event["active_block_after"])
 		_set_block_display(target_id, remaining_block)
-		_update_impact_block_stance(target_id, remaining_block > 0)
+		if status_animator != null:
+			status_animator.update_status_pose("block", remaining_block > 0)
 
 
 func _flash_shield(actor_id: String) -> void:
@@ -2437,8 +2300,9 @@ func _spawn_number(actor_id: String, number: String, ink: Color, x_offset: float
 
 
 func _spawn_numbers(actor_id: String, numbers: Array[Dictionary], x_offset: float = 0) -> Control:
-	if _close_up.visible and actor_id == _close_up_target_id:
-		var point := _close_up.effect_point(_close_up.target_animator, Vector2(0.5, 0.0))
+	var close_up_actor := _close_up.animator_for(actor_id) if _close_up.visible else null
+	if close_up_actor != null:
+		var point := _close_up.effect_point(close_up_actor, Vector2(0.5, 0.0))
 		return FloatingDamageNumbers.spawn(_close_up.effects, numbers, point.x + x_offset, point.y, Rect2(Vector2.ZERO, _close_up.effects.size))
 	var portrait: TextureRect = _impact_portraits.get(actor_id) as TextureRect
 	if portrait == null or _impact_layer == null:

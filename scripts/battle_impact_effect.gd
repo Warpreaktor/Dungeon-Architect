@@ -17,7 +17,7 @@ var _sound: AudioStreamPlayer
 
 
 func configure(config: BattleImpactProfile, event: Dictionary, point: Vector2, slash_direction: float,
-		reference_height: float, allow_slash: bool, allow_visual: bool = true) -> void:
+		reference_height: float, allow_slash: bool, allow_visual: bool = true, play_sound: bool = true) -> void:
 	profile = config
 	show_visual = allow_visual
 	position = point
@@ -32,7 +32,7 @@ func configure(config: BattleImpactProfile, event: Dictionary, point: Vector2, s
 	critical = BattleImpactProfile.is_critical(event)
 	show_slash = allow_slash and profile.slash_enabled
 	var stream: AudioStream = profile.sound_for(event)
-	if stream != null:
+	if play_sound and stream != null:
 		_sound = AudioStreamPlayer.new()
 		_sound.bus = &"SFX"
 		_sound.stream = stream

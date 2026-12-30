@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/battle_close_up.gd" id="1_script"]
 [ext_resource type="Resource" path="res://combat_visuals/heroes/varg/varg.tres" id="2_attacker"]
 [ext_resource type="Resource" path="res://combat_visuals/monsters/skeleton/skeleton.tres" id="3_target"]
-[ext_resource type="Script" path="res://scripts/battle_close_up_figure.gd" id="4_figure"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle/components/battle_close_up_figure.tscn" id="4_figure"]
 
 [node name="BattleCloseUp" type="Control"]
 layout_mode = 3
@@ -55,13 +55,8 @@ anchor_right = 0.5
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="AttackerFigure" type="TextureRect" parent="Stage/AttackerSlot"]
+[node name="AttackerFigure" parent="Stage/AttackerSlot" instance=ExtResource("4_figure")]
 unique_name_in_owner = true
-layout_mode = 0
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-script = ExtResource("4_figure")
 
 [node name="TargetSlot" type="Control" parent="Stage"]
 unique_name_in_owner = true
@@ -71,13 +66,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="TargetFigure" type="TextureRect" parent="Stage/TargetSlot"]
+[node name="TargetFigure" parent="Stage/TargetSlot" instance=ExtResource("4_figure")]
 unique_name_in_owner = true
-layout_mode = 0
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-script = ExtResource("4_figure")
 
 [node name="Effects" type="Control" parent="."]
 unique_name_in_owner = true

@@ -520,7 +520,7 @@ static func _attack_targets(context: BattleContext, actor: BattleParticipant, ta
 	var remaining: Array[String] = candidates
 	remaining.erase(target.participant_id)
 	result.append(target.participant_id)
-	var unique_count: int = mini(distinct_targets, hit_count) if effect.repeat_targets else distinct_targets
+	var unique_count: int = effect.distinct_target_count(hit_count)
 	while result.size() < unique_count and not remaining.is_empty():
 		var index: int = context.rng.randi_range(0, remaining.size() - 1) if context.rng != null and remaining.size() > 1 else 0
 		result.append(remaining.pop_at(index))

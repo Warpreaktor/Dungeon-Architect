@@ -120,7 +120,11 @@ func effective_damage_multiplier() -> float:
 
 
 func is_area_damage() -> bool:
-	return kind == Kind.DAMAGE and (adjacent_targets_each_side > 0 or (distinct_targets > 1 and not repeat_targets))
+	return kind == Kind.DAMAGE and (adjacent_targets_each_side > 0 or distinct_targets > 1)
+
+
+func distinct_target_count(hit_total: int) -> int:
+	return mini(distinct_targets, hit_total) if repeat_targets else distinct_targets
 
 
 func maximum_adjacent_targets() -> int:

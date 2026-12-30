@@ -197,7 +197,8 @@ func preview_affected_targets(source_id: String, target_id: String, ability: Abi
 		if effect == null or not effect.is_area_damage():
 			continue
 		var candidates := damage_target_candidates(source_id, target_id, ability, effect)
-		var guaranteed := effect.adjacent_targets_each_side > 0 or effect.distinct_targets >= candidates.size()
+		var unique_count: int = effect.distinct_target_count(effect.hit_count_for(get_participant(source_id)))
+		var guaranteed := effect.adjacent_targets_each_side > 0 or unique_count >= candidates.size()
 		for id in candidates:
 			targets[id] = bool(targets.get(id, false)) or guaranteed or id == target_id
 	return targets

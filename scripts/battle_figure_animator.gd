@@ -465,6 +465,10 @@ static func reaction_state(event: Dictionary) -> StringName:
 		return BattleFigureAnimator.DODGE
 	if kind in ["attack", "counter"]:
 		return BattleFigureAnimator.HURT
+	if kind == "status_applied" and event.get("target_id") != event.get("actor_id"):
+		var ability := AbilityCatalog.get_ability(str(event.get("ability_id", "")))
+		if ability != null and ability.is_area_attack():
+			return BattleFigureAnimator.HURT
 	return &""
 
 

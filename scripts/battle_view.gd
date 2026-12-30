@@ -1723,9 +1723,9 @@ func _queue_clash_animation(group_events: Array[Dictionary]) -> void:
 				_queue_action_emblem(event)
 				announced[actor_id] = ability_id
 			var shot: Array[Dictionary] = [event]
-			if _is_area_result(event):
-				var end := _area_shot_end(group_events, index)
-				while index < end:
+			var area_end := _area_shot_end(group_events, index) if _is_area_result(event) else index
+			if area_end > index and _area_target_count(group_events.slice(index, area_end + 1)) > 1:
+				while index < area_end:
 					index += 1
 					shot.append(group_events[index])
 			else:
@@ -1907,8 +1907,6 @@ func _present_area_reactions(events: Array[Dictionary]) -> void:
 	var dodge_events: Dictionary = {}
 	for event in events:
 		var reaction := BattleFigureAnimator.reaction_state(event)
-		if event.get("type") == "status_applied" and _is_area_result(event) and event.get("target_id") != event.get("actor_id"):
-			reaction = BattleFigureAnimator.HURT
 		var target: BattleFigureAnimator = _impact_animators.get(str(event.get("target_id", "")))
 		if target != null and not reaction.is_empty() and poses.get(target) != BattleFigureAnimator.HURT:
 			poses[target] = reaction

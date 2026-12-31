@@ -22,6 +22,10 @@ extends Control
 	set(value):
 		preview_ability_id = value
 		_queue_preview()
+@export var preview_enemy_attack: bool = false:
+	set(value):
+		preview_enemy_attack = value
+		_queue_preview()
 @export_enum("Hit", "Dodge") var preview_reaction: int = 0:
 	set(value):
 		preview_reaction = value
@@ -54,6 +58,8 @@ var _preview_resources: Array[Resource] = []
 func _ready() -> void:
 	for node in [_hero_slot, _enemy_slot, _ground_line]:
 		node.item_rect_changed.connect(_queue_layout)
+	_hero_figure.slot_transform_changed.connect(_queue_layout)
+	_enemy_figure.slot_transform_changed.connect(_queue_layout)
 	if Engine.is_editor_hint():
 		_queue_preview()
 	else:
@@ -61,15 +67,19 @@ func _ready() -> void:
 
 
 func _present_preview() -> void:
-	var attack_pose := preview_attacker.resolve_action_pose({"type": "attack", "ability_id": preview_ability_id}, false) if preview_attacker != null else null
+	var attack_profile := preview_target if preview_enemy_attack else preview_attacker
+	var reaction_profile := preview_attacker if preview_enemy_attack else preview_target
+	var attack_pose := attack_profile.resolve_action_pose({"type": "attack", "ability_id": preview_ability_id}, false) if attack_profile != null else null
 	var reaction_state: StringName = &"dodge" if preview_reaction == 1 else &"hurt"
-	var reaction_pose := preview_target.resolve_pose(reaction_state, "", false) if preview_target != null else null
+	var reaction_pose := reaction_profile.resolve_pose(reaction_state, "", false) if reaction_profile != null else null
 	for pose in [attack_pose, reaction_pose]:
 		if pose != null:
 			_watch_preview(pose)
 			_watch_preview(pose.rig_scene)
-	_hero_figure.configure_preview_pose(preview_attacker, true, attack_pose)
-	_enemy_figure.configure_preview_pose(preview_target, false, reaction_pose)
+	var attack_figure := _enemy_figure if preview_enemy_attack else _hero_figure
+	var reaction_figure := _hero_figure if preview_enemy_attack else _enemy_figure
+	attack_figure.configure_preview_pose(attack_profile, not preview_enemy_attack, attack_pose)
+	reaction_figure.configure_preview_pose(reaction_profile, preview_enemy_attack, reaction_pose)
 	_layout_pair()
 	show()
 
@@ -97,17 +107,6 @@ func begin_action(actor_id: String, sources: Dictionary, events: Array[Dictionar
 			by_source[target] = figure
 		else:
 			_actors[target_id] = by_source[target]
-		var figure: BattleCloseUpFigure = by_source[target]
-		if target.profile != null:
-			var reaction := BattleFigureAnimator.reaction_state(event)
-			if not reaction.is_empty() and target != source:
-				figure.reserve_pose(target.profile, target._resolve_pose(reaction))
-			if BattleImpactProfile.is_block(event) or event.get("type") == "block":
-				figure.reserve_pose(target.profile, target.profile.resolve_status_pose({"block": true}))
-			if event.get("type") == "status_applied":
-				figure.reserve_pose(target.profile, target.profile.resolve_status_pose({str(event.get("status_id", "")): true}))
-	if source.profile != null and _has_action_pose(action):
-		attacker_figure.reserve_pose(source.profile, source.action_pose(action))
 	_layout_pair()
 	var animators_by_figure: Dictionary = {}
 	for id in _actors:
@@ -164,10 +163,6 @@ func _configure_actor(id: String, source: BattleFigureAnimator, figure: BattleCl
 	figure.configure(source.profile, faces_right, source.figure.texture, fallback_flip)
 	_figures.append(figure)
 	_actors[id] = figure
-	if source.profile != null:
-		figure.reserve_pose(source.profile, source.profile.resolve_status_pose(source.active_status_poses))
-		if not source.held_ability_id.is_empty():
-			figure.reserve_pose(source.profile, source._resolve_pose(BattleFigureAnimator.STRIKE, source.held_ability_id))
 
 
 func _create_animator(figure: BattleCloseUpFigure, source: BattleFigureAnimator) -> BattleFigureAnimator:
@@ -330,30 +325,15 @@ func _layout_pair() -> void:
 	_layout_queued = false
 	if not is_node_ready() or not is_inside_tree():
 		return
-	var left := _hero_slot.get_rect()
-	var right := _enemy_slot.get_rect()
-	if not left.has_area() or not right.has_area():
-		return
 	var figures: Array[BattleCloseUpFigure] = _figures
 	if figures.is_empty():
 		figures = [_hero_figure, _enemy_figure]
-	var ground_y := _ground_line.get_rect().get_center().y
-	var unit := minf(left.size.y, right.size.y)
-	var grounds: Dictionary = {}
 	for slot: Control in [_hero_slot, _enemy_slot]:
 		var side_figures := figures.filter(func(figure: BattleCloseUpFigure) -> bool:
 			return figure.get_parent() == slot)
-		if side_figures.is_empty():
-			continue
-		var width := slot.size.x / side_figures.size()
 		for i in side_figures.size():
 			var figure: BattleCloseUpFigure = side_figures[i]
-			var field := Rect2(Vector2(width * i, 0), Vector2(width, slot.size.y))
-			var ground := Vector2(field.get_center().x, ground_y - slot.position.y)
-			grounds[figure] = ground
-			unit = figure.fit_unit(field, ground, unit)
-	for figure in figures:
-		figure.place(grounds[figure], unit * figure_scale)
+			figure.place_in_slot(slot, _ground_line, figure_scale, i, side_figures.size())
 	for animator in _animators:
 		animator.refresh_stationary_layout()
 

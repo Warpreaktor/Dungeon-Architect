@@ -2,10 +2,32 @@
 class_name BattleCloseUpFigure
 extends TextureRect
 
+signal slot_transform_changed
+
+var _slot_transform := Transform2D.IDENTITY
 var _geometry: Dictionary = {}
-var _reserved_frames: Array[Rect2] = []
 var _layout_position := Vector2.ZERO
 var _motion_offset := Vector2.ZERO
+
+
+func _ready() -> void:
+	var slot := get_parent() as Control
+	if slot != null:
+		_slot_transform = slot.get_global_transform()
+		set_notify_transform(true)
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSFORM_CHANGED or not is_inside_tree():
+		return
+	var slot := get_parent() as Control
+	if slot == null:
+		return
+	var current := slot.get_global_transform()
+	if current.is_equal_approx(_slot_transform):
+		return
+	_slot_transform = current
+	slot_transform_changed.emit()
 
 
 func configure(profile: CombatVisualProfile, faces_right: bool, fallback: Texture2D = null, fallback_flip_h: bool = false) -> void:
@@ -36,9 +58,6 @@ func configure_preview_pose(profile: CombatVisualProfile, faces_right: bool, pos
 	var geometry := BattleRigCanvas.pose_geometry(profile, pose)
 	if geometry.is_empty():
 		return
-	var idle_frame := BattleRigCanvas.frame_on_slot(_geometry, Vector2.ZERO, 1.0, flip_h)
-	if idle_frame.has_area():
-		_reserved_frames.append(idle_frame)
 	var previous := get_node_or_null("CombatIdleViewport") as SubViewport
 	if previous != null:
 		remove_child(previous)
@@ -62,7 +81,8 @@ func clear_figure() -> void:
 	texture = null
 	flip_h = false
 	_geometry.clear()
-	_reserved_frames.clear()
+	scale = Vector2.ONE
+	rotation = 0.0
 	remove_meta(&"combat_figure")
 	remove_meta(&"combat_profile")
 	var viewport := get_node_or_null("CombatIdleViewport") as SubViewport
@@ -71,30 +91,17 @@ func clear_figure() -> void:
 		viewport.queue_free()
 
 
-func reserve_pose(profile: CombatVisualProfile, pose: CombatVisualPose) -> void:
-	if pose == null or pose == profile.resolve_pose(&"idle"):
+func place_in_slot(slot: Control, ground_line: Control, figure_scale: float, index: int = 0, count: int = 1) -> void:
+	if slot.size.x <= 0.0 or slot.size.y <= 0.0:
 		return
-	var frame := BattleRigCanvas.frame_on_slot(BattleRigCanvas.pose_geometry(profile, pose), Vector2.ZERO, 1.0, flip_h)
-	if frame.has_area():
-		_reserved_frames.append(frame)
-
-
-func fit_unit(bounds: Rect2, ground: Vector2, maximum: float) -> float:
-	var frame := BattleRigCanvas.frame_on_slot(_geometry, Vector2.ZERO, 1.0, flip_h)
-	for reserved in _reserved_frames:
-		frame = frame.merge(reserved) if frame.has_area() else reserved
-	if not frame.has_area():
-		return maximum
-	var limit := maximum
-	if frame.position.x < 0.0:
-		limit = minf(limit, (ground.x - bounds.position.x) / -frame.position.x)
-	if frame.position.y < 0.0:
-		limit = minf(limit, (ground.y - bounds.position.y) / -frame.position.y)
-	if frame.end.x > 0.0:
-		limit = minf(limit, (bounds.end.x - ground.x) / frame.end.x)
-	if frame.end.y > 0.0:
-		limit = minf(limit, (bounds.end.y - ground.y) / frame.end.y)
-	return maxf(limit, 0.0)
+	var x := slot.size.x * (float(index) + 0.5) / count
+	var line_transform := slot.get_global_transform().affine_inverse() * ground_line.get_global_transform()
+	var line_start := line_transform * Vector2(0.0, ground_line.size.y * 0.5)
+	var line_end := line_transform * Vector2(ground_line.size.x, ground_line.size.y * 0.5)
+	var y := line_start.y
+	if not is_equal_approx(line_start.x, line_end.x):
+		y = lerpf(line_start.y, line_end.y, inverse_lerp(line_start.x, line_end.x, x))
+	place(Vector2(x, y), slot.size.y * figure_scale)
 
 
 func place(ground: Vector2, unit: float) -> void:
@@ -114,3 +121,5 @@ func set_motion_offset(offset: Vector2) -> void:
 func _validate_property(property: Dictionary) -> void:
 	if property.name in [&"texture", &"flip_h", &"offset_left", &"offset_top", &"offset_right", &"offset_bottom"]:
 		property.usage &= ~PROPERTY_USAGE_STORAGE
+	if property.name in [&"scale", &"rotation", &"pivot_offset", &"pivot_offset_ratio"]:
+		property.usage &= ~(PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)

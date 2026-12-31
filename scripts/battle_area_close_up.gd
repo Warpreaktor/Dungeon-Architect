@@ -31,6 +31,7 @@ var _preview_resources: Array[Resource] = []
 func _ready() -> void:
 	_attacker_slot.item_rect_changed.connect(_layout_figure)
 	_ground_line.item_rect_changed.connect(_layout_figure)
+	attacker_figure.slot_transform_changed.connect(_layout_figure)
 	if Engine.is_editor_hint():
 		_queue_preview()
 	else:
@@ -43,8 +44,6 @@ func begin_action(source: BattleFigureAnimator, event: Dictionary, faces_right: 
 		return
 	_faces_right = faces_right
 	attacker_figure.configure(source.profile, faces_right, source.figure.texture, source.figure.flip_h)
-	if source.profile != null:
-		attacker_figure.reserve_pose(source.profile, source.action_pose(event))
 	_layout_figure()
 	attacker_animator = BattleFigureAnimator.new(attacker_figure, BattleFigureLayout.combat_profile(attacker_figure),
 		attacker_figure.get_node_or_null("CombatIdleViewport") as SubViewport)
@@ -70,12 +69,7 @@ func dismiss() -> void:
 func _layout_figure() -> void:
 	if not is_node_ready():
 		return
-	var field := Rect2(Vector2.ZERO, _attacker_slot.size)
-	if not field.has_area():
-		return
-	var ground := Vector2(field.get_center().x, _ground_line.get_rect().get_center().y - _attacker_slot.position.y)
-	var unit := attacker_figure.fit_unit(field, ground, field.size.y)
-	attacker_figure.place(ground, unit * figure_scale)
+	attacker_figure.place_in_slot(_attacker_slot, _ground_line, figure_scale)
 	if attacker_animator != null:
 		attacker_animator.refresh_stationary_layout()
 

@@ -52,12 +52,13 @@ unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 0.5
 anchor_bottom = 1.0
+scale = Vector2(1.4, 1.4)
 mouse_filter = 2
 
 [node name="AttackerFigure" parent="Stage/AttackerSlot" unique_id=1389406827 instance=ExtResource("4_figure")]
 unique_name_in_owner = true
 z_index = 2
-scale = Vector2(1.4, 1.347)
+scale = Vector2(1, 0.962)
 
 [node name="TargetSlot" type="Control" parent="Stage" unique_id=110929250]
 unique_name_in_owner = true
@@ -70,7 +71,6 @@ mouse_filter = 2
 [node name="TargetFigure" parent="Stage/TargetSlot" unique_id=1339680230 instance=ExtResource("4_figure")]
 unique_name_in_owner = true
 z_index = 1
-scale = Vector2(1.1, 1.1)
 
 [node name="Effects" type="Control" parent="." unique_id=825155495]
 unique_name_in_owner = true

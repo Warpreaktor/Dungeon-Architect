@@ -11,7 +11,11 @@ const MAX_AMOUNT := 9007199254740991
 
 
 static func is_tradeable(item: ItemDefinition) -> bool:
-	return item != null and not item.item_id.is_empty() and item.base_price > 0 and item.category in [ItemDefinition.Category.CONSUMABLE, ItemDefinition.Category.EQUIPMENT] and item.trade_category != ItemDefinition.TradeCategory.NONE and ItemDefinition.TradeCategory.values().has(item.trade_category)
+	if item == null or item.item_id.is_empty() or item.trade_category == ItemDefinition.TradeCategory.NONE or not ItemDefinition.TradeCategory.values().has(item.trade_category):
+		return false
+	if item.category == ItemDefinition.Category.EQUIPMENT:
+		return item.validation_error().is_empty()
+	return item.category == ItemDefinition.Category.CONSUMABLE and item.base_price > 0
 
 
 static func quote(item: ItemDefinition, instance: ItemInstance = null, quantity: int = 1, context: TradePriceContext = null, rules: TradePriceRules = RULES) -> Dictionary:
@@ -31,18 +35,14 @@ static func quote(item: ItemDefinition, instance: ItemInstance = null, quantity:
 				return _invalid("invalid_equipment_variant")
 	elif instance != null:
 		return _invalid("invalid_item_variant")
-	var value := float(item.base_price)
-	if instance != null:
-		var quality := ItemMagicCatalog.quality(instance.quality_id)
-		var rarity := ItemMagicCatalog.rarity(instance.rarity)
-		if quality == null or not quality.accepts(item) or quality.trade_value_percent <= 0 or rarity == null or not rarity.accepts(item) or rarity.trade_value_percent <= 0:
+	var value: float
+	if item.category == ItemDefinition.Category.EQUIPMENT:
+		var assessment := DungeonRewardValue.evaluate_item(item, instance)
+		if not assessment.valid:
 			return _invalid("invalid_equipment_variant")
-		value *= float(quality.trade_value_percent) / 100.0
-		var stats := ItemMagicCatalog.stat_breakdown(item, instance)
-		for field in stats:
-			var modifier := int(stats[field].total) - int(stats[field].quality)
-			value += float(modifier) * rules.modifier_coin_weights[field]
-		value *= float(rarity.trade_value_percent) / 100.0
+		value = float(assessment.value) * rules.equipment_gold_per_value
+	else:
+		value = float(item.base_price)
 	if not is_finite(value):
 		return _invalid("price_overflow")
 	value = maxf(0.0, value)

@@ -159,10 +159,11 @@ func _test_equipped_and_autosave() -> void:
 	session.inventory_member = session.hero
 	_rejected_sale(session, quote)
 	session.inventory_member = member
-	var previous_base := item.base_price
-	item.base_price += 100
+	var price_rules := ItemPriceService.RULES
+	var previous_rate := price_rules.equipment_gold_per_value
+	price_rules.equipment_gold_per_value *= 2.0
 	_rejected_sale(session, quote)
-	item.base_price = previous_base
+	price_rules.equipment_gold_per_value = previous_rate
 	var directory := "user://shop_transactions_%d" % Time.get_ticks_usec()
 	var store := ProgressSaveStore.new(directory.path_join("saves"), directory.path_join("campaigns"))
 	assert(store.save_game(session, {}, 1), store.last_error)

@@ -88,10 +88,11 @@ func _run() -> void:
 	var directory := "user://shop_persistence_%d" % Time.get_ticks_usec()
 	var store := ProgressSaveStore.new(directory.path_join("saves"), directory.path_join("campaigns"))
 	assert(store.save_game(session, {}, 1), store.last_error)
-	var base_price := item.base_price
-	item.base_price += 20
+	var price_rules := ItemPriceService.RULES
+	var previous_rate := price_rules.equipment_gold_per_value
+	price_rules.equipment_gold_per_value *= 2.0
 	session = store.load_game({}, PlaythroughCategory.ADVENTURE, 1)
-	item.base_price = base_price
+	price_rules.equipment_gold_per_value = previous_rate
 	assert(session != null and _canonical(session.expedition.shop_snapshot()) == expected)
 	assert(not session.adventure_back(session.expedition.revision, ExpeditionState.SELECTION))
 	assert(not session.adventure_confirm_selection(session.expedition.revision, "first_1"))

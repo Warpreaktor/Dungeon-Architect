@@ -12,7 +12,6 @@ description = "Узкая железная основа, обмотанная т
 icon = ExtResource("2_icon")
 category = 3
 trade_category = 4
-base_price = 10
 stackable = false
 progression_profile = ExtResource("3_profile")
 item_tier = 6

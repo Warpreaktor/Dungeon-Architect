@@ -5,7 +5,7 @@ extends Resource
 @export_range(1, 100, 1) var minimum_buy_percent: int = 50
 @export_range(100, 1000, 1) var maximum_buy_percent: int = 300
 @export_range(100, 1000, 1) var maximum_sell_percent: int = 300
-@export var modifier_coin_weights: Dictionary[String, float] = {}
+@export var equipment_gold_per_value: float = 1.0
 
 
 func is_valid() -> bool:
@@ -13,10 +13,4 @@ func is_valid() -> bool:
 		return false
 	if maximum_buy_percent < 100 or maximum_buy_percent > 1000 or maximum_sell_percent < 100 or maximum_sell_percent > 1000:
 		return false
-	for field in ItemMagicCatalog.EQUIPMENT_FIELDS:
-		if not modifier_coin_weights.has(field):
-			return false
-		var weight: float = modifier_coin_weights[field]
-		if not is_finite(weight) or weight < 0.0:
-			return false
-	return true
+	return is_finite(equipment_gold_per_value) and equipment_gold_per_value > 0.0

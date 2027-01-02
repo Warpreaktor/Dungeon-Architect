@@ -12,7 +12,6 @@ description = "Рубаха из переплетённых металличес
 icon = ExtResource("2_icon")
 category = 3
 trade_category = 3
-base_price = 29
 stackable = false
 progression_profile = ExtResource("3_profile")
 item_tier = 7

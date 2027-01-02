@@ -8,17 +8,4 @@ sell_percent = 30
 minimum_buy_percent = 50
 maximum_buy_percent = 300
 maximum_sell_percent = 300
-modifier_coin_weights = Dictionary[String, float]({
-"armor_bonus": 4.0,
-"health_bonus": 1.5,
-"strength_bonus": 4.0,
-"agility_bonus": 3.0,
-"perception_bonus": 2.0,
-"dodge_bonus_percent": 1.0,
-"accuracy_bonus_percent": 0.75,
-"poison_resistance_percent": 0.5,
-"vision_bonus": 2.0,
-"energy_bonus": 1.5,
-"action_slot_bonus": 3.0,
-"potion_slot_bonus": 3.0
-})
+equipment_gold_per_value = 2.0

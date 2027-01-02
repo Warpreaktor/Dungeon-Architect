@@ -46,9 +46,3 @@ static func restored_values(item: ItemDefinition, values: Dictionary) -> Diction
 				result[field] = options[field]
 				break
 	return result
-
-
-static func value(item: ItemDefinition, instance: ItemInstance, field: String) -> int:
-	if instance == null or item == null or instance.item_id != item.item_id or not instance.specialization_values.has(field):
-		return 0
-	return int(restored_values(item, instance.specialization_values).get(field, 0))

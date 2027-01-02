@@ -38,8 +38,9 @@ static func quote(item: ItemDefinition, instance: ItemInstance = null, quantity:
 		if quality == null or not quality.accepts(item) or quality.trade_value_percent <= 0 or rarity == null or not rarity.accepts(item) or rarity.trade_value_percent <= 0:
 			return _invalid("invalid_equipment_variant")
 		value *= float(quality.trade_value_percent) / 100.0
-		for field in ItemMagicCatalog.EQUIPMENT_FIELDS:
-			var modifier := ItemMagicCatalog.effective_value(item, instance, field) - ItemMagicCatalog.quality_value(item, instance, field)
+		var stats := ItemMagicCatalog.stat_breakdown(item, instance)
+		for field in stats:
+			var modifier := int(stats[field].total) - int(stats[field].quality)
 			value += float(modifier) * rules.modifier_coin_weights[field]
 		value *= float(rarity.trade_value_percent) / 100.0
 	if not is_finite(value):

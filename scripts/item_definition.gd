@@ -68,8 +68,9 @@ func effective_consumable_value() -> int:
 
 func get_description(instance: ItemInstance = null, rich: bool = false) -> String:
 	var values: Dictionary = DescriptionTemplate.numeric_values(self)
+	var stats := ItemMagicCatalog.stat_breakdown(self, instance)
 	for field in ItemMagicCatalog.EQUIPMENT_FIELDS:
-		values[field] = ItemMagicCatalog.effective_value(self, instance, field)
+		values[field] = int(stats.get(field, {}).get("total", 0))
 	values["duration_phases"] = DescriptionTemplate.phases(effect_duration_phases)
 	values["effect_value"] = effective_consumable_value()
 	values["vision_cells"] = DescriptionTemplate.quantity(effective_consumable_value(), "клетку", "клетки", "клеток")
@@ -78,7 +79,7 @@ func get_description(instance: ItemInstance = null, rich: bool = false) -> Strin
 	var result: String = DescriptionTemplate.render(description, values)
 	if rich:
 		result = DescriptionTemplate.escape_bbcode(result)
-	var equipment_stats: PackedStringArray = DescriptionTemplate.equipment_properties(self, instance, rich)
+	var equipment_stats: PackedStringArray = DescriptionTemplate.format_equipment_properties(stats, rich)
 	if not equipment_stats.is_empty():
 		result += "\n" + "\n".join(equipment_stats)
 	if instance != null:

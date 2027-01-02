@@ -49,40 +49,62 @@ static func modifier_is_valid(item: ItemDefinition, key: String) -> bool:
 	return true
 
 
-static func quality_value(item: ItemDefinition, instance: ItemInstance, field: String) -> int:
-	if item == null or not field in EQUIPMENT_FIELDS:
-		return 0
-	return scaled_quality_value(item, instance, field, item.base_stat_value(field))
+static func stat_breakdown(item: ItemDefinition, instance: ItemInstance = null, fields: Array = EQUIPMENT_FIELDS) -> Dictionary:
+	var result := {}
+	if item == null or item.category != ItemDefinition.Category.EQUIPMENT:
+		return result
+	if instance != null and instance.item_id != item.item_id:
+		return result
+	var quality_definition := quality(instance.quality_id if instance != null else RULES.default_quality_id)
+	var scaling_percent := quality_definition.scaling_percent if quality_definition != null and quality_definition.accepts(item) else 100
+	var specialization: Dictionary = EquipmentSpecialization.restored_values(item, instance.specialization_values) if instance != null and not instance.specialization_values.is_empty() else {}
+	var affixes := _affix_values(item, instance)
+	for field in fields:
+		if field not in EQUIPMENT_FIELDS:
+			continue
+		var base := item.base_stat_value(field)
+		var qualified := roundi(float(base) * scaling_percent / 100.0) if field in SCALED_FIELDS else base
+		var special := int(specialization.get(field, 0))
+		var magical := int(affixes.get(field, 0))
+		var total := qualified + special + magical
+		result[field] = {
+			"base": base, "quality": qualified, "specialization": special, "affix": magical,
+			"total": maxi(total, 0) if field in SCALED_FIELDS else total
+		}
+	return result
 
 
-static func scaled_quality_value(item: ItemDefinition, instance: ItemInstance, field: String, base: int) -> int:
-	if instance != null and field in SCALED_FIELDS:
-		var definition: ItemQualityDefinition = quality(instance.quality_id)
-		if definition != null and definition.accepts(item):
-			return roundi(float(base) * float(definition.scaling_percent) / 100.0)
-	return base
+static func _affix_values(item: ItemDefinition, instance: ItemInstance) -> Dictionary:
+	var result := {}
+	if instance == null:
+		return result
+	var limits := {}
+	for affix_id in instance.affix_ids:
+		var definition := affix(affix_id)
+		if definition == null or not definition.accepts(item) or not modifier_is_valid(item, definition.stat_id):
+			continue
+		var bounds: Vector2i = limits.get(definition.stat_id, Vector2i.ZERO)
+		limits[definition.stat_id] = bounds + Vector2i(mini(definition.minimum_value, definition.maximum_value), maxi(definition.minimum_value, definition.maximum_value))
+	for field in limits:
+		var bounds: Vector2i = limits[field]
+		if bounds == Vector2i.ZERO or not instance.modifiers.has(field):
+			continue
+		var candidate := int(instance.modifiers[field])
+		if candidate >= bounds.x and candidate <= bounds.y:
+			result[field] = candidate
+	return result
+
+
+static func effective_values(item: ItemDefinition, instance: ItemInstance = null, fields: Array = EQUIPMENT_FIELDS) -> Dictionary:
+	var result := {}
+	var breakdown := stat_breakdown(item, instance, fields)
+	for field in fields:
+		result[field] = int(breakdown.get(field, {}).get("total", 0))
+	return result
 
 
 static func effective_value(item: ItemDefinition, instance: ItemInstance, field: String) -> int:
-	if item == null or not field in EQUIPMENT_FIELDS:
-		return 0
-	var base: int = quality_value(item, instance, field)
-	if instance == null:
-		return base
-	var modifier: int = 0
-	if modifier_is_valid(item, field) and instance.modifiers.has(field):
-		var minimum: int = 0
-		var maximum: int = 0
-		for affix_id in instance.affix_ids:
-			var definition: ItemAffixDefinition = affix(affix_id)
-			if definition != null and definition.stat_id == field and definition.accepts(item):
-				minimum += mini(definition.minimum_value, definition.maximum_value)
-				maximum += maxi(definition.minimum_value, definition.maximum_value)
-		var candidate: int = int(instance.modifiers[field])
-		if (minimum != 0 or maximum != 0) and candidate >= minimum and candidate <= maximum:
-			modifier = candidate
-	var value: int = base + modifier + EquipmentSpecialization.value(item, instance, field)
-	return maxi(value, 0) if field in SCALED_FIELDS else value
+	return int(effective_values(item, instance, [field])[field])
 
 
 static func display_name(item: ItemDefinition, _instance: ItemInstance) -> String:

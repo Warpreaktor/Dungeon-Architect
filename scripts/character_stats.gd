@@ -38,8 +38,9 @@ static func equipment_values(ids: Array[String]) -> Dictionary:
 		var item: ItemDefinition = ItemCatalog.get_item(item_id)
 		if item == null or item.category != ItemDefinition.Category.EQUIPMENT:
 			continue
-		for key in EQUIPMENT_FIELDS:
-			totals[key] += ItemMagicCatalog.effective_value(item, null, key)
+		var values := ItemMagicCatalog.effective_values(item)
+		for key in totals:
+			totals[key] += values[key]
 	return totals
 
 
@@ -80,8 +81,9 @@ static func _equipment_totals(hero: Variant, fields: Array) -> Dictionary:
 		if definition == null or not is_slot_equipped(hero, slot_id):
 			continue
 		var instance: ItemInstance = _slot_instance(hero, slot_id, item_id)
+		var values := ItemMagicCatalog.effective_values(definition, instance, fields)
 		for field in fields:
-			totals[field] += ItemMagicCatalog.effective_value(definition, instance, field)
+			totals[field] += values[field]
 	return totals
 
 
@@ -160,10 +162,15 @@ static func participant_values(participant: Variant) -> Dictionary:
 	}
 	var equipment: Dictionary = {}
 	if participant._hero_snapshot != null:
-		for field in ItemMagicCatalog.SPECIALIZATION_FIELDS:
-			equipment[field] = equipment_bonus(participant._hero_snapshot, field)
+		var remaining_fields: Array = ItemMagicCatalog.SPECIALIZATION_FIELDS + ["poison_resistance_percent", "perception_bonus"]
+		equipment = _equipment_totals(participant._hero_snapshot, remaining_fields)
+		base["perception"] = participant._hero_snapshot.perception
 	var values := resolve(base, equipment, participant.statuses)
 	values["max_energy"] = participant.max_energy
+	values["action_slot_capacity"] = participant.action_slot_capacity
+	if participant._hero_snapshot != null:
+		values["potion_slot_capacity"] = participant._hero_snapshot.potion_slot_capacity()
+		values["vision_radius"] = hero_vision_radius(participant._hero_snapshot, int(equipment["vision_bonus"]))
 	return values
 
 

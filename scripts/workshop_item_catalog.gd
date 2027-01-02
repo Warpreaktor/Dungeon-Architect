@@ -17,20 +17,17 @@ const SLOT_CATEGORIES := {
 
 var items: Array[ItemDefinition] = []
 var _search_names: Dictionary = {}
-var _tooltips: Dictionary = {}
 
 
 func load_items() -> void:
 	items.clear()
 	_search_names.clear()
-	_tooltips.clear()
 	for id in ItemCatalog.all_ids():
 		var item := ItemCatalog.get_item(id)
 		if item == null:
 			continue
 		items.append(item)
 		_search_names[item.item_id] = _normalize(item.display_name)
-		_tooltips[item.item_id] = item.display_name + "\n" + item.get_description()
 
 
 static func categories() -> Dictionary:
@@ -59,7 +56,7 @@ static func _normalize(value: String) -> String:
 
 
 func tooltip(item: ItemDefinition) -> String:
-	return str(_tooltips.get(item.item_id, ""))
+	return item.display_name + "\n" + item.get_description() if item != null else ""
 
 
 func matching(category: String, query: String) -> Array[ItemDefinition]:

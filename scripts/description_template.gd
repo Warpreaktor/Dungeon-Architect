@@ -58,27 +58,28 @@ static func colored(value: String, color: Color) -> String:
 	return "[color=#%s]%s[/color]" % [color.to_html(false), escape_bbcode(value)]
 
 
-static func equipment_value(item: ItemDefinition, instance: ItemInstance, field: String, value: String, rich: bool = false) -> String:
-	if rich and ItemMagicCatalog.quality_value(item, instance, field) > ItemMagicCatalog.quality_value(item, null, field):
-		return colored(value, QUALITY_COLOR)
-	return value
-
-
 static func resource_amount(current: int, maximum: int) -> String:
 	return "%d/%d" % [current, maximum]
 
 
 static func equipment_properties(item: ItemDefinition, instance: ItemInstance = null, rich: bool = false) -> PackedStringArray:
+	return format_equipment_properties(ItemMagicCatalog.stat_breakdown(item, instance), rich)
+
+
+static func format_equipment_properties(stats: Dictionary, rich: bool = false) -> PackedStringArray:
 	var lines := PackedStringArray()
-	if item == null:
-		return lines
 	for key in CharacterStats.EQUIPMENT_FIELDS:
-		var value: int = ItemMagicCatalog.effective_value(item, instance, key)
+		if not stats.has(key):
+			continue
+		var stat: Dictionary = stats[key]
+		var value := int(stat.total)
 		if value == 0:
 			continue
 		var suffix: String = " п.п." if key in ["dodge_bonus_percent", "accuracy_bonus_percent"] else ("%" if key == "poison_resistance_percent" else "")
 		var formatted: String = ("+" if value > 0 else "") + number(value) + suffix
-		lines.append("%s: %s" % [CharacterStats.EQUIPMENT_LABELS[key], equipment_value(item, instance, key, formatted, rich)])
+		if rich and int(stat.quality) > int(stat.base):
+			formatted = colored(formatted, QUALITY_COLOR)
+		lines.append("%s: %s" % [CharacterStats.EQUIPMENT_LABELS[key], formatted])
 	return lines
 
 

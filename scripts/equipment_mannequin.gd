@@ -168,7 +168,7 @@ func _update_stats(member: HeroState) -> void:
 	(_stat_values["agility"] as Label).text = str(int(values.get("agility", 0)))
 	(_stat_values["energy"] as Label).text = DescriptionTemplate.resource_amount(member.energy, int(values["max_energy"]))
 	(_stat_values["damage"] as Label).text = DescriptionTemplate.damage_range(damage)
-	(_stat_values["health"] as Label).text = "%d/%d" % [member.health, member.effective_max_health()]
+	(_stat_values["health"] as Label).text = "%d/%d" % [member.health, int(values["max_health"])]
 	(_stat_values["defense"] as Label).text = str(int(values.get("defense", 0)))
 	(_stat_values["experience"] as Label).text = str(member.experience)
 	var damage_lines := PackedStringArray()

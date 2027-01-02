@@ -96,6 +96,7 @@ func description() -> String:
 	var quality := quality_description(_instance)
 	if not quality.is_empty():
 		lines.append(quality)
+	lines.append_array(DescriptionTemplate.equipment_properties(_item, _instance))
 	if not _owner_name.is_empty():
 		lines.append("Надето: " + _owner_name)
 	if not _quote.get("available", false) and not str(_quote.get("reason", "")).is_empty():

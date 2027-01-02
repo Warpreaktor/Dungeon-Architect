@@ -46,8 +46,9 @@ static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: 
 			return _invalid("invalid_equipment_variant")
 		result.quality_id = quality_id
 		result.rarity = rarity
-		for field in ItemMagicCatalog.EQUIPMENT_FIELDS:
-			stats[field] = ItemMagicCatalog.effective_value(item, instance, field)
+		var values := ItemMagicCatalog.effective_values(item, instance)
+		for field in values:
+			stats[field] = values[field]
 			if expected.has(field):
 				stats[field] += expected[field]
 			contributions[field] = stats[field] * rules.equipment_stat_weights[field]

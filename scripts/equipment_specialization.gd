@@ -11,45 +11,39 @@ static var RULES: EquipmentSpecializationRules:
 
 static func roll(item: ItemDefinition, instance_id: String, seed_value: int = 0) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
-	if item == null or item.specialization_groups.is_empty() or not RULES.accepts(item):
-		return result
-	var chance := RULES.chance_for_grade(item.specialization_grade)
-	if chance == 0:
+	if item == null or item.specialization_chance() == 0:
 		return result
 	var rng := RandomNumberGenerator.new()
 	rng.seed = ("%s:%s:%d" % [item.item_id, instance_id, seed_value]).hash()
-	if rng.randi_range(1, 100) > chance:
+	if rng.randi_range(1, 100) > item.specialization_chance():
 		return result
-	for group in item.specialization_groups:
-		var fields := group.options.keys()
+	for options in item.specialization_options():
+		var fields := options.keys()
 		fields.sort()
 		var field: String = fields[rng.randi_range(0, fields.size() - 1)]
-		var bounds: Vector2i = group.options[field]
-		result[field] = rng.randi_range(bounds.x, bounds.y)
+		result[field] = options[field]
 	return result
 
 
 static func expected_values(item: ItemDefinition) -> Dictionary:
 	var result := {}
-	if item == null or item.specialization_groups.is_empty() or not RULES.accepts(item):
+	if item == null or item.specialization_chance() == 0:
 		return result
-	var probability := float(RULES.chance_for_grade(item.specialization_grade)) / 100.0
-	for group in item.specialization_groups:
-		for field in group.options:
-			var bounds: Vector2i = group.options[field]
-			result[field] = probability * (float(bounds.x) + bounds.y) / (2.0 * group.options.size())
+	var probability := float(item.specialization_chance()) / 100.0
+	for options in item.specialization_options():
+		for field in options:
+			result[field] = probability * float(options[field]) / options.size()
 	return result
 
 
 static func restored_values(item: ItemDefinition, values: Dictionary) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
-	if item == null or not RULES.accepts(item) or RULES.chance_for_grade(item.specialization_grade) == 0:
+	if item == null or item.specialization_chance() == 0:
 		return result
-	for group in item.specialization_groups:
-		for field in group.options:
-			if values.has(field):
-				var bounds: Vector2i = group.options[field]
-				result[field] = clampi(int(values[field]), bounds.x, bounds.y)
+	for options in item.specialization_options():
+		for field in options:
+			if int(values.get(field, 0)) > 0:
+				result[field] = options[field]
 				break
 	return result
 

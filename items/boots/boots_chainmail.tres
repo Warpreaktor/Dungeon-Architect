@@ -1,14 +1,8 @@
-[gd_resource type="Resource" script_class="ItemDefinition" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/item_definition.gd" id="1_definition"]
 [ext_resource type="Texture2D" path="res://assets/icons/boots/boots_chainmail.png" id="2_icon"]
-
-
-[ext_resource type="Script" path="res://scripts/equipment_specialization_group.gd" id="specialization_group"]
-
-[sub_resource type="Resource" id="Specialization_1"]
-script = ExtResource("specialization_group")
-options = Dictionary[String, Vector2i]({"agility_bonus": Vector2i(2, 2)})
+[ext_resource type="Resource" path="res://data/equipment_progression/boots.tres" id="3_profile"]
 
 [resource]
 script = ExtResource("1_definition")
@@ -20,7 +14,5 @@ category = 3
 trade_category = 3
 base_price = 24
 stackable = false
-equipment_slot = 9
-specialization_grade = 4
-armor_bonus = 1
-specialization_groups = Array[ExtResource("specialization_group")]([SubResource("Specialization_1")])
+progression_profile = ExtResource("3_profile")
+item_tier = 9

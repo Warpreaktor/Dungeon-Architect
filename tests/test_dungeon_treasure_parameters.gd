@@ -66,7 +66,7 @@ func _test_scaled_values() -> void:
 	var item := ItemCatalog.get_item("armor_canvas_jacket")
 	var original := DungeonRewardValue.evaluate_item(item)
 	var stronger := item.duplicate(true) as ItemDefinition
-	stronger.armor_bonus += 100
+	stronger.item_tier += 100
 	var changed := DungeonRewardValue.evaluate_item(stronger)
 	assert(changed.valid and changed.value > original.value)
 	var ratio: float = changed.value / original.value

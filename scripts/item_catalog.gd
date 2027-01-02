@@ -20,6 +20,8 @@ static func prepare() -> void:
 	var tier_error := tier_table.validation_error() if tier_table != null else "Missing equipment stat tier table"
 	if not tier_error.is_empty():
 		push_error(tier_error)
+	if EquipmentSpecialization.RULES == null or not EquipmentSpecialization.RULES.is_valid():
+		push_error("Invalid equipment specialization chances")
 	var profile_error := EquipmentProgressionCatalog.validation_error()
 	if not profile_error.is_empty():
 		push_error(profile_error)
@@ -85,9 +87,7 @@ static func get_item(item_id: String) -> ItemDefinition:
 	if RETIRED_ITEM_IDS.has(item_id):
 		return null
 	var item := ResourceCatalog.load_by_id(ITEM_DIRECTORY, str(LEGACY_IDS.get(item_id, item_id)), true) as ItemDefinition
-	if item != null and item.category == ItemDefinition.Category.EQUIPMENT and (item.equipment_slot == ItemDefinition.EquipmentSlot.NONE or not ItemDefinition.EquipmentSlot.values().has(item.equipment_slot)):
-		return null
-	if item != null and not item.specialization_groups.is_empty() and not EquipmentSpecialization.RULES.accepts(item):
+	if item != null and not item.validation_error().is_empty():
 		return null
 	return item
 

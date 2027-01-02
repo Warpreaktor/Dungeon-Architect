@@ -68,14 +68,14 @@ func specialization_stat_tiers(item_tier: int) -> Array[Dictionary]:
 	return result
 
 
-func specialization_options(item_tier: int) -> Array[EquipmentSpecializationGroup]:
-	var result: Array[EquipmentSpecializationGroup] = []
+func specialization_options(item_tier: int) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
 	for tiers in specialization_stat_tiers(item_tier):
-		var group := EquipmentSpecializationGroup.new()
+		var options := {}
 		for field in tiers:
 			var value := EquipmentStatTierTable.DEFAULT.value_for(field, tiers[field])
 			if value > 0:
-				group.options[field] = Vector2i(value, value)
-		if not group.options.is_empty():
-			result.append(group)
+				options[field] = value
+		if not options.is_empty():
+			result.append(options)
 	return result

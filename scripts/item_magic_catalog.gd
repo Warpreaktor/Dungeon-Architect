@@ -52,10 +52,7 @@ static func modifier_is_valid(item: ItemDefinition, key: String) -> bool:
 static func quality_value(item: ItemDefinition, instance: ItemInstance, field: String) -> int:
 	if item == null or not field in EQUIPMENT_FIELDS:
 		return 0
-	var base: int = 0
-	if field in MODIFIER_FIELDS and (field != "health_bonus" or item.equipment_slot == ItemDefinition.EquipmentSlot.BELT):
-		base = int(item.get(field))
-	return scaled_quality_value(item, instance, field, base)
+	return scaled_quality_value(item, instance, field, item.base_stat_value(field))
 
 
 static func scaled_quality_value(item: ItemDefinition, instance: ItemInstance, field: String, base: int) -> int:

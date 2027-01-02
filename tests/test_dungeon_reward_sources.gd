@@ -86,7 +86,7 @@ func _test_selection() -> void:
 	additional.placement_weight = 0.0
 	assert(DungeonRewardSourceCatalog.choose_from([_reward("armor_canvas_jacket")], candidates, rng) == null)
 	var armor := ItemCatalog.get_item("armor_canvas_jacket").duplicate() as ItemDefinition
-	armor.armor_bonus += 1
+	armor.item_tier += 1
 	assert(DungeonRewardSourceCatalog.definition("armor_rack").accepts_item(armor))
 
 

@@ -66,14 +66,20 @@ func _test_threshold_and_equipment() -> void:
 	assert(not equal.last_move_detected_trap and equal.is_trap_disarmed(entity))
 
 	var equipped: GameSession = GameSession.start_for(map_ref, "greb")
-	var helmet: ItemDefinition = ItemCatalog.get_item("helmet_miner")
-	equipped.hero.perception = trap.detection_difficulty - helmet.perception_bonus
+	var armor := ItemCatalog.get_item("armor_iron_cuirass")
+	var perception_bonus: int = 0
+	for options in armor.specialization_options():
+		perception_bonus += int(options.get("perception_bonus", 0))
+	assert(perception_bonus > 0)
+	equipped.hero.perception = trap.detection_difficulty - perception_bonus
 	assert(equipped.hero.effective_perception() < trap.detection_difficulty)
-	assert(equipped._receive_item(helmet.item_id, 1) == 1)
-	assert(equipped.equipment_item_id("head") == helmet.item_id)
+	assert(equipped._receive_item(armor.item_id, 1) == 1)
+	assert(equipped.equipment_item_id("body") == armor.item_id)
+	var instance := equipped.item_instance(equipped.equipment_instance_id("body"))
+	instance.specialization_values = {"perception_bonus": perception_bonus}
 	assert(equipped.hero.effective_perception() == trap.detection_difficulty)
 	_assert_stopped(equipped, entity)
-	assert(equipped.unequip_item(helmet.item_id))
+	assert(equipped.unequip_item(armor.item_id))
 	assert(equipped.is_trap_known_by(entity, equipped.hero))
 	assert(not equipped.is_entity_hidden_from_hero(entity))
 	assert(JSON.stringify(map_ref.to_dict()) == before)

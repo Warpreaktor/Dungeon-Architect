@@ -20,21 +20,42 @@ enum ConsumableEffect { NONE, HEAL, ATTACK, RESIST, VISION, ENERGY }
 @export_range(1, 9999, 1) var default_quantity: int = 1
 @export var stackable: bool = true
 @export_range(1, 9999, 1) var max_stack_size: int = 10
-@export var equipment_slot: int = EquipmentSlot.NONE
-@export_range(1, 99, 1) var specialization_grade: int = 1
-@export var specialization_groups: Array[EquipmentSpecializationGroup] = []
-@export var armor_bonus: int = 0
-@export var health_bonus: int = 0
-@export var strength_bonus: int = 0
-@export var agility_bonus: int = 0
-@export var perception_bonus: int = 0
-@export var dodge_bonus_percent: int = 0
-@export var accuracy_bonus_percent: int = 0
-@export var poison_resistance_percent: int = 0
+@export var progression_profile: EquipmentProgressionProfile
+@export_range(1, 1000000, 1, "or_greater") var item_tier: int = 1
 @export_range(0, 9999, 1) var healing_amount: int = 0
 @export var consumable_effect: ConsumableEffect = ConsumableEffect.NONE
 @export_range(0, 9999, 1) var effect_value: int = 0
 @export_range(0, 9999, 1) var effect_duration_phases: int = 0
+
+var equipment_slot: int:
+	get:
+		return progression_profile.equipment_slot if category == Category.EQUIPMENT and progression_profile != null else EquipmentSlot.NONE
+
+
+func validation_error() -> String:
+	if category != Category.EQUIPMENT:
+		return "Equipment profile requires equipment category" if progression_profile != null else ""
+	if item_tier < 1 or progression_profile == null or stackable:
+		return "Invalid equipment progression profile or tier: %s" % item_id
+	return progression_profile.validation_error()
+
+
+func base_stat_value(field: String) -> int:
+	if category != Category.EQUIPMENT or progression_profile == null:
+		return 0
+	return progression_profile.base_value(field, item_tier)
+
+
+func specialization_chance() -> int:
+	if category != Category.EQUIPMENT or progression_profile == null:
+		return 0
+	return progression_profile.specialization_chance(item_tier)
+
+
+func specialization_options() -> Array[Dictionary]:
+	if category != Category.EQUIPMENT or progression_profile == null:
+		return []
+	return progression_profile.specialization_options(item_tier)
 
 
 func stack_limit() -> int:

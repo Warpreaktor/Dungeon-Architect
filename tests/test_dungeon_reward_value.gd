@@ -30,7 +30,7 @@ func _test_catalog() -> void:
 			var instance := ItemInstance.create("catalog_test", item)
 			var realized := DungeonRewardValue.evaluate_item(item, instance)
 			assert(realized.valid and realized.value >= 0.0, id)
-			if item.specialization_groups.is_empty():
+			if item.specialization_chance() == 0:
 				assert(is_equal_approx(result.value, realized.value), id)
 		count += 1
 	for family in ["health", "strength", "vitality", "vision"]:

@@ -26,7 +26,7 @@ static func create(id: String, definition: ItemDefinition, generate_specializati
 	result.instance_id = id
 	result.item_id = definition.item_id
 	result.quality_id = ItemMagicCatalog.RULES.default_quality_id
-	if generate_specialization and not definition.specialization_groups.is_empty():
+	if generate_specialization and definition.specialization_chance() > 0:
 		result.specialization_values = EquipmentSpecialization.roll(definition, id, specialization_seed)
 		result.specialization_initialized = true
 	return result

@@ -68,8 +68,8 @@ func _test_equipment_and_save() -> void:
 	assert(not chain_id.is_empty())
 	assert(session.inventory_slot_ids().find(chain.item_id) == -1)
 	assert(session.equipment_instance_id("body", first) == chain_id)
-	assert(first.effective_max_health() == first.max_health + chain.health_bonus)
-	assert(first.effective_agility() == maxi(first.agility + chain.agility_bonus, 0))
+	assert(first.effective_max_health() == first.max_health + session.item_instance(chain_id).stat("health_bonus"))
+	assert(first.effective_agility() == maxi(first.agility + session.item_instance(chain_id).stat("agility_bonus"), 0))
 	assert(not session.transfer_inventory_item("equipment", "body", "equipment", "head"))
 
 	assert(session._receive_item(cuirass.item_id, 2) == 2)
@@ -84,9 +84,9 @@ func _test_equipment_and_save() -> void:
 	var fighter: BattleParticipant = BattleParticipant.from_hero(first)
 	assert(fighter.max_health == first.effective_max_health())
 	assert(fighter.agility == first.effective_agility())
-	assert(fighter.base_dodge_percent == first.definition.base_dodge_percent + cuirass.dodge_bonus_percent)
-	assert(fighter.accuracy_bonus == first.definition.accuracy_bonus + cuirass.accuracy_bonus_percent)
-	assert(first.defense == maxi(first.base_defense + cuirass.armor_bonus, 0))
+	assert(fighter.base_dodge_percent == first.definition.base_dodge_percent + session.item_instance(first_cuirass_id).stat("dodge_bonus_percent"))
+	assert(fighter.accuracy_bonus == first.definition.accuracy_bonus + session.item_instance(first_cuirass_id).stat("accuracy_bonus_percent"))
+	assert(first.defense == maxi(first.base_defense + session.item_instance(first_cuirass_id).stat("armor_bonus"), 0))
 
 	session.inventory_member = second
 	var second_slot: int = session.inventory_slot_ids().find(cuirass.item_id)

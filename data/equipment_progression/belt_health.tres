@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="EquipmentProgressionProfile" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/equipment_progression_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/equipment_progression_vector.gd" id="2_vector"]
+[ext_resource type="Script" path="res://scripts/equipment_progression_group.gd" id="3_group"]
+
+[sub_resource type="Resource" id="Vector_armor_bonus"]
+script = ExtResource("2_vector")
+first_item_tier = 4
+initial_stat_tier = 1
+item_tiers_per_step = 4
+stat_tiers_per_step = 1
+maximum_stat_tier = 0
+
+[sub_resource type="Resource" id="Vector_health_bonus"]
+script = ExtResource("2_vector")
+first_item_tier = 2
+initial_stat_tier = 3
+item_tiers_per_step = 1
+stat_tiers_per_step = 1
+maximum_stat_tier = 0
+
+[sub_resource type="Resource" id="Group_1"]
+script = ExtResource("3_group")
+vectors = Dictionary[String, ExtResource("2_vector")]({
+"health_bonus": SubResource("Vector_health_bonus")
+})
+
+[sub_resource type="Resource" id="Vector_potion_slot_bonus"]
+script = ExtResource("2_vector")
+first_item_tier = 2
+initial_stat_tier = 1
+item_tiers_per_step = 3
+stat_tiers_per_step = 1
+maximum_stat_tier = 0
+
+[sub_resource type="Resource" id="Group_2"]
+script = ExtResource("3_group")
+vectors = Dictionary[String, ExtResource("2_vector")]({
+"potion_slot_bonus": SubResource("Vector_potion_slot_bonus")
+})
+
+[resource]
+resource_name = "Кушак здоровья"
+script = ExtResource("1_profile")
+profile_id = "belt_health"
+equipment_slot = 7
+base_vectors = Dictionary[String, ExtResource("2_vector")]({
+"armor_bonus": SubResource("Vector_armor_bonus")
+})
+specialization_groups = Array[ExtResource("3_group")]([SubResource("Group_1"), SubResource("Group_2")])

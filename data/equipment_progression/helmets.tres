@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EquipmentProgressionProfile" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/equipment_progression_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/equipment_progression_vector.gd" id="2_vector"]
+[ext_resource type="Script" path="res://scripts/equipment_progression_group.gd" id="3_group"]
+
+[sub_resource type="Resource" id="Vector_armor_bonus"]
+script = ExtResource("2_vector")
+first_item_tier = 2
+initial_stat_tier = 1
+item_tiers_per_step = 3
+stat_tiers_per_step = 1
+maximum_stat_tier = 0
+
+[sub_resource type="Resource" id="Vector_vision_bonus"]
+script = ExtResource("2_vector")
+first_item_tier = 2
+initial_stat_tier = 1
+item_tiers_per_step = 5
+stat_tiers_per_step = 1
+maximum_stat_tier = 2
+
+[sub_resource type="Resource" id="Group_1"]
+script = ExtResource("3_group")
+vectors = Dictionary[String, ExtResource("2_vector")]({
+"vision_bonus": SubResource("Vector_vision_bonus")
+})
+
+[resource]
+resource_name = "Головные уборы"
+script = ExtResource("1_profile")
+profile_id = "helmets"
+equipment_slot = 3
+base_vectors = Dictionary[String, ExtResource("2_vector")]({
+"armor_bonus": SubResource("Vector_armor_bonus")
+})
+specialization_groups = Array[ExtResource("3_group")]([SubResource("Group_1")])

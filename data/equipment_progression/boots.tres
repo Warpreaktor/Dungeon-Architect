@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EquipmentProgressionProfile" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/equipment_progression_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/equipment_progression_vector.gd" id="2_vector"]
+
+[sub_resource type="Resource" id="Vector_armor_bonus"]
+script = ExtResource("2_vector")
+first_item_tier = 1
+initial_stat_tier = 1
+item_tiers_per_step = 2
+stat_tiers_per_step = 1
+maximum_stat_tier = 0
+
+[sub_resource type="Resource" id="Vector_agility_bonus"]
+script = ExtResource("2_vector")
+first_item_tier = 1
+initial_stat_tier = 1
+item_tiers_per_step = 3
+stat_tiers_per_step = 1
+maximum_stat_tier = 0
+
+[resource]
+resource_name = "Обувь"
+script = ExtResource("1_profile")
+profile_id = "boots"
+equipment_slot = 9
+base_vectors = Dictionary[String, ExtResource("2_vector")]({
+"armor_bonus": SubResource("Vector_armor_bonus"),
+"agility_bonus": SubResource("Vector_agility_bonus")
+})

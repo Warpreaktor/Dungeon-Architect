@@ -20,6 +20,9 @@ static func prepare() -> void:
 	var tier_error := tier_table.validation_error() if tier_table != null else "Missing equipment stat tier table"
 	if not tier_error.is_empty():
 		push_error(tier_error)
+	var profile_error := EquipmentProgressionCatalog.validation_error()
+	if not profile_error.is_empty():
+		push_error(profile_error)
 	ResourceCatalog.warm(ITEM_DIRECTORY, true)
 	_prepare_default_loot()
 	_prepared = true

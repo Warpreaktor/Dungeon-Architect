@@ -290,9 +290,9 @@ func _pick_reward(slot: Dictionary, allowance: float, used: Dictionary, compatib
 	return reward
 
 
-func _allocate_instance(item: ItemDefinition, durability: int) -> ItemInstance:
+func _allocate_instance(item: ItemDefinition) -> ItemInstance:
 	_instance_number += 1
-	return ItemInstance.create("treasure_%d_%d" % [_seed, _instance_number], item, durability)
+	return ItemInstance.create("treasure_%d_%d" % [_seed, _instance_number], item)
 
 
 func _reserve_existing(map_data: DungeonMap, cancellation: GenerationCancellation) -> Dictionary:
@@ -397,15 +397,15 @@ func _prepare_forecast(map_data: DungeonMap, forecast: Variant) -> bool:
 			continue
 		var state: Dictionary = stage.before if not stage.before.is_empty() else forecast.initial
 		var load: Dictionary = stage.expected_load
-		for key in ["health", "healing_reserve", "energy", "durability"]:
+		for key in ["health", "healing_reserve", "energy"]:
 			if not _nonnegative(state.get(key, 0.0)):
 				return false
-		for key in ["health_restore_needed", "energy_restore_needed", "durability_loss"]:
+		for key in ["health_restore_needed", "energy_restore_needed"]:
 			if not _nonnegative(load.get(key, 0.0)):
 				return false
 		var health := _fraction(float(load.get("health_restore_needed", 0.0)), float(state.get("health", 0.0)) + float(state.get("healing_reserve", 0.0)))
 		var energy := _fraction(float(load.get("energy_restore_needed", 0.0)), float(state.get("energy", 0.0)))
-		var equipment := maxf(_fraction(float(load.get("durability_loss", 0.0)), float(state.get("durability", 0.0))), 1.0 - float(stage.conditional_completion_probability))
+		var equipment := 1.0 - float(stage.conditional_completion_probability)
 		_forecast_stages.append({"depth": stage.depth, "need": {"health": health, "equipment": equipment, "energy": energy,
 			"pressure": maxf(maxf(health, energy), equipment)}})
 	_forecast_stages.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.depth < b.depth)

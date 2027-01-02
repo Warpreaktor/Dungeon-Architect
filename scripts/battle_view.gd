@@ -120,7 +120,6 @@ var _turn_frame_base_colors: Dictionary = {}
 var _extra_hero_hp: Dictionary = {}
 var _extra_hero_max: Dictionary = {}
 var _hero_energy_label: Label
-var _hero_durability_label: Label
 var _hero_profile: BattleArsenalView
 var _inspection_timer: Timer
 var _target_touch_index: int = -1
@@ -223,13 +222,6 @@ func _ready() -> void:
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.24)
 
 
-func _refresh_equipment_status(label: Label, actor: BattleParticipant) -> void:
-	label.text = actor.compact_durability_text()
-	label.visible = not label.text.is_empty()
-	label.tooltip_text = "\n".join(actor.durability_details())
-	label.add_theme_color_override("font_color", Color("#ef8a81") if actor.has_broken_equipment() else Color("#d9bc86"))
-
-
 func _refresh_energy_labels() -> void:
 	if _combat == null:
 		return
@@ -270,8 +262,6 @@ func _set_display_energy(actor_id: String, amount: int) -> void:
 
 func _setup_slot_input(card: BattleActorCard, hero_side: bool) -> void:
 	card.info_requested.connect(_touch_info.show_text)
-	if hero_side:
-		card.attach_durability_info(_touch_info)
 	var portrait := card.portrait_node()
 	var slot := portrait.get_parent() as BattleActorView
 	slot.gui_input.connect(func(event: InputEvent) -> void: _on_actor_slot_input(event, card.actor_id, slot))
@@ -338,7 +328,6 @@ func _assign_formation_slots() -> void:
 	_enemy_health_meter = _main_enemy_card.resource_meter()
 	_hero_energy_label = _main_hero_card.get_node("%Energy")
 	_enemy_energy_label = _main_enemy_card.get_node("%Energy")
-	_hero_durability_label = _main_hero_card.get_node("%Durability")
 	_mounted_details = _main_enemy_card.get_node("%MountedDetails")
 	_hero_attack_value = _main_hero_card.get_node("%AttackValue")
 	_enemy_attack_value = _main_enemy_card.get_node("%AttackValue")
@@ -2294,8 +2283,7 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 	if status_animator != null:
 		status_animator.react_to_status_hit(event)
 	var hp_damage: int = BattleImpactProfile.hp_damage(event)
-	var equipment_only := bool(event.get("equipment_damage_only", false))
-	var defense_damage: int = 0 if equipment_only else BattleImpactProfile.defense_damage(event)
+	var defense_damage: int = BattleImpactProfile.defense_damage(event)
 	var numbers: Array[Dictionary] = []
 	if event.has("energy_loss"):
 		_set_display_energy(target_id, int(event.get("energy_after", 0)))
@@ -2305,8 +2293,6 @@ func _impact(event: Dictionary, config: BattleImpactProfile = null) -> void:
 			numbers.append({"text": "БЛОК" if blocked else "−%d Эн." % energy_loss, "ink": FloatingDamageNumbers.ARMOR_COLOR})
 	if defense_damage > 0:
 		numbers.append({"text": "−%d" % defense_damage, "ink": FloatingDamageNumbers.ARMOR_COLOR})
-	if equipment_only and not BattleImpactProfile.is_miss(event) and int(event.get("armor_wear", {}).get("amount", 0)) > 0:
-		numbers.append({"text": "−%d" % int(event.armor_wear.amount), "ink": Color("#d9b17a")})
 	if hp_damage > 0:
 		var critical: bool = BattleImpactProfile.is_critical(event)
 		var text: String = ("КРИТ −%d" if critical else "−%d") % hp_damage
@@ -2588,7 +2574,6 @@ func _refresh_accuracy_and_dodge() -> void:
 		return
 	_refresh_attack_value(_hero_attack_value, hero)
 	_refresh_attack_value(_enemy_attack_value, enemy)
-	_refresh_equipment_status(_hero_durability_label, hero)
 	if _hero_profile != null:
 		_hero_profile.refresh_live_profile()
 	_hero_strength_value.text = "%d" % hero.effective_strength()

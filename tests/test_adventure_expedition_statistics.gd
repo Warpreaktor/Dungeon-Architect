@@ -109,7 +109,7 @@ func _test_aggregate() -> void:
 	assert(known.partial and known.completed_count == 50 and known.completed_area == 50 * 64)
 	assert(known.pacifist_raids == 0 and known.lossless_prefix == 0 and known.solo_prefix == 0)
 	var malformed := restored.to_snapshot()
-	malformed.statistics_context.repair_spent = -1
+	malformed.statistics_context.gold_from_sales = -1
 	assert(ExpeditionState.from_snapshot(malformed) == null)
 	malformed = restored.to_snapshot()
 	malformed.statistics_context.achievement_ids.append(earned[0])

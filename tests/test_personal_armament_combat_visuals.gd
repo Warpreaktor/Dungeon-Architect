@@ -77,17 +77,5 @@ func _verify() -> void:
 		if hero_id == "burolom":
 			assert(ability.effects[0].vs_protected_multiplier > 1.0)
 
-	var attacker := BattleParticipant.from_monster(MonsterCatalog.get_monster("hunter"))
-	var hero_target := BattleParticipant.from_hero(HeroState.new(HeroCatalog.get_hero("burolom")))
-	var hp_before: int = hero_target.health
-	var personal_snapshot: Dictionary = hero_target._hero_snapshot.personal_armament.to_snapshot()
-	var equipment_only := AbilityEffectDefinition.new()
-	equipment_only.kind = AbilityEffectDefinition.Kind.DAMAGE
-	equipment_only.equipment_damage_only = true
-	var event: Dictionary = AbilityExecutor.apply_damage(attacker, hero_target, 10, "hunter_shot", null, 0.0, 0, AbilityDefinition.DamageDelivery.MELEE, false, equipment_only)
-	assert(event.get("type") == "attack")
-	assert(int(event.get("hp_damage", -1)) == 0)
-	assert(hero_target.health == hp_before)
-	assert(hero_target._hero_snapshot.personal_armament.to_snapshot() == personal_snapshot)
-	print("DA-4.27.12: personal attacks, sources, effects and equipment wear OK")
+	print("DA-4.27.12: personal attacks, sources, effects OK")
 	quit()

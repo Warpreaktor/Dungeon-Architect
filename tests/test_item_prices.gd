@@ -5,7 +5,6 @@ func _initialize() -> void:
 	assert(ItemPriceService.RULES.is_valid())
 	_test_catalog()
 	_test_quality_and_magic()
-	_test_condition()
 	_test_context()
 	_test_rounding_and_invalid()
 	print("Item prices: OK")
@@ -54,12 +53,12 @@ func _test_catalog() -> void:
 func _test_quality_and_magic() -> void:
 	var sword := ItemCatalog.get_item("sword")
 	var basic := ItemInstance.create("basic", sword)
-	var improved := basic.configured_copy({"quality_id": "masterwork", "rarity": ItemInstance.Rarity.COMMON, "affix_ids": [], "modifiers": {}}, true)
+	var improved := basic.configured_copy({"quality_id": "masterwork", "rarity": ItemInstance.Rarity.COMMON, "affix_ids": [], "modifiers": {}})
 	assert(improved != null)
-	var low := improved.configured_copy({"quality_id": improved.quality_id, "rarity": ItemInstance.Rarity.MAGIC, "affix_ids": ["edge"], "modifiers": {"weapon_damage": ItemMagicCatalog.affix("edge").minimum_value}}, true)
-	var high := improved.configured_copy({"quality_id": improved.quality_id, "rarity": ItemInstance.Rarity.MAGIC, "affix_ids": ["edge"], "modifiers": {"weapon_damage": ItemMagicCatalog.affix("edge").maximum_value}}, true)
+	var low := improved.configured_copy({"quality_id": improved.quality_id, "rarity": ItemInstance.Rarity.MAGIC, "affix_ids": ["edge"], "modifiers": {"weapon_damage": ItemMagicCatalog.affix("edge").minimum_value}})
+	var high := improved.configured_copy({"quality_id": improved.quality_id, "rarity": ItemInstance.Rarity.MAGIC, "affix_ids": ["edge"], "modifiers": {"weapon_damage": ItemMagicCatalog.affix("edge").maximum_value}})
 	assert(low != null and high != null)
-	var rare := high.configured_copy({"quality_id": high.quality_id, "rarity": ItemInstance.Rarity.RARE, "affix_ids": ["edge", "keen"], "modifiers": {"weapon_damage": ItemMagicCatalog.affix("edge").maximum_value, "accuracy_bonus_percent": ItemMagicCatalog.affix("keen").minimum_value}}, true)
+	var rare := high.configured_copy({"quality_id": high.quality_id, "rarity": ItemInstance.Rarity.RARE, "affix_ids": ["edge", "keen"], "modifiers": {"weapon_damage": ItemMagicCatalog.affix("edge").maximum_value, "accuracy_bonus_percent": ItemMagicCatalog.affix("keen").minimum_value}})
 	assert(rare != null)
 	var prices: Array[int] = []
 	for instance in [basic, improved, low, high, rare]:
@@ -73,29 +72,6 @@ func _test_quality_and_magic() -> void:
 		assert(restored != null and ItemPriceService.quote(sword, restored) == quote)
 	print("Sword standard / masterwork / magic low / magic high / rare: ", prices)
 
-
-func _test_condition() -> void:
-	for id in ["sword", "shield", "armor_iron_cuirass"]:
-		var item := ItemCatalog.get_item(id)
-		var instance := ItemInstance.create("wear", item)
-		var full := ItemPriceService.quote(item, instance)
-		var max_durability := ItemDurabilityService.maximum(item, instance)
-		ItemDurabilityService.set_current(instance, item, floori(max_durability / 2.0))
-		var worn := ItemPriceService.quote(item, instance)
-		assert(worn.valid and worn.assessed_value < full.assessed_value and worn.condition < full.condition)
-		ItemDurabilityService.set_current(instance, item, 0)
-		var broken := ItemPriceService.quote(item, instance)
-		assert(broken.assessed_value < worn.assessed_value and broken.sell_price <= worn.sell_price)
-		var restored := ItemDurabilityService.repair({"wear": instance}, "wear")
-		assert(restored > 0)
-		var repaired := ItemPriceService.quote(item, instance)
-		assert(repaired.assessed_value > broken.assessed_value and repaired.assessed_value < full.assessed_value)
-		instance.durability_limit = 0
-		instance.durability = 0
-		var exhausted := ItemPriceService.quote(item, instance)
-		assert(exhausted.valid and exhausted.sell_price == 0 and exhausted.assessed_value == 0)
-	var ring := ItemCatalog.get_item("ring_wooden")
-	assert(ItemPriceService.quote(ring, ItemInstance.create("ring", ring)).condition == 1.0)
 
 
 func _test_context() -> void:

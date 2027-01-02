@@ -24,13 +24,13 @@ maximum = 3
 script = ExtResource("2_effect")
 base_damage_range = SubResource("DamageRange_effect_1")
 damage_multiplier = 0.65
-bonus_after_armor_damage_percent = 50
+bonus_after_armor_absorption_percent = 50
 
 [resource]
 script = ExtResource("1_script")
 ability_id = "greb_rooster_whirlwind"
 display_name = "Петушиный вихрь"
-description = "Два независимых удара ×{effect_0_damage_multiplier} и ×{effect_1_damage_multiplier}. Если первый повредил броню этой цели, второй наносит на {effect_1_bonus_after_armor_damage_percent}% больше урона."
+description = "Два независимых удара ×{effect_0_damage_multiplier} и ×{effect_1_damage_multiplier}. Если броня поглотила часть первого удара, второй наносит на {effect_1_bonus_after_armor_absorption_percent}% больше урона."
 icon = ExtResource("3_icon")
 category = 0
 target = 1

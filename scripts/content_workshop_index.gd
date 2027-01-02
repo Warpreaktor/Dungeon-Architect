@@ -141,8 +141,6 @@ static func is_legacy_damage_field(resource: Resource, key: String) -> bool:
 				return resource.base_damage_range != null
 			"tick_damage":
 				return resource.tick_damage_range != null
-			"armor_wear_damage_override":
-				return resource.armor_wear_damage_range != null
 	if resource is PersonalArmamentDefinition:
 		match key:
 			"physical_damage":

@@ -13,8 +13,8 @@ func _initialize() -> void:
 
 
 func _test_pressure() -> void:
-	var load := {"minimum_damage": 100.0, "expected": {"enemy_hp_damage": 50.0, "incoming_raw_damage": 40.0, "health_restore_needed": 20.0, "energy_restore_needed": 10.0, "durability_loss": 5.0}}
-	var initial := {"health": 20.0, "healing_reserve": 10.0, "energy": 5.0, "durability": 20.0}
+	var load := {"minimum_damage": 100.0, "expected": {"enemy_hp_damage": 50.0, "incoming_raw_damage": 40.0, "health_restore_needed": 20.0, "energy_restore_needed": 10.0}}
+	var initial := {"health": 20.0, "healing_reserve": 10.0, "energy": 5.0}
 	var pressure := DungeonExplorationBalance.resource_pressure(load, initial)
 	assert(pressure.damage == 0.5 and is_equal_approx(pressure.health, 0.4))
 	for key in load.expected:
@@ -50,7 +50,7 @@ func _parameters(overrides: Dictionary = {}) -> DungeonTreasureParameters:
 
 func _hero_profile() -> DungeonHeroForecastProfile:
 	var profile := DungeonHeroForecast.PROFILE.duplicate(true) as DungeonHeroForecastProfile
-	profile.starting_rewards = [{"item_id": "sword", "quantity": 1}]
+	profile.starting_rewards = [{"item_id": "armor_canvas_jacket", "quantity": 1}]
 	profile.use_combat_buffs = false
 	return profile
 
@@ -60,9 +60,9 @@ func _test_routes_and_rewards() -> void:
 	assert(map.place_entity("monster", 3, 4, {"monster_id": "skeleton"}, "first"))
 	assert(map.place_population_monster(["skeleton", "skeleton"], Vector2i(8, 4), "second"))
 	assert(map.place_entity("chest", 5, 1, {}, "branch_a"))
-	assert(map.set_chest_contents("branch_a", ["greatsword", "potion_health_small"], 0, false, true, {"greatsword": 1, "potion_health_small": 5}))
+	assert(map.set_chest_contents("branch_a", ["armor_chain_shirt", "potion_health_small"], 0, false, true, {"armor_chain_shirt": 1, "potion_health_small": 5}))
 	assert(map.place_entity("chest", 6, 6, {}, "branch_b"))
-	assert(map.set_chest_contents("branch_b", ["greatsword", "potion_health_small"], 0, false, false, {"greatsword": 1, "potion_health_small": 5}))
+	assert(map.set_chest_contents("branch_b", ["armor_chain_shirt", "potion_health_small"], 0, false, false, {"armor_chain_shirt": 1, "potion_health_small": 5}))
 	var before := map.to_dict().duplicate(true)
 	var rules := DungeonCombatLoad.RULES.duplicate() as DungeonCombatLoadRules
 	rules.samples = 12
@@ -79,7 +79,7 @@ func _test_routes_and_rewards() -> void:
 		assert(DungeonReachability.route_is_traversable(map, comparison.route))
 		assert(comparison.completion_probability >= direct.completion_probability)
 		var second_stage: Dictionary = comparison.forecast.stages.filter(func(stage: Dictionary) -> bool: return stage.cell == Vector2i(8, 4)).front()
-		assert(second_stage.prepared.heroes.varg.equipment.main_hand.greatsword == 1.0)
+		assert(second_stage.prepared.heroes.varg.equipment.body.armor_chain_shirt == 1.0)
 		assert(second_stage.consumed.get("potion_health_small", 0.0) > 0.0)
 	print("Direct completion: ", direct.completion_probability, "; detours: ", result.comparisons[1].completion_probability, " / ", result.comparisons[2].completion_probability)
 	assert(map.to_dict() == before)

@@ -65,7 +65,7 @@ func _run() -> void:
 	shop = ExpeditionShopState.after_purchase(shop, first.id, 1)
 	assert(not shop.is_empty() and shop.stock[0].remaining == first.remaining - 1)
 	var item := ItemCatalog.get_item("helmet_leather")
-	var instance := ItemInstance.create("sold_helmet", item, 3)
+	var instance := ItemInstance.create("sold_helmet", item)
 	var quote := ItemPriceService.quote(item, instance, 1, TradePriceContext.from_snapshot(shop.price_context))
 	assert(quote.valid)
 	var sold := {"id": "sold_offer", "item_id": item.item_id, "price": quote.unit_buy_price,

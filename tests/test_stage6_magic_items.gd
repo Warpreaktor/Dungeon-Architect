@@ -107,7 +107,6 @@ func _test_save_restore_and_legacy() -> void:
 	instance.quality_id = "sturdy"
 	instance.affix_ids = ["edge"]
 	instance.modifiers["weapon_damage"] = 2
-	ItemDurabilityService.reconfigure(instance, ItemCatalog.get_item("sword"), instance.durability, true)
 	var save: Dictionary = JSON.parse_string(JSON.stringify(session.progress_snapshot()))
 	var maps: Dictionary = {session.map_data.map_id: session.map_data}
 	var restored: GameSession = GameSession.from_progress_snapshot(save, maps)

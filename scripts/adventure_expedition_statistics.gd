@@ -2,7 +2,7 @@ class_name AdventureExpeditionStatistics
 extends RefCounted
 
 const CONTEXT_VERSION := 1
-const CONTEXT_COUNTERS := ["peak_gold", "gold_from_sales", "repair_spent", "unique_found"]
+const CONTEXT_COUNTERS := ["peak_gold", "gold_from_sales", "unique_found"]
 const RAID_TOTALS := ["gold_found", "monsters_defeated", "steps", "explored_cells", "heroes_lost", "traps_disarmed", "bosses_defeated", "traps_triggered", "last_stand_victories"]
 const AWARDS := preload("res://data/adventure/expedition_achievements.tres")
 

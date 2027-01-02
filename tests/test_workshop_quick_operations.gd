@@ -32,8 +32,6 @@ func _run() -> void:
 	var helmet := session.developer_create_equipment("helmet_leather", _options(), true)
 	var armor := session.developer_create_equipment("armor_chain_shirt", _options(), true)
 	assert(not helmet.is_empty() and not armor.is_empty())
-	var instance := session.item_instance(armor)
-	instance.durability = maxi(instance.durability - 1, 0)
 	assert(session.developer_add_item("key", 2).get("received") == 2)
 	assert(session.developer_add_item("potion", 3).get("received") == 3)
 	dialog._refresh_locations()

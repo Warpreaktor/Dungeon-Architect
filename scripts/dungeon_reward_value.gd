@@ -23,7 +23,7 @@ static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: 
 	var result := {"valid": true, "item_id": item.item_id, "category": item.category,
 		"equipment_slot": item.equipment_slot, "consumable_effect": item.consumable_effect,
 		"value": 0.0, "utility": 0.0, "full_utility": 0.0, "rarity_value": 0.0,
-		"condition": 1.0, "repairable": false, "excluded": item.category == ItemDefinition.Category.QUEST,
+		"excluded": item.category == ItemDefinition.Category.QUEST,
 		"quality_id": "", "rarity": ItemInstance.Rarity.COMMON, "contributions": {}, "stats": {}}
 	if result.excluded:
 		return result
@@ -37,7 +37,7 @@ static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: 
 			return _invalid("invalid_equipment_variant")
 		var expected := EquipmentSpecialization.expected_values(item) if instance == null or estimate_specialization else {}
 		if instance == null:
-			instance = ItemInstance.create("reward_value", item, -1, false)
+			instance = ItemInstance.create("reward_value", item, false)
 		var quality_id := instance.quality_id
 		var quality := ItemMagicCatalog.quality(quality_id)
 		var rarity := instance.rarity
@@ -51,12 +51,6 @@ static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: 
 			if expected.has(field):
 				stats[field] += expected[field]
 			contributions[field] = stats[field] * rules.equipment_stat_weights[field]
-		var maximum := ItemDurabilityService.maximum(item, instance)
-		stats["max_durability"] = maximum
-		contributions["max_durability"] = maximum * rules.equipment_stat_weights["max_durability"]
-		if ItemDurabilityService.tracks(item):
-			result.repairable = ItemDurabilityService.can_repair(instance, item)
-			result.condition = clampf(float(instance.durability) / maximum, 0.0, 1.0) if maximum > 0 else 0.0
 	elif item.category == ItemDefinition.Category.CONSUMABLE:
 		var effect := item.consumable_effect
 		if effect == ItemDefinition.ConsumableEffect.NONE and item.healing_amount > 0:
@@ -78,8 +72,7 @@ static func _evaluate_item(item: ItemDefinition, instance: ItemInstance, rules: 
 	for contribution in contributions.values():
 		full_utility += float(contribution)
 	full_utility = maxf(full_utility, 0.0)
-	var floor_value := rules.worn_value_floor if bool(result.repairable) else 0.0
-	var utility := full_utility * lerpf(floor_value, 1.0, result.condition)
+	var utility := full_utility
 	var rarity_value := utility * rules.rarity_premiums[result.rarity] if item.category == ItemDefinition.Category.EQUIPMENT else 0.0
 	if not is_finite(utility + rarity_value):
 		return _invalid("non_finite_value")
@@ -137,17 +130,7 @@ static func _evaluate_reward(reward: Dictionary, rules: DungeonRewardValueRules,
 		if reward.has("roll_magic") and not reward.roll_magic is bool:
 			return _invalid("invalid_roll_flag")
 		result.resolved = not (equipment and (reward.get("roll_magic", false) or not EquipmentSpecialization.expected_values(item).is_empty()))
-		var durabilities: Variant = reward.get("durabilities", [])
-		if not durabilities is Array or durabilities.size() > quantity or (not equipment and not durabilities.is_empty()):
-			return _invalid("invalid_durabilities")
-		for durability in durabilities:
-			if not _nonnegative_integer(durability) and not (typeof(durability) in [TYPE_INT, TYPE_FLOAT] and durability == -1):
-				return _invalid("invalid_durability")
-			var instance := ItemInstance.create("reward_value", item, int(durability), false)
-			if instance == null or not _add_unit(result, _evaluate_item(item, instance, rules, true), 1):
-				return _invalid("invalid_item")
-		var remaining: int = quantity - durabilities.size()
-		if remaining > 0 and not _add_unit(result, _evaluate_item(item, null, rules), remaining):
+		if not _add_unit(result, _evaluate_item(item, null, rules), quantity):
 			return _invalid("invalid_item")
 	return result
 

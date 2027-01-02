@@ -1146,7 +1146,7 @@ func _counterattack() -> void:
 			continue
 		var candidate := AbilityCatalog.get_ability(id)
 		for effect in candidate.effects:
-			if effect.kind == AbilityEffectDefinition.Kind.DAMAGE and effect.recipient == AbilityEffectDefinition.Recipient.TARGET and not effect.equipment_damage_only:
+			if effect.kind == AbilityEffectDefinition.Kind.DAMAGE and effect.recipient == AbilityEffectDefinition.Recipient.TARGET:
 				ability = candidate
 				damage_effect = effect
 				break

@@ -53,15 +53,13 @@ static func estimate(trap: TrapDefinition, baseline: GameSession, hidden: bool, 
 
 static func _mean_traps(trap: TrapDefinition) -> Array[TrapDefinition]:
 	var direct := trap.effective_direct_damage_range().average()
-	var armor := trap.effective_armor_durability_damage_range().average()
 	var periodic := trap.effective_overworld_status_damage_range().average()
-	if direct == floorf(direct) and armor == floorf(armor) and periodic == floorf(periodic):
+	if direct == floorf(direct) and periodic == floorf(periodic):
 		return [trap]
 	var result: Array[TrapDefinition] = []
 	for upper in [false, true]:
 		var forecast := trap.duplicate() as TrapDefinition
 		forecast.direct_damage_range = DamageRange.fixed(ceili(direct) if upper else floori(direct))
-		forecast.armor_durability_damage_range = DamageRange.fixed(ceili(armor) if upper else floori(armor))
 		forecast.overworld_status_damage_range = DamageRange.fixed(ceili(periodic) if upper else floori(periodic))
 		result.append(forecast)
 	return result
@@ -87,7 +85,6 @@ static func _failure_trial(trap: TrapDefinition, baseline: GameSession, index: i
 	# Оценивается отдельное срабатывание без накопленных периодических эффектов.
 	target.overworld_statuses.clear()
 	var initial_hp := target.health
-	var initial_durability := DungeonCombatLoad._durability(target)
 	TrapExecutor.apply(session, trap, target, {}, damage_scale, true)
 	var direct := initial_hp - target.health
 	var periodic := 0
@@ -102,7 +99,7 @@ static func _failure_trial(trap: TrapDefinition, baseline: GameSession, index: i
 			target.advance_overworld_statuses()
 			periodic += before - target.health
 	var result := {"hp_loss": float(direct + periodic), "direct_hp_loss": float(direct), "periodic_hp_loss": float(periodic),
-		"durability_loss": float(maxi(initial_durability - DungeonCombatLoad._durability(target), 0)), "casualties": float(target.health <= 0)}
+		"casualties": float(target.health <= 0)}
 	var extra := trap.forecast_modifier(target) if damage_scale >= 1.0 else {}
 	for key in extra:
 		if not result.has(key) or not DungeonTrapParameters._number(extra[key]) or extra[key] < 0:
@@ -112,7 +109,7 @@ static func _failure_trial(trap: TrapDefinition, baseline: GameSession, index: i
 
 
 static func _zero() -> Dictionary:
-	return {"hp_loss": 0.0, "direct_hp_loss": 0.0, "periodic_hp_loss": 0.0, "durability_loss": 0.0, "casualties": 0.0}
+	return {"hp_loss": 0.0, "direct_hp_loss": 0.0, "periodic_hp_loss": 0.0, "casualties": 0.0}
 
 
 static func _add(target: Dictionary, source: Dictionary, probability: float) -> void:

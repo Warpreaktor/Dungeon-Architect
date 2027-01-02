@@ -92,24 +92,19 @@ func _matrix(index: int, totals: Dictionary) -> int:
 				_check_result(snapshot, parameters, entries, result, context)
 				var draft: Dictionary = result.draft
 				var hp := 0.0
-				var wear := 0.0
 				var main_hp := 0.0
-				var main_wear := 0.0
 				var main_cells := {}
 				for route: Dictionary in result.diagnostics.routes:
 					for xy: Array in route.cells:
 						main_cells[Vector2i(xy[0], xy[1])] = true
 				for placement: Dictionary in draft.floor_traps + draft.door_traps:
 					hp += float(losses[placement.trap_id].hp_loss)
-					wear += float(losses[placement.trap_id].durability_loss)
 					if main_cells.has(placement.cell):
 						main_hp += float(losses[placement.trap_id].hp_loss)
-						main_wear += float(losses[placement.trap_id].durability_loss)
-				var aggregate: Dictionary = totals.get(trap_id, {"cases": 0, "placed": 0, "hp": 0.0, "wear": 0.0, "patterns": {}})
+				var aggregate: Dictionary = totals.get(trap_id, {"cases": 0, "placed": 0, "hp": 0.0, "patterns": {}})
 				aggregate.cases += 1
 				aggregate.placed += draft.placed_count
 				aggregate.hp += hp
-				aggregate.wear += wear
 				for id in draft.pattern_counts:
 					if DungeonTrapPatternCatalog.definition(id).trap_count > 0:
 						aggregate.patterns[id] = int(aggregate.patterns.get(id, 0)) + int(draft.pattern_counts[id])
@@ -124,9 +119,9 @@ func _matrix(index: int, totals: Dictionary) -> int:
 					"monster_profile": monster_id, "trap_profile": trap_id, "distribution": distribution,
 					"count": draft.placed_count, "budget": draft.budget, "types": draft.type_counts,
 					"patterns": draft.pattern_counts, "guards": draft.guards, "routes": routes,
-					"approaches": result.diagnostics.dangerous_approaches, "crossing_hp": hp, "crossing_wear": wear,
-					"main_route_crossing_hp": main_hp, "main_route_crossing_wear": main_wear,
-					"off_main_route_crossing_hp": hp - main_hp, "off_main_route_crossing_wear": wear - main_wear,
+					"approaches": result.diagnostics.dangerous_approaches, "crossing_hp": hp,
+					"main_route_crossing_hp": main_hp,
+					"off_main_route_crossing_hp": hp - main_hp,
 					"density": result.diagnostics.density, "eligible_cells": result.diagnostics.eligible_cells,
 					"ms": elapsed}))
 				cases += 1

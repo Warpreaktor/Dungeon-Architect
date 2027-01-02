@@ -278,15 +278,6 @@ static func decode_floor(data: Variant, map_ref: DungeonMap, require_movement: b
 					var instance: ItemInstance = ItemInstance.from_dict(raw_instance)
 					if instance == null or instance.item_id != str(item["item_id"]):
 						return {}
-			if item.has("durabilities"):
-				if not (item["durabilities"] is Array) or item["durabilities"].size() != int(item["quantity"]):
-					return {}
-				for index in range(item["durabilities"].size()):
-					var durability: Variant = item["durabilities"][index]
-					if not _is_integer(durability) or int(durability) < 0:
-						return {}
-					if item.has("instances") and int(item["instances"][index]["durability"]) != int(durability):
-						return {}
 		if not retained_loot.is_empty():
 			var retained: Dictionary = container.duplicate(true)
 			retained.loot = retained_loot

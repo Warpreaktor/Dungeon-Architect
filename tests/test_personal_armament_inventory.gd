@@ -159,7 +159,7 @@ func _test_legacy_battle() -> void:
 	legacy.item_id = "sword"
 	legacy.instance_id = "item_999"
 	entry.hero_items.append(legacy)
-	entry.wear[legacy.instance_id] = 1
+	entry["wear"] = {legacy.instance_id: 1}
 	var restored := BattleCheckpoint.restore(JSON.from_native(checkpoint), session)
 	assert(restored != null)
 	assert(BattleCheckpoint.encode(restored) == encoded)

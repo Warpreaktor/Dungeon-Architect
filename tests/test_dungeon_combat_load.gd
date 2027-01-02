@@ -3,11 +3,12 @@ extends SceneTree
 
 func _initialize() -> void:
 	var hero := HeroState.new(HeroCatalog.get_hero("varg"))
-	var sword := ItemInstance.create("load_sword", ItemCatalog.get_item("sword"))
-	hero.item_instances[sword.instance_id] = sword
-	hero.equipped_instance_ids["main_hand"] = sword.instance_id
-	hero.equip_weapon(ItemCatalog.get_item("sword"))
-	var before := sword.to_dict()
+	var armor := ItemInstance.create("load_armor", ItemCatalog.get_item("armor_canvas_jacket"))
+	hero.item_instances[armor.instance_id] = armor
+	hero.equipped_instance_ids["body"] = armor.instance_id
+	hero.equipped_accessories["body"] = armor.item_id
+	hero._recalculate_equipment_stats()
+	var before := armor.to_dict()
 	var party: Array[HeroState] = [hero]
 	var rules := DungeonCombatLoad.RULES.duplicate() as DungeonCombatLoadRules
 	rules.samples = 12
@@ -29,11 +30,10 @@ func _initialize() -> void:
 	assert(third.expected.incoming_hp_damage > first.expected.incoming_hp_damage)
 	for estimate in [first, second, third, fourth]:
 		assert(estimate.victories + estimate.defeats + estimate.timeouts == rules.samples)
-		assert(estimate.expected.incoming_hp_damage >= 0 and estimate.expected.durability_loss >= 0)
+		assert(estimate.expected.incoming_hp_damage >= 0)
 		assert(estimate.expected.incoming_raw_damage >= estimate.expected.incoming_hp_damage)
 		assert(estimate.victory_expected.is_empty() == (estimate.victories == 0))
-	assert(hero.health == hero.max_health and sword.to_dict() == before and hero.item_instances[sword.instance_id] == sword)
-	assert(first.expected.durability_loss > 0 or second.expected.durability_loss > 0)
+	assert(hero.health == hero.max_health and armor.to_dict() == before and hero.item_instances[armor.instance_id] == armor)
 	_test_map(party, rules)
 	_test_key_guards(party, rules)
 	_test_party(group, party, rules)

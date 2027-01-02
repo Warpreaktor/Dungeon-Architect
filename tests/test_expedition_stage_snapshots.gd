@@ -95,11 +95,7 @@ func _run() -> void:
 	session.expedition._shop = ExpeditionShopState.after_purchase(shop, potion.id, 1)
 	session.hero.health -= 4
 	assert(session.execute(GameAction.use_item(potion.item_id, session.hero, session.inventory_slot_ids().find(potion.item_id))).accepted)
-	assert(session._receive_item("armor_reinforced_leather", 1, [5]) == 1)
-	var armor_index := session.inventory_slot_ids().find("armor_reinforced_leather")
-	if armor_index >= 0:
-		var id := session.inventory_instance_id(armor_index)
-		session.repair_item_durability(id)
+	assert(session._receive_item("armor_reinforced_leather", 1) == 1)
 	var current_party := _canonical(session.party_state_snapshot())
 	var expected_shop := _canonical(session.expedition.shop_snapshot())
 	var untouched := _canonical(pending)

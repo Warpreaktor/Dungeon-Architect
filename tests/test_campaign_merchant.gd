@@ -98,9 +98,6 @@ func _test_trade() -> void:
 	if armor_id.is_empty():
 		armor_id = session.equipment_instance_id("body", session.hero)
 	assert(not armor_id.is_empty() and session.item_instance(armor_id).item_id == "armor_canvas_jacket")
-	assert(session.damage_item_durability(armor_id, session.item_instance(armor_id).durability) > 0)
-	var repair := ShopTradeService.repair_quote(session, armor_id)
-	assert(repair.available and ShopTradeService.repair(session, repair))
 	session.hero.health = 1
 	var rest := ShopTradeService.rest_quote(session, session.hero.instance_id)
 	assert(rest.available and ShopTradeService.rest(session, rest))

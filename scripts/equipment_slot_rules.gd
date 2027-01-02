@@ -2,7 +2,6 @@ class_name EquipmentSlotRules
 extends RefCounted
 
 const SLOT_IDS: Array[String] = EquipmentSlotIds.SLOT_IDS
-const ARMOR_WEAR_SLOT_IDS: Array[String] = EquipmentSlotIds.ARMOR_WEAR_SLOT_IDS
 const LABELS: Dictionary = {
 	"head": "Голова", "neck": "Шея", "body": "Броня",
 	"ring_left": "Кольцо", "ring_right": "Кольцо",

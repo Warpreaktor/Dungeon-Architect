@@ -9,7 +9,6 @@ local_reference = 1.6
 neighborhood_distance = 8
 minimum_trap_cost = 0.08
 health_weight = 1.0
-durability_weight = 1.0
 casualty_weight = 2.0
 combat_weight = 0.45
 heavy_combat_threshold = 0.5

@@ -169,20 +169,17 @@ static func materialize(reward: Dictionary, rng: RandomNumberGenerator, fallback
 			var instance := ItemInstance.from_dict(record)
 			if instance == null or instance.item_id != item_id:
 				return {}
-			instance.instance_id = (allocate.call(item, -1) as ItemInstance).instance_id
+			instance.instance_id = (allocate.call(item) as ItemInstance).instance_id
 			instances.append(instance.to_dict())
 		resolved["instances"] = instances
 		return resolved
-	var durabilities: Array = reward.get("durabilities", [])
 	var stage: int = int(reward.get("loot_stage", -1))
 	if stage < 0:
 		stage = fallback_stage
 	for index in range(quantity):
-		var durability: int = int(durabilities[index]) if index < durabilities.size() else -1
-		var instance: ItemInstance = allocate.call(item, durability)
+		var instance: ItemInstance = allocate.call(item)
 		if bool(reward.get("roll_magic", false)):
 			ItemMagicCatalog.roll(instance, item, rng, stage, reward.get("rarity_weights", {}))
-			ItemDurabilityService.initialize(instance, item, durability)
 		instances.append(instance.to_dict())
 	resolved["instances"] = instances
 	return resolved

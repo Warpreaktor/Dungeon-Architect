@@ -14,7 +14,6 @@ var drop_validator: Callable
 var _owned_instance_id := ""
 var _icon: TextureRect
 var _count: Label
-var _durability: Label
 var _selected: bool = false
 var _rarity_color: Color = Color(0.3, 0.4, 0.46, 1)
 var _cell_size: float = 54.0
@@ -33,7 +32,6 @@ var _trade_empty_style := StyleBoxEmpty.new()
 func _ready() -> void:
 	_icon = $Icon
 	_count = $Count
-	_durability = $Durability
 	_icon.offset_left = 5.0
 	_icon.offset_top = 5.0
 	_icon.offset_right = -5.0
@@ -65,7 +63,6 @@ func configure(index: int, definition: ItemDefinition, quantity: int, selected: 
 	if _icon.texture != texture:
 		_icon.texture = texture
 	_icon.modulate = Color.WHITE
-	DescriptionTemplate.configure_durability_badge(_durability, _icon, definition, instance, cell_size)
 	var count_text: String = str(quantity) if definition != null and quantity > 1 else ""
 	if _count.text != count_text:
 		_count.text = count_text
@@ -91,7 +88,6 @@ func configure_trade(definition: ItemDefinition, instance: ItemInstance, quantit
 	_trade_card.show()
 	_icon.hide()
 	_count.hide()
-	_durability.hide()
 	tooltip_text = _trade_card.description()
 	add_theme_stylebox_override("panel", _trade_empty_style)
 	set_cell_size(_cell_size)
@@ -116,10 +112,6 @@ func set_cell_size(value: float) -> void:
 		_count.add_theme_font_size_override("font_size", clampi(roundi(13.0 * value / 44.0), 1, 13))
 		custom_minimum_size = minimum
 	_cell_size = value
-	if _durability != null:
-		_durability.add_theme_font_size_override("font_size", clampi(roundi(value * 0.22), 8, 13))
-
-
 func set_selected(value: bool) -> void:
 	if _selected == value:
 		return

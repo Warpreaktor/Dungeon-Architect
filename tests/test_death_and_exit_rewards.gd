@@ -25,7 +25,7 @@ func _test_heroes_do_not_resurrect() -> void:
 	var shield_instances := {}
 	for id: String in [session.equipment_instance_id("off_hand", first), session.inventory_instance_id(session.inventory_slot_ids().find("shield"))]:
 		assert(not id.is_empty())
-		shield_instances[id] = session.item_instance(id).durability
+		shield_instances[id] = session.item_instance(id).to_dict()
 	first.health = 0
 	var fallen: Array[HeroState] = session.record_casualties()
 	assert(fallen.size() == 1 and fallen[0] == first)
@@ -34,10 +34,10 @@ func _test_heroes_do_not_resurrect() -> void:
 	var container := session.ground_container_at(session.player_pos)
 	assert(container.fallen_instance_id == first.instance_id and container.loot.size() == 1)
 	var dropped: Dictionary = container.loot[0].instances[0]
-	assert(session.item_instance(dropped.instance_id) == null and dropped.durability == shield_instances[dropped.instance_id])
+	assert(session.item_instance(dropped.instance_id) == null and dropped == shield_instances[dropped.instance_id])
 	for id in shield_instances:
 		if id != dropped.instance_id:
-			assert(session.item_instance(id) != null and session.item_instance(id).durability == shield_instances[id])
+			assert(session.item_instance(id) != null and session.item_instance(id).to_dict() == shield_instances[id])
 	assert(session.carried_items.get("shield", 0) == 1)
 	assert(session.inventory_slot_ids().count("shield") == 1)
 	assert(first.strength == first.definition.strength + 2)

@@ -113,7 +113,6 @@ static func _append_offer(stock: Array[Dictionary], remaining: Dictionary, id: S
 		instance.rarity = int(rarity)
 		if not ItemMagicCatalog.roll_affixes(instance, item, rng):
 			return false
-		ItemDurabilityService.initialize(instance, item)
 		for index in range(quantity):
 			var data := instance.to_dict()
 			data.instance_id = "%s_item_%d" % [offer_id, index]

@@ -64,15 +64,11 @@ static func format_event(event: Dictionary, hero_name: String, enemy_name: Strin
 			if absorbed > 0:
 				parts.append("блок −%d" % absorbed)
 			var armor_absorbed := BattleImpactProfile.armor_damage(event)
-			if armor_absorbed > 0 and not bool(event.get("equipment_damage_only", false)):
+			if armor_absorbed > 0:
 				parts.append("броня поглотила %d" % armor_absorbed)
 			var armor: int = int(event.get("armor_after", 0))
 			if armor > 0:
 				parts.append("броня %d" % armor)
-			var wear: Dictionary = event.get("armor_wear", {})
-			if int(wear.get("amount", 0)) > 0:
-				var item := ItemCatalog.get_item(str(wear.get("item_id", "")))
-				parts.append("%s, прочность −%d (%s)" % [item.display_name if item != null else str(wear.get("item_id", "")), int(wear.amount), DescriptionTemplate.durability_amount(int(wear.durability_after), int(wear.durability_max))])
 			return "    %s → %s: %s, %s" % [actor, target,
 				ability_name(str(event.get("ability_id", ""))), ", ".join(parts)]
 		"block":

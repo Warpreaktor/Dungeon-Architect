@@ -24,11 +24,6 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export_range(0.0, 10.0, 0.01) var first_slot_multiplier: float = 0.0
 ## Доля урона, проходящая сквозь активный блок и будущую броню.
 @export_range(0.0, 1.0, 0.01) var armor_pierce_fraction: float = 0.0
-@export var hit_zones_override: HitZoneProfile
-@export_range(-1, 1000000, 1) var armor_wear_damage_override: int = -1
-@export var armor_wear_damage_range: DamageRange
-@export var equipment_damage_only: bool = false
-@export_range(0.0, 10.0, 0.01) var equipment_wear_multiplier: float = 1.0
 @export_range(0.0, 10.0, 0.01) var vs_block_multiplier: float = 0.0
 @export_range(0.0, 10.0, 0.01) var vs_protected_multiplier: float = 0.0
 @export_range(0.0, 10.0, 0.01) var vs_undead_multiplier: float = 0.0
@@ -78,7 +73,7 @@ enum Stat { NONE, DODGE_PERCENT, AGILITY, ACCURACY, ATTACK_POWER, MELEE_DODGE_PE
 @export_range(0.0, 10.0, 0.01) var incoming_magic_damage_multiplier: float = 1.0
 @export var counter_melee_only: bool = false
 @export var counter_requires_hit: bool = false
-@export_range(0, 1000, 1) var bonus_after_armor_damage_percent: int = 0
+@export_range(0, 1000, 1) var bonus_after_armor_absorption_percent: int = 0
 @export var immobilizes: bool = false
 @export var interrupt_preparation: bool = false
 @export var blocks_random_active_slot: bool = false
@@ -103,12 +98,6 @@ func effective_base_damage_range() -> DamageRange:
 
 func effective_tick_damage_range() -> DamageRange:
 	return DamageRange.resolve(tick_damage_range, tick_damage)
-
-
-func effective_armor_wear_damage_range() -> DamageRange:
-	if armor_wear_damage_range == null and armor_wear_damage_override < 0:
-		return null
-	return DamageRange.resolve(armor_wear_damage_range, armor_wear_damage_override)
 
 
 func hit_count_for(actor: BattleParticipant) -> int:
@@ -192,23 +181,13 @@ func stack_description() -> String:
 
 
 func validation_error() -> String:
-	for damage_range: DamageRange in [base_damage_range, tick_damage_range, armor_wear_damage_range, counter_base_damage_range]:
+	for damage_range: DamageRange in [base_damage_range, tick_damage_range, counter_base_damage_range]:
 		if damage_range != null and not damage_range.validation_error().is_empty():
 			return damage_range.validation_error()
 	if counter_base_damage_range != null and (kind != Kind.APPLY_STATUS or counter_damage_multiplier <= 0.0):
 		return "Диапазон контратаки требует ответного удара"
 	if amount < 0 or duration_ticks < 0 or hit_count <= 0 or damage_multiplier < 0.0 or tick_damage < 0:
 		return "Отрицательные параметры эффекта"
-	if armor_wear_damage_override < -1 or armor_wear_damage_override > 1000000:
-		return "Некорректная величина износа брони"
-	if not is_finite(equipment_wear_multiplier) or equipment_wear_multiplier < 0.0 or equipment_wear_multiplier > 10.0:
-		return "Некорректный множитель износа"
-	if kind != Kind.DAMAGE and (hit_zones_override != null or armor_wear_damage_override != -1 or armor_wear_damage_range != null or equipment_damage_only or equipment_wear_multiplier != 1.0):
-		return "Настройки износа брони требуют атакующего эффекта"
-	if hit_zones_override != null:
-		var zone_error := hit_zones_override.validation_error()
-		if not zone_error.is_empty():
-			return zone_error
 	if adjacent_targets_each_side > 0 and (kind != Kind.DAMAGE or hit_count != 1 or distinct_targets != 0 or repeat_targets):
 		return "Атака по соседям несовместима с повторными или случайными целями"
 	if (include_source_neighbors or secondary_damage_percent != 100) and (adjacent_targets_each_side <= 0 or recipient != Recipient.TARGET):

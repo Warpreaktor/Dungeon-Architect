@@ -143,12 +143,11 @@ static func resource_pressure(load: Dictionary, initial: Dictionary) -> Dictiona
 	var expected: Dictionary = load.get("expected", {})
 	var health := _ratio(float(expected.get("health_restore_needed", 0.0)), float(initial.get("health", 0.0)) + float(initial.get("healing_reserve", 0.0)))
 	var energy := _ratio(float(expected.get("energy_restore_needed", 0.0)), float(initial.get("energy", 0.0)))
-	var durability := _ratio(float(expected.get("durability_loss", 0.0)), float(initial.get("durability", 0.0)))
 	var minimum_damage := float(load.get("minimum_damage", 0.0))
 	var damage := clampf(1.0 - float(expected.get("enemy_hp_damage", 0.0)) / minimum_damage, 0.0, 1.0) if minimum_damage > 0.0 else 0.0
 	var incoming := _ratio(float(expected.get("incoming_raw_damage", 0.0)), float(initial.get("health", 0.0)) + float(initial.get("healing_reserve", 0.0)))
-	return {"health": health, "energy": energy, "durability": durability, "damage": damage, "incoming": incoming,
-		"pressure": maxf(maxf(health, energy), maxf(durability, maxf(damage, incoming)))}
+	return {"health": health, "energy": energy, "damage": damage, "incoming": incoming,
+		"pressure": maxf(maxf(health, energy), maxf(damage, incoming))}
 
 
 static func _ratio(demand: float, available: float) -> float:

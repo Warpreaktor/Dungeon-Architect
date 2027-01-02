@@ -203,10 +203,6 @@ func _test_damage_sources() -> void:
 		assert(AbilityExecutor.preview_damage(actor, ordinary, ordinary.effects[0]) == floori(power))
 		assert(AbilityExecutor.preview_damage(actor, basic, basic.effects[0]) == baseline)
 		assert(not basic.uses_weapon_damage(actor))
-		var worn := actor._hero_snapshot.item_instances[instance.instance_id] as ItemInstance
-		worn.durability = 0
-		assert(actor.weapon_damage(ItemDefinition.WeaponKind.MELEE) == 0)
-		assert(not ordinary.requirements_met(actor))
 		assert(AbilityExecutor.preview_damage(actor, basic, basic.effects[0]) == baseline)
 	var luma := _hero("luma")
 	var spark := AbilityCatalog.get_ability("luma_wandering_spark")

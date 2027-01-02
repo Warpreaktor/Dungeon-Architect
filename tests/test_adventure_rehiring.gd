@@ -83,7 +83,7 @@ func _run() -> void:
 	original.bonus_action_slots += 1
 	original.learned_ability_ids.append("hunter_shot")
 	var shield_id := session.equipment_instance_id("off_hand", original)
-	assert(not shield_id.is_empty() and session.item_instance(shield_id).durability == 5)
+	assert(not shield_id.is_empty() and session.item_instance(shield_id) != null)
 	_enter_raid(session, picker)
 	app._open_resumed_game(session)
 	await process_frame
@@ -124,7 +124,7 @@ func _run() -> void:
 	assert(not menu._adventure_results.visible)
 	_assert_hiring(menu, session, 2)
 	assert(_canonical(original.to_snapshot()) == survivor_snapshot and session.gold == gold)
-	assert(session.item_instance(shield_id).durability == 5)
+	assert(session.item_instance(shield_id) != null)
 	assert(session.hero.instance_id == original_id and session.expedition.expedition_id == expedition_id)
 	assert(store.load_game({}, category, 1).expedition.stage == ExpeditionState.HIRE)
 	picker = menu._hero_selection
@@ -187,7 +187,7 @@ func _run() -> void:
 	assert(_canonical(restored.hero.to_snapshot()) == survivor_snapshot)
 	assert(restored.gold == gold and _canonical(restored.inventory_slot_ids()) == inventory)
 	assert(_canonical(restored.carried_items) == carried)
-	assert(restored.item_instance(shield_id).durability == 5)
+	assert(restored.item_instance(shield_id) != null)
 	picker = menu._hero_selection
 	assert(picker.selected_party() == [ids[0]])
 	picker._focus_hero(ids[1])

@@ -67,7 +67,7 @@ static func damage_preview_lines(ability: AbilityDefinition, actor: BattlePartic
 		return lines
 	match effect.kind:
 		AbilityEffectDefinition.Kind.DAMAGE:
-			var title := "Мощность тарана" if effect.equipment_damage_only else "Урон до защиты"
+			var title := "Урон до защиты"
 			var hits := effect.hit_count_for(actor)
 			if hits > 1:
 				title += " за удар"
@@ -85,9 +85,6 @@ static func damage_preview_lines(ability: AbilityDefinition, actor: BattlePartic
 				lines.append("Базовый урон: %s" % DescriptionTemplate.damage_range(effect.effective_base_damage_range()))
 			if hits > 1:
 				lines.append("Ударов: %d" % hits)
-			var wear := effect.effective_armor_wear_damage_range()
-			if wear != null:
-				lines.append("Износ при контакте с бронёй: %s" % DescriptionTemplate.damage_range(BattleEquipment.scaled_wear_range(wear, effect.equipment_wear_multiplier)))
 		AbilityEffectDefinition.Kind.ENERGY_STRIKE:
 			lines.append("Урон по энергии: %s" % DescriptionTemplate.damage_range(effect.effective_base_damage_range()))
 		AbilityEffectDefinition.Kind.DELAYED_DAMAGE:
@@ -136,8 +133,6 @@ static func _effect_mechanics(effect: AbilityEffectDefinition) -> PackedStringAr
 				lines.append("При состоянии %s: ×%s" % [effect.target_status_id if not effect.target_status_id.is_empty() else effect.actor_status_id, DescriptionTemplate.number(effect.vs_target_status_multiplier)])
 			if effect.first_slot_multiplier > 0.0:
 				lines.append("В первом слоте: ×%s" % DescriptionTemplate.number(effect.first_slot_multiplier))
-			if effect.equipment_damage_only:
-				lines.append("Повреждает только снаряжение")
 		AbilityEffectDefinition.Kind.ENERGY_STRIKE:
 			lines.append("%s · Урон по энергии: %s" % [target, DescriptionTemplate.damage_range(effect.effective_base_damage_range())])
 		AbilityEffectDefinition.Kind.DELAYED_DAMAGE:

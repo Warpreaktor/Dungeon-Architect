@@ -14,12 +14,7 @@ func _ready() -> void:
 
 
 func set_session(session: GameSession) -> void:
-	if _session != session:
-		if _session != null:
-			_session.item_durability_changed.disconnect(_on_durability_changed)
-		_session = session
-		if _session != null:
-			_session.item_durability_changed.connect(_on_durability_changed)
+	_session = session
 	_refresh_party()
 
 
@@ -30,13 +25,8 @@ func _refresh_party() -> void:
 	set_party(members)
 
 
-func _on_durability_changed(_instance_id: String) -> void:
-	_refresh_party()
-
-
 func _exit_tree() -> void:
 	if _session != null:
-		_session.item_durability_changed.disconnect(_on_durability_changed)
 		_session = null
 
 

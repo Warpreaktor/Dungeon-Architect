@@ -35,7 +35,7 @@ func _parameters(overrides: Dictionary = {}) -> DungeonTreasureParameters:
 
 
 func _context() -> Dictionary:
-	var reference: float = DungeonRewardValue.evaluate_item(ItemCatalog.get_item("greatsword")).value
+	var reference: float = DungeonRewardValue.evaluate_item(ItemCatalog.get_item("armor_chain_shirt")).value
 	return {"reference_budget": reference * 24.0, "reference_ceiling": reference * 3.0}
 
 
@@ -73,7 +73,7 @@ func _test_progression() -> void:
 	var map := _map()
 	var before := map.to_dict().duplicate(true)
 	var cells := _cells()
-	var parameters := _parameters({"category_weights": {"equipment": 1.0}, "item_limits": {"sword": 1}})
+	var parameters := _parameters({"category_weights": {"equipment": 1.0}, "item_limits": {"armor_canvas_jacket": 1}})
 	var early := 0.0
 	var late := 0.0
 	var magical := 0
@@ -110,7 +110,7 @@ func _test_existing() -> void:
 	var map := _map()
 	assert(map.place_entity("chest", 3, 2, {}, "fixed"))
 	assert(map.set_chest_contents("fixed", ["key", "gold"], 20, false))
-	assert(map.place_entity("chest", 5, 2, {"variant": "weapon_rack"}, "random"))
+	assert(map.place_entity("chest", 5, 2, {"variant": "armor_rack"}, "random"))
 	map.set_chest_contents("random", [], 0, true)
 	assert(map.place_entity("gold", 7, 2, {}, "loose"))
 	var existing_gold := 20 + ItemCatalog.quantity_for_entity(map.entities_at(7, 2)[0])
@@ -148,12 +148,12 @@ func _test_forecast() -> void:
 	assert(forecast == before)
 	var scaled := forecast.duplicate(true)
 	for stage in scaled.stages:
-		for key in ["health", "healing_reserve", "energy", "durability"]:
+		for key in ["health", "healing_reserve", "energy"]:
 			if stage.before.has(key):
 				stage.before[key] *= 100
-		for key in ["health_restore_needed", "energy_restore_needed", "durability_loss"]:
+		for key in ["health_restore_needed", "energy_restore_needed"]:
 			stage.expected_load[key] *= 100
-	for key in ["health", "healing_reserve", "energy", "durability"]:
+	for key in ["health", "healing_reserve", "energy"]:
 		scaled.initial[key] *= 100
 	context.forecast = scaled
 	var scaled_result := DungeonRewardBudget.plan(map, _cells(), parameters, context, 19)

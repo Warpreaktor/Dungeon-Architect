@@ -6,7 +6,6 @@ static func apply(session: GameSession, trap: TrapDefinition, target: HeroState,
 	var parts: Array[String] = []
 	var rng: RandomNumberGenerator = null if forecast else session.trap_random
 	var direct_range := trap.effective_direct_damage_range()
-	var armor_range := trap.effective_armor_durability_damage_range()
 	if direct_range.maximum > 0:
 		var health_before: int = target.health
 		target.take_damage(scaled_damage(direct_range.roll(rng), damage_scale))
@@ -14,11 +13,6 @@ static func apply(session: GameSession, trap: TrapDefinition, target: HeroState,
 		if damage > 0:
 			session._record_party_damage(target, damage, trap.trap_id)
 			parts.append("-%d HP" % damage)
-	if armor_range.maximum > 0:
-		var wear := session.damage_equipped_armor(target, scaled_damage(armor_range.roll(rng), damage_scale))
-		if not wear.is_empty():
-			session._record_party_damage(target, 0, trap.trap_id, int(wear.amount))
-			parts.append("%s: -%d прочности" % [ItemCatalog.get_item(wear.item_id).display_name, wear.amount])
 	if damage_scale < 1.0:
 		return parts
 	if target.health > 0 and trap.applies_overworld_status():

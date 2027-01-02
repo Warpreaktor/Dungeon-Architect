@@ -94,14 +94,6 @@ title = "Сорвали куш"
 description_template = "Забрать уникальный предмет из добычи."
 metric = "unique_found"
 
-[sub_resource type="Resource" id="repair"]
-script = ExtResource("2")
-achievement_id = "repair"
-title = "Любимые клиенты кузнеца"
-description_template = "Потратить {threshold} монет на ремонт."
-metric = "repair_spent"
-threshold = 500
-
 [sub_resource type="Resource" id="potions"]
 script = ExtResource("2")
 achievement_id = "potions"
@@ -172,4 +164,4 @@ metric = "last_stand_victories"
 
 [resource]
 script = ExtResource("1")
-definitions = Array[ExtResource("2")]([SubResource("first_raid"), SubResource("ten_raids"), SubResource("fifty_raids"), SubResource("maximum_map"), SubResource("hundred_monsters"), SubResource("thousand_monsters"), SubResource("first_boss"), SubResource("ten_bosses"), SubResource("pacifist"), SubResource("gold_found"), SubResource("gold_peak"), SubResource("unique_item"), SubResource("repair"), SubResource("potions"), SubResource("last_hp"), SubResource("solo"), SubResource("no_losses"), SubResource("traps"), SubResource("first_defeat"), SubResource("ten_fallen"), SubResource("full_explore"), SubResource("last_stand")])
+definitions = Array[ExtResource("2")]([SubResource("first_raid"), SubResource("ten_raids"), SubResource("fifty_raids"), SubResource("maximum_map"), SubResource("hundred_monsters"), SubResource("thousand_monsters"), SubResource("first_boss"), SubResource("ten_bosses"), SubResource("pacifist"), SubResource("gold_found"), SubResource("gold_peak"), SubResource("unique_item"), SubResource("potions"), SubResource("last_hp"), SubResource("solo"), SubResource("no_losses"), SubResource("traps"), SubResource("first_defeat"), SubResource("ten_fallen"), SubResource("full_explore"), SubResource("last_stand")])

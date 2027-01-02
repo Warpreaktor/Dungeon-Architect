@@ -5,14 +5,13 @@ extends Resource
 @export var equipment_stat_weights: Dictionary[String, float] = {}
 @export var consumable_effect_weights: Dictionary[int, float] = {}
 @export var rarity_premiums: Dictionary[int, float] = {}
-@export_range(0.0, 1.0, 0.01) var worn_value_floor: float = 0.0
 
 
 func is_valid() -> bool:
 	for category in [ItemDefinition.Category.CURRENCY, ItemDefinition.Category.CONSUMABLE, ItemDefinition.Category.EQUIPMENT]:
 		if not category_values.has(category):
 			return false
-	for field in ItemMagicCatalog.EQUIPMENT_FIELDS + ["max_durability"]:
+	for field in ItemMagicCatalog.EQUIPMENT_FIELDS:
 		if not equipment_stat_weights.has(field):
 			return false
 	for effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.ATTACK, ItemDefinition.ConsumableEffect.RESIST, ItemDefinition.ConsumableEffect.VISION, ItemDefinition.ConsumableEffect.ENERGY]:
@@ -25,4 +24,4 @@ func is_valid() -> bool:
 		for weight in weights.values():
 			if not is_finite(weight) or weight < 0.0:
 				return false
-	return is_finite(worn_value_floor) and worn_value_floor >= 0.0 and worn_value_floor <= 1.0
+	return true

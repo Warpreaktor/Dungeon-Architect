@@ -4,4 +4,3 @@ extends RefCounted
 const SLOT_IDS: Array[String] = [
 	"head", "neck", "body", "ring_left", "ring_right", "belt", "gloves", "boots"
 ]
-const ARMOR_WEAR_SLOT_IDS: Array[String] = ["body", "head", "gloves", "boots", "belt"]

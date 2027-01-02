@@ -138,9 +138,8 @@ func _test_equipped_and_autosave() -> void:
 	var session := _session()
 	var item := ItemCatalog.get_item("helmet_leather")
 	var basic := ItemInstance.create("item_1000", item)
-	var instance := basic.configured_copy({"quality_id": "masterwork", "rarity": ItemInstance.Rarity.MAGIC, "affix_ids": ["warding"], "modifiers": {"armor_bonus": ItemMagicCatalog.affix("warding").minimum_value}}, true)
+	var instance := basic.configured_copy({"quality_id": "masterwork", "rarity": ItemInstance.Rarity.MAGIC, "affix_ids": ["warding"], "modifiers": {"armor_bonus": ItemMagicCatalog.affix("warding").minimum_value}})
 	assert(instance != null)
-	ItemDurabilityService.set_current(instance, item, 3)
 	session._next_item_instance_number = 1000
 	assert(session._receive_reward({"item_id": item.item_id, "quantity": 1, "instances": [instance.to_dict()]}, Vector2i(-1, -1)) == 1)
 	var index := session.inventory_slot_ids().find(item.item_id)

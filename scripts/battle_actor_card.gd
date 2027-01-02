@@ -12,8 +12,7 @@ const DEFENSE_IDLE_COLOR: Color = Color(0.55, 0.60, 0.67, 0.65)
 var actor_id: String = ""
 var _portrait: TextureRect
 var _energy: Label
-@export var show_equipment_durability: bool = false
-var _durability: Label
+@export var is_hero_card: bool = false
 var _health: HealthMeter
 var _attack: Label
 var _strength: Label
@@ -32,12 +31,11 @@ func _ready() -> void:
 	%ActorSlot.setup_visual_nodes()
 	_portrait = %ActorSlot/Figure
 	_health = %ActorSlot.resource_meter
-	_health.set_battle_style(BattleResourceBar.Kind.HERO_HEALTH if show_equipment_durability else BattleResourceBar.Kind.MONSTER_HEALTH)
+	_health.set_battle_style(BattleResourceBar.Kind.HERO_HEALTH if is_hero_card else BattleResourceBar.Kind.MONSTER_HEALTH)
 	%ActorSlot._fit_resources()
 	if Engine.is_editor_hint():
 		return
 	_energy = %Energy
-	_durability = %Durability if show_equipment_durability else null
 	_attack = %AttackValue
 	_strength = %StrengthValue
 	_agility = %AgilityValue
@@ -101,11 +99,6 @@ func refresh_stats(participant: BattleParticipant) -> void:
 	if participant == null:
 		return
 	set_energy_text(participant.energy_display_text())
-	if _durability != null:
-		_durability.text = participant.compact_durability_text()
-		_durability.visible = not _durability.text.is_empty()
-		_durability.tooltip_text = "\n".join(participant.durability_details())
-		_durability.add_theme_color_override("font_color", Color("#ef8a81") if participant.has_broken_equipment() else Color("#d9bc86"))
 	var values := CharacterStats.participant_values(participant)
 	BattleAttributeTooltip.set_attack_value(_attack, CharacterStats.attack_range(values), str(values["preferred_attack"]))
 	_strength.text = "%d" % participant.effective_strength()
@@ -117,12 +110,6 @@ func refresh_stats(participant: BattleParticipant) -> void:
 		if int(index) < _slots.get_child_count():
 			var slot := _slots.get_child(int(index)) as Button
 			slot.tooltip_text = BattleAbilityTooltip.describe(AbilityCatalog.get_ability(str(_revealed[index])), participant, int(index))
-
-
-func attach_durability_info(overlay: TouchInfoOverlay) -> void:
-	if _durability == null:
-		return
-	overlay.attach_tap(_durability, func() -> String: return "Прочность\n" + _durability.tooltip_text if _durability.visible and is_visible_in_tree() else "", true)
 
 
 func set_block(amount: int) -> void:

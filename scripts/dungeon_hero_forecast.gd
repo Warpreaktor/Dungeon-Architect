@@ -205,13 +205,13 @@ static func _receive_rewards(session: GameSession, rewards: Array[Dictionary], r
 
 
 static func _equipment_utility(item: ItemDefinition, instance: ItemInstance) -> float:
-	if item == null or ItemDurabilityService.is_broken(instance, item):
+	if item == null:
 		return 0.0
 	return float(DUNGEON_REWARD_VALUE.evaluate_item(item, instance).utility)
 
 
 static func _slot_utility(member: HeroState, slot: String) -> float:
-	if not CharacterStats.is_slot_serviceable(member, slot):
+	if not CharacterStats.is_slot_equipped(member, slot):
 		return 0.0
 	var item_id := CharacterStats._slot_item_id(member, slot)
 	return _equipment_utility(ItemCatalog.get_item(item_id), CharacterStats._slot_instance(member, slot, item_id))
@@ -327,7 +327,7 @@ static func _prepared_counts(session: GameSession) -> Dictionary:
 
 static func snapshot(session: GameSession) -> Dictionary:
 	var result := {"living_heroes": session.party.size(), "health": 0, "max_health": 0, "energy": 0, "max_energy": 0,
-		"durability": 0, "max_durability": 0, "healing_reserve": 0, "gold": 0, "equipment_utility": 0.0, "consumables": {}, "prepared_potions": {}, "quick_healing_reserve": 0, "spare_equipment": {}, "heroes": {}}
+		"healing_reserve": 0, "gold": 0, "equipment_utility": 0.0, "consumables": {}, "prepared_potions": {}, "quick_healing_reserve": 0, "spare_equipment": {}, "heroes": {}}
 	for index in range(session.inventory_slot_ids().size()):
 		var instance := session.item_instance(session.inventory_instance_id(index))
 		if instance != null:
@@ -357,13 +357,11 @@ static func snapshot(session: GameSession) -> Dictionary:
 			stats[field + "_range"] = {"minimum": damage.minimum, "maximum": damage.maximum}
 		var fighter := BattleParticipant.from_hero(member)
 		fighter.action_chain = member.get_saved_action_slots()
-		var record := {"present": 1, "health": member.health, "energy": member.energy, "stats": stats, "equipment": {}, "abilities": {}, "durability": DungeonCombatLoad._durability(member), "max_durability": 0}
+		var record := {"present": 1, "health": member.health, "energy": member.energy, "stats": stats, "equipment": {}, "abilities": {}}
 		for slot in EquipmentSlotRules.SLOT_IDS:
 			var id := CharacterStats._slot_item_id(member, slot)
 			if not id.is_empty():
 				record.equipment[slot] = {id: 1}
-				var instance := CharacterStats._slot_instance(member, slot, id)
-				record.max_durability += ItemDurabilityService.maximum(ItemCatalog.get_item(id), instance)
 				result.equipment_utility += _slot_utility(member, slot)
 		for id in AbilityCatalog.round_hero_ability_ids(fighter):
 			if AbilityCatalog.round_hero_unavailable_reason(fighter, id).is_empty():
@@ -373,8 +371,6 @@ static func snapshot(session: GameSession) -> Dictionary:
 		result.max_health += member.effective_max_health()
 		result.energy += member.energy
 		result.max_energy += member.effective_max_energy()
-		result.durability += record.durability
-		result.max_durability += record.max_durability
 	result.gold = session.gold
 	return result
 

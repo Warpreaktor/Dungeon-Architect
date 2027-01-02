@@ -1,7 +1,6 @@
 class_name GameSession
 extends RefCounted
 
-signal item_durability_changed(instance_id: String)
 signal autosave_failed(message: String)
 signal monster_map_presentation_changed
 signal visibility_changed
@@ -90,11 +89,7 @@ var active_combat: CombatSession:
 	set(value):
 		if active_combat == value:
 			return
-		if active_combat != null:
-			active_combat.item_durability_changed.disconnect(_on_combat_item_durability_changed)
 		active_combat = value
-		if active_combat != null:
-			active_combat.item_durability_changed.connect(_on_combat_item_durability_changed)
 var encounter_monster_id: String = ""
 var encounter_target := Vector2i(-1, -1)
 var debug_open_map: bool = false # Только для теста редактора, никогда не сериализуется.
@@ -691,13 +686,13 @@ func equipment_instance_id(slot_id: String, member: HeroState = null) -> String:
 	return EquipmentSlotRules.equipped_instance_id(selected, slot_id)
 
 
-func _allocate_item_instance(item: ItemDefinition, durability: int = -1) -> ItemInstance:
+func _allocate_item_instance(item: ItemDefinition) -> ItemInstance:
 	_next_item_instance_number += 1
-	return ItemInstance.create("item_%d" % _next_item_instance_number, item, durability, true, trap_random.seed)
+	return ItemInstance.create("item_%d" % _next_item_instance_number, item, true, trap_random.seed)
 
 
-func _create_item_instance(item_id: String, durability: int = -1) -> ItemInstance:
-	var result: ItemInstance = _allocate_item_instance(ItemCatalog.get_item(item_id), durability)
+func _create_item_instance(item_id: String) -> ItemInstance:
+	var result: ItemInstance = _allocate_item_instance(ItemCatalog.get_item(item_id))
 	if result != null:
 		_item_instances[result.instance_id] = result
 	return result
@@ -1068,10 +1063,8 @@ func _materialize_legacy_ground_entry(entry: Dictionary) -> void:
 	if item == null or item.category != ItemDefinition.Category.EQUIPMENT or item.stackable or entry.has("instances"):
 		return
 	var records: Array[Dictionary] = []
-	var durabilities: Array = entry.get("durabilities", [])
 	for index in range(int(entry["quantity"])):
-		var durability: int = int(durabilities[index]) if index < durabilities.size() else -1
-		var instance: ItemInstance = _allocate_item_instance(item, durability)
+		var instance: ItemInstance = _allocate_item_instance(item)
 		records.append(instance.to_dict())
 	entry["instances"] = records
 
@@ -3804,11 +3797,11 @@ func _open_chest(chest: Dictionary) -> void:
 	_activate_message_at(cell, "chest_open", str(chest["id"]), rewards)
 
 
-func _receive_item(item_id: String, quantity: int, durabilities: Array = [], roll_magic: bool = false, drop_cell: Vector2i = Vector2i(-1, -1), loot_stage: int = -1, rarity_weights: Dictionary = {}) -> int:
+func _receive_item(item_id: String, quantity: int, roll_magic: bool = false, drop_cell: Vector2i = Vector2i(-1, -1), loot_stage: int = -1, rarity_weights: Dictionary = {}) -> int:
 	if quantity <= 0 or hero == null or ItemCatalog.get_item(item_id) == null:
 		return 0
 	var reward: Dictionary = _materialize_reward({"item_id": item_id, "quantity": quantity,
-		"durabilities": durabilities, "roll_magic": roll_magic, "loot_stage": loot_stage,
+		"roll_magic": roll_magic, "loot_stage": loot_stage,
 		"rarity_weights": rarity_weights}, trap_random)
 	return _receive_reward(reward, drop_cell)
 
@@ -4036,8 +4029,7 @@ func _consume_combat_item(item_id: String, battle: BattleState, prepared_index: 
 		outcome["turn_result"] = battle.complete_round_item_turn(actor_id, definition, str(outcome.get("message", "")))
 	elif not prepared:
 		battle.record_combat_item(actor_id, definition, str(outcome.get("message", "")), battle.turn_index)
-	for instance_id in participant.commit_hero_result(member):
-		_on_combat_item_durability_changed(instance_id)
+	participant.commit_hero_result(member)
 	_refresh_visibility_if_vision_changed()
 	return outcome
 
@@ -4878,7 +4870,7 @@ func _developer_reset_equipment_plan() -> Dictionary:
 		var item_id := str(starting[slot_id])
 		if item_id.is_empty():
 			continue
-		var instance := ItemInstance.create("item_%d" % (_next_item_instance_number + created.size() + 1), ItemCatalog.get_item(item_id), -1, true, trap_random.seed)
+		var instance := ItemInstance.create("item_%d" % (_next_item_instance_number + created.size() + 1), ItemCatalog.get_item(item_id), true, trap_random.seed)
 		if instance == null:
 			return {}
 		created.append(instance)
@@ -5046,7 +5038,7 @@ func developer_can_create_at(item_id: String, options: Dictionary, quantity: int
 	if item.category != ItemDefinition.Category.EQUIPMENT:
 		return true
 	var draft := ItemInstance.create("draft", item)
-	return draft != null and draft.configured_copy(options, true) != null
+	return draft != null and draft.configured_copy(options) != null
 
 
 func developer_create_at(item_id: String, options: Dictionary, quantity: int, kind: String, slot: Variant) -> Dictionary:
@@ -5058,10 +5050,10 @@ func developer_create_at(item_id: String, options: Dictionary, quantity: int, ki
 		return developer_add_item(item_id, quantity)
 	var instance: ItemInstance = null
 	if item.category == ItemDefinition.Category.EQUIPMENT:
-		var draft := ItemInstance.create("item_%d" % (_next_item_instance_number + 1), item, -1, true, trap_random.seed)
+		var draft := ItemInstance.create("item_%d" % (_next_item_instance_number + 1), item, true, trap_random.seed)
 		if draft == null:
 			return {}
-		instance = draft.configured_copy(options, true)
+		instance = draft.configured_copy(options)
 		if instance == null:
 			return {}
 	var member := _inventory_equipment_member()
@@ -5119,57 +5111,8 @@ func developer_update_equipment(instance_id: String, options: Dictionary) -> boo
 	instance.rarity = candidate.rarity
 	instance.affix_ids = candidate.affix_ids
 	instance.modifiers = candidate.modifiers
-	instance.durability = candidate.durability
-	instance.durability_limit = candidate.durability_limit
 	_inventory_order = bag
 	_bag_quantities = quantities
 	_commit_prepared_returns(member, returns)
 	_refresh_inventory_equipment(member)
 	return true
-
-
-func damage_item_durability(instance_id: String, amount: int) -> int:
-	var damaged := ItemDurabilityService.damage(_item_instances, instance_id, amount)
-	if damaged > 0:
-		_refresh_equipped_durability(instance_id)
-		item_durability_changed.emit(instance_id)
-	return damaged
-
-
-func damage_equipped_armor(member: HeroState, amount: int) -> Dictionary:
-	if member == null or not party.has(member) or amount <= 0:
-		return {}
-	var slot_id := ItemDurabilityService.equipped_armor_slot(member)
-	if slot_id.is_empty():
-		return {}
-	var instance_id := equipment_instance_id(slot_id, member)
-	var damaged := damage_item_durability(instance_id, amount)
-	if damaged <= 0:
-		return {}
-	var instance := item_instance(instance_id)
-	return {"slot": slot_id, "instance_id": instance_id, "item_id": instance.item_id,
-		"amount": damaged, "durability_after": instance.durability,
-		"durability_max": ItemDurabilityService.maximum(ItemCatalog.get_item(instance.item_id), instance)}
-
-
-func preview_item_repair(instance_id: String) -> Dictionary:
-	return ItemDurabilityService.repair_preview(_item_instances, instance_id)
-
-
-func repair_item_durability(instance_id: String) -> int:
-	var repaired := ItemDurabilityService.repair(_item_instances, instance_id)
-	if repaired > 0:
-		_refresh_equipped_durability(instance_id)
-		item_durability_changed.emit(instance_id)
-	return repaired
-
-
-func _on_combat_item_durability_changed(instance_id: String) -> void:
-	_refresh_visibility_if_vision_changed()
-	item_durability_changed.emit(instance_id)
-
-
-func _refresh_equipped_durability(instance_id: String) -> void:
-	for member in party:
-		if instance_id in member.equipped_instance_ids.values():
-			_refresh_inventory_equipment(member)

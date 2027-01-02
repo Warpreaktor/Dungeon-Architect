@@ -60,7 +60,7 @@ func _run() -> void:
 		print("Preparing raid ", raid, " / ", difficulty, " / ", POLICIES[_policy])
 		_defeat_cause = ""
 		_fights = 0
-		_expenses = {"hire": 0, "rest": 0, "repair": 0, "potions": 0, "equipment": 0, "sales": 0}
+		_expenses = {"hire": 0, "rest": 0, "potions": 0, "equipment": 0, "sales": 0}
 		var wallet_start := session.gold
 		var before := session.adventure_statistics()
 		if (_mode == "expedition" and not _hire(session, hero_id)) or not _prepare(session):
@@ -112,7 +112,7 @@ func _run() -> void:
 			"ranks": ranks, "battle_members": battle_members, "trap_count": traps.get("floor_traps", []).size() + traps.get("door_traps", []).size(),
 			"shop": _shop_metrics, "fights": _fights, "initial_party": initial_party, "defeat_cause": _defeat_cause, "health": snapshot.health,
 			"max_health": snapshot.max_health, "energy": snapshot.energy, "max_energy": snapshot.max_energy,
-			"healing_reserve": snapshot.healing_reserve, "durability": snapshot.durability, "max_durability": snapshot.max_durability,
+			"healing_reserve": snapshot.healing_reserve,
 			"equipment_utility": snapshot.equipment_utility, "party": session.party.size()}
 		for key in ["gold_found", "monsters_defeated", "heroes_lost", "damage_taken", "potions_used", "traps_triggered", "bosses_defeated"]:
 			row[key] = int(after.get(key, 0)) - int(before.get(key, 0))
@@ -249,9 +249,6 @@ func _shop(session: GameSession) -> void:
 		if rest.get("available", false) and (member.health < member.effective_max_health() * HEAL_TARGETS[_policy] or member.energy < member.effective_max_energy() * 0.5):
 			if ShopTradeService.rest(session, rest):
 				_expenses.rest += int(rest.price)
-		var repair := ShopTradeService.repair_all_quote(session, member.instance_id)
-		if repair.get("available", false) and ShopTradeService.repair(session, repair):
-			_expenses.repair += int(repair.price)
 	for effect in [ItemDefinition.ConsumableEffect.HEAL, ItemDefinition.ConsumableEffect.ENERGY]:
 		var reserve := session.party.size() * (2 if _policy == 1 else 4)
 		var existing := 0

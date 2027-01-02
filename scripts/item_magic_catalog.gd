@@ -6,7 +6,7 @@ static var RULES: ItemMagicRules:
 	get:
 		prepare()
 		return _rules
-const SCALED_FIELDS: Array[String] = ["armor_bonus", "max_durability"]
+const SCALED_FIELDS: Array[String] = ["armor_bonus"]
 const MODIFIER_FIELDS: Array[String] = [
 	"armor_bonus", "health_bonus", "strength_bonus",
 	"agility_bonus", "perception_bonus", "dodge_bonus_percent", "accuracy_bonus_percent",
@@ -50,12 +50,10 @@ static func modifier_is_valid(item: ItemDefinition, key: String) -> bool:
 
 
 static func quality_value(item: ItemDefinition, instance: ItemInstance, field: String) -> int:
-	if item == null or not (field in EQUIPMENT_FIELDS or field == "max_durability"):
+	if item == null or not field in EQUIPMENT_FIELDS:
 		return 0
 	var base: int = 0
-	if field == "max_durability":
-		base = item.base_durability()
-	elif field in MODIFIER_FIELDS and (field != "health_bonus" or item.equipment_slot == ItemDefinition.EquipmentSlot.BELT):
+	if field in MODIFIER_FIELDS and (field != "health_bonus" or item.equipment_slot == ItemDefinition.EquipmentSlot.BELT):
 		base = int(item.get(field))
 	return scaled_quality_value(item, instance, field, base)
 
@@ -69,9 +67,7 @@ static func scaled_quality_value(item: ItemDefinition, instance: ItemInstance, f
 
 
 static func effective_value(item: ItemDefinition, instance: ItemInstance, field: String) -> int:
-	if field == "max_durability":
-		return ItemDurabilityService.maximum(item, instance)
-	if item == null or not (field in EQUIPMENT_FIELDS or field == "max_durability"):
+	if item == null or not field in EQUIPMENT_FIELDS:
 		return 0
 	var base: int = quality_value(item, instance, field)
 	if instance == null:

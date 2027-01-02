@@ -67,7 +67,6 @@ const PERCENT_SCALE: int = BattleMath.PERCENT_SCALE
 # Работу с предметами делегируем адаптеру экипировки.
 var _hero_snapshot: HeroState
 var monster_personal_armament: PersonalArmamentState
-var _equipment: BattleEquipment = BattleEquipment.new()
 
 
 static func from_hero(source: HeroState, id: String = "hero") -> BattleParticipant:
@@ -81,7 +80,6 @@ static func from_hero(source: HeroState, id: String = "hero") -> BattleParticipa
 	participant.max_energy = source.effective_max_energy()
 	participant.resource_amounts["energy"] = clampi(source.energy, 0, participant.max_energy)
 	participant.statuses = participant._hero_snapshot.overworld_statuses.duplicate(true)
-	participant._equipment.set_snapshot(participant._hero_snapshot)
 	participant.personal_ability_ids = source.definition.personal_ability_ids.duplicate() if source.definition != null else []
 	participant.base_dodge_percent = source.definition.base_dodge_percent if source.definition != null else 0
 	participant.accuracy_bonus = source.definition.accuracy_bonus if source.definition != null else 0
@@ -128,7 +126,6 @@ static func from_monster(source: MonsterDefinition, id: String = "enemy") -> Bat
 func refresh_from_hero() -> void:
 	if _hero_snapshot == null:
 		return
-	_equipment.set_snapshot(_hero_snapshot)
 	var stats: Dictionary = CharacterStats.hero_values(_hero_snapshot, false)
 	action_slot_capacity = int(stats["action_slot_capacity"])
 	max_energy = int(stats["max_energy"])
@@ -241,7 +238,7 @@ func restore_health(amount: int) -> int:
 	return healed
 
 
-func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0, equipment_only: bool = false) -> int:
+func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0) -> int:
 	last_physical_contact = false
 	last_armor_contact = false
 	last_armor_absorbed = 0
@@ -262,9 +259,6 @@ func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0, equipment
 	last_block_absorbed = blocked
 	# Блок защищает от одного попадания, даже если оно было нулевым.
 	block_armor = 0
-	if equipment_only:
-		refresh_from_hero()
-		return 0
 	if _hero_snapshot != null:
 		var taken: int = _hero_snapshot.take_damage(pierced + armor_after_base - blocked, false)
 		refresh_from_hero()
@@ -299,35 +293,6 @@ func gain_fury(amount: int) -> void:
 func spend_fury(amount: int) -> void:
 	if fury_rules != null:
 		resource_amounts["fury"] = maxi(fury() - amount, 0)
-
-
-func durability_details() -> PackedStringArray:
-	var lines := PackedStringArray()
-	for instance in _equipment.durability_instances():
-		var item := ItemCatalog.get_item(instance.item_id)
-		lines.append("%s: %s" % [item.display_name, DescriptionTemplate.durability_amount(instance.durability, ItemDurabilityService.maximum(item, instance))])
-	return lines
-
-
-func compact_durability_text() -> String:
-	var instances := _equipment.durability_instances()
-	if instances.is_empty():
-		return ""
-	var selected: ItemInstance = instances[0]
-	for instance in instances:
-		if ItemDurabilityService.is_broken(instance, ItemCatalog.get_item(instance.item_id)):
-			selected = instance
-			break
-	var item := ItemCatalog.get_item(selected.item_id)
-	var prefix := "× " if ItemDurabilityService.is_broken(selected, item) else "Пр. "
-	return prefix + DescriptionTemplate.resource_amount(selected.durability, ItemDurabilityService.maximum(item, selected)) + (" …" if instances.size() > 1 else "")
-
-
-func has_broken_equipment() -> bool:
-	for instance in _equipment.durability_instances():
-		if ItemDurabilityService.is_broken(instance, ItemCatalog.get_item(instance.item_id)):
-			return true
-	return false
 
 
 func energy_display_text() -> String:
@@ -501,8 +466,7 @@ func is_alive() -> bool:
 	return health > 0
 
 
-func commit_hero_result(destination: HeroState) -> Array[String]:
-	var changed: Array[String] = []
+func commit_hero_result(destination: HeroState) -> void:
 	if destination != null and _hero_snapshot != null:
 		var persistent: Dictionary = statuses.duplicate(true)
 		for status_id in persistent.keys():
@@ -514,6 +478,4 @@ func commit_hero_result(destination: HeroState) -> Array[String]:
 					instance.erase("source_id")
 		_hero_snapshot.overworld_statuses = persistent
 		_hero_snapshot.energy = current_energy()
-		changed = _equipment.commit_durability_wear(destination)
 		destination.apply_battle_result(_hero_snapshot)
-	return changed

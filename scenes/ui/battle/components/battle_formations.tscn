@@ -22,7 +22,7 @@ anchor_left = 0.02
 anchor_top = 0.025
 anchor_right = 0.63
 anchor_bottom = 0.855
-show_equipment_durability = true
+is_hero_card = true
 
 [node name="HeroSlot2" parent="HeroParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -30,7 +30,7 @@ anchor_left = 0.155
 anchor_top = 0.071
 anchor_right = 0.765
 anchor_bottom = 0.901
-show_equipment_durability = true
+is_hero_card = true
 
 [node name="HeroSlot3" parent="HeroParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -38,7 +38,7 @@ anchor_left = 0.29
 anchor_top = 0.117
 anchor_right = 0.9
 anchor_bottom = 0.947
-show_equipment_durability = true
+is_hero_card = true
 
 [node name="HeroSlot4" parent="HeroParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -46,7 +46,7 @@ anchor_left = 0.425
 anchor_top = 0.163
 anchor_right = 1.035
 anchor_bottom = 0.993
-show_equipment_durability = true
+is_hero_card = true
 
 [node name="EnemyParty" type="Control" parent="."]
 layout_mode = 1
@@ -61,7 +61,7 @@ anchor_left = -0.09
 anchor_top = 0.025
 anchor_right = 0.52
 anchor_bottom = 0.855
-show_equipment_durability = false
+is_hero_card = false
 
 [node name="EnemySlot2" parent="EnemyParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -69,7 +69,7 @@ anchor_left = 0.045
 anchor_top = 0.071
 anchor_right = 0.655
 anchor_bottom = 0.901
-show_equipment_durability = false
+is_hero_card = false
 
 [node name="EnemySlot3" parent="EnemyParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -77,7 +77,7 @@ anchor_left = 0.18
 anchor_top = 0.117
 anchor_right = 0.79
 anchor_bottom = 0.947
-show_equipment_durability = false
+is_hero_card = false
 
 [node name="EnemySlot4" parent="EnemyParty" instance=ExtResource("actor")]
 layout_mode = 1
@@ -85,7 +85,7 @@ anchor_left = 0.315
 anchor_top = 0.163
 anchor_right = 0.925
 anchor_bottom = 0.993
-show_equipment_durability = false
+is_hero_card = false
 
 [editable path="HeroParty/HeroSlot1"]
 [editable path="HeroParty/HeroSlot1/ActorSlot"]

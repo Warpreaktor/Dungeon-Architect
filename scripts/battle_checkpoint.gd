@@ -54,8 +54,7 @@ static func encode(combat: CombatSession) -> Dictionary:
 	var actors := {}
 	for id in state.participants:
 		var actor: BattleParticipant = state.participants[id]
-		var entry := {"definition_id": actor.definition_id, "fields": _capture(actor, ACTOR_FIELDS),
-			"wear": actor._equipment._pending_durability_wear.duplicate(true)}
+		var entry := {"definition_id": actor.definition_id, "fields": _capture(actor, ACTOR_FIELDS)}
 		if actor._hero_snapshot != null:
 			entry["hero"] = actor._hero_snapshot.to_snapshot()
 			entry["hero_items"] = _items(actor._hero_snapshot.item_instances)
@@ -114,9 +113,8 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			actor.energy_meditation_pending = 0
 		if actor.health < 0 or actor.health > actor.max_health or actor.max_health < 1 or actor.action_cursor < 0 or actor.action_cursor > actor.action_chain.size():
 			return null
-		if not entry.get("wear") is Dictionary or (entry.has("monster_items") and not entry.monster_items is Array):
+		if entry.has("monster_items") and not entry.monster_items is Array:
 			return null
-		actor._equipment._pending_durability_wear = entry.wear.duplicate(true) if actor._hero_snapshot != null else {}
 		if actor._hero_snapshot != null:
 			if not entry.get("hero") is Dictionary or not entry.get("hero_items") is Array:
 				return null
@@ -139,30 +137,20 @@ static func restore(raw: Variant, session: GameSession) -> CombatSession:
 			for instance_id in retired_instances:
 				if copy.item_instances.has(instance_id):
 					return null
-				actor._equipment._pending_durability_wear.erase(instance_id)
 			for slot in copy.equipped_instance_ids:
 				var instance := copy.item_instances.get(copy.equipped_instance_ids[slot]) as ItemInstance
 				if instance == null or instance.item_id != copy.equipped_accessories.get(slot, ""):
 					return null
 			copy._recalculate_equipment_stats()
 			actor._hero_snapshot = copy
-			actor._equipment.set_snapshot(copy)
 			actor.action_slot_capacity = copy.action_slot_capacity()
 			actor.max_energy = copy.effective_max_energy()
 			actor.resource_amounts["energy"] = actor.current_energy()
 			copy.energy = actor.current_energy()
 			actor.action_chain = actor.action_chain.slice(0, BattleChainPlanner.MAX_HERO_ACTIONS)
 			actor.action_cursor = mini(actor.action_cursor, actor.action_chain.size())
-			if copy.has_migrated_equipment_affix():
-				copy.health = actor.health
-				actor.refresh_from_hero()
-			elif not str(entry.hero.equipped_accessories.get("head", "")).is_empty():
-				var stats := CharacterStats.hero_values(copy, false)
-				actor._base_max_health = int(stats.max_health)
-				actor.max_health = BattleStatusRules.health_limit(actor._base_max_health, actor.statuses)
-				actor.health = mini(actor.health, actor.max_health)
-				copy.health = actor.health
-				actor.defense = int(stats.defense)
+			copy.health = actor.health
+			actor.refresh_from_hero()
 		elif not _apply(actor.ai_memory, MEMORY_FIELDS, entry.get("memory")) or not _apply(state._runtime_for(id), RUNTIME_FIELDS, entry.get("runtime")):
 			return null
 		var definition := state.enemy_definition_for(id) if actor.monster_loadout_selected else null
@@ -239,7 +227,7 @@ static func _migrate_retired_armament_events(events: Array[Dictionary]) -> void:
 	for event in events:
 		if event.has("shield_blocked") and not event.has("block_absorbed"):
 			event["block_absorbed"] = event.shield_blocked
-		for key in ["shield_blocked", "shield_wear", "shield_durability_after", "shield_durability_max", "shield_broken"]:
+		for key in ["shield_blocked", "shield_wear", "shield_durability_after", "shield_durability_max", "shield_broken", "armor_wear", "armor_damaged", "equipment_damage_only", "hit_zone_id"]:
 			event.erase(key)
 
 

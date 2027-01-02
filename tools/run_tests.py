@@ -104,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--population-only", action="store_true", help="Run only geometry and monster layers in adventure generation matrix tests")
     parser.add_argument("--verbose", action="store_true", help="Show successful test output")
     parser.add_argument("--list", action="store_true", help="List selected tests without running them")
-    parser.add_argument("--suite", choices=("all", "group", "durability", "generation", "saves", "economy", "background_generation", "campaign_editor", "adventure_acceptance"), default="all",
+    parser.add_argument("--suite", choices=("all", "group", "generation", "saves", "economy", "background_generation", "campaign_editor", "adventure_acceptance"), default="all",
                         help="Select all tests or a regression suite")
     parser.add_argument("--check-order", action="store_true", help="Run again in reverse order")
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1],

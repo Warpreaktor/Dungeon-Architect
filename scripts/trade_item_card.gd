@@ -128,15 +128,7 @@ func _draw() -> void:
 		var texture_size := _item.icon.get_size()
 		var fitted := texture_size * minf(bounds.size.x / maxf(texture_size.x, 1.0), bounds.size.y / maxf(texture_size.y, 1.0))
 		var tint := Color.WHITE if available else Color(0.64, 0.64, 0.64)
-		if ItemDurabilityService.is_broken(_instance, _item):
-			tint = Color(0.48, 0.48, 0.48)
 		draw_texture_rect(_item.icon, Rect2(bounds.get_center() - fitted * 0.5, fitted), false, tint)
-	if _instance != null and ItemDurabilityService.tracks(_item):
-		var durability := DescriptionTemplate.resource_amount(_instance.durability, ItemDurabilityService.maximum(_item, _instance))
-		var baseline := icon_rect.end.y - 3.0
-		var position := Vector2(icon_rect.position.x, baseline)
-		draw_string_outline(font, position, durability, HORIZONTAL_ALIGNMENT_CENTER, side, font_size, 4, Color.BLACK)
-		draw_string(font, position, durability, HORIZONTAL_ALIGNMENT_CENTER, side, font_size, Color("ff8c85") if ItemDurabilityService.is_broken(_instance, _item) else Color("e4e9ef"))
 	if _instance != null and _instance.quality_id != ItemMagicCatalog.RULES.default_quality_id:
 		var quality := ItemMagicCatalog.quality(_instance.quality_id)
 		if quality != null:

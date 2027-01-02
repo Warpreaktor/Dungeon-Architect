@@ -164,13 +164,12 @@ func _open(editor: Node, replace: bool, limit: int, seed_value: int) -> DungeonR
 func _test_exact_rewards() -> void:
 	var map := DungeonMap.create_blank(8, 8)
 	assert(map.place_entity("player_spawn", 2, 2))
-	var item := ItemCatalog.get_item("sword")
+	var item := ItemCatalog.get_item("armor_canvas_jacket")
 	var magic := ItemInstance.create("planned_magic", item)
 	magic.quality_id = "masterwork"
 	magic.rarity = ItemInstance.Rarity.MAGIC
-	magic.affix_ids = ["edge"]
-	magic.modifiers["weapon_damage"] = ItemMagicCatalog.affix("edge").maximum_value
-	ItemDurabilityService.initialize(magic, item)
+	magic.affix_ids = ["warding"]
+	magic.modifiers["armor_bonus"] = ItemMagicCatalog.affix("warding").maximum_value
 	var rewards: Array[Dictionary] = [{"item_id": item.item_id, "quantity": 1, "instances": [magic.to_dict()]}, {"item_id": "gold", "quantity": 13}]
 	var placement := {"id": "planned", "entity_type": "chest", "cell": Vector2i(3, 2), "options": {}, "hidden": false, "rewards": rewards}
 	var entities := map.entities.duplicate(true)

@@ -5,8 +5,6 @@ extends Resource
 @export var guarantee_energy_potions: bool
 @export var price_context: TradePriceContext
 @export_range(1, 999999, 1, "or_greater") var rest_price: int
-@export_range(1, 1000, 1) var repair_value_percent: int = 60
-@export_range(1, 999999, 1, "or_greater") var repair_minimum_price: int = 1
 @export var tiers: Array[AdventureShopTier] = []
 @export var equipment_first_raids: Dictionary[int, int] = {}
 @export var shop_hard_gate_slots: Array[int] = []
@@ -181,7 +179,7 @@ func filter_saved_stock(stock: Array, assortment: Dictionary) -> Array:
 
 
 func is_valid(progression: AdventureProgressionProfile) -> bool:
-	if not repair_policy_valid() or rest_price <= 0 or rest_price > ItemPriceService.MAX_AMOUNT or progression == null or progression.tiers.is_empty() or tiers.is_empty() or (price_context != null and not price_context.is_valid(ItemPriceService.RULES)):
+	if rest_price <= 0 or rest_price > ItemPriceService.MAX_AMOUNT or progression == null or progression.tiers.is_empty() or tiers.is_empty() or (price_context != null and not price_context.is_valid(ItemPriceService.RULES)):
 		return false
 	if shop_lead_raids < 0:
 		return false
@@ -214,7 +212,3 @@ func is_valid(progression: AdventureProgressionProfile) -> bool:
 		if assortment.is_empty() or assortment.stock_slots < 1 or not AdventureShopGenerator.has_required_potions(assortment):
 			return false
 	return true
-
-
-func repair_policy_valid() -> bool:
-	return repair_value_percent > 0 and repair_value_percent <= 1000 and repair_minimum_price > 0 and repair_minimum_price <= ItemPriceService.MAX_AMOUNT

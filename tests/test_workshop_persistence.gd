@@ -69,7 +69,6 @@ func _run() -> void:
 	dialog._double_click_catalog(_catalog_index(dialog, "shield"))
 	var shield_id := preview.equipment_instance_id("off_hand", preview.party[1])
 	assert(not shield_id.is_empty())
-	preview.item_instance(shield_id).durability = 2
 	preview.developer_refresh_shield(shield_id)
 	dialog._on_item_selected(_catalog_index(dialog, "potion"))
 	dialog._quantity.value = ItemCatalog.get_item("potion").stack_limit() + 2
@@ -97,7 +96,6 @@ func _run() -> void:
 		assert(participant.effective_strength() == trial.party[index].effective_strength())
 		assert(participant.weapon_damage(ItemDefinition.WeaponKind.MELEE) == BattleParticipant.from_hero(preview.party[index]).weapon_damage(ItemDefinition.WeaponKind.MELEE))
 	assert(trial.item_instance(weapon_id) != preview.item_instance(weapon_id))
-	trial.item_instance(shield_id).durability = 1
 	trial.steps = 15
 	assert(not store.save_game(trial, maps))
 	assert(trial.progress_snapshot().is_empty())
@@ -166,7 +164,6 @@ func _test_legacy_loadout() -> void:
 	assert(session.developer_add_item("potion", 3).get("received") == 3)
 	assert(not session.developer_create_equipment("shield", {"quality_id": ItemMagicCatalog.RULES.default_quality_id, "rarity": ItemInstance.Rarity.COMMON, "affix_ids": [], "modifiers": {}}, true).is_empty())
 	var shield_id := session.equipment_instance_id("off_hand")
-	session.item_instance(shield_id).durability = 2
 	session.developer_refresh_shield(shield_id)
 	session.inventory_member = session.party[1]
 	var legacy := session.party_state_snapshot()
@@ -186,7 +183,7 @@ func _test_legacy_loadout() -> void:
 	assert(restored.inventory_member == null)
 	assert(restored.carried_items == session.carried_items)
 	assert(restored.inventory_slot_quantity(restored.inventory_slot_ids().find("potion")) == 3)
-	assert(restored.item_instance(restored.equipment_instance_id("off_hand")).durability == 2)
+	assert(restored.item_instance(restored.equipment_instance_id("off_hand")) != null)
 	assert(DeveloperMode.save_loadout(map.map_id, PARTY, restored.party_state_snapshot()))
 	assert(DeveloperMode.loadout(map.map_id, PARTY).has("item_instances"))
 	var invalid := restored.party_state_snapshot()

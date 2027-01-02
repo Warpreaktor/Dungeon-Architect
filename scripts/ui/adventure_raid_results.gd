@@ -89,7 +89,7 @@ func present_expedition(record: Dictionary, exit_text: String = "В меню") -
 		["monsters_defeated", "Побеждено противников"], ["bosses_defeated", "Побеждено боссов"],
 		["explored_cells", "Исследовано клеток"], ["steps", "Ходов сделано"],
 		["gold_found", "Добыто золота"], ["peak_gold", "Максимум золота в кошельке"],
-		["gold_from_sales", "Золото от продаж"], ["repair_spent", "Потрачено на ремонт"],
+		["gold_from_sales", "Золото от продаж"],
 		["unique_found", "Найдено уникальных предметов"], ["heroes_lost", "Погибло героев"],
 		["traps_disarmed", "Обезврежено ловушек"], ["traps_triggered", "Сработало ловушек"],
 		["fully_explored_maps", "Полностью исследовано лабиринтов"],

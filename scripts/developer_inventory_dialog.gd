@@ -985,7 +985,6 @@ func _draft_instance() -> ItemInstance:
 		var definition: ItemAffixDefinition = control["definition"]
 		draft.affix_ids.append(str(affix_id))
 		draft.modifiers[definition.stat_id] = int(draft.modifiers.get(definition.stat_id, 0)) + roundi((control["value"] as SpinBox).value)
-	ItemDurabilityService.reconfigure(draft, item, draft.durability, existing == null)
 	return draft
 
 
@@ -1008,7 +1007,7 @@ func _refresh_draft_preview() -> void:
 	var draft := _draft_instance()
 	var location := _selected_location()
 	var editing := not location.is_empty()
-	var candidate := draft.configured_copy(_draft_options(draft), not editing) if draft != null else null
+	var candidate := draft.configured_copy(_draft_options(draft)) if draft != null else null
 	var valid := not _is_equipment(item) or candidate != null
 	if candidate != null:
 		draft = candidate

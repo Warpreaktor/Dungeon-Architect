@@ -73,20 +73,14 @@ func _check_stances() -> void:
 func _check_whirlwind() -> void:
 	var context := _fighters()
 	var hero := context.get_participant("hero")
-	var opponent := HeroState.new(UnlockedHeroFixture.definition("varg"))
-	var shield: ItemDefinition = ItemCatalog.get_item("wooden_shield")
-	opponent.register_shield(shield)
-	opponent.equip_shield(shield)
-	var enemy := BattleParticipant.from_hero(opponent, "enemy")
-	enemy.team_id = "enemies"
-	context.participants["enemy"] = enemy
-	enemy.prepare_block(2)
+	var enemy := context.get_participant("enemy")
+	enemy.defense = 2
 	var ability: AbilityDefinition = AbilityCatalog.get_ability("greb_rooster_whirlwind")
 	var second: int = AbilityExecutor.preview_damage(hero, ability, ability.effects[1], enemy)
 	var attacks := _events_of(AbilityExecutor.execute(context, "hero", "enemy", ability.ability_id), "attack")
 	assert(attacks.size() == 2)
-	assert(bool(attacks[0].armor_damaged))
-	assert(int(attacks[1].raw_damage) == floori(float(second) * (1.0 + float(ability.effects[1].bonus_after_armor_damage_percent) / BattleMath.PERCENT_SCALE)))
+	assert(int(attacks[0].armor_absorbed) > 0)
+	assert(int(attacks[1].raw_damage) == floori(float(second) * (1.0 + float(ability.effects[1].bonus_after_armor_absorption_percent) / BattleMath.PERCENT_SCALE)))
 	assert(hero.current_energy() == hero.max_energy - int(ability.resource_costs.energy))
 	var no_shield := _fighters()
 	var unboosted := _events_of(AbilityExecutor.execute(no_shield, "hero", "enemy", ability.ability_id), "attack")

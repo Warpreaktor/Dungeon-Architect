@@ -52,16 +52,16 @@ static func _slot_instance(hero: Variant, slot_id: String, item_id: String) -> I
 	return instance if instance != null and instance.item_id == item_id else null
 
 
-static func is_slot_serviceable(hero: Variant, slot_id: String) -> bool:
+static func is_slot_equipped(hero: Variant, slot_id: String) -> bool:
 	var item_id := _slot_item_id(hero, slot_id)
 	var item := ItemCatalog.get_item(item_id)
 	if not EquipmentSlotRules.accepts(slot_id, item):
 		return false
-	return not ItemDurabilityService.is_broken(_slot_instance(hero, slot_id, item_id), item)
+	return true
 
 
 static func slot_item_value(hero: Variant, slot_id: String, field: String) -> int:
-	if field != "max_durability" and not is_slot_serviceable(hero, slot_id):
+	if not is_slot_equipped(hero, slot_id):
 		return 0
 	var item_id: String = _slot_item_id(hero, slot_id)
 	var definition: ItemDefinition = ItemCatalog.get_item(item_id)
@@ -77,7 +77,7 @@ static func _equipment_totals(hero: Variant, fields: Array) -> Dictionary:
 		if item_id.is_empty():
 			continue
 		var definition: ItemDefinition = ItemCatalog.get_item(item_id)
-		if definition == null or not is_slot_serviceable(hero, slot_id):
+		if definition == null or not is_slot_equipped(hero, slot_id):
 			continue
 		var instance: ItemInstance = _slot_instance(hero, slot_id, item_id)
 		for field in fields:

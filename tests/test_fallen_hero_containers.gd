@@ -31,7 +31,6 @@ func _run() -> void:
 	var magic := session.item_instance(second_id)
 	magic.rarity = ItemInstance.Rarity.MAGIC
 	magic.modifiers["agility"] = 3
-	magic.durability = maxi(1, magic.durability - 2)
 	var saved := _canonical(magic.to_dict())
 	session.gold = 25
 	assert(session._receive_item("potion", 2) == 2)

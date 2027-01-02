@@ -130,7 +130,6 @@ func _refresh_profile() -> void:
 		var item := ItemCatalog.get_item(CharacterStats._slot_item_id(equipment_hero, slot_id))
 		if item == null:
 			continue
-		var instance := CharacterStats._slot_instance(equipment_hero, slot_id, item.item_id)
 		var row := HBoxContainer.new()
 		_profile_content.add_child(row)
 		var icon := TextureRect.new()
@@ -143,12 +142,6 @@ func _refresh_profile() -> void:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.text = item.display_name
-		var condition := DescriptionTemplate.durability_text(item, instance)
-		if not condition.is_empty():
-			label.text += "\n" + condition
-		if ItemDurabilityService.is_broken(instance, item):
-			label.add_theme_color_override("font_color", Color("#ef8a81"))
-			icon.modulate = Color(0.48, 0.48, 0.48)
 		row.add_child(label)
 
 

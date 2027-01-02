@@ -2,7 +2,7 @@ class_name DungeonCombatLoad
 extends RefCounted
 
 const RULES: DungeonCombatLoadRules = preload("res://data/dungeon_combat_load_rules.tres")
-const METRICS := ["rounds", "turns", "outgoing_raw_damage", "enemy_hp_damage", "incoming_raw_damage", "incoming_hp_damage", "health_spent", "health_restore_needed", "energy_spent", "energy_restore_needed", "durability_loss", "hero_casualties", "remaining_enemy_hp"]
+const METRICS := ["rounds", "turns", "outgoing_raw_damage", "enemy_hp_damage", "incoming_raw_damage", "incoming_hp_damage", "health_spent", "health_restore_needed", "energy_spent", "energy_restore_needed", "hero_casualties", "remaining_enemy_hp"]
 
 var _map: DungeonMap
 var _party: Array[HeroState] = []
@@ -210,11 +210,9 @@ static func simulate_on_snapshot(monsters: Array[MonsterDefinition], copies: Arr
 	var result := _zero_metrics()
 	var initial_hp: Array[int] = []
 	var initial_energy: Array[int] = []
-	var initial_durability: Array[int] = []
 	for hero in copies:
 		initial_hp.append(hero.health)
 		initial_energy.append(hero.energy)
-		initial_durability.append(_durability(hero))
 	if not state.is_defeat and not battle.prepare_round_combat().get("success", false):
 		return {}
 	while not state.is_victory and not state.is_defeat:
@@ -256,7 +254,6 @@ static func simulate_on_snapshot(monsters: Array[MonsterDefinition], copies: Arr
 		var hero := copies[index]
 		result["health_restore_needed"] += maxi(0, initial_hp[index] - hero.health)
 		result["energy_restore_needed"] += maxi(0, initial_energy[index] - hero.energy)
-		result["durability_loss"] += maxi(0, initial_durability[index] - _durability(hero))
 		result["hero_casualties"] += int(initial_hp[index] > 0 and hero.health <= 0)
 	for id in state.enemy_ids():
 		result["remaining_enemy_hp"] += state.get_participant(id).health
@@ -325,16 +322,3 @@ static func _isolated_hero(hero: HeroState) -> HeroState:
 			return null
 		snapshot.item_instances[id] = clone
 	return snapshot
-
-
-static func _durability(hero: HeroState) -> int:
-	var total := 0
-	for slot in EquipmentSlotRules.SLOT_IDS:
-		var item_id := CharacterStats._slot_item_id(hero, slot)
-		var item := ItemCatalog.get_item(item_id)
-		if not ItemDurabilityService.tracks(item):
-			continue
-		var instance := CharacterStats._slot_instance(hero, slot, item_id)
-		if instance != null:
-			total += instance.durability
-	return total

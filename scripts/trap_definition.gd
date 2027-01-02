@@ -36,8 +36,6 @@ const FAILED_DISARM_DAMAGE_SCALE := 0.1
 @export_range(2, 100, 1) var check_die_sides: int = 10
 @export_range(0, 9999, 1) var direct_damage: int = 0
 @export var direct_damage_range: DamageRange
-@export_range(0, 9999, 1) var armor_durability_damage: int = 0
-@export var armor_durability_damage_range: DamageRange
 @export var overworld_status_id: String = ""
 @export var overworld_status_label: String = ""
 @export_range(0, 9999, 1) var overworld_status_damage: int = 0
@@ -52,10 +50,6 @@ const FAILED_DISARM_DAMAGE_SCALE := 0.1
 
 func effective_direct_damage_range() -> DamageRange:
 	return DamageRange.resolve(direct_damage_range, direct_damage)
-
-
-func effective_armor_durability_damage_range() -> DamageRange:
-	return DamageRange.resolve(armor_durability_damage_range, armor_durability_damage)
 
 
 func effective_overworld_status_damage_range() -> DamageRange:
@@ -73,7 +67,6 @@ func applies_overworld_status() -> bool:
 func get_description() -> String:
 	var values: Dictionary = DescriptionTemplate.numeric_values(self)
 	values["direct_damage"] = DescriptionTemplate.damage_range(effective_direct_damage_range())
-	values["armor_durability_damage"] = DescriptionTemplate.damage_range(effective_armor_durability_damage_range())
 	values["overworld_status_damage"] = DescriptionTemplate.damage_range(effective_overworld_status_damage_range())
 	values["status_duration_phases"] = DescriptionTemplate.phases(overworld_status_ticks)
 	values["after_trigger"] = " Ловушка разряжается." if disarm_on_trigger else ""
@@ -109,14 +102,14 @@ func check_probability(member: HeroState, disarming: bool = false, bonus: int = 
 
 
 func validation_error() -> String:
-	for damage_range: DamageRange in [direct_damage_range, armor_durability_damage_range, overworld_status_damage_range]:
+	for damage_range: DamageRange in [direct_damage_range, overworld_status_damage_range]:
 		if damage_range != null and not damage_range.validation_error().is_empty():
 			return damage_range.validation_error()
 	if not ResourceCatalog.is_valid_id(trap_id) or display_name.strip_edges().is_empty():
 		return "Invalid trap identity"
 	if placement_constraint not in ["any", "narrow_passage"] or placement not in ["floor", "edge", "door"] or target_policy not in ["actor", "party"]:
 		return "Unsupported placement or targets"
-	if check_die_sides < 2 or check_die_sides > 100 or direct_damage < 0 or armor_durability_damage < 0 or not is_finite(generation_weight) or generation_weight < 0:
+	if check_die_sides < 2 or check_die_sides > 100 or direct_damage < 0 or not is_finite(generation_weight) or generation_weight < 0:
 		return "Invalid trap parameters"
 	if avoidance_stat not in ["agility", "strength", "perception"] or disarm_stat not in ["agility", "strength", "perception"]:
 		return "Invalid check stat"

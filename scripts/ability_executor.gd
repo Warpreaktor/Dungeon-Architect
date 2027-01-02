@@ -128,8 +128,8 @@ static func execute_definition(context: BattleContext, actor_id: String, target_
 						damage_range = intercepted_range_by_target.get(original_target.participant_id, damage_range)
 						event_list.append({"type": "attack_intercepted", "actor_id": protector.participant_id,
 							"target_id": original_target.participant_id, "ability_id": ability_id})
-					if effect.bonus_after_armor_damage_percent > 0 and bool(last_hit.get("armor_damaged", false)) and str(last_hit.get("target_id", "")) == recipient.participant_id:
-						damage_range = damage_range.scaled(1.0 + float(effect.bonus_after_armor_damage_percent) / BattleMath.PERCENT_SCALE)
+					if effect.bonus_after_armor_absorption_percent > 0 and int(last_hit.get("armor_absorbed", 0)) > 0 and str(last_hit.get("target_id", "")) == recipient.participant_id:
+						damage_range = damage_range.scaled(1.0 + float(effect.bonus_after_armor_absorption_percent) / BattleMath.PERCENT_SCALE)
 					var accuracy_offset: int = effect.accuracy_offset_percent
 					if actor_id == context.focused_attacker_id and original_target.participant_id == context.focused_target_id:
 						accuracy_offset += context.focused_accuracy_bonus
@@ -304,7 +304,7 @@ static func expected_direct_damage(actor: BattleParticipant, ability: AbilityDef
 		return 0.0
 	var total := 0.0
 	for effect in ability.effects:
-		if effect == null or effect.kind != AbilityEffectDefinition.Kind.DAMAGE or effect.equipment_damage_only or effect.recipient != AbilityEffectDefinition.Recipient.TARGET:
+		if effect == null or effect.kind != AbilityEffectDefinition.Kind.DAMAGE or effect.recipient != AbilityEffectDefinition.Recipient.TARGET:
 			continue
 		var damage := preview_damage_range(actor, ability, effect, target, slot_index)
 		total += damage.average() * effect.hit_count_for(actor)
@@ -389,10 +389,9 @@ static func attack_dodge_chance(actor: BattleParticipant, target: BattleParticip
 	return clampi(target.dodge_chance_against(actor) + melee_dodge - accuracy_offset_percent, 0, BattleMath.PERCENT_SCALE)
 
 
-static func apply_damage(actor: BattleParticipant, target: BattleParticipant, amount: int, ability_id: String = "", rng: RandomNumberGenerator = null, armor_pierce_fraction: float = 0.0, accuracy_offset_percent: int = 0, delivery: int = AbilityDefinition.DamageDelivery.MELEE, allow_dodge: bool = true, effect: AbilityEffectDefinition = null) -> Dictionary:
+static func apply_damage(actor: BattleParticipant, target: BattleParticipant, amount: int, ability_id: String = "", rng: RandomNumberGenerator = null, armor_pierce_fraction: float = 0.0, accuracy_offset_percent: int = 0, delivery: int = AbilityDefinition.DamageDelivery.MELEE, allow_dodge: bool = true, _effect: AbilityEffectDefinition = null) -> Dictionary:
 	var raw: int = maxi(amount, 0)
-	# Снимок делаем непосредственно в момент удара. В конце фазы HP и
-	# прочность уже могут быть другими после следующих действий.
+	# Снимок делаем непосредственно в момент удара.
 	var was_blocking: bool = target.block_armor > 0
 	var dodge_percent: int = attack_dodge_chance(actor, target, accuracy_offset_percent, delivery)
 	var dodged: bool = allow_dodge and rng != null and dodge_percent > 0 and rng.randf() < float(dodge_percent) / float(BattleMath.PERCENT_SCALE)
@@ -409,9 +408,7 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 	if delivery == AbilityDefinition.DamageDelivery.MELEE:
 		target.advance_status_clock(AbilityEffectDefinition.Clock.MELEE_INCOMING_ATTACK)
 	var hp_before: int = target.health
-	var equipment_only: bool = effect != null and effect.equipment_damage_only
-	var wear_multiplier: float = effect.equipment_wear_multiplier if effect != null else 1.0
-	var taken: int = 0 if dodged else target.receive_damage(reduced_raw, armor_pierce_fraction, equipment_only)
+	var taken: int = 0 if dodged else target.receive_damage(reduced_raw, armor_pierce_fraction)
 	var guard_triggered: bool = not dodged and target.fury_guard_armed
 	if guard_triggered:
 		target.fury_guard_armed = false
@@ -419,14 +416,14 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 	var result := {"type": "attack", "actor_id": actor.participant_id, "target_id": target.participant_id,
 		"ability_id": ability_id, "raw_damage": raw, "damage": taken,
 		"damage_delivery": delivery, "incoming_damage_multiplier": incoming_multiplier,
-		"hp_damage": 0 if equipment_only else maxi(hp_before - target.health, 0), "fury_guard_triggered": guard_triggered,
+		"hp_damage": maxi(hp_before - target.health, 0), "fury_guard_triggered": guard_triggered,
 		"dodged": dodged, "dodge_chance": dodge_percent,
 		"attacker_accuracy": actor.accuracy_percent(), "target_dodge": target.dodge_percent(),
 		"physical_contact": physical_contact,
 		"armor_contact": physical_contact and target.last_armor_contact,
 		"armor_absorbed": 0 if dodged else target.last_armor_absorbed,
-		"was_blocking": was_blocking, "armor_damaged": false,
-		"blocked": 0 if dodged else (target.last_block_absorbed + target.last_armor_absorbed if equipment_only else maxi(typed_raw - taken, 0)), "hp_after": target.health,
+		"was_blocking": was_blocking,
+		"blocked": 0 if dodged else maxi(typed_raw - taken, 0), "hp_after": target.health,
 		"hp_max": target.max_health, "armor_after": target.effective_defense(),
 		"active_block_after": target.block_armor,
 		"block_absorbed": 0 if dodged else target.last_block_absorbed}
@@ -436,27 +433,8 @@ static func apply_damage(actor: BattleParticipant, target: BattleParticipant, am
 		var armament: PersonalArmamentDefinition = personal.definition
 		if armament != null and (source_ability.is_personal_armament_action(actor) or (delivery == AbilityDefinition.DamageDelivery.MAGIC and source_ability.uses_personal_magic_bonus)):
 			result["personal_armament_id"] = armament.armament_id
-	var zone: HitZoneDefinition
-	var profile := effect.hit_zones_override if effect != null and effect.hit_zones_override != null else BattleMath.RULES.hit_zones
-	if bool(result.physical_contact) and profile != null:
-		zone = profile.choose_zone(rng)
-		if zone != null:
-			result["hit_zone_id"] = zone.zone_id
-	if zone != null and bool(result.armor_contact):
-		var wear_range: DamageRange = effect.effective_armor_wear_damage_range() if effect != null else null
-		var wear := target._equipment.wear_armor_range(zone, wear_range, wear_multiplier, rng)
-		if not wear.is_empty():
-			result["armor_wear"] = wear
-			if int(wear.amount) > 0 and int(wear.durability_after) == 0:
-				target.refresh_from_hero()
-				result["hp_after"] = target.health
-				result["hp_max"] = target.max_health
-				result["armor_after"] = target.effective_defense()
 	result.merge(CharacterStats.battle_event_stats(target))
 	result["effective_dodge_after"] = target.dodge_chance_against(actor)
-	if equipment_only:
-		result["equipment_damage_only"] = true
-		result["armor_damaged"] = int(result.get("armor_wear", {}).get("amount", 0)) > 0
 	return result
 
 

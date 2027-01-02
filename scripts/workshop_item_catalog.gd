@@ -83,7 +83,6 @@ func sort_choices(category: String) -> Dictionary:
 	if not category.begins_with("slot_"):
 		return result
 	var fields := CharacterStats.EQUIPMENT_LABELS.duplicate()
-	fields["max_durability"] = "Прочность"
 	var candidates := matching(category, "")
 	for field in fields:
 		for item in candidates:

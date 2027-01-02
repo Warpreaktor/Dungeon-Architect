@@ -19,7 +19,6 @@ func _initialize() -> void:
 			for effect in basic.effects:
 				if effect.kind == AbilityEffectDefinition.Kind.DAMAGE:
 					assert(AbilityExecutor.preview_damage(actor, basic, effect) == AbilityExecutor.preview_damage(other, basic, effect))
-			assert(actor._equipment.durability_instances().is_empty())
 			for card in AbilityCatalog.known_ability_ids(actor):
 				assert(definition.personal_ability_ids.has(card))
 	print("Monster personal weapons: fixed definitions, independent state and no inventory weapon draws OK")

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TrapDefinition" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="TrapDefinition" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/trap_definition.gd" id="1_script"]
 
@@ -10,16 +10,11 @@ script = ExtResource("DamageRange_script")
 minimum = 3
 maximum = 5
 
-[sub_resource type="Resource" id="DamageRange_armor_durability_damage"]
-script = ExtResource("DamageRange_script")
-minimum = 4
-maximum = 6
-
 [resource]
 script = ExtResource("1_script")
 trap_id = "saws"
 display_name = "Пилы"
-description = "Дисковые пилы выдвигаются из пола при пересечении границы клеток. При провале проверки Ловкости наносят {direct_damage} HP урона и повреждают надетую броню на {armor_durability_damage} ед. прочности.{after_trigger}"
+description = "Дисковые пилы выдвигаются из пола при пересечении границы клеток. При провале проверки Ловкости наносят {direct_damage} HP урона.{after_trigger}"
 icon_art_path = "res://assets/icons/traps/saws.png"
 placement = "edge"
 trigger_message = "Из щели в полу с лязгом выдвинулись вращающиеся пилы!"
@@ -27,7 +22,6 @@ detection_difficulty = 8
 avoidance_difficulty = 12
 disarm_difficulty = 14
 direct_damage_range = SubResource("DamageRange_direct_damage")
-armor_durability_damage_range = SubResource("DamageRange_armor_durability_damage")
 generation_placement_supported = true
 activation_scene = ExtResource("3_scene")
 impact_fraction = 0.18

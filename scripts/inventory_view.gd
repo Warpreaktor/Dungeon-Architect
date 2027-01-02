@@ -17,7 +17,6 @@ signal shop_start_requested
 @onready var _tooltip_close: Button = %TooltipClose
 @onready var _use_button: Button = %UseButton
 @onready var _rest_button: Button = %RestButton
-@onready var _repair_button: Button = %RepairButton
 @onready var _item_comparison: RichTextLabel = %ItemComparison
 @onready var _comparison_separator: HSeparator = %ComparisonSeparator
 @onready var _bag_grid: GridContainer = %BagGrid
@@ -99,7 +98,6 @@ const SHOP_TITLE_FONT := preload("res://themes/battle_display_font.tres")
 const TRADE_FRAME_PATH := "res://assets/ui/shop/trade_panel_frame.png"
 var _shop_hero_context: HeroState
 var _rest_quote: Dictionary = {}
-var _repair_quote: Dictionary = {}
 @onready var _armament_upgrades: VBoxContainer = %PersonalArmamentUpgrades
 var _service_touch_button: Button
 var _rest_touch_index := -1
@@ -150,7 +148,6 @@ func _ready() -> void:
 	_item_tooltip.resized.connect(_reposition_item_tooltip)
 	_use_button.pressed.connect(_use_selected)
 	_rest_button.pressed.connect(_rest_selected)
-	_repair_button.pressed.connect(_repair_selected)
 	_close_button.pressed.connect(close_by_player)
 	_equip_button.pressed.connect(_equip_selected)
 	_unequip_button.pressed.connect(_unequip_selected)
@@ -194,7 +191,6 @@ func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 	_cancel_drag()
 	if _session != null:
 		_session.inventory_member = null
-		_session.item_durability_changed.disconnect(_on_durability_changed)
 	_session = session
 	_shop_mode = shop_mode
 	_shop_page = 0
@@ -214,7 +210,6 @@ func _open_inventory(session: GameSession, shop_mode: bool) -> void:
 		_shop_shelf.configure(session)
 	else:
 		_shop_shelf.clear()
-	_session.item_durability_changed.connect(_on_durability_changed)
 	_shop_filter_member = null
 	_shop_category = -1
 	_selected_member = null if shop_mode else session.hero
@@ -475,11 +470,6 @@ func _ensure_bag_slots(count: int) -> void:
 		slot.double_activated.connect(_on_bag_slot_double_activated)
 		slot.transferred.connect(_transfer_item)
 		_bag_slots.append(slot)
-
-
-func _on_durability_changed(_instance_id: String) -> void:
-	if visible and _session != null and not _shop_mode:
-		_refresh_contents()
 
 
 func _refresh_contents() -> void:
@@ -803,7 +793,6 @@ func _show_item_definition(item_id: String, bag_index: int = -1, equipped_slot: 
 			details.append(str(sale.reason))
 	_item_properties.text = "\n".join(details)
 	_item_properties.visible = not details.is_empty()
-	_set_repair_quote(ShopTradeService.repair_quote(_session, instance_id) if _shop_mode and ItemDurabilityService.tracks(item) else {})
 	_queue_tooltip_layout()
 
 
@@ -1060,8 +1049,6 @@ func _close_item_tooltip() -> void:
 func _hide_item_tooltip() -> void:
 	_rest_button.hide()
 	_rest_quote.clear()
-	_repair_button.hide()
-	_repair_quote = {}
 	_service_touch_button = null
 	_rest_touch_index = -1
 	_shop_offer_source = null
@@ -1356,7 +1343,6 @@ func dismiss() -> void:
 	set_process_input(false)
 	if _session != null:
 		_session.inventory_member = null
-		_session.item_durability_changed.disconnect(_on_durability_changed)
 	_shop_sale_confirmation.hide()
 	_pending_equipped_sale.clear()
 	_cancel_personal_upgrade()
@@ -2091,7 +2077,7 @@ func _shop_signature() -> Array:
 	for hero in _session.party:
 		recovery.append([hero.instance_id, hero.health, hero.effective_max_health(), hero.energy, hero.effective_max_energy(), hero.personal_armament.upgrade_levels.duplicate(true) if hero.personal_armament != null else {}, hero.equipped_instance_ids.duplicate()])
 	var profile := ShopTradeService.service_profile(_session)
-	return [profile.rest_price, profile.repair_value_percent, profile.repair_minimum_price, recovery, _session.gold, ShopTradeService._revision(_session), ShopTradeService._shop(_session), _session.inventory_slot_ids(), _session._bag_quantities.duplicate(), _session._bag_instance_ids.duplicate(), member.instance_id, member.equipped_instance_ids.duplicate(), instances]
+	return [profile.rest_price, recovery, _session.gold, ShopTradeService._revision(_session), ShopTradeService._shop(_session), _session.inventory_slot_ids(), _session._bag_quantities.duplicate(), _session._bag_instance_ids.duplicate(), member.instance_id, member.equipped_instance_ids.duplicate(), instances]
 
 
 func _refresh_sale_quotes() -> void:
@@ -2177,7 +2163,6 @@ func _inspect_shop_hero(index: int) -> void:
 	_rest_button.disabled = not _rest_quote.get("available", false)
 	_rest_button.text = "Отдохнуть за %d монет" % int(_rest_quote.get("price", 0))
 	_rest_button.tooltip_text = str(_rest_quote.get("reason", ""))
-	_set_repair_quote(ShopTradeService.repair_all_quote(_session, member.instance_id))
 	_show_item_tooltip()
 
 
@@ -2266,41 +2251,9 @@ func _rest_selected() -> void:
 		_inspect_shop_hero(index)
 
 
-func _set_repair_quote(quote: Dictionary) -> void:
-	_repair_quote = quote
-	_repair_button.visible = _shop_mode and not quote.is_empty()
-	_repair_button.disabled = not quote.get("available", false)
-	var all_equipment: bool = quote.get("scope", "") == "equipment"
-	_repair_button.text = "Отремонтировать всё надетое" if all_equipment else "Отремонтировать"
-	var price := int(quote.get("price", 0))
-	if price > 0:
-		_repair_button.text += ("\nза %d монет" if all_equipment else " за %d монет") % price
-	_repair_button.tooltip_text = str(quote.get("reason", ""))
-	if quote.get("available", false) and not all_equipment:
-		var plan: Dictionary = quote.entries[0].plan
-		_repair_button.tooltip_text = "Прочность после ремонта: %d / %d" % [plan.target_maximum, plan.target_maximum]
-
-
-func _repair_selected() -> void:
-	if not _shop_mode or _session == null or not _item_tooltip.visible or not _repair_button.visible or _repair_button.disabled:
-		return
-	var inspected := _shop_hero_context
-	var instance_id := _selected_instance_id
-	var quote := ShopTradeService.repair_all_quote(_session, inspected.instance_id) if inspected != null else ShopTradeService.repair_quote(_session, instance_id)
-	if quote == _repair_quote and quote.get("available", false) and ShopTradeService.repair(_session, quote):
-		_play_shop_feedback(true)
-	_hide_item_tooltip()
-	_refresh_contents()
-	var index := _selector_members.find(inspected)
-	if inspected != null and index >= 0:
-		_inspect_shop_hero(index)
-	elif not instance_id.is_empty() and _selected_instance_id == instance_id:
-		_show_item_tooltip()
-
-
 func _rest_touch(event: InputEvent) -> bool:
 	if event is InputEventScreenTouch and event.pressed and _item_tooltip.visible:
-		for button in [_rest_button, _repair_button, _equip_button, _use_button, _trade_action]:
+		for button in [_rest_button, _equip_button, _use_button, _trade_action]:
 			if button.visible and button.disabled and button.get_global_rect().has_point(event.position):
 				_service_touch_button = button
 				_rest_touch_index = event.index

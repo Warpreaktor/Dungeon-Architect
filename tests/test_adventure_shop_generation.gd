@@ -36,7 +36,7 @@ func _run() -> void:
 				if item.category == ItemDefinition.Category.EQUIPMENT:
 					assert(entry.instances.size() == 1 and entry.remaining == 1)
 					instance = ItemInstance.from_dict(entry.instances[0])
-					assert(instance != null and instance.durability == ItemDurabilityService.maximum(item, instance))
+					assert(instance != null)
 					var variants: Dictionary = assortment.equipment_variants[item.item_id]
 					assert(variants.quality_weights.has(instance.quality_id) and variants.rarity_weights.has(instance.rarity))
 					assert(instance.rarity != ItemInstance.Rarity.UNIQUE and instance.unique_id.is_empty())

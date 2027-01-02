@@ -52,14 +52,6 @@ class RunnerTests(unittest.TestCase):
         self.assertTrue(configured)
         self.assertTrue(configured <= discovered, sorted(configured - discovered))
 
-    def test_durability_manifest_matches_existing_tests(self):
-        root = Path(__file__).resolve().parents[2]
-        configured = run_tests.regression_tests(root, "durability")
-        discovered = {item.name for item in run_tests.discover(root, "")}
-        self.assertTrue({"test_durability_energy_adventure.gd",
-                         "test_durability_energy_playback.gd"} <= configured)
-        self.assertTrue(configured <= discovered, sorted(configured - discovered))
-
     def test_generation_manifest_includes_all_generation_tests(self):
         root = Path(__file__).resolve().parents[2]
         configured = run_tests.regression_tests(root, "generation")

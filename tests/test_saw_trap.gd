@@ -23,10 +23,6 @@ func _initialize() -> void:
 	var trap := TrapCatalog.definition("saws")
 	assert(session._receive_item("armor_canvas_jacket", 1) == 1)
 	session.equip_item("armor_canvas_jacket")
-	var slot := ItemDurabilityService.equipped_armor_slot(session.hero)
-	assert(not slot.is_empty())
-	var instance := session.item_instance(session.equipment_instance_id(slot, session.hero))
-	var durability := instance.durability
 	session.hero.perception = -100
 	session.hero.agility = -100
 	session.hero.base_defense = 100
@@ -47,13 +43,10 @@ func _initialize() -> void:
 	session.advance_monsters(GameSession.PLAYER_STEP_SECONDS)
 	assert(session.complete_pending_arrival())
 	session.defer_cell_arrival = false
-	var wear_range := trap.effective_armor_durability_damage_range()
-	var durability_after := instance.durability
-	assert(durability_after >= maxi(0, durability - wear_range.maximum) and durability_after <= maxi(0, durability - wear_range.minimum))
 	assert(session.hero.health == hp)
 	assert(session.take_message_events().is_empty())
 	assert(session.move_by(-1, 0))
-	assert(instance.durability == durability_after)
+	assert(session.hero.health == hp)
 
 	var detection := GameSession.start_for(dungeon)
 	detection.hero.perception = 100

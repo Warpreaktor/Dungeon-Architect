@@ -102,7 +102,7 @@ func action_slot_capacity() -> int:
 
 
 static func potion_capacity_for_belt(item: ItemDefinition, instance: ItemInstance) -> int:
-	if not EquipmentSlotRules.accepts("belt", item) or instance == null or instance.item_id != item.item_id or ItemDurabilityService.is_broken(instance, item):
+	if not EquipmentSlotRules.accepts("belt", item) or instance == null or instance.item_id != item.item_id:
 		return 0
 	return maxi(ItemMagicCatalog.effective_value(item, instance, "potion_slot_bonus"), 0)
 
@@ -170,10 +170,6 @@ func save_action_slots(slots: Array[String]) -> bool:
 func _recalculate_equipment_stats() -> void:
 	defense = CharacterStats.hero_base_defense(self)
 	energy = energy
-
-
-func critical_equipment() -> Array[Dictionary]:
-	return ItemDurabilityService.critical_equipment(self)
 
 
 func equipment_bonus(property_name: String) -> int:

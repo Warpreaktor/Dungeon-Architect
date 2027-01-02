@@ -99,8 +99,13 @@ func _test_active_block() -> void:
 	var next := AbilityExecutor.apply_damage(attacker, defender, raw)
 	assert(next.block_absorbed == 0)
 	assert(next.damage == raw - armor)
-	if armor > 0:
-		defender.prepare_block(7, 0)
-		var armor_only := AbilityExecutor.apply_damage(attacker, defender, armor)
-		assert(armor_only.armor_absorbed == armor)
-		assert(armor_only.block_absorbed == 0 and armor_only.damage == 0)
+	defender.defense = 5
+	assert(AbilityExecutor.apply_damage(attacker, defender, 20).damage == 15)
+	defender.defense = 10
+	assert(AbilityExecutor.apply_damage(attacker, defender, 20).damage == 10)
+	defender.defense = 100
+	var armor_only := AbilityExecutor.apply_damage(attacker, defender, 20)
+	assert(armor_only.armor_absorbed == 16 and armor_only.damage == 4 and armor_only.block_absorbed == 0)
+	var pierced := AbilityExecutor.apply_damage(attacker, defender, 20, "", null, 0.5)
+	assert(pierced.armor_absorbed == 10 and pierced.damage == 10)
+	assert(AbilityExecutor.apply_damage(attacker, defender, 1).damage == 1)

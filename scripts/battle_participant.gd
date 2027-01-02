@@ -249,10 +249,10 @@ func receive_damage(incoming: int, armor_pierce_fraction: float = 0.0) -> int:
 	raw -= absorbed_barrier
 	last_physical_contact = raw > 0
 	# Пробитие обходит пассивную броню и активный блок.
-	var pierced: int = ceili(float(raw) * clampf(armor_pierce_fraction, 0.0, 1.0))
+	var pierced: int = BattleMath.piercing_damage(raw, armor_pierce_fraction)
 	var non_piercing: int = raw - pierced
 	var armor_after_base: int = non_piercing
-	last_armor_absorbed = BattleMath.passive_armor_absorption(armor_after_base, effective_defense())
+	last_armor_absorbed = BattleMath.passive_armor_absorption(raw, effective_defense(), armor_pierce_fraction)
 	armor_after_base -= last_armor_absorbed
 	var blocked: int = mini(armor_after_base, block_armor)
 	last_armor_contact = non_piercing > 0

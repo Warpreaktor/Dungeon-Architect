@@ -36,6 +36,7 @@ const FAILED_DISARM_DAMAGE_SCALE := 0.1
 @export_range(2, 100, 1) var check_die_sides: int = 10
 @export_range(0, 9999, 1) var direct_damage: int = 0
 @export var direct_damage_range: DamageRange
+@export_range(0.0, 1.0, 0.01) var armor_pierce_fraction: float = 0.0
 @export var overworld_status_id: String = ""
 @export var overworld_status_label: String = ""
 @export_range(0, 9999, 1) var overworld_status_damage: int = 0
@@ -67,6 +68,7 @@ func applies_overworld_status() -> bool:
 func get_description() -> String:
 	var values: Dictionary = DescriptionTemplate.numeric_values(self)
 	values["direct_damage"] = DescriptionTemplate.damage_range(effective_direct_damage_range())
+	values["armor_pierce_percent"] = armor_pierce_fraction * BattleMath.PERCENT_SCALE
 	values["overworld_status_damage"] = DescriptionTemplate.damage_range(effective_overworld_status_damage_range())
 	values["status_duration_phases"] = DescriptionTemplate.phases(overworld_status_ticks)
 	values["after_trigger"] = " Ловушка разряжается." if disarm_on_trigger else ""
@@ -111,6 +113,8 @@ func validation_error() -> String:
 		return "Unsupported placement or targets"
 	if check_die_sides < 2 or check_die_sides > 100 or direct_damage < 0 or not is_finite(generation_weight) or generation_weight < 0:
 		return "Invalid trap parameters"
+	if not is_finite(armor_pierce_fraction) or armor_pierce_fraction < 0.0 or armor_pierce_fraction > 1.0:
+		return "Invalid armor penetration"
 	if avoidance_stat not in ["agility", "strength", "perception"] or disarm_stat not in ["agility", "strength", "perception"]:
 		return "Invalid check stat"
 	if detection_difficulty < 0 or avoidance_difficulty < 0 or disarm_difficulty < 0 or overworld_status_ticks < 0 or overworld_status_damage < 0 or overworld_status_interval_steps < 1:

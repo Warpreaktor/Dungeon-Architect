@@ -1363,13 +1363,13 @@ func take_party_damage_events() -> Array[Dictionary]:
 	return result
 
 
-func _record_party_damage(member: HeroState, damage: int, source: String, armor_damage: int = 0) -> void:
-	if damage <= 0 and armor_damage <= 0:
+func _record_party_damage(member: HeroState, damage: int, source: String, armor_absorbed: int = 0) -> void:
+	if damage <= 0 and armor_absorbed <= 0:
 		return
 	if damage > 0:
 		AdventureRaidStatistics.add_hero(_active_raid_statistics(), member, "damage_taken", damage)
 	var index: int = party_members().find(member)
-	_party_damage_events.append({"hero_index": index, "member": member, "damage": damage, "armor_damage": armor_damage, "source": source})
+	_party_damage_events.append({"hero_index": index, "member": member, "damage": damage, "armor_absorbed": armor_absorbed, "source": source})
 
 
 func _living_party_members() -> Array[HeroState]:

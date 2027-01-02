@@ -1719,7 +1719,7 @@ func _flash_damage_events(events: Array[Dictionary]) -> void:
 			continue
 		var total: Vector2i = totals.get(member, Vector2i.ZERO)
 		total.x += int(event.get("damage", 0))
-		total.y += int(event.get("armor_damage", 0))
+		total.y += int(event.get("armor_absorbed", 0))
 		totals[member] = total
 	for member in totals:
 		var total: Vector2i = totals[member]

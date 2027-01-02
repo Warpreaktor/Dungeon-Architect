@@ -43,10 +43,11 @@ func _initialize() -> void:
 	session.advance_monsters(GameSession.PLAYER_STEP_SECONDS)
 	assert(session.complete_pending_arrival())
 	session.defer_cell_arrival = false
-	assert(session.hero.health == hp)
+	var loss := hp - session.hero.health
+	assert(loss >= 2 and loss <= 3)
 	assert(session.take_message_events().is_empty())
 	assert(session.move_by(-1, 0))
-	assert(session.hero.health == hp)
+	assert(session.hero.health == hp - loss)
 
 	var detection := GameSession.start_for(dungeon)
 	detection.hero.perception = 100

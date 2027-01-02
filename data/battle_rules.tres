@@ -9,5 +9,6 @@ melee_strength_factor = 0.5
 ranged_agility_factor = 0.5
 base_accuracy_percent = 90
 passive_armor_reduction_per_point = 1
+passive_armor_max_absorption_percent = 80
 unarmed_block_armor = 2
 block_attack_bonus_percent = 25

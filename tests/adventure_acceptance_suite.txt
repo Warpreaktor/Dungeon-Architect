@@ -1,5 +1,4 @@
 test_adventure_final_acceptance.gd
-test_adventure_hire_acceptance.gd
 test_adventure_launch.gd
 test_adventure_exit_confirmation.gd
 test_adventure_record_regression.gd

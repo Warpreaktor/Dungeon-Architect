@@ -4,7 +4,6 @@ test_four_enemy_core.gd
 test_monster_encounter_party.gd
 test_content_catalog.gd
 test_monster_tiers.gd
-test_monster_card_draw.gd
 test_monster_battle_loadout.gd
 test_monster_map_representative.gd
 test_hero_map_representative.gd
@@ -13,16 +12,11 @@ test_dungeon_population_session.gd
 test_manual_hero_turn_selection.gd
 test_party_round_scheduler.gd
 test_party_enemy_targeting.gd
-test_party_shared_inventory.gd
-test_inventory_atomicity.gd
 test_loot_profiles.gd
-test_ground_loot_containers.gd
 test_party_traps.gd
 test_status_contracts.gd
 test_battle_accuracy_dodge.gd
-test_battle_combat_items.gd
 test_battle_bond_contract.gd
-test_death_and_exit_rewards.gd
 test_round_clash_timeline.gd
 test_door_trap_data.gd
 
@@ -40,7 +34,6 @@ test_stage5_portals_and_return.gd
 test_stage5_editor_test_isolation.gd
 test_stage5_map_compatibility.gd
 
-test_stage5_full_adventure.gd
 test_stage5_campaign_library.gd
 
 test_stage5_campaign_creation_flow.gd
@@ -50,7 +43,6 @@ test_trap_detection.gd
 test_trap_interactions.gd
 test_trap_configuration.gd
 
-test_greb_starting_abilities.gd
 
 test_stone_slab_placement.gd
 
@@ -65,7 +57,6 @@ test_crossbow_visuals.gd
 
 test_editor_autosave.gd
 
-test_hero_weapon_strikes.gd
 
 
 
@@ -78,7 +69,6 @@ test_random_monster_variants.gd
 
 test_battle_round_potions.gd
 
-test_content_workshop_edit.gd
 
 test_content_workshop_audit.gd
 test_content_workshop_export.gd

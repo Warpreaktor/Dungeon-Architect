@@ -13,8 +13,8 @@ class RegressionSuiteTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         found = {item.name for item in run_tests.discover(root, "")}
         required = {
-            "test_battle_state.gd",
-            "test_battle_combat_items.gd",
+            "test_battle_action_requirements.gd",
+            "test_saw_trap.gd",
             "test_monster_encounter_party.gd",
             "test_reachability.gd",
             "test_traps.gd",

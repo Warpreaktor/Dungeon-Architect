@@ -8,10 +8,13 @@ static func apply(session: GameSession, trap: TrapDefinition, target: HeroState,
 	var direct_range := trap.effective_direct_damage_range()
 	if direct_range.maximum > 0:
 		var health_before: int = target.health
-		target.take_damage(scaled_damage(direct_range.roll(rng), damage_scale))
+		var raw := scaled_damage(direct_range.roll(rng), damage_scale)
+		var absorbed := BattleMath.passive_armor_absorption(raw, int(CharacterStats.hero_values(target)["defense"]), trap.armor_pierce_fraction)
+		target.take_damage(raw - absorbed, false)
 		var damage: int = health_before - target.health
+		if damage > 0 or absorbed > 0:
+			session._record_party_damage(target, damage, trap.trap_id, absorbed)
 		if damage > 0:
-			session._record_party_damage(target, damage, trap.trap_id)
 			parts.append("-%d HP" % damage)
 	if damage_scale < 1.0:
 		return parts

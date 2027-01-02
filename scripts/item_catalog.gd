@@ -16,6 +16,10 @@ static var _default_loot_weights: Dictionary = {}
 static func prepare() -> void:
 	if _prepared:
 		return
+	var tier_table := EquipmentStatTierTable.DEFAULT
+	var tier_error := tier_table.validation_error() if tier_table != null else "Missing equipment stat tier table"
+	if not tier_error.is_empty():
+		push_error(tier_error)
 	ResourceCatalog.warm(ITEM_DIRECTORY, true)
 	_prepare_default_loot()
 	_prepared = true

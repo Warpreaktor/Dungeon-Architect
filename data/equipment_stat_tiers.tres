@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="EquipmentStatTierTable" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/equipment_stat_tier_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://scripts/equipment_stat_tier_scale.gd" id="2_scale"]
+
+[sub_resource type="Resource" id="Scale_armor_bonus"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[sub_resource type="Resource" id="Scale_health_bonus"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[sub_resource type="Resource" id="Scale_strength_bonus"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[sub_resource type="Resource" id="Scale_agility_bonus"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[sub_resource type="Resource" id="Scale_perception_bonus"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[sub_resource type="Resource" id="Scale_dodge_bonus_percent"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[sub_resource type="Resource" id="Scale_accuracy_bonus_percent"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[sub_resource type="Resource" id="Scale_poison_resistance_percent"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[sub_resource type="Resource" id="Scale_vision_bonus"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[sub_resource type="Resource" id="Scale_energy_bonus"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[sub_resource type="Resource" id="Scale_action_slot_bonus"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[sub_resource type="Resource" id="Scale_potion_slot_bonus"]
+script = ExtResource("2_scale")
+points_per_tier = 1
+
+[resource]
+script = ExtResource("1_table")
+scales = Dictionary[String, ExtResource("2_scale")]({
+"armor_bonus": SubResource("Scale_armor_bonus"),
+"health_bonus": SubResource("Scale_health_bonus"),
+"strength_bonus": SubResource("Scale_strength_bonus"),
+"agility_bonus": SubResource("Scale_agility_bonus"),
+"perception_bonus": SubResource("Scale_perception_bonus"),
+"dodge_bonus_percent": SubResource("Scale_dodge_bonus_percent"),
+"accuracy_bonus_percent": SubResource("Scale_accuracy_bonus_percent"),
+"poison_resistance_percent": SubResource("Scale_poison_resistance_percent"),
+"vision_bonus": SubResource("Scale_vision_bonus"),
+"energy_bonus": SubResource("Scale_energy_bonus"),
+"action_slot_bonus": SubResource("Scale_action_slot_bonus"),
+"potion_slot_bonus": SubResource("Scale_potion_slot_bonus")
+})
